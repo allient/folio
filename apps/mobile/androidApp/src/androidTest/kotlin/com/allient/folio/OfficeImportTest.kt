@@ -1,0 +1,160 @@
+package com.allient.folio
+
+import android.content.Context
+import android.content.ContextWrapper
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.net.Uri
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.util.UUID
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+/**
+ * Word and PowerPoint files import as notebooks: the bundled renderer lays them out offline in a WebView,
+ * prints them to a PDF, and each page or slide becomes a page picture.
+ */
+@RunWith(AndroidJUnit4::class)
+class OfficeImportTest {
+    private lateinit var sandbox: File
+    private lateinit var context: Context
+    private lateinit var files: NotebookFiles
+
+    @Before
+    fun setUp() {
+        val target = InstrumentationRegistry.getInstrumentation().targetContext
+        sandbox = File(target.cacheDir, "office-tests-${UUID.randomUUID()}").apply { mkdirs() }
+        context = object : ContextWrapper(target) {
+            override fun getApplicationContext(): Context = this
+            override fun getFilesDir(): File = File(sandbox, "files").apply { mkdirs() }
+            override fun getCacheDir(): File = File(sandbox, "cache").apply { mkdirs() }
+        }
+        files = NotebookFiles(context)
+    }
+
+    @After
+    fun tearDown() { sandbox.deleteRecursively() }
+
+    @Test
+    fun docxImportsOnePicturePerPage() {
+        val docx = File(sandbox, "two-pages.docx").also { writeZip(it, docxParts()) }
+        val pages = files.importOfficePages(Uri.fromFile(docx), OfficeRenderer.Kind.Docx)
+        assertEquals(2, pages.size)
+        pages.forEachIndexed { index, page -> assertPagePicture(page, "docx-page-${index + 1}") }
+        assertTrue("temporary files are removed", context.cacheDir.listFiles().orEmpty().none { it.name.startsWith("office-import-") || it.name.startsWith("pdf-import-") })
+    }
+
+    @Test
+    fun pptxImportsOnePicturePerSlide() {
+        val pptx = File(sandbox, "two-slides.pptx").also { writeZip(it, pptxParts()) }
+        val pages = files.importOfficePages(Uri.fromFile(pptx), OfficeRenderer.Kind.Pptx)
+        assertEquals(2, pages.size)
+        pages.forEachIndexed { index, page -> assertPagePicture(page, "pptx-slide-${index + 1}") }
+        val picture = pages.first().images.single()
+        assertTrue("a widescreen slide stays wider than tall", picture.width * 1200f > picture.height * 1920f)
+    }
+
+    @Test
+    fun rendererMakesNoNetworkRequest() {
+        for ((kind, parts) in listOf(OfficeRenderer.Kind.Docx to docxParts(), OfficeRenderer.Kind.Pptx to pptxParts())) {
+            val source = File(sandbox, "doc.${kind.extension}").also { writeZip(it, parts) }
+            val pdf = File(sandbox, "out-${kind.extension}.pdf")
+            val renderer = OfficeRenderer(context)
+            renderer.renderToPdf(source, kind, pdf)
+            assertTrue(pdf.length() > 0)
+            assertEquals("blocked requests: ${renderer.blockedRequests}", emptyList<String>(), renderer.blockedRequests)
+        }
+    }
+
+    @Test
+    fun damagedFileIsAUserError() {
+        val broken = File(sandbox, "broken.docx").apply { writeText("not a zip") }
+        val error = runCatching { files.importOfficePages(Uri.fromFile(broken), OfficeRenderer.Kind.Docx) }.exceptionOrNull()
+        assertTrue("$error", error is UserInputException && error.messageRes == R.string.error_office_unreadable)
+    }
+
+    private fun assertPagePicture(page: NotebookPage, name: String) {
+        val image = page.images.single()
+        val bitmap = requireNotNull(BitmapFactory.decodeFile(image.path)) { "page picture is missing" }
+        try {
+            var ink = 0
+            for (y in 0 until bitmap.height step 4) for (x in 0 until bitmap.width step 4) {
+                val pixel = bitmap.getPixel(x, y)
+                if (Color.red(pixel) < 200 || Color.green(pixel) < 200 || Color.blue(pixel) < 200) ink++
+            }
+            assertTrue("$name has content ($ink dark samples)", ink > 20)
+            // Kept for a visual check: adb shell run-as com.allient.folio.dev ls cache/office-test-output
+            val output = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "office-test-output").apply { mkdirs() }
+            File(output, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        } finally { bitmap.recycle() }
+    }
+
+    private fun writeZip(target: File, parts: Map<String, String>) {
+        ZipOutputStream(target.outputStream()).use { zip ->
+            parts.forEach { (name, text) -> zip.putNextEntry(ZipEntry(name)); zip.write(text.toByteArray()); zip.closeEntry() }
+        }
+    }
+
+    private fun docxParts(): Map<String, String> {
+        fun paragraph(text: String, pageBreakBefore: Boolean = false) =
+            """<w:p>${if (pageBreakBefore) "<w:pPr><w:pageBreakBefore/></w:pPr>" else ""}<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:b/><w:sz w:val="96"/></w:rPr><w:t>$text</w:t></w:r></w:p>"""
+        return linkedMapOf(
+            "[Content_Types].xml" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>""",
+            "_rels/.rels" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>""",
+            "word/document.xml" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>""" +
+                paragraph("First page in Calibri") + paragraph("Second page", pageBreakBefore = true) +
+                """<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>""",
+        )
+    }
+
+    private fun pptxParts(): Map<String, String> {
+        val ns = """xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main""""
+        val rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        fun rels(vararg items: Pair<String, String>) = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">""" +
+            items.mapIndexed { i, (type, target) -> """<Relationship Id="rId${i + 1}" Type="$rel/$type" Target="$target"/>""" }.joinToString("") + "</Relationships>"
+        fun slide(title: String, color: String) = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld $ns><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>""" +
+            """<p:sp><p:nvSpPr><p:cNvPr id="2" name="Box"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="914400" y="914400"/><a:ext cx="4572000" cy="2286000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="$color"/></a:solidFill></p:spPr></p:sp>""" +
+            """<p:sp><p:nvSpPr><p:cNvPr id="3" name="Title"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="914400" y="3657600"/><a:ext cx="9144000" cy="1371600"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="4800" b="1"><a:solidFill><a:srgbClr val="1E2B28"/></a:solidFill><a:latin typeface="Calibri"/></a:rPr><a:t>$title</a:t></a:r></a:p></p:txBody></p:sp>""" +
+            """</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>"""
+        val emptyTree = """<p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld>"""
+        val theme = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office"><a:themeElements><a:clrScheme name="Office">""" +
+            """<a:dk1><a:srgbClr val="000000"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="44546A"/></a:dk2><a:lt2><a:srgbClr val="E7E6E6"/></a:lt2>""" +
+            """<a:accent1><a:srgbClr val="4472C4"/></a:accent1><a:accent2><a:srgbClr val="ED7D31"/></a:accent2><a:accent3><a:srgbClr val="A5A5A5"/></a:accent3><a:accent4><a:srgbClr val="FFC000"/></a:accent4><a:accent5><a:srgbClr val="5B9BD5"/></a:accent5><a:accent6><a:srgbClr val="70AD47"/></a:accent6>""" +
+            """<a:hlink><a:srgbClr val="0563C1"/></a:hlink><a:folHlink><a:srgbClr val="954F72"/></a:folHlink></a:clrScheme>""" +
+            """<a:fontScheme name="Office"><a:majorFont><a:latin typeface="Calibri Light"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>""" +
+            """<a:fmtScheme name="Office"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst>""" +
+            """<a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="12700"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst>""" +
+            """<a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst>""" +
+            """<a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>"""
+        return linkedMapOf(
+            "[Content_Types].xml" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>""" +
+                """<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>""" +
+                """<Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>""" +
+                """<Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>""" +
+                """<Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>""" +
+                """<Override PartName="/ppt/slides/slide1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>""" +
+                """<Override PartName="/ppt/slides/slide2.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/></Types>""",
+            "_rels/.rels" to rels("officeDocument" to "ppt/presentation.xml"),
+            "ppt/presentation.xml" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:presentation $ns><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst><p:sldId id="256" r:id="rId2"/><p:sldId id="257" r:id="rId3"/></p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>""",
+            "ppt/_rels/presentation.xml.rels" to rels("slideMaster" to "slideMasters/slideMaster1.xml", "slide" to "slides/slide1.xml", "slide" to "slides/slide2.xml", "theme" to "theme/theme1.xml"),
+            "ppt/slideMasters/slideMaster1.xml" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldMaster $ns>$emptyTree<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>""",
+            "ppt/slideMasters/_rels/slideMaster1.xml.rels" to rels("slideLayout" to "../slideLayouts/slideLayout1.xml", "theme" to "../theme/theme1.xml"),
+            "ppt/slideLayouts/slideLayout1.xml" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldLayout $ns type="blank">$emptyTree<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>""",
+            "ppt/slideLayouts/_rels/slideLayout1.xml.rels" to rels("slideMaster" to "../slideMasters/slideMaster1.xml"),
+            "ppt/theme/theme1.xml" to theme,
+            "ppt/slides/slide1.xml" to slide("First slide", "2F7A68"),
+            "ppt/slides/_rels/slide1.xml.rels" to rels("slideLayout" to "../slideLayouts/slideLayout1.xml"),
+            "ppt/slides/slide2.xml" to slide("Second slide", "ED7D31"),
+            "ppt/slides/_rels/slide2.xml.rels" to rels("slideLayout" to "../slideLayouts/slideLayout1.xml"),
+        )
+    }
+}

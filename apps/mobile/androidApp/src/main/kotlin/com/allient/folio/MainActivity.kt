@@ -321,7 +321,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onNewBoard = { title -> val board = boardStore.create(title); refreshBoards(); openBoard(board.id) },
                         onRenameBoard = { id, title -> boardStore.rename(id, title); refreshBoards() },
                         onDeleteBoard = { id -> boardStore.delete(id); refreshBoards() },
-                        onImportPdfNotebook = { importPdfNotebook.launch(arrayOf("application/pdf", "application/epub+zip")) },
+                        onImportPdfNotebook = { importPdfNotebook.launch(arrayOf("application/pdf", "application/epub+zip", OfficeRenderer.Kind.Docx.mimeType, OfficeRenderer.Kind.Pptx.mimeType)) },
                         onImportBook = { folderId ->
                             pendingReaderFolderId = folderId
                             importBook.launch(arrayOf("application/pdf", "application/epub+zip"))
