@@ -140,6 +140,10 @@
     <string name="tools_hw_add_as_text">Add as text</string>
     <string name="tools_hw_copy_text">Copy text</string>
     <string name="tools_hw_language_title">Handwriting language</string>
+    <string name="tools_hw_all_languages">All languages</string>
+    <string name="tools_hw_search_languages">Search languages</string>
+    <string name="tools_hw_recent">Recent</string>
+    <string name="tools_hw_no_language_match">No language matches “%1$s”.</string>
     <string name="brush_edit_hint_default">Tap the selected brush again to edit.</string>
     <string name="brush_edit_hint">%1$s + creates an independent preset.</string>
     <string name="brush_title_width">%1$s · %2$s</string>

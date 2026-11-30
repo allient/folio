@@ -140,6 +140,10 @@
     <string name="tools_hw_add_as_text">添加为文本</string>
     <string name="tools_hw_copy_text">复制文本</string>
     <string name="tools_hw_language_title">手写识别语言</string>
+    <string name="tools_hw_all_languages">所有语言</string>
+    <string name="tools_hw_search_languages">搜索语言</string>
+    <string name="tools_hw_recent">最近使用</string>
+    <string name="tools_hw_no_language_match">没有与“%1$s”匹配的语言。</string>
     <string name="brush_edit_hint_default">再次点按所选画笔即可编辑。</string>
     <string name="brush_edit_hint">%1$s + 会创建一个独立的预设。</string>
     <string name="brush_title_width">%1$s · %2$s</string>

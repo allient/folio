@@ -140,6 +140,10 @@
     <string name="tools_hw_add_as_text">टेक्स्ट के रूप में जोड़ें</string>
     <string name="tools_hw_copy_text">टेक्स्ट कॉपी करें</string>
     <string name="tools_hw_language_title">हैंडराइटिंग की भाषा</string>
+    <string name="tools_hw_all_languages">सभी भाषाएँ</string>
+    <string name="tools_hw_search_languages">भाषाएँ खोजें</string>
+    <string name="tools_hw_recent">हाल की</string>
+    <string name="tools_hw_no_language_match">“%1$s” से कोई भाषा मेल नहीं खाती।</string>
     <string name="brush_edit_hint_default">बदलने के लिए चुने गए ब्रश पर फिर से टैप करें।</string>
     <string name="brush_edit_hint">%1$s + एक अलग प्रीसेट बनाता है।</string>
     <string name="brush_title_width">%1$s · %2$s</string>

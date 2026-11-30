@@ -140,6 +140,10 @@
     <string name="tools_hw_add_as_text">Als Text hinzufügen</string>
     <string name="tools_hw_copy_text">Text kopieren</string>
     <string name="tools_hw_language_title">Sprache der Handschrift</string>
+    <string name="tools_hw_all_languages">Alle Sprachen</string>
+    <string name="tools_hw_search_languages">Sprachen suchen</string>
+    <string name="tools_hw_recent">Zuletzt verwendet</string>
+    <string name="tools_hw_no_language_match">Keine Sprache passt zu „%1$s“.</string>
     <string name="brush_edit_hint_default">Tippe erneut auf den ausgewählten Pinsel, um ihn zu bearbeiten.</string>
     <string name="brush_edit_hint">%1$s + erstellt eine unabhängige Vorgabe.</string>
     <string name="brush_title_width">%1$s · %2$s</string>

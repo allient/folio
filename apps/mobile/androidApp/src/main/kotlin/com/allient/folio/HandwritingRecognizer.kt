@@ -2,21 +2,29 @@ package com.allient.folio
 
 import android.content.Context
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Search
 import com.google.android.gms.tasks.Task
 import com.google.mlkit.common.MlKitException
 import com.google.mlkit.common.model.DownloadConditions
@@ -43,6 +51,7 @@ import kotlin.coroutines.resumeWithException
 internal object HandwritingRecognizer {
     private const val PREFS = "handwriting"
     private const val LANGUAGE = "language"
+    private const val RECENT = "recent"
 
     /** Languages ML Kit can read, as (BCP-47 tag, display name), sorted by name. Shapes and emoji models are left out. */
     val languages: List<Pair<String, String>> by lazy {
@@ -53,6 +62,7 @@ internal object HandwritingRecognizer {
             .map { tag -> tag to Locale.forLanguageTag(tag).let { locale -> locale.getDisplayName(locale).replaceFirstChar { it.titlecase(locale) } } }
             .sortedBy { it.second.lowercase(Locale.ROOT) }
     }
+    private val supported by lazy { languages.mapTo(HashSet()) { it.first } }
 
     /** The saved language, else the device language when ML Kit supports it, else English. */
     fun language(context: Context): String {
@@ -61,8 +71,17 @@ internal object HandwritingRecognizer {
         return listOf(device.toLanguageTag(), device.language).firstOrNull { tag -> DigitalInkRecognitionModelIdentifier.fromLanguageTag(tag) != null } ?: "en-US"
     }
 
-    fun setLanguage(context: Context, tag: String) =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(LANGUAGE, tag).apply()
+    /** Languages used most recently, newest first, always starting with the current one (issue #10: quick switching). */
+    fun recentLanguages(context: Context): List<String> {
+        val saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(RECENT, null).orEmpty()
+            .split(',').filter { it in supported }
+        return withRecentChoice(saved, language(context))
+    }
+
+    fun setLanguage(context: Context, tag: String) {
+        val recent = withRecentChoice(recentLanguages(context), tag)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(LANGUAGE, tag).putString(RECENT, recent.joinToString(",")).apply()
+    }
 
     suspend fun isDownloaded(tag: String): Boolean = model(tag)?.let { RemoteModelManager.getInstance().isModelDownloaded(it).await() } ?: false
 
@@ -118,6 +137,7 @@ internal fun ConvertToTextPanel(strokes: List<InkStroke>, onReplace: (String) ->
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var language by remember { mutableStateOf(HandwritingRecognizer.language(context)) }
+    var recent by remember { mutableStateOf(HandwritingRecognizer.recentLanguages(context)) }
     var choosing by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     // The spinner shows while reading or downloading; it used to be inferred from a trailing "…" in English text.
@@ -145,10 +165,25 @@ internal fun ConvertToTextPanel(strokes: List<InkStroke>, onReplace: (String) ->
     }
     LaunchedEffect(language, strokes) { if (strokes.isNotEmpty()) run() }
 
+    fun choose(tag: String) {
+        choosing = false
+        if (tag == language) return
+        HandwritingRecognizer.setLanguage(context, tag)
+        recent = HandwritingRecognizer.recentLanguages(context)
+        language = tag
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.tools_hw_language), Modifier.weight(1f), fontSize = 13.sp, color = ChromeMuted)
-            TextButton(onClick = { choosing = true }) { Text(displayName(language), color = ChromeInk, fontWeight = FontWeight.Medium) }
+        Text(stringResource(R.string.tools_hw_language), fontSize = 13.sp, color = ChromeMuted)
+        // Recent languages switch in one tap; the full list is one more.
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            recent.forEach { tag ->
+                FilterChip(selected = tag == language, onClick = { choose(tag) }, label = { Text(displayName(tag), maxLines = 1) },
+                    leadingIcon = if (tag == language) { { LucideGlyph(Lucide.Check, Modifier.size(16.dp), Sage) } } else null,
+                    modifier = Modifier.testTag("hw-language-$tag"))
+            }
+            AssistChip(onClick = { choosing = true }, label = { Text(stringResource(R.string.tools_hw_all_languages), maxLines = 1) },
+                leadingIcon = { LucideGlyph(Lucide.Search, Modifier.size(16.dp), ChromeInk) }, modifier = Modifier.testTag("hw-all-languages"))
         }
         if (strokes.isEmpty()) Text(stringResource(R.string.tools_hw_select_first), fontSize = 13.sp, color = ChromeMuted)
         status?.let { message ->
@@ -171,20 +206,61 @@ internal fun ConvertToTextPanel(strokes: List<InkStroke>, onReplace: (String) ->
         TextButton(onClick = { onCopy(text.trim()) }, enabled = text.isNotBlank()) { Text(stringResource(R.string.tools_hw_copy_text)) }
     }
 
-    if (choosing) AlertDialog(onDismissRequest = { choosing = false },
+    if (choosing) LanguagePickerDialog(language, recent, ::choose) { choosing = false }
+}
+
+/** The full language list: search by native name, name in the app language or tag; recent languages first. */
+@Composable
+private fun LanguagePickerDialog(selected: String, recent: List<String>, onChoose: (String) -> Unit, onDismiss: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val all = HandwritingRecognizer.languages
+    val matches = remember(query) { all.filter { (tag, name) -> matchesSearch(query, name, localName(tag), tag) } }
+    AlertDialog(onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.tools_hw_language_title)) },
         text = {
-            LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                items(HandwritingRecognizer.languages, key = { it.first }) { (tag, name) ->
-                    Text(name, Modifier.fillMaxWidth().clickable {
-                        choosing = false; language = tag; HandwritingRecognizer.setLanguage(context, tag)
-                    }.padding(vertical = 12.dp), fontSize = 15.sp, color = if (tag == language) Color(0xFF2F7A68) else ChromeInk,
-                        fontWeight = if (tag == language) FontWeight.SemiBold else FontWeight.Normal)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("hw-language-search"), singleLine = true,
+                    placeholder = { Text(stringResource(R.string.tools_hw_search_languages)) },
+                    leadingIcon = { LucideGlyph(Lucide.Search, Modifier.size(18.dp), ChromeMuted) })
+                LazyColumn(Modifier.heightIn(max = 400.dp)) {
+                    if (query.isBlank()) {
+                        item { LanguageHeader(stringResource(R.string.tools_hw_recent)) }
+                        items(recent, key = { "recent-$it" }) { tag -> LanguageRow(tag, tag == selected) { onChoose(tag) } }
+                        item { LanguageHeader(stringResource(R.string.tools_hw_all_languages)) }
+                    }
+                    items(matches, key = { it.first }) { (tag, _) -> LanguageRow(tag, tag == selected) { onChoose(tag) } }
+                    if (matches.isEmpty()) item {
+                        Text(stringResource(R.string.tools_hw_no_language_match, query.trim()), Modifier.padding(vertical = 16.dp), fontSize = 14.sp, color = ChromeMuted)
+                    }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.tools_close)) } })
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.tools_close)) } })
 }
+
+@Composable
+private fun LanguageHeader(label: String) =
+    Text(label, Modifier.padding(top = 12.dp, bottom = 4.dp), fontSize = 12.sp, color = ChromeMuted, fontWeight = FontWeight.Medium)
+
+/** Native name, with the name in the app language below when it differs, so "German" finds and explains "Deutsch". */
+@Composable
+private fun LanguageRow(tag: String, selected: Boolean, onClick: () -> Unit) {
+    val name = displayName(tag)
+    val local = localName(tag)
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onClick).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(name, fontSize = 15.sp, color = if (selected) Sage else ChromeInk, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!local.equals(name, ignoreCase = true)) Text(local, fontSize = 12.sp, color = ChromeMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (selected) LucideGlyph(Lucide.Check, Modifier.size(20.dp), Sage)
+    }
+}
+
+private val Sage = Color(0xFF2F7A68)
+
+/** The language's name in the app language (the JVM default, set by AppLocales). */
+private fun localName(tag: String): String =
+    Locale.forLanguageTag(tag).let { it.getDisplayName(Locale.getDefault()) }.replaceFirstChar { it.titlecase(Locale.getDefault()) }
 
 private fun displayName(tag: String): String =
     HandwritingRecognizer.languages.firstOrNull { it.first == tag }?.second ?: Locale.forLanguageTag(tag).displayName
