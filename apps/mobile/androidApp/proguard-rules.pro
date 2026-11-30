@@ -33,3 +33,7 @@
 -keep class com.google.android.gms.internal.mlkit_common.** { *; }
 -keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
 -dontwarn com.google.mlkit.**
+
+# Office import: PdfPrinter subclasses print callbacks whose constructors are package-private, so it and its
+# anonymous callbacks must stay in android.print, unrenamed.
+-keep class android.print.PdfPrinter* { *; }

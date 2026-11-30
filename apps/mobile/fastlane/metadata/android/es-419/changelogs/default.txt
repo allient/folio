@@ -1,4 +1,6 @@
-Folio 1.0.15
-- Importar un PDF o EPUB como cuaderno: ahora admite archivos de hasta 1 GB (antes: 128 MB).
-- Un PDF de más de 200 páginas ahora explica el límite y sugiere importarlo como libro.
-- Folio revisa el espacio libre antes de copiar un archivo grande.
+Folio 1.0.16
+- Rechazo de la palma: la mano apoyada en la pantalla ya no deja marcas mientras escribes con el lápiz.
+- Lector de PDF: nuevo Gestos → Escribir con el dedo. Desactívalo y un dedo desplaza y hace zoom con un lápiz elegido.
+- Importa archivos de Word y PowerPoint como cuadernos.
+- Copia, corta y pega imágenes y cuadros de texto, también en otra página.
+- Importa PDF de hasta 500 páginas como cuaderno.

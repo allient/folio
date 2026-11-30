@@ -159,7 +159,6 @@ internal class PressureFilteringWebView(context: Context, val mapper: PenPressur
     }
 
     private companion object {
-        /** How long after the pen was last seen (touching or hovering) finger touches stay ignored. */
-        const val PALM_GRACE_MS = 700L
+        const val PALM_GRACE_MS = FingerDrawing.PALM_GRACE_MS
     }
 }

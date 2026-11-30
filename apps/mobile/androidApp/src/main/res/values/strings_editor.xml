@@ -346,4 +346,5 @@
         <item quantity="one">%d page</item>
         <item quantity="other">All %d pages</item>
     </plurals>
+    <string name="pen_detected_finger_writing_off">Pen detected: your fingers and palm no longer write, they scroll and zoom. You can turn \"Write with finger\" back on in Gestures.</string>
 </resources>

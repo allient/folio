@@ -1,4 +1,6 @@
-Folio 1.0.15
-- PDF oder EPUB als Notizbuch importieren: Dateien bis 1 GB funktionieren jetzt (vorher: 128 MB).
-- Ein PDF mit mehr als 200 Seiten erklärt jetzt die Grenze und schlägt vor, es als Buch zu importieren.
-- Folio prüft vor dem Kopieren großer Dateien den freien Speicher.
+Folio 1.0.16
+- Handballenerkennung: Die aufgelegte Hand hinterlässt beim Schreiben mit dem Stift keine Spuren mehr.
+- PDF-Reader: neu Gesten → Mit dem Finger schreiben. Ausgeschaltet scrollt und zoomt ein Finger, während ein Stift gewählt ist.
+- Word- und PowerPoint-Dateien als Notizbücher importieren.
+- Bilder und Textfelder kopieren, ausschneiden und einfügen, auch auf einer anderen Seite.
+- PDFs mit bis zu 500 Seiten als Notizbuch importieren.

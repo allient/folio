@@ -83,7 +83,7 @@ Single-notebook imports receive new notebook, page, stroke, text, image, and att
 
 PDF export includes all pages; PNG export includes the current page. Both use the same renderer as the editor, including visible layers, paper template, ink, images, and typed text. Hidden layers are excluded from these visual exports but remain in editable backups. Exports use a fixed 1200 × 1920 page.
 
-Image import copies the selected image and places it proportionally within a page. PDF import accepts 1–200 pages, renders each page into a PNG background, and allows new Knotes content above it. The source PDF's editable text, links, annotations, and vector objects are not preserved as editable document structures.
+Image import copies the selected image and places it proportionally within a page. PDF import accepts 1–500 pages, renders each page into a PNG background, and allows new Knotes content above it. The source PDF's editable text, links, annotations, and vector objects are not preserved as editable document structures.
 
 ## File access and safeguards
 
@@ -91,6 +91,6 @@ Android's Storage Access Framework lets the user choose files to import and dest
 
 Sharing uses a non-exported FileProvider scoped to `files/media/` and `cache/exports/`. The receiving app gets temporary read access to the chosen file. Selecting a save destination or a share target delegates that user-selected file to Android and the chosen provider or receiving app.
 
-Backup import rejects unexpected ZIP file entries, traversal names, duplicate media entries, and missing referenced assets. It limits entries to 1,000, notebook JSON to 32 MiB, each asset to 128 MiB, and combined extracted content to 2 GiB. Asset paths in imported JSON must refer to files supplied by the archive. Failed imports remove their staging directory. Copied attachments are capped at 128 MiB; a PDF or EPUB imported as a notebook may be up to 1 GiB (its temporary copy is deleted after the pages are made); failed image/PDF imports remove partially created media.
+Backup import rejects unexpected ZIP file entries, traversal names, duplicate media entries, and missing referenced assets. It limits entries to 20,000, notebook JSON to 32 MiB, each asset to 128 MiB, and combined extracted content to 2 GiB. Asset paths in imported JSON must refer to files supplied by the archive. Failed imports remove their staging directory. Copied attachments are capped at 128 MiB; a PDF or EPUB imported as a notebook may be up to 1 GiB (its temporary copy is deleted after the pages are made); failed image/PDF imports remove partially created media.
 
 Exported files are ordinary unencrypted PDF, PNG, or `.folio` ZIP files. Private Android app storage protects the live library through the app sandbox; the application does not add a separate encryption or password layer. The app-level encryption work is tracked in `docs/portable-format.md` for a later phase.

@@ -183,6 +183,8 @@ class ReaderActivity : AppCompatActivity() {
         var penSettings by remember { mutableStateOf(false) }
         if (penSettings) GlobalPenSettingsDialog { penSettings = false }
         var gestures by remember { mutableStateOf(ReaderGesturePreferences.read(settings)) }
+        var fingerDrawing by remember { mutableStateOf(FingerDrawing.read(editorPrefs)) }
+        LaunchedEffect(fingerDrawing) { editorPrefs.edit().putBoolean(FingerDrawing.KEY, fingerDrawing).apply() }
         LaunchedEffect(gestures) { gestures.save(settings); setReaderImmersive() }
         BackHandler(enabled = !gestures.back) { chromeVisible = true; panel = "Gestures" }
         var openTabIds by remember {
@@ -474,7 +476,9 @@ class ReaderActivity : AppCompatActivity() {
                             view.setLayout(pdfContentFit && pdfFitWidth, cropRect ?: fittedContent, pdfEnhancement, pdfScroll || pdfSpread, pdfRtl, alignTop = pdfContentFit && cropRect == null, clipCrop = cropRect != null)
                             view.setDisplay(pdfZoom, pdfMargin, pdfContrast, pdfBrightness)
                             view.setImageAdjustments(imageAdjustments)
-                            view.gestures = gestures; view.onShowControls = { chromeVisible = true }
+                            view.gestures = gestures; view.fingerDrawing = fingerDrawing
+                            view.onPenDown = { if (FingerDrawing.penUsed(editorPrefs)) { fingerDrawing = false; android.widget.Toast.makeText(this@ReaderActivity, R.string.pen_detected_finger_writing_off, android.widget.Toast.LENGTH_LONG).show() } }
+                            view.onShowControls = { chromeVisible = true }
                             view.onZoomChange = { pdfZoom = it }
                             view.setCropSelection(pendingCrop.split(",").mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 4 }?.let { android.graphics.RectF(it[0], it[1], it[2], it[3]) })
                             view.onCrop = { rect -> pendingCrop = "${rect.left},${rect.top},${rect.right},${rect.bottom}" }
@@ -1107,6 +1111,7 @@ class ReaderActivity : AppCompatActivity() {
                     }
                     "Gestures" -> {
                         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                        ReaderGestureToggle(stringResource(R.string.editor_write_with_finger), fingerDrawing, pdf != null, tag = "Write with finger") { fingerDrawing = it }
                         ReaderGestureToggle(stringResource(R.string.reader_hide_bar_writing), gestures.hideBarWhileWriting, pdf != null, tag = "Hide the bar while writing") {
                             gestures = gestures.copy(hideBarWhileWriting = it)
                             if (!it && drawingToolbar) drawingBarShown = true

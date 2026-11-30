@@ -351,4 +351,5 @@
         <item quantity="many">Las %d páginas</item>
         <item quantity="other">Las %d páginas</item>
     </plurals>
+    <string name="pen_detected_finger_writing_off">Lápiz detectado: tus dedos y la palma ya no escriben, sirven para desplazar y hacer zoom. Puedes volver a activar «Escribir con el dedo» en Gestos.</string>
 </resources>

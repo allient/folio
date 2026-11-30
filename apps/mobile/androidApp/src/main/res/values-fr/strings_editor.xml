@@ -351,4 +351,5 @@
         <item quantity="many">Les %d pages</item>
         <item quantity="other">Les %d pages</item>
     </plurals>
+    <string name="pen_detected_finger_writing_off">Stylet détecté : vos doigts et votre paume n’écrivent plus, ils font défiler et zoomer. Vous pouvez réactiver « Écrire avec le doigt » dans Gestes.</string>
 </resources>

@@ -93,14 +93,13 @@ internal class NotebookFiles(private val context: Context) {
     fun exportBackup(note: Notebook): File {
         val json = JSONObject(serializeNotebook(note))
         val assets = linkedMapOf<String, File>()
+        val entryBySource = hashMapOf<String, String>()
         visitPaths(json) { path ->
             val source = File(path)
             requireUser(source.isFile && source.canonicalPath.startsWith(mediaDir.canonicalPath + File.separator), R.string.error_attachment_missing) {
                 "A notebook attachment is missing."
             }
-            val existing = assets.entries.firstOrNull { it.value.absolutePath == source.absolutePath }?.key
-            val entry = existing ?: "assets/${UUID.randomUUID()}_${safeName(source.name).replace("..", "_")}".also { assets[it] = source }
-            entry
+            entryBySource.getOrPut(source.absolutePath) { "assets/${UUID.randomUUID()}_${safeName(source.name).replace("..", "_")}".also { assets[it] = source } }
         }
         // Every successful export must fit the same limits used by our importer.
         requireUser(assets.size + 2 <= MAX_BACKUP_ENTRIES, R.string.error_backup_too_many_files) { "Backup contains too many files to restore." }
@@ -124,6 +123,7 @@ internal class NotebookFiles(private val context: Context) {
         require(notebooks.map { it.id }.distinct().size == notebooks.size) { "Notebook IDs must be unique." }
         val files = linkedMapOf<String, ByteArray>()
         val assets = linkedMapOf<String, File>()
+        val entryBySource = hashMapOf<String, String>()
         val index = JSONArray()
         val readerSnapshot = ReaderStore(context).use { it.snapshot() }
         var totalJsonBytes = 0L
@@ -134,9 +134,7 @@ internal class NotebookFiles(private val context: Context) {
                 requireUser(source.isFile && source.canonicalPath.startsWith(mediaDir.canonicalPath + File.separator), R.string.error_attachment_missing) {
                     "A notebook attachment is missing."
                 }
-                val assetPath = assets.entries.firstOrNull { it.value.canonicalPath == source.canonicalPath }?.key
-                    ?: "assets/${UUID.randomUUID()}_${safeName(source.name).replace("..", "_")}".also { assets[it] = source }
-                assetPath
+                entryBySource.getOrPut(source.canonicalPath) { "assets/${UUID.randomUUID()}_${safeName(source.name).replace("..", "_")}".also { assets[it] = source } }
             }
             val path = "notebooks/${safeName(note.id)}/notebook.json.zst"
             val bytes = json.toString().toByteArray(Charsets.UTF_8)
@@ -488,6 +486,22 @@ internal class NotebookFiles(private val context: Context) {
     }
 
     /**
+     * Imports a Word (.docx) or PowerPoint (.pptx) file as notebook pages: [OfficeRenderer] lays it out offline and
+     * prints it to a PDF, which then imports like a PDF (one picture per page or slide, same page cap). Same size and
+     * free-storage limits as a PDF. Call on a worker thread.
+     */
+    fun importOfficePages(uri: Uri, kind: OfficeRenderer.Kind): List<NotebookPage> {
+        val id = UUID.randomUUID()
+        val localDocument = File(context.cacheDir, "office-import-$id.${kind.extension}")
+        val pdf = File(context.cacheDir, "office-import-$id.pdf")
+        try {
+            copyForImport(uri, localDocument)
+            OfficeRenderer(context).renderToPdf(localDocument, kind, pdf)
+            return importPdfPages(Uri.fromFile(pdf))
+        } finally { localDocument.delete(); pdf.delete() }
+    }
+
+    /**
      * Turns a DRM-free EPUB into notebook pages of typed text you can write over. Each spine document starts a new page;
      * text is wrapped and paginated for the reference 1200×1920 page. Images and styling are not kept.
      */
@@ -604,7 +618,7 @@ internal class NotebookFiles(private val context: Context) {
     private fun safeName(name: String) = name.toSafeFileName("Notebook")
 
     /**
-     * Copies a PDF or EPUB picked for "Import as notebook" to [target] (a seekable local file). Same limits as the
+     * Copies a PDF, EPUB, Word or PowerPoint file picked for "Import as notebook" to [target] (a seekable local file). Same limits as the
      * reader import: up to 1 GiB, and only when the copy fits in free storage, so a large book never fills the disk.
      */
     private fun copyForImport(uri: Uri, target: File) {
@@ -640,14 +654,15 @@ internal class NotebookFiles(private val context: Context) {
         (path == "notebook.json" || path == "notebook.json.zst" || path == "manifest.json" || path == "library.json" || path == "library.json.zst" || path.startsWith("notebooks/") || path.startsWith("assets/"))
 
     companion object {
-        const val MAX_BACKUP_ENTRIES = 1000
+        // Each page of a PDF imported as a notebook is one picture, so a library holds thousands of assets.
+        const val MAX_BACKUP_ENTRIES = 20_000
         const val MAX_JSON_BYTES = 32L * 1024 * 1024
         const val MAX_JSON_CONTAINER_BYTES = MAX_JSON_BYTES + 1024L * 1024
         const val MAX_ASSET_BYTES = 128L * 1024 * 1024
         const val MAX_BACKUP_BYTES = 2048L * 1024 * 1024
         const val ZSTD_LEVEL = 3
         const val MAX_EPUB_PAGES = 600
-        const val MAX_PDF_PAGES = 200
+        const val MAX_PDF_PAGES = 500
         const val EPUB_TEXT_SIZE = 19f
         const val EPUB_LINE_SPACING = 1.3f
         const val EPUB_BOX_WIDTH = .84f
