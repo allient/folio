@@ -25,10 +25,10 @@
     <string name="script_ethiopic">Äthiopisch</string>
     <string name="script_khmer">Khmer</string>
     <string name="script_armenian">Armenisch</string>
-    <string name="office_import_title">Word oder PowerPoint importieren</string>
+    <string name="office_import_title">Importieren als</string>
     <string name="office_import_editable">Bearbeitbarer Text</string>
-    <string name="office_import_editable_detail">Behält das Layout und macht den Text zu bearbeitbaren Textblöcken in den Schriftarten des Dokuments.</string>
-    <string name="office_import_static">Genaues Bild</string>
-    <string name="office_import_static_detail">Jede Seite oder Folie wird ein Bild, genau wie im Original. Der Text ist nicht bearbeitbar.</string>
+    <string name="office_import_editable_detail">Text bearbeiten</string>
+    <string name="office_import_static">Bild</string>
+    <string name="office_import_static_detail">Genaue Kopie</string>
     <string name="office_import_cancel">Abbrechen</string>
 </resources>
