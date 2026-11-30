@@ -351,4 +351,5 @@
         <item quantity="many">Todas as %d páginas</item>
         <item quantity="other">Todas as %d páginas</item>
     </plurals>
+    <string name="pen_detected_finger_writing_off">Caneta detectada: seus dedos e a palma da mão não escrevem mais, servem para rolar e dar zoom. Você pode reativar «Escrever com o dedo» em Gestos.</string>
 </resources>

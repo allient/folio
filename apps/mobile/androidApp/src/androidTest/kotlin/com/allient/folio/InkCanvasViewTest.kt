@@ -296,6 +296,85 @@ class InkCanvasViewTest {
         send(MotionEvent.ACTION_UP, 400f, 800f, 0f)
     }
 
+    @Test fun penTouchIsReportedSoFingerWritingCanTurnOffButFingerTouchIsNot() = onCanvas { canvas ->
+        var pens = 0
+        canvas.onPenDown = { pens++ }
+        canvas.send(MotionEvent.ACTION_DOWN, 400f, 800f, .5f, finger = true)
+        canvas.send(MotionEvent.ACTION_UP, 400f, 800f, 0f, finger = true)
+        assertEquals(0, pens)
+        canvas.send(MotionEvent.ACTION_DOWN, 400f, 800f, .5f)
+        canvas.send(MotionEvent.ACTION_UP, 400f, 800f, 0f)
+        assertEquals(1, pens)
+    }
+
+    /** One event with several pointers; each is (pen?, x, y), with pointer id = index. */
+    private fun InkCanvasView.touch(action: Int, vararg pointers: Triple<Boolean, Float, Float>, actionIndex: Int = 0,
+                                    time: Long = SystemClock.uptimeMillis(), flags: Int = 0) {
+        val properties = Array(pointers.size) { i -> MotionEvent.PointerProperties().apply { id = i; toolType = if (pointers[i].first) MotionEvent.TOOL_TYPE_STYLUS else MotionEvent.TOOL_TYPE_FINGER } }
+        val coords = Array(pointers.size) { i -> MotionEvent.PointerCoords().apply { x = pointers[i].second; y = pointers[i].third; pressure = .5f; size = 1f } }
+        val event = MotionEvent.obtain(time, time, action or (actionIndex shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), pointers.size, properties, coords,
+            0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN or InputDevice.SOURCE_STYLUS, flags)
+        onTouchEvent(event); event.recycle()
+    }
+    private fun pen(x: Float, y: Float) = Triple(true, x, y)
+    private fun palm(x: Float, y: Float) = Triple(false, x, y)
+
+    @Test fun palmCancelledByAndroidKeepsThePenStrokeInProgress() = onCanvas { canvas ->
+        canvas.touch(MotionEvent.ACTION_DOWN, pen(100f, 100f))
+        canvas.touch(MotionEvent.ACTION_POINTER_DOWN, pen(100f, 100f), palm(900f, 1500f), actionIndex = 1)
+        canvas.touch(MotionEvent.ACTION_MOVE, pen(400f, 400f), palm(900f, 1500f))
+        canvas.touch(MotionEvent.ACTION_POINTER_UP, pen(400f, 400f), palm(900f, 1500f), actionIndex = 1, flags = MotionEvent.FLAG_CANCELED)
+        canvas.touch(MotionEvent.ACTION_MOVE, pen(600f, 600f))
+        canvas.touch(MotionEvent.ACTION_UP, pen(600f, 600f))
+        assertEquals("The pen stroke survives the palm Android rejected", 1, canvas.strokes.size)
+        assertTrue(canvas.strokes.single().points.any { it.x >= .45f })
+    }
+
+    @Test fun fingerIsIgnoredWhileThePenHoversNearby() = onCanvas { canvas ->
+        canvas.fingerDrawing = true
+        val now = SystemClock.uptimeMillis()
+        val hover = MotionEvent.obtain(now, now, MotionEvent.ACTION_HOVER_MOVE, 1,
+            arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_STYLUS }),
+            arrayOf(MotionEvent.PointerCoords().apply { x = 100f; y = 100f }), 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_STYLUS, 0)
+        canvas.onHoverEvent(hover); hover.recycle()
+        canvas.touch(MotionEvent.ACTION_DOWN, palm(900f, 1500f), time = now + 100)
+        canvas.touch(MotionEvent.ACTION_MOVE, palm(950f, 1550f), time = now + 150)
+        canvas.touch(MotionEvent.ACTION_UP, palm(950f, 1550f), time = now + 200)
+        assertTrue("A hand resting while the pen hovers must not write", canvas.strokes.isEmpty())
+        canvas.touch(MotionEvent.ACTION_DOWN, palm(300f, 300f), time = now + 1000)
+        canvas.touch(MotionEvent.ACTION_MOVE, palm(500f, 500f), time = now + 1050)
+        canvas.touch(MotionEvent.ACTION_UP, palm(500f, 500f), time = now + 1100)
+        assertEquals("Away from the pen, a finger writes as before", 1, canvas.strokes.size)
+    }
+
+    @Test fun fingerInkUnderwayWhenThePenLandsIsDropped() = onCanvas { canvas ->
+        canvas.fingerDrawing = true
+        canvas.touch(MotionEvent.ACTION_DOWN, palm(900f, 1500f))
+        canvas.touch(MotionEvent.ACTION_MOVE, palm(950f, 1550f))
+        canvas.touch(MotionEvent.ACTION_POINTER_DOWN, palm(950f, 1550f), pen(100f, 100f), actionIndex = 1)
+        canvas.touch(MotionEvent.ACTION_MOVE, palm(950f, 1550f), pen(300f, 300f))
+        canvas.touch(MotionEvent.ACTION_POINTER_UP, palm(950f, 1550f), pen(300f, 300f), actionIndex = 1)
+        canvas.touch(MotionEvent.ACTION_UP, palm(950f, 1550f))
+        assertEquals("Only the pen stroke is kept", 1, canvas.strokes.size)
+        assertTrue(canvas.strokes.single().points.all { it.x < .5f })
+    }
+
+    @Test fun smallFingerMarkJustBeforeThePenIsTakenBackButOlderWritingStays() = onCanvas { canvas ->
+        canvas.fingerDrawing = true
+        canvas.touch(MotionEvent.ACTION_DOWN, palm(900f, 1500f)); canvas.touch(MotionEvent.ACTION_MOVE, palm(905f, 1505f)); canvas.touch(MotionEvent.ACTION_UP, palm(905f, 1505f))
+        assertEquals(1, canvas.strokes.size)
+        val soon = SystemClock.uptimeMillis() + 200
+        canvas.touch(MotionEvent.ACTION_DOWN, pen(100f, 100f), time = soon); canvas.touch(MotionEvent.ACTION_MOVE, pen(300f, 300f), time = soon + 20); canvas.touch(MotionEvent.ACTION_UP, pen(300f, 300f), time = soon + 40)
+        assertEquals("The palm dot is removed, the pen stroke stays", 1, canvas.strokes.size)
+        assertTrue(canvas.strokes.single().points.all { it.x < .5f })
+
+        val written = canvas.strokes.size
+        canvas.touch(MotionEvent.ACTION_DOWN, palm(600f, 900f), time = soon + 2000); canvas.touch(MotionEvent.ACTION_MOVE, palm(605f, 905f), time = soon + 2020); canvas.touch(MotionEvent.ACTION_UP, palm(605f, 905f), time = soon + 2040)
+        val later = SystemClock.uptimeMillis() + 1000
+        canvas.touch(MotionEvent.ACTION_DOWN, pen(100f, 600f), time = later); canvas.touch(MotionEvent.ACTION_MOVE, pen(300f, 700f), time = later + 20); canvas.touch(MotionEvent.ACTION_UP, pen(300f, 700f), time = later + 40)
+        assertEquals("A finger mark a second before the pen is kept", written + 2, canvas.strokes.size)
+    }
+
     @Test fun lassoEraserErasesCrossingSparseStrokesInOneAction() = onCanvas { canvas ->
         canvas.strokes = listOf(line(), line("outside", y = .2f))
         canvas.brush = brushes.last(); canvas.eraserMode = EraserMode.Lasso

@@ -237,7 +237,15 @@ internal fun NotebookEditor(
     var tiltCurveEnabled by remember { mutableStateOf(preferences.getBoolean("tiltCurveEnabled", false)) }
     var tiltCurve by remember { mutableStateOf(preferences.loadResponseCurve(CurveChannel.Tilt, defaultTiltCurve, tiltCurveEnabled)) }
     var profileName by remember { mutableStateOf(preferences.getString("profile", "Balanced") ?: "Balanced") }
-    var fingerDrawing by remember { mutableStateOf(preferences.getBoolean("fingerDrawing", true)) }
+    var fingerDrawing by remember { mutableStateOf(FingerDrawing.read(preferences)) }
+    // The reader changes the same switch; follow it while this editor stays open.
+    DisposableEffect(preferences) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+            if (key == FingerDrawing.KEY) fingerDrawing = FingerDrawing.read(prefs)
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     var railOnRight by remember { mutableStateOf(preferences.getBoolean("railOnRight", false)) }
     var toolbarTools by remember {
         val newTools = setOf("Table", "Stickers", "Sticky", "Ruler")
@@ -333,7 +341,7 @@ internal fun NotebookEditor(
             .putBoolean("pressureCurveEnabled", pressureCurveEnabled).putResponseCurve(CurveChannel.Pressure, pressureCurve)
             .putBoolean("velocityCurveEnabled", velocityCurveEnabled).putResponseCurve(CurveChannel.Velocity, velocityCurve)
             .putBoolean("tiltCurveEnabled", tiltCurveEnabled).putResponseCurve(CurveChannel.Tilt, tiltCurve)
-            .putString("profile", profileName).putBoolean("fingerDrawing", fingerDrawing).putBoolean("railOnRight", railOnRight).apply()
+            .putString("profile", profileName).putBoolean(FingerDrawing.KEY, fingerDrawing).putBoolean("railOnRight", railOnRight).apply()
     }
     LaunchedEffect(pageLayout, showPageBoundary, singleFingerSwipe) {
         preferences.edit().putString("pageLayout", pageLayout).putBoolean("showPageBoundary", showPageBoundary)
@@ -1660,6 +1668,7 @@ internal fun NotebookEditor(
                                     view.onEraseFinished = { if (autoReturnToPen) { selectedBrush = previousPen; mode = CanvasMode.Write } }
                                     view.layers = page.layers; view.activeLayerId = activeLayer; view.template = page.template
                                     view.fingerDrawing = fingerDrawing; view.pinchToZoomEnabled = pinchToZoom
+                                    view.onPenDown = { if (FingerDrawing.penUsed(preferences)) { fingerDrawing = false; android.widget.Toast.makeText(context, R.string.pen_detected_finger_writing_off, android.widget.Toast.LENGTH_LONG).show() } }
                                     view.singlePageFingerSwipeEnabled = effectivePageLayout == "Single Page" && !notebook.infiniteCanvas && horizontalPageSwipe
                                     view.longPressSelectEnabled = longPressSelectEnabled && fingerDrawing
                                     view.onLongPressSelection = { isObject ->
