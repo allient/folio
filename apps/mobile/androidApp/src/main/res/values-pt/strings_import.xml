@@ -25,4 +25,10 @@
     <string name="script_ethiopic">etíope</string>
     <string name="script_khmer">khmer</string>
     <string name="script_armenian">armênio</string>
+    <string name="office_import_title">Importar Word ou PowerPoint</string>
+    <string name="office_import_editable">Texto editável</string>
+    <string name="office_import_editable_detail">Mantém o design e transforma o texto em blocos que você pode editar, com as fontes do documento.</string>
+    <string name="office_import_static">Imagem exata</string>
+    <string name="office_import_static_detail">Cada página ou slide vira uma imagem, igual ao original. O texto não pode ser editado.</string>
+    <string name="office_import_cancel">Cancelar</string>
 </resources>

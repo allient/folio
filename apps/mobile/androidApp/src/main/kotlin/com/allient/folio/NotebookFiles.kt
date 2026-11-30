@@ -495,14 +495,19 @@ internal class NotebookFiles(private val context: Context) {
      * text becomes editable text blocks on a "Text" layer above, drawn with the document's own font files (copied
      * into [mediaDir] as `font-<sha256>.ttf`, shared between notes). If the renderer's pages and the PDF disagree,
      * the file is imported again as pictures with the text in them, so no text is lost.
+     * With [editableText] false (the user chose an exact picture), each page is only the picture, text included.
      */
-    fun importOfficePages(uri: Uri, kind: OfficeRenderer.Kind, allowFontDownload: Boolean = false): List<NotebookPage> {
+    fun importOfficePages(uri: Uri, kind: OfficeRenderer.Kind, allowFontDownload: Boolean = false, editableText: Boolean = true): List<NotebookPage> {
         val id = UUID.randomUUID()
         val localDocument = File(context.cacheDir, "office-import-$id.${kind.extension}")
         val pdf = File(context.cacheDir, "office-import-$id.pdf")
         var text: OfficeText? = null
         try {
             copyForImport(uri, localDocument)
+            if (!editableText) {
+                OfficeRenderer(context).renderToPdf(localDocument, kind, pdf, allowFontDownload)
+                return importPdfPages(Uri.fromFile(pdf))
+            }
             val lifted = OfficeRenderer(context).renderToPdf(localDocument, kind, pdf, allowFontDownload, liftText = true)
             text = lifted
             val pages = importPdfPages(Uri.fromFile(pdf))

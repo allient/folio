@@ -161,15 +161,18 @@ const SHAPED_OR_NON_LATIN = /[԰-￿]/;
 export function liftWordText(sections, pageHeight, hostFaces) {
   const sources = fontFaceSources();
   const faces = new Map();
+  // A face is the font file that draws a run, with that file's own style: a bold run in a family without a bold file
+  // uses the regular file (the block stays bold and Folio emboldens it), and later regular runs aren't made bold.
   const faceFor = (style) => {
     const bold = style.fontWeight === 'bold' || parseInt(style.fontWeight, 10) >= 600;
     const italic = style.fontStyle !== 'normal';
     for (const family of families(style.fontFamily)) {
-      const url = sources.get(`${family.toLowerCase()}|${bold}|${italic}`) ?? sources.get(`${family.toLowerCase()}|${bold}|false`) ??
-        sources.get(`${family.toLowerCase()}|false|false`);
-      if (!url) continue;
-      if (!faces.has(url)) faces.set(url, { id: `w${faces.size}`, url, bold, italic });
-      return faces.get(url);
+      const name = family.toLowerCase();
+      const match = [[bold, italic], [bold, false], [false, italic], [false, false]]
+        .map(([b, i]) => ({ b, i, url: sources.get(`${name}|${b}|${i}`) })).find((m) => m.url);
+      if (!match) continue;
+      if (!faces.has(match.url)) faces.set(match.url, { id: `w${faces.size}`, url: match.url, bold: match.b, italic: match.i });
+      return faces.get(match.url);
     }
     return null;
   };
@@ -217,7 +220,7 @@ export function liftWordText(sections, pageHeight, hostFaces) {
           piece.left = Math.min(piece.left, rect.left - box.left);
           piece.right = Math.max(piece.right, rect.right - box.left);
         } else {
-          piece = { text: segment, top, left: rect.left - box.left, right: rect.right - box.left, ascent, size, color, bold: face ? face.bold : parseInt(style.fontWeight, 10) >= 600 || style.fontWeight === "bold", italic: style.fontStyle !== 'normal', face: face?.id ?? null, font: generic };
+          piece = { text: segment, top, left: rect.left - box.left, right: rect.right - box.left, ascent, size, color, bold: parseInt(style.fontWeight, 10) >= 600 || style.fontWeight === 'bold', italic: style.fontStyle !== 'normal', face: face?.id ?? null, font: generic };
           entry.pieces.push(piece);
           count += 1;
         }

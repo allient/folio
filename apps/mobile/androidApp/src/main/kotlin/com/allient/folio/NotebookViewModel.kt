@@ -16,7 +16,10 @@ import java.util.UUID
 
 internal enum class RecordingStatus { Idle, Starting, Recording, Pausing, Paused, Resuming, Stopping }
 /** A Word or PowerPoint import waiting for the user to allow downloading fonts for [systems] (the phone lacks them). */
-internal data class FontDownloadPrompt(val uri: Uri, val kind: OfficeRenderer.Kind, val systems: List<WritingSystem>)
+internal data class FontDownloadPrompt(val uri: Uri, val kind: OfficeRenderer.Kind, val systems: List<WritingSystem>, val editableText: Boolean = true)
+
+/** A Word or PowerPoint file waiting for the user to choose editable text or an exact picture. */
+internal data class OfficeImportPrompt(val uri: Uri, val kind: OfficeRenderer.Kind)
 
 internal data class EditorImportNotice(val notebookId: String, val pageId: String?, val kind: String, val previousPage: NotebookPage? = null, val token: String = UUID.randomUUID().toString(),
     /** Images placed by drag and drop, selected right away so they can be moved, resized and rotated. */
@@ -52,6 +55,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
         private set
     /** Shown as a question before importing; imports wait until [answerFontDownload]. */
     internal var fontDownloadPrompt: FontDownloadPrompt? by mutableStateOf(null)
+    internal var officeImportPrompt: OfficeImportPrompt? by mutableStateOf(null)
         private set
     var recordingStatus: RecordingStatus by mutableStateOf(RecordingStatus.Idle)
         private set
@@ -72,8 +76,11 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
         Thread(runnable, "folio-local-storage")
     }
     private val lock = Any()
-    /** [allowFontDownload] null: not asked yet; Word and PowerPoint files are checked for fonts to download first. */
-    private data class DocumentImport(val uri: Uri, val allowFontDownload: Boolean? = null)
+    /**
+     * Word and PowerPoint files ask first: [editableText] null means the user hasn't chosen editable text or an exact
+     * picture yet; [allowFontDownload] null means the file hasn't been checked for fonts to download.
+     */
+    private data class DocumentImport(val uri: Uri, val allowFontDownload: Boolean? = null, val editableText: Boolean? = null)
     private val waitingImports = java.util.ArrayDeque<DocumentImport>()
     private val waitingLibraryImports = java.util.ArrayDeque<Uri>()
     private val completedImports = linkedMapOf<String, Notebook>()
@@ -367,7 +374,17 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
         onMain {
             val prompt = fontDownloadPrompt ?: return@onMain
             fontDownloadPrompt = null
-            if (allow != null) waitingImports.addFirst(DocumentImport(prompt.uri, allow))
+            if (allow != null) waitingImports.addFirst(DocumentImport(prompt.uri, allow, prompt.editableText))
+            startNextImport()
+        }
+    }
+
+    /** The answer to [officeImportPrompt]: true imports editable text over the design, false exact pictures, null cancels. */
+    fun answerOfficeImport(editableText: Boolean?) {
+        onMain {
+            val prompt = officeImportPrompt ?: return@onMain
+            officeImportPrompt = null
+            if (editableText != null) waitingImports.addFirst(DocumentImport(prompt.uri, editableText = editableText))
             startNextImport()
         }
     }
@@ -379,7 +396,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     fun consumeImportedLibraryCount() { onMain { importedLibraryCount = -1 } }
 
     private fun startNextImport() {
-        if (loading || importing || fontDownloadPrompt != null || (waitingImports.isEmpty() && waitingEditorImports.isEmpty() && waitingLibraryImports.isEmpty())) return
+        if (loading || importing || fontDownloadPrompt != null || officeImportPrompt != null || (waitingImports.isEmpty() && waitingEditorImports.isEmpty() && waitingLibraryImports.isEmpty())) return
         if (loadError != null) {
             waitingImports.clear()
             waitingLibraryImports.clear()
@@ -424,17 +441,24 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
         worker.execute {
             try {
                 val source = importSource(request.uri)
+                if (request.editableText == null && source.officeKind != null) {
+                    postMain {
+                        importing = false
+                        officeImportPrompt = OfficeImportPrompt(request.uri, source.officeKind)
+                    }
+                    return@execute
+                }
                 if (request.allowFontDownload == null && source.officeKind != null) {
                     val needed = fontDownloadsNeeded(request.uri)
                     if (needed.isNotEmpty()) {
                         postMain {
                             importing = false
-                            fontDownloadPrompt = FontDownloadPrompt(request.uri, source.officeKind, needed.toList())
+                            fontDownloadPrompt = FontDownloadPrompt(request.uri, source.officeKind, needed.toList(), request.editableText != false)
                         }
                         return@execute
                     }
                 }
-                val imported = readImportedNotebook(request.uri, source, request.allowFontDownload == true).copy(folderId = null, openedAt = System.currentTimeMillis())
+                val imported = readImportedNotebook(request.uri, source, request.allowFontDownload == true, request.editableText != false).copy(folderId = null, openedAt = System.currentTimeMillis())
                 synchronized(lock) { completedImports[imported.id] = imported }
                 postMain {
                     // Merge against the current state after disk work, including edits made meanwhile.
@@ -583,14 +607,14 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
         } finally { local.delete() }
     }
 
-    private fun readImportedNotebook(uri: Uri, source: ImportSource, allowFontDownload: Boolean): Notebook {
+    private fun readImportedNotebook(uri: Uri, source: ImportSource, allowFontDownload: Boolean, editableText: Boolean = true): Notebook {
         val title = source.title
         val mime = source.mime
         val extension = source.extension
         return when {
             mime == "application/pdf" || extension == "pdf" -> Notebook(title = title, pages = files.importPdfPages(uri))
             mime == "application/epub+zip" || extension == "epub" -> files.importEpubPages(uri).let { (bookTitle, pages) -> Notebook(title = bookTitle ?: title, pages = pages) }
-            source.officeKind != null -> Notebook(title = title, pages = files.importOfficePages(uri, source.officeKind, allowFontDownload))
+            source.officeKind != null -> Notebook(title = title, pages = files.importOfficePages(uri, source.officeKind, allowFontDownload, editableText))
             mime == LEGACY_WORD_MIME || extension == "doc" -> Notebook(title = title, pages = files.importLegacyOfficePages(uri, powerPoint = false))
             mime == LEGACY_POWERPOINT_MIME || extension == "ppt" -> Notebook(title = title, pages = files.importLegacyOfficePages(uri, powerPoint = true))
             mime.startsWith("image/") || extension in listOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "heif") -> Notebook(title = title, pages = files.importImages(uri))

@@ -25,4 +25,10 @@
     <string name="script_ethiopic">इथियोपियाई</string>
     <string name="script_khmer">ख़मेर</string>
     <string name="script_armenian">आर्मेनियाई</string>
+    <string name="office_import_title">Word या PowerPoint इंपोर्ट करें</string>
+    <string name="office_import_editable">बदलने योग्य टेक्स्ट</string>
+    <string name="office_import_editable_detail">डिज़ाइन वैसा ही रहता है और टेक्स्ट दस्तावेज़ के फ़ॉन्ट में ऐसे ब्लॉक बन जाता है जिन्हें आप बदल सकते हैं।</string>
+    <string name="office_import_static">हूबहू तस्वीर</string>
+    <string name="office_import_static_detail">हर पेज या स्लाइड मूल जैसी ही तस्वीर बन जाती है। टेक्स्ट बदला नहीं जा सकता।</string>
+    <string name="office_import_cancel">रद्द करें</string>
 </resources>

@@ -55,6 +55,18 @@ class OfficeImportTest {
     }
 
     @Test
+    fun exactPictureImportKeepsTheTextInThePicture() {
+        val docx = File(sandbox, "static.docx").also { writeZip(it, docxParts()) }
+        val pages = files.importOfficePages(Uri.fromFile(docx), OfficeRenderer.Kind.Docx, editableText = false)
+        assertEquals(2, pages.size)
+        pages.forEachIndexed { index, page ->
+            assertEquals("no text blocks", emptyList<InkText>(), page.texts)
+            assertEquals("one layer, as a PDF page", listOf("ink"), page.layers.map { it.id })
+            assertPagePicture(page, "docx-static-${index + 1}")
+        }
+    }
+
+    @Test
     fun pptxImportsOnePicturePerSlide() {
         val pptx = File(sandbox, "two-slides.pptx").also { writeZip(it, pptxParts()) }
         val pages = files.importOfficePages(Uri.fromFile(pptx), OfficeRenderer.Kind.Pptx)

@@ -25,4 +25,10 @@
     <string name="script_ethiopic">埃塞俄比亚文</string>
     <string name="script_khmer">高棉文</string>
     <string name="script_armenian">亚美尼亚文</string>
+    <string name="office_import_title">导入 Word 或 PowerPoint</string>
+    <string name="office_import_editable">可编辑文本</string>
+    <string name="office_import_editable_detail">保留原有版式，并把文字变成可编辑的文本块，使用文档自己的字体。</string>
+    <string name="office_import_static">原样图片</string>
+    <string name="office_import_static_detail">每一页或每张幻灯片都变成与原文件完全相同的图片，文字无法编辑。</string>
+    <string name="office_import_cancel">取消</string>
 </resources>
