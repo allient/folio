@@ -21,8 +21,10 @@ import kotlinx.coroutines.withContext
 /** Generated cover for a reader book, or its format and title when there is no cover image. */
 @Composable
 internal fun BookCover(doc: ReaderDocument, modifier: Modifier) {
-    val cover by produceState<android.graphics.Bitmap?>(null, doc.coverPath) {
-        value = withContext(Dispatchers.IO) { if (doc.coverPath.isBlank()) null else runCatching { android.graphics.BitmapFactory.decodeFile(doc.coverPath) }.getOrNull() }
+    // Cached and decoded small, so the cover shows at once when its tile scrolls back into view (no title-then-cover flash).
+    val key = "${doc.coverPath}:${doc.contentHash}"
+    val cover by produceState(ThumbnailCache.cover(key), key) {
+        if (value == null && doc.coverPath.isNotBlank()) value = withContext(Dispatchers.IO) { runCatching { ThumbnailCache.decodeCover(key, doc.coverPath) }.getOrNull() }
     }
     val bitmap = cover
     if (bitmap != null) Image(bitmap.asImageBitmap(), contentDescription = null, modifier = modifier, contentScale = ContentScale.Crop)

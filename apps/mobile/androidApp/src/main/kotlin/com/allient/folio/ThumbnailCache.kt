@@ -1,0 +1,41 @@
+package com.allient.folio
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.LruCache
+
+/**
+ * Library thumbnails kept in memory, so a tile scrolled back into view (a sideways section row, the grid) shows at once
+ * instead of drawing its page again or decoding its cover again, which made tiles flicker. Bitmaps are never recycled
+ * here: an evicted one may still be on screen, and the garbage collector frees it.
+ */
+internal object ThumbnailCache {
+    private class Page(val page: NotebookPage, val bitmap: Bitmap)
+
+    private val pages = object : LruCache<String, Page>(32 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Page) = value.bitmap.byteCount
+    }
+    private val covers = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+    }
+
+    /** The page drawn at [width]×[height], if this exact page (same object, so same content) was drawn before. */
+    fun page(page: NotebookPage, width: Int, height: Int): Bitmap? = pages["${page.id}:$width:$height"]?.takeIf { it.page === page }?.bitmap
+
+    fun putPage(page: NotebookPage, width: Int, height: Int, bitmap: Bitmap) { pages.put("${page.id}:$width:$height", Page(page, bitmap)) }
+
+    fun cover(key: String): Bitmap? = covers[key]
+
+    /** Decodes a cover image at most [maxSide] pixels on its longer side (covers are shown small) and keeps it. Call off the main thread. */
+    fun decodeCover(key: String, path: String, maxSide: Int = 720): Bitmap? {
+        covers[key]?.let { return it }
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
+        val bitmap = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        covers.put(key, bitmap)
+        return bitmap
+    }
+}
