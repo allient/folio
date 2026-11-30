@@ -400,7 +400,7 @@
     <string name="about_made_at_allient">Feito na Allient</string>
     <string name="about_privacy_title">Suas notas ficam neste dispositivo</string>
     <string name="about_privacy_body">Não há contas nem sincronização na nuvem. Cadernos, pastas e notas de leitura ficam no armazenamento privado do app, então ative os backups inteligentes ou exporte um arquivo .folio antes de desinstalar o app ou limpar os dados dele.</string>
-    <string name="about_privacy_internet">O Folio usa a internet apenas para quadros ao vivo, o download do modelo de escrita à mão, as atualizações do Google Play e as estatísticas de uso anônimas, que você pode desativar em Preferências.</string>
+    <string name="about_privacy_internet">O Folio usa a internet apenas para quadros ao vivo, o download do modelo de escrita à mão, as fontes para documentos em alguns idiomas, as atualizações do Google Play e as estatísticas de uso anônimas, que você pode desativar em Preferências.</string>
     <string name="about_links">Links</string>
     <string name="about_link_docs">Documentação e mais informações</string>
     <string name="about_link_star">Gosta do Folio? Dê uma estrela no GitHub</string>

@@ -407,7 +407,7 @@
     <string name="about_made_at_allient">Allient द्वारा बनाया गया</string>
     <string name="about_privacy_title">आपके नोट इसी डिवाइस पर रहते हैं</string>
     <string name="about_privacy_body">कोई अकाउंट और कोई क्लाउड सिंक नहीं है। नोटबुक, फ़ोल्डर और रीडिंग नोट्स ऐप के निजी स्टोरेज में रहते हैं, इसलिए ऐप अनइंस्टॉल करने या उसका डेटा साफ़ करने से पहले स्मार्ट बैकअप चालू करें या .folio फ़ाइल एक्सपोर्ट करें।</string>
-    <string name="about_privacy_internet">Folio इंटरनेट का इस्तेमाल सिर्फ़ लाइव बोर्ड, हैंडराइटिंग मॉडल डाउनलोड, Google Play अपडेट और अनाम इस्तेमाल के आंकड़ों के लिए करता है, जिन्हें आप सेटिंग में बंद कर सकते हैं।</string>
+    <string name="about_privacy_internet">Folio इंटरनेट का इस्तेमाल सिर्फ़ लाइव बोर्ड, हैंडराइटिंग मॉडल डाउनलोड, कुछ भाषाओं के दस्तावेज़ों के फ़ॉन्ट, Google Play अपडेट और अनाम इस्तेमाल के आंकड़ों के लिए करता है, जिन्हें आप सेटिंग में बंद कर सकते हैं।</string>
     <string name="about_links">लिंक</string>
     <string name="about_link_docs">दस्तावेज़ और ज़्यादा जानकारी</string>
     <string name="about_link_star">Folio पसंद है? GitHub पर स्टार दें</string>

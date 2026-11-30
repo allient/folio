@@ -60,9 +60,11 @@ internal class OfficeRenderer(private val context: Context) {
         var failure: Throwable? = null
         var webView: WebView? = null
         val cancel = CancellationSignal()
+        val fonts = OfficeFonts(context).forDocument(source)
+        if (fonts.isNotEmpty()) Log.i(TAG, "Fonts for the document's scripts: ${fonts.joinToString { "${it.family} ${it.weight} (${it.origin})" }}")
         fun complete(error: Throwable?) { if (latch.count > 0L) { failure = error; latch.countDown() } }
         main.post {
-            try { webView = createWebView(source, kind, target, cancel, ::complete) }
+            try { webView = createWebView(source, kind, fonts, target, cancel, ::complete) }
             catch (error: Throwable) { complete(error) }
         }
         try {
@@ -80,11 +82,26 @@ internal class OfficeRenderer(private val context: Context) {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun createWebView(source: File, kind: Kind, target: File, cancel: CancellationSignal, complete: (Throwable?) -> Unit): WebView {
+    private fun createWebView(source: File, kind: Kind, fonts: List<OfficeFonts.Font>, target: File, cancel: CancellationSignal, complete: (Throwable?) -> Unit): WebView {
         val loader = WebViewAssetLoader.Builder()
             // The renderer fetches its input relative to the page: ./input/document.
             .addPathHandler("/assets/office/input/") { path ->
                 if (path == "document") WebResourceResponse(kind.mimeType, null, source.inputStream()) else null
+            }
+            // Fonts for the scripts the bundled ones lack (OfficeFonts): ./fonts/index.json lists them as ./fonts/<n>.
+            .addPathHandler("/assets/office/fonts/") { path ->
+                when {
+                    path == "index.json" -> {
+                        val list = org.json.JSONArray()
+                        fonts.forEachIndexed { index, font ->
+                            list.put(JSONObject().put("file", index.toString()).put("family", font.family).put("weight", font.weight).put("style", "normal"))
+                        }
+                        WebResourceResponse("application/json", "utf-8", ByteArrayInputStream(list.toString().toByteArray()))
+                    }
+                    else -> path.toIntOrNull()?.let(fonts::getOrNull)?.let { font ->
+                        try { WebResourceResponse("font/ttf", null, font.open()) } catch (error: java.io.IOException) { Log.w(TAG, "Font ${font.origin} unreadable", error); null }
+                    }
+                }
             }
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
             .build()

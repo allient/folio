@@ -23,6 +23,13 @@ Engines:
 - Fonts: metric-compatible substitutes from `@docx-editor.dev/fonts` (OFL, GUST): Calibri → Carlito,
   Cambria → Caladea, Times New Roman → Liberation Serif, Arial/Helvetica → Liberation Sans,
   Courier New → Liberation Mono, Segoe UI → Selawik, Century Gothic → TeX Gyre Adventor.
+- Other writing systems (Devanagari, Bengali, Thai…): the Android host lists fonts in `./fonts/index.json`
+  (`[{ file, family, weight, style }]`, files at `./fonts/<file>`; see `OfficeFonts.kt`). `main.js` passes them to
+  `openPresentation({ fonts })` as face records and declares them with `@font-face` for Word. A missing list means no
+  extra fonts.
+- `exportSlideSvg` gives each character its own `x`, and a browser draws separately positioned characters one by one,
+  which breaks Indic, Thai, Hebrew and Arabic shaping (dotted circles, no conjuncts). `shapeRuns` keeps only the first
+  `x` of runs in those scripts, so the browser shapes each run with the face the engine measured it with.
 
 The built files in `androidApp/src/main/assets/office/` are committed, so Gradle builds don't need Bun. After changing
 anything here, rebuild them:
@@ -34,5 +41,5 @@ bun run build   # or, from the repository root: just build-office-renderer
 
 `bun run build` runs Vite and copies the licences of the bundled code and fonts to `assets/office/licenses/`.
 
-To try a file in a desktop browser, serve `assets/office/` with the file at `/input/document` relative to
-`index.html` and open `index.html?kind=docx` (or `pptx`); the result is in `document.body.dataset.result`.
+To try a file in a desktop browser, serve `assets/office/` with the file at `/input/document` (and, optionally, fonts in
+`/fonts/`) relative to `index.html` and open `index.html?kind=docx` (or `pptx`); the result is in `document.body.dataset.result`.

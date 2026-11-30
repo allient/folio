@@ -48,6 +48,33 @@ async function settle() {
   await Promise.race([frame, new Promise((resolve) => setTimeout(resolve, 250))]);
 }
 
+// Fonts the Android host adds for the writing systems the document uses and the bundled substitutes lack (Devanagari,
+// Bengali, Thai…): the phone's own Noto fonts, a downloaded one, or the bundled backup. Listed in ./fonts/index.json as
+// [{ file, family, weight, style }]; a missing list or file just means no extra fonts.
+async function loadHostFonts() {
+  try {
+    const response = await fetch('./fonts/index.json');
+    if (!response.ok) return [];
+    const list = await response.json();
+    const fonts = await Promise.all(list.map(async (font) => {
+      const file = await fetch(`./fonts/${encodeURIComponent(font.file)}`);
+      return file.ok ? { ...font, bytes: new Uint8Array(await file.arrayBuffer()) } : null;
+    }));
+    return fonts.filter(Boolean);
+  } catch (error) {
+    console.warn('host fonts', error);
+    return [];
+  }
+}
+
+// Word text is laid out by the browser, which falls back font by font: the host faces only have to be declared.
+function hostFontCss(fonts) {
+  return fonts.map((font) => {
+    const url = URL.createObjectURL(new Blob([font.bytes], { type: 'font/ttf' }));
+    return `@font-face{font-family:"${font.family}";src:url("${url}");font-weight:${font.weight};font-style:${font.style};font-display:block}`;
+  }).join('\n');
+}
+
 async function renderDocx(bytes) {
   const { renderAsync } = await import('docx-preview');
   const host = document.createElement('div');
@@ -87,9 +114,27 @@ async function renderDocx(bytes) {
   return { widthPt: width, heightPt: height, sections: sections.length };
 }
 
-async function renderPptx(bytes) {
+// Scripts whose letters change shape or join with their neighbours (Hebrew, Arabic, the Indic scripts, Thai, Lao, Tibetan,
+// Myanmar, Khmer) and combining marks.
+const SHAPED = /[\u0590-\u08FF\u0900-\u0DFF\u0E00-\u0FFF\u1000-\u109F\u1780-\u17FF\uA8E0-\uA8FF\p{M}]/u;
+
+// exportSlideSvg gives every character its own x. A browser draws each separately positioned character on its own,
+// so vowel signs come apart from their letters (dotted circles) and conjuncts don't form. For shaped scripts keep
+// only the run's start: the browser then shapes the run with the same font the engine measured it with.
+function shapeRuns(svgRoot) {
+  for (const text of svgRoot.querySelectorAll('text[x]')) {
+    const xs = text.getAttribute('x').trim().split(/[\s,]+/);
+    if (xs.length > 1 && SHAPED.test(text.textContent)) text.setAttribute('x', xs[0]);
+  }
+}
+
+// The slide engine shapes text with HarfBuzz over its own faces only; for a character the run's font lacks it tries
+// every face it holds, so one host face per writing system covers runs in any font.
+async function renderPptx(bytes, hostFonts) {
   const { openPresentation, exportSlideSvg } = await import('@pptx-editor.dev/core/editor');
-  const opened = await openPresentation(bytes);
+  // `openPresentation` takes faces in the same shape as the deck's embedded fonts.
+  const fonts = hostFonts.map((font) => ({ family: font.family, bold: font.weight >= 600, italic: font.style === 'italic', bytes: font.bytes, origin: 'remote' }));
+  const opened = await openPresentation(bytes, { fonts });
   if (!opened.ok) throw new Error(`open:${opened.error && (opened.error.reason || opened.error.code || 'failed')}`);
   const session = opened.session;
   try {
@@ -105,6 +150,7 @@ async function renderPptx(bytes) {
       const page = document.createElement('div');
       page.className = 'page';
       page.innerHTML = exportSlideSvg(session, index, { width: widthPx, frameLabel: () => '' });
+      shapeRuns(page);
       pages.appendChild(page);
     }
     await settle();
@@ -115,13 +161,14 @@ async function renderPptx(bytes) {
 }
 
 async function run() {
-  addStyle(fontFaceCss() + BASE_CSS);
+  const hostFonts = await loadHostFonts();
+  addStyle(fontFaceCss() + hostFontCss(hostFonts) + BASE_CSS);
   const kind = new URLSearchParams(location.search).get('kind');
   try {
     const response = await fetch('./input/document');
     if (!response.ok) throw new Error(`input:${response.status}`);
     const bytes = new Uint8Array(await response.arrayBuffer());
-    const result = kind === 'pptx' ? await renderPptx(bytes) : await renderDocx(bytes);
+    const result = kind === 'pptx' ? await renderPptx(bytes, hostFonts) : await renderDocx(bytes);
     const fonts = [...document.fonts].filter((face) => face.status !== 'unloaded').map((face) => `${face.family} ${face.weight} ${face.style}: ${face.status}`);
     report({ ok: true, kind, ...result, fonts });
   } catch (error) {

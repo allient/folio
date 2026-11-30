@@ -144,6 +144,7 @@ With several devices connected, pass the serial (`adb -s <serial> …`).
 - **Website analytics:** Cloudflare Web Analytics (cookieless), enabled when `PUBLIC_CF_BEACON_TOKEN` is set at build time (repository variable or secret `CF_BEACON_TOKEN`; the bare token or the whole snippet both work).
 - **Permissions:** after adding a dependency, check the merged release manifest (`build/intermediates/merged_manifest/release/`) for new permissions or exported components.
 - **Stale Gradle outputs** from the project's old folder name can break dex merging. `./gradlew clean` fixes it.
+- **Office renderer fonts (`OfficeFonts.kt`, `office-renderer/src/main.js`):** the slide engine shapes text only with the faces it is given, and `exportSlideSvg` positions every character, which breaks Indic, Thai, Hebrew and Arabic shaping in the browser. Keep both halves: `OfficeFonts` hands the renderer a Noto font per script the document uses (phone `/system/fonts`, else Downloadable Fonts from Google Fonts via Play services, else the bundled Noto Sans Devanagari), and `shapeRuns` keeps one `x` per shaped run. Details in `office-renderer/README.md`.
 - **Live boards (WebView + Excalidraw):** give the WebView `MATCH_PARENT` (Compose's default `WRAP_CONTENT` collapses the page); keep `currentItemStrokeVariability = "variable"` or Excalidraw ignores pen pressure; every pen down sent to the page needs an up/cancel or later strokes become pinch-zoom; capture previews with `PixelCopy` (`View.draw` can't see the GPU canvas). Details in `docs/features/live-boards.md`.
 
 ## Testing

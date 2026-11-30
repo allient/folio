@@ -76,6 +76,37 @@ class OfficeImportTest {
     }
 
     @Test
+    fun hindiSlidesGetADevanagariFontAndStayOffline() {
+        val pptx = File(sandbox, "hindi.pptx").also { writeZip(it, pptxParts(listOf("कुटजः कूटजः कीटो वत्सको", "इन्द्रयवं त्रिदोषघ्नं"))) }
+        val fonts = OfficeFonts(context).forDocument(pptx)
+        assertTrue("fonts: ${fonts.map { it.origin }}", fonts.any { it.family == "Noto Sans Devanagari" && it.weight == 400 })
+        fonts.forEach { font -> font.open().use { assertTrue("${font.origin} is a font file", isFontFile(it.readNBytes(4))) } }
+        val pdf = File(sandbox, "hindi.pdf")
+        val renderer = OfficeRenderer(context)
+        renderer.renderToPdf(pptx, OfficeRenderer.Kind.Pptx, pdf)
+        assertTrue(pdf.length() > 0)
+        assertEquals("blocked requests: ${renderer.blockedRequests}", emptyList<String>(), renderer.blockedRequests)
+    }
+
+    @Test
+    fun latinDocumentsNeedNoExtraFonts() {
+        val docx = File(sandbox, "latin.docx").also { writeZip(it, docxParts()) }
+        assertEquals(emptyList<OfficeFonts.Font>(), OfficeFonts(context).forDocument(docx))
+    }
+
+    @Test
+    fun missingFontDownloadsFromGoogleFonts() {
+        // Needs Google Play services and a network connection (or a font Play services already cached).
+        val fonts = OfficeFonts(context).downloadedFonts(WritingSystem.Devanagari)
+        org.junit.Assume.assumeTrue("font provider unavailable", fonts.isNotEmpty())
+        assertTrue(fonts.all { it.family == "Noto Sans Devanagari" && it.origin.startsWith("downloaded:") })
+        fonts.forEach { font -> font.open().use { assertTrue("${font.origin} is a font file", isFontFile(it.readNBytes(4))) } }
+    }
+
+    private fun isFontFile(head: ByteArray) =
+        head.contentEquals(byteArrayOf(0, 1, 0, 0)) || String(head, Charsets.ISO_8859_1) in setOf("OTTO", "true", "ttcf")
+
+    @Test
     fun damagedFileIsAUserError() {
         val broken = File(sandbox, "broken.docx").apply { writeText("not a zip") }
         val error = runCatching { files.importOfficePages(Uri.fromFile(broken), OfficeRenderer.Kind.Docx) }.exceptionOrNull()
@@ -116,7 +147,7 @@ class OfficeImportTest {
         )
     }
 
-    private fun pptxParts(): Map<String, String> {
+    private fun pptxParts(titles: List<String> = listOf("First slide", "Second slide")): Map<String, String> {
         val ns = """xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main""""
         val rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
         fun rels(vararg items: Pair<String, String>) = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">""" +
@@ -151,9 +182,9 @@ class OfficeImportTest {
             "ppt/slideLayouts/slideLayout1.xml" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldLayout $ns type="blank">$emptyTree<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>""",
             "ppt/slideLayouts/_rels/slideLayout1.xml.rels" to rels("slideMaster" to "../slideMasters/slideMaster1.xml"),
             "ppt/theme/theme1.xml" to theme,
-            "ppt/slides/slide1.xml" to slide("First slide", "2F7A68"),
+            "ppt/slides/slide1.xml" to slide(titles[0], "2F7A68"),
             "ppt/slides/_rels/slide1.xml.rels" to rels("slideLayout" to "../slideLayouts/slideLayout1.xml"),
-            "ppt/slides/slide2.xml" to slide("Second slide", "ED7D31"),
+            "ppt/slides/slide2.xml" to slide(titles[1], "ED7D31"),
             "ppt/slides/_rels/slide2.xml.rels" to rels("slideLayout" to "../slideLayouts/slideLayout1.xml"),
         )
     }
