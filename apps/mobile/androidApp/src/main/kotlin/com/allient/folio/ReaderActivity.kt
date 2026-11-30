@@ -91,6 +91,12 @@ class ReaderActivity : AppCompatActivity() {
     private val settings by lazy { getSharedPreferences("reader-preferences", MODE_PRIVATE) }
     /** The notebook's preferences: the reader draws with the same, shared brush presets. */
     private val editorPrefs by lazy { getSharedPreferences("editor", MODE_PRIVATE) }
+    // Set by the composition: a pen button click, and pen-away or page keys (see PenButtonSettings).
+    private var penClick: (PenClickAction) -> Unit = {}
+    private var penAwayKey: ((keyCode: Int) -> Boolean)? = null
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
+        handlePenAwayKey(event, penAwayKey.takeIf { pdf != null }) || super.dispatchKeyEvent(event)
     private var fontScale by mutableDoubleStateOf(1.0)
     private var themeName by mutableStateOf("Light")
     private var scroll by mutableStateOf(false)
@@ -185,6 +191,9 @@ class ReaderActivity : AppCompatActivity() {
         var gestures by remember { mutableStateOf(ReaderGesturePreferences.read(settings)) }
         var fingerDrawing by remember { mutableStateOf(FingerDrawing.read(editorPrefs)) }
         LaunchedEffect(fingerDrawing) { editorPrefs.edit().putBoolean(FingerDrawing.KEY, fingerDrawing).apply() }
+        // Pen buttons, shared with notebooks (Gestures → Pen buttons).
+        var penButtons by remember { mutableStateOf(PenButtonSettings.read(editorPrefs)) }
+        LaunchedEffect(penButtons) { penButtons.save(editorPrefs) }
         LaunchedEffect(gestures) { gestures.save(settings); setReaderImmersive() }
         BackHandler(enabled = !gestures.back) { chromeVisible = true; panel = "Gestures" }
         var openTabIds by remember {
@@ -477,6 +486,7 @@ class ReaderActivity : AppCompatActivity() {
                             view.setDisplay(pdfZoom, pdfMargin, pdfContrast, pdfBrightness)
                             view.setImageAdjustments(imageAdjustments)
                             view.gestures = gestures; view.fingerDrawing = fingerDrawing
+                            view.penButtons = penButtons; view.onPenButton = { penClick(it) }
                             view.onPenDown = { if (FingerDrawing.penUsed(editorPrefs)) { fingerDrawing = false; android.widget.Toast.makeText(this@ReaderActivity, R.string.pen_detected_finger_writing_off, android.widget.Toast.LENGTH_LONG).show() } }
                             view.onShowControls = { chromeVisible = true }
                             view.onZoomChange = { pdfZoom = it }
@@ -635,7 +645,40 @@ class ReaderActivity : AppCompatActivity() {
                 snapshotFlow { model.pendingWrites }.first { it == 0 }
                 model.annotations.lastOrNull { it.kind == AnnotationKind.INK && it.page == page }?.let { redoInk.add(it); model.remove(it) }
             } }
+            fun penEraser() { tool = "Eraser"; drawingToolbar = true; chromeVisible = false; drawingBarShown = true }
+            var previousTool by remember { mutableStateOf<String?>(null) }
+            var currentTool by remember { mutableStateOf(tool) }
+            LaunchedEffect(tool) { if (tool != currentTool) { previousTool = currentTool; currentTool = tool } }
             fun redoLastInk() { if (redoInk.isNotEmpty()) scope.launch { snapshotFlow { model.pendingWrites }.first { it == 0 }; if (redoInk.isNotEmpty()) model.save(redoInk.removeAt(redoInk.lastIndex)) } }
+            SideEffect {
+                penClick = { action ->
+                    if (pdf != null) when (action) {
+                        PenClickAction.SwitchEraser -> if (tool == "Pen") penEraser() else startDrawing(brushState.selected)
+                        PenClickAction.PreviousTool -> when (previousTool) {
+                            "Pen" -> startDrawing(brushState.selected)
+                            "Eraser" -> penEraser()
+                            "Read" -> stopDrawing()
+                            else -> Unit
+                        }
+                        PenClickAction.Undo -> undoInk()
+                        PenClickAction.Redo -> redoLastInk()
+                        PenClickAction.PenPicker -> penSettings = true
+                        PenClickAction.Lasso, PenClickAction.None -> Unit // the reader has no lasso
+                    }
+                }
+                penAwayKey = { key ->
+                    penButtons.awayAction(key)?.let { action ->
+                        val count = pdf?.pageCount ?: 0
+                        when (action) {
+                            PenAwayAction.NextPage -> { page = (page + 1).coerceAtMost(count - 1); selected = null }
+                            PenAwayAction.PreviousPage -> { page = (page - 1).coerceAtLeast(0); selected = null }
+                            PenAwayAction.Undo -> undoInk()
+                            PenAwayAction.None -> Unit
+                        }
+                        true
+                    } ?: false
+                }
+            }
             // The reader top bar: one scrolling row after the back arrow. PDF pens sit in it: one tap picks a pen and
             // starts writing with only this bar on screen, the pen in use is sage, and tapping it again returns to
             // reading. Undo and redo join the row while writing. Phones put the pens and everyday actions first.
@@ -1123,6 +1166,7 @@ class ReaderActivity : AppCompatActivity() {
                         ReaderGestureToggle(stringResource(R.string.reader_gesture_bottom), gestures.bottom, tag = "Bottom Gestures") { gestures = gestures.copy(bottom = it) }
                         ReaderGestureToggle(stringResource(R.string.reader_gesture_sides), gestures.sides, tag = "Side Gestures") { gestures = gestures.copy(sides = it) }
                         ReaderGestureToggle(stringResource(R.string.reader_gesture_back), gestures.back, tag = "Back Button") { gestures = gestures.copy(back = it) }
+                        if (pdf != null) PenButtonsSettings(penButtons, { penButtons = it }, Modifier.padding(vertical = 8.dp))
                         Text(stringResource(R.string.reader_gestures_help), Modifier.padding(vertical = 12.dp), fontSize = 12.sp)
                         ReaderGestureToggle(stringResource(R.string.reader_show_footer), showProgress, tag = "Show reading footer") { showProgress = it }
                         }

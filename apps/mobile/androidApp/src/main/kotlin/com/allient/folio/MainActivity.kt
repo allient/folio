@@ -50,6 +50,10 @@ class MainActivity : ComponentActivity() {
 
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean = penFilter.dispatch(event) { super.dispatchTouchEvent(it) }
 
+    /** Pen-away keys (Bluetooth pen buttons) and page keys go to the open notebook ([PenAwayKeys]). */
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean =
+        handlePenAwayKey(event, PenAwayKeys.handler) || super.onKeyDown(keyCode, event)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         PenSettings.init(this)
@@ -63,7 +67,8 @@ class MainActivity : ComponentActivity() {
         updates = PlayUpdates(this)
         if (savedInstanceState == null) updates.check()
         setContent {
-            androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue, LocalInAppBrowser provides { url -> openInAppBrowser(url) }) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue, LocalInAppBrowser provides { url -> openInAppBrowser(url) },
+                LocalPenButtonTest provides { startActivity(android.content.Intent(this, PenButtonTestActivity::class.java)) }) {
                 Box(Modifier.fillMaxSize()) {
                     FolioApp(repository, backup, reader)
                     UpdateReadyBar(updates)

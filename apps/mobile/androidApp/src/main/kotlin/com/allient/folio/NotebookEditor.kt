@@ -238,10 +238,13 @@ internal fun NotebookEditor(
     var tiltCurve by remember { mutableStateOf(preferences.loadResponseCurve(CurveChannel.Tilt, defaultTiltCurve, tiltCurveEnabled)) }
     var profileName by remember { mutableStateOf(preferences.getString("profile", "Balanced") ?: "Balanced") }
     var fingerDrawing by remember { mutableStateOf(FingerDrawing.read(preferences)) }
+    var penButtons by remember { mutableStateOf(PenButtonSettings.read(preferences)) }
+    LaunchedEffect(penButtons) { penButtons.save(preferences) }
     // The reader changes the same switch; follow it while this editor stays open.
     DisposableEffect(preferences) {
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
             if (key == FingerDrawing.KEY) fingerDrawing = FingerDrawing.read(prefs)
+            if (key in PenButtonSettings.KEYS) penButtons = PenButtonSettings.read(prefs)
         }
         preferences.registerOnSharedPreferenceChangeListener(listener)
         onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
@@ -711,6 +714,32 @@ internal fun NotebookEditor(
         canvas?.flushInput(); showBrush = false; selectedIds = emptySet()
         if (!selectedBrush.eraser) previousPen = selectedBrush
         selectedBrush = brushes.last(); mode = CanvasMode.Write
+    }
+    // The pen's buttons (Settings → Gestures → Pen buttons): a click runs an action, keys with the pen away turn pages.
+    var currentTool by remember(notebook.id) { mutableStateOf(selectedBrush to mode) }
+    var previousTool by remember(notebook.id) { mutableStateOf<Pair<BrushStyle, CanvasMode>?>(null) }
+    LaunchedEffect(selectedBrush, mode) { val now = selectedBrush to mode; if (now != currentTool) { previousTool = currentTool; currentTool = now } }
+    fun penButton(action: PenClickAction) {
+        when (action) {
+            PenClickAction.None -> Unit
+            PenClickAction.SwitchEraser -> if (selectedBrush.eraser) { canvas?.flushInput(); selectedBrush = previousPen; mode = CanvasMode.Write } else selectEraser()
+            PenClickAction.PreviousTool -> previousTool?.let { (brush, toolMode) -> canvas?.flushInput(); selectedBrush = brush; mode = toolMode }
+            PenClickAction.Lasso -> { canvas?.flushInput(); mode = if (mode == CanvasMode.Lasso) CanvasMode.Write else CanvasMode.Lasso }
+            PenClickAction.Undo -> undo()
+            PenClickAction.Redo -> redo()
+            PenClickAction.PenPicker -> showBrush = true
+        }
+    }
+    fun penAway(action: PenAwayAction) {
+        val target = when (action) { PenAwayAction.NextPage -> safeIndex + 1; PenAwayAction.PreviousPage -> safeIndex - 1; else -> null }
+        if (action == PenAwayAction.Undo) undo()
+        else if (target != null && !notebook.infiniteCanvas && target in notebook.pages.indices) { canvas?.flushInput(); pageIndex = target }
+    }
+    val penAwayHandler by rememberUpdatedState<(Int) -> Boolean> { key -> penButtons.awayAction(key)?.let { penAway(it); true } ?: false }
+    DisposableEffect(Unit) {
+        val handler: (Int) -> Boolean = { penAwayHandler(it) }
+        PenAwayKeys.handler = handler
+        onDispose { if (PenAwayKeys.handler === handler) PenAwayKeys.handler = null }
     }
     fun deleteSelection() {
         canvas?.flushInput()
@@ -1346,17 +1375,11 @@ internal fun NotebookEditor(
                     ToolAction(InkIcon.Hand, stringResource(R.string.editor_pan_tool), stringResource(R.string.editor_pan_tool_detail)) { mode = CanvasMode.Pan; sheet = null }
                 }
                 "gestures" -> {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) { Text(stringResource(R.string.editor_write_with_finger), fontSize = 14.sp); Text(stringResource(R.string.editor_write_with_finger_detail), fontSize = 11.sp, color = ChromeMuted) }
-                        Switch(fingerDrawing, onCheckedChange = { fingerDrawing = it })
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) { Text(stringResource(R.string.editor_touch_zoom), fontSize = 14.sp); Text(stringResource(R.string.editor_touch_zoom_detail), fontSize = 11.sp, color = ChromeMuted) }
-                        Switch(pinchToZoom, onCheckedChange = { pinchToZoom = it })
-                    }
-                    ToolToggle(stringResource(R.string.editor_swipe_pages), stringResource(R.string.editor_swipe_pages_detail), horizontalPageSwipe, { horizontalPageSwipe = it })
-                    ToolToggle(stringResource(R.string.editor_long_press_select), stringResource(R.string.editor_long_press_select_detail), longPressSelectEnabled, { longPressSelectEnabled = it })
-                    Text(stringResource(R.string.editor_gestures_help), fontSize = 12.sp, color = ChromeMuted)
+                    ToolToggle(stringResource(R.string.editor_write_with_finger), "", fingerDrawing, { fingerDrawing = it })
+                    ToolToggle(stringResource(R.string.editor_touch_zoom), "", pinchToZoom, { pinchToZoom = it })
+                    ToolToggle(stringResource(R.string.editor_swipe_pages), "", horizontalPageSwipe, { horizontalPageSwipe = it })
+                    ToolToggle(stringResource(R.string.editor_long_press_select), "", longPressSelectEnabled, { longPressSelectEnabled = it })
+                    PenButtonsSettings(penButtons, { penButtons = it }, Modifier.padding(vertical = 8.dp))
                 }
                 "customize toolbar" -> {
                     Text(stringResource(R.string.editor_toolbar_show_tools), fontSize = 13.sp, color = ChromeMuted)
@@ -1569,6 +1592,7 @@ internal fun NotebookEditor(
                                         mode = mode, shape = shape, shapeFilled = shapeFilled, shapeFillColor = shapeFillColor, shapeBorderNone = shapeBorderNone, shapeColor = shapeColor, shapeWidth = shapeWidth,
                                         shapeLineStyle = shapeLineStyle, fillColor = fillColor, eraserMode = eraserMode, eraserWidth = eraserWidth,
                                         eraseActiveLayerOnly = eraseActiveLayerOnly, lassoKind = lassoKind, fingerDrawing = fingerDrawing, pinchToZoom = pinchToZoom,
+                                        penButtons = penButtons, onPenButton = { penButton(it) },
                                         activeLayerId = if (model.id == page.id) activeLayer else model.layers.firstOrNull()?.id ?: "ink",
                                         selectedIds = if (model.id == page.id) selectedIds else emptySet(),
                                         onVerticalFingerScroll = { delta -> pageListState.dispatchRawDelta(delta) },
@@ -1668,6 +1692,7 @@ internal fun NotebookEditor(
                                     view.onEraseFinished = { if (autoReturnToPen) { selectedBrush = previousPen; mode = CanvasMode.Write } }
                                     view.layers = page.layers; view.activeLayerId = activeLayer; view.template = page.template
                                     view.fingerDrawing = fingerDrawing; view.pinchToZoomEnabled = pinchToZoom
+                                    view.penButtons = penButtons; view.onPenButton = { penButton(it) }
                                     view.onPenDown = { if (FingerDrawing.penUsed(preferences)) { fingerDrawing = false; android.widget.Toast.makeText(context, R.string.pen_detected_finger_writing_off, android.widget.Toast.LENGTH_LONG).show() } }
                                     view.singlePageFingerSwipeEnabled = effectivePageLayout == "Single Page" && !notebook.infiniteCanvas && horizontalPageSwipe
                                     view.longPressSelectEnabled = longPressSelectEnabled && fingerDrawing
@@ -1977,6 +2002,8 @@ private fun NotebookPageCanvas(
     eraseActiveLayerOnly: Boolean,
     lassoKind: LassoKind,
     fingerDrawing: Boolean,
+    penButtons: PenButtonSettings,
+    onPenButton: (PenClickAction) -> Unit,
     pinchToZoom: Boolean,
     pageSwipeEnabled: Boolean,
     longPressSelectEnabled: Boolean,
@@ -2016,6 +2043,7 @@ private fun NotebookPageCanvas(
                 view.onEraseFinished = onEraseFinished
                 view.layers = model.layers; view.activeLayerId = activeLayerId; view.template = model.template
                 view.fingerDrawing = fingerDrawing; view.pinchToZoomEnabled = pinchToZoom; view.singleFingerVerticalSwipe = swipeEnabled
+                view.penButtons = penButtons; view.onPenButton = onPenButton
                 view.twoFingerVerticalScroll = stackedCanvas
                 view.singlePageFingerSwipeEnabled = pageSwipeEnabled; view.onHorizontalFingerSwipe = onHorizontalFingerSwipe
                 view.longPressSelectEnabled = longPressSelectEnabled

@@ -228,14 +228,9 @@
     <string name="editor_pan_tool">Pan tool</string>
     <string name="editor_pan_tool_detail">Drag the page with a finger or pen</string>
     <string name="editor_write_with_finger">Write with finger</string>
-    <string name="editor_write_with_finger_detail">Off keeps finger and palm touches from writing</string>
     <string name="editor_touch_zoom">Touch to zoom</string>
-    <string name="editor_touch_zoom_detail">Pinch with two fingers</string>
     <string name="editor_swipe_pages">Swipe left/right to change page</string>
-    <string name="editor_swipe_pages_detail">Enabled by default in Single Page layout.</string>
     <string name="editor_long_press_select">Long press to select</string>
-    <string name="editor_long_press_select_detail">Long-press a drawn shape or text to select it for editing.</string>
-    <string name="editor_gestures_help">With finger drawing off, one finger pans a zoomed page. Two-finger vertical drags scroll through pages in Scroll layout.</string>
     <string name="editor_toolbar_show_tools">Show tools on the side rail</string>
     <string name="editor_toolbar_on_right">Toolbar on the right</string>
     <string name="editor_customize_toolbar">Customize Toolbar</string>
@@ -347,4 +342,24 @@
         <item quantity="other">All %d pages</item>
     </plurals>
     <string name="pen_detected_finger_writing_off">Pen detected: your fingers and palm no longer write, they scroll and zoom. You can turn \"Write with finger\" back on in Gestures.</string>
+    <string name="pen_test_title">Pen buttons test</string>
+    <string name="pen_test_help">Press each pen button with the pen hovering, touching the screen, and away from it. Everything that reaches Folio is listed below.</string>
+    <string name="pen_test_now">Now: %1$s · buttons: %2$s</string>
+    <string name="pen_buttons_title">Pen buttons</string>
+    <string name="pen_button_primary_click">Primary button (click)</string>
+    <string name="pen_button_secondary_click">Secondary button (click)</string>
+    <string name="pen_button_long_press">Button (long press)</string>
+    <string name="pen_button_primary_away">Primary button, pen away</string>
+    <string name="pen_button_secondary_away">Secondary button, pen away</string>
+    <string name="pen_action_none">Nothing</string>
+    <string name="pen_action_switch_eraser">Switch pen and eraser</string>
+    <string name="pen_action_previous_tool">Previous tool</string>
+    <string name="pen_action_lasso">Lasso</string>
+    <string name="pen_action_undo">Undo</string>
+    <string name="pen_action_redo">Redo</string>
+    <string name="pen_action_pen_picker">Pen settings</string>
+    <string name="pen_action_hold_erase">Erase while held</string>
+    <string name="pen_action_hold_lasso">Lasso while held</string>
+    <string name="pen_action_next_page">Next page</string>
+    <string name="pen_action_previous_page">Previous page</string>
 </resources>

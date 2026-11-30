@@ -228,14 +228,9 @@
     <string name="editor_pan_tool">Ferramenta Mover</string>
     <string name="editor_pan_tool_detail">Arraste a página com o dedo ou a caneta</string>
     <string name="editor_write_with_finger">Escrever com o dedo</string>
-    <string name="editor_write_with_finger_detail">Desativado, toques do dedo e da palma não escrevem</string>
     <string name="editor_touch_zoom">Zoom por toque</string>
-    <string name="editor_touch_zoom_detail">Faça pinça com dois dedos</string>
     <string name="editor_swipe_pages">Deslize para a esquerda ou direita para mudar de página</string>
-    <string name="editor_swipe_pages_detail">Ativado por padrão no layout Uma página.</string>
     <string name="editor_long_press_select">Tocar e segurar para selecionar</string>
-    <string name="editor_long_press_select_detail">Toque e segure uma forma ou um texto para selecioná-lo e editá-lo.</string>
-    <string name="editor_gestures_help">Com a escrita com o dedo desativada, um dedo move uma página ampliada. Arrastar na vertical com dois dedos percorre as páginas no layout Rolagem.</string>
     <string name="editor_toolbar_show_tools">Mostrar ferramentas na barra lateral</string>
     <string name="editor_toolbar_on_right">Barra à direita</string>
     <string name="editor_customize_toolbar">Personalizar barra</string>
@@ -352,4 +347,24 @@
         <item quantity="other">Todas as %d páginas</item>
     </plurals>
     <string name="pen_detected_finger_writing_off">Caneta detectada: seus dedos e a palma da mão não escrevem mais, servem para rolar e dar zoom. Você pode reativar «Escrever com o dedo» em Gestos.</string>
+    <string name="pen_test_title">Teste dos botões da caneta</string>
+    <string name="pen_test_help">Aperte cada botão da caneta com ela perto da tela, tocando nela e longe dela. Abaixo aparece tudo o que chega ao Folio.</string>
+    <string name="pen_test_now">Agora: %1$s · botões: %2$s</string>
+    <string name="pen_buttons_title">Botões da caneta</string>
+    <string name="pen_button_primary_click">Botão principal (clique)</string>
+    <string name="pen_button_secondary_click">Botão secundário (clique)</string>
+    <string name="pen_button_long_press">Botão (toque longo)</string>
+    <string name="pen_button_primary_away">Botão principal, caneta longe</string>
+    <string name="pen_button_secondary_away">Botão secundário, caneta longe</string>
+    <string name="pen_action_none">Nada</string>
+    <string name="pen_action_switch_eraser">Alternar caneta e borracha</string>
+    <string name="pen_action_previous_tool">Ferramenta anterior</string>
+    <string name="pen_action_lasso">Laço</string>
+    <string name="pen_action_undo">Desfazer</string>
+    <string name="pen_action_redo">Refazer</string>
+    <string name="pen_action_pen_picker">Ajustes da caneta</string>
+    <string name="pen_action_hold_erase">Apagar enquanto segura</string>
+    <string name="pen_action_hold_lasso">Laço enquanto segura</string>
+    <string name="pen_action_next_page">Próxima página</string>
+    <string name="pen_action_previous_page">Página anterior</string>
 </resources>

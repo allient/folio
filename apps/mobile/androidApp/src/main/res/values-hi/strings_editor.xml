@@ -228,14 +228,9 @@
     <string name="editor_pan_tool">खिसकाने का टूल</string>
     <string name="editor_pan_tool_detail">उंगली या पेन से पेज खींचें</string>
     <string name="editor_write_with_finger">उंगली से लिखें</string>
-    <string name="editor_write_with_finger_detail">बंद होने पर उंगली और हथेली के स्पर्श से लिखा नहीं जाता</string>
     <string name="editor_touch_zoom">छूकर ज़ूम करें</string>
-    <string name="editor_touch_zoom_detail">दो उंगलियों से पिंच करें</string>
     <string name="editor_swipe_pages">पेज बदलने के लिए बाएं/दाएं स्वाइप करें</string>
-    <string name="editor_swipe_pages_detail">एक पेज लेआउट में डिफ़ॉल्ट रूप से चालू।</string>
     <string name="editor_long_press_select">चुनने के लिए देर तक दबाएं</string>
-    <string name="editor_long_press_select_detail">बदलाव के लिए चुनने हेतु बनाए गए आकार या टेक्स्ट को देर तक दबाएं।</string>
-    <string name="editor_gestures_help">उंगली से लिखना बंद होने पर, एक उंगली ज़ूम किए गए पेज को खिसकाती है। स्क्रॉल लेआउट में दो उंगलियों से ऊपर-नीचे खींचने पर पेज स्क्रॉल होते हैं।</string>
     <string name="editor_toolbar_show_tools">साइड रेल पर टूल दिखाएं</string>
     <string name="editor_toolbar_on_right">टूलबार दाईं ओर</string>
     <string name="editor_customize_toolbar">टूलबार कस्टमाइज़ करें</string>
@@ -347,4 +342,24 @@
         <item quantity="other">सभी %d पेज</item>
     </plurals>
     <string name="pen_detected_finger_writing_off">पेन मिला: अब उंगलियाँ और हथेली नहीं लिखेंगी, वे स्क्रॉल और ज़ूम करेंगी। आप जेस्चर में \"उंगली से लिखें\" फिर से चालू कर सकते हैं।</string>
+    <string name="pen_test_title">पेन बटन जाँच</string>
+    <string name="pen_test_help">पेन को स्क्रीन के पास, स्क्रीन छूते हुए और दूर रखकर हर बटन दबाएँ। जो कुछ Folio तक पहुँचता है, नीचे दिखता है।</string>
+    <string name="pen_test_now">अभी: %1$s · बटन: %2$s</string>
+    <string name="pen_buttons_title">पेन बटन</string>
+    <string name="pen_button_primary_click">मुख्य बटन (क्लिक)</string>
+    <string name="pen_button_secondary_click">दूसरा बटन (क्लिक)</string>
+    <string name="pen_button_long_press">बटन (लंबा दबाएँ)</string>
+    <string name="pen_button_primary_away">मुख्य बटन, पेन दूर</string>
+    <string name="pen_button_secondary_away">दूसरा बटन, पेन दूर</string>
+    <string name="pen_action_none">कुछ नहीं</string>
+    <string name="pen_action_switch_eraser">पेन और इरेज़र बदलें</string>
+    <string name="pen_action_previous_tool">पिछला टूल</string>
+    <string name="pen_action_lasso">लासो</string>
+    <string name="pen_action_undo">पूर्ववत करें</string>
+    <string name="pen_action_redo">फिर से करें</string>
+    <string name="pen_action_pen_picker">पेन सेटिंग</string>
+    <string name="pen_action_hold_erase">दबाए रखने तक मिटाएँ</string>
+    <string name="pen_action_hold_lasso">दबाए रखने तक लासो</string>
+    <string name="pen_action_next_page">अगला पेज</string>
+    <string name="pen_action_previous_page">पिछला पेज</string>
 </resources>
