@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Asked before a Word or PowerPoint import downloads fonts the phone lacks. %1$s: list of writing systems. -->
+    <string name="font_download_title">Baixar fontes?</string>
+    <string name="font_download_message">Este documento usa %1$s. O Folio pode baixar as fontes gratuitas Noto do Google Fonts para que o texto fique certo. Só os nomes das fontes são enviados, nunca o seu documento.</string>
+    <string name="font_download_accept">Baixar</string>
+    <string name="font_download_decline">Importar sem elas</string>
+    <!-- Writing system names, listed in font_download_message. -->
+    <string name="script_hebrew">hebraico</string>
+    <string name="script_devanagari">devanágari</string>
+    <string name="script_bengali">bengali</string>
+    <string name="script_gurmukhi">gurmukhi</string>
+    <string name="script_gujarati">guzerate</string>
+    <string name="script_oriya">odia</string>
+    <string name="script_tamil">tâmil</string>
+    <string name="script_telugu">télugo</string>
+    <string name="script_kannada">canarês</string>
+    <string name="script_malayalam">malaiala</string>
+    <string name="script_sinhala">cingalês</string>
+    <string name="script_thai">tailandês</string>
+    <string name="script_lao">laosiano</string>
+    <string name="script_tibetan">tibetano</string>
+    <string name="script_myanmar">birmanês</string>
+    <string name="script_georgian">georgiano</string>
+    <string name="script_ethiopic">etíope</string>
+    <string name="script_khmer">khmer</string>
+    <string name="script_armenian">armênio</string>
+</resources>

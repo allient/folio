@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Asked before a Word or PowerPoint import downloads fonts the phone lacks. %1$s: list of writing systems. -->
+    <string name="font_download_title">फ़ॉन्ट डाउनलोड करें?</string>
+    <string name="font_download_message">यह दस्तावेज़ %1$s का उपयोग करता है। टेक्स्ट सही दिखे, इसके लिए Folio Google Fonts से मुफ़्त Noto फ़ॉन्ट डाउनलोड कर सकता है। सिर्फ़ फ़ॉन्ट के नाम भेजे जाते हैं, आपका दस्तावेज़ कभी नहीं।</string>
+    <string name="font_download_accept">डाउनलोड करें</string>
+    <string name="font_download_decline">इनके बिना आयात करें</string>
+    <!-- Writing system names, listed in font_download_message. -->
+    <string name="script_hebrew">हिब्रू</string>
+    <string name="script_devanagari">देवनागरी</string>
+    <string name="script_bengali">बांग्ला</string>
+    <string name="script_gurmukhi">गुरमुखी</string>
+    <string name="script_gujarati">गुजराती</string>
+    <string name="script_oriya">ओड़िया</string>
+    <string name="script_tamil">तमिल</string>
+    <string name="script_telugu">तेलुगु</string>
+    <string name="script_kannada">कन्नड़</string>
+    <string name="script_malayalam">मलयालम</string>
+    <string name="script_sinhala">सिंहली</string>
+    <string name="script_thai">थाई</string>
+    <string name="script_lao">लाओ</string>
+    <string name="script_tibetan">तिब्बती</string>
+    <string name="script_myanmar">बर्मी</string>
+    <string name="script_georgian">जॉर्जियाई</string>
+    <string name="script_ethiopic">इथियोपियाई</string>
+    <string name="script_khmer">ख़मेर</string>
+    <string name="script_armenian">आर्मेनियाई</string>
+</resources>

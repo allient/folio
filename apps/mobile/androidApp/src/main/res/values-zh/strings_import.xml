@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Asked before a Word or PowerPoint import downloads fonts the phone lacks. %1$s: list of writing systems. -->
+    <string name="font_download_title">下载字体？</string>
+    <string name="font_download_message">此文档使用了%1$s。Folio 可以从 Google Fonts 下载免费的 Noto 字体，让文字正确显示。只会发送字体名称，绝不会发送你的文档。</string>
+    <string name="font_download_accept">下载</string>
+    <string name="font_download_decline">不下载直接导入</string>
+    <!-- Writing system names, listed in font_download_message. -->
+    <string name="script_hebrew">希伯来文</string>
+    <string name="script_devanagari">天城文</string>
+    <string name="script_bengali">孟加拉文</string>
+    <string name="script_gurmukhi">古木基文</string>
+    <string name="script_gujarati">古吉拉特文</string>
+    <string name="script_oriya">奥里亚文</string>
+    <string name="script_tamil">泰米尔文</string>
+    <string name="script_telugu">泰卢固文</string>
+    <string name="script_kannada">卡纳达文</string>
+    <string name="script_malayalam">马拉雅拉姆文</string>
+    <string name="script_sinhala">僧伽罗文</string>
+    <string name="script_thai">泰文</string>
+    <string name="script_lao">老挝文</string>
+    <string name="script_tibetan">藏文</string>
+    <string name="script_myanmar">缅甸文</string>
+    <string name="script_georgian">格鲁吉亚文</string>
+    <string name="script_ethiopic">埃塞俄比亚文</string>
+    <string name="script_khmer">高棉文</string>
+    <string name="script_armenian">亚美尼亚文</string>
+</resources>

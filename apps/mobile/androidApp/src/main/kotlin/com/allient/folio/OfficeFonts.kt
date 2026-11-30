@@ -13,23 +13,40 @@ import java.util.zip.ZipFile
  * and the other Indic scripts, Thai, Hebrew…, issue #9). For each one, in order: the phone's own Noto font in
  * `/system/fonts`, then the free Noto font from Google Fonts through Google Play services (Android's Downloadable
  * Fonts: Play services fetches and caches it; Google learns only the font's name, never the document), then Folio's
- * bundled backup (`assets/fonts`, Devanagari only). Offline, or without Play services, the download step is skipped.
+ * bundled backup (`assets/fonts`, Devanagari only). The download step runs only when the user agreed to it
+ * ([downloadsNeeded] says whether to ask); offline, or without Play services, it is skipped.
  */
-internal class OfficeFonts(private val context: Context) {
+internal class OfficeFonts(
+    private val context: Context,
+    /** The phone's fonts; tests pass another folder. */
+    private val systemFontsDir: File = File(SYSTEM_FONTS),
+) {
     /** One face handed to the renderer, registered under [family]. */
     class Font(val family: String, val weight: Int, val origin: String, val open: () -> InputStream)
 
-    /** The fonts [document] (a .docx or .pptx) needs; empty when the bundled fonts cover it or it can't be read. */
-    fun forDocument(document: File): List<Font> {
-        val systems = try { writingSystemsOf(document) } catch (error: Exception) {
-            Log.w(TAG, "Could not scan the document for its writing systems", error)
-            emptySet()
-        }
-        return systems.flatMap { system ->
-            val fonts = systemFonts(system).ifEmpty { downloadedFonts(system) }.ifEmpty { bundledFonts(system) }
+    /**
+     * The fonts [document] (a .docx or .pptx) needs; empty when the bundled fonts cover it or it can't be read.
+     * [allowDownload]: the user agreed to fetch fonts the phone lacks from Google Fonts.
+     */
+    fun forDocument(document: File, allowDownload: Boolean = false): List<Font> {
+        return scan(document).flatMap { system ->
+            val fonts = systemFonts(system).ifEmpty { if (allowDownload) downloadedFonts(system) else emptyList() }.ifEmpty { bundledFonts(system) }
             if (fonts.isEmpty()) Log.w(TAG, "No font for ${system.name}")
             fonts
         }
+    }
+
+    /**
+     * The writing systems [document] uses that would have no font without a download: the phone has none and Folio
+     * bundles none (Devanagari has a bundled backup, so it is never asked for). Ask the user before importing with
+     * `allowDownload` when this is not empty.
+     */
+    fun downloadsNeeded(document: File): Set<WritingSystem> =
+        scan(document).filterTo(linkedSetOf()) { systemFonts(it).isEmpty() && bundledFonts(it).isEmpty() }
+
+    private fun scan(document: File): Set<WritingSystem> = try { writingSystemsOf(document) } catch (error: Exception) {
+        Log.w(TAG, "Could not scan the document for its writing systems", error)
+        emptySet()
     }
 
     /** Scans the text parts of the package; markup is ASCII, so the raw XML can be scanned as is. */
@@ -71,7 +88,7 @@ internal class OfficeFonts(private val context: Context) {
     }
 
     private fun systemFont(system: WritingSystem, weight: Int, name: String) =
-        Font(system.notoFamily, weight, "system:$name") { File(SYSTEM_FONTS, name).inputStream() }
+        Font(system.notoFamily, weight, "system:$name") { File(systemFontsDir, name).inputStream() }
 
     /** Regular and bold from the Google Fonts provider; blocks while Play services downloads a font it hasn't cached. */
     @androidx.annotation.VisibleForTesting
@@ -98,7 +115,7 @@ internal class OfficeFonts(private val context: Context) {
         }
     }
 
-    private val systemFontNames: Set<String> by lazy { File(SYSTEM_FONTS).list()?.toSet().orEmpty() }
+    private val systemFontNames: Set<String> by lazy { systemFontsDir.list()?.toSet().orEmpty() }
 
     private companion object {
         const val TAG = "OfficeFonts"
