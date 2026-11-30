@@ -12,6 +12,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -414,7 +416,7 @@ fun NotebookHome(
                                     item(key = "header-${section.key}", span = { GridItemSpan(maxLineSpan) }) {
                                         SectionHeader(section.key, section.title, section.entries.size, foldable, open) { folds = folds + (foldKey to !open) }
                                     }
-                                    items(if (open) section.entries else section.entries.take(limit), key = { it.key }) { entry ->
+                                    val entryTile: @Composable (Entry) -> Unit = { entry ->
                                         val mark = if (selecting && entry.key != "folder:root") entry.key in selected else null
                                         when (entry) {
                                             is FolderEntry -> {
@@ -484,6 +486,16 @@ fun NotebookHome(
                                             }
                                         }
                                     }
+                                    // Folded in grid view, a section is one row that scrolls sideways through all its items, so
+                                    // nothing needs Unfold to be reached; Unfold still shows the whole section as a grid.
+                                    if (grid && !open) item(key = "row-${section.key}", span = { GridItemSpan(maxLineSpan) }) {
+                                        val tileWidth = (maxWidth - pad * 2 - gap * (columns - 1)) / columns
+                                        LazyRow(Modifier.requiredWidth(maxWidth).testTag("section-row-${section.key}"), contentPadding = PaddingValues(horizontal = pad),
+                                            horizontalArrangement = Arrangement.spacedBy(gap)) {
+                                            items(section.entries, key = { it.key }) { entry -> Box(Modifier.width(tileWidth)) { entryTile(entry) } }
+                                        }
+                                    }
+                                    else items(if (open) section.entries else section.entries.take(limit), key = { it.key }) { entry -> entryTile(entry) }
                                     item(key = "gap-${section.key}", span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(4.dp)) }
                                 }
                                 if (sections.isEmpty()) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
