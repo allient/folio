@@ -222,6 +222,8 @@ internal fun NotebookEditor(
     var importLayerId by rememberSaveable { mutableStateOf("ink") }
     var pagePlacement by rememberSaveable { mutableStateOf("After") }
     var clipboard by remember { mutableStateOf(emptyList<InkStroke>()) }
+    // Pictures and text boxes copied or cut; the editor holds one clipboard, so copying strokes clears this and vice versa.
+    var objectClipboard by remember { mutableStateOf(ObjectClipboard()) }
     var textClipboard by remember { mutableStateOf("") }
     var actionPageId by remember { mutableStateOf<String?>(null) }
     var editingTextId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -724,6 +726,14 @@ internal fun NotebookEditor(
         canvas?.flushInput()
         val layer = page.layers.firstOrNull { it.id == activeLayer }
         if (layer?.locked == true || layer?.visible == false) { message = resources.getString(R.string.editor_error_choose_layer); return }
+        if (!objectClipboard.isEmpty()) {
+            val copies = objectClipboard.pasted(activeLayer, frontUnderInk(), notebook.infiniteCanvas)
+            applyPage(page.copy(images = page.images + copies.images, texts = page.texts + copies.texts))
+            // Select what was pasted (the last item), ready to move, resize or rotate.
+            val last = copies.texts.lastOrNull()?.let { it.id to true } ?: copies.images.lastOrNull()?.let { it.id to false }
+            last?.let { (id, isText) -> selectedIds = emptySet(); canvas?.post { canvas?.selectObject(id, isText) } }
+            return
+        }
         val points = clipboard.flatMap { it.points }
         if (points.isEmpty()) return
         val dx = if (notebook.infiniteCanvas) .03f else minOf(.03f, 1f - points.maxOf { it.x }).coerceAtLeast(0f)
@@ -734,8 +744,23 @@ internal fun NotebookEditor(
     /** Actions from the bar next to a selection that need the editor (clipboard, text editing, the full menu). */
     fun handleCanvasAction(action: CanvasAction) {
         when (action) {
-            CanvasAction.Copy -> { clipboard = page.strokes.filter { it.id in selectedIds && editableLayer(it.layerId) } }
-            CanvasAction.Cut -> { canvas?.flushInput(); clipboard = page.strokes.filter { it.id in selectedIds && editableLayer(it.layerId) }; deleteSelection() }
+            CanvasAction.Copy, CanvasAction.Cut -> if (selectedObjectId != null) {
+                // A selected picture or text box.
+                val id = selectedObjectId
+                val image = page.images.firstOrNull { it.id == id && editableLayer(it.layerId) }
+                val text = page.texts.firstOrNull { it.id == id && editableLayer(it.layerId) }
+                if (image != null || text != null) {
+                    objectClipboard = ObjectClipboard(listOfNotNull(image), listOfNotNull(text)); clipboard = emptyList()
+                    if (action == CanvasAction.Cut) {
+                        canvas?.flushInput()
+                        applyPage(page.copy(images = page.images.filterNot { it.id == id }, texts = page.texts.filterNot { it.id == id }))
+                        canvas?.deselectObject(); selectedObjectId = null
+                    }
+                }
+            } else {
+                clipboard = page.strokes.filter { it.id in selectedIds && editableLayer(it.layerId) }; objectClipboard = ObjectClipboard()
+                if (action == CanvasAction.Cut) { canvas?.flushInput(); deleteSelection() }
+            }
             CanvasAction.Paste -> paste()
             CanvasAction.Fill -> sheet = when (page.blocks.firstOrNull { it.id == selectedBlockId }?.kind) {
                 InkBlock.Sticky -> "note style"; InkBlock.Table -> "table style"; else -> "selection style" }
@@ -1559,7 +1584,7 @@ internal fun NotebookEditor(
                                             if (ids.isNotEmpty() && lassoAutoSwitch && mode == CanvasMode.Lasso) { selectedBrush = previousPen; mode = CanvasMode.Write }
                                         },
                                         onObjectSelection = { id, text -> if (model.id == page.id) { selectedObjectId = id; selectedObjectIsText = text } },
-                                        onCanvasAction = { handleCanvasAction(it) }, canPaste = clipboard.isNotEmpty(),
+                                        onCanvasAction = { handleCanvasAction(it) }, canPaste = clipboard.isNotEmpty() || !objectClipboard.isEmpty(),
                                         onColorPicked = { picked ->
                                             val receiver = pageColorReceiver; pageColorReceiver = null
                                             mode = colorReturnMode; sheet = colorReturnSheet; receiver?.invoke(picked)
@@ -1606,7 +1631,7 @@ internal fun NotebookEditor(
                                     view.onStrokesChanged = { updated -> applyPage(page.copy(strokes = updated.filter { stroke -> page.layers.any { it.id == stroke.layerId } })) }
                                     view.onObjectsChanged = { texts, images -> applyPage(page.copy(texts = texts, images = images)) }
                                     view.onObjectSelectionChanged = { id, text -> selectedObjectId = id; selectedObjectIsText = text }
-                                    view.onCanvasAction = { handleCanvasAction(it) }; view.canPaste = clipboard.isNotEmpty()
+                                    view.onCanvasAction = { handleCanvasAction(it) }; view.canPaste = clipboard.isNotEmpty() || !objectClipboard.isEmpty()
                                     view.onImageDrop = { uri, point, aspect -> dropImage(uri, page.id, point, aspect) }
                                     view.brush = selectedBrush; view.threshold = threshold
                                     view.infiniteCanvas = notebook.infiniteCanvas
@@ -1794,16 +1819,16 @@ internal fun NotebookEditor(
                         }
                     }
                     // After Cut or Copy the selection is gone; this chip keeps Paste one tap away until the clipboard is cleared.
-                    if (clipboard.isNotEmpty() && selectedIds.isEmpty() && selectedObjectId == null) {
+                    if ((clipboard.isNotEmpty() || !objectClipboard.isEmpty()) && selectedIds.isEmpty() && selectedObjectId == null) {
                         Surface(Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp), shape = RoundedCornerShape(22.dp), shadowElevation = 4.dp,
                             border = androidx.compose.foundation.BorderStroke(1.dp, ChromeLine), color = Color.White) {
                             Row(Modifier.padding(start = 6.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(onClick = ::paste, modifier = Modifier.testTag("action-paste-clipboard")) {
                                     InkSymbol(InkIcon.Paste, Modifier.size(20.dp), ChromeInk)
                                     Spacer(Modifier.width(8.dp))
-                                    Text(pluralStringResource(R.plurals.editor_paste_items, clipboard.size, clipboard.size), color = ChromeInk, fontSize = 14.sp)
+                                    Text(pluralStringResource(R.plurals.editor_paste_items, clipboard.size + objectClipboard.size, clipboard.size + objectClipboard.size), color = ChromeInk, fontSize = 14.sp)
                                 }
-                                InkToolButton(InkIcon.Close, stringResource(R.string.editor_clear_clipboard), { clipboard = emptyList() }, tag = english.getString(R.string.editor_clear_clipboard))
+                                InkToolButton(InkIcon.Close, stringResource(R.string.editor_clear_clipboard), { clipboard = emptyList(); objectClipboard = ObjectClipboard() }, tag = english.getString(R.string.editor_clear_clipboard))
                             }
                         }
                     }
