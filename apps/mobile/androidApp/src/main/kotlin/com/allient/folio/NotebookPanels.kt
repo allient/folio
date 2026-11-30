@@ -56,11 +56,22 @@ internal fun NotebookPageThumbnail(page: NotebookPage, modifier: Modifier = Modi
         onDispose(cancel)
     }
     Canvas(modifier.background(Color.White).then(if (bordered) Modifier.border(1.dp, ChromeLine) else Modifier)) {
+        val width = size.width.toInt(); val height = size.height.toInt()
+        if (width <= 0 || height <= 0) return@Canvas
+        // Drawn once into a cached picture (after its images loaded), then reused while the tile scrolls in and out of view.
+        val imagesReady = imagePaths.isEmpty() || loadedImages.keys.containsAll(imagePaths)
+        val bitmap = ThumbnailCache.page(page, width, height) ?: if (imagesReady) android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888).also {
+            NotebookRenderer.drawPage(android.graphics.Canvas(it), page, width, height, filesDir, allowImageDecode = false, imageBitmaps = loadedImages)
+            ThumbnailCache.putPage(page, width, height, it)
+        } else null
         drawIntoCanvas { canvas ->
-            canvas.save()
-            canvas.clipRect(0f, 0f, size.width, size.height)
-            NotebookRenderer.drawPage(canvas.nativeCanvas, page, size.width.toInt(), size.height.toInt(), filesDir, allowImageDecode = false, imageBitmaps = loadedImages)
-            canvas.restore()
+            if (bitmap != null) canvas.nativeCanvas.drawBitmap(bitmap, 0f, 0f, null)
+            else {
+                canvas.save()
+                canvas.clipRect(0f, 0f, size.width, size.height)
+                NotebookRenderer.drawPage(canvas.nativeCanvas, page, width, height, filesDir, allowImageDecode = false, imageBitmaps = loadedImages)
+                canvas.restore()
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
 Folio 1.0.16
-- Rejet de la paume : la main posée sur l’écran ne laisse plus de traces quand vous écrivez au stylet.
-- Lecteur PDF : nouveau Gestes → Écrire avec le doigt. Désactivé, un doigt fait défiler et zoomer quand un stylo est choisi.
+- Rejet de la paume : la main posée ne laisse plus de traces quand vous écrivez au stylet.
+- Lecteur PDF : nouveau Gestes → Écrire avec le doigt. Désactivé, un doigt fait défiler et zoomer.
 - Importez des fichiers Word et PowerPoint comme carnets.
 - Copiez, coupez et collez images et zones de texte, aussi sur une autre page.
 - Importez des PDF jusqu’à 500 pages comme carnet.
+- Bibliothèque : les sections repliées défilent sur le côté et les vignettes ne clignotent plus.
