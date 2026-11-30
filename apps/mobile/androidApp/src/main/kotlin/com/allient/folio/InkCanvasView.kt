@@ -1214,6 +1214,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
 
     override fun onHoverEvent(event: MotionEvent): Boolean {
         if (event.pointerCount > 0 && isStylus(event.getToolType(0))) {
+            lastPenTime = event.eventTime // the hand is about to rest on the screen
             if (activePointerId != MotionEvent.INVALID_POINTER_ID) return true
             eraserCursor = if (event.actionMasked == MotionEvent.ACTION_HOVER_EXIT) null else position(event.x, event.y)
             postInvalidateOnAnimation()
@@ -1622,14 +1623,14 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     }
     private fun rememberFingerStroke(stroke: InkStroke) {
         val now = android.os.SystemClock.uptimeMillis()
-        while (recentFingerStrokes.isNotEmpty() && now - recentFingerStrokes.first().second > PALM_UNDO_MS) recentFingerStrokes.removeFirst()
-        val small = (stroke.points.maxOf { it.x } - stroke.points.minOf { it.x }) * width < dp(PALM_MARK_DP) &&
-            (stroke.points.maxOf { it.y } - stroke.points.minOf { it.y }) * documentHeight < dp(PALM_MARK_DP)
+        while (recentFingerStrokes.isNotEmpty() && now - recentFingerStrokes.first().second > FingerDrawing.PALM_UNDO_MS) recentFingerStrokes.removeFirst()
+        val small = (stroke.points.maxOf { it.x } - stroke.points.minOf { it.x }) * width < dp(FingerDrawing.PALM_MARK_DP) &&
+            (stroke.points.maxOf { it.y } - stroke.points.minOf { it.y }) * documentHeight < dp(FingerDrawing.PALM_MARK_DP)
         if (small) recentFingerStrokes.addLast(stroke.id to now)
     }
     /** The pen landed: small finger strokes that ended just before it were the hand settling on the screen. */
     private fun dropPalmStrokes(penDownTime: Long) {
-        val ids = recentFingerStrokes.filter { penDownTime - it.second in 0..PALM_UNDO_MS }.map { it.first }.toSet()
+        val ids = recentFingerStrokes.filter { penDownTime - it.second in 0..FingerDrawing.PALM_UNDO_MS }.map { it.first }.toSet()
         recentFingerStrokes.clear()
         if (ids.isEmpty() || strokes.none { it.id in ids }) return
         strokes = strokes.filterNot { it.id in ids }; onStrokesChanged(strokes)

@@ -749,14 +749,15 @@ internal class PdfPageReaderView(context: Context) : View(context) {
         canvas.restoreToCount(checkpoint)
     }
 
-    // Palm rejection while a pen or the eraser is picked and finger writing is off: the page sees the pen as a single-pointer
-    // gesture, and a finger gesture only when no pen is touching or was just near. Same rules as PressureFilteringWebView.
+    // Palm rejection while a pen or the eraser is picked: the page sees the pen as a single-pointer gesture, and a finger
+    // gesture only when no pen is touching or was just near (with finger writing on, that finger still writes). Same rules
+    // as PressureFilteringWebView. A finger stroke cut short by the pen is cancelled, so it is never saved.
     private var penInContact = false
     private var penDownTime = 0L
     private var lastPenTime = Long.MIN_VALUE / 2
     private var fingerGesture: MotionEvent? = null
     private var fingerBlocked = false
-    private val penOnly get() = !fingerDrawing && (tool == "Pen" || tool == "Eraser")
+    private val penOnly get() = tool == "Pen" || tool == "Eraser"
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         if (event.pointerCount > 0 && FingerDrawing.isPen(event, 0)) lastPenTime = event.eventTime // hover: the hand is about to rest on the glass
