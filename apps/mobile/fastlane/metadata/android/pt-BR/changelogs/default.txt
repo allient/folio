@@ -1,7 +1,7 @@
-Folio 1.0.16
+Folio 1.0.17
 - Rejeição da palma: a mão apoiada não deixa mais marcas ao escrever com a caneta.
-- Leitor de PDF: novo Gestos → Escrever com o dedo. Desligado, um dedo rola e dá zoom.
-- Importe arquivos do Word e do PowerPoint como cadernos.
-- Copie, recorte e cole imagens e caixas de texto, também em outra página.
-- Importe PDFs de até 500 páginas como caderno.
+- Botões da caneta: escolha o que um clique ou toque longo faz (borracha, desfazer, laço…) em Gestos.
+- Leitor de PDF: Gestos → Escrever com o dedo. Desligado, um dedo rola e dá zoom.
+- Importe Word, PowerPoint e PDFs de até 500 páginas como cadernos.
+- Copie e cole imagens e caixas de texto, também em outra página.
 - Biblioteca: seções recolhidas rolam para o lado e as miniaturas não piscam mais.
