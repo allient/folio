@@ -367,6 +367,16 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     var fingerDrawing: Boolean = false
     /** A pen touched the page (see [FingerDrawing.penUsed]). */
     var onPenDown: (() -> Unit)? = null
+    /** What the pen's buttons do (see [PenButtonSettings]); "hold to erase" is applied here, the other actions go to [onPenButton]. */
+    var penButtons = PenButtonSettings()
+    var onPenButton: ((PenButtonAction) -> Unit)? = null
+    private var lastPenButtons = 0
+    /** A pen button newly pressed while the pen touches or hovers: fires its action once (holding to erase needs no event). */
+    private fun penButtonsChanged(event: MotionEvent) {
+        val now = event.buttonState
+        penButtons.pressed(lastPenButtons, now).filter { it != PenButtonAction.None && it != PenButtonAction.HoldToErase }.forEach { onPenButton?.invoke(it) }
+        lastPenButtons = now
+    }
     var longPressSelectEnabled: Boolean = false
     var onLongPressSelection: ((Boolean) -> Unit)? = null
     var pinchToZoomEnabled: Boolean = true
@@ -872,7 +882,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.pointerCount == 0) return true
         val penTouching = (0 until event.pointerCount).any { isStylus(event.getToolType(it)) }
-        if (penTouching) lastPenTime = event.eventTime
+        if (penTouching) { lastPenTime = event.eventTime; penButtonsChanged(event) }
         if (event.actionMasked == MotionEvent.ACTION_DOWN) palmGesture = !penTouching && event.eventTime - lastPenTime < FingerDrawing.PALM_GRACE_MS
         if (palmGesture && !penTouching) {
             if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) palmGesture = false
@@ -1131,7 +1141,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 horizontalSwipeStart = Offset(event.getX(index), event.getY(index))
                 pageDragStartRawX = rawX(event, index)
                 // A hardware eraser must erase even if a shape or lasso was selected.
-                if (event.getToolType(index) == MotionEvent.TOOL_TYPE_ERASER) {
+                if (event.getToolType(index) == MotionEvent.TOOL_TYPE_ERASER ||
+                    (stylus && mode == CanvasMode.Write && penButtons.actionFor(event.buttonState) == PenButtonAction.HoldToErase)) {
                     activeBrush = brushes.first { it.eraser }; gestureMode = CanvasMode.Write
                 }
                 if ((gestureMode == CanvasMode.Write && activeBrush.eraser) || (gestureMode == CanvasMode.Shape && !selectionDrag)) { selectedStrokeIds = emptySet(); onSelectionChanged(emptySet()) }
@@ -1215,6 +1226,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     override fun onHoverEvent(event: MotionEvent): Boolean {
         if (event.pointerCount > 0 && isStylus(event.getToolType(0))) {
             lastPenTime = event.eventTime // the hand is about to rest on the screen
+            penButtonsChanged(event)
             if (activePointerId != MotionEvent.INVALID_POINTER_ID) return true
             eraserCursor = if (event.actionMasked == MotionEvent.ACTION_HOVER_EXIT) null else position(event.x, event.y)
             postInvalidateOnAnimation()

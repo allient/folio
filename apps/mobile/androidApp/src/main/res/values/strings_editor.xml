@@ -350,4 +350,17 @@
     <string name="pen_test_title">Pen buttons test</string>
     <string name="pen_test_help">Press each pen button with the pen hovering, touching the screen, and away from it. Everything that reaches Folio is listed below.</string>
     <string name="pen_test_now">Now: %1$s · buttons: %2$s</string>
+    <string name="pen_buttons_title">Pen buttons</string>
+    <string name="pen_buttons_help">While the pen touches or hovers over the page. Bluetooth pens also use the buttons away from the screen.</string>
+    <string name="pen_button_side">Side button</string>
+    <string name="pen_button_second">Second button</string>
+    <string name="pen_button_side_away">Side button, pen away</string>
+    <string name="pen_button_second_away">Second button, pen away</string>
+    <string name="pen_action_none">Nothing</string>
+    <string name="pen_action_hold_erase">Hold to erase</string>
+    <string name="pen_action_switch_eraser">Switch pen and eraser</string>
+    <string name="pen_action_previous_pen">Previous pen</string>
+    <string name="pen_action_undo">Undo</string>
+    <string name="pen_action_next_page">Next page</string>
+    <string name="pen_action_previous_page">Previous page</string>
 </resources>

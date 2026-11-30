@@ -350,4 +350,17 @@
     <string name="pen_test_title">पेन बटन जाँच</string>
     <string name="pen_test_help">पेन को स्क्रीन के पास, स्क्रीन छूते हुए और दूर रखकर हर बटन दबाएँ। जो कुछ Folio तक पहुँचता है, नीचे दिखता है।</string>
     <string name="pen_test_now">अभी: %1$s · बटन: %2$s</string>
+    <string name="pen_buttons_title">पेन बटन</string>
+    <string name="pen_buttons_help">जब पेन पेज को छूता है या उसके पास होता है। ब्लूटूथ पेन स्क्रीन से दूर भी बटन का उपयोग करते हैं।</string>
+    <string name="pen_button_side">साइड बटन</string>
+    <string name="pen_button_second">दूसरा बटन</string>
+    <string name="pen_button_side_away">साइड बटन, पेन दूर</string>
+    <string name="pen_button_second_away">दूसरा बटन, पेन दूर</string>
+    <string name="pen_action_none">कुछ नहीं</string>
+    <string name="pen_action_hold_erase">मिटाने के लिए दबाए रखें</string>
+    <string name="pen_action_switch_eraser">पेन और इरेज़र बदलें</string>
+    <string name="pen_action_previous_pen">पिछला पेन</string>
+    <string name="pen_action_undo">पूर्ववत करें</string>
+    <string name="pen_action_next_page">अगला पेज</string>
+    <string name="pen_action_previous_page">पिछला पेज</string>
 </resources>

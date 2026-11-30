@@ -355,4 +355,17 @@
     <string name="pen_test_title">Prueba de botones del lápiz</string>
     <string name="pen_test_help">Pulsa cada botón del lápiz con el lápiz cerca de la pantalla, tocándola y lejos de ella. Abajo aparece todo lo que llega a Folio.</string>
     <string name="pen_test_now">Ahora: %1$s · botones: %2$s</string>
+    <string name="pen_buttons_title">Botones del lápiz</string>
+    <string name="pen_buttons_help">Mientras el lápiz toca la página o está cerca. Los lápices Bluetooth también usan los botones lejos de la pantalla.</string>
+    <string name="pen_button_side">Botón lateral</string>
+    <string name="pen_button_second">Segundo botón</string>
+    <string name="pen_button_side_away">Botón lateral, lápiz lejos</string>
+    <string name="pen_button_second_away">Segundo botón, lápiz lejos</string>
+    <string name="pen_action_none">Nada</string>
+    <string name="pen_action_hold_erase">Mantener para borrar</string>
+    <string name="pen_action_switch_eraser">Cambiar lápiz y borrador</string>
+    <string name="pen_action_previous_pen">Lápiz anterior</string>
+    <string name="pen_action_undo">Deshacer</string>
+    <string name="pen_action_next_page">Página siguiente</string>
+    <string name="pen_action_previous_page">Página anterior</string>
 </resources>

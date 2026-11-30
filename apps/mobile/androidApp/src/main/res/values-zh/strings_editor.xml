@@ -345,4 +345,17 @@
     <string name="pen_test_title">触控笔按键测试</string>
     <string name="pen_test_help">请分别在笔悬停、触碰屏幕和远离屏幕时按下每个笔按键。到达 Folio 的所有事件都会列在下方。</string>
     <string name="pen_test_now">当前：%1$s · 按键：%2$s</string>
+    <string name="pen_buttons_title">笔按键</string>
+    <string name="pen_buttons_help">笔触碰页面或悬停在页面上方时生效。蓝牙笔在远离屏幕时也可使用按键。</string>
+    <string name="pen_button_side">侧键</string>
+    <string name="pen_button_second">第二个按键</string>
+    <string name="pen_button_side_away">侧键（笔远离屏幕）</string>
+    <string name="pen_button_second_away">第二个按键（笔远离屏幕）</string>
+    <string name="pen_action_none">无</string>
+    <string name="pen_action_hold_erase">按住擦除</string>
+    <string name="pen_action_switch_eraser">切换笔和橡皮擦</string>
+    <string name="pen_action_previous_pen">上一支笔</string>
+    <string name="pen_action_undo">撤销</string>
+    <string name="pen_action_next_page">下一页</string>
+    <string name="pen_action_previous_page">上一页</string>
 </resources>
