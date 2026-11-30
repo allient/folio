@@ -1,0 +1,17 @@
+{
+  "name": "folio-office-renderer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build && bun copy-licenses.js"
+  },
+  "dependencies": {
+    "@docx-editor.dev/fonts": "2.41.0",
+    "@pptx-editor.dev/core": "0.8.0",
+    "docx-preview": "0.4.1",
+    "jszip": "3.10.1"
+  },
+  "devDependencies": {
+    "vite": "7.1.12"
+  }
+}

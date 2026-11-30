@@ -34,6 +34,8 @@
     <string name="error_pdf_too_many_pages">Dieses PDF hat %1$d Seiten, ein Notizbuch fasst höchstens %2$d. Importiere es zum Lesen stattdessen als Buch.</string>
     <string name="error_file_too_large">Die ausgewählte Datei ist zu groß.</string>
     <string name="error_epub_not_epub">Diese Datei ist kein EPUB-Buch.</string>
+    <string name="error_office_unreadable">Diese Word- oder PowerPoint-Datei lässt sich nicht öffnen. Speichere sie erneut als .docx oder .pptx und importiere sie dann.</string>
+    <string name="error_office_timeout">Die Vorbereitung dieses Dokuments hat zu lange gedauert. Versuche es mit einer kleineren Datei.</string>
     <string name="error_epub_chapter_too_large">Dieses EPUB enthält ein Kapitel, das zum Importieren zu groß ist.</string>
     <string name="error_epub_drm_import">Dieses EPUB ist geschützt (DRM) und kann nicht importiert werden.</string>
     <string name="error_epub_no_package">Dieses EPUB hat keine Paketdatei.</string>

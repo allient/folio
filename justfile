@@ -37,6 +37,10 @@ build-docs:
 build-android:
     bun run build:android
 
+# Rebuild the offline Word/PowerPoint renderer into androidApp/src/main/assets/office (built files are committed)
+build-office-renderer:
+    cd {{ MOBILE }}/office-renderer && bun install && bun run build
+
 # Shared module host tests
 test:
     bun run test:android

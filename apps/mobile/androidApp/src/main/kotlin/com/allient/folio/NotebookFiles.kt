@@ -486,6 +486,22 @@ internal class NotebookFiles(private val context: Context) {
     }
 
     /**
+     * Imports a Word (.docx) or PowerPoint (.pptx) file as notebook pages: [OfficeRenderer] lays it out offline and
+     * prints it to a PDF, which then imports like a PDF (one picture per page or slide, same page cap). Same size and
+     * free-storage limits as a PDF. Call on a worker thread.
+     */
+    fun importOfficePages(uri: Uri, kind: OfficeRenderer.Kind): List<NotebookPage> {
+        val id = UUID.randomUUID()
+        val localDocument = File(context.cacheDir, "office-import-$id.${kind.extension}")
+        val pdf = File(context.cacheDir, "office-import-$id.pdf")
+        try {
+            copyForImport(uri, localDocument)
+            OfficeRenderer(context).renderToPdf(localDocument, kind, pdf)
+            return importPdfPages(Uri.fromFile(pdf))
+        } finally { localDocument.delete(); pdf.delete() }
+    }
+
+    /**
      * Turns a DRM-free EPUB into notebook pages of typed text you can write over. Each spine document starts a new page;
      * text is wrapped and paginated for the reference 1200×1920 page. Images and styling are not kept.
      */
@@ -602,7 +618,7 @@ internal class NotebookFiles(private val context: Context) {
     private fun safeName(name: String) = name.toSafeFileName("Notebook")
 
     /**
-     * Copies a PDF or EPUB picked for "Import as notebook" to [target] (a seekable local file). Same limits as the
+     * Copies a PDF, EPUB, Word or PowerPoint file picked for "Import as notebook" to [target] (a seekable local file). Same limits as the
      * reader import: up to 1 GiB, and only when the copy fits in free storage, so a large book never fills the disk.
      */
     private fun copyForImport(uri: Uri, target: File) {
