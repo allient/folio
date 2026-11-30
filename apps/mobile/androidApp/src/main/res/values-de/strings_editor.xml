@@ -346,4 +346,5 @@
         <item quantity="one">%d Seite</item>
         <item quantity="other">Alle %d Seiten</item>
     </plurals>
+    <string name="pen_detected_finger_writing_off">Stift erkannt: Finger und Handballen schreiben nicht mehr, sie scrollen und zoomen. „Mit dem Finger schreiben“ lässt sich unter Gesten wieder einschalten.</string>
 </resources>

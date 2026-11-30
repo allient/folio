@@ -296,6 +296,17 @@ class InkCanvasViewTest {
         send(MotionEvent.ACTION_UP, 400f, 800f, 0f)
     }
 
+    @Test fun penTouchIsReportedSoFingerWritingCanTurnOffButFingerTouchIsNot() = onCanvas { canvas ->
+        var pens = 0
+        canvas.onPenDown = { pens++ }
+        canvas.send(MotionEvent.ACTION_DOWN, 400f, 800f, .5f, finger = true)
+        canvas.send(MotionEvent.ACTION_UP, 400f, 800f, 0f, finger = true)
+        assertEquals(0, pens)
+        canvas.send(MotionEvent.ACTION_DOWN, 400f, 800f, .5f)
+        canvas.send(MotionEvent.ACTION_UP, 400f, 800f, 0f)
+        assertEquals(1, pens)
+    }
+
     @Test fun lassoEraserErasesCrossingSparseStrokesInOneAction() = onCanvas { canvas ->
         canvas.strokes = listOf(line(), line("outside", y = .2f))
         canvas.brush = brushes.last(); canvas.eraserMode = EraserMode.Lasso

@@ -346,4 +346,5 @@
         <item quantity="one">%d पेज</item>
         <item quantity="other">सभी %d पेज</item>
     </plurals>
+    <string name="pen_detected_finger_writing_off">पेन मिला: अब उंगलियाँ और हथेली नहीं लिखेंगी, वे स्क्रॉल और ज़ूम करेंगी। आप जेस्चर में \"उंगली से लिखें\" फिर से चालू कर सकते हैं।</string>
 </resources>

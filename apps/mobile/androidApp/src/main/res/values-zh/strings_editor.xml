@@ -341,4 +341,5 @@
     <plurals name="editor_all_pages_count">
         <item quantity="other">全部 %d 页</item>
     </plurals>
+    <string name="pen_detected_finger_writing_off">已检测到触控笔：手指和手掌不再书写，而是用于滚动和缩放。可在“手势”中重新开启“用手指书写”。</string>
 </resources>
