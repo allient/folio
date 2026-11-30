@@ -123,7 +123,8 @@
 
     <!-- Create menu -->
     <string name="home_new_notebook">New notebook</string>
-    <string name="home_import_pdf_notebook">Import as notebook (PDF, EPUB, DOC/DOCX, PPT/PPTX)</string>
+    <string name="home_import_pdf_notebook">Import as notebook</string>
+    <string name="home_import_notebook_formats">PDF, EPUB, Word, PowerPoint</string>
     <string name="home_new_canvas">New infinite canvas</string>
     <string name="home_new_folder">New folder</string>
     <string name="home_import_book">Import PDF/EPUB book</string>

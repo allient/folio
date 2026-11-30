@@ -117,7 +117,8 @@
 
     <!-- Create menu -->
     <string name="home_new_notebook">新建笔记本</string>
-    <string name="home_import_pdf_notebook">导入为笔记本（PDF、EPUB、DOC/DOCX、PPT/PPTX）</string>
+    <string name="home_import_pdf_notebook">导入为笔记本</string>
+    <string name="home_import_notebook_formats">PDF、EPUB、Word、PowerPoint</string>
     <string name="home_new_canvas">新建无限画布</string>
     <string name="home_new_folder">新建文件夹</string>
     <string name="home_import_book">导入 PDF/EPUB 书籍</string>

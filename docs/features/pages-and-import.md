@@ -35,7 +35,7 @@ Code: `InkCanvasView.handleImageDrag` (drop target), `NotebookViewModel.mergeEdi
 
 ## Import a PDF, EPUB, Word or PowerPoint file as a notebook
 
-**+ → Import as notebook (PDF, EPUB, DOC/DOCX, PPT/PPTX)** bypasses the reader.
+**+ → Import as notebook** (PDF, EPUB, Word, PowerPoint) bypasses the reader.
 
 | | PDF | EPUB |
 |---|---|---|

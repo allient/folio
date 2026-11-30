@@ -518,14 +518,26 @@ fun NotebookHome(
                                     modifier = Modifier.size(60.dp).testTag("create-notebook").semantics { contentDescription = createLabel }) {
                                     Box(contentAlignment = Alignment.Center) { HomeSymbol(Symbol.Plus, Modifier.size(24.dp), tint = Color.White) }
                                 }
-                                DropdownMenu(fabMenu, { fabMenu = false }, modifier = Modifier.penPressureFilter()) {
-                                    DropdownMenuItem(text = { Text(maxLines = 1, text = stringResource(Res.string.home_new_notebook)) }, modifier = Modifier.widthIn(min = 320.dp).testTag("home-new-notebook"), leadingIcon = { HomeSymbol(Symbol.NewNotebook, Modifier.size(20.dp)) }, onClick = { fabMenu = false; newNote(false) })
-                                    DropdownMenuItem(text = { Text(maxLines = 1, text = stringResource(Res.string.home_import_pdf_notebook)) }, modifier = Modifier.widthIn(min = 320.dp).testTag("home-import-pdf-notebook"), leadingIcon = { HomeSymbol(Symbol.ImportAsNotebook, Modifier.size(20.dp)) }, onClick = { fabMenu = false; onImportPdfNotebook() })
-                                    DropdownMenuItem(text = { Text(maxLines = 1, text = stringResource(Res.string.home_new_canvas)) }, modifier = Modifier.widthIn(min = 320.dp).testTag("home-new-canvas"), leadingIcon = { HomeSymbol(Symbol.NewCanvas, Modifier.size(20.dp)) }, onClick = { fabMenu = false; newNote(true) })
-                                    DropdownMenuItem(text = { Text(maxLines = 1, text = stringResource(Res.string.home_new_folder)) }, modifier = Modifier.widthIn(min = 320.dp).testTag("home-new-folder"), leadingIcon = { HomeSymbol(Symbol.NewFolder, Modifier.size(20.dp)) }, onClick = { fabMenu = false; editedFolderId = null; folderDialog = true })
-                                    HorizontalDivider(color = HomeHairline)
-                                    DropdownMenuItem(text = { Text(maxLines = 1, text = stringResource(Res.string.home_import_book)) }, modifier = Modifier.widthIn(min = 320.dp).testTag("home-import-book"), leadingIcon = { HomeSymbol(Symbol.ImportBook, Modifier.size(20.dp)) }, onClick = { fabMenu = false; onImportBook(currentFolder?.id) })
-                                    DropdownMenuItem(text = { Text(maxLines = 1, text = stringResource(Res.string.home_import_backup)) }, modifier = Modifier.widthIn(min = 320.dp).testTag("home-import"), leadingIcon = { HomeSymbol(Symbol.ImportBackup, Modifier.size(20.dp)) }, onClick = { fabMenu = false; onImport() })
+                                DropdownMenu(fabMenu, { fabMenu = false }, modifier = Modifier.penPressureFilter().widthIn(min = 240.dp, max = 320.dp)) {
+                                    @Composable
+                                    fun item(label: String, symbol: Symbol, tag: String, detail: String? = null, onClick: () -> Unit) = DropdownMenuItem(
+                                        text = {
+                                            Column {
+                                                Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                if (detail != null) Text(detail, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, lineHeight = 16.sp, color = Muted)
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = if (detail != null) 56.dp else 48.dp).testTag(tag),
+                                        leadingIcon = { HomeSymbol(symbol, Modifier.size(20.dp)) },
+                                        onClick = { fabMenu = false; onClick() },
+                                    )
+                                    item(stringResource(Res.string.home_new_notebook), Symbol.NewNotebook, "home-new-notebook") { newNote(false) }
+                                    item(stringResource(Res.string.home_new_canvas), Symbol.NewCanvas, "home-new-canvas") { newNote(true) }
+                                    item(stringResource(Res.string.home_new_folder), Symbol.NewFolder, "home-new-folder") { editedFolderId = null; folderDialog = true }
+                                    HorizontalDivider(Modifier.padding(vertical = 4.dp), color = HomeHairline)
+                                    item(stringResource(Res.string.home_import_pdf_notebook), Symbol.ImportAsNotebook, "home-import-pdf-notebook", stringResource(Res.string.home_import_notebook_formats)) { onImportPdfNotebook() }
+                                    item(stringResource(Res.string.home_import_book), Symbol.ImportBook, "home-import-book") { onImportBook(currentFolder?.id) }
+                                    item(stringResource(Res.string.home_import_backup), Symbol.ImportBackup, "home-import") { onImport() }
                                 }
                             }
                             if (newBoard) BoardNameDialog(stringResource(Res.string.boards_new_title), "", stringResource(Res.string.home_create), onDismiss = { newBoard = false }) { newBoard = false; onNewBoard(it) }

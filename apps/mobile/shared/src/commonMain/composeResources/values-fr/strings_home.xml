@@ -129,7 +129,8 @@
 
     <!-- Menu Créer -->
     <string name="home_new_notebook">Nouveau carnet</string>
-    <string name="home_import_pdf_notebook">Importer comme carnet (PDF, EPUB, DOC/DOCX, PPT/PPTX)</string>
+    <string name="home_import_pdf_notebook">Importer comme carnet</string>
+    <string name="home_import_notebook_formats">PDF, EPUB, Word, PowerPoint</string>
     <string name="home_new_canvas">Nouveau canevas infini</string>
     <string name="home_new_folder">Nouveau dossier</string>
     <string name="home_import_book">Importer un livre PDF/EPUB</string>
