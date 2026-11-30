@@ -25,12 +25,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-internal fun penButtonActionLabel(action: PenButtonAction): String = stringResource(when (action) {
-    PenButtonAction.None -> R.string.pen_action_none
-    PenButtonAction.HoldToErase -> R.string.pen_action_hold_erase
-    PenButtonAction.SwitchEraser -> R.string.pen_action_switch_eraser
-    PenButtonAction.PreviousPen -> R.string.pen_action_previous_pen
-    PenButtonAction.Undo -> R.string.pen_action_undo
+internal fun penClickActionLabel(action: PenClickAction): String = stringResource(when (action) {
+    PenClickAction.None -> R.string.pen_action_none
+    PenClickAction.SwitchEraser -> R.string.pen_action_switch_eraser
+    PenClickAction.PreviousTool -> R.string.pen_action_previous_tool
+    PenClickAction.Lasso -> R.string.pen_action_lasso
+    PenClickAction.Undo -> R.string.pen_action_undo
+    PenClickAction.Redo -> R.string.pen_action_redo
+    PenClickAction.PenPicker -> R.string.pen_action_pen_picker
+})
+
+@Composable
+internal fun penHoldActionLabel(action: PenHoldAction): String = stringResource(when (action) {
+    PenHoldAction.None -> R.string.pen_action_none
+    PenHoldAction.Erase -> R.string.pen_action_hold_erase
+    PenHoldAction.Lasso -> R.string.pen_action_hold_lasso
 })
 
 @Composable
@@ -41,16 +50,20 @@ internal fun penAwayActionLabel(action: PenAwayAction): String = stringResource(
     PenAwayAction.Undo -> R.string.pen_action_undo
 })
 
-/** "Pen buttons" block of the notebook and reader Gestures panels: one action per button, near the screen and away from it. */
+/**
+ * "Pen buttons" block of the notebook and reader settings (Gestures): what a click of each button does, what holding a
+ * button does while writing, and what the buttons do with the pen away (Bluetooth pens).
+ */
 @Composable
 internal fun PenButtonsSettings(settings: PenButtonSettings, onChange: (PenButtonSettings) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().testTag("pen-buttons-settings")) {
         Text(stringResource(R.string.pen_buttons_title), fontSize = 14.sp, style = MaterialTheme.typography.titleSmall)
+        PenChoice(stringResource(R.string.pen_button_primary_click), "pen-button-primary", settings.primaryClick, PenClickAction.entries, { penClickActionLabel(it) }) { onChange(settings.copy(primaryClick = it)) }
+        PenChoice(stringResource(R.string.pen_button_secondary_click), "pen-button-secondary", settings.secondaryClick, PenClickAction.entries, { penClickActionLabel(it) }) { onChange(settings.copy(secondaryClick = it)) }
+        PenChoice(stringResource(R.string.pen_button_long_press), "pen-button-hold", settings.hold, PenHoldAction.entries, { penHoldActionLabel(it) }) { onChange(settings.copy(hold = it)) }
+        PenChoice(stringResource(R.string.pen_button_primary_away), "pen-away-primary", settings.awayPrimary, PenAwayAction.entries, { penAwayActionLabel(it) }) { onChange(settings.copy(awayPrimary = it)) }
+        PenChoice(stringResource(R.string.pen_button_secondary_away), "pen-away-secondary", settings.awaySecondary, PenAwayAction.entries, { penAwayActionLabel(it) }) { onChange(settings.copy(awaySecondary = it)) }
         Text(stringResource(R.string.pen_buttons_help), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        PenChoice(stringResource(R.string.pen_button_side), "pen-button-primary", settings.primary, PenButtonAction.entries, { penButtonActionLabel(it) }) { onChange(settings.copy(primary = it)) }
-        PenChoice(stringResource(R.string.pen_button_second), "pen-button-secondary", settings.secondary, PenButtonAction.entries, { penButtonActionLabel(it) }) { onChange(settings.copy(secondary = it)) }
-        PenChoice(stringResource(R.string.pen_button_side_away), "pen-away-primary", settings.awayPrimary, PenAwayAction.entries, { penAwayActionLabel(it) }) { onChange(settings.copy(awayPrimary = it)) }
-        PenChoice(stringResource(R.string.pen_button_second_away), "pen-away-secondary", settings.awaySecondary, PenAwayAction.entries, { penAwayActionLabel(it) }) { onChange(settings.copy(awaySecondary = it)) }
     }
 }
 

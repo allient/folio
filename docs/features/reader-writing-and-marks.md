@@ -19,6 +19,8 @@ Ink is stored in the annotation anchor: `brush`, `engine`, `variant`, `texture`,
 
 A finished stroke stays visible as a pending preview until its saved copy is projected, so lifting the pen never flashes. Footer text and the undo and redo buttons do not change while a stroke is saving.
 
+**Pen buttons** (Gestures → Pen buttons, shared with notebooks): a click of the pen's primary or secondary button switches between the pen and the eraser (primary, by default), goes back to the previous tool, undoes, redoes or opens the pen settings; holding a button as the pen touches the page erases with that stroke; with a Bluetooth pen away from the screen its buttons turn pages, and Page Up/Down keys always do. Passive pens only report their buttons while near the screen; About → long press on the version opens a test screen that shows what a pen sends.
+
 The reader only draws while a pen is picked. In reading mode (no pen chosen) the stylus selects and pans like a finger and never leaves ink; the former **Stylus for writing** option, which let the stylus write without picking a pen, was removed. While a pen is active, a short stylus touch is a dot, never a page tap that opens the menu or turns the page.
 
 ## Selecting text

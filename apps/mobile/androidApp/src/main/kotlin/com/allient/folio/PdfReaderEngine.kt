@@ -287,6 +287,10 @@ internal class PdfPageReaderView(context: Context) : View(context) {
     var fingerDrawing = true
     /** A pen touched the page (see [FingerDrawing.penUsed]). */
     var onPenDown: () -> Unit = {}
+    /** What the pen's buttons do: holding to erase is applied to the stroke here, clicks go to [onPenButton]. */
+    var penButtons = PenButtonSettings()
+    var onPenButton: (PenClickAction) -> Unit = {}
+    private val penButtonTracker = PenButtonTracker()
     var onShowControls: () -> Unit = {}
     /** A short finger tap in the middle of the page while a pen or the eraser is active: shows or hides the drawing bar. */
     var onDrawingTap: () -> Unit = {}
@@ -760,7 +764,10 @@ internal class PdfPageReaderView(context: Context) : View(context) {
     private val penOnly get() = tool == "Pen" || tool == "Eraser"
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-        if (event.pointerCount > 0 && FingerDrawing.isPen(event, 0)) lastPenTime = event.eventTime // hover: the hand is about to rest on the glass
+        if (event.pointerCount > 0 && FingerDrawing.isPen(event, 0)) {
+            lastPenTime = event.eventTime // hover: the hand is about to rest on the glass
+            penButtonTracker.update(event, penButtons)?.let(onPenButton)
+        }
         return super.dispatchGenericMotionEvent(event)
     }
 
@@ -833,6 +840,11 @@ internal class PdfPageReaderView(context: Context) : View(context) {
         // With finger writing off, a finger in a pen or eraser tool scrolls and zooms like reading ("Pan"), never inks or selects.
         if (event.actionMasked == MotionEvent.ACTION_DOWN) gestureToolOverride =
             if (!fingerDrawing && (tool == "Pen" || tool == "Eraser") && !FingerDrawing.isPen(event, 0)) "Pan" else null
+        // Pen buttons: a click runs its action; a button held as the pen touches down erases with this stroke (pen tool only).
+        if (FingerDrawing.isPen(event, 0)) {
+            penButtonTracker.update(event, penButtons)?.let(onPenButton)
+            if (event.actionMasked == MotionEvent.ACTION_DOWN && penButtonTracker.holdAt(event, penButtons) == PenHoldAction.Erase && tool == "Pen") gestureToolOverride = "Eraser"
+        }
         // Nothing is drawn unless a pen was picked: reading mode never inks, whatever touches the page.
         val tool = gestureToolOverride ?: this.tool
         // Compose draws the reader controls over this full-screen native view. Yield

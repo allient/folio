@@ -367,16 +367,11 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     var fingerDrawing: Boolean = false
     /** A pen touched the page (see [FingerDrawing.penUsed]). */
     var onPenDown: (() -> Unit)? = null
-    /** What the pen's buttons do (see [PenButtonSettings]); "hold to erase" is applied here, the other actions go to [onPenButton]. */
+    /** What the pen's buttons do (see [PenButtonSettings]): holds are applied to the stroke here, clicks go to [onPenButton]. */
     var penButtons = PenButtonSettings()
-    var onPenButton: ((PenButtonAction) -> Unit)? = null
-    private var lastPenButtons = 0
-    /** A pen button newly pressed while the pen touches or hovers: fires its action once (holding to erase needs no event). */
-    private fun penButtonsChanged(event: MotionEvent) {
-        val now = event.buttonState
-        penButtons.pressed(lastPenButtons, now).filter { it != PenButtonAction.None && it != PenButtonAction.HoldToErase }.forEach { onPenButton?.invoke(it) }
-        lastPenButtons = now
-    }
+    var onPenButton: ((PenClickAction) -> Unit)? = null
+    private val penButtonTracker = PenButtonTracker()
+    private fun penButtonsChanged(event: MotionEvent) { penButtonTracker.update(event, penButtons)?.let { onPenButton?.invoke(it) } }
     var longPressSelectEnabled: Boolean = false
     var onLongPressSelection: ((Boolean) -> Unit)? = null
     var pinchToZoomEnabled: Boolean = true
@@ -1141,10 +1136,12 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 horizontalSwipeStart = Offset(event.getX(index), event.getY(index))
                 pageDragStartRawX = rawX(event, index)
                 // A hardware eraser must erase even if a shape or lasso was selected.
-                if (event.getToolType(index) == MotionEvent.TOOL_TYPE_ERASER ||
-                    (stylus && mode == CanvasMode.Write && penButtons.actionFor(event.buttonState) == PenButtonAction.HoldToErase)) {
+                val hold = if (stylus && gestureMode == CanvasMode.Write) penButtonTracker.holdAt(event, penButtons) else PenHoldAction.None
+                if (event.getToolType(index) == MotionEvent.TOOL_TYPE_ERASER || hold == PenHoldAction.Erase) {
                     activeBrush = brushes.first { it.eraser }; gestureMode = CanvasMode.Write
                 }
+                // Holding the pen's button for the lasso selects with this stroke, then the tool stays as it was.
+                if (hold == PenHoldAction.Lasso) gestureMode = CanvasMode.Lasso
                 if ((gestureMode == CanvasMode.Write && activeBrush.eraser) || (gestureMode == CanvasMode.Shape && !selectionDrag)) { selectedStrokeIds = emptySet(); onSelectionChanged(emptySet()) }
                 engageRuler(event.getX(index), event.getY(index))
                 lastPosition = gesturePosition(event.getX(index), event.getY(index))
