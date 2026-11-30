@@ -758,14 +758,14 @@ internal class PdfPageReaderView(context: Context) : View(context) {
     // as PressureFilteringWebView. A finger stroke cut short by the pen is cancelled, so it is never saved.
     private var penInContact = false
     private var penDownTime = 0L
-    private var lastPenTime = Long.MIN_VALUE / 2
+    private val penProximity = PenProximity()
     private var fingerGesture: MotionEvent? = null
     private var fingerBlocked = false
     private val penOnly get() = tool == "Pen" || tool == "Eraser"
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         if (event.pointerCount > 0 && FingerDrawing.isPen(event, 0)) {
-            lastPenTime = event.eventTime // hover: the hand is about to rest on the glass
+            penProximity.hovered(event.eventTime) // the hand is about to rest on the glass
             penButtonTracker.update(event, penButtons)?.let(onPenButton)
         }
         return super.dispatchGenericMotionEvent(event)
@@ -777,7 +777,7 @@ internal class PdfPageReaderView(context: Context) : View(context) {
         // A gesture already being filtered finishes filtered, even if the tool or the switch changed meanwhile.
         if (!penOnly && !penInContact && fingerGesture == null && !fingerBlocked) return super.dispatchTouchEvent(event)
         val pen = (0 until event.pointerCount).firstOrNull { FingerDrawing.isPen(event, it) } ?: return dispatchFinger(event)
-        lastPenTime = event.eventTime
+        penProximity.touched(event.eventTime)
         cancelFingerGesture()
         val penAction = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_UP ||
             ((action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_POINTER_UP) && event.actionIndex == pen)
@@ -798,7 +798,7 @@ internal class PdfPageReaderView(context: Context) : View(context) {
     /** A finger gesture that starts while the pen touches or was just near is dropped as a whole; so are its orphan events. */
     private fun dispatchFinger(event: MotionEvent): Boolean {
         val action = event.actionMasked
-        if (action == MotionEvent.ACTION_DOWN) fingerBlocked = penInContact || event.eventTime - lastPenTime < FingerDrawing.PALM_GRACE_MS
+        if (action == MotionEvent.ACTION_DOWN) fingerBlocked = penInContact || penProximity.near(event.eventTime)
         else if (fingerGesture == null) fingerBlocked = true
         val ending = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
         if (fingerBlocked) {

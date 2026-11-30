@@ -112,7 +112,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private var activePointerId = MotionEvent.INVALID_POINTER_ID
     // Palm rejection (besides "Write with finger" off): a finger gesture that starts while the pen touches or was just near
     // (touching or hovering) is ignored as a whole, and finger ink drawn just before the pen lands is taken back.
-    private var lastPenTime = Long.MIN_VALUE / 2
+    private val penProximity = PenProximity()
     private var palmGesture = false
     private var fingerStroke = false
     /** Small finger strokes and when they ended, so a pen landing right after can take them back as palm marks. */
@@ -877,8 +877,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.pointerCount == 0) return true
         val penTouching = (0 until event.pointerCount).any { isStylus(event.getToolType(it)) }
-        if (penTouching) { lastPenTime = event.eventTime; penButtonsChanged(event) }
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) palmGesture = !penTouching && event.eventTime - lastPenTime < FingerDrawing.PALM_GRACE_MS
+        if (penTouching) { penProximity.touched(event.eventTime); penButtonsChanged(event) }
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) palmGesture = !penTouching && penProximity.near(event.eventTime)
         if (palmGesture && !penTouching) {
             if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) palmGesture = false
             return true
@@ -1222,7 +1222,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
 
     override fun onHoverEvent(event: MotionEvent): Boolean {
         if (event.pointerCount > 0 && isStylus(event.getToolType(0))) {
-            lastPenTime = event.eventTime // the hand is about to rest on the screen
+            penProximity.hovered(event.eventTime) // the hand is about to rest on the screen
             penButtonsChanged(event)
             if (activePointerId != MotionEvent.INVALID_POINTER_ID) return true
             eraserCursor = if (event.actionMasked == MotionEvent.ACTION_HOVER_EXIT) null else position(event.x, event.y)

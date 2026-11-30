@@ -448,6 +448,8 @@ internal fun NotebookEditor(
     // page; on the last page, dragging left reveals "Release to add page" and adds one.
     val pageShift = remember { Animatable(0f) }
     var pageTurning by remember { mutableStateOf(false) }
+    // Counts page turns, so an older turn's cleanup never clears the preview of a newer one.
+    val pageTurnCount = remember { intArrayOf(0) }
     val minTurnPx = with(androidx.compose.ui.platform.LocalDensity.current) { 96.dp.toPx() }
     val pageTurnThresholdPx = maxOf(minTurnPx, drawingViewportWidthPx * .22f)
     // Neighbour pages are rendered ahead as full-quality snapshots, so the sliding preview matches the real page.
@@ -488,6 +490,7 @@ internal fun NotebookEditor(
         val forward = dx <= -pageTurnThresholdPx || (!atLast && dx < -flickMinPx && velocity < -.6f)
         val backward = canPrevious && (dx >= pageTurnThresholdPx || (dx > flickMinPx && velocity > .6f))
         scope.launch {
+            val turn = ++pageTurnCount[0]
             pageTurning = true
             try {
                 if (forward || backward) {
@@ -506,10 +509,13 @@ internal fun NotebookEditor(
                     pageIndex = target
                     pageShift.snapTo(0f)
                     addingPage = false
+                    // The new page is in place: accept the next swipe now instead of after the preview cleanup below
+                    // (swipes arriving while pageTurning is set are dropped, which made quick page flipping miss turns).
+                    pageTurning = false
                     delay(160) // the new canvas has drawn by now; drop the preview underneath it
-                    landingSnapshot = null
+                    if (pageTurnCount[0] == turn) landingSnapshot = null
                 } else pageShift.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = .85f, stiffness = androidx.compose.animation.core.Spring.StiffnessMedium))
-            } finally { pageTurning = false; addingPage = false }
+            } finally { if (pageTurnCount[0] == turn) { pageTurning = false; addingPage = false } }
         }
     }
     fun openToolPanel(name: String) {
