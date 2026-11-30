@@ -31,4 +31,5 @@
     <string name="office_import_static">Imagen</string>
     <string name="office_import_static_detail">Copia exacta</string>
     <string name="office_import_cancel">Cancelar</string>
+    <string name="office_import_confirm">Importar</string>
 </resources>
