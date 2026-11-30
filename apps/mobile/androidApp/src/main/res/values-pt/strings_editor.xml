@@ -352,4 +352,7 @@
         <item quantity="other">Todas as %d páginas</item>
     </plurals>
     <string name="pen_detected_finger_writing_off">Caneta detectada: seus dedos e a palma da mão não escrevem mais, servem para rolar e dar zoom. Você pode reativar «Escrever com o dedo» em Gestos.</string>
+    <string name="pen_test_title">Teste dos botões da caneta</string>
+    <string name="pen_test_help">Aperte cada botão da caneta com ela perto da tela, tocando nela e longe dela. Abaixo aparece tudo o que chega ao Folio.</string>
+    <string name="pen_test_now">Agora: %1$s · botões: %2$s</string>
 </resources>

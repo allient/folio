@@ -342,4 +342,7 @@
         <item quantity="other">全部 %d 页</item>
     </plurals>
     <string name="pen_detected_finger_writing_off">已检测到触控笔：手指和手掌不再书写，而是用于滚动和缩放。可在“手势”中重新开启“用手指书写”。</string>
+    <string name="pen_test_title">触控笔按键测试</string>
+    <string name="pen_test_help">请分别在笔悬停、触碰屏幕和远离屏幕时按下每个笔按键。到达 Folio 的所有事件都会列在下方。</string>
+    <string name="pen_test_now">当前：%1$s · 按键：%2$s</string>
 </resources>

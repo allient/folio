@@ -14,3 +14,6 @@ object FolioLinks {
 
 /** Opens a page inside the app (Android provides a Custom Tab). Null falls back to the platform's link handler. */
 val LocalInAppBrowser = staticCompositionLocalOf<((String) -> Unit)?> { null }
+
+/** Opens the hidden pen buttons test (About → long press on the version). Null where the platform has none. */
+val LocalPenButtonTest = staticCompositionLocalOf<(() -> Unit)?> { null }

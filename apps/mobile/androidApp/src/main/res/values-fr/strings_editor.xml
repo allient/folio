@@ -352,4 +352,7 @@
         <item quantity="other">Les %d pages</item>
     </plurals>
     <string name="pen_detected_finger_writing_off">Stylet détecté : vos doigts et votre paume n’écrivent plus, ils font défiler et zoomer. Vous pouvez réactiver « Écrire avec le doigt » dans Gestes.</string>
+    <string name="pen_test_title">Test des boutons du stylet</string>
+    <string name="pen_test_help">Appuyez sur chaque bouton du stylet près de l’écran, en le touchant et loin de lui. Tout ce qui arrive à Folio s’affiche ci-dessous.</string>
+    <string name="pen_test_now">Maintenant : %1$s · boutons : %2$s</string>
 </resources>

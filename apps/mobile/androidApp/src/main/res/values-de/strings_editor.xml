@@ -347,4 +347,7 @@
         <item quantity="other">Alle %d Seiten</item>
     </plurals>
     <string name="pen_detected_finger_writing_off">Stift erkannt: Finger und Handballen schreiben nicht mehr, sie scrollen und zoomen. „Mit dem Finger schreiben“ lässt sich unter Gesten wieder einschalten.</string>
+    <string name="pen_test_title">Stifttasten testen</string>
+    <string name="pen_test_help">Drücke jede Stifttaste, während der Stift über dem Bildschirm schwebt, ihn berührt und weit weg ist. Unten steht alles, was bei Folio ankommt.</string>
+    <string name="pen_test_now">Jetzt: %1$s · Tasten: %2$s</string>
 </resources>

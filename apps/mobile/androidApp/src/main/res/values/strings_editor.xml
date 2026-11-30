@@ -347,4 +347,7 @@
         <item quantity="other">All %d pages</item>
     </plurals>
     <string name="pen_detected_finger_writing_off">Pen detected: your fingers and palm no longer write, they scroll and zoom. You can turn \"Write with finger\" back on in Gestures.</string>
+    <string name="pen_test_title">Pen buttons test</string>
+    <string name="pen_test_help">Press each pen button with the pen hovering, touching the screen, and away from it. Everything that reaches Folio is listed below.</string>
+    <string name="pen_test_now">Now: %1$s · buttons: %2$s</string>
 </resources>
