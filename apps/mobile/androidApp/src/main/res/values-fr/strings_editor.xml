@@ -228,14 +228,9 @@
     <string name="editor_pan_tool">Outil Déplacer</string>
     <string name="editor_pan_tool_detail">Faites glisser la page avec un doigt ou le stylet</string>
     <string name="editor_write_with_finger">Écrire avec le doigt</string>
-    <string name="editor_write_with_finger_detail">Désactivé, les touchers du doigt et de la paume n\'écrivent pas</string>
     <string name="editor_touch_zoom">Toucher pour zoomer</string>
-    <string name="editor_touch_zoom_detail">Pincez avec deux doigts</string>
     <string name="editor_swipe_pages">Balayer à gauche/droite pour changer de page</string>
-    <string name="editor_swipe_pages_detail">Activé par défaut en disposition Page unique.</string>
     <string name="editor_long_press_select">Appui long pour sélectionner</string>
-    <string name="editor_long_press_select_detail">Appuyez longuement sur une forme dessinée ou un texte pour le sélectionner et le modifier.</string>
-    <string name="editor_gestures_help">Quand l\'écriture au doigt est désactivée, un doigt déplace une page zoomée. En disposition Défilement, faites glisser verticalement avec deux doigts pour parcourir les pages.</string>
     <string name="editor_toolbar_show_tools">Afficher les outils sur la barre latérale</string>
     <string name="editor_toolbar_on_right">Barre d\'outils à droite</string>
     <string name="editor_customize_toolbar">Personnaliser la barre d\'outils</string>
@@ -352,4 +347,24 @@
         <item quantity="other">Les %d pages</item>
     </plurals>
     <string name="pen_detected_finger_writing_off">Stylet détecté : vos doigts et votre paume n’écrivent plus, ils font défiler et zoomer. Vous pouvez réactiver « Écrire avec le doigt » dans Gestes.</string>
+    <string name="pen_test_title">Test des boutons du stylet</string>
+    <string name="pen_test_help">Appuyez sur chaque bouton du stylet près de l’écran, en le touchant et loin de lui. Tout ce qui arrive à Folio s’affiche ci-dessous.</string>
+    <string name="pen_test_now">Maintenant : %1$s · boutons : %2$s</string>
+    <string name="pen_buttons_title">Boutons du stylet</string>
+    <string name="pen_button_primary_click">Bouton principal (clic)</string>
+    <string name="pen_button_secondary_click">Bouton secondaire (clic)</string>
+    <string name="pen_button_long_press">Bouton (appui long)</string>
+    <string name="pen_button_primary_away">Bouton principal, stylet éloigné</string>
+    <string name="pen_button_secondary_away">Bouton secondaire, stylet éloigné</string>
+    <string name="pen_action_none">Rien</string>
+    <string name="pen_action_switch_eraser">Basculer stylo et gomme</string>
+    <string name="pen_action_previous_tool">Outil précédent</string>
+    <string name="pen_action_lasso">Lasso</string>
+    <string name="pen_action_undo">Annuler</string>
+    <string name="pen_action_redo">Rétablir</string>
+    <string name="pen_action_pen_picker">Réglages du stylo</string>
+    <string name="pen_action_hold_erase">Gommer tant qu’il est maintenu</string>
+    <string name="pen_action_hold_lasso">Lasso tant qu’il est maintenu</string>
+    <string name="pen_action_next_page">Page suivante</string>
+    <string name="pen_action_previous_page">Page précédente</string>
 </resources>

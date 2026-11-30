@@ -41,6 +41,11 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths" />
         </provider>
+        <!-- Hidden pen diagnostic: About → long press on the version. -->
+        <activity
+            android:name=".PenButtonTestActivity"
+            android:exported="false"
+            android:theme="@style/FolioTheme" />
         <!-- Live board (Excalidraw in a WebView). Handles rotation itself so the board isn't reloaded. -->
         <activity
             android:name=".LiveBoardActivity"

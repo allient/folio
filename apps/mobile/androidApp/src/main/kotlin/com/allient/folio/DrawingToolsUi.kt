@@ -143,7 +143,7 @@ internal fun ToolToggle(title: String, description: String, checked: Boolean, on
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, fontSize = 13.sp, color = ChromeInk)
-            Text(description, fontSize = 11.sp, color = ChromeMuted)
+            if (description.isNotBlank()) Text(description, fontSize = 11.sp, color = ChromeMuted)
         }
         Switch(checked, onCheckedChange = onChange, modifier = Modifier.semantics { contentDescription = title })
     }

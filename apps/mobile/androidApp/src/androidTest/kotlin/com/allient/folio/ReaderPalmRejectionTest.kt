@@ -66,14 +66,24 @@ class ReaderPalmRejectionTest {
         assertEquals("Only the pen's stroke is saved", 1, saved())
     }
 
+    @Test fun penWithItsButtonHeldErasesInsteadOfWriting() = onPenTool(fingerDrawing = false) { touch, saved ->
+        val held = MotionEvent.BUTTON_STYLUS_PRIMARY
+        touch(event(MotionEvent.ACTION_DOWN, listOf(.3f to .4f), listOf(MotionEvent.TOOL_TYPE_STYLUS), buttons = held))
+        touch(event(MotionEvent.ACTION_MOVE, listOf(.4f to .5f), listOf(MotionEvent.TOOL_TYPE_STYLUS), buttons = held))
+        touch(event(MotionEvent.ACTION_UP, listOf(.4f to .5f), listOf(MotionEvent.TOOL_TYPE_STYLUS)))
+        assertEquals("A held button makes the stroke an eraser, so no ink is saved", 0, saved())
+        touch(pen(MotionEvent.ACTION_DOWN, .3f to .4f)); touch(pen(MotionEvent.ACTION_MOVE, .4f to .5f)); touch(pen(MotionEvent.ACTION_UP, .4f to .5f))
+        assertEquals("Without the button the pen writes again", 1, saved())
+    }
+
     private val down = SystemClock.uptimeMillis()
     private var width = 1f; private var height = 1f
 
-    private fun event(action: Int, points: List<Pair<Float, Float>>, tools: List<Int>, actionIndex: Int = 0): MotionEvent {
+    private fun event(action: Int, points: List<Pair<Float, Float>>, tools: List<Int>, actionIndex: Int = 0, buttons: Int = 0): MotionEvent {
         val properties = Array(points.size) { i -> MotionEvent.PointerProperties().apply { id = i; toolType = tools[i] } }
         val coords = Array(points.size) { i -> MotionEvent.PointerCoords().apply { x = points[i].first * width; y = points[i].second * height; pressure = .6f; size = 1f } }
         return MotionEvent.obtain(down, SystemClock.uptimeMillis(), action or (actionIndex shl MotionEvent.ACTION_POINTER_INDEX_SHIFT),
-            points.size, properties, coords, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN or InputDevice.SOURCE_STYLUS, 0)
+            points.size, properties, coords, 0, buttons, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN or InputDevice.SOURCE_STYLUS, 0)
     }
     private fun finger(action: Int, at: Pair<Float, Float>) = event(action, listOf(at), listOf(MotionEvent.TOOL_TYPE_FINGER))
     private fun palmOnly(action: Int, at: Pair<Float, Float>) = finger(action, at)

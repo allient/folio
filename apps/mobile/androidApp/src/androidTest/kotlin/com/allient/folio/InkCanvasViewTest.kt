@@ -375,6 +375,50 @@ class InkCanvasViewTest {
         assertEquals("A finger mark a second before the pen is kept", written + 2, canvas.strokes.size)
     }
 
+    private fun InkCanvasView.penWithButtons(action: Int, x: Float, y: Float, buttons: Int, time: Long = SystemClock.uptimeMillis()) {
+        val event = MotionEvent.obtain(time, time, action, 1, arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_STYLUS }),
+            arrayOf(MotionEvent.PointerCoords().apply { this.x = x; this.y = y; pressure = .5f; size = 1f }), 0, buttons, 1f, 1f, 0, 0, InputDevice.SOURCE_STYLUS, 0)
+        if (action == MotionEvent.ACTION_HOVER_MOVE) onHoverEvent(event) else onTouchEvent(event)
+        event.recycle()
+    }
+
+    @Test fun holdingThePenButtonErasesInsteadOfWritingAndNeverClicks() = onCanvas { canvas ->
+        val clicks = mutableListOf<PenClickAction>(); canvas.onPenButton = { clicks += it }
+        canvas.send(MotionEvent.ACTION_DOWN, 100f, 800f, .5f); canvas.send(MotionEvent.ACTION_MOVE, 1100f, 800f, .5f); canvas.send(MotionEvent.ACTION_UP, 1100f, 800f, 0f)
+        val line = canvas.strokes.single().id
+        val button = MotionEvent.BUTTON_STYLUS_PRIMARY
+        canvas.penWithButtons(MotionEvent.ACTION_DOWN, 600f, 500f, button)
+        canvas.penWithButtons(MotionEvent.ACTION_MOVE, 600f, 800f, button)
+        canvas.penWithButtons(MotionEvent.ACTION_MOVE, 600f, 1100f, button)
+        canvas.penWithButtons(MotionEvent.ACTION_UP, 600f, 1100f, 0)
+        assertTrue("The held button erased the line", canvas.strokes.none { it.id == line })
+        assertTrue("Nothing new was written", canvas.strokes.none { stroke -> stroke.points.all { kotlin.math.abs(it.x - .5f) < .01f } })
+        assertTrue(clicks.isEmpty())
+    }
+
+    @Test fun holdingThePenButtonForTheLassoSelects() = onCanvas { canvas ->
+        canvas.penButtons = PenButtonSettings(hold = PenHoldAction.Lasso)
+        canvas.send(MotionEvent.ACTION_DOWN, 500f, 900f, .5f); canvas.send(MotionEvent.ACTION_MOVE, 700f, 900f, .5f); canvas.send(MotionEvent.ACTION_UP, 700f, 900f, 0f)
+        val dash = canvas.strokes.single().id
+        val button = MotionEvent.BUTTON_STYLUS_PRIMARY
+        listOf(400f to 800f, 800f to 800f, 800f to 1000f, 400f to 1000f, 400f to 800f).forEachIndexed { i, (x, y) ->
+            canvas.penWithButtons(if (i == 0) MotionEvent.ACTION_DOWN else MotionEvent.ACTION_MOVE, x, y, button)
+        }
+        canvas.penWithButtons(MotionEvent.ACTION_UP, 400f, 800f, 0)
+        assertEquals(setOf(dash), canvas.selectedStrokeIds)
+        assertEquals("The loop selected, it didn't write", 1, canvas.strokes.size)
+    }
+
+    @Test fun shortPenButtonPressWhileHoveringRunsTheClickAction() = onCanvas { canvas ->
+        val clicks = mutableListOf<PenClickAction>(); canvas.onPenButton = { clicks += it }
+        val now = SystemClock.uptimeMillis()
+        canvas.penWithButtons(MotionEvent.ACTION_HOVER_MOVE, 300f, 300f, 0, now)
+        canvas.penWithButtons(MotionEvent.ACTION_HOVER_MOVE, 300f, 300f, MotionEvent.BUTTON_STYLUS_PRIMARY, now + 10)
+        canvas.penWithButtons(MotionEvent.ACTION_HOVER_MOVE, 300f, 300f, 0, now + 120)
+        assertEquals(listOf(PenClickAction.SwitchEraser), clicks)
+        assertTrue(canvas.strokes.isEmpty())
+    }
+
     @Test fun lassoEraserErasesCrossingSparseStrokesInOneAction() = onCanvas { canvas ->
         canvas.strokes = listOf(line(), line("outside", y = .2f))
         canvas.brush = brushes.last(); canvas.eraserMode = EraserMode.Lasso
