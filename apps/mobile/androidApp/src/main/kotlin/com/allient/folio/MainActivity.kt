@@ -85,10 +85,23 @@ class MainActivity : ComponentActivity() {
      * "Open with" from a file manager: PDF and EPUB go to the reader; Word and PowerPoint files (.docx, .pptx and the
      * legacy .doc, .ppt, which the reader can't show) are imported as a notebook, like + → Import as notebook.
      */
+    /**
+     * Files other apps hand to Folio: "Open with" (ACTION_VIEW) and Share (ACTION_SEND, ACTION_SEND_MULTIPLE, from
+     * Telegram, WhatsApp, Gmail or a file manager). Word and PowerPoint become notebooks; PDF and EPUB open in the reader.
+     */
     private fun openViewIntent(intent: android.content.Intent) {
-        if (intent.action != android.content.Intent.ACTION_VIEW) return
-        val uri = intent.data ?: return
-        val type = intent.type ?: runCatching { contentResolver.getType(uri) }.getOrNull()
+        val uris = when (intent.action) {
+            android.content.Intent.ACTION_VIEW -> listOfNotNull(intent.data)
+            android.content.Intent.ACTION_SEND -> listOfNotNull(androidx.core.content.IntentCompat.getParcelableExtra(intent, android.content.Intent.EXTRA_STREAM, android.net.Uri::class.java))
+            android.content.Intent.ACTION_SEND_MULTIPLE -> androidx.core.content.IntentCompat.getParcelableArrayListExtra(intent, android.content.Intent.EXTRA_STREAM, android.net.Uri::class.java).orEmpty()
+            else -> emptyList()
+        }
+        // A single file keeps the type the sending app gave it; with several, each file's own type is asked for.
+        uris.filter { it.scheme == android.content.ContentResolver.SCHEME_CONTENT }.forEach { uri -> openIncomingFile(uri, intent.type.takeIf { uris.size == 1 }) }
+    }
+
+    private fun openIncomingFile(uri: android.net.Uri, sentType: String?) {
+        val type = sentType?.takeIf { it != "application/octet-stream" && it != "*/*" } ?: runCatching { contentResolver.getType(uri) }.getOrNull()
         // File managers often send a generic type (application/octet-stream) and an id-only URI: ask for the file name.
         val name = runCatching {
             contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->

@@ -39,7 +39,7 @@ Key Android files (`apps/mobile/androidApp/src/main/kotlin/com/allient/folio/`):
 
 | File | Role |
 |---|---|
-| `MainActivity.kt` | Launcher, library host, "Open with" for PDF/EPUB, in-app update hook |
+| `MainActivity.kt` | Launcher, library host, "Open with" and Share for PDF/EPUB/Word/PowerPoint (`openViewIntent`), in-app update hook |
 | `NotebookEditor.kt`, `NotebookViewModel.kt` | Editor UI, editor state and the autosave queue |
 | `InkCanvasView.kt` | Canvas input, erasers, lasso, shapes, zoom |
 | `JetpackInkEngine.kt`, `FrontBufferedInkController.kt`, `NaturalMediaRenderer.kt` | Ink geometry and rendering, low-latency wet ink, pencil/chalk/spray/paint |
