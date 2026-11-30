@@ -61,7 +61,7 @@ A book can hold thousands of ink strokes, each stored as one annotation row whos
 - Study view splits reading from the full Knotes notebook editor. It creates a saved notebook for the current book and seeds its page with the book title, page/progress reference, and selected passage when available.
 - Search within a document with cancellable queries and bounded result lists.
 - Markdown note export and annotated PDF sharing.
-- Android Open With handling for PDF/EPUB content URIs.
+- Android Open With handling for PDF/EPUB content URIs (Word and PowerPoint files from Open With, including legacy .doc/.ppt, become notebooks instead).
 
 ## Verification
 

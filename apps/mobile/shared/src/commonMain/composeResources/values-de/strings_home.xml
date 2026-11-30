@@ -123,7 +123,7 @@
 
     <!-- Create menu -->
     <string name="home_new_notebook">Neues Notizbuch</string>
-    <string name="home_import_pdf_notebook">PDF/EPUB als Notizbuch importieren</string>
+    <string name="home_import_pdf_notebook">Als Notizbuch importieren (PDF, EPUB, DOC/DOCX, PPT/PPTX)</string>
     <string name="home_new_canvas">Neue unendliche Leinwand</string>
     <string name="home_new_folder">Neuer Ordner</string>
     <string name="home_import_book">PDF/EPUB-Buch importieren</string>

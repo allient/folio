@@ -121,7 +121,7 @@
 
     <!-- Create menu -->
     <string name="home_new_notebook">Novo caderno</string>
-    <string name="home_import_pdf_notebook">Importar PDF/EPUB como caderno</string>
+    <string name="home_import_pdf_notebook">Importar como caderno (PDF, EPUB, DOC/DOCX, PPT/PPTX)</string>
     <string name="home_new_canvas">Nova tela infinita</string>
     <string name="home_new_folder">Nova pasta</string>
     <string name="home_import_book">Importar livro PDF/EPUB</string>

@@ -33,9 +33,9 @@ In split screen a page keeps the shape it has full screen and scrolls (two finge
 
 Code: `InkCanvasView.handleImageDrag` (drop target), `NotebookViewModel.mergeEditorImport` (placement), `ViewUtils.isReducedWindow` and `InkCanvasView.documentAspect` (page shape in split screen).
 
-## Import a PDF or EPUB as a notebook
+## Import a PDF, EPUB, Word or PowerPoint file as a notebook
 
-**+ → Import PDF/EPUB as notebook** bypasses the reader.
+**+ → Import as notebook (PDF, EPUB, DOC/DOCX, PPT/PPTX)** bypasses the reader.
 
 | | PDF | EPUB |
 |---|---|---|
@@ -43,5 +43,11 @@ Code: `InkCanvasView.handleImageDrag` (drop target), `NotebookViewModel.mergeEdi
 | Kept | The page exactly as rendered (up to 1200×1920 px) | Text only, in a reading font |
 | Left out | Selectable text and search | Images, fonts and layout |
 | Limits | 1–500 pages (a longer PDF gets a message suggesting it be imported as a book), up to 1 GB with a free-storage check | DRM books are rejected; at most 600 pages; up to 1 GB |
+
+**Word (.docx) and PowerPoint (.pptx), experimental:** each page or slide becomes a notebook page shown as a picture, like a PDF. The file is rendered on the device in an offline WebView (`OfficeRenderer`, bundled in `assets/office`) and printed to a PDF first; nothing is uploaded. Charts, SmartArt and EMF images may show as placeholders.
+
+**Legacy Word (.doc) and PowerPoint (.ppt) 97–2003:** imported as typed-text pages, like an EPUB: the text is read on the device without any library (shared `LegacyOffice.kt`: the OLE compound file, Word's piece table, PowerPoint's slide text atoms through the persist directory), and each slide starts a new page. Formatting, pictures and charts are left out; password-protected files and Word 95 or older are rejected with a message.
+
+**Open with:** choosing Folio for a PDF or EPUB in a file manager opens it in the reader; a `.docx`, `.pptx`, `.doc` or `.ppt` is imported as a new notebook (`MainActivity.openViewIntent`). File managers that send a generic type (`application/octet-stream`, `application/zip`) still list Folio: a second intent filter matches the file name, and `openViewIntent` reads the display name to choose reader or notebook.
 
 The EPUB conversion reads the spine, turns each document into paragraphs (`epubParagraphs`), wraps them with Android's `StaticLayout` and fills pages (`paginateChapterLines`). The two pure helpers live in `shared/commonMain` with tests. EPUBs stay readable in the reader, where you can highlight and annotate them.

@@ -123,7 +123,7 @@
 
     <!-- Create menu -->
     <string name="home_new_notebook">नई नोटबुक</string>
-    <string name="home_import_pdf_notebook">PDF/EPUB को नोटबुक के रूप में इंपोर्ट करें</string>
+    <string name="home_import_pdf_notebook">नोटबुक के रूप में इंपोर्ट करें (PDF, EPUB, DOC/DOCX, PPT/PPTX)</string>
     <string name="home_new_canvas">नया अनंत कैनवास</string>
     <string name="home_new_folder">नया फ़ोल्डर</string>
     <string name="home_import_book">PDF/EPUB किताब इंपोर्ट करें</string>

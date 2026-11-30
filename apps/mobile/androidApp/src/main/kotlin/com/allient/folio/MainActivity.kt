@@ -78,13 +78,33 @@ class MainActivity : ComponentActivity() {
         }
         // Recreation (rotation, process restore) or relaunch from Recents delivers the same intent again.
         val fromHistory = intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (savedInstanceState == null && !fromHistory && intent.action == android.content.Intent.ACTION_VIEW) intent.data?.let(reader::import)
+        if (savedInstanceState == null && !fromHistory) openViewIntent(intent)
+    }
+
+    /**
+     * "Open with" from a file manager: PDF and EPUB go to the reader; Word and PowerPoint files (.docx, .pptx and the
+     * legacy .doc, .ppt, which the reader can't show) are imported as a notebook, like + → Import as notebook.
+     */
+    private fun openViewIntent(intent: android.content.Intent) {
+        if (intent.action != android.content.Intent.ACTION_VIEW) return
+        val uri = intent.data ?: return
+        val type = intent.type ?: runCatching { contentResolver.getType(uri) }.getOrNull()
+        // File managers often send a generic type (application/octet-stream) and an id-only URI: ask for the file name.
+        val name = runCatching {
+            contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getString(0) else null
+            }
+        }.getOrNull() ?: uri.lastPathSegment.orEmpty()
+        val extension = name.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
+        val office = type in NOTEBOOK_ONLY_IMPORTS.values || extension in NOTEBOOK_ONLY_IMPORTS
+        if (office) ViewModelProvider(this)[NotebookViewModel::class.java].importDocument(uri)
+        else ViewModelProvider(this)[ReaderViewModel::class.java].import(uri)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.action == android.content.Intent.ACTION_VIEW) intent.data?.let { ViewModelProvider(this)[ReaderViewModel::class.java].import(it) }
+        openViewIntent(intent)
     }
 
     override fun onResume() {
@@ -326,7 +346,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onNewBoard = { title -> val board = boardStore.create(title); refreshBoards(); openBoard(board.id) },
                         onRenameBoard = { id, title -> boardStore.rename(id, title); refreshBoards() },
                         onDeleteBoard = { id -> boardStore.delete(id); refreshBoards() },
-                        onImportPdfNotebook = { importPdfNotebook.launch(arrayOf("application/pdf", "application/epub+zip", OfficeRenderer.Kind.Docx.mimeType, OfficeRenderer.Kind.Pptx.mimeType)) },
+                        onImportPdfNotebook = { importPdfNotebook.launch(arrayOf("application/pdf", "application/epub+zip") + NOTEBOOK_ONLY_IMPORTS.values) },
                         onImportBook = { folderId ->
                             pendingReaderFolderId = folderId
                             importBook.launch(arrayOf("application/pdf", "application/epub+zip"))
