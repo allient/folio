@@ -294,7 +294,7 @@ internal fun NotebookEditor(
     val editingText = page.texts.firstOrNull { it.id == editingTextId }
     var undoStack by remember(savedPage.id) { mutableStateOf(emptyList<NotebookPage>()) }
     var redoStack by remember(savedPage.id) { mutableStateOf(emptyList<NotebookPage>()) }
-    var activeLayer by remember(savedPage.id) { mutableStateOf(savedPage.layers.first().id) }
+    var activeLayer by remember(savedPage.id) { mutableStateOf(startLayer(savedPage.layers)) }
     var selectedIds by remember(savedPage.id) { mutableStateOf(emptySet<String>()) }
     var selectedObjectId by remember(savedPage.id) { mutableStateOf<String?>(null) }
     var selectedObjectIsText by remember(savedPage.id) { mutableStateOf(false) }
@@ -383,7 +383,7 @@ internal fun NotebookEditor(
     }
     LaunchedEffect(savedPage) {
         if (savedPage != page) page = savedPage
-        if (page.layers.none { it.id == activeLayer }) activeLayer = page.layers.first().id
+        if (page.layers.none { it.id == activeLayer }) activeLayer = startLayer(page.layers)
     }
     LaunchedEffect(effectivePageLayout, pageIndex, notebook.pages.size) {
         val viewport = pageListState.layoutInfo
@@ -415,7 +415,7 @@ internal fun NotebookEditor(
         undoStack = (undoStack + page).takeLast(80)
         redoStack = emptyList()
         page = updated
-        if (updated.layers.none { it.id == activeLayer }) activeLayer = updated.layers.first().id
+        if (updated.layers.none { it.id == activeLayer }) activeLayer = startLayer(updated.layers)
         replacePage(updated)
     }
     fun pickPageColor(receiver: (Int) -> Unit) {
@@ -528,13 +528,13 @@ internal fun NotebookEditor(
     fun undo() {
         canvas?.flushInput()
         if (undoStack.isNotEmpty()) {
-            redoStack = redoStack + page; page = undoStack.last(); undoStack = undoStack.dropLast(1); selectedIds = emptySet(); if (page.layers.none { it.id == activeLayer }) activeLayer = page.layers.first().id; replacePage(page)
+            redoStack = redoStack + page; page = undoStack.last(); undoStack = undoStack.dropLast(1); selectedIds = emptySet(); if (page.layers.none { it.id == activeLayer }) activeLayer = startLayer(page.layers); replacePage(page)
         }
     }
     fun redo() {
         canvas?.flushInput()
         if (redoStack.isNotEmpty()) {
-            undoStack = (undoStack + page).takeLast(80); page = redoStack.last(); redoStack = redoStack.dropLast(1); selectedIds = emptySet(); if (page.layers.none { it.id == activeLayer }) activeLayer = page.layers.first().id; replacePage(page)
+            undoStack = (undoStack + page).takeLast(80); page = redoStack.last(); redoStack = redoStack.dropLast(1); selectedIds = emptySet(); if (page.layers.none { it.id == activeLayer }) activeLayer = startLayer(page.layers); replacePage(page)
         }
     }
     fun updateBrush(brush: BrushStyle) { brushState.update(brush); mode = CanvasMode.Write }
@@ -1183,6 +1183,8 @@ internal fun NotebookEditor(
                         var size by remember(baseText?.id) { mutableFloatStateOf(baseText?.size ?: 22f) }
                         var textColor by remember(baseText?.id) { mutableIntStateOf(baseText?.color ?: 0xFF252525.toInt()) }
                         var font by remember(baseText?.id) { mutableStateOf(baseText?.font ?: "Sans") }
+                        // An imported document's own font files stay until a built-in font is picked.
+                        var fontFiles by remember(baseText?.id) { mutableStateOf(baseText?.fontFiles.orEmpty()) }
                         var bold by remember(baseText?.id) { mutableStateOf(baseText?.bold ?: false) }
                         var italic by remember(baseText?.id) { mutableStateOf(baseText?.italic ?: false) }
                         var underline by remember(baseText?.id) { mutableStateOf(baseText?.underline ?: false) }
@@ -1192,7 +1194,7 @@ internal fun NotebookEditor(
                         Text(stringResource(R.string.editor_font), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = ChromeMuted)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("Sans", "Serif", "Mono").forEach { family ->
-                                FilterChip(selected = font == family, onClick = { font = family }, label = { Text(stringResource(when (family) { "Serif" -> R.string.editor_font_serif; "Mono" -> R.string.editor_font_mono; else -> R.string.editor_font_sans })) })
+                                FilterChip(selected = fontFiles.isEmpty() && font == family, onClick = { font = family; fontFiles = emptyList() }, label = { Text(stringResource(when (family) { "Serif" -> R.string.editor_font_serif; "Mono" -> R.string.editor_font_mono; else -> R.string.editor_font_sans })) })
                             }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1219,7 +1221,7 @@ internal fun NotebookEditor(
                         }
                         Button(enabled = draft.isNotBlank(), onClick = {
                             if (!editableLayer(editingText?.layerId ?: activeLayer)) { message = resources.getString(R.string.editor_error_choose_layer); return@Button }
-                            val text = (editingText ?: InkText(text = draft, layerId = activeLayer, y = (.15f + page.texts.size * .07f).coerceAtMost(.85f))).copy(text = draft, size = size, color = textColor, font = font, bold = bold, italic = italic, underline = underline, alignment = alignment, lineSpacing = lineSpacing)
+                            val text = (editingText ?: InkText(text = draft, layerId = activeLayer, y = (.15f + page.texts.size * .07f).coerceAtMost(.85f))).copy(text = draft, size = size, color = textColor, font = font, fontFiles = fontFiles, bold = bold, italic = italic, underline = underline, alignment = alignment, lineSpacing = lineSpacing)
                             applyPage(page.copy(texts = page.texts.filterNot { it.id == text.id } + text)); sheet = null
                         }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.editor_apply_text)) }
                     } else {
@@ -1599,7 +1601,7 @@ internal fun NotebookEditor(
                                         shapeLineStyle = shapeLineStyle, fillColor = fillColor, eraserMode = eraserMode, eraserWidth = eraserWidth,
                                         eraseActiveLayerOnly = eraseActiveLayerOnly, lassoKind = lassoKind, fingerDrawing = fingerDrawing, pinchToZoom = pinchToZoom,
                                         penButtons = penButtons, onPenButton = { penButton(it) },
-                                        activeLayerId = if (model.id == page.id) activeLayer else model.layers.firstOrNull()?.id ?: "ink",
+                                        activeLayerId = if (model.id == page.id) activeLayer else model.layers.takeIf { it.isNotEmpty() }?.let(::startLayer) ?: "ink",
                                         selectedIds = if (model.id == page.id) selectedIds else emptySet(),
                                         onVerticalFingerScroll = { delta -> pageListState.dispatchRawDelta(delta) },
                                         pageSwipeEnabled = effectivePageLayout == "Single Page" && !notebook.infiniteCanvas && horizontalPageSwipe,
@@ -2307,4 +2309,15 @@ private fun toolbarToolLabel(tool: String): String = when (tool) {
     "Page +" -> stringResource(R.string.editor_rail_page_add)
     "Share" -> stringResource(R.string.editor_rail_share)
     else -> tool
+}
+
+/**
+ * The layer the pen writes on when a page opens: the first one, unless it is locked or hidden (an imported Word or
+ * PowerPoint page puts its design on a locked first layer); then "ink" if it can be drawn on, else the first that can.
+ */
+internal fun startLayer(layers: List<InkLayer>): String {
+    val editable = { layer: InkLayer -> layer.visible && !layer.locked }
+    val first = layers.first()
+    if (editable(first)) return first.id
+    return (layers.firstOrNull { it.id == "ink" && editable(it) } ?: layers.firstOrNull(editable) ?: first).id
 }

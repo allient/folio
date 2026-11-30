@@ -1385,10 +1385,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             (text.y + (.055f * (text.size / 22f)).coerceIn(.035f, .16f)) * documentHeight)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = text.size * width / 600f
-            val family = when (text.font) { "Serif" -> android.graphics.Typeface.SERIF; "Mono" -> android.graphics.Typeface.MONOSPACE; else -> android.graphics.Typeface.SANS_SERIF }
-            typeface = android.graphics.Typeface.create(family, when {
-                text.bold && text.italic -> android.graphics.Typeface.BOLD_ITALIC; text.bold -> android.graphics.Typeface.BOLD
-                text.italic -> android.graphics.Typeface.ITALIC; else -> android.graphics.Typeface.NORMAL })
+            typeface = InkTextTypefaces.typeface(text)
         }
         val lines = text.text.lines()
         val textWidth = lines.maxOfOrNull { paint.measureText(it) } ?: 0f

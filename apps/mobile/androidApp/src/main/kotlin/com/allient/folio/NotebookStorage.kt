@@ -62,6 +62,12 @@ internal data class InkText(
     val flipY: Boolean = false,
     /** Stacking order within the layer; see PageOrder. */
     val z: Float = 3f,
+    /**
+     * Font files under the app's media folder that draw this text (an imported document's own faces): the first is the
+     * primary face, the rest are fallbacks for characters it lacks. Empty means the built-in [font]. [font] stays a
+     * built-in name and is used when the files are missing and by versions that don't know this field.
+     */
+    val fontFiles: List<String> = emptyList(),
 )
 
 internal data class InkImage(
@@ -426,6 +432,19 @@ internal class NotebookStorage(context: Context) {
         }
     }
 
+    /**
+     * A text's font files that can still be used: existing files inside an app media folder ("files/media"). A missing
+     * file (deleted, or a damaged backup) is left out, so the text falls back to its built-in font and export still works.
+     */
+    private fun fontFiles(text: JSONObject): List<String> {
+        val fonts = text.optJSONArray("fonts") ?: return emptyList()
+        return (0 until fonts.length()).mapNotNull { index ->
+            fonts.optJSONObject(index)?.optString("path", "")?.takeIf { path ->
+                path.isNotBlank() && runCatching { File(path).let { it.isFile && it.canonicalPath.contains("${File.separator}files${File.separator}media${File.separator}") } }.getOrDefault(false)
+            }
+        }.distinct()
+    }
+
     /** True when the page or one of its layers, strokes, texts, images or blocks has no stored id (readPage makes one up). */
     private fun lacksIds(page: JSONObject): Boolean {
         fun missing(item: JSONObject) = item.optString("id", "").isBlank()
@@ -537,7 +556,8 @@ internal class NotebookStorage(context: Context) {
                 text.optString("font", "Sans"), text.optBoolean("bold", false), text.optBoolean("italic", false),
                 text.optBoolean("underline", false), text.optString("alignment", "Start"), text.number("lineSpacing", 1f, .6f, 2.5f),
                 text.optString("kind", "plain"), text.optString("target", ""), text.number("boxWidth", .32f, .08f, 1f),
-                text.number("rotation", 0f, -360f, 360f), text.optBoolean("flipX", false), text.optBoolean("flipY", false), text.number("z", 3f, -1e6f, 1e6f))
+                text.number("rotation", 0f, -360f, 360f), text.optBoolean("flipX", false), text.optBoolean("flipY", false), text.number("z", 3f, -1e6f, 1e6f),
+                fontFiles(text))
         }
         val images = page.objects("images").map { image ->
             InkImage(image.id(), image.optString("path", ""), image.coordinate("x", note, .1f), image.coordinate("y", note, .1f),
@@ -608,6 +628,8 @@ internal class NotebookStorage(context: Context) {
                         .put("alignment", text.alignment).put("lineSpacing", finite(text.lineSpacing, 1f).toDouble())
                         .put("kind", text.kind).put("target", text.target).put("boxWidth", finite(text.boxWidth, .32f).toDouble())
                         .put("rotation", finite(text.rotation).toDouble()).put("flipX", text.flipX).put("flipY", text.flipY).put("z", finite(text.z, 3f).toDouble())
+                        // "path" keys are what .folio export bundles and import maps to the restored copy.
+                        .apply { if (text.fontFiles.isNotEmpty()) put("fonts", array(text.fontFiles.map { JSONObject().put("path", it) })) }
                 })).put("images", array(page.images.map { image ->
                     JSONObject().put("id", image.id).put("path", image.path).put("x", finite(image.x).toDouble()).put("y", finite(image.y).toDouble())
                         .put("width", finite(image.width, .6f).toDouble()).put("height", finite(image.height, .4f).toDouble()).put("layerId", image.layerId)

@@ -77,7 +77,18 @@
         "y": { "type": "number", "minimum": 0, "maximum": 1 },
         "size": { "type": "number", "exclusiveMinimum": 0 },
         "color": { "type": "integer" },
-        "layerId": { "type": "string" }
+        "layerId": { "type": "string" },
+        "font": { "type": "string", "description": "Built-in font: Sans, Serif or Mono. Used when fonts is absent or its files are missing." },
+        "fonts": {
+          "type": "array",
+          "description": "Optional font files that draw this text, primary face first, then fallbacks for characters it lacks. Readers that ignore it draw font.",
+          "items": {
+            "type": "object",
+            "required": ["path"],
+            "properties": { "path": { "type": "string", "pattern": "^assets/[^/].*$" } },
+            "additionalProperties": true
+          }
+        }
       },
       "additionalProperties": true
     },
