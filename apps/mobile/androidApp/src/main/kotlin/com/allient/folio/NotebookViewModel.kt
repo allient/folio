@@ -520,6 +520,8 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
             mime == "application/epub+zip" || extension == "epub" -> files.importEpubPages(uri).let { (bookTitle, pages) -> Notebook(title = bookTitle ?: title, pages = pages) }
             mime == OfficeRenderer.Kind.Docx.mimeType || extension == "docx" -> Notebook(title = title, pages = files.importOfficePages(uri, OfficeRenderer.Kind.Docx))
             mime == OfficeRenderer.Kind.Pptx.mimeType || extension == "pptx" -> Notebook(title = title, pages = files.importOfficePages(uri, OfficeRenderer.Kind.Pptx))
+            mime == LEGACY_WORD_MIME || extension == "doc" -> Notebook(title = title, pages = files.importLegacyOfficePages(uri, powerPoint = false))
+            mime == LEGACY_POWERPOINT_MIME || extension == "ppt" -> Notebook(title = title, pages = files.importLegacyOfficePages(uri, powerPoint = true))
             mime.startsWith("image/") || extension in listOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "heif") -> Notebook(title = title, pages = files.importImages(uri))
             else -> files.importBackup(uri)
         }

@@ -502,6 +502,30 @@ internal class NotebookFiles(private val context: Context) {
     }
 
     /**
+     * Imports a legacy Word 97–2003 (.doc) or PowerPoint 97–2003 (.ppt) file as pages of typed text, like an EPUB: the
+     * shared [legacyWordParagraphs] / [legacyPowerPointSlides] read only the text (each slide starts a new page).
+     * Formatting and pictures are left out. Call on a worker thread.
+     */
+    fun importLegacyOfficePages(uri: Uri, powerPoint: Boolean): List<NotebookPage> {
+        val local = File(context.cacheDir, "legacy-office-import-${UUID.randomUUID()}")
+        try {
+            copyForImport(uri, local)
+            requireUser(local.length() <= MAX_LEGACY_OFFICE_BYTES, R.string.error_file_too_large) { "Legacy Office files must be smaller than 256 MiB." }
+            val chapters = try {
+                val bytes = local.readBytes()
+                if (powerPoint) legacyPowerPointSlides(bytes) else listOf(legacyWordParagraphs(bytes))
+            } catch (error: LegacyOfficeException) {
+                if (error.reason == LegacyOfficeException.Reason.Encrypted) throw UserInputException(R.string.error_office_protected, error.message.orEmpty(), cause = error)
+                throw UserInputException(R.string.error_office_unreadable, "Could not read the legacy Office file: ${error.message}", cause = error)
+            }
+            val pages = epubTextPages(chapters)
+            requireUser(pages.isNotEmpty(), R.string.error_office_no_text) { "This document has no text to import." }
+            requireUser(pages.size <= MAX_EPUB_PAGES, R.string.error_epub_too_long, MAX_EPUB_PAGES) { "This document is too long to import as a notebook (more than $MAX_EPUB_PAGES pages)." }
+            return pages
+        } finally { local.delete() }
+    }
+
+    /**
      * Turns a DRM-free EPUB into notebook pages of typed text you can write over. Each spine document starts a new page;
      * text is wrapped and paginated for the reference 1200×1920 page. Images and styling are not kept.
      */
@@ -662,6 +686,7 @@ internal class NotebookFiles(private val context: Context) {
         const val MAX_BACKUP_BYTES = 2048L * 1024 * 1024
         const val ZSTD_LEVEL = 3
         const val MAX_EPUB_PAGES = 600
+        const val MAX_LEGACY_OFFICE_BYTES = 256L * 1024 * 1024
         const val MAX_PDF_PAGES = 500
         const val EPUB_TEXT_SIZE = 19f
         const val EPUB_LINE_SPACING = 1.3f
