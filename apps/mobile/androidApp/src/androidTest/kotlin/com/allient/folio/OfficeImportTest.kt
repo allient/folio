@@ -45,12 +45,13 @@ class OfficeImportTest {
     fun tearDown() { sandbox.deleteRecursively() }
 
     @Test
-    fun docxImportsOnePicturePerPage() {
+    fun docxImportsOnePicturePerPageWithEditableText() {
         val docx = File(sandbox, "two-pages.docx").also { writeZip(it, docxParts()) }
         val pages = files.importOfficePages(Uri.fromFile(docx), OfficeRenderer.Kind.Docx)
         assertEquals(2, pages.size)
-        pages.forEachIndexed { index, page -> assertPagePicture(page, "docx-page-${index + 1}") }
-        assertTrue("temporary files are removed", context.cacheDir.listFiles().orEmpty().none { it.name.startsWith("office-import-") || it.name.startsWith("pdf-import-") })
+        assertEditableText(pages[0], "First page in Calibri", bold = true)
+        assertEditableText(pages[1], "Second page", bold = true)
+        assertTrue("temporary files are removed", context.cacheDir.listFiles().orEmpty().none { it.name.startsWith("office-import-") || it.name.startsWith("pdf-import-") || it.name.startsWith("office-face-") })
     }
 
     @Test
@@ -59,6 +60,8 @@ class OfficeImportTest {
         val pages = files.importOfficePages(Uri.fromFile(pptx), OfficeRenderer.Kind.Pptx)
         assertEquals(2, pages.size)
         pages.forEachIndexed { index, page -> assertPagePicture(page, "pptx-slide-${index + 1}") }
+        assertEditableText(pages[0], "First slide", bold = true)
+        assertEditableText(pages[1], "Second slide", bold = true)
         val picture = pages.first().images.single()
         assertTrue("a widescreen slide stays wider than tall", picture.width * 1200f > picture.height * 1920f)
     }
@@ -95,6 +98,28 @@ class OfficeImportTest {
     }
 
     @Test
+    fun latinAndHindiDocumentsAskForNoDownload() {
+        val docx = File(sandbox, "latin-ask.docx").also { writeZip(it, docxParts()) }
+        assertEquals(emptySet<WritingSystem>(), OfficeFonts(context).downloadsNeeded(docx))
+        // Devanagari has Folio's bundled backup, so Hindi never asks.
+        val pptx = File(sandbox, "hindi-ask.pptx").also { writeZip(it, pptxParts(listOf("कुटजः कूटजः कीटो वत्सको", "इन्द्रयवं"))) }
+        assertEquals(emptySet<WritingSystem>(), OfficeFonts(context).downloadsNeeded(pptx))
+    }
+
+    @Test
+    fun scriptWithoutAnyFontAsksForADownload() {
+        // A phone without Noto fonts: Tibetan has no font unless downloaded, Devanagari keeps the bundled backup.
+        val noPhoneFonts = File(sandbox, "no-system-fonts").apply { mkdirs() }
+        val fonts = OfficeFonts(context, noPhoneFonts)
+        val pptx = File(sandbox, "tibetan.pptx").also { writeZip(it, pptxParts(listOf("བཀྲ་ཤིས་བདེ་ལེགས།", "नमस्ते"))) }
+        assertEquals(setOf(WritingSystem.Tibetan), fonts.downloadsNeeded(pptx))
+        // Without consent nothing is downloaded: Tibetan gets no font, Devanagari the bundled one.
+        val chosen = fonts.forDocument(pptx)
+        assertTrue("fonts: ${chosen.map { it.origin }}", chosen.none { it.family == WritingSystem.Tibetan.notoFamily })
+        assertTrue("fonts: ${chosen.map { it.origin }}", chosen.any { it.origin.startsWith("bundled:") })
+    }
+
+    @Test
     fun missingFontDownloadsFromGoogleFonts() {
         // Needs Google Play services and a network connection (or a font Play services already cached).
         val fonts = OfficeFonts(context).downloadedFonts(WritingSystem.Devanagari)
@@ -111,6 +136,25 @@ class OfficeImportTest {
         val broken = File(sandbox, "broken.docx").apply { writeText("not a zip") }
         val error = runCatching { files.importOfficePages(Uri.fromFile(broken), OfficeRenderer.Kind.Docx) }.exceptionOrNull()
         assertTrue("$error", error is UserInputException && error.messageRes == R.string.error_office_unreadable)
+    }
+
+    /**
+     * The page's text is an editable block over the design picture: the picture sits on the locked "Page" layer, the
+     * block on the "Text" layer inside the picture, drawn with the document's font file (Carlito for Calibri).
+     */
+    private fun assertEditableText(page: NotebookPage, text: String, bold: Boolean) {
+        assertEquals(listOf(NotebookFiles.OFFICE_PAGE_LAYER, NotebookFiles.OFFICE_TEXT_LAYER, "ink"), page.layers.map { it.id })
+        assertTrue("the design layer is locked", page.layers.first().locked)
+        val picture = page.images.single()
+        assertEquals(NotebookFiles.OFFICE_PAGE_LAYER, picture.layerId)
+        val block = page.texts.singleOrNull { it.text == text } ?: error("no block \"$text\" in ${page.texts.map { it.text }}")
+        assertEquals(NotebookFiles.OFFICE_TEXT_LAYER, block.layerId)
+        assertEquals(bold, block.bold)
+        assertTrue("block inside the picture: ${block.x},${block.y}", block.x in picture.x..(picture.x + picture.width) && block.y in picture.y..(picture.y + picture.height))
+        assertTrue("block has a size: ${block.size}", block.size > 4f)
+        val font = File(block.fontFiles.firstOrNull() ?: error("block has no font file"))
+        assertTrue("font file stored in media: $font", font.isFile && font.parentFile == File(context.filesDir, "media") && font.name.startsWith("font-"))
+        assertTrue("font file is a font", isFontFile(font.inputStream().use { it.readNBytes(4) }))
     }
 
     private fun assertPagePicture(page: NotebookPage, name: String) {

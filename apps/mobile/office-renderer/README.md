@@ -41,5 +41,16 @@ bun run build   # or, from the repository root: just build-office-renderer
 
 `bun run build` runs Vite and copies the licences of the bundled code and fonts to `assets/office/licenses/`.
 
+Editable text (`?text=1`, `src/text-blocks.js`): after layout, the text is lifted off each printed page as blocks
+(text with its line breaks as laid out, anchor, first baseline, line pitch and size as fractions of the page, alignment,
+colour, bold/italic, and the ids of the font faces that drew it) and removed from the page, so the PDF keeps only the
+design. Slides read the `exportSlideSvg` text frames (`g[data-pptx-text]`; rotated frames and gradient text stay in
+the picture) with faces from `session.measurer.faces`; Word pages measure each paragraph's text grapheme by grapheme
+(`Range`), keep reading order (right-to-left text isn't reversed) and make lifted paragraphs transparent (list
+numbers drawn by `::before` stay in the picture). Each used font file goes to the host with `FolioOffice.face(id,
+base64)` before `done(json)`, whose result adds `textPages` (blocks per printed page) and `faces`. Android builds
+each notebook page from the picture on a locked "Page" layer and the blocks as `InkText` with those font files
+(`NotebookFiles.importOfficePages`, `OfficeText.kt`).
+
 To try a file in a desktop browser, serve `assets/office/` with the file at `/input/document` (and, optionally, fonts in
 `/fonts/`) relative to `index.html` and open `index.html?kind=docx` (or `pptx`); the result is in `document.body.dataset.result`.

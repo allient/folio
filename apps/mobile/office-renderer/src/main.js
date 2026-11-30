@@ -2,9 +2,27 @@
 // with CSS @page so Android's WebView print adapter turns each into one PDF page.
 // The Android host serves the file at ./input/document and reads the result through window.FolioOffice.
 import { fontFaceCss } from './fonts.js';
+import { liftSlideText, liftWordText, LIFTED_CSS, base64 } from './text-blocks.js';
 
 const pages = document.getElementById('pages');
 const PX_PER_PT = 96 / 72;
+// ?text=1: lift the text off the pages as editable blocks (text-blocks.js) and print only the design.
+const LIFT_TEXT = new URLSearchParams(location.search).get('text') === '1';
+
+// Font files the lifted blocks use, sent to the host one by one (a few hundred KB each) before the result.
+function sendFaces(faces) {
+  const sent = [];
+  for (const face of faces) {
+    if (!face.bytes) continue;
+    if (window.FolioOffice && window.FolioOffice.face) window.FolioOffice.face(face.id, base64(face.bytes));
+    sent.push({ id: face.id, family: face.family ?? '', bold: !!face.bold, italic: !!face.italic });
+  }
+  return sent;
+}
+
+function usedFaceIds(textPages) {
+  return new Set(textPages.flat().flatMap((block) => block.faces));
+}
 
 function report(result) {
   const json = JSON.stringify(result);
@@ -75,7 +93,7 @@ function hostFontCss(fonts) {
   }).join('\n');
 }
 
-async function renderDocx(bytes) {
+async function renderDocx(bytes, hostFonts) {
   const { renderAsync } = await import('docx-preview');
   const host = document.createElement('div');
   pages.appendChild(host);
@@ -111,7 +129,19 @@ async function renderDocx(bytes) {
     .docx-wrapper > section.docx:last-child { break-after: auto; page-break-after: auto; }
   `);
   await settle();
-  return { widthPt: width, heightPt: height, sections: sections.length };
+  if (!LIFT_TEXT) return { widthPt: width, heightPt: height, sections: sections.length };
+  const hostFaces = hostFonts.map((font, index) => ({ ...font, id: `h${index}`, bold: font.weight >= 600, italic: font.style === 'italic' }));
+  const lifted = liftWordText(sections, height * PX_PER_PT, hostFaces);
+  addStyle(LIFTED_CSS);
+  const used = usedFaceIds(lifted.pages);
+  const wordFaces = await Promise.all(lifted.faces.filter((face) => used.has(face.id)).map(async (face) => {
+    try { return { ...face, bytes: new Uint8Array(await (await fetch(face.url)).arrayBuffer()) }; } catch { return face; }
+  }));
+  const faces = sendFaces([...wordFaces, ...hostFaces.filter((face) => used.has(face.id))]);
+  // A face that could not be read is dropped from the blocks; they fall back to their built-in font.
+  const known = new Set(faces.map((face) => face.id));
+  for (const block of lifted.pages.flat()) block.faces = block.faces.filter((id) => known.has(id));
+  return { widthPt: width, heightPt: height, sections: sections.length, textPages: lifted.pages, faces };
 }
 
 // Scripts whose letters change shape or join with their neighbours (Hebrew, Arabic, the Indic scripts, Thai, Lao, Tibetan,
@@ -154,7 +184,13 @@ async function renderPptx(bytes, hostFonts) {
       pages.appendChild(page);
     }
     await settle();
-    return { widthPt: widthPx / PX_PER_PT, heightPt: heightPx / PX_PER_PT, sections: slides.length };
+    const size = { widthPt: widthPx / PX_PER_PT, heightPt: heightPx / PX_PER_PT, sections: slides.length };
+    if (!LIFT_TEXT) return size;
+    const faceById = new Map(session.measurer.faces.map((face) => [face.id, face]));
+    const textPages = [...pages.querySelectorAll(':scope > .page > svg')].map((svg) => liftSlideText(svg, (id) => faceById.get(id)));
+    const used = usedFaceIds(textPages);
+    const faces = sendFaces([...used].map((id) => faceById.get(id)).filter(Boolean));
+    return { ...size, textPages, faces };
   } finally {
     session.dispose();
   }
@@ -163,12 +199,14 @@ async function renderPptx(bytes, hostFonts) {
 async function run() {
   const hostFonts = await loadHostFonts();
   addStyle(fontFaceCss() + hostFontCss(hostFonts) + BASE_CSS);
+  // A hyphen the browser adds at a line break isn't in the text, so lifted lines would split the word wrongly.
+  if (LIFT_TEXT) addStyle('#pages, #pages * { hyphens: manual !important; -webkit-hyphens: manual !important; }');
   const kind = new URLSearchParams(location.search).get('kind');
   try {
     const response = await fetch('./input/document');
     if (!response.ok) throw new Error(`input:${response.status}`);
     const bytes = new Uint8Array(await response.arrayBuffer());
-    const result = kind === 'pptx' ? await renderPptx(bytes, hostFonts) : await renderDocx(bytes);
+    const result = kind === 'pptx' ? await renderPptx(bytes, hostFonts) : await renderDocx(bytes, hostFonts);
     const fonts = [...document.fonts].filter((face) => face.status !== 'unloaded').map((face) => `${face.family} ${face.weight} ${face.style}: ${face.status}`);
     report({ ok: true, kind, ...result, fonts });
   } catch (error) {

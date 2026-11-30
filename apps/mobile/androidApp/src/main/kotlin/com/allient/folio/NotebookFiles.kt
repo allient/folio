@@ -490,15 +490,92 @@ internal class NotebookFiles(private val context: Context) {
      * prints it to a PDF, which then imports like a PDF (one picture per page or slide, same page cap). Same size and
      * free-storage limits as a PDF. Call on a worker thread.
      */
-    fun importOfficePages(uri: Uri, kind: OfficeRenderer.Kind): List<NotebookPage> {
+    /**
+     * Word and PowerPoint: each page or slide keeps its exact design as a picture on a locked "Page" layer, and its
+     * text becomes editable text blocks on a "Text" layer above, drawn with the document's own font files (copied
+     * into [mediaDir] as `font-<sha256>.ttf`, shared between notes). If the renderer's pages and the PDF disagree,
+     * the file is imported again as pictures with the text in them, so no text is lost.
+     */
+    fun importOfficePages(uri: Uri, kind: OfficeRenderer.Kind, allowFontDownload: Boolean = false): List<NotebookPage> {
         val id = UUID.randomUUID()
         val localDocument = File(context.cacheDir, "office-import-$id.${kind.extension}")
         val pdf = File(context.cacheDir, "office-import-$id.pdf")
+        var text: OfficeText? = null
         try {
             copyForImport(uri, localDocument)
-            OfficeRenderer(context).renderToPdf(localDocument, kind, pdf)
+            val lifted = OfficeRenderer(context).renderToPdf(localDocument, kind, pdf, allowFontDownload, liftText = true)
+            text = lifted
+            val pages = importPdfPages(Uri.fromFile(pdf))
+            if (lifted != null && lifted.pages.size == pages.size) {
+                val fonts = lifted.faces.mapValues { (_, face) -> storeFontFile(face.file) }
+                return pages.mapIndexed { index, page -> withOfficeText(page, lifted.pages[index], lifted.faces, fonts) }
+            }
+            android.util.Log.w(TAG, "Office text pages (${text?.pages?.size}) don't match the PDF (${pages.size}); importing pictures with their text")
+            pages.forEach { page -> page.images.forEach { File(it.path).delete() } }
+            OfficeRenderer(context).renderToPdf(localDocument, kind, pdf, allowFontDownload)
             return importPdfPages(Uri.fromFile(pdf))
-        } finally { localDocument.delete(); pdf.delete() }
+        } finally { localDocument.delete(); pdf.delete(); text?.deleteFiles() }
+    }
+
+    /** A font file in [mediaDir], named by its content so notes that use the same font share one copy. */
+    private fun storeFontFile(file: File): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input -> val buffer = ByteArray(64 * 1024); while (true) { val read = input.read(buffer); if (read < 0) break; digest.update(buffer, 0, read) } }
+        val name = "font-" + digest.digest().joinToString("") { "%02x".format(it) } + ".ttf"
+        val target = File(mediaDir, name)
+        if (!target.exists() || target.length() != file.length()) {
+            val partial = File(mediaDir, "$name.partial")
+            file.copyTo(partial, overwrite = true)
+            if (!partial.renameTo(target)) { partial.delete(); throw java.io.IOException("Could not store font $name") }
+        }
+        return target.absolutePath
+    }
+
+    /**
+     * Puts the lifted [blocks] of one page on top of its picture: positions map through the picture's place on the
+     * notebook page (letterboxed by [importPdfPages]); the line pitch is matched with the block's own font.
+     */
+    private fun withOfficeText(page: NotebookPage, blocks: List<OfficeText.Block>, faces: Map<String, OfficeText.Face>, fonts: Map<String, String>): NotebookPage {
+        val picture = page.images.singleOrNull() ?: return page
+        val paint = android.graphics.Paint()
+        val texts = blocks.map { block ->
+            val files = block.faces.mapNotNull(fonts::get)
+            val size = (block.size * picture.width * 600f).coerceIn(1f, 512f)
+            paint.typeface = files.firstOrNull()?.let { runCatching { android.graphics.Typeface.createFromFile(it) }.getOrNull() } ?: android.graphics.Typeface.DEFAULT
+            paint.textSize = size * 1200f / 600f
+            val pitch = block.pitch * picture.height * 1920f
+            val primary = block.faces.firstOrNull()?.let(faces::get)
+            InkText(
+                text = block.text,
+                x = picture.x + block.x * picture.width,
+                y = picture.y + block.baseline * picture.height,
+                size = size,
+                color = block.color,
+                layerId = OFFICE_TEXT_LAYER,
+                font = builtInFont(primary?.family, block.font),
+                bold = block.bold,
+                italic = block.italic,
+                alignment = block.align,
+                lineSpacing = if (pitch > 0f && paint.fontSpacing > 0f) (pitch / paint.fontSpacing).coerceIn(.6f, 2.5f) else 1f,
+                fontFiles = files,
+            )
+        }
+        return page.copy(
+            layers = listOf(InkLayer(OFFICE_PAGE_LAYER, "Page", locked = true), InkLayer(OFFICE_TEXT_LAYER, "Text")) + page.layers,
+            images = page.images.map { it.copy(layerId = OFFICE_PAGE_LAYER) },
+            texts = page.texts + texts,
+        )
+    }
+
+    /** The built-in font closest to [family], used where the font file is missing (older Folio, a damaged file). */
+    private fun builtInFont(family: String?, fallback: String): String {
+        val name = family.orEmpty().lowercase(java.util.Locale.ROOT)
+        return when {
+            name.isEmpty() -> fallback
+            "mono" in name || "courier" in name -> "Mono"
+            ("serif" in name && "sans" !in name) || "caladea" in name || "cambria" in name || "times" in name -> "Serif"
+            else -> "Sans"
+        }
     }
 
     /**
@@ -688,6 +765,10 @@ internal class NotebookFiles(private val context: Context) {
         const val MAX_EPUB_PAGES = 600
         const val MAX_LEGACY_OFFICE_BYTES = 256L * 1024 * 1024
         const val MAX_PDF_PAGES = 500
+        const val TAG = "NotebookFiles"
+        /** Layers of an imported Word or PowerPoint page: the design picture (locked) and the lifted text. */
+        const val OFFICE_PAGE_LAYER = "office-page"
+        const val OFFICE_TEXT_LAYER = "office-text"
         const val EPUB_TEXT_SIZE = 19f
         const val EPUB_LINE_SPACING = 1.3f
         const val EPUB_BOX_WIDTH = .84f
