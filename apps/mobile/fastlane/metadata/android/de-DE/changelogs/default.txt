@@ -1,6 +1,7 @@
 Folio 1.0.16
-- Handballenerkennung: Die aufgelegte Hand hinterlässt beim Schreiben mit dem Stift keine Spuren mehr.
-- PDF-Reader: neu Gesten → Mit dem Finger schreiben. Ausgeschaltet scrollt und zoomt ein Finger, während ein Stift gewählt ist.
+- Handballenerkennung: Die aufgelegte Hand hinterlässt beim Schreiben mit dem Stift keine Spuren.
+- PDF-Reader: neu Gesten → Mit dem Finger schreiben. Aus: Ein Finger scrollt und zoomt.
 - Word- und PowerPoint-Dateien als Notizbücher importieren.
-- Bilder und Textfelder kopieren, ausschneiden und einfügen, auch auf einer anderen Seite.
+- Bilder und Textfelder kopieren, ausschneiden und einfügen, auch auf anderen Seiten.
 - PDFs mit bis zu 500 Seiten als Notizbuch importieren.
+- Bibliothek: Eingeklappte Bereiche scrollen seitlich, Vorschaubilder flackern nicht mehr.
