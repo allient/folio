@@ -1,4 +1,6 @@
-Folio 1.0.15
-- Importer un PDF ou un EPUB comme carnet : les fichiers jusqu'à 1 Go sont désormais acceptés (avant : 128 Mo).
-- Un PDF de plus de 200 pages explique maintenant la limite et propose de l'importer comme livre.
-- Folio vérifie l'espace libre avant de copier un gros fichier.
+Folio 1.0.16
+- Rejet de la paume : la main posée sur l’écran ne laisse plus de traces quand vous écrivez au stylet.
+- Lecteur PDF : nouveau Gestes → Écrire avec le doigt. Désactivé, un doigt fait défiler et zoomer quand un stylo est choisi.
+- Importez des fichiers Word et PowerPoint comme carnets.
+- Copiez, coupez et collez images et zones de texte, aussi sur une autre page.
+- Importez des PDF jusqu’à 500 pages comme carnet.

@@ -1,4 +1,6 @@
-Folio 1.0.15
-- Import a PDF or EPUB as a notebook: files up to 1 GB now work (before: 128 MB).
-- A PDF with more than 200 pages now explains the limit and suggests importing it as a book.
-- Folio checks free storage before copying a large file.
+Folio 1.0.16
+- Palm rejection: a hand resting on the screen no longer leaves marks while you write with a pen.
+- PDF reader: new Gestures → Write with finger. Turn it off and one finger scrolls and zooms while a pen is picked.
+- Import Word and PowerPoint files as notebooks.
+- Copy, cut and paste pictures and text boxes, also onto another page.
+- Import PDFs of up to 500 pages as a notebook.
