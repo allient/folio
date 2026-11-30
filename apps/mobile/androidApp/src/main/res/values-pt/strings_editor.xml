@@ -228,14 +228,9 @@
     <string name="editor_pan_tool">Ferramenta Mover</string>
     <string name="editor_pan_tool_detail">Arraste a página com o dedo ou a caneta</string>
     <string name="editor_write_with_finger">Escrever com o dedo</string>
-    <string name="editor_write_with_finger_detail">Desativado, toques do dedo e da palma não escrevem</string>
     <string name="editor_touch_zoom">Zoom por toque</string>
-    <string name="editor_touch_zoom_detail">Faça pinça com dois dedos</string>
     <string name="editor_swipe_pages">Deslize para a esquerda ou direita para mudar de página</string>
-    <string name="editor_swipe_pages_detail">Ativado por padrão no layout Uma página.</string>
     <string name="editor_long_press_select">Tocar e segurar para selecionar</string>
-    <string name="editor_long_press_select_detail">Toque e segure uma forma ou um texto para selecioná-lo e editá-lo.</string>
-    <string name="editor_gestures_help">Com a escrita com o dedo desativada, um dedo move uma página ampliada. Arrastar na vertical com dois dedos percorre as páginas no layout Rolagem.</string>
     <string name="editor_toolbar_show_tools">Mostrar ferramentas na barra lateral</string>
     <string name="editor_toolbar_on_right">Barra à direita</string>
     <string name="editor_customize_toolbar">Personalizar barra</string>
@@ -356,7 +351,6 @@
     <string name="pen_test_help">Aperte cada botão da caneta com ela perto da tela, tocando nela e longe dela. Abaixo aparece tudo o que chega ao Folio.</string>
     <string name="pen_test_now">Agora: %1$s · botões: %2$s</string>
     <string name="pen_buttons_title">Botões da caneta</string>
-    <string name="pen_buttons_help">Cliques e toques longos funcionam com a caneta tocando a página ou perto dela; «caneta longe» precisa de uma caneta Bluetooth. Para ver o que sua caneta envia: Sobre → toque longo na versão.</string>
     <string name="pen_button_primary_click">Botão principal (clique)</string>
     <string name="pen_button_secondary_click">Botão secundário (clique)</string>
     <string name="pen_button_long_press">Botão (toque longo)</string>

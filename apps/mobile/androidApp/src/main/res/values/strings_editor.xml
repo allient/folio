@@ -228,14 +228,9 @@
     <string name="editor_pan_tool">Pan tool</string>
     <string name="editor_pan_tool_detail">Drag the page with a finger or pen</string>
     <string name="editor_write_with_finger">Write with finger</string>
-    <string name="editor_write_with_finger_detail">Off keeps finger and palm touches from writing</string>
     <string name="editor_touch_zoom">Touch to zoom</string>
-    <string name="editor_touch_zoom_detail">Pinch with two fingers</string>
     <string name="editor_swipe_pages">Swipe left/right to change page</string>
-    <string name="editor_swipe_pages_detail">Enabled by default in Single Page layout.</string>
     <string name="editor_long_press_select">Long press to select</string>
-    <string name="editor_long_press_select_detail">Long-press a drawn shape or text to select it for editing.</string>
-    <string name="editor_gestures_help">With finger drawing off, one finger pans a zoomed page. Two-finger vertical drags scroll through pages in Scroll layout.</string>
     <string name="editor_toolbar_show_tools">Show tools on the side rail</string>
     <string name="editor_toolbar_on_right">Toolbar on the right</string>
     <string name="editor_customize_toolbar">Customize Toolbar</string>
@@ -351,7 +346,6 @@
     <string name="pen_test_help">Press each pen button with the pen hovering, touching the screen, and away from it. Everything that reaches Folio is listed below.</string>
     <string name="pen_test_now">Now: %1$s · buttons: %2$s</string>
     <string name="pen_buttons_title">Pen buttons</string>
-    <string name="pen_buttons_help">Clicks and long presses work while the pen touches or hovers over the page; \"pen away\" needs a Bluetooth pen. To see what your pen sends: About → long press on the version.</string>
     <string name="pen_button_primary_click">Primary button (click)</string>
     <string name="pen_button_secondary_click">Secondary button (click)</string>
     <string name="pen_button_long_press">Button (long press)</string>

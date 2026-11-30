@@ -228,14 +228,9 @@
     <string name="editor_pan_tool">Outil Déplacer</string>
     <string name="editor_pan_tool_detail">Faites glisser la page avec un doigt ou le stylet</string>
     <string name="editor_write_with_finger">Écrire avec le doigt</string>
-    <string name="editor_write_with_finger_detail">Désactivé, les touchers du doigt et de la paume n\'écrivent pas</string>
     <string name="editor_touch_zoom">Toucher pour zoomer</string>
-    <string name="editor_touch_zoom_detail">Pincez avec deux doigts</string>
     <string name="editor_swipe_pages">Balayer à gauche/droite pour changer de page</string>
-    <string name="editor_swipe_pages_detail">Activé par défaut en disposition Page unique.</string>
     <string name="editor_long_press_select">Appui long pour sélectionner</string>
-    <string name="editor_long_press_select_detail">Appuyez longuement sur une forme dessinée ou un texte pour le sélectionner et le modifier.</string>
-    <string name="editor_gestures_help">Quand l\'écriture au doigt est désactivée, un doigt déplace une page zoomée. En disposition Défilement, faites glisser verticalement avec deux doigts pour parcourir les pages.</string>
     <string name="editor_toolbar_show_tools">Afficher les outils sur la barre latérale</string>
     <string name="editor_toolbar_on_right">Barre d\'outils à droite</string>
     <string name="editor_customize_toolbar">Personnaliser la barre d\'outils</string>
@@ -356,7 +351,6 @@
     <string name="pen_test_help">Appuyez sur chaque bouton du stylet près de l’écran, en le touchant et loin de lui. Tout ce qui arrive à Folio s’affiche ci-dessous.</string>
     <string name="pen_test_now">Maintenant : %1$s · boutons : %2$s</string>
     <string name="pen_buttons_title">Boutons du stylet</string>
-    <string name="pen_buttons_help">Les clics et appuis longs fonctionnent quand le stylet touche la page ou la survole ; « stylet éloigné » demande un stylet Bluetooth. Pour voir ce qu’envoie votre stylet : À propos → appui long sur la version.</string>
     <string name="pen_button_primary_click">Bouton principal (clic)</string>
     <string name="pen_button_secondary_click">Bouton secondaire (clic)</string>
     <string name="pen_button_long_press">Bouton (appui long)</string>

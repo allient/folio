@@ -1350,18 +1350,11 @@ internal fun NotebookEditor(
                     ToolAction(InkIcon.Hand, stringResource(R.string.editor_pan_tool), stringResource(R.string.editor_pan_tool_detail)) { mode = CanvasMode.Pan; sheet = null }
                 }
                 "gestures" -> {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) { Text(stringResource(R.string.editor_write_with_finger), fontSize = 14.sp); Text(stringResource(R.string.editor_write_with_finger_detail), fontSize = 11.sp, color = ChromeMuted) }
-                        Switch(fingerDrawing, onCheckedChange = { fingerDrawing = it })
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) { Text(stringResource(R.string.editor_touch_zoom), fontSize = 14.sp); Text(stringResource(R.string.editor_touch_zoom_detail), fontSize = 11.sp, color = ChromeMuted) }
-                        Switch(pinchToZoom, onCheckedChange = { pinchToZoom = it })
-                    }
-                    ToolToggle(stringResource(R.string.editor_swipe_pages), stringResource(R.string.editor_swipe_pages_detail), horizontalPageSwipe, { horizontalPageSwipe = it })
-                    ToolToggle(stringResource(R.string.editor_long_press_select), stringResource(R.string.editor_long_press_select_detail), longPressSelectEnabled, { longPressSelectEnabled = it })
+                    ToolToggle(stringResource(R.string.editor_write_with_finger), "", fingerDrawing, { fingerDrawing = it })
+                    ToolToggle(stringResource(R.string.editor_touch_zoom), "", pinchToZoom, { pinchToZoom = it })
+                    ToolToggle(stringResource(R.string.editor_swipe_pages), "", horizontalPageSwipe, { horizontalPageSwipe = it })
+                    ToolToggle(stringResource(R.string.editor_long_press_select), "", longPressSelectEnabled, { longPressSelectEnabled = it })
                     PenButtonsSettings(penButtons, { penButtons = it }, Modifier.padding(vertical = 8.dp))
-                    Text(stringResource(R.string.editor_gestures_help), fontSize = 12.sp, color = ChromeMuted)
                 }
                 "customize toolbar" -> {
                     Text(stringResource(R.string.editor_toolbar_show_tools), fontSize = 13.sp, color = ChromeMuted)

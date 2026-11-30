@@ -228,14 +228,9 @@
     <string name="editor_pan_tool">Hand-Werkzeug</string>
     <string name="editor_pan_tool_detail">Seite mit Finger oder Stift verschieben</string>
     <string name="editor_write_with_finger">Mit dem Finger schreiben</string>
-    <string name="editor_write_with_finger_detail">Aus: Finger- und Handballenberührungen schreiben nicht</string>
     <string name="editor_touch_zoom">Zoomen per Berührung</string>
-    <string name="editor_touch_zoom_detail">Mit zwei Fingern auseinanderziehen</string>
     <string name="editor_swipe_pages">Nach links/rechts wischen zum Blättern</string>
-    <string name="editor_swipe_pages_detail">Im Layout „Einzelseite“ standardmäßig aktiviert.</string>
     <string name="editor_long_press_select">Gedrückt halten zum Auswählen</string>
-    <string name="editor_long_press_select_detail">Halte eine gezeichnete Form oder einen Text gedrückt, um sie zum Bearbeiten auszuwählen.</string>
-    <string name="editor_gestures_help">Ist das Zeichnen mit dem Finger aus, verschiebt ein Finger eine vergrößerte Seite. Vertikales Ziehen mit zwei Fingern blättert im Layout „Scrollen“ durch die Seiten.</string>
     <string name="editor_toolbar_show_tools">Werkzeuge in der Seitenleiste zeigen</string>
     <string name="editor_toolbar_on_right">Werkzeugleiste rechts</string>
     <string name="editor_customize_toolbar">Werkzeugleiste anpassen</string>
@@ -351,7 +346,6 @@
     <string name="pen_test_help">Drücke jede Stifttaste, während der Stift über dem Bildschirm schwebt, ihn berührt und weit weg ist. Unten steht alles, was bei Folio ankommt.</string>
     <string name="pen_test_now">Jetzt: %1$s · Tasten: %2$s</string>
     <string name="pen_buttons_title">Stifttasten</string>
-    <string name="pen_buttons_help">Klicks und langes Drücken wirken, wenn der Stift die Seite berührt oder darüber schwebt; „Stift entfernt“ braucht einen Bluetooth-Stift. Was dein Stift sendet: Über → lange auf die Version drücken.</string>
     <string name="pen_button_primary_click">Haupttaste (Klick)</string>
     <string name="pen_button_secondary_click">Zweite Taste (Klick)</string>
     <string name="pen_button_long_press">Taste (lang drücken)</string>

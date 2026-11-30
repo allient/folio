@@ -228,14 +228,9 @@
     <string name="editor_pan_tool">平移工具</string>
     <string name="editor_pan_tool_detail">用手指或笔拖动页面</string>
     <string name="editor_write_with_finger">用手指书写</string>
-    <string name="editor_write_with_finger_detail">关闭后，手指和手掌触碰不会留下笔迹</string>
     <string name="editor_touch_zoom">触摸缩放</string>
-    <string name="editor_touch_zoom_detail">用两根手指捏合</string>
     <string name="editor_swipe_pages">左右滑动翻页</string>
-    <string name="editor_swipe_pages_detail">在单页布局中默认开启。</string>
     <string name="editor_long_press_select">长按选择</string>
-    <string name="editor_long_press_select_detail">长按绘制的形状或文本即可选中并编辑。</string>
-    <string name="editor_gestures_help">关闭手指书写后，单指可平移已缩放的页面。在滚动布局中，双指上下拖动可滚动浏览页面。</string>
     <string name="editor_toolbar_show_tools">在侧边栏显示工具</string>
     <string name="editor_toolbar_on_right">工具栏位于右侧</string>
     <string name="editor_customize_toolbar">自定义工具栏</string>
@@ -346,7 +341,6 @@
     <string name="pen_test_help">请分别在笔悬停、触碰屏幕和远离屏幕时按下每个笔按键。到达 Folio 的所有事件都会列在下方。</string>
     <string name="pen_test_now">当前：%1$s · 按键：%2$s</string>
     <string name="pen_buttons_title">笔按键</string>
-    <string name="pen_buttons_help">笔触碰页面或悬停时可使用单击和长按；“笔远离屏幕”需要蓝牙笔。查看你的笔发送的内容：关于 → 长按版本号。</string>
     <string name="pen_button_primary_click">主按键（单击）</string>
     <string name="pen_button_secondary_click">副按键（单击）</string>
     <string name="pen_button_long_press">按键（长按）</string>

@@ -228,14 +228,9 @@
     <string name="editor_pan_tool">Herramienta Mover</string>
     <string name="editor_pan_tool_detail">Arrastra la página con un dedo o la pluma</string>
     <string name="editor_write_with_finger">Escribir con el dedo</string>
-    <string name="editor_write_with_finger_detail">Si está desactivado, los toques del dedo y la palma no escriben</string>
     <string name="editor_touch_zoom">Zoom táctil</string>
-    <string name="editor_touch_zoom_detail">Pellizca con dos dedos</string>
     <string name="editor_swipe_pages">Desliza a izquierda o derecha para cambiar de página</string>
-    <string name="editor_swipe_pages_detail">Activado de forma predeterminada en el diseño Una página.</string>
     <string name="editor_long_press_select">Mantener pulsado para seleccionar</string>
-    <string name="editor_long_press_select_detail">Mantén pulsada una forma o un texto para seleccionarlo y editarlo.</string>
-    <string name="editor_gestures_help">Con la escritura con el dedo desactivada, un dedo mueve una página ampliada. Arrastrar en vertical con dos dedos recorre las páginas en el diseño Desplazamiento.</string>
     <string name="editor_toolbar_show_tools">Muestra herramientas en la barra lateral</string>
     <string name="editor_toolbar_on_right">Barra a la derecha</string>
     <string name="editor_customize_toolbar">Personalizar barra</string>
@@ -356,7 +351,6 @@
     <string name="pen_test_help">Pulsa cada botón del lápiz con el lápiz cerca de la pantalla, tocándola y lejos de ella. Abajo aparece todo lo que llega a Folio.</string>
     <string name="pen_test_now">Ahora: %1$s · botones: %2$s</string>
     <string name="pen_buttons_title">Botones del lápiz</string>
-    <string name="pen_buttons_help">Los clics y las pulsaciones largas funcionan con el lápiz tocando la página o cerca de ella; «lápiz lejos» necesita un lápiz Bluetooth. Para ver qué envía tu lápiz: Acerca de → mantén pulsada la versión.</string>
     <string name="pen_button_primary_click">Botón principal (clic)</string>
     <string name="pen_button_secondary_click">Botón secundario (clic)</string>
     <string name="pen_button_long_press">Botón (pulsación larga)</string>
