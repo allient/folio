@@ -17,12 +17,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 import com.google.android.gms.tasks.Task
@@ -173,17 +176,21 @@ internal fun ConvertToTextPanel(strokes: List<InkStroke>, onReplace: (String) ->
         language = tag
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(R.string.tools_hw_language), fontSize = 13.sp, color = ChromeMuted)
-        // Recent languages switch in one tap; the full list is one more.
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            recent.forEach { tag ->
-                FilterChip(selected = tag == language, onClick = { choose(tag) }, label = { Text(displayName(tag), maxLines = 1) },
-                    leadingIcon = if (tag == language) { { LucideGlyph(Lucide.Check, Modifier.size(16.dp), Sage) } } else null,
-                    modifier = Modifier.testTag("hw-language-$tag"))
+    val allLanguages = stringResource(R.string.tools_hw_all_languages)
+    val copyText = stringResource(R.string.tools_hw_copy_text)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Recent languages switch in one tap; the search button (always visible) opens the full list.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                recent.forEach { tag ->
+                    FilterChip(selected = tag == language, onClick = { choose(tag) }, label = { Text(chipName(tag, recent), maxLines = 1) },
+                        leadingIcon = if (tag == language) { { LucideGlyph(Lucide.Check, Modifier.size(16.dp), Sage) } } else null,
+                        modifier = Modifier.testTag("hw-language-$tag"))
+                }
             }
-            AssistChip(onClick = { choosing = true }, label = { Text(stringResource(R.string.tools_hw_all_languages), maxLines = 1) },
-                leadingIcon = { LucideGlyph(Lucide.Search, Modifier.size(16.dp), ChromeInk) }, modifier = Modifier.testTag("hw-all-languages"))
+            IconButton(onClick = { choosing = true }, Modifier.testTag("hw-all-languages").semantics { contentDescription = allLanguages }) {
+                LucideGlyph(Lucide.Search, Modifier.size(20.dp), ChromeInk)
+            }
         }
         if (strokes.isEmpty()) Text(stringResource(R.string.tools_hw_select_first), fontSize = 13.sp, color = ChromeMuted)
         status?.let { message ->
@@ -192,18 +199,24 @@ internal fun ConvertToTextPanel(strokes: List<InkStroke>, onReplace: (String) ->
                 Text(message, fontSize = 13.sp, color = ChromeMuted)
             }
         }
-        if (candidates.size > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            candidates.take(3).forEach { candidate ->
-                FilterChip(selected = candidate == text, onClick = { text = candidate }, label = { Text(candidate, maxLines = 1) })
-            }
-        }
         // Gboard's pen handwriting works in this field too, for corrections.
         OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.tools_hw_text)) }, minLines = 2, enabled = candidates.isNotEmpty() || text.isNotEmpty())
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { onReplace(text.trim()) }, enabled = text.isNotBlank(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.tools_hw_replace)) }
-            OutlinedButton(onClick = { onAdd(text.trim()) }, enabled = text.isNotBlank(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.tools_hw_add_as_text)) }
+        // Other readings sit under the text they would replace, as plain links so they never look like languages.
+        val others = candidates.take(4).filter { it != text }
+        if (others.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+            others.forEach { candidate ->
+                Text(candidate, Modifier.heightIn(min = 40.dp).clickable { text = candidate }.padding(horizontal = 8.dp, vertical = 10.dp),
+                    fontSize = 14.sp, color = Sage, fontWeight = FontWeight.Medium, maxLines = 1)
+            }
         }
-        TextButton(onClick = { onCopy(text.trim()) }, enabled = text.isNotBlank()) { Text(stringResource(R.string.tools_hw_copy_text)) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = { onReplace(text.trim()) }, enabled = text.isNotBlank(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.tools_hw_replace), maxLines = 1) }
+            OutlinedButton(onClick = { onAdd(text.trim()) }, enabled = text.isNotBlank(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.tools_hw_add_as_text), maxLines = 1) }
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = { onCopy(text.trim()) }, enabled = text.isNotBlank(), modifier = Modifier.testTag("hw-copy").semantics { contentDescription = copyText }) {
+                LucideGlyph(Lucide.Copy, Modifier.size(20.dp), if (text.isNotBlank()) ChromeInk else ChromeMuted)
+            }
+        }
     }
 
     if (choosing) LanguagePickerDialog(language, recent, ::choose) { choosing = false }
@@ -257,6 +270,14 @@ private fun LanguageRow(tag: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 private val Sage = Color(0xFF2F7A68)
+
+/** "English" instead of "English (United States)", unless another recent language shares that base language. */
+private fun chipName(tag: String, recent: List<String>): String {
+    val base = Locale.forLanguageTag(tag).language
+    if (recent.count { Locale.forLanguageTag(it).language == base } > 1) return displayName(tag)
+    val locale = Locale.forLanguageTag(tag)
+    return locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
+}
 
 /** The language's name in the app language (the JVM default, set by AppLocales). */
 private fun localName(tag: String): String =

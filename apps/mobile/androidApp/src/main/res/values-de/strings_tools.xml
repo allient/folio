@@ -133,7 +133,6 @@
     <string name="tools_hw_no_text">Kein Text gefunden. Wähle deutlichere Handschrift aus oder versuche eine andere Sprache.</string>
     <string name="tools_hw_download_failed">Das Sprachmodell konnte nicht heruntergeladen werden. Verbinde dich einmal mit dem Internet und versuche es erneut.</string>
     <string name="tools_hw_read_failed">Die Handschrift konnte nicht gelesen werden.</string>
-    <string name="tools_hw_language">Sprache</string>
     <string name="tools_hw_select_first">Wähle zuerst Handschrift mit dem Lasso aus.</string>
     <string name="tools_hw_text">Text</string>
     <string name="tools_hw_replace">Handschrift ersetzen</string>

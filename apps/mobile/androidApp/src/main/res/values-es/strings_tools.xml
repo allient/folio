@@ -133,7 +133,6 @@
     <string name="tools_hw_no_text">No se encontró texto. Selecciona una escritura más clara o prueba otro idioma.</string>
     <string name="tools_hw_download_failed">No se pudo descargar el modelo del idioma. Conéctate a internet una vez y vuelve a intentarlo.</string>
     <string name="tools_hw_read_failed">No se pudo leer la escritura.</string>
-    <string name="tools_hw_language">Idioma</string>
     <string name="tools_hw_select_first">Primero selecciona la escritura con el lazo.</string>
     <string name="tools_hw_text">Texto</string>
     <string name="tools_hw_replace">Reemplazar escritura</string>

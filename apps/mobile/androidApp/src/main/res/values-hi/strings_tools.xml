@@ -133,7 +133,6 @@
     <string name="tools_hw_no_text">कोई टेक्स्ट नहीं मिला। ज़्यादा साफ़ हैंडराइटिंग चुनें या कोई दूसरी भाषा आज़माएं।</string>
     <string name="tools_hw_download_failed">भाषा मॉडल डाउनलोड नहीं हो सका। एक बार इंटरनेट से कनेक्ट करें और फिर से कोशिश करें।</string>
     <string name="tools_hw_read_failed">हैंडराइटिंग पढ़ी नहीं जा सकी।</string>
-    <string name="tools_hw_language">भाषा</string>
     <string name="tools_hw_select_first">पहले लैसो से हैंडराइटिंग चुनें।</string>
     <string name="tools_hw_text">टेक्स्ट</string>
     <string name="tools_hw_replace">हैंडराइटिंग बदलें</string>

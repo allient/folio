@@ -133,7 +133,6 @@
     <string name="tools_hw_no_text">Aucun texte trouvé. Sélectionnez une écriture plus nette ou essayez une autre langue.</string>
     <string name="tools_hw_download_failed">Impossible de télécharger le modèle de langue. Connectez-vous à Internet une fois et réessayez.</string>
     <string name="tools_hw_read_failed">Impossible de lire l\'écriture manuscrite.</string>
-    <string name="tools_hw_language">Langue</string>
     <string name="tools_hw_select_first">Sélectionnez d\'abord l\'écriture avec le lasso.</string>
     <string name="tools_hw_text">Texte</string>
     <string name="tools_hw_replace">Remplacer l\'écriture</string>

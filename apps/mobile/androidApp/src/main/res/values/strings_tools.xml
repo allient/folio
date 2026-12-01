@@ -133,7 +133,6 @@
     <string name="tools_hw_no_text">No text found. Select clearer handwriting or try another language.</string>
     <string name="tools_hw_download_failed">Couldn’t download the language model. Connect to the internet once and try again.</string>
     <string name="tools_hw_read_failed">Couldn’t read the handwriting.</string>
-    <string name="tools_hw_language">Language</string>
     <string name="tools_hw_select_first">Select handwriting with the lasso first.</string>
     <string name="tools_hw_text">Text</string>
     <string name="tools_hw_replace">Replace handwriting</string>

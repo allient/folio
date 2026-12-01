@@ -133,7 +133,6 @@
     <string name="tools_hw_no_text">未找到文字。请选择更清晰的手写内容或尝试其他语言。</string>
     <string name="tools_hw_download_failed">无法下载语言模型。请联网一次后重试。</string>
     <string name="tools_hw_read_failed">无法识别手写内容。</string>
-    <string name="tools_hw_language">语言</string>
     <string name="tools_hw_select_first">请先用套索选择手写内容。</string>
     <string name="tools_hw_text">文本</string>
     <string name="tools_hw_replace">替换手写内容</string>
