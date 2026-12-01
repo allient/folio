@@ -1,3 +1,5 @@
-Folio 1.0.19
-- Querformat-Dokumente behalten ihre Form: PowerPoint-Folien und querformatige PDF- oder Word-Seiten werden als breite Seiten importiert, die den Bildschirm füllen.
-- Stift und Textmarker bleiben auf breiten Seiten formtreu; Miniaturen und PDF/PNG-Export behalten das breite Format.
+Folio 1.0.20
+- Unendliche Leinwand: bis 1 % herauszoomen, um eine ganze Mindmap zu sehen, mit flüssigem Zoom.
+- Neues Zoom-Feld: Schnellstufen von 1 % bis 500 % und wählbarer Zoom beim Öffnen einer Leinwand.
+- Die Leinwandkarte lässt sich einklappen und öffnet das Zoom-Feld.
+- Als Notizbuch importieren speichert jetzt im geöffneten Ordner.

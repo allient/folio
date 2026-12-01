@@ -1,3 +1,5 @@
-Folio 1.0.19
-- Documentos em paisagem mantêm o formato: slides do PowerPoint e páginas em paisagem de PDF ou Word são importados como páginas largas que preenchem a tela.
-- Caneta e marca-texto mantêm a forma em páginas largas; miniaturas e exportação em PDF/PNG mantêm o formato largo.
+Folio 1.0.20
+- Tela infinita: afaste até 1% para ver um mapa mental inteiro, com zoom suave.
+- Novo painel de zoom: níveis rápidos de 1% a 500% e escolha o zoom com que a tela abre.
+- O mapa da tela pode ser recolhido e abre o painel de zoom.
+- Importar como caderno agora salva na pasta em que você está.

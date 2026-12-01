@@ -1,3 +1,5 @@
-Folio 1.0.19
-- Los documentos horizontales conservan su forma: las diapositivas de PowerPoint y las páginas horizontales de PDF o Word se importan como páginas anchas que llenan la pantalla.
-- El lápiz y el resaltador mantienen su forma en páginas anchas; las miniaturas y la exportación a PDF/PNG conservan el formato ancho.
+Folio 1.0.20
+- Lienzo infinito: aleja hasta 1% para ver un mapa mental completo, con zoom fluido.
+- Nuevo panel de zoom: niveles rápidos de 1% a 500% y elige el zoom con que se abre un lienzo.
+- El mapa del lienzo se puede plegar y abre el panel de zoom.
+- Importar como cuaderno ahora guarda en la carpeta donde estás.
