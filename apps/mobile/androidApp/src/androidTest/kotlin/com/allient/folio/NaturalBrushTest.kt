@@ -18,6 +18,29 @@ class NaturalBrushTest {
         finally { engine.release() }
         return bitmap
     }
+    @Test fun strokeWrittenOnAFreshWidePageMatchesItsSavedCopy() {
+        // A highlighter is written through the engine (drawn in passes, never front-buffered). On a wide page the first
+        // point must already use the page's ink units, or the live stroke (and its cached copy) starts far below.
+        val width = 1000; val height = 562
+        val points = listOf(InkPoint(.2f, .3f, .6f, 0), InkPoint(.5f, .6f, .6f, 20), InkPoint(.8f, .3f, .6f, 40), InkPoint(.5f, .2f, .6f, 60))
+        val style = BrushStyle("Highlighter", 20f, 0x80FFD600.toInt())
+        val source = InkStroke(style.name, style.color, style.width, points, engine = JetpackInkEngine.FORMAT)
+        fun render(engine: JetpackInkEngine) = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
+            engine.draw(Canvas(it), source, width.toFloat(), height.toFloat())
+        }
+        val live = JetpackInkEngine()
+        val written = try {
+            // Like the canvas: each new point is followed by a frame of the live stroke.
+            val frame = Canvas(Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888))
+            points.forEach { live.append(it, style, width.toFloat(), height.toFloat()); live.drawLive(frame, width, height, 1f) }
+            live.finish(source)
+            render(live)
+        } finally { live.release() }
+        val fresh = JetpackInkEngine()
+        val saved = try { render(fresh) } finally { fresh.release() }
+        assertTrue("the stroke written live must look like its saved copy", written.sameAs(saved))
+    }
+
     @Test fun broadPencilRetainsGrainRatherThanBecomingSolidPen() {
         val bitmap = render(32f, .7f)
         try {

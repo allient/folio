@@ -93,7 +93,9 @@ internal class JetpackInkEngine {
             pressure = inputPressure(point, style, format))
     }
 
-    fun append(point: InkPoint, style: BrushStyle) {
+    /** [width] × [height]: the size the page is drawn at, so the first point already uses its ink units (0 = keep). */
+    fun append(point: InkPoint, style: BrushStyle, width: Float = 0f, height: Float = 0f) {
+        if (width > 0f && height > 0f && liveStyle == null && livePoints.isEmpty()) useSize(width, height)
         if (NaturalMediaRenderer.supports(style.name)) { liveStyle = style; livePoints += point; return }
         if (liveStyle == null) {
             val passes = drawsInPasses(style, FORMAT)

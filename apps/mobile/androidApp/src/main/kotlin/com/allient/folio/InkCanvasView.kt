@@ -1296,7 +1296,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                     activePoints += accepted
                     if (Build.VERSION.SDK_INT >= 29 && (frontInk?.hasActive == true || (activePoints.size == 1 && canUseFrontInk()))) {
                         frontInk?.append(accepted, activeBrush, width, documentHeight, zoomValue, panX, panY)
-                    } else ink.append(accepted, activeBrush)
+                    } else ink.append(accepted, activeBrush, width.toFloat(), documentHeight.toFloat())
                 }
             }
             CanvasMode.Shape -> if (editable(activeLayerId)) {
