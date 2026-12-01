@@ -481,11 +481,14 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     private fun startEditorImport(request: EditorImportRequest) {
         importing = true
         importError = null
+        // Pages added to a notebook take its page shape.
+        val pageAspect = notebooks.firstOrNull { it.id == request.notebookId }?.widePageAspect ?: 0f
         worker.execute {
             try {
                 val result = when (request.kind) {
-                    "image", "page-image" -> EditorImportResult(request, pages = files.importImages(request.uri))
-                    "pdf" -> EditorImportResult(request, pages = files.importPdfPages(request.uri))
+                    "image" -> EditorImportResult(request, pages = files.importImages(request.uri))
+                    "page-image" -> EditorImportResult(request, pages = files.importImages(request.uri, pageAspect))
+                    "pdf" -> EditorImportResult(request, pages = files.importPdfPages(request.uri, pageAspect))
                     else -> EditorImportResult(request, attachment = files.copyAttachment(request.uri))
                 }
                 synchronized(lock) { completedEditorImports[result.id] = result }
@@ -612,9 +615,9 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
         val mime = source.mime
         val extension = source.extension
         return when {
-            mime == "application/pdf" || extension == "pdf" -> Notebook(title = title, pages = files.importPdfPages(uri))
+            mime == "application/pdf" || extension == "pdf" -> files.importPdfPages(uri).let { Notebook(title = title, pages = it.pages, pageAspect = it.pageAspect) }
             mime == "application/epub+zip" || extension == "epub" -> files.importEpubPages(uri).let { (bookTitle, pages) -> Notebook(title = bookTitle ?: title, pages = pages) }
-            source.officeKind != null -> Notebook(title = title, pages = files.importOfficePages(uri, source.officeKind, allowFontDownload, editableText))
+            source.officeKind != null -> files.importOfficePages(uri, source.officeKind, allowFontDownload, editableText).let { Notebook(title = title, pages = it.pages, pageAspect = it.pageAspect) }
             mime == LEGACY_WORD_MIME || extension == "doc" -> Notebook(title = title, pages = files.importLegacyOfficePages(uri, powerPoint = false))
             mime == LEGACY_POWERPOINT_MIME || extension == "ppt" -> Notebook(title = title, pages = files.importLegacyOfficePages(uri, powerPoint = true))
             mime.startsWith("image/") || extension in listOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "heif") -> Notebook(title = title, pages = files.importImages(uri))

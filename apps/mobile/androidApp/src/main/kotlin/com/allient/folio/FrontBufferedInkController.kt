@@ -66,9 +66,12 @@ internal class FrontBufferedInkController(
         view.post { if (attached && authoring === view && view.isAttachedToWindow) view.eagerInit() }
     }
 
+    // Ink units of the stroke being written: the page's own height on a wide page (JetpackInkEngine.heightUnits).
+    private var heightUnits = JetpackInkEngine.DOCUMENT_HEIGHT
+
     private fun input(point: InkPoint, style: BrushStyle): StrokeInput = StrokeInput.create(
         x = point.x * JetpackInkEngine.DOCUMENT_WIDTH,
-        y = point.y * JetpackInkEngine.DOCUMENT_HEIGHT,
+        y = point.y * heightUnits,
         elapsedTimeMillis = point.elapsedMillis,
         toolType = InputToolType.STYLUS,
         pressure = pressure(point, style),
@@ -81,7 +84,8 @@ internal class FrontBufferedInkController(
         val view = checkNotNull(authoring)
         val id = active
         if (id == null) {
-            transform.setScale(width / JetpackInkEngine.DOCUMENT_WIDTH * zoom, height / JetpackInkEngine.DOCUMENT_HEIGHT * zoom)
+            heightUnits = JetpackInkEngine.heightUnits(width.toFloat(), height.toFloat())
+            transform.setScale(width / JetpackInkEngine.DOCUMENT_WIDTH * zoom, height / heightUnits * zoom)
             transform.postTranslate(panX, panY)
             // Start/finish inputs are owned by Ink's render-thread queue: don't mutate them.
             active = view.startStroke(input(point, style), engine.brushFor(style), transform)
@@ -93,7 +97,7 @@ internal class FrontBufferedInkController(
         } else {
             batch.clear()
             batch.add(InputToolType.STYLUS, point.x * JetpackInkEngine.DOCUMENT_WIDTH,
-                point.y * JetpackInkEngine.DOCUMENT_HEIGHT, point.elapsedMillis, pressure = pressure(point, style))
+                point.y * heightUnits, point.elapsedMillis, pressure = pressure(point, style))
             // Ink copies the batch into its input queue before returning.
             view.addToStroke(batch, id)
         }

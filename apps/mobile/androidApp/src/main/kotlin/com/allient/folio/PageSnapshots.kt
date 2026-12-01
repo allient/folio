@@ -18,7 +18,8 @@ import java.io.File
 internal object PageSnapshots {
     /**
      * A [width] × [height] view of [page] as the canvas first shows it: the page is [pageWidth] × [pageHeight] pixels
-     * (0 = fill the view), centred horizontally and top-aligned, on the grey desk when it is narrower (landscape).
+     * (0 = fill the view), centred horizontally and top-aligned, on the grey desk when it is narrower (landscape). A
+     * page shorter than the view (a wide page) is centred vertically too, as the canvas centres it.
      */
     fun render(page: NotebookPage, width: Int, height: Int, filesDir: File, pageWidth: Int = 0, pageHeight: Int = 0): Bitmap {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -31,10 +32,10 @@ internal object PageSnapshots {
         val ink = JetpackInkEngine()
         try {
             val canvas = Canvas(bitmap)
-            if (drawWidth < width) canvas.drawColor(PAGE_SNAPSHOT_DESK)
+            if (drawWidth < width || drawHeight < height) canvas.drawColor(PAGE_SNAPSHOT_DESK)
             // Like the canvas: lay the page out at the view's width, then scale it to its on-screen width.
             val scale = drawWidth.toFloat() / width
-            canvas.translate((width - drawWidth) / 2f, 0f)
+            canvas.translate((width - drawWidth) / 2f, ((height - drawHeight) / 2f).coerceAtLeast(0f))
             canvas.scale(scale, scale)
             val documentHeight = (drawHeight / scale).toInt().coerceAtLeast(1)
             canvas.clipRect(0, 0, width, documentHeight)

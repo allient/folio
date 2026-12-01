@@ -455,7 +455,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onExportLibraryBackup = ::exportFullLibraryBackup,
                         templatePreview = { id, modifier -> NotebookPageThumbnail(NotebookPage(template = id), modifier) },
                         thumbnail = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { note ->
-                            (note.pages.firstOrNull { it.id == note.lastViewedPageId } ?: note.pages.firstOrNull())?.let { NotebookPageThumbnail(it, modifier) }
+                            (note.pages.firstOrNull { it.id == note.lastViewedPageId } ?: note.pages.firstOrNull())?.let { NotebookPageThumbnail(it, modifier, pageAspect = note.widePageAspect) }
                         } },
                     )
                 } }

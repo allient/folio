@@ -74,8 +74,10 @@ class OfficeImportTest {
         pages.forEachIndexed { index, page -> assertPagePicture(page, "pptx-slide-${index + 1}") }
         assertEditableText(pages[0], "First slide", bold = true)
         assertEditableText(pages[1], "Second slide", bold = true)
+        // Widescreen slides make a notebook of wide pages that each slide fills.
+        assertEquals(9f / 16f, pages.pageAspect, .01f)
         val picture = pages.first().images.single()
-        assertTrue("a widescreen slide stays wider than tall", picture.width * 1200f > picture.height * 1920f)
+        assertEquals(1f, picture.width, .01f); assertEquals(1f, picture.height, .01f)
     }
 
     @Test

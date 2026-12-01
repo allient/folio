@@ -5,6 +5,8 @@ import kotlin.math.*
 
 /** Paper grain is anchored to document space, independent of nib size and frame rate. */
 internal class NaturalMediaRenderer {
+    /** Page height in ink units, set by [JetpackInkEngine.useSize] (960 for portrait pages, less for wide ones). */
+    var heightUnits = JetpackInkEngine.DOCUMENT_HEIGHT
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; style = Paint.Style.STROKE }
     private val tile = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888).apply {
         val random = java.util.Random(57421)
@@ -55,7 +57,7 @@ internal class NaturalMediaRenderer {
             // Light contact still deposits faint graphite instead of disappearing.
             paint.alpha = 255
             paint.colorFilter = grainFilter(style.color, strength, p)
-            canvas.drawLine(a.x * 600f, a.y * 960f, b.x * 600f, b.y * 960f, paint)
+            canvas.drawLine(a.x * 600f, a.y * heightUnits, b.x * 600f, b.y * heightUnits, paint)
         }
         if (style.name == "Paint brush") { drawBristles(canvas, points, style); return }
         if (style.name == "Spray") {
@@ -72,9 +74,9 @@ internal class NaturalMediaRenderer {
                     canvas.drawCircle(x + cos(angle).toFloat() * radius, y + sin(angle).toFloat() * radius, dot * (.6f + random.nextFloat() * .8f), paint)
                 }
             }
-            if (points.size == 1) spray(points[0].x * 600f, points[0].y * 960f, points[0].pressure)
+            if (points.size == 1) spray(points[0].x * 600f, points[0].y * heightUnits, points[0].pressure)
             points.zipWithNext().forEach { (a, b) ->
-                val ax = a.x * 600f; val ay = a.y * 960f; val dx = (b.x-a.x)*600f; val dy = (b.y-a.y)*960f
+                val ax = a.x * 600f; val ay = a.y * heightUnits; val dx = (b.x-a.x)*600f; val dy = (b.y-a.y)*heightUnits
                 val length = hypot(dx, dy).coerceIn(.0001f, 10000f)
                 while (next <= distance + length && length > .0001f && distance < 10000f) {
                     val t = ((next-distance)/length).coerceIn(0f,1f)
@@ -104,12 +106,12 @@ internal class NaturalMediaRenderer {
         paint.color = style.color
         if (points.size == 1) {
             val p = points[0]; paint.style = Paint.Style.FILL; paint.alpha = (baseAlpha * (.5f + .5f * p.pressure)).toInt().coerceIn(0, 255)
-            canvas.drawCircle(p.x * 600f, p.y * 960f, width * (.25f + .25f * p.pressure), paint); paint.style = Paint.Style.STROKE; return
+            canvas.drawCircle(p.x * 600f, p.y * heightUnits, width * (.25f + .25f * p.pressure), paint); paint.style = Paint.Style.STROKE; return
         }
         // Smoothed per-point normals keep bristles parallel through curves. Each bristle is drawn as continuous
         // paths in short butt-capped chunks: per-segment round caps overlapped and printed a ladder pattern.
         val n = points.size
-        val xs = FloatArray(n) { points[it].x * 600f }; val ys = FloatArray(n) { points[it].y * 960f }
+        val xs = FloatArray(n) { points[it].x * 600f }; val ys = FloatArray(n) { points[it].y * heightUnits }
         val nxs = FloatArray(n); val nys = FloatArray(n); val dist = FloatArray(n)
         for (i in 0 until n) {
             val dx = xs[minOf(i + 1, n - 1)] - xs[maxOf(i - 1, 0)]; val dy = ys[minOf(i + 1, n - 1)] - ys[maxOf(i - 1, 0)]

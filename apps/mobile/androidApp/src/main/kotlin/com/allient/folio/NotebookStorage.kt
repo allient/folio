@@ -147,7 +147,28 @@ internal data class Notebook(
     val createdAt: Long = updatedAt,
     /** Soft delete: > 0 means the notebook is in Trash. Pages and media are kept until it is deleted permanently. */
     val deletedAt: Long = 0,
+    /**
+     * Page height / width for every page, set when a landscape document is imported ([WIDE_PAGE_ASPECT_RANGE]).
+     * 0 means the device's own portrait page. Written only when set, so older versions read a normal notebook.
+     */
+    val pageAspect: Float = 0f,
 )
+
+/** Page shapes a notebook may have besides the default portrait one: wide pages, from 1:4 to square. */
+internal val WIDE_PAGE_ASPECT_RANGE = .25f..1f
+
+/** Page height / width in the reference page units imports and exports use: 1920 / 1200 for the portrait page. */
+internal fun pageHeightRatio(pageAspect: Float): Float = if (pageAspect in WIDE_PAGE_ASPECT_RANGE) pageAspect else 1.6f
+
+/** The wide page shape for a document page of [width] × [height], or 0 when the page is portrait (normal pages). */
+internal fun landscapePageAspect(width: Int, height: Int): Float =
+    if (width > height && width > 0 && height > 0) (height.toFloat() / width).coerceIn(WIDE_PAGE_ASPECT_RANGE) else 0f
+
+/** Imported pages and the page shape they were laid out for ([Notebook.pageAspect], 0 = portrait). */
+internal class ImportedPages(val pages: List<NotebookPage>, val pageAspect: Float = 0f) : List<NotebookPage> by pages
+
+/** The notebook's own page shape, or null for the device's portrait page. */
+internal val Notebook.widePageAspect: Float? get() = pageAspect.takeIf { !infiniteCanvas && it in WIDE_PAGE_ASPECT_RANGE }
 
 internal class NotebookStorage(context: Context) {
     private val file = AtomicFile(File(context.filesDir, "knotes-notebooks.json"))
@@ -593,6 +614,7 @@ internal class NotebookStorage(context: Context) {
         canvasVersion = note.optInt("canvasVersion", 0),
         createdAt = note.optLong("createdAt", 0).takeIf { it > 0 } ?: note.optLong("updatedAt", System.currentTimeMillis()).coerceAtLeast(0),
         deletedAt = note.optLong("deletedAt", 0).coerceAtLeast(0),
+        pageAspect = note.optDouble("pageAspect", 0.0).toFloat().takeIf { it in WIDE_PAGE_ASPECT_RANGE } ?: 0f,
         pins = note.objects("pins").map { CanvasPin(it.id(), it.optString("name", "Pin"), it.number("x", .5f, -100000f, 100000f), it.number("y", .5f, -100000f, 100000f), it.number("zoom", 1f, .1f, 5f)) },
         tags = note.strings("tags"),
         attachments = note.objects("attachments").map {
@@ -606,6 +628,7 @@ internal class NotebookStorage(context: Context) {
         .put("infiniteCanvas", note.infiniteCanvas)
         .put("canvasVersion", note.canvasVersion)
         .put("createdAt", note.createdAt).put("deletedAt", note.deletedAt)
+        .apply { note.widePageAspect?.let { put("pageAspect", it.toDouble()) } }
         .put("pins", array(note.pins.map { JSONObject().put("id", it.id).put("name", it.name).put("x", it.x).put("y", it.y).put("zoom", it.zoom) }))
         .put("folderId", note.folderId ?: "").put("favorite", note.favorite).put("openedAt", note.openedAt)
         .put("tags", array(note.tags)).put("attachments", array(note.attachments.map {

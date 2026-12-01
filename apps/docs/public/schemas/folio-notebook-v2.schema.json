@@ -16,6 +16,7 @@
     "openedAt": { "type": "integer", "minimum": 0 },
     "createdAt": { "type": "integer", "minimum": 0, "description": "Creation time. Missing in older notebooks; readers use updatedAt instead." },
     "deletedAt": { "type": "integer", "minimum": 0, "description": "0 or missing: in the library. Greater than 0: in Trash since this time (milliseconds)." },
+    "pageAspect": { "type": "number", "minimum": 0.25, "maximum": 1, "description": "Wide pages: page height / width for every page, set when a landscape document is imported. Missing (or out of range): the device's own portrait page." },
     "tags": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
     "attachments": {
       "type": "array",

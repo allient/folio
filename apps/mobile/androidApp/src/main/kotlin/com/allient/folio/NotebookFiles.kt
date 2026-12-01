@@ -1,5 +1,6 @@
 package com.allient.folio
 
+import kotlin.math.roundToInt
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -57,7 +58,8 @@ internal class NotebookFiles(private val context: Context) {
             val document = PdfDocument()
             try {
                 note.pages.forEachIndexed { index, page ->
-                    val pdfPage = document.startPage(PdfDocument.PageInfo.Builder(1200, 1920, index + 1).create())
+                    val (width, height) = exportPageSize(note)
+                    val pdfPage = document.startPage(PdfDocument.PageInfo.Builder(width, height, index + 1).create())
                     try { drawExportPage(pdfPage.canvas, note, page) }
                     finally { document.finishPage(pdfPage) }
                 }
@@ -67,7 +69,8 @@ internal class NotebookFiles(private val context: Context) {
     }
 
     fun exportPng(note: Notebook, page: NotebookPage): File = exportFile(note.title, "png").also { output ->
-        val bitmap = Bitmap.createBitmap(1200, 1920, Bitmap.Config.ARGB_8888)
+        val (width, height) = exportPageSize(note)
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         try {
             drawExportPage(android.graphics.Canvas(bitmap), note, page)
             output.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
@@ -75,8 +78,12 @@ internal class NotebookFiles(private val context: Context) {
         finally { bitmap.recycle() }
     }
 
+    /** 1200 × 1920 for portrait pages; a wide page keeps its shape at the 1920-wide size it was imported at. */
+    private fun exportPageSize(note: Notebook): Pair<Int, Int> =
+        note.widePageAspect?.let { 1920 to (1920 * it).roundToInt().coerceAtLeast(1) } ?: (1200 to 1920)
+
     private fun drawExportPage(canvas: android.graphics.Canvas, note: Notebook, page: NotebookPage) {
-        if (!note.infiniteCanvas) { NotebookRenderer.drawPage(canvas, page, 1200, 1920, context.filesDir); return }
+        if (!note.infiniteCanvas) { val (width, height) = exportPageSize(note); NotebookRenderer.drawPage(canvas, page, width, height, context.filesDir); return }
         val bounds = worldContentBounds(page)
         val scale = minOf(1120f/(bounds.width()*600f).coerceAtLeast(1f),1840f/(bounds.height()*960f).coerceAtLeast(1f))
         canvas.drawColor(com.allient.folio.InfinitePaper.parse(page.template)?.background ?: Color.WHITE)
@@ -438,7 +445,8 @@ internal class NotebookFiles(private val context: Context) {
         } catch (error: Throwable) { staging.deleteRecursively(); throw error }
     }
 
-    fun importImages(uri: Uri): List<NotebookPage> {
+    /** [pageAspect] is the target notebook's page shape ([Notebook.pageAspect], 0 = portrait). */
+    fun importImages(uri: Uri, pageAspect: Float = 0f): List<NotebookPage> {
         val image = copyAttachment(uri)
         try {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -447,14 +455,19 @@ internal class NotebookFiles(private val context: Context) {
             val rotation = runCatching { androidx.exifinterface.media.ExifInterface(image.path).rotationDegrees }.getOrDefault(0)
             val imageRatio = if (rotation == 90 || rotation == 270) bounds.outHeight.toFloat() / bounds.outWidth
                 else bounds.outWidth.toFloat() / bounds.outHeight
-            val pageRatio = 1200f / 1920f
+            val pageRatio = 1f / pageHeightRatio(pageAspect)
             val width = if (imageRatio >= pageRatio) 1f else imageRatio / pageRatio
             val height = if (imageRatio >= pageRatio) pageRatio / imageRatio else 1f
             return listOf(NotebookPage(images = listOf(InkImage(path = image.path, x = (1f - width) / 2f, y = (1f - height) / 2f, width = width, height = height))))
         } catch (error: Throwable) { File(image.path).delete(); throw error }
     }
 
-    fun importPdfPages(uri: Uri): List<NotebookPage> {
+    /**
+     * One picture per PDF page, fitted inside the notebook page. [pageAspect] is the target notebook's page shape
+     * ([Notebook.pageAspect], 0 = portrait); null picks it from the first page, so a landscape document gets wide pages
+     * ([ImportedPages.pageAspect]) that its pages fill.
+     */
+    fun importPdfPages(uri: Uri, pageAspect: Float? = null): ImportedPages {
         val copied = mutableListOf<File>()
         // PdfRenderer requires a seekable descriptor; SAF providers may return a pipe.
         val localPdf = File(context.cacheDir, "pdf-import-${UUID.randomUUID()}.pdf")
@@ -466,12 +479,16 @@ internal class NotebookFiles(private val context: Context) {
                 // Each page becomes a picture, so pages (not file size) are what a notebook import is capped on.
                 requireUser(renderer.pageCount <= MAX_PDF_PAGES, R.string.error_pdf_too_many_pages, renderer.pageCount, MAX_PDF_PAGES) {
                     "This PDF has ${renderer.pageCount} pages; a notebook holds up to $MAX_PDF_PAGES. Open it as a book instead." }
-                return (0 until renderer.pageCount).map { index ->
+                val aspect = pageAspect ?: renderer.openPage(0).use { first -> landscapePageAspect(first.width, first.height) }
+                // Wide pages are shown across a landscape screen, so they get more pixels than the 1200-wide portrait page.
+                val pageWidth = if (aspect > 0f) 1920f else 1200f
+                val pageHeight = pageWidth * pageHeightRatio(aspect)
+                return ImportedPages((0 until renderer.pageCount).map { index ->
                     renderer.openPage(index).use { page ->
-                        val scale = minOf(1200f / page.width, 1920f / page.height)
+                        val scale = minOf(pageWidth / page.width, pageHeight / page.height)
                         val bitmap = Bitmap.createBitmap(maxOf(1, (page.width * scale).toInt()), maxOf(1, (page.height * scale).toInt()), Bitmap.Config.ARGB_8888)
                         val file = File(mediaDir, "${UUID.randomUUID()}.png").also(copied::add)
-                        val width = bitmap.width / 1200f; val height = bitmap.height / 1920f
+                        val width = (bitmap.width / pageWidth).coerceAtMost(1f); val height = (bitmap.height / pageHeight).coerceAtMost(1f)
                         try {
                             bitmap.eraseColor(Color.WHITE)
                             page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
@@ -479,7 +496,7 @@ internal class NotebookFiles(private val context: Context) {
                         } finally { bitmap.recycle() }
                         NotebookPage(images = listOf(InkImage(path = file.absolutePath, x = (1f - width) / 2f, y = (1f - height) / 2f, width = width, height = height)))
                     }
-                }
+                }, aspect)
             } }
         } catch (error: Throwable) { copied.forEach(File::delete); throw error }
         finally { localPdf.delete() }
@@ -497,7 +514,7 @@ internal class NotebookFiles(private val context: Context) {
      * the file is imported again as pictures with the text in them, so no text is lost.
      * With [editableText] false (the user chose an exact picture), each page is only the picture, text included.
      */
-    fun importOfficePages(uri: Uri, kind: OfficeRenderer.Kind, allowFontDownload: Boolean = false, editableText: Boolean = true): List<NotebookPage> {
+    fun importOfficePages(uri: Uri, kind: OfficeRenderer.Kind, allowFontDownload: Boolean = false, editableText: Boolean = true): ImportedPages {
         val id = UUID.randomUUID()
         val localDocument = File(context.cacheDir, "office-import-$id.${kind.extension}")
         val pdf = File(context.cacheDir, "office-import-$id.pdf")
@@ -513,7 +530,7 @@ internal class NotebookFiles(private val context: Context) {
             val pages = importPdfPages(Uri.fromFile(pdf))
             if (lifted != null && lifted.pages.size == pages.size) {
                 val fonts = lifted.faces.mapValues { (_, face) -> storeFontFile(face.file) }
-                return pages.mapIndexed { index, page -> withOfficeText(page, lifted.pages[index], lifted.faces, fonts) }
+                return ImportedPages(pages.mapIndexed { index, page -> withOfficeText(page, lifted.pages[index], lifted.faces, fonts, pages.pageAspect) }, pages.pageAspect)
             }
             android.util.Log.w(TAG, "Office text pages (${text?.pages?.size}) don't match the PDF (${pages.size}); importing pictures with their text")
             pages.forEach { page -> page.images.forEach { File(it.path).delete() } }
@@ -540,7 +557,7 @@ internal class NotebookFiles(private val context: Context) {
      * Puts the lifted [blocks] of one page on top of its picture: positions map through the picture's place on the
      * notebook page (letterboxed by [importPdfPages]); the line pitch is matched with the block's own font.
      */
-    private fun withOfficeText(page: NotebookPage, blocks: List<OfficeText.Block>, faces: Map<String, OfficeText.Face>, fonts: Map<String, String>): NotebookPage {
+    private fun withOfficeText(page: NotebookPage, blocks: List<OfficeText.Block>, faces: Map<String, OfficeText.Face>, fonts: Map<String, String>, pageAspect: Float): NotebookPage {
         val picture = page.images.singleOrNull() ?: return page
         val paint = android.graphics.Paint()
         val texts = blocks.map { block ->
@@ -548,7 +565,7 @@ internal class NotebookFiles(private val context: Context) {
             val size = (block.size * picture.width * 600f).coerceIn(1f, 512f)
             paint.typeface = files.firstOrNull()?.let { runCatching { android.graphics.Typeface.createFromFile(it) }.getOrNull() } ?: android.graphics.Typeface.DEFAULT
             paint.textSize = size * 1200f / 600f
-            val pitch = block.pitch * picture.height * 1920f
+            val pitch = block.pitch * picture.height * 1200f * pageHeightRatio(pageAspect)
             val primary = block.faces.firstOrNull()?.let(faces::get)
             InkText(
                 text = block.text,

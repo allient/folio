@@ -203,6 +203,58 @@ class NotebookFilesTest {
     }
 
     @Test
+    fun landscapePdfBecomesWidePagesThatItsPagesFill() {
+        val pdf = File(sandbox, "slides.pdf")
+        val document = android.graphics.pdf.PdfDocument()
+        try {
+            repeat(2) { index ->
+                val page = document.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(1600, 900, index + 1).create())
+                page.canvas.drawColor(Color.RED)
+                document.finishPage(page)
+            }
+            pdf.outputStream().use(document::writeTo)
+        } finally { document.close() }
+
+        val wide = files.importPdfPages(Uri.fromFile(pdf))
+        assertEquals(2, wide.size)
+        assertEquals(900f / 1600f, wide.pageAspect, .001f)
+        wide.forEach { page ->
+            val picture = page.images.single()
+            assertEquals(1f, picture.width, .01f); assertEquals(1f, picture.height, .01f)
+            assertEquals(0f, picture.x, .01f); assertEquals(0f, picture.y, .01f)
+        }
+
+        // Added to an existing portrait notebook, the same pages are fitted inside its tall pages, as before.
+        val inPortrait = files.importPdfPages(Uri.fromFile(pdf), pageAspect = 0f)
+        assertEquals(0f, inPortrait.pageAspect)
+        val fitted = inPortrait.first().images.single()
+        assertEquals(1f, fitted.width, .01f); assertTrue("letterboxed: ${fitted.height}", fitted.height < .5f)
+
+        // The wide notebook exports at its own shape and stays wide after a .folio round trip.
+        val note = Notebook(title = "Slides", pages = wide.pages, pageAspect = wide.pageAspect)
+        val png = BitmapFactory.decodeFile(files.exportPng(note, note.pages.first()).path)
+        try {
+            assertEquals(1920, png.width); assertEquals(1080, png.height)
+            assertEquals(Color.RED, png.getPixel(960, 540))
+        } finally { png.recycle() }
+        assertEquals(wide.pageAspect, deserializeNotebook(serializeNotebook(note)).pageAspect, .0001f)
+    }
+
+    @Test
+    fun portraitPdfKeepsPortraitPages() {
+        val pdf = File(sandbox, "portrait.pdf")
+        val document = android.graphics.pdf.PdfDocument()
+        try {
+            val page = document.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(600, 800, 1).create())
+            document.finishPage(page)
+            pdf.outputStream().use(document::writeTo)
+        } finally { document.close() }
+        val pages = files.importPdfPages(Uri.fromFile(pdf))
+        assertEquals(0f, pages.pageAspect)
+        assertFalse(serializeNotebook(Notebook(title = "Notes", pages = pages.pages)).contains("pageAspect"))
+    }
+
+    @Test
     fun invalidImageIsRejectedAndCopiedFileIsRemoved() {
         val source = File(sandbox, "not-an-image.png").apply { writeText("Invalid image") }
         val before = mediaFiles()

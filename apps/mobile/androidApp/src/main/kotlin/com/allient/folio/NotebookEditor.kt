@@ -322,11 +322,17 @@ internal fun NotebookEditor(
             preferences.edit().putFloat("page-aspect-portrait", drawingViewportHeightPx.toFloat() / drawingViewportWidthPx)
                 .putInt("page-width-portrait", drawingViewportWidthPx).apply()
     }
-    val pageAspect = if (notebook.infiniteCanvas || (!reducedWindow && !landscapeDisplay)) 0f
+    // A notebook imported from a landscape document has wide pages of its own shape (Notebook.pageAspect).
+    val widePageAspect = notebook.widePageAspect
+    val pageAspect = widePageAspect ?: if (notebook.infiniteCanvas || (!reducedWindow && !landscapeDisplay)) 0f
         else preferences.getFloat("page-aspect-portrait", 0f).takeIf { it > 0f }
             ?: if (landscapeDisplay) context.displayPortraitAspect() else context.estimatedFullPageAspect(drawingViewportWidthPx, drawingViewportHeightPx)
-    // Landscape: the page keeps its portrait width on screen, centred, and scrolls down for the rest.
-    val landscapePageWidthPx = if (!landscapeDisplay || reducedWindow || notebook.infiniteCanvas) 0
+    // Landscape: the page keeps its portrait width on screen, centred, and scrolls down for the rest. A wide page is
+    // as wide as the screen, or narrower when that is what it takes to show it whole.
+    val landscapePageWidthPx = if (widePageAspect != null) {
+        val fitWidth = (drawingViewportHeightPx / widePageAspect).toInt()
+        if (drawingViewportHeightPx > 0 && fitWidth < drawingViewportWidthPx) fitWidth else 0
+    } else if (!landscapeDisplay || reducedWindow || notebook.infiniteCanvas) 0
         else preferences.getInt("page-width-portrait", 0).takeIf { it > 0 } ?: context.estimatedPortraitPageWidth(drawingViewportWidthPx)
     val panelXdpi = context.resources.displayMetrics.xdpi
     var zoom by remember(savedPage.id) { mutableFloatStateOf(1f) }

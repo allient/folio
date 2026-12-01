@@ -53,6 +53,18 @@ class NotebookStorageTest {
         return Notebook(title = "Huge ✍️", pages = if (infinite) listOf(big) else listOf(small, big, NotebookPage()), infiniteCanvas = infinite, canvasVersion = 1)
     }
 
+    @Test fun widePageShapeIsSavedAndPortraitNotebooksWriteNone() {
+        val wide = Notebook(title = "Slides", pageAspect = .5625f)
+        val portrait = Notebook(title = "Notes")
+        storage().apply { load(); save(listOf(wide, portrait)); close() }
+        val loaded = storage().load()
+        assertEquals(.5625f, loaded.single { it.id == wide.id }.pageAspect, .0001f)
+        assertEquals(0f, loaded.single { it.id == portrait.id }.pageAspect)
+        assertFalse(serializeNotebook(portrait).contains("pageAspect"))
+        // A shape outside the supported range (a damaged or hand-edited file) reads as a normal portrait notebook.
+        assertEquals(0f, deserializeNotebook(serializeNotebook(wide).replace("0.5625", "3")).pageAspect)
+    }
+
     @Test fun largePagesLoadByStreamingExactlyLikeTheJsonReader() {
         for (infinite in listOf(false, true)) {
             val note = bigNotebook(infinite)

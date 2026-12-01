@@ -47,7 +47,8 @@ import androidx.compose.ui.unit.sp
 private const val MAX_NOTEBOOK_LAYERS = 10
 
 @Composable
-internal fun NotebookPageThumbnail(page: NotebookPage, modifier: Modifier = Modifier, bordered: Boolean = true) {
+/** [pageAspect]: the notebook's wide page shape ([Notebook.widePageAspect]); the page is fitted and centred in the box. */
+internal fun NotebookPageThumbnail(page: NotebookPage, modifier: Modifier = Modifier, bordered: Boolean = true, pageAspect: Float? = null) {
     val filesDir = LocalContext.current.filesDir
     val imagePaths = page.images.map { it.path }
     var loadedImages by remember(imagePaths) { mutableStateOf<Map<String, android.graphics.Bitmap>>(emptyMap()) }
@@ -55,9 +56,13 @@ internal fun NotebookPageThumbnail(page: NotebookPage, modifier: Modifier = Modi
         val cancel = NotebookImageStore.preload(page.images, filesDir, maxPixels = 256 * 1024) { loadedImages = it }
         onDispose(cancel)
     }
-    Canvas(modifier.background(Color.White).then(if (bordered) Modifier.border(1.dp, ChromeLine) else Modifier)) {
-        val width = size.width.toInt(); val height = size.height.toInt()
-        if (width <= 0 || height <= 0) return@Canvas
+    Canvas(modifier.background(if (pageAspect != null) Color(0xFFE4E4E0) else Color.White).then(if (bordered) Modifier.border(1.dp, ChromeLine) else Modifier)) {
+        val boxWidth = size.width.toInt(); val boxHeight = size.height.toInt()
+        if (boxWidth <= 0 || boxHeight <= 0) return@Canvas
+        // A wide page keeps its shape inside the box: as wide as fits, centred on the grey desk.
+        val width = if (pageAspect != null) minOf(boxWidth, (boxHeight / pageAspect).toInt()).coerceAtLeast(1) else boxWidth
+        val height = if (pageAspect != null) (width * pageAspect).toInt().coerceAtLeast(1) else boxHeight
+        val left = (boxWidth - width) / 2f; val top = (boxHeight - height) / 2f
         // Drawn once into a cached picture (after its images loaded), then reused while the tile scrolls in and out of view.
         val imagesReady = imagePaths.isEmpty() || loadedImages.keys.containsAll(imagePaths)
         val bitmap = ThumbnailCache.page(page, width, height) ?: if (imagesReady) android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888).also {
@@ -65,10 +70,12 @@ internal fun NotebookPageThumbnail(page: NotebookPage, modifier: Modifier = Modi
             ThumbnailCache.putPage(page, width, height, it)
         } else null
         drawIntoCanvas { canvas ->
-            if (bitmap != null) canvas.nativeCanvas.drawBitmap(bitmap, 0f, 0f, null)
+            if (bitmap != null) canvas.nativeCanvas.drawBitmap(bitmap, left, top, null)
             else {
                 canvas.save()
-                canvas.clipRect(0f, 0f, size.width, size.height)
+                canvas.translate(left, top)
+                canvas.clipRect(0f, 0f, width.toFloat(), height.toFloat())
+                if (pageAspect != null) canvas.nativeCanvas.drawColor(android.graphics.Color.WHITE)
                 NotebookRenderer.drawPage(canvas.nativeCanvas, page, width, height, filesDir, allowImageDecode = false, imageBitmaps = loadedImages)
                 canvas.restore()
             }
@@ -147,7 +154,7 @@ internal fun NotebookPageManager(
                 contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 gridItems(notebook.pages, key = { it.id }) { page ->
                     val index = notebook.pages.indexOfFirst { it.id == page.id }
-                    PageManagerCard(page, index, page.id == currentPageId, { open(page.id) }, onPageAction,
+                    PageManagerCard(page, index, page.id == currentPageId, { open(page.id) }, onPageAction, notebook.widePageAspect,
                         checked = if (selecting) page.id in selectedIds else null, onLongPress = { if (!selecting) startSelecting(page.id) })
                 }
             } else LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -158,7 +165,7 @@ internal fun NotebookPageManager(
                         modifier = Modifier.combinedClickable(onClick = { open(page.id) }, onLongClick = { if (!selecting) startSelecting(page.id) })) {
                         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (selecting) PageCheck(checked, Modifier.padding(end = 10.dp))
-                            NotebookPageThumbnail(page, Modifier.width(48.dp).aspectRatio(1200f / 1920f).clip(RoundedCornerShape(6.dp)))
+                            NotebookPageThumbnail(page, Modifier.width(48.dp).aspectRatio(1f / pageHeightRatio(notebook.widePageAspect ?: 0f)).clip(RoundedCornerShape(6.dp)), pageAspect = notebook.widePageAspect)
                             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                                 Text(stringResource(if (page.id == currentPageId) R.string.panel_page_current else R.string.panel_page_number, index + 1), fontSize = 14.sp, color = ChromeInk, fontWeight = FontWeight.Medium)
                                 if (page.outline.isNotBlank()) Text(page.outline, fontSize = 12.sp, color = ChromeMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -205,14 +212,14 @@ private fun PageCheck(checked: Boolean, modifier: Modifier = Modifier) {
 /** [checked] is null outside selection mode. */
 @Composable
 private fun PageManagerCard(page: NotebookPage, index: Int, selected: Boolean, onSelect: () -> Unit, onPageAction: (String, String) -> Unit,
-    checked: Boolean? = null, onLongPress: () -> Unit = {}) {
+    pageAspect: Float?, checked: Boolean? = null, onLongPress: () -> Unit = {}) {
     var menu by remember(page.id) { mutableStateOf(false) }
     val highlighted = checked == true
     Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = if (highlighted) Color(0xFFE6F1ED) else Color.White),
         border = androidx.compose.foundation.BorderStroke(if (selected || highlighted) 2.dp else 1.dp, if (selected || highlighted) Color(0xFF367967) else ChromeLine)) {
         Column(Modifier.combinedClickable(role = Role.Button, onClick = onSelect, onLongClick = onLongPress).padding(7.dp).testTag("page-card-${index + 1}")) {
             Box {
-                NotebookPageThumbnail(page, Modifier.fillMaxWidth().aspectRatio(1200f / 1920f).clip(RoundedCornerShape(8.dp)))
+                NotebookPageThumbnail(page, Modifier.fillMaxWidth().aspectRatio(1f / pageHeightRatio(pageAspect ?: 0f)).clip(RoundedCornerShape(8.dp)), pageAspect = pageAspect)
                 if (checked != null) PageCheck(checked, Modifier.align(Alignment.TopEnd).padding(6.dp))
             }
             Row(Modifier.fillMaxWidth().height(30.dp).padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
