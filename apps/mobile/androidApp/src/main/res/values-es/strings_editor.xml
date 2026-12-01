@@ -216,6 +216,7 @@
     <string name="editor_zoom_out">− Alejar</string>
     <string name="editor_zoom_in">+ Acercar</string>
     <string name="editor_canvas_zoom">Zoom del lienzo</string>
+    <string name="editor_canvas_opening_zoom">Zoom al abrir un lienzo</string>
     <string name="editor_zoom_window">Ventana de zoom</string>
     <string name="editor_zoom_window_detail">Escribe en un panel ampliado mientras un recuadro marca la zona en la página</string>
     <string name="editor_free_zoom">Zoom libre</string>

@@ -122,6 +122,8 @@
     <string name="tools_canvas_position">%1$d %% · %2$d, %3$d px</string>
     <string name="tools_canvas_back_to_content">Retour au contenu</string>
     <string name="tools_canvas_open_pins">Ouvrir les repères du canevas</string>
+    <string name="tools_canvas_map_hide">Masquer la carte du canevas</string>
+    <string name="tools_canvas_map_show">Afficher la carte du canevas</string>
     <string name="tools_tab_switch">Passer à %1$s</string>
     <string name="tools_tab_hide_bar">Masquer la barre d\'onglets</string>
     <string name="tools_tab_close_others">Fermer les autres onglets</string>

@@ -242,6 +242,7 @@
     <string name="home_infinite_detail">Verschiebe in jede Richtung, das Papier folgt. Halte eine leere Stelle gedrückt, um einen Pin zu setzen und später dorthin zurückzuspringen.</string>
     <string name="home_pattern">Muster</string>
     <string name="home_spacing">Abstand %1$d</string>
+    <string name="home_opens_at">Öffnet mit %1$s</string>
 
     <!-- Templates -->
     <string name="template_page_template">Seitenvorlage</string>

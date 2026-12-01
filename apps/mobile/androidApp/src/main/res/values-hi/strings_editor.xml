@@ -216,6 +216,7 @@
     <string name="editor_zoom_out">− ज़ूम आउट</string>
     <string name="editor_zoom_in">+ ज़ूम इन</string>
     <string name="editor_canvas_zoom">कैनवास ज़ूम</string>
+    <string name="editor_canvas_opening_zoom">कैनवास खुलने पर ज़ूम</string>
     <string name="editor_zoom_window">ज़ूम विंडो</string>
     <string name="editor_zoom_window_detail">बड़े किए गए पैनल में लिखें, जबकि एक बॉक्स पेज पर जगह दिखाता है</string>
     <string name="editor_free_zoom">फ़्री ज़ूम-इन</string>

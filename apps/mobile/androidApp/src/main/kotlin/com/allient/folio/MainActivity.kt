@@ -195,7 +195,15 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     val notebooks = repository.notebooks
     val libraryStateHolder = rememberSaveableStateHolder()
     // A PDF opened as a notebook: every PDF page becomes a page you write on (the reader is not involved).
-    val importPdfNotebook = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) repository.importDocument(uri) }
+    // The folder being viewed when Import as notebook was picked; the notebook lands there, like New notebook and Import book.
+    var pendingNotebookFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The zoom infinite canvases open at, shared with the editor's Zoom panel (`editor` preferences, issue #14).
+    val editorPreferences = remember(context) { context.getSharedPreferences("editor", android.content.Context.MODE_PRIVATE) }
+    var canvasOpeningZoom by remember { mutableFloatStateOf(editorPreferences.getFloat("canvas-opening-zoom", 1f)) }
+    val importPdfNotebook = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) repository.importDocument(uri, pendingNotebookFolderId)
+        pendingNotebookFolderId = null
+    }
     val importDocument = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             if (withContext(Dispatchers.IO) { isReaderDocument(context, uri) }) {
@@ -359,7 +367,9 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onNewBoard = { title -> val board = boardStore.create(title); refreshBoards(); openBoard(board.id) },
                         onRenameBoard = { id, title -> boardStore.rename(id, title); refreshBoards() },
                         onDeleteBoard = { id -> boardStore.delete(id); refreshBoards() },
-                        onImportPdfNotebook = { importPdfNotebook.launch(arrayOf("application/pdf", "application/epub+zip") + NOTEBOOK_ONLY_IMPORTS.values) },
+                        canvasOpeningZoom = canvasOpeningZoom,
+                        onCanvasOpeningZoom = { canvasOpeningZoom = it; editorPreferences.edit().putFloat("canvas-opening-zoom", it).apply() },
+                        onImportPdfNotebook = { folderId -> pendingNotebookFolderId = folderId; importPdfNotebook.launch(arrayOf("application/pdf", "application/epub+zip") + NOTEBOOK_ONLY_IMPORTS.values) },
                         onImportBook = { folderId ->
                             pendingReaderFolderId = folderId
                             importBook.launch(arrayOf("application/pdf", "application/epub+zip"))

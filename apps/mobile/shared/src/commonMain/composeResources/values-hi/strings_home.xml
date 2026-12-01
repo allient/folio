@@ -242,6 +242,7 @@
     <string name="home_infinite_detail">किसी भी दिशा में खिसकाएं, कागज़ साथ चलता है। पिन जोड़ने और बाद में वापस आने के लिए खाली जगह को देर तक दबाएं।</string>
     <string name="home_pattern">पैटर्न</string>
     <string name="home_spacing">अंतराल %1$d</string>
+    <string name="home_opens_at">%1$s पर खुलता है</string>
 
     <!-- Templates -->
     <string name="template_page_template">पेज टेम्पलेट</string>

@@ -122,6 +122,8 @@
     <string name="tools_canvas_position">%1$d%% · %2$d, %3$d px</string>
     <string name="tools_canvas_back_to_content">कॉन्टेंट पर वापस जाएं</string>
     <string name="tools_canvas_open_pins">कैनवास पिन खोलें</string>
+    <string name="tools_canvas_map_hide">कैनवास का नक्शा छिपाएँ</string>
+    <string name="tools_canvas_map_show">कैनवास का नक्शा दिखाएँ</string>
     <string name="tools_tab_switch">%1$s पर जाएं</string>
     <string name="tools_tab_hide_bar">टैब बार छिपाएं</string>
     <string name="tools_tab_close_others">दूसरे टैब बंद करें</string>

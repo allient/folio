@@ -54,6 +54,7 @@ import com.allient.folio.NotebookTemplateCatalog
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.BorderStroke
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import com.allient.folio.infinitePaperColorName
 import com.allient.folio.infinitePaperPatternName
@@ -115,7 +116,7 @@ fun NotebookHome(
     templatePreview: (@Composable (String, Modifier) -> Unit)? = null,
     books: List<HomeBook> = emptyList(),
     bookCover: @Composable (String, Modifier) -> Unit = { _, _ -> },
-    onOpenBook: (String) -> Unit = {}, onImportBook: (String?) -> Unit = {}, onImportPdfNotebook: () -> Unit = {},
+    onOpenBook: (String) -> Unit = {}, onImportBook: (String?) -> Unit = {}, onImportPdfNotebook: (String?) -> Unit = {},
     /** Live boards (the Live tab). The tab is hidden when [onOpenBoard] is null. */
     boards: List<HomeBoard> = emptyList(),
     boardPreview: @Composable (String, Modifier) -> Unit = { _, _ -> },
@@ -123,6 +124,8 @@ fun NotebookHome(
     onNewBoard: (String) -> Unit = {},
     onRenameBoard: (String, String) -> Unit = { _, _ -> },
     onDeleteBoard: (String) -> Unit = {},
+    /** The zoom every infinite canvas opens at (1 = 100 %), chosen on the new-canvas screen; hidden when the setter is null. */
+    canvasOpeningZoom: Float = 1f, onCanvasOpeningZoom: ((Float) -> Unit)? = null,
     onMoveBook: (String, String?) -> Unit = { _, _ -> }, onFavoriteBook: (String, Boolean) -> Unit = { _, _ -> },
     onRestore: (String, String) -> Unit = { _, _ -> }, onDeleteForever: (String, Set<String>) -> Unit = { _, _ -> }, onEmptyTrash: () -> Unit = {},
     preferences: HomePreferences = HomePreferences(), onPreferencesChange: (HomePreferences) -> Unit = {},
@@ -302,6 +305,7 @@ fun NotebookHome(
                         changeScreen("create")
                     })
                     "create" -> CreateNotebookScreen(draftName, { draftName = it }, selection, { selection = it }, settings, infiniteCanvas, { infiniteCanvas = it }, infinitePattern, { infinitePattern = it }, templatePreview,
+                        canvasOpeningZoom, onCanvasOpeningZoom,
                         onBack = { changeScreen("home") }, onHub = { changeScreen("hub-create") },
                         onCreate = { if (draftName.isNotBlank()) { screen = "home"; onCreate(draftName.trim(), if (infiniteCanvas) infinitePattern else selection, currentFolder?.id, infiniteCanvas) } })
                     "trash" -> TrashScreen(trashItems, preferences.trashRetentionDays, now(), formatDate, preview = { item, modifier ->
@@ -535,7 +539,7 @@ fun NotebookHome(
                                     item(stringResource(Res.string.home_new_canvas), Symbol.NewCanvas, "home-new-canvas") { newNote(true) }
                                     item(stringResource(Res.string.home_new_folder), Symbol.NewFolder, "home-new-folder") { editedFolderId = null; folderDialog = true }
                                     HorizontalDivider(Modifier.padding(vertical = 4.dp), color = HomeHairline)
-                                    item(stringResource(Res.string.home_import_pdf_notebook), Symbol.ImportAsNotebook, "home-import-pdf-notebook", stringResource(Res.string.home_import_notebook_formats)) { onImportPdfNotebook() }
+                                    item(stringResource(Res.string.home_import_pdf_notebook), Symbol.ImportAsNotebook, "home-import-pdf-notebook", stringResource(Res.string.home_import_notebook_formats)) { onImportPdfNotebook(currentFolder?.id) }
                                     item(stringResource(Res.string.home_import_book), Symbol.ImportBook, "home-import-book") { onImportBook(currentFolder?.id) }
                                     item(stringResource(Res.string.home_import_backup), Symbol.ImportBackup, "home-import") { onImport() }
                                 }
@@ -721,11 +725,15 @@ private fun DrawScope.drawInfinitePaper(paper: InfinitePaper, gapScale: Float = 
     }
 }
 
+/** Matches the editor's quick zoom levels for the infinite canvas (1 % to 500 %). */
+private val CanvasOpeningZoomLevels = listOf(.01f, .12f, .5f, 1f, 2f, 5f)
+
 @Composable
-private fun InfinitePaperSection(template: String, onTemplate: (String) -> Unit) {
+private fun InfinitePaperSection(template: String, onTemplate: (String) -> Unit, openingZoom: Float = 1f, onOpeningZoom: ((Float) -> Unit)? = null) {
     val paper = remember(template) { InfinitePaper.parse(template) ?: InfinitePaper() }
     var colorMenu by remember { mutableStateOf(false) }
     var spacingMenu by remember { mutableStateOf(false) }
+    var zoomMenu by remember { mutableStateOf(false) }
     // Scrolls so the pattern and colour controls stay reachable on a phone in landscape.
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -772,12 +780,25 @@ private fun InfinitePaperSection(template: String, onTemplate: (String) -> Unit)
                     }
                 }
             }
+            // Issue #14: the zoom canvases open at (one setting for every canvas, also in the editor's Zoom panel).
+            if (onOpeningZoom != null) Box {
+                TextButton(onClick = { zoomMenu = true }, modifier = Modifier.testTag("infinite-opening-zoom")) {
+                    Text(stringResource(Res.string.home_opens_at, "${(openingZoom * 100).roundToInt()}%") + " ▾", fontSize = 13.sp, color = Ink)
+                }
+                DropdownMenu(zoomMenu, { zoomMenu = false }, modifier = Modifier.penPressureFilter()) {
+                    CanvasOpeningZoomLevels.forEach { level ->
+                        DropdownMenuItem(text = { Text("${(level * 100).roundToInt()}%" + if (abs(level - openingZoom) < .001f) "  ✓" else "") },
+                            onClick = { onOpeningZoom(level); zoomMenu = false })
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun CreateNotebookScreen(name: String, onName: (String) -> Unit, selected: String, onSelected: (String) -> Unit, settings: LibrarySettings, infiniteCanvas: Boolean, onInfiniteCanvas: (Boolean) -> Unit, infinitePattern: String, onInfinitePattern: (String) -> Unit, templatePreview: (@Composable (String, Modifier) -> Unit)?, onBack: () -> Unit, onHub: () -> Unit, onCreate: () -> Unit) {
+private fun CreateNotebookScreen(name: String, onName: (String) -> Unit, selected: String, onSelected: (String) -> Unit, settings: LibrarySettings, infiniteCanvas: Boolean, onInfiniteCanvas: (Boolean) -> Unit, infinitePattern: String, onInfinitePattern: (String) -> Unit, templatePreview: (@Composable (String, Modifier) -> Unit)?,
+    openingZoom: Float, onOpeningZoom: ((Float) -> Unit)?, onBack: () -> Unit, onHub: () -> Unit, onCreate: () -> Unit) {
     var category by rememberSaveable { mutableStateOf(if (selected in settings.downloaded) "Recent" else papers.firstOrNull { it.id == selected }?.category ?: "General") }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -800,7 +821,7 @@ private fun CreateNotebookScreen(name: String, onName: (String) -> Unit, selecte
         }
         Text(stringResource(Res.string.home_canvas_fixed), fontSize = 11.sp, color = Muted, modifier = Modifier.padding(bottom = 8.dp))
         if (infiniteCanvas) {
-            InfinitePaperSection(infinitePattern, onInfinitePattern)
+            InfinitePaperSection(infinitePattern, onInfinitePattern, openingZoom, onOpeningZoom)
             return@Column
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

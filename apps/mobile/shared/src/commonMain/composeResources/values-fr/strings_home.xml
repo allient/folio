@@ -258,6 +258,7 @@
     <string name="home_infinite_detail">Déplacez-vous dans toutes les directions, le papier suit. Appuyez longuement sur un espace vide pour ajouter un repère et y revenir plus tard.</string>
     <string name="home_pattern">Motif</string>
     <string name="home_spacing">Espacement %1$d</string>
+    <string name="home_opens_at">S’ouvre à %1$s</string>
 
     <!-- Modèles -->
     <string name="template_page_template">Modèle de page</string>

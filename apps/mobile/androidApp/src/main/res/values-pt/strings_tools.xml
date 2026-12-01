@@ -122,6 +122,8 @@
     <string name="tools_canvas_position">%1$d%% · %2$d, %3$d px</string>
     <string name="tools_canvas_back_to_content">Voltar ao conteúdo</string>
     <string name="tools_canvas_open_pins">Abrir marcadores da tela</string>
+    <string name="tools_canvas_map_hide">Ocultar mapa da tela</string>
+    <string name="tools_canvas_map_show">Mostrar mapa da tela</string>
     <string name="tools_tab_switch">Mudar para %1$s</string>
     <string name="tools_tab_hide_bar">Ocultar barra de abas</string>
     <string name="tools_tab_close_others">Fechar as outras abas</string>

@@ -343,7 +343,12 @@ internal fun NotebookEditor(
     var pinName by remember { mutableStateOf("") }
     var pinMenu by remember { mutableStateOf<String?>(null) }
     val initialPin = remember(notebook.id) { notebook.pins.firstOrNull { it.id == notebook.lastViewedPageId } }
-    LaunchedEffect(canvas, initialPin?.id) { initialPin?.let { canvas?.jumpTo(it.x,it.y,it.zoom) } }
+    var canvasOpeningZoom by remember { mutableFloatStateOf(preferences.getFloat("canvas-opening-zoom", 1f)) }
+    LaunchedEffect(canvas, initialPin?.id) {
+        val view = canvas ?: return@LaunchedEffect
+        if (initialPin != null) view.jumpTo(initialPin.x, initialPin.y, initialPin.zoom)
+        else if (notebook.infiniteCanvas && canvasOpeningZoom != 1f) view.post { view.setZoom(canvasOpeningZoom) }
+    }
 
     LaunchedEffect(threshold, pressureCurve, pressureCurveEnabled, velocityCurveEnabled, velocityCurve, tiltCurveEnabled, tiltCurve, profileName, fingerDrawing, railOnRight) {
         preferences.edit().putFloat("threshold", threshold)
@@ -1353,20 +1358,14 @@ internal fun NotebookEditor(
                     ToolAction(InkIcon.Share, stringResource(R.string.editor_share_current_page)) { export("png", true) }
                 }
                 "zoom" -> {
-                    Text(stringResource(R.string.editor_zoom_percent, (zoom * 100).toInt()), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { canvas?.setZoom(zoom - .25f) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.editor_zoom_out)) }
-                        OutlinedButton(onClick = { canvas?.setZoom(zoom + .25f) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.editor_zoom_in)) }
-                    }
-                    val canvasZoomLabel = stringResource(R.string.editor_canvas_zoom)
-                    Slider(zoom, onValueChange = { canvas?.setZoom(it) }, valueRange = .25f..5f,
-                        modifier = Modifier.semantics { contentDescription = canvasZoomLabel })
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(.5f, .75f, 1f, 1.5f, 2f, 3f).forEach { level ->
-                            TextButton(onClick = { canvas?.setZoom(level) }, modifier = Modifier.weight(1f)) {
-                                Text("${(level * 100).toInt()}%", fontSize = 10.sp)
-                            }
-                        }
+                    ZoomControls(zoom, if (notebook.infiniteCanvas) MIN_INFINITE_ZOOM else .25f,
+                        if (notebook.infiniteCanvas) CanvasZoomLevels else PageZoomLevels) { canvas?.setZoom(it) }
+                    if (notebook.infiniteCanvas) {
+                        // Issue #14: the zoom every canvas opens at (unless it opens on a pin), saved in the editor preferences.
+                        HorizontalDivider(Modifier.padding(top = 6.dp), color = ChromeLine)
+                        Text(stringResource(R.string.editor_canvas_opening_zoom), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = ChromeInk)
+                        ZoomLevelRow(CanvasZoomLevels, canvasOpeningZoom) { canvasOpeningZoom = it; preferences.edit().putFloat("canvas-opening-zoom", it).apply() }
+                        HorizontalDivider(Modifier.padding(bottom = 2.dp), color = ChromeLine)
                     }
                     ToolAction(InkIcon.Zoom, stringResource(R.string.editor_zoom_window), stringResource(R.string.editor_zoom_window_detail)) {
                         canvas?.flushInput(); mode = CanvasMode.ZoomWindow; sheet = null
@@ -1375,8 +1374,10 @@ internal fun NotebookEditor(
                     ToolAction(InkIcon.RectangleSelect, stringResource(R.string.editor_free_zoom), stringResource(R.string.editor_free_zoom_detail)) {
                         canvas?.flushInput(); mode = CanvasMode.FreeZoom; sheet = null
                     }
-                    Text(stringResource(R.string.editor_fit), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = ChromeMuted)
-                    listOf(R.string.editor_fit_screen, R.string.editor_fit_width, R.string.editor_fit_height, R.string.editor_fit_canvas).forEach { action ->
+                    // The infinite canvas has no page to fit: its one fit shows all of its content.
+                    if (notebook.infiniteCanvas) ToolAction(InkIcon.Search, stringResource(R.string.tools_canvas_back_to_content)) { canvas?.locateContent(); sheet = null }
+                    else Text(stringResource(R.string.editor_fit), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = ChromeMuted)
+                    if (!notebook.infiniteCanvas) listOf(R.string.editor_fit_screen, R.string.editor_fit_width, R.string.editor_fit_height, R.string.editor_fit_canvas).forEach { action ->
                         ToolAction(InkIcon.Expand, stringResource(action)) {
                             when (action) {
                                 R.string.editor_fit_screen -> canvas?.fitToScreen()
@@ -1785,7 +1786,7 @@ internal fun NotebookEditor(
                     }
                     if (notebook.infiniteCanvas) InfiniteCanvasNavigator(page, notebook.pins, viewportCenterX, viewportCenterY, zoom,
                         spanY = canvas?.viewportSpanY ?: 1f,
-                        onJump = { x, y -> canvas?.jumpTo(x, y) }, onLocate = { canvas?.locateContent() }, onPins = { sheet = "pins" },
+                        onJump = { x, y -> canvas?.jumpTo(x, y) }, onLocate = { canvas?.locateContent() }, onPins = { sheet = "pins" }, onZoom = { openToolPanel("zoom") },
                         modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp))
                     if (zoom > 1.01f && !notebook.infiniteCanvas) {
                         val zoomResetLabel = stringResource(R.string.editor_zoom_reset_description, (zoom * 100).toInt())

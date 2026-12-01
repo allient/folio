@@ -191,12 +191,15 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private val scaler = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
         override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
             finishGesture(); resetFrontInk()
+            // The page stays recorded at the zoom the pinch started at and is only scaled while the fingers move.
+            pinchZoom = zoomValue
             return true
         }
+        override fun onScaleEnd(detector: ScaleGestureDetector) { pinchZoom = null; invalidate() }
         override fun onScale(detector: ScaleGestureDetector): Boolean {
             if (pageDragging || multiAxis == 1) return true // a sideways two-finger page drag is not a pinch
             val previous = zoomValue
-            zoomValue = (previous * detector.scaleFactor).coerceIn(.25f, 5f)
+            zoomValue = (previous * detector.scaleFactor).coerceIn(minZoom, 5f)
             val factor = zoomValue / previous
             // Scale around the current focal point. Centroid translation is handled
             // independently from MotionEvent below, including when span stays constant.
@@ -600,11 +603,14 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private fun frontToBack(layerId: String) = PageOrder.objects(NotebookPage(texts = texts, images = images, blocks = blockContent), layerId).asReversed()
     fun deselectObject() { selectedObjectId = null; selectedBlockId = null; onBlockSelectionChanged(null); onObjectSelectionChanged(null, false); invalidate() }
     val zoom: Float get() = zoomValue
+    /** Pages stop at 25 %; the infinite canvas zooms out far enough to see a whole large map (issue #11). */
+    private val minZoom: Float get() = if (infiniteCanvas) MIN_INFINITE_ZOOM else .25f
+    private var pinchZoom: Float? = null
     val viewportCenterX: Float get() = if (width > 0) ((width / 2f - panX) / width / zoomValue).let { if (infiniteCanvas) it else it.coerceIn(0f, 1f) } else .5f
     val viewportCenterY: Float get() = if (documentHeight > 0) ((height / 2f - panY) / documentHeight / zoomValue).let { if (infiniteCanvas) it else it.coerceIn(0f, 1f) } else .5f
     val viewportSpanY: Float get() = height.toFloat() / documentHeight / zoomValue
     fun jumpTo(x: Float, y: Float, scale: Float = zoomValue) {
-        finishGesture(); resetFrontInk(); zoomValue = scale.coerceIn(.1f, 5f)
+        finishGesture(); resetFrontInk(); zoomValue = scale.coerceIn(minOf(.1f, minZoom), 5f)
         panX = width / 2f - x * width * zoomValue; panY = height / 2f - y * documentHeight * zoomValue
         constrainPan(); onZoomChanged(zoomValue); invalidate()
     }
@@ -614,7 +620,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         val ys = points.map { it.y } + texts.map { it.y } + images.map { it.y }
         if (xs.isEmpty()) { resetViewport(); return }
         val left = xs.min(); val right = xs.max(); val top = ys.min(); val bottom = ys.max()
-        val scale = minOf(.85f / (right-left).coerceAtLeast(.5f), height * .85f / ((bottom-top).coerceAtLeast(.5f) * documentHeight)).coerceIn(.1f, 2f)
+        val scale = minOf(.85f / (right-left).coerceAtLeast(.5f), height * .85f / ((bottom-top).coerceAtLeast(.5f) * documentHeight)).coerceIn(minOf(.1f, minZoom), 2f)
         jumpTo((left+right)/2, (top+bottom)/2, scale)
     }
 
@@ -623,7 +629,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     fun setZoom(value: Float) {
         finishGesture(); resetFrontInk()
         val old = zoomValue
-        zoomValue = value.coerceIn(.25f, 5f)
+        zoomValue = value.coerceIn(minZoom, 5f)
         val factor = zoomValue / old
         panX = width / 2f - (width / 2f - panX) * factor
         panY = height / 2f - (height / 2f - panY) * factor
@@ -803,7 +809,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         }
         if (Build.VERSION.SDK_INT >= 29 && canvas.isHardwareAccelerated) {
             val commands = pageCommands ?: CompletedInkPageCache().also { pageCommands = it }
-            commands.draw(canvas, page, contentRevision, width, documentHeight, zoomValue, imageBitmaps, context.filesDir, ink, activeLayerId, ::drawLive, infiniteCanvas)
+            commands.draw(canvas, page, contentRevision, width, documentHeight, pinchZoom ?: zoomValue, imageBitmaps, context.filesDir, ink, activeLayerId, ::drawLive, infiniteCanvas)
         } else {
             // Software/API 25–28 fallback preserves the same layer order and vector data.
             val index = layers.indexOfFirst { it.id == activeLayerId }.coerceAtLeast(0)
@@ -927,7 +933,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                         val top = minOf(start.y, end.y); val bottom = maxOf(start.y, end.y)
                         if (right - left > .025f && bottom - top > .025f) {
                             val factor = max(width / ((right - left) * width), height / ((bottom - top) * documentHeight))
-                            zoomValue = (zoomValue * factor).coerceIn(.25f, 5f)
+                            zoomValue = (zoomValue * factor).coerceIn(minZoom, 5f)
                             panX = width / 2f - ((left + right) / 2f) * width * zoomValue
                             panY = height / 2f - ((top + bottom) / 2f) * documentHeight * zoomValue
                             constrainPan(); onZoomChanged(zoomValue)
@@ -1788,3 +1794,4 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
 
 /** The grey around a page that is smaller than the canvas (landscape, zoomed out). */
 private const val PAGE_DESK_COLOR = 0xFFE4E4E0.toInt()
+internal const val MIN_INFINITE_ZOOM = .01f

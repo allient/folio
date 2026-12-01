@@ -216,6 +216,7 @@
     <string name="editor_zoom_out">− Reduzir</string>
     <string name="editor_zoom_in">+ Ampliar</string>
     <string name="editor_canvas_zoom">Zoom da tela</string>
+    <string name="editor_canvas_opening_zoom">Zoom ao abrir uma tela</string>
     <string name="editor_zoom_window">Janela de zoom</string>
     <string name="editor_zoom_window_detail">Escreva em um painel ampliado enquanto uma caixa marca a área na página</string>
     <string name="editor_free_zoom">Zoom livre</string>

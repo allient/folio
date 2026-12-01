@@ -242,6 +242,7 @@
     <string name="home_infinite_detail">Pan in any direction and the paper follows. Long-press blank space to add a pin and jump back later.</string>
     <string name="home_pattern">Pattern</string>
     <string name="home_spacing">Spacing %1$d</string>
+    <string name="home_opens_at">Opens at %1$s</string>
 
     <!-- Templates -->
     <string name="template_page_template">Page template</string>

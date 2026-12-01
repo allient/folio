@@ -216,6 +216,7 @@
     <string name="editor_zoom_out">− 缩小</string>
     <string name="editor_zoom_in">+ 放大</string>
     <string name="editor_canvas_zoom">画布缩放</string>
+    <string name="editor_canvas_opening_zoom">打开画布时的缩放</string>
     <string name="editor_zoom_window">缩放窗口</string>
     <string name="editor_zoom_window_detail">在放大面板中书写，页面上会用方框标出对应区域</string>
     <string name="editor_free_zoom">自由放大</string>

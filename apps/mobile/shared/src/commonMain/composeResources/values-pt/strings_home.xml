@@ -237,6 +237,7 @@
     <string name="home_infinite_detail">Mova em qualquer direção e o papel acompanha. Toque e segure um espaço vazio para adicionar um marcador e voltar depois.</string>
     <string name="home_pattern">Padrão</string>
     <string name="home_spacing">Espaçamento %1$d</string>
+    <string name="home_opens_at">Abre em %1$s</string>
 
     <!-- Templates -->
     <string name="template_page_template">Modelo de página</string>

@@ -237,6 +237,7 @@
     <string name="home_infinite_detail">Desplázate en cualquier dirección y el papel te sigue. Mantén presionado un espacio vacío para agregar un marcador y volver más tarde.</string>
     <string name="home_pattern">Patrón</string>
     <string name="home_spacing">Espaciado %1$d</string>
+    <string name="home_opens_at">Abre al %1$s</string>
 
     <!-- Templates -->
     <string name="template_page_template">Plantilla de página</string>

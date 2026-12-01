@@ -16,10 +16,10 @@ import java.util.UUID
 
 internal enum class RecordingStatus { Idle, Starting, Recording, Pausing, Paused, Resuming, Stopping }
 /** A Word or PowerPoint import waiting for the user to allow downloading fonts for [systems] (the phone lacks them). */
-internal data class FontDownloadPrompt(val uri: Uri, val kind: OfficeRenderer.Kind, val systems: List<WritingSystem>, val editableText: Boolean = true)
+internal data class FontDownloadPrompt(val uri: Uri, val kind: OfficeRenderer.Kind, val systems: List<WritingSystem>, val editableText: Boolean = true, val folderId: String? = null)
 
 /** A Word or PowerPoint file waiting for the user to choose editable text or an exact picture. */
-internal data class OfficeImportPrompt(val uri: Uri, val kind: OfficeRenderer.Kind)
+internal data class OfficeImportPrompt(val uri: Uri, val kind: OfficeRenderer.Kind, val folderId: String? = null)
 
 internal data class EditorImportNotice(val notebookId: String, val pageId: String?, val kind: String, val previousPage: NotebookPage? = null, val token: String = UUID.randomUUID().toString(),
     /** Images placed by drag and drop, selected right away so they can be moved, resized and rotated. */
@@ -80,7 +80,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
      * Word and PowerPoint files ask first: [editableText] null means the user hasn't chosen editable text or an exact
      * picture yet; [allowFontDownload] null means the file hasn't been checked for fonts to download.
      */
-    private data class DocumentImport(val uri: Uri, val allowFontDownload: Boolean? = null, val editableText: Boolean? = null)
+    private data class DocumentImport(val uri: Uri, val allowFontDownload: Boolean? = null, val editableText: Boolean? = null, val folderId: String? = null)
     private val waitingImports = java.util.ArrayDeque<DocumentImport>()
     private val waitingLibraryImports = java.util.ArrayDeque<Uri>()
     private val completedImports = linkedMapOf<String, Notebook>()
@@ -236,9 +236,10 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     }
 
     /** Results arriving while startup is loading are queued, rather than discarded. */
-    fun importDocument(uri: Uri) {
+    /** [folderId] is the library folder the new notebook goes in (null: the root). */
+    fun importDocument(uri: Uri, folderId: String? = null) {
         onMain {
-            waitingImports.addLast(DocumentImport(uri))
+            waitingImports.addLast(DocumentImport(uri, folderId = folderId))
             startNextImport()
         }
     }
@@ -374,7 +375,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
         onMain {
             val prompt = fontDownloadPrompt ?: return@onMain
             fontDownloadPrompt = null
-            if (allow != null) waitingImports.addFirst(DocumentImport(prompt.uri, allow, prompt.editableText))
+            if (allow != null) waitingImports.addFirst(DocumentImport(prompt.uri, allow, prompt.editableText, prompt.folderId))
             startNextImport()
         }
     }
@@ -384,7 +385,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
         onMain {
             val prompt = officeImportPrompt ?: return@onMain
             officeImportPrompt = null
-            if (editableText != null) waitingImports.addFirst(DocumentImport(prompt.uri, editableText = editableText))
+            if (editableText != null) waitingImports.addFirst(DocumentImport(prompt.uri, editableText = editableText, folderId = prompt.folderId))
             startNextImport()
         }
     }
@@ -444,7 +445,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                 if (request.editableText == null && source.officeKind != null) {
                     postMain {
                         importing = false
-                        officeImportPrompt = OfficeImportPrompt(request.uri, source.officeKind)
+                        officeImportPrompt = OfficeImportPrompt(request.uri, source.officeKind, request.folderId)
                     }
                     return@execute
                 }
@@ -453,7 +454,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                     if (needed.isNotEmpty()) {
                         postMain {
                             importing = false
-                            fontDownloadPrompt = FontDownloadPrompt(request.uri, source.officeKind, needed.toList(), request.editableText != false)
+                            fontDownloadPrompt = FontDownloadPrompt(request.uri, source.officeKind, needed.toList(), request.editableText != false, request.folderId)
                         }
                         return@execute
                     }
@@ -462,7 +463,9 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                 synchronized(lock) { completedImports[imported.id] = imported }
                 postMain {
                     // Merge against the current state after disk work, including edits made meanwhile.
-                    saveNotes(listOf(imported) + notebooks)
+                    // The folder may have been deleted while the file was read: then the notebook goes to the root.
+                    val folder = request.folderId?.takeIf { id -> library.activeFolders.any { it.id == id } }
+                    saveNotes(listOf(imported.copy(folderId = folder)) + notebooks)
                     synchronized(lock) { completedImports.remove(imported.id) }
                     importedNotebookId = imported.id
                     importing = false

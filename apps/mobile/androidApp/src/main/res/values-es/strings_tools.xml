@@ -122,6 +122,8 @@
     <string name="tools_canvas_position">%1$d %% · %2$d, %3$d px</string>
     <string name="tools_canvas_back_to_content">Volver al contenido</string>
     <string name="tools_canvas_open_pins">Abrir marcadores del lienzo</string>
+    <string name="tools_canvas_map_hide">Ocultar mapa del lienzo</string>
+    <string name="tools_canvas_map_show">Mostrar mapa del lienzo</string>
     <string name="tools_tab_switch">Cambiar a %1$s</string>
     <string name="tools_tab_hide_bar">Ocultar barra de pestañas</string>
     <string name="tools_tab_close_others">Cerrar las demás pestañas</string>
