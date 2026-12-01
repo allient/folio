@@ -1,7 +1,7 @@
-Folio 1.0.17
-- Rejet de la paume : la main posée ne laisse plus de traces.
-- Boutons du stylet : réglez clic et appui long dans Gestes.
-- Lecteur PDF : Gestes → Écrire avec le doigt. Désactivé, un doigt fait défiler et zoomer.
-- Importez Word, PowerPoint et des PDF jusqu’à 500 pages comme carnets.
-- Copiez-collez images et zones de texte, aussi sur une autre page.
-- Bibliothèque : sections repliées défilant sur le côté, vignettes sans clignotement.
+Folio 1.0.18
+- Word et PowerPoint : import en image exacte ou en texte modifiable, dans les polices du document.
+- L'hindi, le bengali, le thaï et d'autres écritures s'affichent bien dans les fichiers Word et PowerPoint.
+- Les anciens fichiers .doc et .ppt s'importent comme carnets.
+- Ouvrez Word, PowerPoint, PDF et EPUB avec Folio depuis le gestionnaire de fichiers.
+- Balayage et zoom au doigt même quand le stylet survole l'écran.
+- Menu + plus simple.

@@ -1,7 +1,7 @@
-Folio 1.0.17
-- Palm rejection: a resting hand no longer leaves marks while you write with a pen.
-- Pen buttons: choose what a click or long press does (eraser, undo, lasso…) in Gestures.
-- PDF reader: Gestures → Write with finger. Off, a finger scrolls and zooms.
-- Import Word, PowerPoint and PDFs of up to 500 pages as notebooks.
-- Copy and paste pictures and text boxes, also onto another page.
-- Library: folded sections scroll sideways, and thumbnails no longer flicker.
+Folio 1.0.18
+- Word and PowerPoint: import as an exact picture or as editable text in the document's own fonts.
+- Hindi, Bengali, Thai and other scripts in Word and PowerPoint files now show correctly.
+- Old .doc and .ppt files import as notebooks.
+- Open Word, PowerPoint, PDF and EPUB files from your file manager with Folio.
+- Finger swipe and zoom work while the pen hovers near the screen.
+- Simpler + menu.

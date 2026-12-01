@@ -1,7 +1,7 @@
-Folio 1.0.17
-- Handballenerkennung: Die aufgelegte Hand hinterlässt beim Schreiben keine Spuren.
-- Stifttasten: Klick und langes Drücken unter Gesten festlegen.
-- PDF-Reader: Gesten → Mit dem Finger schreiben. Aus: Ein Finger scrollt und zoomt.
-- Word, PowerPoint und PDFs bis 500 Seiten als Notizbücher importieren.
-- Bilder und Textfelder kopieren und einfügen, auch auf anderen Seiten.
-- Bibliothek: Bereiche scrollen seitlich, Vorschaubilder flackern nicht mehr.
+Folio 1.0.18
+- Word und PowerPoint: als genaues Bild oder als bearbeitbarer Text in den Schriften des Dokuments importieren.
+- Hindi, Bengalisch, Thai und andere Schriften erscheinen in Word- und PowerPoint-Dateien jetzt richtig.
+- Alte .doc- und .ppt-Dateien werden als Notizbücher importiert.
+- Word, PowerPoint, PDF und EPUB aus dem Dateimanager mit Folio öffnen.
+- Wischen und Zoomen mit dem Finger, auch wenn der Stift schwebt.
+- Einfacheres +-Menü.

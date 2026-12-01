@@ -1,7 +1,7 @@
-Folio 1.0.17
-- Rejeição da palma: a mão apoiada não deixa mais marcas ao escrever com a caneta.
-- Botões da caneta: escolha o que um clique ou toque longo faz (borracha, desfazer, laço…) em Gestos.
-- Leitor de PDF: Gestos → Escrever com o dedo. Desligado, um dedo rola e dá zoom.
-- Importe Word, PowerPoint e PDFs de até 500 páginas como cadernos.
-- Copie e cole imagens e caixas de texto, também em outra página.
-- Biblioteca: seções recolhidas rolam para o lado e as miniaturas não piscam mais.
+Folio 1.0.18
+- Word e PowerPoint: importe como imagem exata ou como texto editável com as fontes do documento.
+- Hindi, bengali, tailandês e outras escritas agora aparecem certas em arquivos do Word e PowerPoint.
+- Arquivos .doc e .ppt antigos são importados como cadernos.
+- Abra arquivos do Word, PowerPoint, PDF e EPUB pelo gerenciador de arquivos com o Folio.
+- Deslizar e dar zoom com o dedo funciona mesmo com a caneta perto da tela.
+- Menu + mais simples.

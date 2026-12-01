@@ -1,7 +1,7 @@
-Folio 1.0.17
-- Rechazo de la palma: la mano apoyada ya no deja marcas al escribir con el lápiz.
-- Botones del lápiz: elige en Gestos qué hace un clic o pulsación larga.
-- Lector de PDF: Gestos → Escribir con el dedo. Apagado, un dedo desplaza y hace zoom.
-- Importa Word, PowerPoint y PDF de hasta 500 páginas como cuadernos.
-- Copia y pega imágenes y cuadros de texto, también en otra página.
-- Biblioteca: secciones que se deslizan de lado y miniaturas sin parpadeo.
+Folio 1.0.18
+- Word y PowerPoint: impórtalos como imagen exacta o como texto editable con las fuentes del documento.
+- El hindi, bengalí, tailandés y otras escrituras ahora se ven bien en archivos de Word y PowerPoint.
+- Los archivos .doc y .ppt antiguos se importan como cuadernos.
+- Abre archivos de Word, PowerPoint, PDF y EPUB desde tu gestor de archivos con Folio.
+- Deslizar y hacer zoom con el dedo funciona aunque el lápiz esté cerca de la pantalla.
+- Menú + más simple.
