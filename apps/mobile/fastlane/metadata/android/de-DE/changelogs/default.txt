@@ -1,7 +1,3 @@
-Folio 1.0.18
-- Word und PowerPoint: als genaues Bild oder als bearbeitbarer Text in den Schriften des Dokuments importieren.
-- Hindi, Bengalisch, Thai und andere Schriften erscheinen in Word- und PowerPoint-Dateien jetzt richtig.
-- Alte .doc- und .ppt-Dateien werden als Notizbücher importiert.
-- Word, PowerPoint, PDF und EPUB aus dem Dateimanager mit Folio öffnen.
-- Wischen und Zoomen mit dem Finger, auch wenn der Stift schwebt.
-- Einfacheres +-Menü.
+Folio 1.0.19
+- Querformat-Dokumente behalten ihre Form: PowerPoint-Folien und querformatige PDF- oder Word-Seiten werden als breite Seiten importiert, die den Bildschirm füllen.
+- Stift und Textmarker bleiben auf breiten Seiten formtreu; Miniaturen und PDF/PNG-Export behalten das breite Format.

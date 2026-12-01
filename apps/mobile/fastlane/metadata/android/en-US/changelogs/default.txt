@@ -1,7 +1,3 @@
-Folio 1.0.18
-- Word and PowerPoint: import as an exact picture or as editable text in the document's own fonts.
-- Hindi, Bengali, Thai and other scripts in Word and PowerPoint files now show correctly.
-- Old .doc and .ppt files import as notebooks.
-- Open Word, PowerPoint, PDF and EPUB files from your file manager with Folio.
-- Finger swipe and zoom work while the pen hovers near the screen.
-- Simpler + menu.
+Folio 1.0.19
+- Landscape documents keep their shape: PowerPoint slides and landscape PDF or Word pages import as wide pages that fill the screen.
+- Pen and highlighter stay true to shape on wide pages; thumbnails and PDF/PNG export keep the wide format.

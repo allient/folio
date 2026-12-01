@@ -1,7 +1,3 @@
-Folio 1.0.18
-- Word et PowerPoint : import en image exacte ou en texte modifiable, dans les polices du document.
-- L'hindi, le bengali, le thaï et d'autres écritures s'affichent bien dans les fichiers Word et PowerPoint.
-- Les anciens fichiers .doc et .ppt s'importent comme carnets.
-- Ouvrez Word, PowerPoint, PDF et EPUB avec Folio depuis le gestionnaire de fichiers.
-- Balayage et zoom au doigt même quand le stylet survole l'écran.
-- Menu + plus simple.
+Folio 1.0.19
+- Les documents en paysage gardent leur forme : les diapositives PowerPoint et les pages paysage de PDF ou Word s'importent en pages larges qui remplissent l'écran.
+- Le stylo et le surligneur gardent leur forme sur les pages larges ; les miniatures et l'export PDF/PNG conservent le format large.

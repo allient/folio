@@ -1,7 +1,3 @@
-Folio 1.0.18
-- Word y PowerPoint: impórtalos como imagen exacta o como texto editable con las fuentes del documento.
-- El hindi, bengalí, tailandés y otras escrituras ahora se ven bien en archivos de Word y PowerPoint.
-- Los archivos .doc y .ppt antiguos se importan como cuadernos.
-- Abre archivos de Word, PowerPoint, PDF y EPUB desde tu gestor de archivos con Folio.
-- Deslizar y hacer zoom con el dedo funciona aunque el lápiz esté cerca de la pantalla.
-- Menú + más simple.
+Folio 1.0.19
+- Los documentos horizontales conservan su forma: las diapositivas de PowerPoint y las páginas horizontales de PDF o Word se importan como páginas anchas que llenan la pantalla.
+- El lápiz y el resaltador mantienen su forma en páginas anchas; las miniaturas y la exportación a PDF/PNG conservan el formato ancho.
