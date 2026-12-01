@@ -13,8 +13,11 @@ internal class CompletedInkPageCache {
     private val blocks = mutableMapOf<String, Block>()
     private var commands: List<RenderNode?> = emptyList()
     // The page below and above the live stroke, each flattened into one texture: a dense page of textured ink is
-    // rasterised once per change instead of on every frame. Only when not zoomed (a texture would blur) and bounded.
+    // rasterised once per change instead of on every frame. Only when not zoomed in (a texture would blur). On the
+    // infinite canvas the texture is drawn at the zoom it was recorded at (`layerScale`), so a zoomed-out map costs
+    // one texture per frame while panning and pinching instead of replaying every stroke.
     private var layers: List<RenderNode?> = emptyList()
+    private var layerScale = 1f
     private var revision = -1L
     private var width = 0
     private var height = 0
@@ -78,9 +81,17 @@ internal class CompletedInkPageCache {
             while (iterator.hasNext()) { val entry = iterator.next(); if (entry.key !in used) { entry.value.node.discardDisplayList(); iterator.remove() } }
             commands = next; revision = contentRevision; width = w; height = h; zoom = scale
             layers.forEach { it?.discardDisplayList() }
-            layers = if (unbounded || scale > 1.01f) emptyList() else flatten(next, w, h)
+            layerScale = if (unbounded) scale else 1f
+            val layerWidth = kotlin.math.ceil(extent.width() * layerScale).toInt(); val layerHeight = kotlin.math.ceil(extent.height() * layerScale).toInt()
+            layers = if (scale > 1.01f || (unbounded && (layerWidth > MAX_LAYER_SIDE || layerHeight > MAX_LAYER_SIDE ||
+                    layerWidth.toLong() * layerHeight > 2L * w * h))) emptyList()
+                else flatten(next, layerWidth, layerHeight)
         }
-        for (node in layers.ifEmpty { commands }) if (node == null) live(canvas) else canvas.drawRenderNode(node)
+        if (layers.isEmpty()) { for (node in commands) if (node == null) live(canvas) else canvas.drawRenderNode(node); return }
+        for (node in layers) if (node == null) live(canvas) else {
+            canvas.save(); canvas.translate(extent.left.toFloat(), extent.top.toFloat()); canvas.scale(1f / layerScale, 1f / layerScale)
+            canvas.drawRenderNode(node); canvas.restore()
+        }
     }
 
     /** Groups the nodes between live-ink markers into one compositing layer each, keeping the markers. */
@@ -92,7 +103,10 @@ internal class CompletedInkPageCache {
             val layer = RenderNode("Folio page layer")
             layer.setPosition(0, 0, w, h)
             val recording = layer.beginRecording(w, h)
-            try { group.forEach { recording.drawRenderNode(it) } } finally { layer.endRecording() }
+            try {
+                recording.scale(layerScale, layerScale); recording.translate(-extent.left.toFloat(), -extent.top.toFloat())
+                group.forEach { recording.drawRenderNode(it) }
+            } finally { layer.endRecording() }
             layer.setUseCompositingLayer(true, null)
             out += layer; group = mutableListOf()
         }
@@ -100,6 +114,8 @@ internal class CompletedInkPageCache {
         close()
         return out
     }
+
+    private companion object { const val MAX_LAYER_SIDE = 4096 }
 
     fun release() {
         layers.forEach { it?.discardDisplayList() }; layers = emptyList()

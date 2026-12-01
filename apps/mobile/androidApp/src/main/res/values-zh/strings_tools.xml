@@ -122,6 +122,8 @@
     <string name="tools_canvas_position">%1$d%% · %2$d, %3$d px</string>
     <string name="tools_canvas_back_to_content">返回内容</string>
     <string name="tools_canvas_open_pins">打开画布图钉</string>
+    <string name="tools_canvas_map_hide">隐藏画布地图</string>
+    <string name="tools_canvas_map_show">显示画布地图</string>
     <string name="tools_tab_switch">切换到 %1$s</string>
     <string name="tools_tab_hide_bar">隐藏标签栏</string>
     <string name="tools_tab_close_others">关闭其他标签页</string>
@@ -133,13 +135,16 @@
     <string name="tools_hw_no_text">未找到文字。请选择更清晰的手写内容或尝试其他语言。</string>
     <string name="tools_hw_download_failed">无法下载语言模型。请联网一次后重试。</string>
     <string name="tools_hw_read_failed">无法识别手写内容。</string>
-    <string name="tools_hw_language">语言</string>
     <string name="tools_hw_select_first">请先用套索选择手写内容。</string>
     <string name="tools_hw_text">文本</string>
     <string name="tools_hw_replace">替换手写内容</string>
     <string name="tools_hw_add_as_text">添加为文本</string>
     <string name="tools_hw_copy_text">复制文本</string>
     <string name="tools_hw_language_title">手写识别语言</string>
+    <string name="tools_hw_all_languages">所有语言</string>
+    <string name="tools_hw_search_languages">搜索语言</string>
+    <string name="tools_hw_recent">最近使用</string>
+    <string name="tools_hw_no_language_match">没有与“%1$s”匹配的语言。</string>
     <string name="brush_edit_hint_default">再次点按所选画笔即可编辑。</string>
     <string name="brush_edit_hint">%1$s + 会创建一个独立的预设。</string>
     <string name="brush_title_width">%1$s · %2$s</string>

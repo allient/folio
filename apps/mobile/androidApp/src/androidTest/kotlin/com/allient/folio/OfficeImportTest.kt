@@ -45,12 +45,25 @@ class OfficeImportTest {
     fun tearDown() { sandbox.deleteRecursively() }
 
     @Test
-    fun docxImportsOnePicturePerPage() {
+    fun docxImportsOnePicturePerPageWithEditableText() {
         val docx = File(sandbox, "two-pages.docx").also { writeZip(it, docxParts()) }
         val pages = files.importOfficePages(Uri.fromFile(docx), OfficeRenderer.Kind.Docx)
         assertEquals(2, pages.size)
-        pages.forEachIndexed { index, page -> assertPagePicture(page, "docx-page-${index + 1}") }
-        assertTrue("temporary files are removed", context.cacheDir.listFiles().orEmpty().none { it.name.startsWith("office-import-") || it.name.startsWith("pdf-import-") })
+        assertEditableText(pages[0], "First page in Calibri", bold = true)
+        assertEditableText(pages[1], "Second page", bold = true)
+        assertTrue("temporary files are removed", context.cacheDir.listFiles().orEmpty().none { it.name.startsWith("office-import-") || it.name.startsWith("pdf-import-") || it.name.startsWith("office-face-") })
+    }
+
+    @Test
+    fun exactPictureImportKeepsTheTextInThePicture() {
+        val docx = File(sandbox, "static.docx").also { writeZip(it, docxParts()) }
+        val pages = files.importOfficePages(Uri.fromFile(docx), OfficeRenderer.Kind.Docx, editableText = false)
+        assertEquals(2, pages.size)
+        pages.forEachIndexed { index, page ->
+            assertEquals("no text blocks", emptyList<InkText>(), page.texts)
+            assertEquals("one layer, as a PDF page", listOf("ink"), page.layers.map { it.id })
+            assertPagePicture(page, "docx-static-${index + 1}")
+        }
     }
 
     @Test
@@ -59,8 +72,12 @@ class OfficeImportTest {
         val pages = files.importOfficePages(Uri.fromFile(pptx), OfficeRenderer.Kind.Pptx)
         assertEquals(2, pages.size)
         pages.forEachIndexed { index, page -> assertPagePicture(page, "pptx-slide-${index + 1}") }
+        assertEditableText(pages[0], "First slide", bold = true)
+        assertEditableText(pages[1], "Second slide", bold = true)
+        // Widescreen slides make a notebook of wide pages that each slide fills.
+        assertEquals(9f / 16f, pages.pageAspect, .01f)
         val picture = pages.first().images.single()
-        assertTrue("a widescreen slide stays wider than tall", picture.width * 1200f > picture.height * 1920f)
+        assertEquals(1f, picture.width, .01f); assertEquals(1f, picture.height, .01f)
     }
 
     @Test
@@ -76,10 +93,82 @@ class OfficeImportTest {
     }
 
     @Test
+    fun hindiSlidesGetADevanagariFontAndStayOffline() {
+        val pptx = File(sandbox, "hindi.pptx").also { writeZip(it, pptxParts(listOf("कुटजः कूटजः कीटो वत्सको", "इन्द्रयवं त्रिदोषघ्नं"))) }
+        val fonts = OfficeFonts(context).forDocument(pptx)
+        assertTrue("fonts: ${fonts.map { it.origin }}", fonts.any { it.family == "Noto Sans Devanagari" && it.weight == 400 })
+        fonts.forEach { font -> font.open().use { assertTrue("${font.origin} is a font file", isFontFile(it.readNBytes(4))) } }
+        val pdf = File(sandbox, "hindi.pdf")
+        val renderer = OfficeRenderer(context)
+        renderer.renderToPdf(pptx, OfficeRenderer.Kind.Pptx, pdf)
+        assertTrue(pdf.length() > 0)
+        assertEquals("blocked requests: ${renderer.blockedRequests}", emptyList<String>(), renderer.blockedRequests)
+    }
+
+    @Test
+    fun latinDocumentsNeedNoExtraFonts() {
+        val docx = File(sandbox, "latin.docx").also { writeZip(it, docxParts()) }
+        assertEquals(emptyList<OfficeFonts.Font>(), OfficeFonts(context).forDocument(docx))
+    }
+
+    @Test
+    fun latinAndHindiDocumentsAskForNoDownload() {
+        val docx = File(sandbox, "latin-ask.docx").also { writeZip(it, docxParts()) }
+        assertEquals(emptySet<WritingSystem>(), OfficeFonts(context).downloadsNeeded(docx))
+        // Devanagari has Folio's bundled backup, so Hindi never asks.
+        val pptx = File(sandbox, "hindi-ask.pptx").also { writeZip(it, pptxParts(listOf("कुटजः कूटजः कीटो वत्सको", "इन्द्रयवं"))) }
+        assertEquals(emptySet<WritingSystem>(), OfficeFonts(context).downloadsNeeded(pptx))
+    }
+
+    @Test
+    fun scriptWithoutAnyFontAsksForADownload() {
+        // A phone without Noto fonts: Tibetan has no font unless downloaded, Devanagari keeps the bundled backup.
+        val noPhoneFonts = File(sandbox, "no-system-fonts").apply { mkdirs() }
+        val fonts = OfficeFonts(context, noPhoneFonts)
+        val pptx = File(sandbox, "tibetan.pptx").also { writeZip(it, pptxParts(listOf("བཀྲ་ཤིས་བདེ་ལེགས།", "नमस्ते"))) }
+        assertEquals(setOf(WritingSystem.Tibetan), fonts.downloadsNeeded(pptx))
+        // Without consent nothing is downloaded: Tibetan gets no font, Devanagari the bundled one.
+        val chosen = fonts.forDocument(pptx)
+        assertTrue("fonts: ${chosen.map { it.origin }}", chosen.none { it.family == WritingSystem.Tibetan.notoFamily })
+        assertTrue("fonts: ${chosen.map { it.origin }}", chosen.any { it.origin.startsWith("bundled:") })
+    }
+
+    @Test
+    fun missingFontDownloadsFromGoogleFonts() {
+        // Needs Google Play services and a network connection (or a font Play services already cached).
+        val fonts = OfficeFonts(context).downloadedFonts(WritingSystem.Devanagari)
+        org.junit.Assume.assumeTrue("font provider unavailable", fonts.isNotEmpty())
+        assertTrue(fonts.all { it.family == "Noto Sans Devanagari" && it.origin.startsWith("downloaded:") })
+        fonts.forEach { font -> font.open().use { assertTrue("${font.origin} is a font file", isFontFile(it.readNBytes(4))) } }
+    }
+
+    private fun isFontFile(head: ByteArray) =
+        head.contentEquals(byteArrayOf(0, 1, 0, 0)) || String(head, Charsets.ISO_8859_1) in setOf("OTTO", "true", "ttcf")
+
+    @Test
     fun damagedFileIsAUserError() {
         val broken = File(sandbox, "broken.docx").apply { writeText("not a zip") }
         val error = runCatching { files.importOfficePages(Uri.fromFile(broken), OfficeRenderer.Kind.Docx) }.exceptionOrNull()
         assertTrue("$error", error is UserInputException && error.messageRes == R.string.error_office_unreadable)
+    }
+
+    /**
+     * The page's text is an editable block over the design picture: the picture sits on the locked "Page" layer, the
+     * block on the "Text" layer inside the picture, drawn with the document's font file (Carlito for Calibri).
+     */
+    private fun assertEditableText(page: NotebookPage, text: String, bold: Boolean) {
+        assertEquals(listOf(NotebookFiles.OFFICE_PAGE_LAYER, NotebookFiles.OFFICE_TEXT_LAYER, "ink"), page.layers.map { it.id })
+        assertTrue("the design layer is locked", page.layers.first().locked)
+        val picture = page.images.single()
+        assertEquals(NotebookFiles.OFFICE_PAGE_LAYER, picture.layerId)
+        val block = page.texts.singleOrNull { it.text == text } ?: error("no block \"$text\" in ${page.texts.map { it.text }}")
+        assertEquals(NotebookFiles.OFFICE_TEXT_LAYER, block.layerId)
+        assertEquals(bold, block.bold)
+        assertTrue("block inside the picture: ${block.x},${block.y}", block.x in picture.x..(picture.x + picture.width) && block.y in picture.y..(picture.y + picture.height))
+        assertTrue("block has a size: ${block.size}", block.size > 4f)
+        val font = File(block.fontFiles.firstOrNull() ?: error("block has no font file"))
+        assertTrue("font file stored in media: $font", font.isFile && font.parentFile == File(context.filesDir, "media") && font.name.startsWith("font-"))
+        assertTrue("font file is a font", isFontFile(font.inputStream().use { it.readNBytes(4) }))
     }
 
     private fun assertPagePicture(page: NotebookPage, name: String) {
@@ -116,7 +205,7 @@ class OfficeImportTest {
         )
     }
 
-    private fun pptxParts(): Map<String, String> {
+    private fun pptxParts(titles: List<String> = listOf("First slide", "Second slide")): Map<String, String> {
         val ns = """xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main""""
         val rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
         fun rels(vararg items: Pair<String, String>) = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">""" +
@@ -151,9 +240,9 @@ class OfficeImportTest {
             "ppt/slideLayouts/slideLayout1.xml" to """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldLayout $ns type="blank">$emptyTree<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>""",
             "ppt/slideLayouts/_rels/slideLayout1.xml.rels" to rels("slideMaster" to "../slideMasters/slideMaster1.xml"),
             "ppt/theme/theme1.xml" to theme,
-            "ppt/slides/slide1.xml" to slide("First slide", "2F7A68"),
+            "ppt/slides/slide1.xml" to slide(titles[0], "2F7A68"),
             "ppt/slides/_rels/slide1.xml.rels" to rels("slideLayout" to "../slideLayouts/slideLayout1.xml"),
-            "ppt/slides/slide2.xml" to slide("Second slide", "ED7D31"),
+            "ppt/slides/slide2.xml" to slide(titles[1], "ED7D31"),
             "ppt/slides/_rels/slide2.xml.rels" to rels("slideLayout" to "../slideLayouts/slideLayout1.xml"),
         )
     }

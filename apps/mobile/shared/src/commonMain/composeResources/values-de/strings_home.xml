@@ -123,7 +123,8 @@
 
     <!-- Create menu -->
     <string name="home_new_notebook">Neues Notizbuch</string>
-    <string name="home_import_pdf_notebook">PDF/EPUB als Notizbuch importieren</string>
+    <string name="home_import_pdf_notebook">Als Notizbuch importieren</string>
+    <string name="home_import_notebook_formats">PDF, EPUB, Word, PowerPoint</string>
     <string name="home_new_canvas">Neue unendliche Leinwand</string>
     <string name="home_new_folder">Neuer Ordner</string>
     <string name="home_import_book">PDF/EPUB-Buch importieren</string>
@@ -241,6 +242,7 @@
     <string name="home_infinite_detail">Verschiebe in jede Richtung, das Papier folgt. Halte eine leere Stelle gedrückt, um einen Pin zu setzen und später dorthin zurückzuspringen.</string>
     <string name="home_pattern">Muster</string>
     <string name="home_spacing">Abstand %1$d</string>
+    <string name="home_opens_at">Öffnet mit %1$s</string>
 
     <!-- Templates -->
     <string name="template_page_template">Seitenvorlage</string>
@@ -406,7 +408,7 @@
     <string name="about_made_at_allient">Entwickelt bei Allient</string>
     <string name="about_privacy_title">Deine Notizen bleiben auf diesem Gerät</string>
     <string name="about_privacy_body">Es gibt keine Konten und keine Cloud-Synchronisierung. Notizbücher, Ordner und Lesenotizen liegen im privaten Speicher der App. Aktiviere daher intelligente Sicherungen oder exportiere eine .folio-Datei, bevor du die App deinstallierst oder ihre Daten löschst.</string>
-    <string name="about_privacy_internet">Folio nutzt das Internet nur für Live-Boards, den Download des Handschriftmodells, Updates über Google Play und anonyme Nutzungsstatistiken, die du in den Einstellungen ausschalten kannst.</string>
+    <string name="about_privacy_internet">Folio nutzt das Internet nur für Live-Boards, den Download des Handschriftmodells, Schriftarten für Dokumente in manchen Sprachen, Updates über Google Play und anonyme Nutzungsstatistiken, die du in den Einstellungen ausschalten kannst.</string>
     <string name="about_links">Links</string>
     <string name="about_link_docs">Dokumentation und weitere Infos</string>
     <string name="about_link_star">Gefällt dir Folio? Gib einen Stern auf GitHub</string>

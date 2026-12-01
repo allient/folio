@@ -1,7 +1,5 @@
-Folio 1.0.17
-- Rechazo de la palma: la mano apoyada ya no deja marcas al escribir con el lápiz.
-- Botones del lápiz: elige en Gestos qué hace un clic o pulsación larga.
-- Lector de PDF: Gestos → Escribir con el dedo. Apagado, un dedo desplaza y hace zoom.
-- Importa Word, PowerPoint y PDF de hasta 500 páginas como cuadernos.
-- Copia y pega imágenes y cuadros de texto, también en otra página.
-- Biblioteca: secciones que se deslizan de lado y miniaturas sin parpadeo.
+Folio 1.0.20
+- Lienzo infinito: aleja hasta 1% para ver un mapa mental completo, con zoom fluido.
+- Nuevo panel de zoom: niveles rápidos de 1% a 500% y elige el zoom con que se abre un lienzo.
+- El mapa del lienzo se puede plegar y abre el panel de zoom.
+- Importar como cuaderno ahora guarda en la carpeta donde estás.

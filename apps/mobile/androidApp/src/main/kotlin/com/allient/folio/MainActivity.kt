@@ -78,13 +78,46 @@ class MainActivity : ComponentActivity() {
         }
         // Recreation (rotation, process restore) or relaunch from Recents delivers the same intent again.
         val fromHistory = intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (savedInstanceState == null && !fromHistory && intent.action == android.content.Intent.ACTION_VIEW) intent.data?.let(reader::import)
+        if (savedInstanceState == null && !fromHistory) openViewIntent(intent)
+    }
+
+    /**
+     * "Open with" from a file manager: PDF and EPUB go to the reader; Word and PowerPoint files (.docx, .pptx and the
+     * legacy .doc, .ppt, which the reader can't show) are imported as a notebook, like + → Import as notebook.
+     */
+    /**
+     * Files other apps hand to Folio: "Open with" (ACTION_VIEW) and Share (ACTION_SEND, ACTION_SEND_MULTIPLE, from
+     * Telegram, WhatsApp, Gmail or a file manager). Word and PowerPoint become notebooks; PDF and EPUB open in the reader.
+     */
+    private fun openViewIntent(intent: android.content.Intent) {
+        val uris = when (intent.action) {
+            android.content.Intent.ACTION_VIEW -> listOfNotNull(intent.data)
+            android.content.Intent.ACTION_SEND -> listOfNotNull(androidx.core.content.IntentCompat.getParcelableExtra(intent, android.content.Intent.EXTRA_STREAM, android.net.Uri::class.java))
+            android.content.Intent.ACTION_SEND_MULTIPLE -> androidx.core.content.IntentCompat.getParcelableArrayListExtra(intent, android.content.Intent.EXTRA_STREAM, android.net.Uri::class.java).orEmpty()
+            else -> emptyList()
+        }
+        // A single file keeps the type the sending app gave it; with several, each file's own type is asked for.
+        uris.filter { it.scheme == android.content.ContentResolver.SCHEME_CONTENT }.forEach { uri -> openIncomingFile(uri, intent.type.takeIf { uris.size == 1 }) }
+    }
+
+    private fun openIncomingFile(uri: android.net.Uri, sentType: String?) {
+        val type = sentType?.takeIf { it != "application/octet-stream" && it != "*/*" } ?: runCatching { contentResolver.getType(uri) }.getOrNull()
+        // File managers often send a generic type (application/octet-stream) and an id-only URI: ask for the file name.
+        val name = runCatching {
+            contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getString(0) else null
+            }
+        }.getOrNull() ?: uri.lastPathSegment.orEmpty()
+        val extension = name.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
+        val office = type in NOTEBOOK_ONLY_IMPORTS.values || extension in NOTEBOOK_ONLY_IMPORTS
+        if (office) ViewModelProvider(this)[NotebookViewModel::class.java].importDocument(uri)
+        else ViewModelProvider(this)[ReaderViewModel::class.java].import(uri)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.action == android.content.Intent.ACTION_VIEW) intent.data?.let { ViewModelProvider(this)[ReaderViewModel::class.java].import(it) }
+        openViewIntent(intent)
     }
 
     override fun onResume() {
@@ -162,7 +195,15 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     val notebooks = repository.notebooks
     val libraryStateHolder = rememberSaveableStateHolder()
     // A PDF opened as a notebook: every PDF page becomes a page you write on (the reader is not involved).
-    val importPdfNotebook = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) repository.importDocument(uri) }
+    // The folder being viewed when Import as notebook was picked; the notebook lands there, like New notebook and Import book.
+    var pendingNotebookFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The zoom infinite canvases open at, shared with the editor's Zoom panel (`editor` preferences, issue #14).
+    val editorPreferences = remember(context) { context.getSharedPreferences("editor", android.content.Context.MODE_PRIVATE) }
+    var canvasOpeningZoom by remember { mutableFloatStateOf(editorPreferences.getFloat("canvas-opening-zoom", 1f)) }
+    val importPdfNotebook = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) repository.importDocument(uri, pendingNotebookFolderId)
+        pendingNotebookFolderId = null
+    }
     val importDocument = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             if (withContext(Dispatchers.IO) { isReaderDocument(context, uri) }) {
@@ -326,7 +367,9 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onNewBoard = { title -> val board = boardStore.create(title); refreshBoards(); openBoard(board.id) },
                         onRenameBoard = { id, title -> boardStore.rename(id, title); refreshBoards() },
                         onDeleteBoard = { id -> boardStore.delete(id); refreshBoards() },
-                        onImportPdfNotebook = { importPdfNotebook.launch(arrayOf("application/pdf", "application/epub+zip", OfficeRenderer.Kind.Docx.mimeType, OfficeRenderer.Kind.Pptx.mimeType)) },
+                        canvasOpeningZoom = canvasOpeningZoom,
+                        onCanvasOpeningZoom = { canvasOpeningZoom = it; editorPreferences.edit().putFloat("canvas-opening-zoom", it).apply() },
+                        onImportPdfNotebook = { folderId -> pendingNotebookFolderId = folderId; importPdfNotebook.launch(arrayOf("application/pdf", "application/epub+zip") + NOTEBOOK_ONLY_IMPORTS.values) },
                         onImportBook = { folderId ->
                             pendingReaderFolderId = folderId
                             importBook.launch(arrayOf("application/pdf", "application/epub+zip"))
@@ -422,7 +465,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onExportLibraryBackup = ::exportFullLibraryBackup,
                         templatePreview = { id, modifier -> NotebookPageThumbnail(NotebookPage(template = id), modifier) },
                         thumbnail = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { note ->
-                            (note.pages.firstOrNull { it.id == note.lastViewedPageId } ?: note.pages.firstOrNull())?.let { NotebookPageThumbnail(it, modifier) }
+                            (note.pages.firstOrNull { it.id == note.lastViewedPageId } ?: note.pages.firstOrNull())?.let { NotebookPageThumbnail(it, modifier, pageAspect = note.widePageAspect) }
                         } },
                     )
                 } }
@@ -452,6 +495,8 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     }
                 }
             }
+            repository.officeImportPrompt?.let { OfficeImportDialog(repository::answerOfficeImport) }
+            repository.fontDownloadPrompt?.let { prompt -> FontDownloadDialog(prompt, repository::answerFontDownload) }
             (importError ?: repository.importError ?: repository.audioError)?.let { message ->
                 AlertDialog(onDismissRequest = { importError = null; repository.clearImportError(); repository.clearAudioError() }, title = { Text(stringResource(R.string.main_operation_failed)) }, text = { Text(message) }, confirmButton = { TextButton(onClick = { importError = null; repository.clearImportError(); repository.clearAudioError() }) { Text(stringResource(R.string.main_ok)) } })
             }

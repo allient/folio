@@ -33,8 +33,8 @@ internal class PressureFilteringWebView(context: Context, val mapper: PenPressur
     private var smoothX = Float.NaN
     private var smoothY = Float.NaN
 
-    /** Last time the pen touched or hovered; fingers are ignored until [PALM_GRACE_MS] after it. */
-    private var lastPenTime = 0L
+    /** When the pen last touched or hovered; fingers going down soon after are ignored as a palm. */
+    private val penProximity = PenProximity()
     private var fingerBlocked = false
     /** The finger gesture the page is currently receiving, kept to cancel it if the pen comes down. */
     private var fingerGesture: MotionEvent? = null
@@ -43,13 +43,13 @@ internal class PressureFilteringWebView(context: Context, val mapper: PenPressur
     var fingersEnabled = false
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-        if (event.isFromTool(0)) lastPenTime = event.eventTime // hover: the hand is about to rest on the glass
+        if (event.isFromTool(0)) penProximity.hovered(event.eventTime) // the hand is about to rest on the glass
         return super.dispatchGenericMotionEvent(event)
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         val pen = (0 until event.pointerCount).firstOrNull { event.isFromTool(it) } ?: return dispatchFinger(event)
-        lastPenTime = event.eventTime
+        penProximity.touched(event.eventTime)
         cancelFingerGesture()
         val action = event.actionMasked
         val penAction = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_UP ||
@@ -78,7 +78,7 @@ internal class PressureFilteringWebView(context: Context, val mapper: PenPressur
      */
     private fun dispatchFinger(event: MotionEvent): Boolean {
         val action = event.actionMasked
-        if (action == MotionEvent.ACTION_DOWN) fingerBlocked = !fingersEnabled || inContact || event.eventTime - lastPenTime < PALM_GRACE_MS
+        if (action == MotionEvent.ACTION_DOWN) fingerBlocked = !fingersEnabled || inContact || penProximity.near(event.eventTime)
         else if (fingerGesture == null) fingerBlocked = true // orphan: no DOWN reached the page
         val ending = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
         if (fingerBlocked) {
@@ -156,9 +156,5 @@ internal class PressureFilteringWebView(context: Context, val mapper: PenPressur
         fingerGesture?.recycle()
         fingerGesture = null
         super.destroy()
-    }
-
-    private companion object {
-        const val PALM_GRACE_MS = FingerDrawing.PALM_GRACE_MS
     }
 }

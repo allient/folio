@@ -123,7 +123,8 @@
 
     <!-- Create menu -->
     <string name="home_new_notebook">New notebook</string>
-    <string name="home_import_pdf_notebook">Import PDF/EPUB as notebook</string>
+    <string name="home_import_pdf_notebook">Import as notebook</string>
+    <string name="home_import_notebook_formats">PDF, EPUB, Word, PowerPoint</string>
     <string name="home_new_canvas">New infinite canvas</string>
     <string name="home_new_folder">New folder</string>
     <string name="home_import_book">Import PDF/EPUB book</string>
@@ -241,6 +242,7 @@
     <string name="home_infinite_detail">Pan in any direction and the paper follows. Long-press blank space to add a pin and jump back later.</string>
     <string name="home_pattern">Pattern</string>
     <string name="home_spacing">Spacing %1$d</string>
+    <string name="home_opens_at">Opens at %1$s</string>
 
     <!-- Templates -->
     <string name="template_page_template">Page template</string>
@@ -406,7 +408,7 @@
     <string name="about_made_at_allient">Made at Allient</string>
     <string name="about_privacy_title">Your notes stay on this device</string>
     <string name="about_privacy_body">There are no accounts and no cloud sync. Notebooks, folders and reading notes live in the app's private storage, so turn on Smart backups or export a .folio file before you uninstall or clear the app's data.</string>
-    <string name="about_privacy_internet">Folio uses the internet only for Live boards, the handwriting model download, Google Play updates and anonymous usage statistics, which you can switch off in Preferences.</string>
+    <string name="about_privacy_internet">Folio uses the internet only for Live boards, the handwriting model download, fonts for documents in some languages, Google Play updates and anonymous usage statistics, which you can switch off in Preferences.</string>
     <string name="about_links">Links</string>
     <string name="about_link_docs">Documentation and more info</string>
     <string name="about_link_star">Like Folio? Star it on GitHub</string>

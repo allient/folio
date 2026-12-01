@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Asked before a Word or PowerPoint import downloads fonts the phone lacks. %1$s: list of writing systems. -->
+    <string name="font_download_title">Download fonts?</string>
+    <string name="font_download_message">This document uses %1$s. Folio can download the free Noto fonts for them from Google Fonts so the text looks right. Only the font names are sent, never your document.</string>
+    <string name="font_download_accept">Download</string>
+    <string name="font_download_decline">Import without</string>
+    <!-- Writing system names, listed in font_download_message. -->
+    <string name="script_hebrew">Hebrew</string>
+    <string name="script_devanagari">Devanagari</string>
+    <string name="script_bengali">Bengali</string>
+    <string name="script_gurmukhi">Gurmukhi</string>
+    <string name="script_gujarati">Gujarati</string>
+    <string name="script_oriya">Odia</string>
+    <string name="script_tamil">Tamil</string>
+    <string name="script_telugu">Telugu</string>
+    <string name="script_kannada">Kannada</string>
+    <string name="script_malayalam">Malayalam</string>
+    <string name="script_sinhala">Sinhala</string>
+    <string name="script_thai">Thai</string>
+    <string name="script_lao">Lao</string>
+    <string name="script_tibetan">Tibetan</string>
+    <string name="script_myanmar">Burmese</string>
+    <string name="script_georgian">Georgian</string>
+    <string name="script_ethiopic">Ethiopic</string>
+    <string name="script_khmer">Khmer</string>
+    <string name="script_armenian">Armenian</string>
+    <string name="office_import_title">Import as</string>
+    <string name="office_import_editable">Editable text</string>
+    <string name="office_import_editable_detail">Edit the words</string>
+    <string name="office_import_static">Picture</string>
+    <string name="office_import_static_detail">Exact copy</string>
+    <string name="office_import_cancel">Cancel</string>
+    <string name="office_import_confirm">Import</string>
+</resources>

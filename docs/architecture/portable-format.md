@@ -26,6 +26,12 @@ The app can import either a single-notebook archive or a full-library archive. I
 
 Images, text boxes and blocks (tables, sticky notes) may carry `rotation` (degrees), `flipX`, `flipY` and `z`. Within a layer they are drawn from low to high `z`; ink is drawn at the fixed level 2, so objects with `z < 2` sit under the writing and objects with `z >= 2` cover it. Missing values keep the original order: images 0, blocks 1, text 3. Older readers ignore these properties.
 
+## Text fonts
+
+A notebook imported from a landscape document has wide pages: `pageAspect` (page height / width, 0.25–1) gives every page that shape, and stroke, text and image coordinates are fractions of it as usual. It is written only for such notebooks; a reader that doesn't know it shows the pages in its normal portrait shape, stretching their content.
+
+A text box names a built-in `font` (`Sans`, `Serif` or `Mono`) and may also carry `fonts`: a list of `{"path": "assets/…"}` font files (`.ttf`/`.otf`), primary face first, then fallbacks for characters it lacks. Word and PowerPoint imports use it so text keeps the document's fonts and line breaks. The files travel in the archive like images and are remapped on import. On the device they live in the app's media folder, shared between notebooks. A file that is missing when a notebook is read is dropped, and the text draws with `font`; older readers ignore `fonts` and do the same.
+
 ## Legacy `.knotes` archives
 
 Before the rename, archives were written as `.knotes` with the format ID `application/vnd.knotes.archive+zip` and schema IDs `urn:knotes:schema:…`. The content is identical. Folio imports them through the same path (`FolioFormat.archiveFormats` accepts both IDs), and the smart backup folder still lists and prunes `Knotes-Backup-*.knotes` files. Their schemas are kept in `apps/docs/public/schemas/legacy/`.

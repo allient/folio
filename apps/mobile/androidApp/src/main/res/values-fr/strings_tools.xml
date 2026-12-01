@@ -122,6 +122,8 @@
     <string name="tools_canvas_position">%1$d %% · %2$d, %3$d px</string>
     <string name="tools_canvas_back_to_content">Retour au contenu</string>
     <string name="tools_canvas_open_pins">Ouvrir les repères du canevas</string>
+    <string name="tools_canvas_map_hide">Masquer la carte du canevas</string>
+    <string name="tools_canvas_map_show">Afficher la carte du canevas</string>
     <string name="tools_tab_switch">Passer à %1$s</string>
     <string name="tools_tab_hide_bar">Masquer la barre d\'onglets</string>
     <string name="tools_tab_close_others">Fermer les autres onglets</string>
@@ -133,13 +135,16 @@
     <string name="tools_hw_no_text">Aucun texte trouvé. Sélectionnez une écriture plus nette ou essayez une autre langue.</string>
     <string name="tools_hw_download_failed">Impossible de télécharger le modèle de langue. Connectez-vous à Internet une fois et réessayez.</string>
     <string name="tools_hw_read_failed">Impossible de lire l\'écriture manuscrite.</string>
-    <string name="tools_hw_language">Langue</string>
     <string name="tools_hw_select_first">Sélectionnez d\'abord l\'écriture avec le lasso.</string>
     <string name="tools_hw_text">Texte</string>
     <string name="tools_hw_replace">Remplacer l\'écriture</string>
     <string name="tools_hw_add_as_text">Ajouter en texte</string>
     <string name="tools_hw_copy_text">Copier le texte</string>
     <string name="tools_hw_language_title">Langue de l\'écriture</string>
+    <string name="tools_hw_all_languages">Toutes les langues</string>
+    <string name="tools_hw_search_languages">Rechercher une langue</string>
+    <string name="tools_hw_recent">Récentes</string>
+    <string name="tools_hw_no_language_match">Aucune langue ne correspond à « %1$s ».</string>
     <string name="brush_edit_hint_default">Touchez à nouveau le pinceau sélectionné pour le modifier.</string>
     <string name="brush_edit_hint">%1$s + crée un préréglage indépendant.</string>
     <string name="brush_title_width">%1$s · %2$s</string>

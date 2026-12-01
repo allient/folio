@@ -36,6 +36,8 @@
     <string name="error_epub_not_epub">此文件不是 EPUB 书籍。</string>
     <string name="error_office_unreadable">无法打开此 Word 或 PowerPoint 文件。请将其重新另存为 .docx 或 .pptx，然后再次导入。</string>
     <string name="error_office_timeout">准备此文档耗时过长。请尝试较小的文件。</string>
+    <string name="error_office_protected">此 Word 或 PowerPoint 文件受密码保护。请在其他应用中移除密码，然后再次导入。</string>
+    <string name="error_office_no_text">此文档中没有可导入的文本。</string>
     <string name="error_epub_chapter_too_large">此 EPUB 中有章节过大，无法导入。</string>
     <string name="error_epub_drm_import">此 EPUB 受 DRM 保护，无法导入。</string>
     <string name="error_epub_no_package">此 EPUB 缺少包文件。</string>

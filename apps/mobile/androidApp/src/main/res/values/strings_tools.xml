@@ -122,6 +122,8 @@
     <string name="tools_canvas_position">%1$d%% · %2$d, %3$d px</string>
     <string name="tools_canvas_back_to_content">Back to content</string>
     <string name="tools_canvas_open_pins">Open canvas pins</string>
+    <string name="tools_canvas_map_hide">Hide canvas map</string>
+    <string name="tools_canvas_map_show">Show canvas map</string>
     <string name="tools_tab_switch">Switch to %1$s</string>
     <string name="tools_tab_hide_bar">Hide tab bar</string>
     <string name="tools_tab_close_others">Close other tabs</string>
@@ -133,13 +135,16 @@
     <string name="tools_hw_no_text">No text found. Select clearer handwriting or try another language.</string>
     <string name="tools_hw_download_failed">Couldn’t download the language model. Connect to the internet once and try again.</string>
     <string name="tools_hw_read_failed">Couldn’t read the handwriting.</string>
-    <string name="tools_hw_language">Language</string>
     <string name="tools_hw_select_first">Select handwriting with the lasso first.</string>
     <string name="tools_hw_text">Text</string>
     <string name="tools_hw_replace">Replace handwriting</string>
     <string name="tools_hw_add_as_text">Add as text</string>
     <string name="tools_hw_copy_text">Copy text</string>
     <string name="tools_hw_language_title">Handwriting language</string>
+    <string name="tools_hw_all_languages">All languages</string>
+    <string name="tools_hw_search_languages">Search languages</string>
+    <string name="tools_hw_recent">Recent</string>
+    <string name="tools_hw_no_language_match">No language matches “%1$s”.</string>
     <string name="brush_edit_hint_default">Tap the selected brush again to edit.</string>
     <string name="brush_edit_hint">%1$s + creates an independent preset.</string>
     <string name="brush_title_width">%1$s · %2$s</string>

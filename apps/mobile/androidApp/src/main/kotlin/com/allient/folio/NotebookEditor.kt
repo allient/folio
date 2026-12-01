@@ -294,7 +294,7 @@ internal fun NotebookEditor(
     val editingText = page.texts.firstOrNull { it.id == editingTextId }
     var undoStack by remember(savedPage.id) { mutableStateOf(emptyList<NotebookPage>()) }
     var redoStack by remember(savedPage.id) { mutableStateOf(emptyList<NotebookPage>()) }
-    var activeLayer by remember(savedPage.id) { mutableStateOf(savedPage.layers.first().id) }
+    var activeLayer by remember(savedPage.id) { mutableStateOf(startLayer(savedPage.layers)) }
     var selectedIds by remember(savedPage.id) { mutableStateOf(emptySet<String>()) }
     var selectedObjectId by remember(savedPage.id) { mutableStateOf<String?>(null) }
     var selectedObjectIsText by remember(savedPage.id) { mutableStateOf(false) }
@@ -322,11 +322,17 @@ internal fun NotebookEditor(
             preferences.edit().putFloat("page-aspect-portrait", drawingViewportHeightPx.toFloat() / drawingViewportWidthPx)
                 .putInt("page-width-portrait", drawingViewportWidthPx).apply()
     }
-    val pageAspect = if (notebook.infiniteCanvas || (!reducedWindow && !landscapeDisplay)) 0f
+    // A notebook imported from a landscape document has wide pages of its own shape (Notebook.pageAspect).
+    val widePageAspect = notebook.widePageAspect
+    val pageAspect = widePageAspect ?: if (notebook.infiniteCanvas || (!reducedWindow && !landscapeDisplay)) 0f
         else preferences.getFloat("page-aspect-portrait", 0f).takeIf { it > 0f }
             ?: if (landscapeDisplay) context.displayPortraitAspect() else context.estimatedFullPageAspect(drawingViewportWidthPx, drawingViewportHeightPx)
-    // Landscape: the page keeps its portrait width on screen, centred, and scrolls down for the rest.
-    val landscapePageWidthPx = if (!landscapeDisplay || reducedWindow || notebook.infiniteCanvas) 0
+    // Landscape: the page keeps its portrait width on screen, centred, and scrolls down for the rest. A wide page is
+    // as wide as the screen, or narrower when that is what it takes to show it whole.
+    val landscapePageWidthPx = if (widePageAspect != null) {
+        val fitWidth = (drawingViewportHeightPx / widePageAspect).toInt()
+        if (drawingViewportHeightPx > 0 && fitWidth < drawingViewportWidthPx) fitWidth else 0
+    } else if (!landscapeDisplay || reducedWindow || notebook.infiniteCanvas) 0
         else preferences.getInt("page-width-portrait", 0).takeIf { it > 0 } ?: context.estimatedPortraitPageWidth(drawingViewportWidthPx)
     val panelXdpi = context.resources.displayMetrics.xdpi
     var zoom by remember(savedPage.id) { mutableFloatStateOf(1f) }
@@ -337,7 +343,12 @@ internal fun NotebookEditor(
     var pinName by remember { mutableStateOf("") }
     var pinMenu by remember { mutableStateOf<String?>(null) }
     val initialPin = remember(notebook.id) { notebook.pins.firstOrNull { it.id == notebook.lastViewedPageId } }
-    LaunchedEffect(canvas, initialPin?.id) { initialPin?.let { canvas?.jumpTo(it.x,it.y,it.zoom) } }
+    var canvasOpeningZoom by remember { mutableFloatStateOf(preferences.getFloat("canvas-opening-zoom", 1f)) }
+    LaunchedEffect(canvas, initialPin?.id) {
+        val view = canvas ?: return@LaunchedEffect
+        if (initialPin != null) view.jumpTo(initialPin.x, initialPin.y, initialPin.zoom)
+        else if (notebook.infiniteCanvas && canvasOpeningZoom != 1f) view.post { view.setZoom(canvasOpeningZoom) }
+    }
 
     LaunchedEffect(threshold, pressureCurve, pressureCurveEnabled, velocityCurveEnabled, velocityCurve, tiltCurveEnabled, tiltCurve, profileName, fingerDrawing, railOnRight) {
         preferences.edit().putFloat("threshold", threshold)
@@ -383,7 +394,7 @@ internal fun NotebookEditor(
     }
     LaunchedEffect(savedPage) {
         if (savedPage != page) page = savedPage
-        if (page.layers.none { it.id == activeLayer }) activeLayer = page.layers.first().id
+        if (page.layers.none { it.id == activeLayer }) activeLayer = startLayer(page.layers)
     }
     LaunchedEffect(effectivePageLayout, pageIndex, notebook.pages.size) {
         val viewport = pageListState.layoutInfo
@@ -415,7 +426,7 @@ internal fun NotebookEditor(
         undoStack = (undoStack + page).takeLast(80)
         redoStack = emptyList()
         page = updated
-        if (updated.layers.none { it.id == activeLayer }) activeLayer = updated.layers.first().id
+        if (updated.layers.none { it.id == activeLayer }) activeLayer = startLayer(updated.layers)
         replacePage(updated)
     }
     fun pickPageColor(receiver: (Int) -> Unit) {
@@ -448,6 +459,8 @@ internal fun NotebookEditor(
     // page; on the last page, dragging left reveals "Release to add page" and adds one.
     val pageShift = remember { Animatable(0f) }
     var pageTurning by remember { mutableStateOf(false) }
+    // Counts page turns, so an older turn's cleanup never clears the preview of a newer one.
+    val pageTurnCount = remember { intArrayOf(0) }
     val minTurnPx = with(androidx.compose.ui.platform.LocalDensity.current) { 96.dp.toPx() }
     val pageTurnThresholdPx = maxOf(minTurnPx, drawingViewportWidthPx * .22f)
     // Neighbour pages are rendered ahead as full-quality snapshots, so the sliding preview matches the real page.
@@ -488,6 +501,7 @@ internal fun NotebookEditor(
         val forward = dx <= -pageTurnThresholdPx || (!atLast && dx < -flickMinPx && velocity < -.6f)
         val backward = canPrevious && (dx >= pageTurnThresholdPx || (dx > flickMinPx && velocity > .6f))
         scope.launch {
+            val turn = ++pageTurnCount[0]
             pageTurning = true
             try {
                 if (forward || backward) {
@@ -506,10 +520,13 @@ internal fun NotebookEditor(
                     pageIndex = target
                     pageShift.snapTo(0f)
                     addingPage = false
+                    // The new page is in place: accept the next swipe now instead of after the preview cleanup below
+                    // (swipes arriving while pageTurning is set are dropped, which made quick page flipping miss turns).
+                    pageTurning = false
                     delay(160) // the new canvas has drawn by now; drop the preview underneath it
-                    landingSnapshot = null
+                    if (pageTurnCount[0] == turn) landingSnapshot = null
                 } else pageShift.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = .85f, stiffness = androidx.compose.animation.core.Spring.StiffnessMedium))
-            } finally { pageTurning = false; addingPage = false }
+            } finally { if (pageTurnCount[0] == turn) { pageTurning = false; addingPage = false } }
         }
     }
     fun openToolPanel(name: String) {
@@ -522,13 +539,13 @@ internal fun NotebookEditor(
     fun undo() {
         canvas?.flushInput()
         if (undoStack.isNotEmpty()) {
-            redoStack = redoStack + page; page = undoStack.last(); undoStack = undoStack.dropLast(1); selectedIds = emptySet(); if (page.layers.none { it.id == activeLayer }) activeLayer = page.layers.first().id; replacePage(page)
+            redoStack = redoStack + page; page = undoStack.last(); undoStack = undoStack.dropLast(1); selectedIds = emptySet(); if (page.layers.none { it.id == activeLayer }) activeLayer = startLayer(page.layers); replacePage(page)
         }
     }
     fun redo() {
         canvas?.flushInput()
         if (redoStack.isNotEmpty()) {
-            undoStack = (undoStack + page).takeLast(80); page = redoStack.last(); redoStack = redoStack.dropLast(1); selectedIds = emptySet(); if (page.layers.none { it.id == activeLayer }) activeLayer = page.layers.first().id; replacePage(page)
+            undoStack = (undoStack + page).takeLast(80); page = redoStack.last(); redoStack = redoStack.dropLast(1); selectedIds = emptySet(); if (page.layers.none { it.id == activeLayer }) activeLayer = startLayer(page.layers); replacePage(page)
         }
     }
     fun updateBrush(brush: BrushStyle) { brushState.update(brush); mode = CanvasMode.Write }
@@ -1177,6 +1194,8 @@ internal fun NotebookEditor(
                         var size by remember(baseText?.id) { mutableFloatStateOf(baseText?.size ?: 22f) }
                         var textColor by remember(baseText?.id) { mutableIntStateOf(baseText?.color ?: 0xFF252525.toInt()) }
                         var font by remember(baseText?.id) { mutableStateOf(baseText?.font ?: "Sans") }
+                        // An imported document's own font files stay until a built-in font is picked.
+                        var fontFiles by remember(baseText?.id) { mutableStateOf(baseText?.fontFiles.orEmpty()) }
                         var bold by remember(baseText?.id) { mutableStateOf(baseText?.bold ?: false) }
                         var italic by remember(baseText?.id) { mutableStateOf(baseText?.italic ?: false) }
                         var underline by remember(baseText?.id) { mutableStateOf(baseText?.underline ?: false) }
@@ -1186,7 +1205,7 @@ internal fun NotebookEditor(
                         Text(stringResource(R.string.editor_font), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = ChromeMuted)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("Sans", "Serif", "Mono").forEach { family ->
-                                FilterChip(selected = font == family, onClick = { font = family }, label = { Text(stringResource(when (family) { "Serif" -> R.string.editor_font_serif; "Mono" -> R.string.editor_font_mono; else -> R.string.editor_font_sans })) })
+                                FilterChip(selected = fontFiles.isEmpty() && font == family, onClick = { font = family; fontFiles = emptyList() }, label = { Text(stringResource(when (family) { "Serif" -> R.string.editor_font_serif; "Mono" -> R.string.editor_font_mono; else -> R.string.editor_font_sans })) })
                             }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1213,7 +1232,7 @@ internal fun NotebookEditor(
                         }
                         Button(enabled = draft.isNotBlank(), onClick = {
                             if (!editableLayer(editingText?.layerId ?: activeLayer)) { message = resources.getString(R.string.editor_error_choose_layer); return@Button }
-                            val text = (editingText ?: InkText(text = draft, layerId = activeLayer, y = (.15f + page.texts.size * .07f).coerceAtMost(.85f))).copy(text = draft, size = size, color = textColor, font = font, bold = bold, italic = italic, underline = underline, alignment = alignment, lineSpacing = lineSpacing)
+                            val text = (editingText ?: InkText(text = draft, layerId = activeLayer, y = (.15f + page.texts.size * .07f).coerceAtMost(.85f))).copy(text = draft, size = size, color = textColor, font = font, fontFiles = fontFiles, bold = bold, italic = italic, underline = underline, alignment = alignment, lineSpacing = lineSpacing)
                             applyPage(page.copy(texts = page.texts.filterNot { it.id == text.id } + text)); sheet = null
                         }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.editor_apply_text)) }
                     } else {
@@ -1339,20 +1358,14 @@ internal fun NotebookEditor(
                     ToolAction(InkIcon.Share, stringResource(R.string.editor_share_current_page)) { export("png", true) }
                 }
                 "zoom" -> {
-                    Text(stringResource(R.string.editor_zoom_percent, (zoom * 100).toInt()), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { canvas?.setZoom(zoom - .25f) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.editor_zoom_out)) }
-                        OutlinedButton(onClick = { canvas?.setZoom(zoom + .25f) }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.editor_zoom_in)) }
-                    }
-                    val canvasZoomLabel = stringResource(R.string.editor_canvas_zoom)
-                    Slider(zoom, onValueChange = { canvas?.setZoom(it) }, valueRange = .25f..5f,
-                        modifier = Modifier.semantics { contentDescription = canvasZoomLabel })
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(.5f, .75f, 1f, 1.5f, 2f, 3f).forEach { level ->
-                            TextButton(onClick = { canvas?.setZoom(level) }, modifier = Modifier.weight(1f)) {
-                                Text("${(level * 100).toInt()}%", fontSize = 10.sp)
-                            }
-                        }
+                    ZoomControls(zoom, if (notebook.infiniteCanvas) MIN_INFINITE_ZOOM else .25f,
+                        if (notebook.infiniteCanvas) CanvasZoomLevels else PageZoomLevels) { canvas?.setZoom(it) }
+                    if (notebook.infiniteCanvas) {
+                        // Issue #14: the zoom every canvas opens at (unless it opens on a pin), saved in the editor preferences.
+                        HorizontalDivider(Modifier.padding(top = 6.dp), color = ChromeLine)
+                        Text(stringResource(R.string.editor_canvas_opening_zoom), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = ChromeInk)
+                        ZoomLevelRow(CanvasZoomLevels, canvasOpeningZoom) { canvasOpeningZoom = it; preferences.edit().putFloat("canvas-opening-zoom", it).apply() }
+                        HorizontalDivider(Modifier.padding(bottom = 2.dp), color = ChromeLine)
                     }
                     ToolAction(InkIcon.Zoom, stringResource(R.string.editor_zoom_window), stringResource(R.string.editor_zoom_window_detail)) {
                         canvas?.flushInput(); mode = CanvasMode.ZoomWindow; sheet = null
@@ -1361,8 +1374,10 @@ internal fun NotebookEditor(
                     ToolAction(InkIcon.RectangleSelect, stringResource(R.string.editor_free_zoom), stringResource(R.string.editor_free_zoom_detail)) {
                         canvas?.flushInput(); mode = CanvasMode.FreeZoom; sheet = null
                     }
-                    Text(stringResource(R.string.editor_fit), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = ChromeMuted)
-                    listOf(R.string.editor_fit_screen, R.string.editor_fit_width, R.string.editor_fit_height, R.string.editor_fit_canvas).forEach { action ->
+                    // The infinite canvas has no page to fit: its one fit shows all of its content.
+                    if (notebook.infiniteCanvas) ToolAction(InkIcon.Search, stringResource(R.string.tools_canvas_back_to_content)) { canvas?.locateContent(); sheet = null }
+                    else Text(stringResource(R.string.editor_fit), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = ChromeMuted)
+                    if (!notebook.infiniteCanvas) listOf(R.string.editor_fit_screen, R.string.editor_fit_width, R.string.editor_fit_height, R.string.editor_fit_canvas).forEach { action ->
                         ToolAction(InkIcon.Expand, stringResource(action)) {
                             when (action) {
                                 R.string.editor_fit_screen -> canvas?.fitToScreen()
@@ -1593,7 +1608,7 @@ internal fun NotebookEditor(
                                         shapeLineStyle = shapeLineStyle, fillColor = fillColor, eraserMode = eraserMode, eraserWidth = eraserWidth,
                                         eraseActiveLayerOnly = eraseActiveLayerOnly, lassoKind = lassoKind, fingerDrawing = fingerDrawing, pinchToZoom = pinchToZoom,
                                         penButtons = penButtons, onPenButton = { penButton(it) },
-                                        activeLayerId = if (model.id == page.id) activeLayer else model.layers.firstOrNull()?.id ?: "ink",
+                                        activeLayerId = if (model.id == page.id) activeLayer else model.layers.takeIf { it.isNotEmpty() }?.let(::startLayer) ?: "ink",
                                         selectedIds = if (model.id == page.id) selectedIds else emptySet(),
                                         onVerticalFingerScroll = { delta -> pageListState.dispatchRawDelta(delta) },
                                         pageSwipeEnabled = effectivePageLayout == "Single Page" && !notebook.infiniteCanvas && horizontalPageSwipe,
@@ -1771,7 +1786,7 @@ internal fun NotebookEditor(
                     }
                     if (notebook.infiniteCanvas) InfiniteCanvasNavigator(page, notebook.pins, viewportCenterX, viewportCenterY, zoom,
                         spanY = canvas?.viewportSpanY ?: 1f,
-                        onJump = { x, y -> canvas?.jumpTo(x, y) }, onLocate = { canvas?.locateContent() }, onPins = { sheet = "pins" },
+                        onJump = { x, y -> canvas?.jumpTo(x, y) }, onLocate = { canvas?.locateContent() }, onPins = { sheet = "pins" }, onZoom = { openToolPanel("zoom") },
                         modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp))
                     if (zoom > 1.01f && !notebook.infiniteCanvas) {
                         val zoomResetLabel = stringResource(R.string.editor_zoom_reset_description, (zoom * 100).toInt())
@@ -2301,4 +2316,15 @@ private fun toolbarToolLabel(tool: String): String = when (tool) {
     "Page +" -> stringResource(R.string.editor_rail_page_add)
     "Share" -> stringResource(R.string.editor_rail_share)
     else -> tool
+}
+
+/**
+ * The layer the pen writes on when a page opens: the first one, unless it is locked or hidden (an imported Word or
+ * PowerPoint page puts its design on a locked first layer); then "ink" if it can be drawn on, else the first that can.
+ */
+internal fun startLayer(layers: List<InkLayer>): String {
+    val editable = { layer: InkLayer -> layer.visible && !layer.locked }
+    val first = layers.first()
+    if (editable(first)) return first.id
+    return (layers.firstOrNull { it.id == "ink" && editable(it) } ?: layers.firstOrNull(editable) ?: first).id
 }

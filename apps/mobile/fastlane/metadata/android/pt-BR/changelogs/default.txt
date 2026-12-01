@@ -1,7 +1,5 @@
-Folio 1.0.17
-- Rejeição da palma: a mão apoiada não deixa mais marcas ao escrever com a caneta.
-- Botões da caneta: escolha o que um clique ou toque longo faz (borracha, desfazer, laço…) em Gestos.
-- Leitor de PDF: Gestos → Escrever com o dedo. Desligado, um dedo rola e dá zoom.
-- Importe Word, PowerPoint e PDFs de até 500 páginas como cadernos.
-- Copie e cole imagens e caixas de texto, também em outra página.
-- Biblioteca: seções recolhidas rolam para o lado e as miniaturas não piscam mais.
+Folio 1.0.20
+- Tela infinita: afaste até 1% para ver um mapa mental inteiro, com zoom suave.
+- Novo painel de zoom: níveis rápidos de 1% a 500% e escolha o zoom com que a tela abre.
+- O mapa da tela pode ser recolhido e abre o painel de zoom.
+- Importar como caderno agora salva na pasta em que você está.

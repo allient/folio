@@ -216,6 +216,7 @@
     <string name="editor_zoom_out">− Verkleinern</string>
     <string name="editor_zoom_in">+ Vergrößern</string>
     <string name="editor_canvas_zoom">Leinwand-Zoom</string>
+    <string name="editor_canvas_opening_zoom">Zoom beim Öffnen einer Leinwand</string>
     <string name="editor_zoom_window">Zoomfenster</string>
     <string name="editor_zoom_window_detail">In einem vergrößerten Feld schreiben, während ein Rahmen den Bereich auf der Seite markiert</string>
     <string name="editor_free_zoom">Freies Vergrößern</string>

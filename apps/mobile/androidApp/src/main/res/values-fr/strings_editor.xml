@@ -216,6 +216,7 @@
     <string name="editor_zoom_out">− Zoom arrière</string>
     <string name="editor_zoom_in">+ Zoom avant</string>
     <string name="editor_canvas_zoom">Zoom du canevas</string>
+    <string name="editor_canvas_opening_zoom">Zoom à l\'ouverture d\'un canevas</string>
     <string name="editor_zoom_window">Fenêtre de zoom</string>
     <string name="editor_zoom_window_detail">Écrivez dans un panneau agrandi pendant qu\'un cadre marque la zone sur la page</string>
     <string name="editor_free_zoom">Zoom libre</string>

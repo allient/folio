@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Asked before a Word or PowerPoint import downloads fonts the phone lacks. %1$s: list of writing systems. -->
+    <string name="font_download_title">¿Descargar fuentes?</string>
+    <string name="font_download_message">Este documento usa %1$s. Folio puede descargar las fuentes gratuitas Noto desde Google Fonts para que el texto se vea bien. Solo se envían los nombres de las fuentes, nunca tu documento.</string>
+    <string name="font_download_accept">Descargar</string>
+    <string name="font_download_decline">Importar sin ellas</string>
+    <!-- Writing system names, listed in font_download_message. -->
+    <string name="script_hebrew">hebreo</string>
+    <string name="script_devanagari">devanagari</string>
+    <string name="script_bengali">bengalí</string>
+    <string name="script_gurmukhi">gurmukhi</string>
+    <string name="script_gujarati">guyaratí</string>
+    <string name="script_oriya">odia</string>
+    <string name="script_tamil">tamil</string>
+    <string name="script_telugu">telugu</string>
+    <string name="script_kannada">canarés</string>
+    <string name="script_malayalam">malayalam</string>
+    <string name="script_sinhala">cingalés</string>
+    <string name="script_thai">tailandés</string>
+    <string name="script_lao">lao</string>
+    <string name="script_tibetan">tibetano</string>
+    <string name="script_myanmar">birmano</string>
+    <string name="script_georgian">georgiano</string>
+    <string name="script_ethiopic">etíope</string>
+    <string name="script_khmer">jemer</string>
+    <string name="script_armenian">armenio</string>
+    <string name="office_import_title">Importar como</string>
+    <string name="office_import_editable">Texto editable</string>
+    <string name="office_import_editable_detail">Edita el texto</string>
+    <string name="office_import_static">Imagen</string>
+    <string name="office_import_static_detail">Copia exacta</string>
+    <string name="office_import_cancel">Cancelar</string>
+    <string name="office_import_confirm">Importar</string>
+</resources>

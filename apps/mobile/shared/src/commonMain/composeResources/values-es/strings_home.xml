@@ -121,7 +121,8 @@
 
     <!-- Create menu -->
     <string name="home_new_notebook">Nuevo cuaderno</string>
-    <string name="home_import_pdf_notebook">Importar PDF/EPUB como cuaderno</string>
+    <string name="home_import_pdf_notebook">Importar como cuaderno</string>
+    <string name="home_import_notebook_formats">PDF, EPUB, Word, PowerPoint</string>
     <string name="home_new_canvas">Nuevo lienzo infinito</string>
     <string name="home_new_folder">Nueva carpeta</string>
     <string name="home_import_book">Importar libro PDF/EPUB</string>
@@ -236,6 +237,7 @@
     <string name="home_infinite_detail">Desplázate en cualquier dirección y el papel te sigue. Mantén presionado un espacio vacío para agregar un marcador y volver más tarde.</string>
     <string name="home_pattern">Patrón</string>
     <string name="home_spacing">Espaciado %1$d</string>
+    <string name="home_opens_at">Abre al %1$s</string>
 
     <!-- Templates -->
     <string name="template_page_template">Plantilla de página</string>
@@ -399,7 +401,7 @@
     <string name="about_made_at_allient">Hecho en Allient</string>
     <string name="about_privacy_title">Tus notas se quedan en este dispositivo</string>
     <string name="about_privacy_body">No hay cuentas ni sincronización en la nube. Los cuadernos, las carpetas y las notas de lectura se guardan en el almacenamiento privado de la app, así que activa las copias inteligentes o exporta un archivo .folio antes de desinstalar la app o borrar sus datos.</string>
-    <string name="about_privacy_internet">Folio usa internet solo para las pizarras en vivo, la descarga del modelo de escritura a mano, las actualizaciones de Google Play y las estadísticas de uso anónimas, que puedes desactivar en Preferencias.</string>
+    <string name="about_privacy_internet">Folio usa internet solo para las pizarras en vivo, la descarga del modelo de escritura a mano, las fuentes para documentos en algunos idiomas, las actualizaciones de Google Play y las estadísticas de uso anónimas, que puedes desactivar en Preferencias.</string>
     <string name="about_links">Enlaces</string>
     <string name="about_link_docs">Documentación y más información</string>
     <string name="about_link_star">¿Te gusta Folio? Dale una estrella en GitHub</string>

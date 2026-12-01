@@ -7,8 +7,6 @@ import android.view.MotionEvent
 internal object FingerDrawing {
     const val KEY = "fingerDrawing"
     private const val PEN_SEEN = "penSeen"
-    /** How long after the pen was last seen (touching or hovering) finger touches stay ignored as a palm. */
-    const val PALM_GRACE_MS = 700L
     /** Finger strokes that ended this long before the pen touched are taken back as palm marks, if small. */
     const val PALM_UNDO_MS = 500L
     /** "Small" for those palm marks: both sides under this many dp. */

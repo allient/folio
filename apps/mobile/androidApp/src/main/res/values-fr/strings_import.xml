@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Asked before a Word or PowerPoint import downloads fonts the phone lacks. %1$s: list of writing systems. -->
+    <string name="font_download_title">Télécharger des polices ?</string>
+    <string name="font_download_message">Ce document utilise %1$s. Folio peut télécharger les polices Noto gratuites depuis Google Fonts pour que le texte s’affiche correctement. Seuls les noms des polices sont envoyés, jamais votre document.</string>
+    <string name="font_download_accept">Télécharger</string>
+    <string name="font_download_decline">Importer sans</string>
+    <!-- Writing system names, listed in font_download_message. -->
+    <string name="script_hebrew">hébreu</string>
+    <string name="script_devanagari">dévanagari</string>
+    <string name="script_bengali">bengali</string>
+    <string name="script_gurmukhi">gurmukhi</string>
+    <string name="script_gujarati">goudjarati</string>
+    <string name="script_oriya">odia</string>
+    <string name="script_tamil">tamoul</string>
+    <string name="script_telugu">télougou</string>
+    <string name="script_kannada">kannada</string>
+    <string name="script_malayalam">malayalam</string>
+    <string name="script_sinhala">cingalais</string>
+    <string name="script_thai">thaï</string>
+    <string name="script_lao">lao</string>
+    <string name="script_tibetan">tibétain</string>
+    <string name="script_myanmar">birman</string>
+    <string name="script_georgian">géorgien</string>
+    <string name="script_ethiopic">éthiopien</string>
+    <string name="script_khmer">khmer</string>
+    <string name="script_armenian">arménien</string>
+    <string name="office_import_title">Importer comme</string>
+    <string name="office_import_editable">Texte modifiable</string>
+    <string name="office_import_editable_detail">Modifiez le texte</string>
+    <string name="office_import_static">Image</string>
+    <string name="office_import_static_detail">Copie exacte</string>
+    <string name="office_import_cancel">Annuler</string>
+    <string name="office_import_confirm">Importer</string>
+</resources>

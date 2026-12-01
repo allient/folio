@@ -102,9 +102,7 @@ internal object NotebookRenderer {
     private fun drawText(canvas: Canvas, text: InkText, w: Float, h: Float, scratch: Scratch) {
         val paint = scratch.paint
         paint.reset(); paint.isAntiAlias = true; paint.color = text.color; paint.textSize = text.size * w / 600f
-        val family = when (text.font) { "Serif" -> Typeface.SERIF; "Mono" -> Typeface.MONOSPACE; else -> Typeface.SANS_SERIF }
-        val style = when { text.bold && text.italic -> Typeface.BOLD_ITALIC; text.bold -> Typeface.BOLD; text.italic -> Typeface.ITALIC; else -> Typeface.NORMAL }
-        paint.typeface = Typeface.create(family, style); paint.isUnderlineText = text.underline
+        paint.typeface = InkTextTypefaces.typeface(text); paint.isUnderlineText = text.underline
         paint.textAlign = when (text.alignment) { "Center" -> Paint.Align.CENTER; "End" -> Paint.Align.RIGHT; else -> Paint.Align.LEFT }
         val transformed = text.rotation != 0f || text.flipX || text.flipY
         if (transformed) {

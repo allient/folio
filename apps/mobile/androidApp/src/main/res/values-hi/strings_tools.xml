@@ -122,6 +122,8 @@
     <string name="tools_canvas_position">%1$d%% · %2$d, %3$d px</string>
     <string name="tools_canvas_back_to_content">कॉन्टेंट पर वापस जाएं</string>
     <string name="tools_canvas_open_pins">कैनवास पिन खोलें</string>
+    <string name="tools_canvas_map_hide">कैनवास का नक्शा छिपाएँ</string>
+    <string name="tools_canvas_map_show">कैनवास का नक्शा दिखाएँ</string>
     <string name="tools_tab_switch">%1$s पर जाएं</string>
     <string name="tools_tab_hide_bar">टैब बार छिपाएं</string>
     <string name="tools_tab_close_others">दूसरे टैब बंद करें</string>
@@ -133,13 +135,16 @@
     <string name="tools_hw_no_text">कोई टेक्स्ट नहीं मिला। ज़्यादा साफ़ हैंडराइटिंग चुनें या कोई दूसरी भाषा आज़माएं।</string>
     <string name="tools_hw_download_failed">भाषा मॉडल डाउनलोड नहीं हो सका। एक बार इंटरनेट से कनेक्ट करें और फिर से कोशिश करें।</string>
     <string name="tools_hw_read_failed">हैंडराइटिंग पढ़ी नहीं जा सकी।</string>
-    <string name="tools_hw_language">भाषा</string>
     <string name="tools_hw_select_first">पहले लैसो से हैंडराइटिंग चुनें।</string>
     <string name="tools_hw_text">टेक्स्ट</string>
     <string name="tools_hw_replace">हैंडराइटिंग बदलें</string>
     <string name="tools_hw_add_as_text">टेक्स्ट के रूप में जोड़ें</string>
     <string name="tools_hw_copy_text">टेक्स्ट कॉपी करें</string>
     <string name="tools_hw_language_title">हैंडराइटिंग की भाषा</string>
+    <string name="tools_hw_all_languages">सभी भाषाएँ</string>
+    <string name="tools_hw_search_languages">भाषाएँ खोजें</string>
+    <string name="tools_hw_recent">हाल की</string>
+    <string name="tools_hw_no_language_match">“%1$s” से कोई भाषा मेल नहीं खाती।</string>
     <string name="brush_edit_hint_default">बदलने के लिए चुने गए ब्रश पर फिर से टैप करें।</string>
     <string name="brush_edit_hint">%1$s + एक अलग प्रीसेट बनाता है।</string>
     <string name="brush_title_width">%1$s · %2$s</string>

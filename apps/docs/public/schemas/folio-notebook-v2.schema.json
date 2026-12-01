@@ -16,6 +16,7 @@
     "openedAt": { "type": "integer", "minimum": 0 },
     "createdAt": { "type": "integer", "minimum": 0, "description": "Creation time. Missing in older notebooks; readers use updatedAt instead." },
     "deletedAt": { "type": "integer", "minimum": 0, "description": "0 or missing: in the library. Greater than 0: in Trash since this time (milliseconds)." },
+    "pageAspect": { "type": "number", "minimum": 0.25, "maximum": 1, "description": "Wide pages: page height / width for every page, set when a landscape document is imported. Missing (or out of range): the device's own portrait page." },
     "tags": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
     "attachments": {
       "type": "array",
@@ -77,7 +78,18 @@
         "y": { "type": "number", "minimum": 0, "maximum": 1 },
         "size": { "type": "number", "exclusiveMinimum": 0 },
         "color": { "type": "integer" },
-        "layerId": { "type": "string" }
+        "layerId": { "type": "string" },
+        "font": { "type": "string", "description": "Built-in font: Sans, Serif or Mono. Used when fonts is absent or its files are missing." },
+        "fonts": {
+          "type": "array",
+          "description": "Optional font files that draw this text, primary face first, then fallbacks for characters it lacks. Readers that ignore it draw font.",
+          "items": {
+            "type": "object",
+            "required": ["path"],
+            "properties": { "path": { "type": "string", "pattern": "^assets/[^/].*$" } },
+            "additionalProperties": true
+          }
+        }
       },
       "additionalProperties": true
     },

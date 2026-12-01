@@ -36,6 +36,8 @@
     <string name="error_epub_not_epub">यह फ़ाइल EPUB किताब नहीं है।</string>
     <string name="error_office_unreadable">यह Word या PowerPoint फ़ाइल नहीं खुल सकती। इसे फिर से .docx या .pptx के रूप में सेव करें, फिर इंपोर्ट करें।</string>
     <string name="error_office_timeout">इस दस्तावेज़ को तैयार करने में बहुत समय लगा। कोई छोटी फ़ाइल आज़माएँ।</string>
+    <string name="error_office_protected">यह Word या PowerPoint फ़ाइल पासवर्ड से सुरक्षित है। किसी दूसरे ऐप में पासवर्ड हटाएँ, फिर इसे दोबारा इंपोर्ट करें।</string>
+    <string name="error_office_no_text">इस दस्तावेज़ में इंपोर्ट करने के लिए कोई टेक्स्ट नहीं है।</string>
     <string name="error_epub_chapter_too_large">इस EPUB का एक अध्याय इंपोर्ट करने के लिए बहुत बड़ा है।</string>
     <string name="error_epub_drm_import">यह EPUB सुरक्षित (DRM) है और इसे इंपोर्ट नहीं किया जा सकता।</string>
     <string name="error_epub_no_package">इस EPUB में पैकेज फ़ाइल नहीं है।</string>

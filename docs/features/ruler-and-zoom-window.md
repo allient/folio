@@ -69,3 +69,19 @@ Known gaps
 - Pinch and finger panning are off in the panel; use the arrow buttons or move the box.
 - Only one zoom window at a time. The ruler can be shown on the main page while the window is open but
   is not mirrored into the panel.
+
+## Zoom panel and the infinite canvas
+
+Files: `ZoomControls.kt` (current zoom with − and +, logarithmic slider, quick levels), `NotebookEditor.kt` (the `zoom` panel),
+`InkCanvasView.kt` (`MIN_INFINITE_ZOOM`, `pinchZoom`), `CompletedInkPageCache.kt` (`layerScale`), `InfiniteCanvasNavigator.kt` (map box).
+
+- Pages zoom from 25 % to 500 %; the infinite canvas from **1 %** (`MIN_INFINITE_ZOOM`) to 500 %, so a large mind map fits on screen (issue #11).
+- The slider is logarithmic: 1 % → 10 % takes as much travel as 100 % → 1000 %. Quick levels are 1 · 12 · 50 · 100 · 200 · 500 % on the
+  infinite canvas (issue #13) and 50 · 75 · 100 · 150 · 200 · 300 % on pages.
+- On the infinite canvas the Fit section is a single **Back to content** (fit all content); the page fits don't apply.
+- **Zoom when a canvas opens** (also **Opens at** on the new-canvas screen) sets the zoom every infinite canvas opens at,
+  `canvas-opening-zoom` in the `editor` preferences, 100 % by default (issue #14). A canvas that opens on a pin uses the pin's zoom.
+- The canvas map box (bottom right) has fold, Back to content, Zoom (opens this panel) and Pins buttons; folding it is remembered
+  (`canvas-map-collapsed`).
+- Speed: zoomed out, the infinite canvas is flattened into one texture at the current zoom (at most 4096 px a side and twice the
+  view's area); during a pinch the page keeps the zoom it was recorded at and is only scaled, then re-recorded when the fingers lift.

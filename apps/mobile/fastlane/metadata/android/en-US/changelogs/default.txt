@@ -1,7 +1,5 @@
-Folio 1.0.17
-- Palm rejection: a resting hand no longer leaves marks while you write with a pen.
-- Pen buttons: choose what a click or long press does (eraser, undo, lasso…) in Gestures.
-- PDF reader: Gestures → Write with finger. Off, a finger scrolls and zooms.
-- Import Word, PowerPoint and PDFs of up to 500 pages as notebooks.
-- Copy and paste pictures and text boxes, also onto another page.
-- Library: folded sections scroll sideways, and thumbnails no longer flicker.
+Folio 1.0.20
+- Infinite canvas: zoom out to 1% to see a whole mind map, and stay smooth while zooming.
+- New Zoom panel: quick levels from 1% to 500%, and choose the zoom a canvas opens at.
+- The canvas map can be folded and opens the Zoom panel.
+- Import as notebook now saves into the folder you're in.

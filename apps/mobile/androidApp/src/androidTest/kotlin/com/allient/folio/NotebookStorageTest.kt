@@ -53,6 +53,18 @@ class NotebookStorageTest {
         return Notebook(title = "Huge ✍️", pages = if (infinite) listOf(big) else listOf(small, big, NotebookPage()), infiniteCanvas = infinite, canvasVersion = 1)
     }
 
+    @Test fun widePageShapeIsSavedAndPortraitNotebooksWriteNone() {
+        val wide = Notebook(title = "Slides", pageAspect = .5625f)
+        val portrait = Notebook(title = "Notes")
+        storage().apply { load(); save(listOf(wide, portrait)); close() }
+        val loaded = storage().load()
+        assertEquals(.5625f, loaded.single { it.id == wide.id }.pageAspect, .0001f)
+        assertEquals(0f, loaded.single { it.id == portrait.id }.pageAspect)
+        assertFalse(serializeNotebook(portrait).contains("pageAspect"))
+        // A shape outside the supported range (a damaged or hand-edited file) reads as a normal portrait notebook.
+        assertEquals(0f, deserializeNotebook(serializeNotebook(wide).replace("0.5625", "3")).pageAspect)
+    }
+
     @Test fun largePagesLoadByStreamingExactlyLikeTheJsonReader() {
         for (infinite in listOf(false, true)) {
             val note = bigNotebook(infinite)
@@ -164,6 +176,50 @@ class NotebookStorageTest {
         assertEquals(listOf(note), store.load())
         store.close()
         assertEquals(listOf(note), storage().load())
+    }
+
+    /** A real font file in the isolated media folder, where Office imports put a document's faces. */
+    private fun fontFile(): File {
+        val media = File(isolated.filesDir, "media").apply { mkdirs() }
+        return File(media, "font-${UUID.randomUUID()}.ttf").apply {
+            InstrumentationRegistry.getInstrumentation().targetContext.assets.open("fonts/NotoSansDevanagari-Regular.ttf").use { input -> outputStream().use { input.copyTo(it) } }
+        }
+    }
+    private fun firstTextJson(note: Notebook) = org.json.JSONObject(serializeNotebook(note)).getJSONArray("pages").getJSONObject(0).getJSONArray("texts").getJSONObject(0)
+
+    @Test fun textFontFilesRoundTripThroughJsonAndDatabase() {
+        val primary = fontFile(); val fallback = fontFile()
+        val note = Notebook(id = "fonts", title = "Fonts", updatedAt = 1, pages = listOf(NotebookPage(id = "page",
+            texts = listOf(InkText(id = "text", text = "Hello नमस्ते", font = "Serif", fontFiles = listOf(primary.absolutePath, fallback.absolutePath))))))
+        val fonts = firstTextJson(note).getJSONArray("fonts")
+        assertEquals(listOf(primary.absolutePath, fallback.absolutePath), List(fonts.length()) { fonts.getJSONObject(it).getString("path") })
+        assertEquals("Serif", firstTextJson(note).getString("font"))
+        assertEquals(note, deserializeNotebook(serializeNotebook(note)))
+        val store = storage(); store.load(); store.save(listOf(note)); store.close()
+        assertEquals(listOf(note), storage().load())
+    }
+
+    @Test fun missingOrOutsideFontFilesAreDroppedAndTheBuiltInFontStays() {
+        val kept = fontFile()
+        val missing = File(kept.parentFile, "font-missing.ttf")
+        val outside = File(directory, "outside.ttf").apply { writeBytes(kept.readBytes()) }
+        val note = Notebook(title = "Fonts", pages = listOf(NotebookPage(texts = listOf(
+            InkText(text = "Kept", font = "Mono", fontFiles = listOf(missing.absolutePath, outside.absolutePath, kept.absolutePath)),
+            InkText(text = "Gone", font = "Serif", fontFiles = listOf(missing.absolutePath))))))
+        val texts = deserializeNotebook(serializeNotebook(note)).pages.single().texts
+        assertEquals(listOf(kept.absolutePath), texts[0].fontFiles)
+        assertEquals("Mono", texts[0].font)
+        assertEquals(emptyList<String>(), texts[1].fontFiles)
+        assertEquals("Serif", texts[1].font)
+    }
+
+    @Test fun textsWithoutFontFilesAreWrittenAndReadAsBefore() {
+        val note = Notebook(id = "plain", title = "Plain", updatedAt = 1, pages = listOf(NotebookPage(id = "page",
+            texts = listOf(InkText(id = "text", text = "Plain", font = "Serif")))))
+        assertFalse(firstTextJson(note).has("fonts"))
+        val read = deserializeNotebook(serializeNotebook(note))
+        assertEquals(note, read)
+        assertEquals(emptyList<String>(), read.pages.single().texts.single().fontFiles)
     }
 
     @Test fun shapeFillAndBorderColorsRoundTripIndependently() {

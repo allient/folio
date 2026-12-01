@@ -33,7 +33,7 @@ internal class JetpackInkEngine {
     private data class BrushKey(val style: BrushStyle, val format: String)
     private val brushes = object : LruCache<BrushKey, Brush>(32) {}
     // Bound native geometry by input count as well as the number of stroke objects.
-    private data class Cached(val source: InkStroke, val ink: Stroke)
+    private data class Cached(val source: InkStroke, val ink: Stroke, val units: Float)
     private val completed = object : LruCache<String, Cached>(40_000) {
         override fun sizeOf(key: String, value: Cached) = value.source.points.size.coerceAtLeast(256)
     }
@@ -43,6 +43,18 @@ internal class JetpackInkEngine {
     private var liveStyle: BrushStyle? = null
     private var elapsed = -1L
     private val natural = NaturalMediaRenderer()
+    /**
+     * Height of the page in ink units (its width is [DOCUMENT_WIDTH]). Pages are [DOCUMENT_HEIGHT] high, scaled to
+     * the page's real shape; a wide page ([Notebook.pageAspect]) is as high as its shape, so pen tips stay round.
+     * Set from the size the page is drawn at ([useSize]); live input uses the last one.
+     */
+    private var heightUnits = DOCUMENT_HEIGHT
+
+    /** Picks the ink units for a page drawn [width] × [height]; call before input and drawing. */
+    fun useSize(width: Float, height: Float) {
+        val units = heightUnits(width, height)
+        if (units != heightUnits) { heightUnits = units; natural.heightUnits = units }
+    }
     private val livePoints = mutableListOf<InkPoint>()
     // Translucent v5 ink: finished passes of the live stroke, the current pass's samples and times, and the splitter.
     private val livePasses = mutableListOf<Pass>()
@@ -77,11 +89,13 @@ internal class JetpackInkEngine {
         else point.pressure).coerceIn(0f, 1f)
 
     private fun MutableStrokeInputBatch.append(point: InkPoint, time: Long, style: BrushStyle, format: String = FORMAT) {
-        add(InputToolType.STYLUS, point.x * DOCUMENT_WIDTH, point.y * DOCUMENT_HEIGHT, time,
+        add(InputToolType.STYLUS, point.x * DOCUMENT_WIDTH, point.y * heightUnits, time,
             pressure = inputPressure(point, style, format))
     }
 
-    fun append(point: InkPoint, style: BrushStyle) {
+    /** [width] × [height]: the size the page is drawn at, so the first point already uses its ink units (0 = keep). */
+    fun append(point: InkPoint, style: BrushStyle, width: Float = 0f, height: Float = 0f) {
+        if (width > 0f && height > 0f && liveStyle == null && livePoints.isEmpty()) useSize(width, height)
         if (NaturalMediaRenderer.supports(style.name)) { liveStyle = style; livePoints += point; return }
         if (liveStyle == null) {
             val passes = drawsInPasses(style, FORMAT)
@@ -93,7 +107,7 @@ internal class JetpackInkEngine {
         val passSplitter = splitter
         if (passSplitter == null) { batch.append(point, elapsed, style); return }
         passPoints += point; passTimes += elapsed
-        val start = passSplitter.add(point.x * DOCUMENT_WIDTH, point.y * DOCUMENT_HEIGHT)
+        val start = passSplitter.add(point.x * DOCUMENT_WIDTH, point.y * heightUnits)
         val local = start - passOffset
         if (start < 0 || local <= 0) { batch.append(point, elapsed, style); return }
         // A pass ended at an earlier sample: save it with the real colour and restart the live pass from that sample.
@@ -117,7 +131,7 @@ internal class JetpackInkEngine {
     private fun clipJoint(canvas: Canvas, joint: InkPoint?, width: Float) {
         if (joint == null) return
         jointPath.rewind()
-        jointPath.addCircle(joint.x * DOCUMENT_WIDTH, joint.y * DOCUMENT_HEIGHT, width * .55f, android.graphics.Path.Direction.CW)
+        jointPath.addCircle(joint.x * DOCUMENT_WIDTH, joint.y * heightUnits, width * .55f, android.graphics.Path.Direction.CW)
         if (android.os.Build.VERSION.SDK_INT >= 26) canvas.clipOutPath(jointPath)
         else @Suppress("DEPRECATION") canvas.clipPath(jointPath, android.graphics.Region.Op.DIFFERENCE)
     }
@@ -140,8 +154,8 @@ internal class JetpackInkEngine {
             val recording = node.beginRecording()
             try {
                 recording.translate(width * 8f, height * 8f)
-                recording.scale(width / DOCUMENT_WIDTH, height / DOCUMENT_HEIGHT)
-                transform.setScale(width / DOCUMENT_WIDTH * zoom, height / DOCUMENT_HEIGHT * zoom)
+                recording.scale(width / DOCUMENT_WIDTH, height / heightUnits)
+                transform.setScale(width / DOCUMENT_WIDTH * zoom, height / heightUnits * zoom)
                 for (pass in livePasses) drawPass(recording, pass, inkWidth)
             } finally { node.endRecording() }
             passNodeKey = key
@@ -172,21 +186,22 @@ internal class JetpackInkEngine {
 
     fun drawLive(canvas: Canvas, width: Int, height: Int, zoom: Float) {
         if (liveStyle == null) return
+        useSize(width.toFloat(), height.toFloat())
         if (NaturalMediaRenderer.supports(liveStyle!!.name)) {
-            canvas.save(); canvas.scale(width / DOCUMENT_WIDTH, height / DOCUMENT_HEIGHT)
+            canvas.save(); canvas.scale(width / DOCUMENT_WIDTH, height / heightUnits)
             natural.draw(canvas, livePoints, liveStyle!!); canvas.restore(); return
         }
         updateLive()
         canvas.save()
-        canvas.scale(width / DOCUMENT_WIDTH, height / DOCUMENT_HEIGHT)
-        transform.setScale(width / DOCUMENT_WIDTH * zoom, height / DOCUMENT_HEIGHT * zoom)
+        canvas.scale(width / DOCUMENT_WIDTH, height / heightUnits)
+        transform.setScale(width / DOCUMENT_WIDTH * zoom, height / heightUnits * zoom)
         if (splitter == null) renderer.draw(canvas, live, transform)
         else {
             val style = liveStyle!!
             // Finished passes are recorded once, not redrawn for every frame of a fast stroke.
             if (Build.VERSION.SDK_INT >= 29 && canvas.isHardwareAccelerated) {
                 val node = livePassNode(width, height, zoom, style.width)
-                canvas.restore(); canvas.drawRenderNode(node); canvas.save(); canvas.scale(width / DOCUMENT_WIDTH, height / DOCUMENT_HEIGHT)
+                canvas.restore(); canvas.drawRenderNode(node); canvas.save(); canvas.scale(width / DOCUMENT_WIDTH, height / heightUnits)
             } else for (pass in livePasses) drawPass(canvas, pass, style.width)
             canvas.save(); if (passOffset > 0) clipJoint(canvas, passPoints.firstOrNull(), style.width)
             canvas.saveLayerAlpha(null, android.graphics.Color.alpha(style.color))
@@ -196,7 +211,7 @@ internal class JetpackInkEngine {
         canvas.restore()
     }
 
-    fun cacheCompleted(source: InkStroke, stroke: Stroke) { completed.put(source.id, Cached(source, stroke)) }
+    fun cacheCompleted(source: InkStroke, stroke: Stroke) { completed.put(source.id, Cached(source, stroke, heightUnits)) }
 
     fun finish(source: InkStroke) {
         if (liveStyle == null) return
@@ -204,10 +219,10 @@ internal class JetpackInkEngine {
         updateLive(); live.finishInput(); live.updateShape()
         // The live pass used an opaque brush, so a stroke in passes keeps the passes built while drawing and adds its
         // last pass with the real colour; rebuilding the whole stroke on lift made its end appear late.
-        if (splitter == null) completed.put(source.id, Cached(source, live.toImmutable()))
+        if (splitter == null) completed.put(source.id, Cached(source, live.toImmutable(), heightUnits))
         else if (passPoints.isNotEmpty()) {
             val last = Pass(passStroke(passPoints, passTimes, liveStyle!!, FORMAT), if (passOffset > 0) passPoints[0] else null)
-            passCache.put(source.id, Passes(source, livePasses + last))
+            passCache.put(source.id, Passes(source, livePasses + last, heightUnits))
         }
         clearLive()
     }
@@ -217,8 +232,9 @@ internal class JetpackInkEngine {
 
     fun draw(canvas: Canvas, source: InkStroke, width: Float, height: Float, zoom: Float = 1f) {
         if (source.points.isEmpty()) return
+        useSize(width, height)
         if (current(source.engine) && NaturalMediaRenderer.supports(source.brush)) {
-            canvas.save(); canvas.scale(width / DOCUMENT_WIDTH, height / DOCUMENT_HEIGHT)
+            canvas.save(); canvas.scale(width / DOCUMENT_WIDTH, height / heightUnits)
             natural.draw(canvas, source.points, BrushStyle(source.brush, source.width, source.color,
                 texture = source.texture, grain = source.grain, angle = source.angle, variant = source.variant))
             canvas.restore(); return
@@ -226,21 +242,21 @@ internal class JetpackInkEngine {
         val style = BrushStyle(source.brush, source.width, source.color, angle = source.angle)
         if (drawsInPasses(style, source.engine)) {
             canvas.save()
-            canvas.scale(width / DOCUMENT_WIDTH, height / DOCUMENT_HEIGHT)
-            transform.setScale(width / DOCUMENT_WIDTH * zoom, height / DOCUMENT_HEIGHT * zoom)
+            canvas.scale(width / DOCUMENT_WIDTH, height / heightUnits)
+            transform.setScale(width / DOCUMENT_WIDTH * zoom, height / heightUnits * zoom)
             for (pass in passes(source, style)) drawPass(canvas, pass, source.width)
             canvas.restore(); return
         }
         val cached = completed[source.id]
-        val ink = if (cached != null && (cached.source === source || cached.source == source)) cached.ink else {
+        val ink = if (cached != null && cached.units == heightUnits && (cached.source === source || cached.source == source)) cached.ink else {
             val inputs = MutableStrokeInputBatch()
             var time = -1L
             for (point in source.points) { time = maxOf(time + 1, point.elapsedMillis); inputs.append(point, time, style, source.engine) }
-            Stroke(brushFor(style, source.engine), inputs).also { completed.put(source.id, Cached(source, it)) }
+            Stroke(brushFor(style, source.engine), inputs).also { completed.put(source.id, Cached(source, it, heightUnits)) }
         }
         canvas.save()
-        canvas.scale(width / DOCUMENT_WIDTH, height / DOCUMENT_HEIGHT)
-        transform.setScale(width / DOCUMENT_WIDTH * zoom, height / DOCUMENT_HEIGHT * zoom)
+        canvas.scale(width / DOCUMENT_WIDTH, height / heightUnits)
+        transform.setScale(width / DOCUMENT_WIDTH * zoom, height / heightUnits * zoom)
         renderer.draw(canvas, ink, transform)
         canvas.restore()
     }
@@ -255,32 +271,32 @@ internal class JetpackInkEngine {
         val style = BrushStyle(source.brush, source.width, source.color, angle = source.angle)
         if (drawsInPasses(style, source.engine)) { passes(source, style); return }
         val cached = completed[source.id]
-        if (cached != null && (cached.source === source || cached.source == source)) return
+        if (cached != null && cached.units == heightUnits && (cached.source === source || cached.source == source)) return
         val inputs = MutableStrokeInputBatch()
         var time = -1L
         for (point in source.points) { time = maxOf(time + 1, point.elapsedMillis); inputs.append(point, time, style, source.engine) }
-        completed.put(source.id, Cached(source, Stroke(brushFor(style, source.engine), inputs)))
+        completed.put(source.id, Cached(source, Stroke(brushFor(style, source.engine), inputs), heightUnits))
     }
 
-    private data class Passes(val source: InkStroke, val strokes: List<Pass>)
+    private data class Passes(val source: InkStroke, val strokes: List<Pass>, val units: Float)
     private val passCache = object : LruCache<String, Passes>(40_000) {
         override fun sizeOf(key: String, value: Passes) = value.source.points.size.coerceAtLeast(256)
     }
 
     private fun passes(source: InkStroke, style: BrushStyle): List<Pass> {
-        passCache[source.id]?.let { if (it.source === source || it.source == source) return it.strokes }
+        passCache[source.id]?.let { if (it.units == heightUnits && (it.source === source || it.source == source)) return it.strokes }
         val points = source.points
         val times = ArrayList<Long>(points.size)
         var time = -1L
         for (point in points) { time = maxOf(time + 1, point.elapsedMillis); times += time }
-        val starts = inkPassStarts(FloatArray(points.size) { points[it].x * DOCUMENT_WIDTH }, FloatArray(points.size) { points[it].y * DOCUMENT_HEIGHT },
+        val starts = inkPassStarts(FloatArray(points.size) { points[it].x * DOCUMENT_WIDTH }, FloatArray(points.size) { points[it].y * heightUnits },
             passStep(source.width))
         val strokes = starts.indices.map { index ->
             val end = if (index + 1 < starts.size) starts[index + 1] + 1 else points.size
             Pass(passStroke(points.subList(starts[index], end), times.subList(starts[index], end), style, source.engine),
                 if (index > 0) points[starts[index]] else null)
         }
-        return strokes.also { passCache.put(source.id, Passes(source, it)) }
+        return strokes.also { passCache.put(source.id, Passes(source, it, heightUnits)) }
     }
 
     fun release() { clearLive(); live = InProgressStroke(); completed.evictAll(); passCache.evictAll(); brushes.evictAll() }
@@ -373,6 +389,13 @@ internal class JetpackInkEngine {
         }
         const val DOCUMENT_WIDTH = 600f
         const val DOCUMENT_HEIGHT = 960f
+
+        /**
+         * Ink units for a page drawn [width] × [height]: [DOCUMENT_HEIGHT] for every portrait page (as before, so old
+         * ink renders unchanged), and the page's own height for a wide page, so the scale is the same on both axes.
+         */
+        fun heightUnits(width: Float, height: Float): Float =
+            if (width > 0f && height > 0f && height < width) DOCUMENT_WIDTH * height / width else DOCUMENT_HEIGHT
     }
 }
 

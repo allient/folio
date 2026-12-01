@@ -1,7 +1,5 @@
-Folio 1.0.17
-- Handballenerkennung: Die aufgelegte Hand hinterlässt beim Schreiben keine Spuren.
-- Stifttasten: Klick und langes Drücken unter Gesten festlegen.
-- PDF-Reader: Gesten → Mit dem Finger schreiben. Aus: Ein Finger scrollt und zoomt.
-- Word, PowerPoint und PDFs bis 500 Seiten als Notizbücher importieren.
-- Bilder und Textfelder kopieren und einfügen, auch auf anderen Seiten.
-- Bibliothek: Bereiche scrollen seitlich, Vorschaubilder flackern nicht mehr.
+Folio 1.0.20
+- Unendliche Leinwand: bis 1 % herauszoomen, um eine ganze Mindmap zu sehen, mit flüssigem Zoom.
+- Neues Zoom-Feld: Schnellstufen von 1 % bis 500 % und wählbarer Zoom beim Öffnen einer Leinwand.
+- Die Leinwandkarte lässt sich einklappen und öffnet das Zoom-Feld.
+- Als Notizbuch importieren speichert jetzt im geöffneten Ordner.

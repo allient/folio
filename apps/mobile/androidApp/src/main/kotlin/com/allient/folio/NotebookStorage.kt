@@ -62,6 +62,12 @@ internal data class InkText(
     val flipY: Boolean = false,
     /** Stacking order within the layer; see PageOrder. */
     val z: Float = 3f,
+    /**
+     * Font files under the app's media folder that draw this text (an imported document's own faces): the first is the
+     * primary face, the rest are fallbacks for characters it lacks. Empty means the built-in [font]. [font] stays a
+     * built-in name and is used when the files are missing and by versions that don't know this field.
+     */
+    val fontFiles: List<String> = emptyList(),
 )
 
 internal data class InkImage(
@@ -141,7 +147,28 @@ internal data class Notebook(
     val createdAt: Long = updatedAt,
     /** Soft delete: > 0 means the notebook is in Trash. Pages and media are kept until it is deleted permanently. */
     val deletedAt: Long = 0,
+    /**
+     * Page height / width for every page, set when a landscape document is imported ([WIDE_PAGE_ASPECT_RANGE]).
+     * 0 means the device's own portrait page. Written only when set, so older versions read a normal notebook.
+     */
+    val pageAspect: Float = 0f,
 )
+
+/** Page shapes a notebook may have besides the default portrait one: wide pages, from 1:4 to square. */
+internal val WIDE_PAGE_ASPECT_RANGE = .25f..1f
+
+/** Page height / width in the reference page units imports and exports use: 1920 / 1200 for the portrait page. */
+internal fun pageHeightRatio(pageAspect: Float): Float = if (pageAspect in WIDE_PAGE_ASPECT_RANGE) pageAspect else 1.6f
+
+/** The wide page shape for a document page of [width] × [height], or 0 when the page is portrait (normal pages). */
+internal fun landscapePageAspect(width: Int, height: Int): Float =
+    if (width > height && width > 0 && height > 0) (height.toFloat() / width).coerceIn(WIDE_PAGE_ASPECT_RANGE) else 0f
+
+/** Imported pages and the page shape they were laid out for ([Notebook.pageAspect], 0 = portrait). */
+internal class ImportedPages(val pages: List<NotebookPage>, val pageAspect: Float = 0f) : List<NotebookPage> by pages
+
+/** The notebook's own page shape, or null for the device's portrait page. */
+internal val Notebook.widePageAspect: Float? get() = pageAspect.takeIf { !infiniteCanvas && it in WIDE_PAGE_ASPECT_RANGE }
 
 internal class NotebookStorage(context: Context) {
     private val file = AtomicFile(File(context.filesDir, "knotes-notebooks.json"))
@@ -426,6 +453,19 @@ internal class NotebookStorage(context: Context) {
         }
     }
 
+    /**
+     * A text's font files that can still be used: existing files inside an app media folder ("files/media"). A missing
+     * file (deleted, or a damaged backup) is left out, so the text falls back to its built-in font and export still works.
+     */
+    private fun fontFiles(text: JSONObject): List<String> {
+        val fonts = text.optJSONArray("fonts") ?: return emptyList()
+        return (0 until fonts.length()).mapNotNull { index ->
+            fonts.optJSONObject(index)?.optString("path", "")?.takeIf { path ->
+                path.isNotBlank() && runCatching { File(path).let { it.isFile && it.canonicalPath.contains("${File.separator}files${File.separator}media${File.separator}") } }.getOrDefault(false)
+            }
+        }.distinct()
+    }
+
     /** True when the page or one of its layers, strokes, texts, images or blocks has no stored id (readPage makes one up). */
     private fun lacksIds(page: JSONObject): Boolean {
         fun missing(item: JSONObject) = item.optString("id", "").isBlank()
@@ -537,7 +577,8 @@ internal class NotebookStorage(context: Context) {
                 text.optString("font", "Sans"), text.optBoolean("bold", false), text.optBoolean("italic", false),
                 text.optBoolean("underline", false), text.optString("alignment", "Start"), text.number("lineSpacing", 1f, .6f, 2.5f),
                 text.optString("kind", "plain"), text.optString("target", ""), text.number("boxWidth", .32f, .08f, 1f),
-                text.number("rotation", 0f, -360f, 360f), text.optBoolean("flipX", false), text.optBoolean("flipY", false), text.number("z", 3f, -1e6f, 1e6f))
+                text.number("rotation", 0f, -360f, 360f), text.optBoolean("flipX", false), text.optBoolean("flipY", false), text.number("z", 3f, -1e6f, 1e6f),
+                fontFiles(text))
         }
         val images = page.objects("images").map { image ->
             InkImage(image.id(), image.optString("path", ""), image.coordinate("x", note, .1f), image.coordinate("y", note, .1f),
@@ -573,6 +614,7 @@ internal class NotebookStorage(context: Context) {
         canvasVersion = note.optInt("canvasVersion", 0),
         createdAt = note.optLong("createdAt", 0).takeIf { it > 0 } ?: note.optLong("updatedAt", System.currentTimeMillis()).coerceAtLeast(0),
         deletedAt = note.optLong("deletedAt", 0).coerceAtLeast(0),
+        pageAspect = note.optDouble("pageAspect", 0.0).toFloat().takeIf { it in WIDE_PAGE_ASPECT_RANGE } ?: 0f,
         pins = note.objects("pins").map { CanvasPin(it.id(), it.optString("name", "Pin"), it.number("x", .5f, -100000f, 100000f), it.number("y", .5f, -100000f, 100000f), it.number("zoom", 1f, .1f, 5f)) },
         tags = note.strings("tags"),
         attachments = note.objects("attachments").map {
@@ -586,6 +628,7 @@ internal class NotebookStorage(context: Context) {
         .put("infiniteCanvas", note.infiniteCanvas)
         .put("canvasVersion", note.canvasVersion)
         .put("createdAt", note.createdAt).put("deletedAt", note.deletedAt)
+        .apply { note.widePageAspect?.let { put("pageAspect", it.toDouble()) } }
         .put("pins", array(note.pins.map { JSONObject().put("id", it.id).put("name", it.name).put("x", it.x).put("y", it.y).put("zoom", it.zoom) }))
         .put("folderId", note.folderId ?: "").put("favorite", note.favorite).put("openedAt", note.openedAt)
         .put("tags", array(note.tags)).put("attachments", array(note.attachments.map {
@@ -608,6 +651,8 @@ internal class NotebookStorage(context: Context) {
                         .put("alignment", text.alignment).put("lineSpacing", finite(text.lineSpacing, 1f).toDouble())
                         .put("kind", text.kind).put("target", text.target).put("boxWidth", finite(text.boxWidth, .32f).toDouble())
                         .put("rotation", finite(text.rotation).toDouble()).put("flipX", text.flipX).put("flipY", text.flipY).put("z", finite(text.z, 3f).toDouble())
+                        // "path" keys are what .folio export bundles and import maps to the restored copy.
+                        .apply { if (text.fontFiles.isNotEmpty()) put("fonts", array(text.fontFiles.map { JSONObject().put("path", it) })) }
                 })).put("images", array(page.images.map { image ->
                     JSONObject().put("id", image.id).put("path", image.path).put("x", finite(image.x).toDouble()).put("y", finite(image.y).toDouble())
                         .put("width", finite(image.width, .6f).toDouble()).put("height", finite(image.height, .4f).toDouble()).put("layerId", image.layerId)

@@ -117,7 +117,8 @@
 
     <!-- Create menu -->
     <string name="home_new_notebook">新建笔记本</string>
-    <string name="home_import_pdf_notebook">将 PDF/EPUB 导入为笔记本</string>
+    <string name="home_import_pdf_notebook">导入为笔记本</string>
+    <string name="home_import_notebook_formats">PDF、EPUB、Word、PowerPoint</string>
     <string name="home_new_canvas">新建无限画布</string>
     <string name="home_new_folder">新建文件夹</string>
     <string name="home_import_book">导入 PDF/EPUB 书籍</string>
@@ -225,6 +226,7 @@
     <string name="home_infinite_detail">向任意方向平移，纸张都会随之延伸。长按空白处可添加图钉，以便稍后跳转回来。</string>
     <string name="home_pattern">图案</string>
     <string name="home_spacing">间距 %1$d</string>
+    <string name="home_opens_at">打开时 %1$s</string>
 
     <!-- Templates -->
     <string name="template_page_template">页面模板</string>
@@ -389,7 +391,7 @@
     <string name="about_made_at_allient">由 Allient 出品</string>
     <string name="about_privacy_title">你的笔记只保存在本设备上</string>
     <string name="about_privacy_body">没有账号，也没有云同步。笔记本、文件夹和阅读笔记保存在应用的私有存储空间中，因此在卸载应用或清除应用数据之前，请开启智能备份或导出 .folio 文件。</string>
-    <string name="about_privacy_internet">Folio 仅在使用实时白板、下载手写识别模型、Google Play 更新和发送匿名使用统计时才会联网，你可以在偏好设置中关闭使用统计。</string>
+    <string name="about_privacy_internet">Folio 仅在使用实时白板、下载手写识别模型、下载某些语言文档所需的字体、Google Play 更新和发送匿名使用统计时才会联网，你可以在偏好设置中关闭使用统计。</string>
     <string name="about_links">链接</string>
     <string name="about_link_docs">文档和更多信息</string>
     <string name="about_link_star">喜欢 Folio？在 GitHub 上为它加星</string>

@@ -221,6 +221,7 @@ internal fun InkToolButton(
     selected: Boolean = false,
     enabled: Boolean = true,
     buttonSize: Dp = 36.dp,
+    iconSize: Dp = 22.dp,
     tint: Color = ChromeInk,
     // Test tags stay English: pass the English label here when [label] is translated.
     tag: String = label,
@@ -231,7 +232,7 @@ internal fun InkToolButton(
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label; this.selected = selected },
         contentAlignment = Alignment.Center,
-    ) { InkSymbol(icon, color = if (enabled) tint else Color(0xFFCCCCCC)) }
+    ) { InkSymbol(icon, Modifier.size(iconSize), color = if (enabled) tint else Color(0xFFCCCCCC)) }
 }
 
 @Composable

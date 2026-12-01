@@ -36,6 +36,8 @@
     <string name="error_epub_not_epub">Ce fichier n\'est pas un livre EPUB.</string>
     <string name="error_office_unreadable">Impossible d\'ouvrir ce fichier Word ou PowerPoint. Enregistrez-le de nouveau au format .docx ou .pptx, puis importez-le.</string>
     <string name="error_office_timeout">La préparation de ce document a pris trop de temps. Essayez avec un fichier plus petit.</string>
+    <string name="error_office_protected">Ce fichier Word ou PowerPoint est protégé par un mot de passe. Supprimez le mot de passe dans une autre app, puis importez-le de nouveau.</string>
+    <string name="error_office_no_text">Ce document ne contient aucun texte à importer.</string>
     <string name="error_epub_chapter_too_large">Cet EPUB contient un chapitre trop volumineux pour être importé.</string>
     <string name="error_epub_drm_import">Cet EPUB est protégé (DRM) et ne peut pas être importé.</string>
     <string name="error_epub_no_package">Cet EPUB n\'a pas de fichier de package.</string>

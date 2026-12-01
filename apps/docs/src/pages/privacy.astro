@@ -3,7 +3,7 @@ import Landing from '../layouts/Landing.astro';
 import { Box, Container, Stack } from '../components/ui';
 
 const github = 'https://github.com/allient/folio';
-const updated = 'October 19, 2026';
+const updated = 'November 30, 2026';
 ---
 
 <Landing title="Privacy policy · Folio" description="How Folio handles your notes, books and recordings: everything stays on your device.">
@@ -28,7 +28,7 @@ const updated = 'October 19, 2026';
 				<p><strong>Your choice:</strong> turn it off any time in <em>Preferences › Privacy › Share anonymous usage statistics</em>. In the European Economic Area, the United Kingdom and Switzerland, Folio asks first and sends nothing unless you allow it. Google processes this data as described in <a href="https://policies.google.com/privacy">Google's privacy policy</a> and <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from apps</a>. Analytics data is kept for 14 months.</p>
 				<h2>Crash reports (Firebase Crashlytics)</h2>
 				<p>When Folio crashes or hits a serious error, it sends a crash report through Firebase Crashlytics: the error and the code location, app version, device model, Android version, free memory and disk space, and the same anonymous app instance ID. Crash reports never include your notes, books, titles or file names. The same switch in <em>Preferences › Privacy</em> turns crash reports off, and in the EEA, UK and Switzerland they are sent only after you allow it. Crash reports are kept for 90 days.</p>
-				<p>Apart from these statistics, crash reports, live boards and the update check below, Folio works fully offline. It has no advertising and no account. Text recognition (OCR) and handwriting to text run on the device; the first time you convert handwriting in a language, Folio downloads that language model from Google.</p>
+				<p>Apart from these statistics, crash reports, live boards, the update check and the font downloads below, Folio works fully offline. It has no advertising and no account. Text recognition (OCR) and handwriting to text run on the device; the first time you convert handwriting in a language, Folio downloads that language model from Google.</p>
 
 				<h2>Permissions</h2>
 				<ul>
@@ -40,6 +40,9 @@ const updated = 'October 19, 2026';
 
 				<h2>Live boards</h2>
 				<p>Live boards run <a href="https://excalidraw.com">Excalidraw</a> inside Folio, so opening a board loads excalidraw.com. Your boards are saved on your device. If you start or join a live session, the drawing is sent through Excalidraw's servers so others in the session can see it; it is end-to-end encrypted, and the link you share is the key. See <a href="https://plus.excalidraw.com/privacy">Excalidraw's privacy policy</a>. Notebooks and books are never part of a live board.</p>
+
+				<h2>Fonts for imported documents</h2>
+				<p>When you import a Word or PowerPoint file written in a language whose letters Folio's built-in fonts don't have (for example Hindi, Bengali, Tamil or Thai), Folio first uses the fonts already on your phone. If the phone lacks one, Folio asks you first; only if you choose Download does it ask Google Play services for the free Noto font for that writing system from Google Fonts. Google receives only the font's name, never the document, its text or its file name. Play services keeps the font on the phone for later imports. If you choose Import without, or have no connection, the document is imported with the fonts available. See <a href="https://policies.google.com/privacy">Google's privacy policy</a>.</p>
 
 				<h2>App updates</h2>
 				<p>Folio asks Google Play whether a newer version is available so it can offer an update. This check goes through the Google Play Store app on your device and does not send any of your content. See <a href="https://policies.google.com/privacy">Google's privacy policy</a>.</p>

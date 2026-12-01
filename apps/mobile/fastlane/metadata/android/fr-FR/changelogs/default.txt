@@ -1,7 +1,5 @@
-Folio 1.0.17
-- Rejet de la paume : la main posée ne laisse plus de traces.
-- Boutons du stylet : réglez clic et appui long dans Gestes.
-- Lecteur PDF : Gestes → Écrire avec le doigt. Désactivé, un doigt fait défiler et zoomer.
-- Importez Word, PowerPoint et des PDF jusqu’à 500 pages comme carnets.
-- Copiez-collez images et zones de texte, aussi sur une autre page.
-- Bibliothèque : sections repliées défilant sur le côté, vignettes sans clignotement.
+Folio 1.0.20
+- Canevas infini : dézoomez jusqu'à 1 % pour voir toute une carte mentale, avec un zoom fluide.
+- Nouveau panneau Zoom : niveaux rapides de 1 % à 500 % et zoom d'ouverture d'un canevas au choix.
+- La carte du canevas se replie et ouvre le panneau Zoom.
+- Importer comme carnet enregistre maintenant dans le dossier ouvert.

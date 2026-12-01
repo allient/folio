@@ -122,6 +122,8 @@
     <string name="tools_canvas_position">%1$d%% · %2$d, %3$d px</string>
     <string name="tools_canvas_back_to_content">Voltar ao conteúdo</string>
     <string name="tools_canvas_open_pins">Abrir marcadores da tela</string>
+    <string name="tools_canvas_map_hide">Ocultar mapa da tela</string>
+    <string name="tools_canvas_map_show">Mostrar mapa da tela</string>
     <string name="tools_tab_switch">Mudar para %1$s</string>
     <string name="tools_tab_hide_bar">Ocultar barra de abas</string>
     <string name="tools_tab_close_others">Fechar as outras abas</string>
@@ -133,13 +135,16 @@
     <string name="tools_hw_no_text">Nenhum texto encontrado. Selecione uma escrita mais legível ou tente outro idioma.</string>
     <string name="tools_hw_download_failed">Não foi possível baixar o modelo do idioma. Conecte-se à internet uma vez e tente novamente.</string>
     <string name="tools_hw_read_failed">Não foi possível ler a escrita.</string>
-    <string name="tools_hw_language">Idioma</string>
     <string name="tools_hw_select_first">Primeiro selecione a escrita com o laço.</string>
     <string name="tools_hw_text">Texto</string>
     <string name="tools_hw_replace">Substituir escrita</string>
     <string name="tools_hw_add_as_text">Adicionar como texto</string>
     <string name="tools_hw_copy_text">Copiar texto</string>
     <string name="tools_hw_language_title">Idioma da escrita</string>
+    <string name="tools_hw_all_languages">Todos os idiomas</string>
+    <string name="tools_hw_search_languages">Pesquisar idiomas</string>
+    <string name="tools_hw_recent">Recentes</string>
+    <string name="tools_hw_no_language_match">Nenhum idioma corresponde a “%1$s”.</string>
     <string name="brush_edit_hint_default">Toque de novo no pincel selecionado para editá-lo.</string>
     <string name="brush_edit_hint">%1$s + cria uma predefinição independente.</string>
     <string name="brush_title_width">%1$s · %2$s</string>

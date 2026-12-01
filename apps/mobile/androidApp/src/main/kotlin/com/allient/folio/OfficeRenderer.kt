@@ -25,6 +25,14 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
+/** MIME types of the legacy (97–2003) Office formats, imported as typed text by [NotebookFiles.importLegacyOfficePages]. */
+internal const val LEGACY_WORD_MIME = "application/msword"
+internal const val LEGACY_POWERPOINT_MIME = "application/vnd.ms-powerpoint"
+
+/** Word and PowerPoint files, by extension: the reader can't show them, so they always become notebooks. */
+internal val NOTEBOOK_ONLY_IMPORTS: Map<String, String> = OfficeRenderer.Kind.entries.associate { it.extension to it.mimeType } +
+    mapOf("doc" to LEGACY_WORD_MIME, "ppt" to LEGACY_POWERPOINT_MIME)
+
 /**
  * Lays out a Word (.docx) or PowerPoint (.pptx) file and prints it to a PDF, fully offline: an off-screen WebView
  * runs the bundled renderer in `assets/office` (docx-preview, @pptx-editor.dev/core, metric-compatible fonts) and
@@ -45,16 +53,22 @@ internal class OfficeRenderer(private val context: Context) {
     /**
      * Renders [source] into [target] (a PDF). Blocks the calling worker thread (never the main thread) until the PDF
      * is written or [timeoutMs] passes. Failures are [UserInputException]s with a translatable message.
+     * With [liftText], the text is taken off the pages (the PDF keeps only the design) and returned as blocks with
+     * their font files; the caller owns those files ([OfficeText.deleteFiles]).
      */
-    fun renderToPdf(source: File, kind: Kind, target: File, timeoutMs: Long = TIMEOUT_MS) {
+    fun renderToPdf(source: File, kind: Kind, target: File, allowFontDownload: Boolean = false, liftText: Boolean = false, timeoutMs: Long = TIMEOUT_MS): OfficeText? {
         check(Looper.myLooper() != Looper.getMainLooper()) { "OfficeRenderer.renderToPdf must not run on the main thread" }
         val latch = CountDownLatch(1)
         var failure: Throwable? = null
         var webView: WebView? = null
         val cancel = CancellationSignal()
+        val collector = OfficeText.Collector(context.cacheDir)
+        var text: OfficeText? = null
+        val fonts = OfficeFonts(context).forDocument(source, allowFontDownload)
+        if (fonts.isNotEmpty()) Log.i(TAG, "Fonts for the document's scripts: ${fonts.joinToString { "${it.family} ${it.weight} (${it.origin})" }}")
         fun complete(error: Throwable?) { if (latch.count > 0L) { failure = error; latch.countDown() } }
         main.post {
-            try { webView = createWebView(source, kind, target, cancel, ::complete) }
+            try { webView = createWebView(source, kind, fonts, liftText, collector, { text = it }, target, cancel, ::complete) }
             catch (error: Throwable) { complete(error) }
         }
         try {
@@ -66,17 +80,40 @@ internal class OfficeRenderer(private val context: Context) {
                 if (error is UserInputException) throw error
                 throw UserInputException(R.string.error_office_unreadable, "Could not render the ${kind.extension} file: ${error.message}", cause = error)
             }
+            return text
+        } catch (error: Throwable) {
+            collector.discard()
+            text?.deleteFiles()
+            throw error
         } finally {
             main.post { webView?.run { stopLoading(); removeJavascriptInterface(BRIDGE); destroy() } }
         }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun createWebView(source: File, kind: Kind, target: File, cancel: CancellationSignal, complete: (Throwable?) -> Unit): WebView {
+    private fun createWebView(
+        source: File, kind: Kind, fonts: List<OfficeFonts.Font>, liftText: Boolean, collector: OfficeText.Collector, onText: (OfficeText?) -> Unit,
+        target: File, cancel: CancellationSignal, complete: (Throwable?) -> Unit,
+    ): WebView {
         val loader = WebViewAssetLoader.Builder()
             // The renderer fetches its input relative to the page: ./input/document.
             .addPathHandler("/assets/office/input/") { path ->
                 if (path == "document") WebResourceResponse(kind.mimeType, null, source.inputStream()) else null
+            }
+            // Fonts for the scripts the bundled ones lack (OfficeFonts): ./fonts/index.json lists them as ./fonts/<n>.
+            .addPathHandler("/assets/office/fonts/") { path ->
+                when {
+                    path == "index.json" -> {
+                        val list = org.json.JSONArray()
+                        fonts.forEachIndexed { index, font ->
+                            list.put(JSONObject().put("file", index.toString()).put("family", font.family).put("weight", font.weight).put("style", "normal"))
+                        }
+                        WebResourceResponse("application/json", "utf-8", ByteArrayInputStream(list.toString().toByteArray()))
+                    }
+                    else -> path.toIntOrNull()?.let(fonts::getOrNull)?.let { font ->
+                        try { WebResourceResponse("font/ttf", null, font.open()) } catch (error: java.io.IOException) { Log.w(TAG, "Font ${font.origin} unreadable", error); null }
+                    }
+                }
             }
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
             .build()
@@ -111,14 +148,18 @@ internal class OfficeRenderer(private val context: Context) {
                 return true
             }
         }
-        webView.addJavascriptInterface(Bridge { json -> main.post { onRendered(webView, json, target, cancel, complete) } }, BRIDGE)
-        webView.loadUrl("https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/office/index.html?kind=${kind.extension}")
+        webView.addJavascriptInterface(Bridge(collector) { json -> main.post { onRendered(webView, json, collector, onText, target, cancel, complete) } }, BRIDGE)
+        webView.loadUrl("https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/office/index.html?kind=${kind.extension}${if (liftText) "&text=1" else ""}")
         return webView
     }
 
-    private fun onRendered(webView: WebView, json: String, target: File, cancel: CancellationSignal, complete: (Throwable?) -> Unit) {
+    private fun onRendered(
+        webView: WebView, json: String, collector: OfficeText.Collector, onText: (OfficeText?) -> Unit,
+        target: File, cancel: CancellationSignal, complete: (Throwable?) -> Unit,
+    ) {
         try {
             val result = JSONObject(json)
+            onText(collector.text(result))
             if (!result.optBoolean("ok")) { complete(IllegalStateException("Renderer: ${result.optString("error")}")); return }
             Log.d(TAG, "Rendered ${result.optInt("sections")} sections; fonts: ${result.optJSONArray("fonts")}")
             val widthPt = result.getDouble("widthPt"); val heightPt = result.getDouble("heightPt")
@@ -134,8 +175,12 @@ internal class OfficeRenderer(private val context: Context) {
         } catch (error: Throwable) { complete(error) }
     }
 
-    /** The renderer page calls `FolioOffice.done(json)` once, after the layout and fonts settle. */
-    private class Bridge(private val onDone: (String) -> Unit) {
+    /**
+     * The renderer page calls `FolioOffice.face(id, base64)` for each font file its lifted text uses, then
+     * `FolioOffice.done(json)` once, after the layout and fonts settle.
+     */
+    private class Bridge(private val collector: OfficeText.Collector, private val onDone: (String) -> Unit) {
+        @JavascriptInterface fun face(id: String, base64: String) = collector.add(id, base64)
         @JavascriptInterface fun done(json: String) = onDone(json)
     }
 
