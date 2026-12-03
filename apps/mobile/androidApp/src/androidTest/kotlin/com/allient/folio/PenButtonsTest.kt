@@ -51,10 +51,11 @@ class PenButtonsTest {
 
     @Test fun penAwayAndPageKeysMapToTheirActions() {
         val settings = PenButtonSettings(awayPrimary = PenAwayAction.Undo)
-        assertEquals(PenAwayAction.Undo, settings.awayAction(KeyEvent.KEYCODE_STYLUS_BUTTON_PRIMARY))
-        assertEquals(PenAwayAction.PreviousPage, settings.awayAction(KeyEvent.KEYCODE_STYLUS_BUTTON_SECONDARY))
-        assertEquals(PenAwayAction.NextPage, settings.awayAction(KeyEvent.KEYCODE_PAGE_DOWN))
-        assertEquals(PenAwayAction.PreviousPage, settings.awayAction(KeyEvent.KEYCODE_PAGE_UP))
-        assertNull(settings.awayAction(KeyEvent.KEYCODE_A))
+        fun action(code: Int) = penKey(KeyEvent(KeyEvent.ACTION_DOWN, code))?.let(settings::awayAction)
+        assertEquals(PenAwayAction.Undo, action(KeyEvent.KEYCODE_STYLUS_BUTTON_PRIMARY))
+        assertEquals(PenAwayAction.PreviousPage, action(KeyEvent.KEYCODE_STYLUS_BUTTON_SECONDARY))
+        assertEquals(PenAwayAction.NextPage, action(KeyEvent.KEYCODE_PAGE_DOWN))
+        assertEquals(PenAwayAction.PreviousPage, action(KeyEvent.KEYCODE_PAGE_UP))
+        assertNull(action(KeyEvent.KEYCODE_A))
     }
 }
