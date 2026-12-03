@@ -1,0 +1,22 @@
+---
+title: "Handwriting to text"
+description: "Convert handwriting to text in Folio: languages, automatic detection, handwritten fonts and line breaks."
+---
+
+Lasso handwriting and tap **Convert to text**, the first button of the selection bar. Everything runs on the device.
+
+## Language
+
+- The panel starts with the last language chosen. After reading, ML Kit language identification checks the text; when it is clearly in another language (confidence 0.7, at least 3 words and 10 letters) Folio reads it again with that language's model and shows **(detected)**. A manual choice turns detection off for that panel.
+- The first use of a language downloads its handwriting model from Google.
+- ML Kit also lists `-x-gesture` models under the same names. They read marks such as `caret:above`, not words, so Folio never offers them.
+
+## Lines and size
+
+`HandwritingLayout` groups strokes into written lines and reads them one at a time, keeping the breaks. The text size follows the height of a line. Page text only breaks where it has a newline, so conversion and the **Text box** editor write breaks into long lines to keep them inside the page.
+
+## Fonts
+
+**Font** (the same row in Convert to text and in the Text box editor, with a name search) offers Sans, Serif, Mono and ten handwritten faces: Excalifont, Caveat, Patrick Hand, Kalam, Architects Daughter, Indie Flower, Shadows Into Light, Gochi Hand, Handlee and Dancing Script. All are under the SIL Open Font License; the licence texts are in `androidApp/src/main/assets/fonts/hand`. Excalifont is Excalidraw's web font unpacked to TTF.
+
+A chosen handwritten font is copied to `files/media/hand-fonts` and stored in the text block's `fontFiles`, like the fonts of imported documents, so the notebook format is unchanged and backups carry it. Kalam also covers Devanagari; other missing scripts use Android's fallback fonts.

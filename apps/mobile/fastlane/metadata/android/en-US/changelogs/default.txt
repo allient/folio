@@ -1,7 +1,7 @@
-Folio 1.0.21
-- New laser pointer for presenting.
-- Take a photo straight into a note.
-- Rearrange the toolbars; the floating one sticks to any edge.
-- Scroll view: zoom the whole document, swipe up to add a page, clearer page edges.
-- Sticky notes: text size and colour, move between pages, and no longer vanish when scrolling.
-- Drag to reorder pens and layers.
+Folio 1.0.22
+- Handwriting to text: ten handwritten fonts, with search.
+- The language of your writing is detected.
+- Several lines stay several lines and fit the page.
+- Convert to text is now one tap from the selection.
+- Cleaner selection panel.
+- Fixed: some languages returned shape names instead of text.

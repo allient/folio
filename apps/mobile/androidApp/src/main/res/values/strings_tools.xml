@@ -138,7 +138,6 @@
     <string name="tools_hw_text">Text</string>
     <string name="tools_hw_replace">Replace handwriting</string>
     <string name="tools_hw_add_as_text">Add as text</string>
-    <string name="tools_hw_copy_text">Copy text</string>
     <string name="tools_hw_language_title">Handwriting language</string>
     <string name="tools_hw_all_languages">All languages</string>
     <string name="tools_hw_search_languages">Search languages</string>
@@ -500,4 +499,6 @@
     <string name="tools_laser_off">Turn off laser</string>
     <string name="tools_laser_color">Laser colour %1$d</string>
     <string name="tools_laser_short">Laser</string>
+    <string name="tools_hw_language">Language</string>
+    <string name="tools_hw_detected">%1$s (detected)</string>
 </resources>

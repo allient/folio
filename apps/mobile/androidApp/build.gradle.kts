@@ -27,6 +27,8 @@ dependencies {
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // Handwriting to text (lasso → Convert to text). Language models download on first use.
     implementation("com.google.mlkit:digital-ink-recognition:19.0.0")
+    // On-device: tells which language a converted text is in, so the matching handwriting model reads it.
+    implementation("com.google.mlkit:language-id:17.0.6")
     implementation("io.legere:pdfiumandroid:2.0.3")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     implementation("org.readium.kotlin-toolkit:readium-shared:3.4.0")
@@ -89,8 +91,8 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         // fastlane passes -PversionCode (next code on Play) and -PversionName.
-        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 21
-        versionName = (findProperty("versionName") as String?) ?: "1.0.21"
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 23
+        versionName = (findProperty("versionName") as String?) ?: "1.0.23"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     packaging {

@@ -48,6 +48,11 @@ internal fun penAwayActionLabel(action: PenAwayAction): String = stringResource(
     PenAwayAction.NextPage -> R.string.pen_action_next_page
     PenAwayAction.PreviousPage -> R.string.pen_action_previous_page
     PenAwayAction.Undo -> R.string.pen_action_undo
+    PenAwayAction.Redo -> R.string.pen_action_redo
+    PenAwayAction.SwitchEraser -> R.string.pen_action_switch_eraser
+    PenAwayAction.PreviousTool -> R.string.pen_action_previous_tool
+    PenAwayAction.Lasso -> R.string.pen_action_lasso
+    PenAwayAction.PenPicker -> R.string.pen_action_pen_picker
 })
 
 /**

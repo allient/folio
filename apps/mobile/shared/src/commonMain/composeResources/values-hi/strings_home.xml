@@ -491,4 +491,6 @@
     <string name="prefs_group_library">लाइब्रेरी</string>
     <string name="prefs_group_appearance">दिखावट</string>
     <string name="backup_group_file">बैकअप फ़ाइल</string>
+    <string name="about_lib_mlkit_ink">हस्तलेख से टेक्स्ट</string>
+    <string name="about_lib_hand_fonts">हस्तलिखित फ़ॉन्ट (SIL OFL)</string>
 </resources>

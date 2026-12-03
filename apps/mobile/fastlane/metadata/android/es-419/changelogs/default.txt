@@ -1,7 +1,7 @@
-Folio 1.0.21
-- Nuevo puntero láser para presentar.
-- Toma una foto directo en una nota.
-- Reordena las barras; la flotante se pega a cualquier borde.
-- Vista continua: zoom a todo el documento, desliza para agregar página y bordes más claros.
-- Notas adhesivas: tamaño y color del texto, muévelas entre páginas y ya no desaparecen.
-- Arrastra para reordenar lápices y capas.
+Folio 1.0.22
+- Escritura a texto: diez fuentes manuscritas, con buscador.
+- Se detecta el idioma de lo que escribes.
+- Varias líneas siguen siendo varias líneas y caben en la página.
+- Convertir a texto, a un toque desde la selección.
+- Panel de selección más claro.
+- Corregido: algunos idiomas devolvían nombres de formas en vez de texto.

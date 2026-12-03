@@ -40,7 +40,7 @@ import androidx.compose.ui.zIndex
 /** One button of the side rail; [id] stays English because the saved order uses it. */
 internal class RailItem(val id: String, val content: @Composable () -> Unit)
 
-private val RailItemHeight = 58.dp // InkRailButton's height
+private val RailItemHeight = 51.dp // InkRailButton's height
 private const val OrderKey = "railOrder"
 
 /** Every rail button in default order, including those a notebook or the user's settings hide. */
@@ -158,6 +158,8 @@ internal fun ColumnScope.ReorderableRail(order: List<String>, items: List<RailIt
             }
         }
     }
+    // A line between the scrolling tools and the pinned More (or Done) button.
+    Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(1.dp).background(ChromeLine))
     if (arranging) Box(Modifier.testTag("rail-reorder-done").width(48.dp).height(RailItemHeight).background(Color(0xFF287463))
         .clickable(role = Role.Button) { arranging = false }, contentAlignment = Alignment.Center) {
         Text(stringResource(R.string.editor_reorder_done), color = Color.White, fontSize = 11.sp, maxLines = 1)

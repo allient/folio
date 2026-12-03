@@ -18,7 +18,6 @@
     <string name="editor_error_no_app">Aucune application disponible pour ouvrir ce fichier.</string>
     <string name="editor_error_play_recording">Impossible de lire cet enregistrement.</string>
     <string name="editor_notebook_saved">Carnet enregistré.</string>
-    <string name="editor_clip_handwriting">Écriture manuscrite</string>
     <string name="editor_sheet_templates">Modèles</string>
     <string name="editor_sheet_pens">Stylos</string>
     <string name="editor_sheet_erase_layer_ink">Effacer l\'encre du calque</string>
@@ -96,18 +95,13 @@
     <string name="editor_lasso_help">Entourez l\'encre, puis faites glisser à l\'intérieur pour la déplacer ou faites glisser un coin bleu pour la redimensionner. Utilisez votre stylet ou votre doigt. Les calques verrouillés et masqués sont protégés.</string>
     <string name="editor_paste_strokes">Coller les traits</string>
     <string name="editor_convert_to_text">Convertir en texte</string>
-    <string name="editor_convert_to_text_detail">Lire l\'écriture manuscrite sélectionnée et la transformer en zone de texte</string>
     <string name="editor_cut">Couper</string>
-    <string name="editor_cut_detail">Retirer la sélection et la garder pour la coller</string>
     <string name="editor_move_selection">Déplacer la sélection</string>
-    <string name="editor_move_selection_detail">Faites glisser n\'importe où sur le canevas pour déplacer l\'encre sélectionnée</string>
     <string name="editor_larger" formatted="false">Agrandir de 10 %</string>
     <string name="editor_smaller" formatted="false">Réduire de 10 %</string>
     <string name="editor_move_to_layer">Déplacer vers un calque</string>
     <string name="editor_bring_to_front">Mettre au premier plan</string>
-    <string name="editor_bring_to_front_detail">Au-dessus de l\'autre encre de ce calque</string>
     <string name="editor_send_to_back">Mettre à l\'arrière-plan</string>
-    <string name="editor_send_to_back_detail">Sous l\'autre encre de ce calque</string>
     <string name="editor_tag_selection">Étiqueter la sélection</string>
     <string name="editor_deselect">Désélectionner</string>
     <string name="editor_arrange_help">Ordre des éléments superposés sur ce calque. L\'encre reste entre les deux : les éléments au premier plan couvrent votre écriture, ceux à l\'arrière-plan sont dessous.</string>
@@ -355,8 +349,8 @@
     <string name="pen_button_primary_click">Bouton principal (clic)</string>
     <string name="pen_button_secondary_click">Bouton secondaire (clic)</string>
     <string name="pen_button_long_press">Bouton (appui long)</string>
-    <string name="pen_button_primary_away">Bouton principal, stylet éloigné</string>
-    <string name="pen_button_secondary_away">Bouton secondaire, stylet éloigné</string>
+    <string name="pen_button_primary_away">Bouton principal (stylet Bluetooth)</string>
+    <string name="pen_button_secondary_away">Bouton secondaire (stylet Bluetooth)</string>
     <string name="pen_action_none">Rien</string>
     <string name="pen_action_switch_eraser">Basculer stylo et gomme</string>
     <string name="pen_action_previous_tool">Outil précédent</string>
@@ -373,4 +367,6 @@
     <string name="editor_error_camera">Impossible de prendre la photo</string>
     <string name="editor_reorder_done">OK</string>
     <string name="editor_toolbar_reorder_hint">Faites glisser ⠿ pour changer l’ordre</string>
+    <string name="editor_font_original">Originale</string>
+    <string name="editor_font_search">Rechercher une police</string>
 </resources>

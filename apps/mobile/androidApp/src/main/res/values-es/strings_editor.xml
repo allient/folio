@@ -18,7 +18,6 @@
     <string name="editor_error_no_app">No hay ninguna app para abrir este archivo.</string>
     <string name="editor_error_play_recording">No se pudo reproducir esta grabación.</string>
     <string name="editor_notebook_saved">Cuaderno guardado.</string>
-    <string name="editor_clip_handwriting">Escritura a mano</string>
     <string name="editor_sheet_templates">Plantillas</string>
     <string name="editor_sheet_pens">Plumas</string>
     <string name="editor_sheet_erase_layer_ink">Borrar tinta de la capa</string>
@@ -96,18 +95,13 @@
     <string name="editor_lasso_help">Encierra la tinta y arrastra dentro para moverla o arrastra cualquier esquina azul para cambiar el tamaño. Usa la pluma o el dedo. Las capas bloqueadas y ocultas están protegidas.</string>
     <string name="editor_paste_strokes">Pegar trazos</string>
     <string name="editor_convert_to_text">Convertir en texto</string>
-    <string name="editor_convert_to_text_detail">Lee la escritura seleccionada y la convierte en un cuadro de texto</string>
     <string name="editor_cut">Cortar</string>
-    <string name="editor_cut_detail">Quita la selección y la guarda para pegarla</string>
     <string name="editor_move_selection">Mover selección</string>
-    <string name="editor_move_selection_detail">Arrastra en cualquier parte del lienzo para mover la tinta seleccionada</string>
     <string name="editor_larger" formatted="false">Agrandar 10%</string>
     <string name="editor_smaller" formatted="false">Reducir 10%</string>
     <string name="editor_move_to_layer">Mover a capa</string>
     <string name="editor_bring_to_front">Traer al frente</string>
-    <string name="editor_bring_to_front_detail">Sobre la otra tinta de esta capa</string>
     <string name="editor_send_to_back">Enviar al fondo</string>
-    <string name="editor_send_to_back_detail">Debajo de la otra tinta de esta capa</string>
     <string name="editor_tag_selection">Etiquetar selección</string>
     <string name="editor_deselect">Deseleccionar</string>
     <string name="editor_arrange_help">Orden de los elementos superpuestos en esta capa. La tinta queda en medio: los elementos al frente cubren tu escritura y los del fondo quedan debajo.</string>
@@ -355,8 +349,8 @@
     <string name="pen_button_primary_click">Botón principal (clic)</string>
     <string name="pen_button_secondary_click">Botón secundario (clic)</string>
     <string name="pen_button_long_press">Botón (pulsación larga)</string>
-    <string name="pen_button_primary_away">Botón principal, lápiz lejos</string>
-    <string name="pen_button_secondary_away">Botón secundario, lápiz lejos</string>
+    <string name="pen_button_primary_away">Botón principal (lápiz Bluetooth)</string>
+    <string name="pen_button_secondary_away">Botón secundario (lápiz Bluetooth)</string>
     <string name="pen_action_none">Nada</string>
     <string name="pen_action_switch_eraser">Cambiar lápiz y borrador</string>
     <string name="pen_action_previous_tool">Herramienta anterior</string>
@@ -373,4 +367,6 @@
     <string name="editor_error_camera">No se pudo tomar la foto</string>
     <string name="editor_reorder_done">Listo</string>
     <string name="editor_toolbar_reorder_hint">Arrastra ⠿ para cambiar el orden</string>
+    <string name="editor_font_original">Original</string>
+    <string name="editor_font_search">Buscar fuentes</string>
 </resources>

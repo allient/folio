@@ -1,5 +1,10 @@
 package com.allient.folio
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -59,5 +64,16 @@ internal fun ToolAction(icon: InkIcon, label: String, description: String? = nul
             description?.let { Text(it, fontSize = 11.sp, color = ChromeMuted, modifier = Modifier.padding(top = 3.dp)) }
         }
         InkSymbol(InkIcon.Next, Modifier.size(16.dp), ChromeMuted)
+    }
+}
+
+/** A square-ish action: icon over its name, for panels where several short actions sit side by side. */
+@Composable
+internal fun ToolTile(icon: InkIcon, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(modifier.height(76.dp).clip(RoundedCornerShape(14.dp)).background(Color.White).border(1.dp, ChromeLine, RoundedCornerShape(14.dp))
+        .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
+        InkSymbol(icon)
+        Text(label, fontSize = 11.sp, lineHeight = 13.sp, color = ChromeInk, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

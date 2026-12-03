@@ -1,7 +1,7 @@
-Folio 1.0.21
-- Neuer Laserpointer zum Präsentieren.
-- Foto direkt in eine Notiz aufnehmen.
-- Leisten neu anordnen; die schwebende haftet an jedem Rand.
-- Scrollansicht: ganzes Dokument zoomen, Seite per Wischen anfügen, klarere Seitenränder.
-- Haftnotizen: Textgröße und -farbe, zwischen Seiten verschieben, verschwinden nicht mehr.
-- Stifte und Ebenen per Ziehen sortieren.
+Folio 1.0.22
+- Handschrift zu Text: zehn Handschriften mit Suche.
+- Die Sprache deiner Schrift wird erkannt.
+- Mehrere Zeilen bleiben erhalten und passen auf die Seite.
+- „In Text umwandeln“ direkt an der Auswahl.
+- Übersichtlicheres Auswahlmenü.
+- Behoben: Manche Sprachen lieferten Formnamen statt Text.

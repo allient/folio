@@ -508,4 +508,6 @@
     <string name="prefs_group_library">Bibliothèque</string>
     <string name="prefs_group_appearance">Apparence</string>
     <string name="backup_group_file">Fichier de sauvegarde</string>
+    <string name="about_lib_mlkit_ink">Écriture manuscrite en texte</string>
+    <string name="about_lib_hand_fonts">Polices manuscrites (SIL OFL)</string>
 </resources>

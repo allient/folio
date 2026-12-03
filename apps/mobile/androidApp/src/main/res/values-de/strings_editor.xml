@@ -18,7 +18,6 @@
     <string name="editor_error_no_app">Keine App zum Öffnen dieser Datei verfügbar.</string>
     <string name="editor_error_play_recording">Diese Aufnahme konnte nicht abgespielt werden.</string>
     <string name="editor_notebook_saved">Notizbuch gespeichert.</string>
-    <string name="editor_clip_handwriting">Handschrift</string>
     <string name="editor_sheet_templates">Vorlagen</string>
     <string name="editor_sheet_pens">Stifte</string>
     <string name="editor_sheet_erase_layer_ink">Tinte der Ebene löschen</string>
@@ -96,18 +95,13 @@
     <string name="editor_lasso_help">Umschließe Tinte und ziehe dann im Inneren, um sie zu verschieben, oder an einer blauen Ecke, um die Größe zu ändern. Verwende Stift oder Finger. Gesperrte und ausgeblendete Ebenen sind geschützt.</string>
     <string name="editor_paste_strokes">Striche einfügen</string>
     <string name="editor_convert_to_text">In Text umwandeln</string>
-    <string name="editor_convert_to_text_detail">Die ausgewählte Handschrift lesen und in ein Textfeld umwandeln</string>
     <string name="editor_cut">Ausschneiden</string>
-    <string name="editor_cut_detail">Auswahl entfernen und zum Einfügen behalten</string>
     <string name="editor_move_selection">Auswahl verschieben</string>
-    <string name="editor_move_selection_detail">Ziehe an einer beliebigen Stelle, um die ausgewählte Tinte zu verschieben</string>
     <string name="editor_larger" formatted="false">Größer (10 %)</string>
     <string name="editor_smaller" formatted="false">Kleiner (10 %)</string>
     <string name="editor_move_to_layer">Auf Ebene verschieben</string>
     <string name="editor_bring_to_front">In den Vordergrund</string>
-    <string name="editor_bring_to_front_detail">Über anderer Tinte auf dieser Ebene</string>
     <string name="editor_send_to_back">In den Hintergrund</string>
-    <string name="editor_send_to_back_detail">Unter anderer Tinte auf dieser Ebene</string>
     <string name="editor_tag_selection">Auswahl taggen</string>
     <string name="editor_deselect">Auswahl aufheben</string>
     <string name="editor_arrange_help">Reihenfolge überlappender Elemente auf dieser Ebene. Die Tinte liegt dazwischen: Elemente im Vordergrund verdecken deine Schrift, Elemente im Hintergrund liegen darunter.</string>
@@ -350,8 +344,8 @@
     <string name="pen_button_primary_click">Haupttaste (Klick)</string>
     <string name="pen_button_secondary_click">Zweite Taste (Klick)</string>
     <string name="pen_button_long_press">Taste (lang drücken)</string>
-    <string name="pen_button_primary_away">Haupttaste, Stift entfernt</string>
-    <string name="pen_button_secondary_away">Zweite Taste, Stift entfernt</string>
+    <string name="pen_button_primary_away">Haupttaste (Bluetooth-Stift)</string>
+    <string name="pen_button_secondary_away">Zweite Taste (Bluetooth-Stift)</string>
     <string name="pen_action_none">Nichts</string>
     <string name="pen_action_switch_eraser">Stift und Radierer wechseln</string>
     <string name="pen_action_previous_tool">Vorheriges Werkzeug</string>
@@ -368,4 +362,6 @@
     <string name="editor_error_camera">Das Foto konnte nicht aufgenommen werden</string>
     <string name="editor_reorder_done">Fertig</string>
     <string name="editor_toolbar_reorder_hint">⠿ ziehen, um die Reihenfolge zu ändern</string>
+    <string name="editor_font_original">Original</string>
+    <string name="editor_font_search">Schriften suchen</string>
 </resources>

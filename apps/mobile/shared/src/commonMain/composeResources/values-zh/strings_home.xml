@@ -474,4 +474,6 @@
     <string name="prefs_group_library">资料库</string>
     <string name="prefs_group_appearance">外观</string>
     <string name="backup_group_file">备份文件</string>
+    <string name="about_lib_mlkit_ink">手写转文字</string>
+    <string name="about_lib_hand_fonts">手写风格字体（SIL OFL）</string>
 </resources>

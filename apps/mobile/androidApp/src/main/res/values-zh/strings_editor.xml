@@ -18,7 +18,6 @@
     <string name="editor_error_no_app">没有可打开此文件的应用。</string>
     <string name="editor_error_play_recording">无法播放此录音。</string>
     <string name="editor_notebook_saved">笔记本已保存。</string>
-    <string name="editor_clip_handwriting">手写内容</string>
     <string name="editor_sheet_templates">模板</string>
     <string name="editor_sheet_pens">笔</string>
     <string name="editor_sheet_erase_layer_ink">擦除图层笔迹</string>
@@ -96,18 +95,13 @@
     <string name="editor_lasso_help">圈住笔迹，然后在选区内拖动以移动，或拖动任一蓝色角点以调整大小。可使用笔或手指。已锁定和隐藏的图层受到保护。</string>
     <string name="editor_paste_strokes">粘贴笔画</string>
     <string name="editor_convert_to_text">转换为文本</string>
-    <string name="editor_convert_to_text_detail">识别所选手写内容并将其转换为文本框</string>
     <string name="editor_cut">剪切</string>
-    <string name="editor_cut_detail">移除选区并保留以供粘贴</string>
     <string name="editor_move_selection">移动选区</string>
-    <string name="editor_move_selection_detail">在画布上任意位置拖动即可移动所选笔迹</string>
     <string name="editor_larger" formatted="false">放大 10%</string>
     <string name="editor_smaller" formatted="false">缩小 10%</string>
     <string name="editor_move_to_layer">移至图层</string>
     <string name="editor_bring_to_front">置于顶层</string>
-    <string name="editor_bring_to_front_detail">位于此图层其他笔迹之上</string>
     <string name="editor_send_to_back">置于底层</string>
-    <string name="editor_send_to_back_detail">位于此图层其他笔迹之下</string>
     <string name="editor_tag_selection">为选区添加标签</string>
     <string name="editor_deselect">取消选择</string>
     <string name="editor_arrange_help">此图层上重叠项目的顺序。笔迹位于中间：前面的项目会遮住你的书写，后面的项目位于书写之下。</string>
@@ -345,8 +339,8 @@
     <string name="pen_button_primary_click">主按键（单击）</string>
     <string name="pen_button_secondary_click">副按键（单击）</string>
     <string name="pen_button_long_press">按键（长按）</string>
-    <string name="pen_button_primary_away">主按键（笔远离屏幕）</string>
-    <string name="pen_button_secondary_away">副按键（笔远离屏幕）</string>
+    <string name="pen_button_primary_away">主按键（蓝牙笔）</string>
+    <string name="pen_button_secondary_away">副按键（蓝牙笔）</string>
     <string name="pen_action_none">无</string>
     <string name="pen_action_switch_eraser">切换笔和橡皮擦</string>
     <string name="pen_action_previous_tool">上一个工具</string>
@@ -363,4 +357,6 @@
     <string name="editor_error_camera">无法拍摄照片</string>
     <string name="editor_reorder_done">完成</string>
     <string name="editor_toolbar_reorder_hint">拖动 ⠿ 更改顺序</string>
+    <string name="editor_font_original">原始字体</string>
+    <string name="editor_font_search">搜索字体</string>
 </resources>

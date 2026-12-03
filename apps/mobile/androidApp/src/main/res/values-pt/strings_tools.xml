@@ -138,7 +138,6 @@
     <string name="tools_hw_text">Texto</string>
     <string name="tools_hw_replace">Substituir escrita</string>
     <string name="tools_hw_add_as_text">Adicionar como texto</string>
-    <string name="tools_hw_copy_text">Copiar texto</string>
     <string name="tools_hw_language_title">Idioma da escrita</string>
     <string name="tools_hw_all_languages">Todos os idiomas</string>
     <string name="tools_hw_search_languages">Pesquisar idiomas</string>
@@ -510,4 +509,6 @@
     <string name="tools_laser_off">Desligar laser</string>
     <string name="tools_laser_color">Cor do laser %1$d</string>
     <string name="tools_laser_short">Laser</string>
+    <string name="tools_hw_language">Idioma</string>
+    <string name="tools_hw_detected">%1$s (detectado)</string>
 </resources>

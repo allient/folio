@@ -1,7 +1,7 @@
-Folio 1.0.21
-- Nouveau pointeur laser pour présenter.
-- Prenez une photo directement dans une note.
-- Réorganisez les barres ; la barre flottante se fixe à un bord.
-- Défilement : zoom sur tout le document, balayez pour ajouter une page, bords plus nets.
-- Notes adhésives : taille et couleur du texte, déplacement entre pages, elles ne disparaissent plus.
-- Glissez pour réordonner stylos et calques.
+Folio 1.0.22
+- Écriture en texte : dix polices manuscrites, avec recherche.
+- La langue de votre écriture est détectée.
+- Les lignes sont conservées et tiennent sur la page.
+- Conversion en texte à un geste depuis la sélection.
+- Panneau de sélection plus clair.
+- Corrigé : certaines langues donnaient des noms de formes au lieu du texte.

@@ -106,6 +106,8 @@ internal enum class InkIcon(val path: String) {
     Add("M12 4 V20 M4 12 H20"),
     /** Plus sized like [Next] (10 units tall) for the top-bar page controls. */
     PlusSmall("M12 7 V17 M7 12 H17"),
+    Minus("M5 12 H19"),
+    ToText("M3 7 V5 A2 2 0 0 1 5 3 H7 M17 3 H19 A2 2 0 0 1 21 5 V7 M21 17 V19 A2 2 0 0 1 19 21 H17 M7 21 H5 A2 2 0 0 1 3 19 V17 M8 8 H16 M12 8 V17"),
     Search("M16 10 A6 6 0 1 1 4 10 A6 6 0 1 1 16 10 M15 15 L21 21"),
     Trash("M4 6 H20 M9 6 V3 H15 V6 M6 6 L7 21 H17 L18 6 M10 10 V17 M14 10 V17"),
     Rename("M4 20 L5 15 L17 3 L21 7 L9 19 Z M14 6 L18 10 M13 21 H22"),
@@ -152,6 +154,7 @@ internal val InkIcon.lucide: ImageVector?
         InkIcon.Close -> Lucide.X
         InkIcon.More -> Lucide.Ellipsis
         InkIcon.Add, InkIcon.PlusSmall -> Lucide.Plus
+        InkIcon.Minus -> Lucide.Minus
         InkIcon.Camera -> Lucide.Camera
         InkIcon.Search -> Lucide.Search
         InkIcon.Trash -> Lucide.Trash2
@@ -243,15 +246,16 @@ internal fun InkToolButton(
 @Composable
 internal fun InkRailButton(icon: InkIcon, label: String, onClick: () -> Unit, selected: Boolean = false) {
     Column(
-        Modifier.testTag("rail-${icon.name.lowercase(Locale.ROOT)}").width(48.dp).height(58.dp)
+        Modifier.testTag("rail-${icon.name.lowercase(Locale.ROOT)}").width(48.dp).height(51.dp)
             .background(if (selected) Color(0xFFECECEC) else Color.Transparent)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = label; this.selected = selected },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) {
         InkSymbol(icon)
-        Text(label, color = ChromeInk, fontSize = 9.sp, maxLines = 1)
+        // A tight line height keeps the label right under the icon.
+        Text(label, color = ChromeInk, fontSize = 9.sp, lineHeight = 10.sp, maxLines = 1)
     }
 }
 

@@ -40,7 +40,7 @@ export const FAQ = [
 	},
 	{
 		q: 'Can Folio convert handwriting to text?',
-		a: 'Yes. Select your handwriting with the lasso and choose Convert to text. Recognition runs on the device and supports more than 300 languages. You can also write with the pen straight into text fields on Android 14 and later.',
+		a: 'Yes. Select your handwriting with the lasso and choose Convert to text. Recognition runs on the device, supports more than 300 languages, can detect the language of your text and offers handwritten-style fonts. You can also write with the pen straight into text fields on Android 14 and later.',
 	},
 	{
 		q: 'Which languages is Folio available in?',

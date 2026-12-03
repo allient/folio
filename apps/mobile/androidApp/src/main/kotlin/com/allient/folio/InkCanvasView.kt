@@ -24,11 +24,11 @@ private const val ROTATE_HANDLE_DP = 40f
 
 /** Buttons of the bar shown next to a selection. Copy, Edit and More are handled by the editor. */
 internal enum class CanvasAction(val icon: InkIcon) {
-    Cut(InkIcon.Cut), Copy(InkIcon.Copy), Paste(InkIcon.Paste), Edit(InkIcon.Rename), MirrorX(InkIcon.FlipHorizontal), MirrorY(InkIcon.FlipVertical),
+    ToText(InkIcon.ToText), Cut(InkIcon.Cut), Copy(InkIcon.Copy), Paste(InkIcon.Paste), Edit(InkIcon.Rename), MirrorX(InkIcon.FlipHorizontal), MirrorY(InkIcon.FlipVertical),
     RotateLeft(InkIcon.Rotate), Rotate(InkIcon.RotateRight), Fill(InkIcon.Fill), Arrange(InkIcon.BringFront), Delete(InkIcon.Trash), More(InkIcon.More);
 
     /** Clipboard, styling and the full menu live in the editor; the canvas only reports them. */
-    val handledByEditor get() = this in setOf(Cut, Copy, Paste, Edit, Fill, Arrange, More)
+    val handledByEditor get() = this in setOf(ToText, Cut, Copy, Paste, Edit, Fill, Arrange, More)
 }
 
 internal enum class CanvasMode { Write, Lasso, MoveSelection, Shape, Pan, FreeZoom, Fill, Objects, ColorPicker, ZoomWindow }
@@ -182,7 +182,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     /** Whether the editor's clipboard holds ink, so the bar offers Paste. */
     var canPaste = false
         set(value) { if (field != value) { field = value; invalidate() } }
-    private val strokeActions get() = listOfNotNull(CanvasAction.Copy, CanvasAction.Paste.takeIf { canPaste },
+    private val strokeActions get() = listOfNotNull(CanvasAction.ToText, CanvasAction.Copy, CanvasAction.Paste.takeIf { canPaste },
         CanvasAction.MirrorX, CanvasAction.MirrorY, CanvasAction.RotateLeft, CanvasAction.Rotate, CanvasAction.Fill, CanvasAction.Delete, CanvasAction.More)
     private fun blockActions(block: InkBlock) = if (block.kind == InkBlock.Sticky) listOf(CanvasAction.Edit, CanvasAction.Arrange, CanvasAction.Delete) else listOf(CanvasAction.Edit, CanvasAction.Fill, CanvasAction.Arrange, CanvasAction.Delete)
     private fun objectActions() = listOfNotNull(CanvasAction.Edit.takeIf { selectedObjectIsText }, CanvasAction.Copy, CanvasAction.Cut,
@@ -1802,7 +1802,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         canvas.drawRoundRect(bar, 12f * d, 12f * d, transformFill); canvas.drawRoundRect(bar, 12f * d, 12f * d, actionBarBorder)
         actionIconPaint.color = Color.rgb(30, 43, 40)
         buttons.forEachIndexed { i, r ->
-            val icon = 22f * d
+            val icon = minOf(22f * d, r.width() * .7f)
             // Delete is separated by a hairline and drawn in red.
             if (actions[i] == CanvasAction.Delete) {
                 canvas.drawLine(r.left - 1f * d, r.top + 8f * d, r.left - 1f * d, r.bottom - 8f * d, actionBarBorder)
@@ -1816,12 +1816,16 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     }
     private fun selectionActionRects(b: RectF, count: Int): List<RectF> {
         val d = resources.displayMetrics.density / zoomValue
-        val size = 36f * d; val gap = 2f * d
+        val gap = 2f * d
+        // A long bar shrinks and shifts to stay inside what is on screen (narrow phones, selections near an edge).
+        val visibleLeft = -panX / zoomValue + 6f * d
+        val visibleRight = (width - panX) / zoomValue - 6f * d
+        val size = minOf(36f * d, (visibleRight - visibleLeft - (count - 1) * gap) / count).coerceAtLeast(24f * d)
         val total = count * size + (count - 1) * gap
         var top = b.bottom + 16f * d
         // Near the bottom of a page, show the bar above the rotation knob instead.
         if (!infiniteCanvas && top + size > documentHeight) top = (b.top - ROTATE_HANDLE_DP * d - 24f * d - size).coerceAtLeast(0f)
-        val left = b.centerX() - total / 2
+        val left = (b.centerX() - total / 2).coerceIn(visibleLeft, maxOf(visibleLeft, visibleRight - total))
         return (0 until count).map { RectF(left + it * (size + gap), top, left + it * (size + gap) + size, top + size) }
     }
     private fun applySelectionAction(action: CanvasAction) {
