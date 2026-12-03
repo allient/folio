@@ -1,5 +1,17 @@
 package com.allient.folio
 
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateIntOffsetAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.lazy.items
@@ -36,7 +48,7 @@ private val toolboxTools = linkedMapOf(
     "Templates" to InkIcon.Template, "Pressure" to InkIcon.Pressure, "Zoom" to InkIcon.Zoom,
     "Text" to InkIcon.Text, "Insert" to InkIcon.Insert, "Page +" to InkIcon.AddPage,
     "Pages" to InkIcon.Template, "Share" to InkIcon.Share, "Gestures" to InkIcon.Hand,
-    "Table" to InkIcon.Table, "Stickers" to InkIcon.Sticker, "Sticky" to InkIcon.Sticky, "Ruler" to InkIcon.Ruler,
+    "Table" to InkIcon.Table, "Stickers" to InkIcon.Sticker, "Sticky" to InkIcon.Sticky, "Ruler" to InkIcon.Ruler, "Laser" to InkIcon.Laser,
 )
 private val defaultTools = listOf("Undo", "Redo", "Eraser")
 
@@ -48,6 +60,7 @@ private val defaultTools = listOf("Undo", "Redo", "Eraser")
     "Text" -> R.string.tools_tool_text; "Insert" -> R.string.tools_tool_insert; "Page +" -> R.string.tools_tool_add_page
     "Pages" -> R.string.tools_tool_pages; "Share" -> R.string.tools_tool_share; "Gestures" -> R.string.tools_tool_gestures
     "Table" -> R.string.tools_tool_table; "Stickers" -> R.string.tools_tool_stickers; "Sticky" -> R.string.tools_tool_sticky
+    "Laser" -> R.string.tools_laser
     else -> R.string.tools_tool_ruler
 }
 
@@ -65,6 +78,17 @@ private fun ToolboxBar(vertical: Boolean, content: @Composable () -> Unit) {
     else Row(Modifier.padding(horizontal = 4.dp, vertical = 2.dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) { content() }
 }
 
+/** The edge the floating toolbar sticks to. */
+private enum class ToolbarDock(val vertical: Boolean, val alignment: Alignment) {
+    Left(true, Alignment.CenterStart), Right(true, Alignment.CenterEnd), Top(false, Alignment.TopCenter), Bottom(false, Alignment.BottomCenter)
+}
+
+/** The edge nearest to [finger] within [zone] pixels of it, or null in the middle of the page. */
+private fun dockAt(finger: Offset, area: Offset, zone: Float): ToolbarDock? = listOf(
+    ToolbarDock.Left to finger.x, ToolbarDock.Right to area.x - finger.x,
+    ToolbarDock.Top to finger.y, ToolbarDock.Bottom to area.y - finger.y,
+).minBy { it.second }.takeIf { it.second < zone }?.first
+
 /** Canvas input is never captured by the toolbar's drag handle. Positions stay within the viewport. */
 @Composable
 internal fun NoteToolbox(
@@ -73,6 +97,9 @@ internal fun NoteToolbox(
     onRestoreBrushes: (List<BrushStyle>) -> Unit,
     brushSettings: @Composable () -> Unit,
     widthMillimetres: (BrushStyle) -> Float,
+    laserButton: @Composable () -> Unit,
+    // While the laser is on it is the tool in use, so no pen shows as selected.
+    laserOn: Boolean,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("note-toolbox", Context.MODE_PRIVATE) }
@@ -81,8 +108,6 @@ internal fun NoteToolbox(
     fun toolsFor(name: String): List<String> = prefs.getString("tools-$name", null)?.split('|')?.filter { it in toolboxTools }
         ?: when (name) { "Meeting" -> listOf("Undo", "Redo", "Lasso", "Text", "Pages"); "Sketching" -> listOf("Undo", "Redo", "Eraser", "Layers", "Shapes"); "Journaling" -> listOf("Undo", "Eraser", "Templates", "Page +"); else -> defaultTools }
     var tools by remember { mutableStateOf(toolsFor(scenario)) }
-    var brushDragRemainder by remember { mutableFloatStateOf(0f) }
-    var brushReordering by remember { mutableStateOf(false) }
     var brushNames by remember { mutableStateOf(prefs.getString("brushes-$scenario", null)?.split('|')?.filter { name -> brushes.any { it.presetId == name } } ?: brushes.map { it.presetId }) }
     var knownBrushIds by remember { mutableStateOf(brushes.map { it.presetId }.toSet()) }
     LaunchedEffect(brushes.map { it.presetId }) {
@@ -104,27 +129,94 @@ internal fun NoteToolbox(
     var scale by remember { mutableFloatStateOf(prefs.getFloat("scale", 1f).coerceIn(.8f, 1.2f)) }
     fun persist() { prefs.edit().putString("tools-$scenario", tools.joinToString("|")).putString("brushes-$scenario", brushNames.joinToString("|")).putString("scenario", scenario).putFloat("scale", scale).apply() }
     var position by remember { mutableStateOf(Offset(prefs.getFloat("x", 12f), prefs.getFloat("y", 12f))) }
-    var vertical by remember { mutableStateOf(prefs.getBoolean("vertical", false)) }
+    var floatingVertical by remember { mutableStateOf(prefs.getBoolean("vertical", false)) }
+    // Dropped at an edge, the bar sticks there: upright on the left and right, flat at the top and bottom.
+    var dock by remember { mutableStateOf(ToolbarDock.entries.firstOrNull { it.name == prefs.getString("dock", null) }) }
+    var dropTarget by remember { mutableStateOf<ToolbarDock?>(null) }
+    val vertical = dock?.vertical ?: floatingVertical
+    var moving by remember { mutableStateOf(false) }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    // A tick each time an edge takes hold of the bar.
+    LaunchedEffect(dropTarget) { if (dropTarget != null) haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) }
     var barWidth by remember { mutableIntStateOf(0) }
     var barHeight by remember { mutableIntStateOf(0) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = androidx.compose.ui.platform.LocalDensity.current
         val limitX = (with(density) { maxWidth.toPx() } - barWidth).coerceAtLeast(0f)
         val limitY = (with(density) { maxHeight.toPx() } - barHeight).coerceAtLeast(0f)
-        Surface(Modifier.offset { IntOffset(position.x.coerceIn(0f, limitX).roundToInt(), position.y.coerceIn(0f, limitY).roundToInt()) }
+        val areaWidth = with(density) { maxWidth.toPx() }
+        val areaHeight = with(density) { maxHeight.toPx() }
+        val snapZone = with(density) { 56.dp.toPx() }
+        fun placed(): Offset {
+            val x = position.x.coerceIn(0f, limitX)
+            val y = position.y.coerceIn(0f, limitY)
+            return when (dock) {
+                ToolbarDock.Left -> Offset(0f, y)
+                ToolbarDock.Right -> Offset(limitX, y)
+                ToolbarDock.Top -> Offset(x, 0f)
+                ToolbarDock.Bottom -> Offset(x, limitY)
+                null -> Offset(x, y)
+            }
+        }
+        // The drag gesture outlives recompositions, so it reads the current bounds through this.
+        val currentPlaced by rememberUpdatedState(::placed)
+        val currentArea by rememberUpdatedState(Offset(areaWidth, areaHeight))
+        val currentLimit by rememberUpdatedState(Offset(limitX, limitY))
+        // While dragging near an edge, a pulsing outline shows where and in which direction the bar will stick.
+        dropTarget?.let { target ->
+            val pulse by rememberInfiniteTransition(label = "dock pulse").animateFloat(.35f, 1f,
+                infiniteRepeatable(tween(550), RepeatMode.Reverse), label = "dock pulse alpha")
+            val long = maxOf(barWidth, barHeight).toFloat()
+            val thick = minOf(barWidth, barHeight).toFloat()
+            val width = if (target.vertical) thick else long.coerceAtMost(areaWidth)
+            val height = if (target.vertical) long.coerceAtMost(areaHeight) else thick
+            val x = when (target) { ToolbarDock.Left -> 0f; ToolbarDock.Right -> areaWidth - width; else -> position.x.coerceIn(0f, (areaWidth - width).coerceAtLeast(0f)) }
+            val y = when (target) { ToolbarDock.Top -> 0f; ToolbarDock.Bottom -> areaHeight - height; else -> position.y.coerceIn(0f, (areaHeight - height).coerceAtLeast(0f)) }
+            Box(Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) }
+                .size(with(density) { width.toDp() }, with(density) { height.toDp() })
+                .graphicsLayer { alpha = pulse }
+                .background(Color(0x40287463), RoundedCornerShape(24.dp))
+                .border(2.dp, Color(0xFF287463), RoundedCornerShape(24.dp)))
+        }
+        val resting = placed().let { IntOffset(it.x.roundToInt(), it.y.roundToInt()) }
+        // Follows the finger exactly while dragging, and glides into place when dropped.
+        val settled by animateIntOffsetAsState(resting, if (moving) snap() else spring(dampingRatio = .75f, stiffness = 500f), label = "toolbar dock")
+        Surface(Modifier.offset { if (moving) resting else settled }
             .then(if (vertical) Modifier.heightIn(max = maxHeight) else Modifier.widthIn(max = maxWidth)).onSizeChanged { barWidth = it.width; barHeight = it.height },
             shape = RoundedCornerShape(if (vertical) 24.dp else 28.dp), color = Color(0xFFFAFAFA), shadowElevation = 4.dp,
             border = androidx.compose.foundation.BorderStroke(1.dp, ChromeLine)) {
             ToolboxBar(vertical) {
                 val dragDescription = stringResource(R.string.tools_drag_toolbar)
                 Box(Modifier.then(if (vertical) Modifier.width(44.dp).height(24.dp) else Modifier.width(24.dp).height(44.dp)).semantics { contentDescription = dragDescription }
-                    .pointerInput(limitX, limitY) { detectDragGestures(onDragEnd = { prefs.edit().putFloat("x", position.x).putFloat("y", position.y).apply() }) { change, delta ->
-                        change.consume(); position = Offset((position.x + delta.x).coerceIn(0f, limitX), (position.y + delta.y).coerceIn(0f, limitY))
-                    } }, contentAlignment = Alignment.Center) { Text("⠿", color = ChromeMuted) }
+                    .pointerInput(Unit) {
+                        // The finger, not the bar, picks the edge: a wide bar cannot be moved far enough sideways itself.
+                        var finger = Offset.Zero
+                        var grab = Offset.Zero
+                        detectDragGestures(
+                            onDragStart = { touch ->
+                                val start = currentPlaced()
+                                grab = touch; finger = start + touch
+                                position = start; dock?.let { floatingVertical = it.vertical }; dock = null; moving = true
+                            },
+                            onDragEnd = {
+                                position = finger - grab
+                                position = Offset(position.x.coerceIn(0f, currentLimit.x), position.y.coerceIn(0f, currentLimit.y))
+                                dock = dropTarget; dropTarget = null; moving = false
+                                prefs.edit().putFloat("x", position.x).putFloat("y", position.y).putString("dock", dock?.name).putBoolean("vertical", floatingVertical).apply()
+                            },
+                            onDragCancel = { dropTarget = null; moving = false },
+                        ) { change, delta ->
+                            change.consume(); finger += delta
+                            position = Offset((position.x + delta.x).coerceIn(0f, currentLimit.x), (position.y + delta.y).coerceIn(0f, currentLimit.y))
+                            dropTarget = dockAt(finger, currentArea, snapZone)
+                        }
+                    }, contentAlignment = Alignment.Center) { Text("⠿", color = ChromeMuted) }
                 InkToolButton(InkIcon.Collapse, stringResource(R.string.tools_exit_full_screen), onExit, tag = "Exit full screen")
-                if (brushReordering) Text(stringResource(R.string.tools_reordering_brushes),Modifier.padding(horizontal = 4.dp), fontSize = 9.sp, color = Color(0xFF287463))
+                // Marks where the pens start; the matching line after them is below.
+                if (vertical) HorizontalDivider(Modifier.padding(vertical = 3.dp).width(24.dp), color = ChromeLine) else ChromeDivider()
                 // At most five brushes are visible; extra presets scroll inside this strip only.
-                val shown = brushes.filter { it.presetId in brushNames }.distinctBy { it.presetId }
+                // In the toolbox's own order, which a drag changes.
+                val shown = brushNames.mapNotNull { name -> brushes.firstOrNull { it.presetId == name } }.distinctBy { it.presetId }
                 val brushListState = androidx.compose.foundation.lazy.rememberLazyListState()
                 LaunchedEffect(selected.presetId) {
                     val index = shown.indexOfFirst { it.presetId == selected.presetId }
@@ -132,31 +224,60 @@ internal fun NoteToolbox(
                     if (index >= 0 && visible.isNotEmpty() && (index <= visible.first().index || index >= visible.last().index))
                         brushListState.animateScrollToItem((index - 2).coerceAtLeast(0))
                 }
-                val brushItem: @Composable (BrushStyle) -> Unit = { brush ->
-                    BrushPreset(brushLabel(brush), widthMillimetres(brush), brush.color, !selected.eraser && selected.presetId == brush.presetId, scale = scale,
-                        id = brush.label, glyph = brush.label, verticalDrag = vertical, onClick = {
-                        if (!selected.eraser && selected.presetId == brush.presetId) panel = "brush" else onBrush(brush)
-                    }, onReorderStart = { brushReordering = true }, onReorderDrag = { draggedId, delta ->
-                        brushDragRemainder += delta
-                        val step = with(density) { (if (vertical) 36f else 32f * scale + 4f).dp.toPx() }
-                        fun ordered() = brushNames.map { n -> brushes.first { it.presetId == n } }
-                        while (brushDragRemainder >= step && brushNames.indexOf(draggedId) < brushNames.lastIndex) {
-                            brushNames = reorderByDrag(ordered(), draggedId, 1, BrushStyle::presetId).map { it.presetId }; brushDragRemainder -= step
+                // Like the top bar: the drag is tracked on the strip, whose coordinates stay put while pens swap places. A long
+                // press let go without moving opens that pen's settings; dragging past an end scrolls to the other pens.
+                var liftedId by remember { mutableStateOf<String?>(null) }
+                val currentShown by rememberUpdatedState(shown)
+                val currentVertical by rememberUpdatedState(vertical)
+                val currentBrush by rememberUpdatedState(onBrush)
+                val stripScope = rememberCoroutineScope()
+                val reorder = Modifier.pointerInput(Unit) {
+                    var moved = 0f
+                    fun finish() {
+                        val id = liftedId ?: return
+                        liftedId = null
+                        if (moved < viewConfiguration.touchSlop) currentShown.firstOrNull { it.presetId == id }?.let { currentBrush(it); panel = "brush" } else persist()
+                    }
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = { at ->
+                            val position = if (currentVertical) at.y else at.x
+                            liftedId = brushListState.layoutInfo.visibleItemsInfo.firstOrNull { position >= it.offset && position < it.offset + it.size }?.key as? String
+                            moved = 0f
+                        },
+                        onDragEnd = { finish() }, onDragCancel = { finish() },
+                    ) { change, drag ->
+                        change.consume(); moved += drag.getDistance()
+                        val id = liftedId ?: return@detectDragGesturesAfterLongPress
+                        val position = if (currentVertical) change.position.y else change.position.x
+                        val length = if (currentVertical) size.height else size.width
+                        if (position < 0f || position > length) stripScope.launch { brushListState.scrollBy(if (position < 0f) -8f else 8f) }
+                        val visible = brushListState.layoutInfo.visibleItemsInfo
+                        val inside = position.coerceIn(0f, length - 1f)
+                        val target = visible.firstOrNull { inside >= it.offset && inside < it.offset + it.size }?.key as? String ?: return@detectDragGesturesAfterLongPress
+                        val from = brushNames.indexOf(id)
+                        val to = brushNames.indexOf(target)
+                        if (from >= 0 && to >= 0 && from != to) {
+                            // A lazy list follows the item it starts with; moving that pen would scroll the strip after it.
+                            brushListState.requestScrollToItem(brushListState.firstVisibleItemIndex, brushListState.firstVisibleItemScrollOffset)
+                            brushNames = brushNames.toMutableList().apply { add(to, removeAt(from)) }
                         }
-                        while (brushDragRemainder <= -step && brushNames.indexOf(draggedId) > 0) {
-                            brushNames = reorderByDrag(ordered(), draggedId, -1, BrushStyle::presetId).map { it.presetId }; brushDragRemainder += step
-                        }
-                    }, onReorderEnd = { brushDragRemainder = 0f; brushReordering = false; persist() })
+                    }
                 }
-                if (vertical) androidx.compose.foundation.lazy.LazyColumn(Modifier.width((32f * scale).dp).height((36f * shown.size.coerceIn(1, 5) - 4f).dp),
-                    state = brushListState, userScrollEnabled = shown.size > 5, verticalArrangement = Arrangement.spacedBy(4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally) { items(shown, key = { it.presetId }) { brushItem(it) } }
+                val brushItem: @Composable (BrushStyle, Modifier) -> Unit = { brush, itemModifier ->
+                    BrushPreset(brushLabel(brush), widthMillimetres(brush), brush.color, !laserOn && !selected.eraser && selected.presetId == brush.presetId, scale = scale,
+                        id = brush.presetId, glyph = brush.label, verticalDrag = vertical, onClick = {
+                        if (!laserOn && !selected.eraser && selected.presetId == brush.presetId) panel = "brush" else onBrush(brush)
+                    }, lifted = liftedId == brush.presetId, reorderable = false, modifier = itemModifier)
+                }
+                if (vertical) androidx.compose.foundation.lazy.LazyColumn(Modifier.width((32f * scale).dp).height((36f * shown.size.coerceIn(1, 5) - 4f).dp).then(reorder),
+                    state = brushListState, userScrollEnabled = shown.size > 5 && liftedId == null, verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) { items(shown, key = { it.presetId }) { brushItem(it, Modifier.animateItem()) } }
                 else androidx.compose.foundation.lazy.LazyRow(Modifier.width(((32f * scale + 4f) * shown.size.coerceIn(1, 5) - 4f).dp).height(36.dp)
-                    .horizontalFadeEdges(brushListState, shown.size > 5),
-                    state = brushListState, userScrollEnabled = shown.size > 5, horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically) { items(shown, key = { it.presetId }) { brushItem(it) } }
+                    .horizontalFadeEdges(brushListState, shown.size > 5).then(reorder),
+                    state = brushListState, userScrollEnabled = shown.size > 5 && liftedId == null, horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically) { items(shown, key = { it.presetId }) { brushItem(it, Modifier.animateItem()) } }
                 if (vertical) HorizontalDivider(Modifier.padding(vertical = 3.dp).width(24.dp), color = ChromeLine) else ChromeDivider()
-                tools.forEach { tool -> InkToolButton(toolboxTools.getValue(tool), stringResource(toolLabel(tool)), { onAction(tool) },
+                tools.forEach { tool -> if (tool == "Laser") laserButton() else InkToolButton(toolboxTools.getValue(tool), stringResource(toolLabel(tool)), { onAction(tool) },
                     enabled = when(tool) { "Undo" -> canUndo; "Redo" -> canRedo; else -> true }, tag = tool) }
                 Box {
                     InkToolButton(InkIcon.More, stringResource(R.string.tools_more_toolbar_options), { panel = "more" }, tag = "More toolbar options")
@@ -164,9 +285,10 @@ internal fun NoteToolbox(
                         DropdownMenuItem(text = { Text(stringResource(R.string.tools_brush_options)) }, onClick = { panel = "brush" })
                         DropdownMenuItem(text = { Text(stringResource(R.string.tools_customize_toolbar)) }, onClick = { panel = "customize" })
                         DropdownMenuItem(text = { Text(stringResource(if (vertical) R.string.tools_horizontal_toolbar else R.string.tools_vertical_toolbar)) }, onClick = {
-                            vertical = !vertical; prefs.edit().putBoolean("vertical", vertical).apply(); panel = null
+                            position = placed(); floatingVertical = !vertical; dock = null
+                            prefs.edit().putBoolean("vertical", floatingVertical).remove("dock").apply(); panel = null
                         })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.tools_reset_toolbar_position)) }, onClick = { position = Offset(12f, 12f); prefs.edit().putFloat("x", 12f).putFloat("y", 12f).apply(); panel = null })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.tools_reset_toolbar_position)) }, onClick = { position = Offset(12f, 12f); floatingVertical = vertical; dock = null; prefs.edit().putFloat("x", 12f).putFloat("y", 12f).putBoolean("vertical", floatingVertical).remove("dock").apply(); panel = null })
                     }
                 }
                 Box {

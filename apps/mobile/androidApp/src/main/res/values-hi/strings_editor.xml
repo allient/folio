@@ -363,4 +363,9 @@
     <string name="pen_action_hold_lasso">दबाए रखने तक लासो</string>
     <string name="pen_action_next_page">अगला पेज</string>
     <string name="pen_action_previous_page">पिछला पेज</string>
+    <string name="editor_take_photo">फ़ोटो लें</string>
+    <string name="editor_take_photo_detail">कैमरे से फ़ोटो लेकर पेज पर रखें</string>
+    <string name="editor_error_camera">फ़ोटो नहीं ली जा सकी</string>
+    <string name="editor_reorder_done">हो गया</string>
+    <string name="editor_toolbar_reorder_hint">क्रम बदलने के लिए ⠿ खींचें</string>
 </resources>

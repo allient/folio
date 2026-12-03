@@ -1,6 +1,17 @@
 package com.allient.folio
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.verticalDrag
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -285,7 +296,35 @@ internal fun LayerControls(
         updated.removeAt(index); updated.add(destination, layer)
         onChange(page.copy(layers = updated))
     }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Drag-to-reorder: a grip on each row's left. The drag is tracked on this column, which stays put while rows swap
+    // places: the lifted row follows the finger and takes the slot of the row under it. Drags starting elsewhere scroll.
+    val reorderable = onChooseDestination == null && page.layers.size > 1
+    val rowBounds = remember(page.id) { mutableStateMapOf<String, Pair<Float, Float>>() }
+    var draggedId by remember(page.id) { mutableStateOf<String?>(null) }
+    var dragY by remember(page.id) { mutableFloatStateOf(0f) }
+    var grabOffset by remember(page.id) { mutableFloatStateOf(0f) }
+    val currentLayers by rememberUpdatedState(page.layers)
+    val currentMove by rememberUpdatedState({ id: String, delta: Int -> page.layers.firstOrNull { it.id == id }?.let { moveLayer(it, delta) }; Unit })
+    val gripZone = with(androidx.compose.ui.platform.LocalDensity.current) { 44.dp.toPx() }
+    fun layerAt(y: Float) = rowBounds.entries.firstOrNull { (_, b) -> y >= b.first && y < b.second }?.key
+    Column(Modifier.fillMaxWidth().then(if (!reorderable) Modifier else Modifier.pointerInput(page.id) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val id = layerAt(down.position.y)
+            if (down.position.x > gripZone || id == null) return@awaitEachGesture
+            val start = awaitVerticalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
+            draggedId = id; dragY = start.position.y; grabOffset = start.position.y - (rowBounds[id]?.first ?: start.position.y)
+            verticalDrag(start.id) { change ->
+                change.consume(); dragY = change.position.y
+                val target = layerAt(dragY) ?: return@verticalDrag
+                if (target == id) return@verticalDrag
+                val visual = currentLayers.asReversed().map { it.id }
+                // Rows are shown top layer first, so moving up the list raises the layer.
+                currentMove(id, if (visual.indexOf(target) < visual.indexOf(id)) 1 else -1)
+            }
+            draggedId = null
+        }
+    }), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(if (onChooseDestination == null) R.string.panel_layers else R.string.panel_move_to_layer), color = ChromeInk, fontSize = 14.sp, fontWeight = FontWeight.Medium)
@@ -298,21 +337,29 @@ internal fun LayerControls(
                 onChange(updated); onActiveLayer(layer.id)
             }) { Text(stringResource(R.string.panel_add_layer), color = if (page.layers.size < MAX_NOTEBOOK_LAYERS) ChromeInk else ChromeMuted) }
         }
-        page.layers.asReversed().forEach { layer ->
+        page.layers.asReversed().forEach { layer -> key(layer.id) {
             var menu by remember(layer.id) { mutableStateOf(false) }
+            val lifted = draggedId == layer.id
             val preview = page.copy(
                 layers = listOf(layer.copy(visible = true, locked = false)),
                 strokes = page.strokes.filter { it.layerId == layer.id },
                 texts = page.texts.filter { it.layerId == layer.id },
                 images = page.images.filter { it.layerId == layer.id },
             )
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .background(if (layer.id == activeLayerId) Color(0xFFEAF3EF) else Color(0xFFF7F8F7))
+            Row(Modifier.fillMaxWidth()
+                .onGloballyPositioned { at -> val top = at.positionInParent().y; rowBounds[layer.id] = top to top + at.size.height }
+                .zIndex(if (lifted) 1f else 0f)
+                .graphicsLayer {
+                    if (lifted) { translationY = dragY - grabOffset - (rowBounds[layer.id]?.first ?: 0f); scaleX = 1.02f; scaleY = 1.02f; shadowElevation = 12.dp.toPx(); shape = RoundedCornerShape(16.dp); clip = false }
+                }
+                .clip(RoundedCornerShape(16.dp))
+                .background(if (lifted) Color.White else if (layer.id == activeLayerId) Color(0xFFEAF3EF) else Color(0xFFF7F8F7))
                 .border(if (layer.id == activeLayerId) 2.dp else 1.dp, if (layer.id == activeLayerId) Color(0xFF347765) else ChromeLine, RoundedCornerShape(16.dp))
                 .clickable(enabled = onChooseDestination == null || (layer.visible && !layer.locked)) {
                     if (onChooseDestination != null) onChooseDestination(page, layer.id) else onActiveLayer(layer.id)
                 }.padding(8.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (reorderable) LayerGrip(stringResource(R.string.panel_drag_layer, layerLabel(layer.name)), lifted)
                 NotebookPageThumbnail(preview, Modifier.width(42.dp).height(58.dp).clip(RoundedCornerShape(7.dp)))
                 val name = layerLabel(layer.name)
                 Column(Modifier.weight(1f)) {
@@ -350,7 +397,7 @@ internal fun LayerControls(
                     TextButton(enabled = layerName.isNotBlank(), onClick = { changeLayer(layer.copy(name = layerName.trim())); renaming = null }) { Text(stringResource(R.string.tools_rename)) }
                 }
             }
-        }
+        } }
     }
     deleting?.let { layer ->
         AlertDialog(onDismissRequest = { deleting = null }, title = { Text(stringResource(R.string.panel_delete_layer_title, layerLabel(layer.name))) },
@@ -364,5 +411,16 @@ internal fun LayerControls(
                 deleting = null
             }) { Text(stringResource(R.string.tools_delete)) } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.tools_cancel)) } })
+    }
+}
+
+/** Six dots on a layer row's left: drag them to reorder (the drag itself is handled by the layer list). */
+@Composable
+private fun LayerGrip(label: String, active: Boolean) {
+    val dot = if (active) Color(0xFF287463) else ChromeMuted
+    androidx.compose.foundation.Canvas(Modifier.width(20.dp).height(40.dp).semantics { contentDescription = label }) {
+        val r = 2.2.dp.toPx(); val gapX = 7.dp.toPx(); val gapY = 7.dp.toPx()
+        val cx = size.width / 2f; val cy = size.height / 2f
+        for (col in listOf(-.5f, .5f)) for (row in -1..1) drawCircle(dot, r, androidx.compose.ui.geometry.Offset(cx + col * gapX, cy + row * gapY))
     }
 }

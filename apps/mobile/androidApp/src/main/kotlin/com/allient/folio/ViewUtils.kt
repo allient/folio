@@ -83,3 +83,21 @@ internal fun rememberEnglishResources(): android.content.res.Resources {
         context.createConfigurationContext(configuration).resources
     }
 }
+
+/**
+ * Keeps the point under a pinch still while a page in a LazyColumn grows (issue #13): each shift moves that page's top,
+ * and shifts arriving before the list lays out again add up instead of restarting from the stale offset.
+ */
+internal class PinchListAnchor(private val state: androidx.compose.foundation.lazy.LazyListState) {
+    private var pendingIndex = -1
+    private var pendingOffset = 0f
+    private var seenLayout: Any? = null
+    fun shift(index: Int, by: Float) {
+        val layout = state.layoutInfo
+        if (layout !== seenLayout) { seenLayout = layout; pendingIndex = -1 }
+        val start = if (pendingIndex == index) pendingOffset
+            else -(layout.visibleItemsInfo.firstOrNull { it.index == index }?.offset ?: return).toFloat()
+        pendingIndex = index; pendingOffset = start - by
+        state.requestScrollToItem(index, kotlin.math.round(pendingOffset).toInt())
+    }
+}

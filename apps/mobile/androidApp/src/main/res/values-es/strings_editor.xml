@@ -368,4 +368,9 @@
     <string name="pen_action_hold_lasso">Lazo mientras se mantiene</string>
     <string name="pen_action_next_page">Página siguiente</string>
     <string name="pen_action_previous_page">Página anterior</string>
+    <string name="editor_take_photo">Tomar foto</string>
+    <string name="editor_take_photo_detail">Usa la cámara y coloca la foto en la página</string>
+    <string name="editor_error_camera">No se pudo tomar la foto</string>
+    <string name="editor_reorder_done">Listo</string>
+    <string name="editor_toolbar_reorder_hint">Arrastra ⠿ para cambiar el orden</string>
 </resources>

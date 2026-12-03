@@ -15,15 +15,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.focus.focusRequester
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -40,7 +44,8 @@ internal data class TableDraft(
 
 internal val TableBorderColors = listOf(0xFF1C1C1E.toInt(), 0xFF8E8E93.toInt(), 0xFFD32F2F.toInt(), 0xFF1976D2.toInt(), 0xFF2E7D32.toInt(), 0xFF7B1FA2.toInt())
 internal val TableFillColors = listOf(0, 0xFFFFFFFF.toInt(), 0xFFFFF4C2.toInt(), 0xFFDDEBFF.toInt(), 0xFFDFF5E1.toInt(), 0xFFFFE1E1.toInt())
-internal val StickyColors = listOf(0xFFFDDC8C.toInt(), 0xFFA8D8FF.toInt(), 0xFFFFA6D2.toInt(), 0xFFB6EBB0.toInt(), 0xFFD9C7FF.toInt(), 0xFFFFC9A0.toInt())
+internal val StickyColors = listOf(0xFFFDDC8C.toInt(), 0xFFA8D8FF.toInt(), 0xFFFFA6D2.toInt(), 0xFFB6EBB0.toInt(), 0xFFD9C7FF.toInt(), 0xFFFFC9A0.toInt(),
+    0xFF9FE3D9.toInt(), 0xFFE6E6E1.toInt())
 
 internal fun equalFractions(count: Int) = List(count.coerceAtLeast(1)) { 1f / count.coerceAtLeast(1) }
 
@@ -62,7 +67,7 @@ internal fun newTable(draft: TableDraft, x: Float, y: Float, width: Float, heigh
 )
 
 internal fun newSticky(x: Float, y: Float, width: Float, height: Float, layerId: String, color: Int = StickyColors.first()) =
-    InkBlock(kind = InkBlock.Sticky, x = x, y = y, width = width, height = height, layerId = layerId, fill = color, textSize = 16f)
+    InkBlock(kind = InkBlock.Sticky, x = x, y = y, width = width, height = height, layerId = layerId, fill = color, textSize = 12f)
 
 /** Render an emoji to a transparent PNG inside the notebook media folder so it behaves like any inserted image. */
 internal fun renderStickerFile(context: Context, emoji: String): File {
@@ -316,25 +321,120 @@ internal fun TableStyleControls(block: InkBlock, onChange: (InkBlock) -> Unit) {
     Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) { Text(fillColor, Modifier.weight(1f), fontSize = 14.sp); ColorMenuDot(block.fill, fillColor, TableFillColors) { onChange(block.copy(fill = it)) } }
 }
 
-/** Note colour and text size, opened from the note's selection bar. */
+/**
+ * Everything about a sticky note in one panel (issue #12): the note itself, editable, drawn with its own colour, ink and
+ * size so it is also the preview; then note colour, text size (any size from 6 to 96, or a quick size) and text colour.
+ * Styles apply at once; the text is handed to [onText] when the panel closes, so typing makes one change, not one per key.
+ */
 @Composable
-internal fun StickyStyleControls(block: InkBlock, onChange: (InkBlock) -> Unit) {
-    Text(stringResource(R.string.block_color), fontSize = 13.sp)
-    Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        StickyColors.forEach { color -> ColorDot(color, block.fill == color, stringResource(R.string.block_note_color, color.toUInt().toString(16)), diameter = 36) { onChange(block.copy(fill = color)) } }
-    }
-    Text(stringResource(R.string.block_text_size), fontSize = 13.sp)
-    Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        ToolChip("A−") { onChange(block.copy(textSize = (block.textSize - 2f).coerceAtLeast(8f))) }
-        Text("${block.textSize.toInt()}", fontSize = 14.sp)
-        ToolChip("A+") { onChange(block.copy(textSize = (block.textSize + 2f).coerceAtMost(48f))) }
+internal fun StickyNoteEditor(block: InkBlock, onChange: (InkBlock) -> Unit, onDone: () -> Unit,
+                               pagePosition: Pair<Int, Int>? = null, onMovePage: (Int) -> Unit = {}, onText: (id: String, text: String) -> Unit) {
+    var text by remember(block.id) { mutableStateOf(block.text) }
+    val latestText by rememberUpdatedState(text)
+    val latestOnText by rememberUpdatedState(onText)
+    DisposableEffect(block.id) { val id = block.id; onDispose { latestOnText(id, latestText) } }
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(block.id) { if (block.text.isEmpty()) focus.requestFocus() }
+    val ink = Color(if (block.textColor == 0) StickyInk else block.textColor)
+    val paper = Color(if (block.fill == 0) StickyColors.first() else block.fill)
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        androidx.compose.foundation.text.BasicTextField(text, { text = it },
+            Modifier.fillMaxWidth().heightIn(min = 110.dp, max = 220.dp).focusRequester(focus).testTag("sticky-text"),
+            textStyle = androidx.compose.ui.text.TextStyle(color = ink, fontSize = (block.textSize * .9f).coerceIn(8f, 34f).sp,
+                lineHeight = (block.textSize * 1.15f).coerceIn(10f, 40f).sp),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(ink),
+            decorationBox = { field ->
+                Box(Modifier.fillMaxWidth().heightIn(min = 110.dp).clip(RoundedCornerShape(4.dp, 4.dp, 20.dp, 4.dp)).background(paper)
+                    .padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    if (text.isEmpty()) Text(stringResource(R.string.block_write_note), color = ink.copy(alpha = .45f), fontSize = 16.sp)
+                    field()
+                }
+            })
+        Text(stringResource(R.string.block_note_paper), fontSize = 13.sp, color = ChromeMuted)
+        // Both colour rows hold eight swatches spread edge to edge, so neither ends in a gap.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            StickyColors.forEach { color -> ColorDot(color, (if (block.fill == 0) StickyColors.first() else block.fill) == color,
+                stringResource(R.string.block_note_color, color.toUInt().toString(16)), diameter = 36) { onChange(block.copy(fill = color)) } }
+        }
+        // Any size from 6 to 96 with − / +; the row below holds quick sizes.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.block_text_size), Modifier.weight(1f), fontSize = 13.sp, color = ChromeMuted)
+            SizeStep("−", stringResource(R.string.block_text_smaller), block.textSize > 6f) { onChange(block.copy(textSize = (block.textSize.roundToInt() - 1f).coerceAtLeast(6f))) }
+            Text("${block.textSize.roundToInt()}", Modifier.width(40.dp), fontSize = 15.sp, color = ChromeInk, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            SizeStep("+", stringResource(R.string.block_text_larger), block.textSize < 96f) { onChange(block.copy(textSize = (block.textSize.roundToInt() + 1f).coerceAtMost(96f))) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StickyTextSizes.forEach { size ->
+                val chosen = block.textSize.roundToInt() == size
+                val sizeLabel = stringResource(R.string.block_text_size_value, size)
+                Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp))
+                    .background(if (chosen) Color(0xFFE3F0EB) else Color.White)
+                    .border(if (chosen) 2.dp else 1.dp, if (chosen) Color(0xFF287463) else ChromeLine, RoundedCornerShape(14.dp))
+                    .clickable(role = Role.Button) { onChange(block.copy(textSize = size.toFloat())) }
+                    .semantics { contentDescription = sizeLabel; selected = chosen },
+                    contentAlignment = Alignment.Center) {
+                    Text("Aa", fontSize = (10 + size / 3).sp, color = if (chosen) Color(0xFF1E5A4C) else ChromeInk)
+                }
+            }
+        }
+        Text(stringResource(R.string.block_text_color), fontSize = 13.sp, color = ChromeMuted)
+        var picking by remember { mutableStateOf(false) }
+        val current = if (block.textColor == 0) StickyInk else block.textColor
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            StickyInks.forEach { color ->
+                ColorDot(color, current == color, stringResource(R.string.block_text_color_named, color.toUInt().toString(16)), diameter = 36) {
+                    onChange(block.copy(textColor = if (color == StickyInk) 0 else color))
+                }
+            }
+            // Any other colour: a rainbow ring, filled with that colour once one is chosen.
+            val custom = current !in StickyInks
+            val customLabel = stringResource(R.string.block_text_custom_color)
+            Box(Modifier.size(36.dp).clip(CircleShape)
+                .background(androidx.compose.ui.graphics.Brush.sweepGradient(listOf(Color(0xFFE53935), Color(0xFFFDD835), Color(0xFF43A047), Color(0xFF1E88E5), Color(0xFF8E24AA), Color(0xFFE53935))))
+                .clickable(role = Role.Button) { picking = true }.semantics { contentDescription = customLabel; selected = custom },
+                contentAlignment = Alignment.Center) {
+                Box(Modifier.size(if (custom) 26.dp else 22.dp).clip(CircleShape).background(if (custom) Color(current) else Color.White), contentAlignment = Alignment.Center) {
+                    if (!custom) Text("+", fontSize = 16.sp, color = ChromeInk)
+                }
+            }
+        }
+        if (picking) BrushColorPicker(current, onDismiss = { picking = false }, onApply = { color ->
+            picking = false
+            val opaque = color or 0xFF000000.toInt()
+            onChange(block.copy(textColor = if (opaque == StickyInk) 0 else opaque))
+        })
+        // Move the note (with what is written on it) one page back or forward; the text typed here goes with it.
+        pagePosition?.let { (index, count) ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.block_move_note), fontSize = 13.sp, color = ChromeMuted)
+                    Text(stringResource(R.string.block_note_page, index + 1, count), fontSize = 14.sp, color = ChromeInk)
+                }
+                OutlinedButton(enabled = index > 0, onClick = { latestOnText(block.id, text); onMovePage(-1) }) { Text("‹ " + stringResource(R.string.block_move_previous)) }
+                OutlinedButton(enabled = index < count - 1, onClick = { latestOnText(block.id, text); onMovePage(1) }) { Text(stringResource(R.string.block_move_next) + " ›") }
+            }
+        }
+        // Save keeps the text and closes the panel (closing it any other way keeps the text too).
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            Button(onClick = { latestOnText(block.id, text); onDone() }, modifier = Modifier.testTag("sticky-save"),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF287463), contentColor = Color.White)) {
+                Text(stringResource(R.string.tools_save))
+            }
+        }
     }
 }
 
+/** Note text sizes (in the note's 600-unit page width), small to large. */
+private val StickyTextSizes = listOf(10, 12, 16, 22, 30)
+
 @Composable
-internal fun StickyTextDialog(initial: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
-    var value by remember { mutableStateOf(initial) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.block_sticky_note)) },
-        text = { OutlinedTextField(value, { value = it }, Modifier.fillMaxWidth().testTag("sticky-text"), minLines = 3, maxLines = 8, placeholder = { Text(stringResource(R.string.block_write_note)) }) },
-        confirmButton = { TextButton({ onSave(value) }) { Text(stringResource(R.string.tools_save)) } }, dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.tools_cancel)) } })
+private fun SizeStep(symbol: String, label: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(Modifier.size(40.dp).clip(CircleShape).background(Color.White).border(1.dp, ChromeLine, CircleShape)
+        .clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+        Text(symbol, fontSize = 18.sp, color = if (enabled) ChromeInk else Color(0xFFC4C4C4))
+    }
 }
+/** The default dark ink of note text, and the inks a note can use; all stay readable on every note colour. */
+internal val StickyInk = 0xFF3A3326.toInt()
+private val StickyInks = listOf(StickyInk, 0xFF000000.toInt(), 0xFF6B6B6B.toInt(), 0xFF1F4E8C.toInt(), 0xFF287463.toInt(), 0xFFA6392B.toInt(), 0xFF6A3E8E.toInt())
+
