@@ -1,4 +1,4 @@
-Folio 1.0.24
+Folio 1.0.23
 - Handwriting to text: ten handwritten fonts, with search.
 - Detects your language and keeps your line breaks.
 - Convert to text is one tap from the selection.

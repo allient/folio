@@ -1,4 +1,4 @@
-Folio 1.0.24
+Folio 1.0.23
 - Manuscrito para texto: dez fontes manuscritas, com busca.
 - Detecta seu idioma e mantém as quebras de linha.
 - Converter em texto a um toque na seleção.

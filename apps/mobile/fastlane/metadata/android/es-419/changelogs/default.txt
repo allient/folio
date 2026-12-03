@@ -1,4 +1,4 @@
-Folio 1.0.24
+Folio 1.0.23
 - Escritura a texto: diez fuentes manuscritas, con buscador.
 - Detecta tu idioma y respeta los saltos de línea.
 - Convertir a texto, a un toque desde la selección.
