@@ -184,7 +184,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         set(value) { if (field != value) { field = value; invalidate() } }
     private val strokeActions get() = listOfNotNull(CanvasAction.Copy, CanvasAction.Paste.takeIf { canPaste },
         CanvasAction.MirrorX, CanvasAction.MirrorY, CanvasAction.RotateLeft, CanvasAction.Rotate, CanvasAction.Fill, CanvasAction.Delete, CanvasAction.More)
-    private fun blockActions(block: InkBlock) = if (block.kind == InkBlock.Sticky) listOf(CanvasAction.Edit, CanvasAction.Fill, CanvasAction.Arrange, CanvasAction.Delete) else listOf(CanvasAction.Edit, CanvasAction.Fill, CanvasAction.Arrange, CanvasAction.Delete)
+    private fun blockActions(block: InkBlock) = if (block.kind == InkBlock.Sticky) listOf(CanvasAction.Edit, CanvasAction.Arrange, CanvasAction.Delete) else listOf(CanvasAction.Edit, CanvasAction.Fill, CanvasAction.Arrange, CanvasAction.Delete)
     private fun objectActions() = listOfNotNull(CanvasAction.Edit.takeIf { selectedObjectIsText }, CanvasAction.Copy, CanvasAction.Cut,
         CanvasAction.MirrorX, CanvasAction.MirrorY, CanvasAction.RotateLeft, CanvasAction.Rotate, CanvasAction.Arrange, CanvasAction.Delete)
     private val rotateGlyph by lazy { androidx.core.graphics.PathParser.createPathFromPathData(InkIcon.RotateRight.path) }
@@ -269,6 +269,15 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         set(value) { if (field != value) { field = value; postInvalidateOnAnimation() } }
     var onBlocksChanged: (List<InkBlock>, List<InkStroke>, List<InkText>, List<InkImage>) -> Unit = { _, _, _, _ -> }
     var onBlockSelectionChanged: (String?) -> Unit = {}
+    /**
+     * Scroll layout: a sticky note dragged past this page's top (-1) or bottom (1) edge and let go there moves to that
+     * neighbour page. Reports the page content after the drag, the note and the ink, text and images resting on it.
+     */
+    var onBlockPastEdge: ((blocks: List<InkBlock>, strokes: List<InkStroke>, texts: List<InkText>, images: List<InkImage>,
+                           blockId: String, direction: Int, strokeIds: Set<String>, objectIds: Set<String>) -> Unit)? = null
+    /** -1 / 1 while a dragged sticky note's finger is past the page's top / bottom edge; drawn as a bar on that edge. */
+    private var blockPastEdge = 0
+    private val edgeCue = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(150, 40, 116, 99) }
     private var blocksBaseline: Pair<List<InkBlock>, List<InkStroke>>? = null
     private var blockObjectsBaseline: Pair<List<InkText>, List<InkImage>>? = null
     /** Selected table cells as [firstRow, firstColumn, lastRow, lastColumn]; drawn over the selected table. */
@@ -333,13 +342,28 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             textContent = texts.map { if (it.id in blockObjectIds) it.copy(x = mx(it.x), y = my(it.y)) else it }
             imageContent = images.map { if (it.id in blockObjectIds) it.copy(x = mx(it.x), y = my(it.y)) else it }
         }
+        // Pushing a sticky note against the page's top or bottom edge (the note stops there and the finger keeps going, to
+        // within 4 % of the edge) arms a move to that neighbour page. Touches never arrive from outside the page's visible
+        // part, so the finger cannot simply be dragged past the edge.
+        val moved = blockContent.firstOrNull { it.id == id }
+        val edge = if (onBlockPastEdge == null || resizingBlock || infiniteCanvas || moved?.kind != InkBlock.Sticky) 0
+            else if (moved.y <= .001f && point.y < .04f) -1 else if (moved.y + moved.height >= .999f && point.y > .96f) 1 else 0
+        if (edge != blockPastEdge) { blockPastEdge = edge; performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK); postInvalidateOnAnimation() }
         contentChanged()
     }
     private fun publishBlocks() {
         val previous = blocksBaseline
         val wasResizing = resizingBlock
         val previousObjects = blockObjectsBaseline
+        val movedStrokes = blockStrokeIds; val movedObjects = blockObjectIds; val edge = blockPastEdge
         blocksBaseline = null; blockObjectsBaseline = null; draggingBlock = false; resizingBlock = false; blockStrokeIds = emptySet(); blockObjectIds = emptySet()
+        blockPastEdge = 0
+        val handOff = onBlockPastEdge
+        val id = selectedBlockId
+        if (previous != null && edge != 0 && handOff != null && id != null) {
+            postInvalidateOnAnimation()
+            handOff(blockContent, strokes, texts, images, id, edge, movedStrokes, movedObjects); return
+        }
         if (previous != null && (previous.first != blockContent || previous.second != strokes || previousObjects?.first != texts || previousObjects.second != images))
             onBlocksChanged(blockContent, strokes, texts, images)
         else if (previous != null && !wasResizing) selectedBlockId?.let { onBlockTap(it, blockTouch.x, blockTouch.y) }
@@ -381,6 +405,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     var singleFingerVerticalSwipe: Boolean = false
     var twoFingerVerticalScroll: Boolean = false
     var onVerticalFingerScroll: ((Float) -> Unit)? = null
+    /** The fingers that were scrolling the page list lifted (Scroll layout: releases a pull past the last page). */
+    var onVerticalFingerScrollEnd: (() -> Unit)? = null
     var singlePageFingerSwipeEnabled: Boolean = false
     var onHorizontalFingerSwipe: ((Int) -> Unit)? = null
     /**
@@ -454,6 +480,24 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     /** When positive, a page is `width * documentAspect` tall instead of filling the view, so a second, differently sized view maps ink uniformly. */
     var documentAspect: Float = 0f
         set(value) { if (field == value) return; field = value; cachedPage = null; updateBaseZoom(); postInvalidateOnAnimation() }
+    /**
+     * Scroll layout: one zoom for the whole document (issue #13). The editor sizes this view to the zoomed page, so the
+     * page never moves vertically inside it: a vertical pan or a pinch's vertical shift is collected in
+     * [takeDocumentShift] and the editor scrolls the page list by it instead.
+     */
+    var documentZoom: Boolean = false
+    private var documentShiftY = 0f
+    /** The vertical movement (px, positive moves the content down) gathered since the last call. */
+    fun takeDocumentShift(): Float = documentShiftY.also { documentShiftY = 0f }
+    val documentPanX: Float get() = panX
+    /** Applies the document's shared zoom and horizontal offset without reporting them back. */
+    fun applyDocumentViewport(zoom: Float, x: Float) {
+        val next = zoom.coerceIn(minZoom, 5f)
+        if (next == zoomValue && x == panX && panY == 0f) return
+        zoomValue = next; panX = x; panY = 0f
+        val shift = documentShiftY; constrainPan(); documentShiftY = shift
+        postInvalidateOnAnimation()
+    }
     /**
      * Landscape: the page is shown as wide as it is in portrait ([pageWidthPx] screen pixels), centred, and scrolls
      * vertically, instead of stretching across the wider view. 0 = the page fills the view's width.
@@ -648,6 +692,12 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     }
     private fun constrainPan() {
         if (infiniteCanvas) return
+        if (documentZoom) {
+            val pageW = width * zoomValue
+            panX = if (pageW <= width) (width - pageW) / 2f else panX.coerceIn(width - pageW, 0f)
+            documentShiftY += panY; panY = 0f
+            return
+        }
         // Each axis: centred while the page fits, otherwise kept inside the page. In a split-screen window the page keeps
         // its full-screen shape (documentAspect), so it can be taller than the view and scrolls at 100%.
         val pageW = width * zoomValue; val pageH = documentHeight * zoomValue
@@ -876,6 +926,11 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         }
         canvas.restore()
         if (ruler.visible) RulerRenderer.draw(canvas, ruler, width, height, resources.displayMetrics.density, resources.displayMetrics.xdpi / 2.54f * zoomValue)
+        // A sticky note dragged past the edge: a bar on that edge says letting go moves it to the next page.
+        if (draggingBlock && blockPastEdge != 0) {
+            val bar = 6f * resources.displayMetrics.density
+            if (blockPastEdge < 0) canvas.drawRect(0f, 0f, width.toFloat(), bar, edgeCue) else canvas.drawRect(0f, height - bar, width.toFloat(), height.toFloat(), edgeCue)
+        }
     }
 
     override fun performClick(): Boolean { super.performClick(); return true }
@@ -997,7 +1052,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                     if (fingerSwipeActive) onVerticalFingerScroll?.invoke(fingerSwipeLastY - event.y)
                     fingerSwipeLastY = event.y
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> fingerSwipeActive = false
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { if (fingerSwipeActive) onVerticalFingerScrollEnd?.invoke(); fingerSwipeActive = false }
             }
             return true
         }
@@ -1016,6 +1071,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             lastEraserPoint = null; eraseGesture = false; eraserCursor = null
             draggingObject = false; resizingImage = false; rotatingObject = false; objectHandle = -1; resizingSelection = false; rotatingSelection = false; stretchAxis = 0
             horizontalSwipeTracking = false; horizontalSwipeConsumed = false; endPageDrag(false)
+            onVerticalFingerScrollEnd?.invoke()
             activePointerId = MotionEvent.INVALID_POINTER_ID; multitouch = false; postInvalidateOnAnimation(); return true
         }
         // Finger gestures navigate only. A palm landing beside an active pen must not move the page.
@@ -1061,7 +1117,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             return true
         }
         if (multitouch) {
-            if (event.actionMasked == MotionEvent.ACTION_UP) { multitouch = false; endPageDrag(true) }
+            if (event.actionMasked == MotionEvent.ACTION_UP) { multitouch = false; endPageDrag(true); onVerticalFingerScrollEnd?.invoke() }
             return true
         }
         val index = event.actionIndex.coerceIn(0, event.pointerCount - 1)
@@ -1793,5 +1849,5 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
 }
 
 /** The grey around a page that is smaller than the canvas (landscape, zoomed out). */
-private const val PAGE_DESK_COLOR = 0xFFE4E4E0.toInt()
+internal const val PAGE_DESK_COLOR = 0xFFE4E4E0.toInt()
 internal const val MIN_INFINITE_ZOOM = .01f

@@ -394,7 +394,7 @@ internal object NotebookRenderer {
         canvas.drawPath(flap, paint)
         if (block.text.isNotBlank()) {
             val pad = w * .018f
-            val textPaint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF3A3326.toInt(); textSize = block.textSize * w / 600f }
+            val textPaint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = if (block.textColor == 0) StickyInk else block.textColor; textSize = block.textSize * w / 600f }
             val layout = android.text.StaticLayout.Builder.obtain(block.text, 0, block.text.length, textPaint, (right - left - pad * 2).toInt().coerceAtLeast(1)).build()
             canvas.save(); canvas.clipRect(left, top, right, bottom); canvas.translate(left + pad, top + pad); layout.draw(canvas); canvas.restore()
         }

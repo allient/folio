@@ -42,7 +42,6 @@
     <string name="tools_toolbox_journaling">जर्नलिंग</string>
     <string name="tools_drag_toolbar">फ़्लोटिंग टूलबार खींचें</string>
     <string name="tools_exit_full_screen">फ़ुल स्क्रीन से बाहर निकलें</string>
-    <string name="tools_reordering_brushes">ब्रश का क्रम बदल रहे हैं</string>
     <string name="tools_more_toolbar_options">टूलबार के और विकल्प</string>
     <string name="tools_brush_options">ब्रश के विकल्प</string>
     <string name="tools_customize_toolbar">टूलबार कस्टमाइज़ करें</string>
@@ -58,7 +57,7 @@
     <string name="tools_always_available">फ़ुल स्क्रीन से बाहर निकलें, और तथा टूलबॉक्स हमेशा उपलब्ध रहते हैं।</string>
     <string name="tools_move_tool_up">%1$s को ऊपर ले जाएं</string>
     <string name="tools_move_tool_down">%1$s को नीचे ले जाएं</string>
-    <string name="tools_brush_preset_description">%1$s, चौड़ाई %2$s। क्रम बदलने के लिए देर तक दबाकर खींचें</string>
+    <string name="tools_brush_preset_description">%1$s, चौड़ाई %2$s। सेटिंग्स के लिए देर तक दबाएँ, या क्रम बदलने के लिए देर तक दबाकर खींचें</string>
     <string name="tools_decimal">%1$.1f</string>
     <string name="tools_no_fill">कोई भराव नहीं</string>
     <string name="tools_eraser_pixel">पिक्सेल इरेज़र</string>
@@ -145,7 +144,7 @@
     <string name="tools_hw_search_languages">भाषाएँ खोजें</string>
     <string name="tools_hw_recent">हाल की</string>
     <string name="tools_hw_no_language_match">“%1$s” से कोई भाषा मेल नहीं खाती।</string>
-    <string name="brush_edit_hint_default">बदलने के लिए चुने गए ब्रश पर फिर से टैप करें।</string>
+    <string name="brush_edit_hint_default">बदलने के लिए किसी पेन को देर तक दबाएँ, या चुने गए पेन पर फिर से टैप करें। क्रम बदलने के लिए देर तक दबाकर खींचें।</string>
     <string name="brush_edit_hint">%1$s + एक अलग प्रीसेट बनाता है।</string>
     <string name="brush_title_width">%1$s · %2$s</string>
     <string name="brush_px">%1$.1f px</string>
@@ -478,4 +477,27 @@
         <item quantity="one">पिछला बैकअप %1$s · %2$d वर्शन · %3$s</item>
         <item quantity="other">पिछला बैकअप %1$s · %2$d वर्शन · %3$s</item>
     </plurals>
+    <string name="tools_scroll_pens_back">बाईं ओर और पेन</string>
+    <string name="tools_scroll_pens_forward">दाईं ओर और पेन</string>
+    <string name="block_text_title">टेक्स्ट</string>
+    <string name="block_text_color">टेक्स्ट का रंग</string>
+    <string name="block_text_color_named">टेक्स्ट का रंग %1$s</string>
+    <string name="block_text_size_value">आकार %1$d</string>
+    <string name="block_text_smaller">छोटा टेक्स्ट</string>
+    <string name="block_text_larger">बड़ा टेक्स्ट</string>
+    <string name="block_text_custom_color">अपना टेक्स्ट रंग</string>
+    <string name="block_note_paper">नोट का रंग</string>
+    <string name="panel_drag_layer">%1$s का क्रम बदलने के लिए खींचें</string>
+    <string name="block_move_note">पेज पर ले जाएँ</string>
+    <string name="block_note_page">पेज %1$d / %2$d</string>
+    <string name="block_move_previous">पिछला</string>
+    <string name="block_move_next">अगला</string>
+    <string name="tools_laser">लेज़र पॉइंटर</string>
+    <string name="tools_laser_line">रेखा</string>
+    <string name="tools_laser_dot">बिंदु</string>
+    <string name="tools_laser_fade">इतनी देर बाद मिटे</string>
+    <string name="tools_laser_seconds">%1$s से.</string>
+    <string name="tools_laser_off">लेज़र बंद करें</string>
+    <string name="tools_laser_color">लेज़र रंग %1$d</string>
+    <string name="tools_laser_short">लेज़र</string>
 </resources>

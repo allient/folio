@@ -42,7 +42,6 @@
     <string name="tools_toolbox_journaling">Journaling</string>
     <string name="tools_drag_toolbar">Schwebende Werkzeugleiste ziehen</string>
     <string name="tools_exit_full_screen">Vollbild beenden</string>
-    <string name="tools_reordering_brushes">Pinsel werden neu angeordnet</string>
     <string name="tools_more_toolbar_options">Weitere Optionen der Werkzeugleiste</string>
     <string name="tools_brush_options">Pinseloptionen</string>
     <string name="tools_customize_toolbar">Werkzeugleiste anpassen</string>
@@ -58,7 +57,7 @@
     <string name="tools_always_available">„Vollbild beenden“, „Mehr“ und „ToolBox“ bleiben immer verfügbar.</string>
     <string name="tools_move_tool_up">%1$s nach oben verschieben</string>
     <string name="tools_move_tool_down">%1$s nach unten verschieben</string>
-    <string name="tools_brush_preset_description">%1$s, Breite %2$s. Gedrückt halten und ziehen zum Neuanordnen</string>
+    <string name="tools_brush_preset_description">%1$s, Breite %2$s. Gedrückt halten für Einstellungen, oder gedrückt halten und ziehen zum Neuanordnen</string>
     <string name="tools_decimal">%1$.1f</string>
     <string name="tools_no_fill">Keine Füllung</string>
     <string name="tools_eraser_pixel">Pixelradierer</string>
@@ -145,7 +144,7 @@
     <string name="tools_hw_search_languages">Sprachen suchen</string>
     <string name="tools_hw_recent">Zuletzt verwendet</string>
     <string name="tools_hw_no_language_match">Keine Sprache passt zu „%1$s“.</string>
-    <string name="brush_edit_hint_default">Tippe erneut auf den ausgewählten Pinsel, um ihn zu bearbeiten.</string>
+    <string name="brush_edit_hint_default">Halte einen Stift gedrückt oder tippe erneut auf den ausgewählten, um ihn zu bearbeiten. Gedrückt halten und ziehen zum Neuanordnen.</string>
     <string name="brush_edit_hint">%1$s + erstellt eine unabhängige Vorgabe.</string>
     <string name="brush_title_width">%1$s · %2$s</string>
     <string name="brush_px">%1$.1f px</string>
@@ -478,4 +477,27 @@
         <item quantity="one">Letzte Sicherung %1$s · %2$d Version · %3$s</item>
         <item quantity="other">Letzte Sicherung %1$s · %2$d Versionen · %3$s</item>
     </plurals>
+    <string name="tools_scroll_pens_back">Weitere Stifte links</string>
+    <string name="tools_scroll_pens_forward">Weitere Stifte rechts</string>
+    <string name="block_text_title">Text</string>
+    <string name="block_text_color">Textfarbe</string>
+    <string name="block_text_color_named">Textfarbe %1$s</string>
+    <string name="block_text_size_value">Größe %1$d</string>
+    <string name="block_text_smaller">Kleinerer Text</string>
+    <string name="block_text_larger">Größerer Text</string>
+    <string name="block_text_custom_color">Eigene Textfarbe</string>
+    <string name="block_note_paper">Notizfarbe</string>
+    <string name="panel_drag_layer">%1$s ziehen zum Neuanordnen</string>
+    <string name="block_move_note">Auf Seite verschieben</string>
+    <string name="block_note_page">Seite %1$d von %2$d</string>
+    <string name="block_move_previous">Zurück</string>
+    <string name="block_move_next">Weiter</string>
+    <string name="tools_laser">Laserpointer</string>
+    <string name="tools_laser_line">Linie</string>
+    <string name="tools_laser_dot">Punkt</string>
+    <string name="tools_laser_fade">Verblasst nach</string>
+    <string name="tools_laser_seconds">%1$s s</string>
+    <string name="tools_laser_off">Laser ausschalten</string>
+    <string name="tools_laser_color">Laserfarbe %1$d</string>
+    <string name="tools_laser_short">Laser</string>
 </resources>

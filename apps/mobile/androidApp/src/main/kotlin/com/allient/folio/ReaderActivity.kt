@@ -226,6 +226,9 @@ class ReaderActivity : AppCompatActivity() {
         var drawingPopup by rememberSaveable { mutableStateOf<String?>(null) }
         var splitHorizontal by rememberSaveable { mutableStateOf(settings.getBoolean("splitHorizontal", true)) }
         var pdfZoom by rememberSaveable { mutableFloatStateOf(settings.getFloat("pdfZoom", 1f)) }
+        // Continuous scroll: the zoom while a pinch runs (pdfZoom is saved when it ends) and the pan every page shares (issue #13).
+        var pdfLiveZoom by remember { mutableFloatStateOf(pdfZoom) }
+        var pdfPanX by remember { mutableFloatStateOf(0f) }
         var pdfMargin by rememberSaveable { mutableFloatStateOf(settings.getFloat("pdfMargin", 0f).coerceIn(0f, 16f)) }
         var pdfContrast by rememberSaveable { mutableFloatStateOf(settings.getFloat("pdfContrast", 1f)) }
         var pdfBrightness by rememberSaveable { mutableFloatStateOf(settings.getFloat("pdfBrightness", 0f)) }
@@ -240,6 +243,7 @@ class ReaderActivity : AppCompatActivity() {
                 .putInt("pdfBleach", pdfBleach).putInt("pdfDarken", pdfDarken).putBoolean("pdfSmoothing", pdfSmoothing).apply()
         }
         var pdfScroll by rememberSaveable { mutableStateOf(settings.getBoolean("pdfScroll", false)) }
+        LaunchedEffect(pdfZoom, pdfScroll) { if (!pdfScroll) pdfLiveZoom = pdfZoom; if (pdfZoom <= 1f) pdfPanX = 0f }
         var pdfSpread by rememberSaveable { mutableStateOf(settings.getBoolean("pdfSpread", false)) }
         var pdfRtl by rememberSaveable { mutableStateOf(settings.getBoolean("pdfRtl", false)) }
         var pdfContentFit by rememberSaveable { mutableStateOf(settings.getBoolean("pdfContentFit", false)) }
@@ -471,7 +475,7 @@ class ReaderActivity : AppCompatActivity() {
                     pdf != null -> {
                         val session = pdf!!
                         val records = model.annotations + listOfNotNull(selected?.let { ReaderAnnotation("selection",doc!!.id,AnnotationKind.HIGHLIGHT,it.anchor,color=0xFF76B9EF.toInt(),createdAt=0) })
-                        @Composable fun PdfPage(index: Int, modifier: Modifier) {
+                        @Composable fun PdfPage(index: Int, modifier: Modifier, baseHeightPx: Float = 0f, onDocumentZoom: ((Float, Float, Float) -> Unit)? = null) {
                         val fittedContent by produceState<android.graphics.RectF?>(null, session, index, pdfContentFit) {
                             value = null
                             if (pdfContentFit) {
@@ -485,6 +489,8 @@ class ReaderActivity : AppCompatActivity() {
                             view.setLayout(pdfContentFit && pdfFitWidth, cropRect ?: fittedContent, pdfEnhancement, pdfScroll || pdfSpread, pdfRtl, alignTop = pdfContentFit && cropRect == null, clipCrop = cropRect != null)
                             view.setDisplay(pdfZoom, pdfMargin, pdfContrast, pdfBrightness)
                             view.setImageAdjustments(imageAdjustments)
+                            view.documentZoom = onDocumentZoom != null
+                            if (onDocumentZoom != null) { view.onDocumentZoom = onDocumentZoom; view.applyDocumentViewport(pdfLiveZoom, pdfPanX, baseHeightPx) }
                             view.gestures = gestures; view.fingerDrawing = fingerDrawing
                             view.penButtons = penButtons; view.onPenButton = { penClick(it) }
                             view.onPenDown = { if (FingerDrawing.penUsed(editorPrefs)) { fingerDrawing = false; android.widget.Toast.makeText(this@ReaderActivity, R.string.pen_detected_finger_writing_off, android.widget.Toast.LENGTH_LONG).show() } }
@@ -536,11 +542,30 @@ class ReaderActivity : AppCompatActivity() {
                             LaunchedEffect(page) {
                                 if (page != mostVisiblePage()) listState.scrollToItem(page)
                             }
+                            val density = androidx.compose.ui.platform.LocalDensity.current
+                            val pinchAnchor = remember(listState) { PinchListAnchor(listState) }
+                            // Zoom buttons (a pinch has already moved pdfLiveZoom): every page grows by the same ratio, so keep the
+                            // middle of the screen on the same spot of the book.
+                            LaunchedEffect(pdfZoom) {
+                                if (pdfLiveZoom != pdfZoom) {
+                                    val ratio = pdfZoom / pdfLiveZoom
+                                    val middle = listState.layoutInfo.viewportSize.height / 2f
+                                    val offset = ((listState.firstVisibleItemScrollOffset + middle) * ratio - middle).coerceAtLeast(0f)
+                                    pdfLiveZoom = pdfZoom
+                                    listState.requestScrollToItem(listState.firstVisibleItemIndex, offset.roundToInt())
+                                }
+                            }
                             LazyColumn(Modifier.fillMaxSize(), state = listState, userScrollEnabled = gestures.slide) {
                                 items(session.pageCount) { index ->
                                     var ratio by remember(session, index) { mutableFloatStateOf(.707f) }
                                     LaunchedEffect(session, index) { ratio = withContext(Dispatchers.IO) { session.aspect(index) } }
-                                    PdfPage(index, Modifier.fillMaxWidth().height(paneWidth / ratio))
+                                    // Every page is drawn at the book's zoom, so a pinch zooms the whole book and the list scrolls through it.
+                                    val baseHeight = paneWidth / ratio
+                                    PdfPage(index, Modifier.fillMaxWidth().height(baseHeight * pdfLiveZoom), with(density) { baseHeight.toPx() }) { zoomed, x, shift ->
+                                        pdfLiveZoom = zoomed; pdfPanX = x
+                                        // Keep the point under the fingers still: move this page's top by the pinch's shift.
+                                        if (shift != 0f) pinchAnchor.shift(index, shift)
+                                    }
                                 }
                             }
                         } else PdfPage(page, Modifier.fillMaxSize())

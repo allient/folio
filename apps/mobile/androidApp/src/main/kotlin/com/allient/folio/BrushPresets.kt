@@ -21,6 +21,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Text
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 /** Brush presets in the `editor` preferences, shared by every screen that draws with notebook pens. */
@@ -116,40 +133,85 @@ internal fun rememberBrushPresetsState(prefs: SharedPreferences, key: Any? = nul
 }
 
 /**
- * The top-bar brush strip: at most [maxVisible] 36dp presets (more scroll with faded edges), long-press drag
- * reorders, and tapping the selected preset again (when [reselectOpensSettings]) toggles the [settings] drop-down.
+ * The top-bar brush strip: as many 36dp presets as fit (at most [maxVisible]); more scroll, with faded edges and ‹ ›
+ * buttons so the strip shows it scrolls. A long press lifts a pen: letting go opens its [settings] (like the reader),
+ * moving it reorders. Tapping the selected preset again (when [reselectOpensSettings]) also toggles the settings.
  */
 @Composable
 internal fun BrushPresetBar(
     presets: List<BrushStyle>, selectedId: String, highlighted: Boolean, reselectOpensSettings: Boolean, maxVisible: Int,
     settingsOpen: Boolean, onSettingsOpenChange: (Boolean) -> Unit, onSelect: (BrushStyle) -> Unit,
-    onMove: (id: String, direction: Int) -> Boolean, modifier: Modifier = Modifier, settings: @Composable () -> Unit,
+    onMove: (id: String, direction: Int) -> Boolean, modifier: Modifier = Modifier,
+    settings: @Composable () -> Unit,
 ) {
-    Box(modifier) {
+    Box(modifier) { Row(verticalAlignment = Alignment.CenterVertically) {
         val slotPx = with(LocalDensity.current) { 36.dp.toPx() }
         val listState = rememberLazyListState()
-        var dragRemainder by remember { mutableFloatStateOf(0f) }
+        // Reordering is tracked on the strip, whose coordinates stay put while pens swap places: the lifted pen moves to
+        // the slot under the finger. A long press let go without moving opens that pen's settings.
+        var liftedId by remember { mutableStateOf<String?>(null) }
+        val currentPresets by rememberUpdatedState(presets)
+        val currentSelect by rememberUpdatedState(onSelect)
+        val currentSettings by rememberUpdatedState(onSettingsOpenChange)
+        val currentMove by rememberUpdatedState(onMove)
+        fun presetAt(x: Float) = listState.layoutInfo.visibleItemsInfo.firstOrNull { x >= it.offset && x < it.offset + it.size }?.key as? String
+        val reorder = Modifier.pointerInput(Unit) {
+            var moved = 0f
+            detectDragGesturesAfterLongPress(
+                onDragStart = { at -> liftedId = presetAt(at.x); moved = 0f },
+                onDragEnd = { finishLift(liftedId, moved < viewConfiguration.touchSlop, currentPresets, currentSelect, currentSettings); liftedId = null },
+                onDragCancel = { finishLift(liftedId, moved < viewConfiguration.touchSlop, currentPresets, currentSelect, currentSettings); liftedId = null },
+            ) { change, drag ->
+                change.consume(); moved += drag.getDistance()
+                val id = liftedId ?: return@detectDragGesturesAfterLongPress
+                val target = presetAt(change.position.x) ?: return@detectDragGesturesAfterLongPress
+                val from = currentPresets.indexOfFirst { it.presetId == id }
+                val to = currentPresets.indexOfFirst { it.presetId == target }
+                if (from >= 0 && to >= 0 && from != to) {
+                    // A lazy list follows the item it starts with; moving that pen would scroll the strip after it.
+                    listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+                    currentMove(id, if (to > from) 1 else -1)
+                }
+            }
+        }
         LaunchedEffect(selectedId) {
             val index = presets.indexOfFirst { it.presetId == selectedId }
             val visible = listState.layoutInfo.visibleItemsInfo
             if (index >= 0 && visible.isNotEmpty() && (index <= visible.first().index || index >= visible.last().index))
                 listState.animateScrollToItem((index - 2).coerceAtLeast(0))
         }
-        val scrollable = presets.size > maxVisible
-        LazyRow(Modifier.width((36 * presets.size.coerceIn(1, maxVisible) - 4).dp).height(36.dp).horizontalFadeEdges(listState, scrollable),
-            state = listState, userScrollEnabled = scrollable, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        val scope = rememberCoroutineScope()
+        val scrollable = listState.canScrollBackward || listState.canScrollForward
+        val step = slotPx * 3
+        if (scrollable) ScrollHint("‹", stringResource(R.string.tools_scroll_pens_back), listState.canScrollBackward) { scope.launch { listState.animateScrollBy(-step) } }
+        LazyRow(Modifier.weight(1f, fill = false).widthIn(max = (36 * presets.size.coerceIn(1, maxVisible) - 4).dp).height(36.dp).horizontalFadeEdges(listState, scrollable, fade = 18.dp).then(reorder),
+            state = listState, userScrollEnabled = liftedId == null, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             items(presets, key = { it.presetId }) { brush ->
                 BrushPreset(brush.name, brush.width, brush.color, highlighted && selectedId == brush.presetId,
                     id = brush.presetId, modifier = Modifier.animateItem(),
                     onClick = { if (selectedId == brush.presetId && reselectOpensSettings) onSettingsOpenChange(!settingsOpen) else onSelect(brush) },
-                    onReorderDrag = { draggedId, delta ->
-                        dragRemainder += delta
-                        while (dragRemainder >= slotPx && onMove(draggedId, 1)) dragRemainder -= slotPx
-                        while (dragRemainder <= -slotPx && onMove(draggedId, -1)) dragRemainder += slotPx
-                    }, onReorderEnd = { dragRemainder = 0f })
+                    lifted = liftedId == brush.presetId, reorderable = false)
             }
+        }
+        if (scrollable) ScrollHint("›", stringResource(R.string.tools_scroll_pens_forward), listState.canScrollForward) { scope.launch { listState.animateScrollBy(step) } }
         }
         DropdownMenu(settingsOpen, onDismissRequest = { onSettingsOpenChange(false) },
             modifier = Modifier.penPressureFilter().width(360.dp).heightIn(max = 900.dp)) { settings() }
     }
+}
+
+/** A slim ‹ or › beside a scrolling strip: it shows there is more and scrolls by a few items. */
+@Composable
+private fun ScrollHint(symbol: String, label: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(Modifier.width(18.dp).height(36.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center) {
+        Text(symbol, fontSize = 20.sp, color = if (enabled) ChromeInk else Color(0xFFCCCCCC))
+    }
+}
+
+/** Ends a long press on the strip: let go without moving, it picks that pen and opens its settings. */
+private fun finishLift(id: String?, stayed: Boolean, presets: List<BrushStyle>, onSelect: (BrushStyle) -> Unit, onSettings: (Boolean) -> Unit) {
+    if (id == null || !stayed) return
+    val brush = presets.firstOrNull { it.presetId == id } ?: return
+    onSelect(brush); onSettings(true)
 }

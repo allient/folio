@@ -42,7 +42,6 @@
     <string name="tools_toolbox_journaling">Journaling</string>
     <string name="tools_drag_toolbar">Drag floating toolbar</string>
     <string name="tools_exit_full_screen">Exit full screen</string>
-    <string name="tools_reordering_brushes">Reordering brushes</string>
     <string name="tools_more_toolbar_options">More toolbar options</string>
     <string name="tools_brush_options">Brush options</string>
     <string name="tools_customize_toolbar">Customize Toolbar</string>
@@ -58,7 +57,7 @@
     <string name="tools_always_available">Exit full screen, More and ToolBox always remain available.</string>
     <string name="tools_move_tool_up">Move %1$s up</string>
     <string name="tools_move_tool_down">Move %1$s down</string>
-    <string name="tools_brush_preset_description">%1$s, %2$s width. Long press and drag to reorder</string>
+    <string name="tools_brush_preset_description">%1$s, %2$s width. Long press for settings, or long press and drag to reorder</string>
     <string name="tools_decimal">%1$.1f</string>
     <string name="tools_no_fill">No fill</string>
     <string name="tools_eraser_pixel">Pixel Eraser</string>
@@ -145,7 +144,7 @@
     <string name="tools_hw_search_languages">Search languages</string>
     <string name="tools_hw_recent">Recent</string>
     <string name="tools_hw_no_language_match">No language matches “%1$s”.</string>
-    <string name="brush_edit_hint_default">Tap the selected brush again to edit.</string>
+    <string name="brush_edit_hint_default">Long press a pen, or tap the selected one again, to edit it. Long press and drag to reorder.</string>
     <string name="brush_edit_hint">%1$s + creates an independent preset.</string>
     <string name="brush_title_width">%1$s · %2$s</string>
     <string name="brush_px">%1$.1f px</string>
@@ -478,4 +477,27 @@
         <item quantity="one">Last backup %1$s · %2$d version · %3$s</item>
         <item quantity="other">Last backup %1$s · %2$d versions · %3$s</item>
     </plurals>
+    <string name="tools_scroll_pens_back">More pens to the left</string>
+    <string name="tools_scroll_pens_forward">More pens to the right</string>
+    <string name="block_text_title">Text</string>
+    <string name="block_text_color">Text color</string>
+    <string name="block_text_color_named">Text color %1$s</string>
+    <string name="block_text_size_value">Size %1$d</string>
+    <string name="block_text_smaller">Smaller text</string>
+    <string name="block_text_larger">Larger text</string>
+    <string name="block_text_custom_color">Custom text color</string>
+    <string name="block_note_paper">Note color</string>
+    <string name="panel_drag_layer">Drag to reorder %1$s</string>
+    <string name="block_move_note">Move to page</string>
+    <string name="block_note_page">Page %1$d of %2$d</string>
+    <string name="block_move_previous">Previous</string>
+    <string name="block_move_next">Next</string>
+    <string name="tools_laser">Laser pointer</string>
+    <string name="tools_laser_line">Line</string>
+    <string name="tools_laser_dot">Dot</string>
+    <string name="tools_laser_fade">Fades after</string>
+    <string name="tools_laser_seconds">%1$s s</string>
+    <string name="tools_laser_off">Turn off laser</string>
+    <string name="tools_laser_color">Laser colour %1$d</string>
+    <string name="tools_laser_short">Laser</string>
 </resources>

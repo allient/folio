@@ -42,7 +42,6 @@
     <string name="tools_toolbox_journaling">手账</string>
     <string name="tools_drag_toolbar">拖动浮动工具栏</string>
     <string name="tools_exit_full_screen">退出全屏</string>
-    <string name="tools_reordering_brushes">正在调整画笔顺序</string>
     <string name="tools_more_toolbar_options">更多工具栏选项</string>
     <string name="tools_brush_options">画笔选项</string>
     <string name="tools_customize_toolbar">自定义工具栏</string>
@@ -58,7 +57,7 @@
     <string name="tools_always_available">“退出全屏”、“更多”和“工具箱”始终可用。</string>
     <string name="tools_move_tool_up">上移 %1$s</string>
     <string name="tools_move_tool_down">下移 %1$s</string>
-    <string name="tools_brush_preset_description">%1$s，粗细 %2$s。长按并拖动可调整顺序</string>
+    <string name="tools_brush_preset_description">%1$s，粗细 %2$s。长按打开设置，或长按并拖动调整顺序</string>
     <string name="tools_decimal">%1$.1f</string>
     <string name="tools_no_fill">无填充</string>
     <string name="tools_eraser_pixel">像素橡皮擦</string>
@@ -145,7 +144,7 @@
     <string name="tools_hw_search_languages">搜索语言</string>
     <string name="tools_hw_recent">最近使用</string>
     <string name="tools_hw_no_language_match">没有与“%1$s”匹配的语言。</string>
-    <string name="brush_edit_hint_default">再次点按所选画笔即可编辑。</string>
+    <string name="brush_edit_hint_default">长按笔或再次点按所选的笔即可编辑。长按并拖动可调整顺序。</string>
     <string name="brush_edit_hint">%1$s + 会创建一个独立的预设。</string>
     <string name="brush_title_width">%1$s · %2$s</string>
     <string name="brush_px">%1$.1f px</string>
@@ -468,4 +467,27 @@
     <plurals name="main_last_backup_versions">
         <item quantity="other">上次备份：%1$s · %2$d 个版本 · %3$s</item>
     </plurals>
+    <string name="tools_scroll_pens_back">左侧还有更多笔</string>
+    <string name="tools_scroll_pens_forward">右侧还有更多笔</string>
+    <string name="block_text_title">文字</string>
+    <string name="block_text_color">文字颜色</string>
+    <string name="block_text_color_named">文字颜色 %1$s</string>
+    <string name="block_text_size_value">大小 %1$d</string>
+    <string name="block_text_smaller">缩小文字</string>
+    <string name="block_text_larger">放大文字</string>
+    <string name="block_text_custom_color">自定义文字颜色</string>
+    <string name="block_note_paper">便签颜色</string>
+    <string name="panel_drag_layer">拖动以调整 %1$s 的顺序</string>
+    <string name="block_move_note">移到页面</string>
+    <string name="block_note_page">第 %1$d 页，共 %2$d 页</string>
+    <string name="block_move_previous">上一页</string>
+    <string name="block_move_next">下一页</string>
+    <string name="tools_laser">激光笔</string>
+    <string name="tools_laser_line">线条</string>
+    <string name="tools_laser_dot">圆点</string>
+    <string name="tools_laser_fade">消失时间</string>
+    <string name="tools_laser_seconds">%1$s 秒</string>
+    <string name="tools_laser_off">关闭激光</string>
+    <string name="tools_laser_color">激光颜色 %1$d</string>
+    <string name="tools_laser_short">激光</string>
 </resources>

@@ -1,5 +1,7 @@
-Folio 1.0.20
-- Unendliche Leinwand: bis 1 % herauszoomen, um eine ganze Mindmap zu sehen, mit flüssigem Zoom.
-- Neues Zoom-Feld: Schnellstufen von 1 % bis 500 % und wählbarer Zoom beim Öffnen einer Leinwand.
-- Die Leinwandkarte lässt sich einklappen und öffnet das Zoom-Feld.
-- Als Notizbuch importieren speichert jetzt im geöffneten Ordner.
+Folio 1.0.21
+- Neuer Laserpointer zum Präsentieren.
+- Foto direkt in eine Notiz aufnehmen.
+- Leisten neu anordnen; die schwebende haftet an jedem Rand.
+- Scrollansicht: ganzes Dokument zoomen, Seite per Wischen anfügen, klarere Seitenränder.
+- Haftnotizen: Textgröße und -farbe, zwischen Seiten verschieben, verschwinden nicht mehr.
+- Stifte und Ebenen per Ziehen sortieren.

@@ -358,4 +358,9 @@
     <string name="pen_action_hold_lasso">按住时套索</string>
     <string name="pen_action_next_page">下一页</string>
     <string name="pen_action_previous_page">上一页</string>
+    <string name="editor_take_photo">拍照</string>
+    <string name="editor_take_photo_detail">用相机拍照并放到页面上</string>
+    <string name="editor_error_camera">无法拍摄照片</string>
+    <string name="editor_reorder_done">完成</string>
+    <string name="editor_toolbar_reorder_hint">拖动 ⠿ 更改顺序</string>
 </resources>

@@ -376,6 +376,22 @@ internal class PdfPageReaderView(context: Context) : View(context) {
     private var enhancement = 0f
     private var scrolling = false
     private var rtl = false
+    /**
+     * Continuous scroll: one zoom for the whole book (issue #13). The reader makes this view [documentBaseHeight] × zoom
+     * tall, so the page never moves vertically inside it: a pinch reports the vertical shift through [onDocumentZoom]
+     * and the page list scrolls by it, and vertical drags are left to the list.
+     */
+    var documentZoom = false
+    private var documentBaseHeight = 0f
+    /** (zoom, horizontal pan, vertical shift in px: negative moves the content up) while a pinch runs. */
+    var onDocumentZoom: (Float, Float, Float) -> Unit = { _, _, _ -> }
+    /** Applies the book's shared zoom and horizontal pan; [baseHeight] is this page's height at 100 %. */
+    fun applyDocumentViewport(zoom: Float, x: Float, baseHeight: Float) {
+        if (scaleDetector.isInProgress) return
+        if (zoom == this.zoom && x == panX && baseHeight == documentBaseHeight && panY == 0f) return
+        this.zoom = zoom; panX = x; panY = 0f; documentBaseHeight = baseHeight
+        clampPan(); invalidate()
+    }
     fun setLayout(widthFit: Boolean, rect: RectF?, textEnhancement: Float, continuous: Boolean, rightToLeft: Boolean, alignTop: Boolean = false, clipCrop: Boolean = true) {
         val next = rect ?: RectF(0f, 0f, 1f, 1f)
         val changed = fitWidth != widthFit || crop != next || topAligned != alignTop
@@ -393,7 +409,8 @@ internal class PdfPageReaderView(context: Context) : View(context) {
     private var pageFilter: ColorMatrixColorFilter? = null
     private val erasedInGesture = mutableSetOf<String>()
     fun setDisplay(scale: Float, margin: Float, contrast: Float, brightness: Float) {
-        if (displayZoom != scale) { displayZoom = scale; zoom = scale; panX = 0f; panY = 0f; resetToTop = fitWidth; scheduleRender() }
+        if (documentZoom) { if (displayZoom != scale) { displayZoom = scale; scheduleRender() } }
+        else if (displayZoom != scale) { displayZoom = scale; zoom = scale; panX = 0f; panY = 0f; resetToTop = fitWidth; scheduleRender() }
         if (displayMargin != margin) { displayMargin = margin; invalidate() }
         if (displayContrast != contrast || displayBrightness != brightness) {
             displayContrast = contrast; displayBrightness = brightness
@@ -525,7 +542,13 @@ internal class PdfPageReaderView(context: Context) : View(context) {
             val next = (zoom * detector.scaleFactor).coerceIn(1f, 4f)
             val ratio = next / zoom
             val fx = detector.focusX - width / 2f; val fy = detector.focusY - height / 2f
-            panX = fx - (fx - panX) * ratio; panY = fy - (fy - panY) * ratio
+            panX = fx - (fx - panX) * ratio
+            if (documentZoom) {
+                // The view grows with the zoom from its top, so the point under the fingers moves by focusY × (ratio − 1).
+                zoom = next; clampPan(); invalidate()
+                onDocumentZoom(zoom, panX, detector.focusY * (1f - ratio)); return true
+            }
+            panY = fy - (fy - panY) * ratio
             zoom = next; clampPan(); invalidate(); return true
         }
         override fun onScaleEnd(detector: ScaleGestureDetector) { displayZoom = zoom; onZoomChange(zoom); scheduleRender() }
@@ -549,11 +572,14 @@ internal class PdfPageReaderView(context: Context) : View(context) {
     private fun bounds(): RectF {
         val inset = 24f + dp(displayMargin)
         val croppedAspect = aspect * crop.width() / crop.height()
-        val visibleWidth = (if (fitWidth) width.toFloat() - inset else min(width.toFloat() - inset, (height - inset) * croppedAspect)).coerceAtLeast(1f) * zoom
+        val fitHeight = if (documentZoom && documentBaseHeight > 0f) documentBaseHeight else height.toFloat()
+        val visibleWidth = (if (fitWidth) width.toFloat() - inset else min(width.toFloat() - inset, (fitHeight - inset) * croppedAspect)).coerceAtLeast(1f) * zoom
         val w = visibleWidth / crop.width()
         val h = w / aspect
         val left = (width - visibleWidth) / 2 + panX - crop.left * w
-        val top = (if (topAligned && h * crop.height() < height - inset) inset / 2 else (height - h * crop.height()) / 2) + panY - crop.top * h
+        // In document zoom the page sits where it will once the list has resized this view, so a pinch frame never jumps.
+        val boxHeight = if (documentZoom && documentBaseHeight > 0f) documentBaseHeight * zoom else height.toFloat()
+        val top = (if (topAligned && h * crop.height() < boxHeight - inset) inset / 2 else (boxHeight - h * crop.height()) / 2) + panY - crop.top * h
         return pageBounds.apply { set(left, top, left + w, top + h) }
     }
     /** Keeps a zoomed page covering the view: it can be panned to its edges, never off screen. */
@@ -563,10 +589,14 @@ internal class PdfPageReaderView(context: Context) : View(context) {
         val b = bounds()
         val limitX = ((b.width() * crop.width() - width) / 2f).coerceAtLeast(0f)
         val limitY = ((b.height() * crop.height() - height) / 2f).coerceAtLeast(0f)
-        zoom = saved; panX = pannedX.coerceIn(-limitX, limitX); panY = pannedY.coerceIn(-limitY, limitY)
+        zoom = saved; panX = pannedX.coerceIn(-limitX, limitX); panY = if (documentZoom) 0f else pannedY.coerceIn(-limitY, limitY)
     }
     private fun normalize(x: Float, y: Float): PointF { val b = bounds(); return PointF(((x - b.left) / b.width()).coerceIn(0f, 1f), ((y - b.top) / b.height()).coerceIn(0f, 1f)) }
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) { resetToTop = fitWidth; clampPan(); scheduleRender() }
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        // In document zoom the size follows every pinch frame: render once it settles.
+        if (documentZoom) { clampPan(); scheduleRender(debounceMillis = 150); return }
+        resetToTop = fitWidth; clampPan(); scheduleRender()
+    }
     private fun scheduleRender(debounceMillis: Long = 0) {
         val current = session ?: return
         if (width <= 0 || height <= 0) return
@@ -578,7 +608,7 @@ internal class PdfPageReaderView(context: Context) : View(context) {
                 if (debounceMillis > 0) delay(debounceMillis)
                 val ratio = withContext(Dispatchers.IO) { current.aspect(index) }
                 aspect = ratio
-                if (resetToTop) {
+                if (resetToTop && !documentZoom) {
                     panY = ((bounds().height() * crop.height() - height) / 2f).coerceAtLeast(0f)
                     resetToTop = false
                 }
@@ -878,7 +908,7 @@ internal class PdfPageReaderView(context: Context) : View(context) {
                     val corners = listOf(PointF(rect.left, rect.top), PointF(rect.right, rect.top), PointF(rect.right, rect.bottom), PointF(rect.left, rect.bottom))
                     cropHandle = corners.indexOfFirst { hypot(event.x - b.left - it.x * b.width(), event.y - b.top - it.y * b.height()) < dp(28f) }
                 }
-                parent?.requestDisallowInterceptTouchEvent(!scrolling || (tool != "Read" && tool != "Pan") || zoom > 1f); previous = PointF(event.x,event.y); gestureStartX = event.x; gestureStartY = event.y; downAt = event.eventTime; start = normalize(event.x,event.y); drawing = true; if (tool == "Pen" && draggingHandle < 0) startStroke(start, event); if (tool == "Eraser") { erasedInGesture.clear(); eraseAt(event.x, event.y) }; return true }
+                parent?.requestDisallowInterceptTouchEvent(!scrolling || (tool != "Read" && tool != "Pan") || (zoom > 1f && !documentZoom)); previous = PointF(event.x,event.y); gestureStartX = event.x; gestureStartY = event.y; downAt = event.eventTime; start = normalize(event.x,event.y); drawing = true; if (tool == "Pen" && draggingHandle < 0) startStroke(start, event); if (tool == "Eraser") { erasedInGesture.clear(); eraseAt(event.x, event.y) }; return true }
             MotionEvent.ACTION_POINTER_DOWN -> {
                 removeCallbacks(longPress); selecting = false; draggingHandle = -1; selectionJob?.cancel(); drawing = false; clearStroke()
                 twoFingerTurn = event.pointerCount == 2 && (tool == "Pen" || tool == "Eraser")
@@ -897,7 +927,10 @@ internal class PdfPageReaderView(context: Context) : View(context) {
                         updateSelection(if (draggingHandle == 0) point else selectionFrom, if (draggingHandle == 1) point else selectionTo)
                     } else if (selecting || tool == "Select") updateSelection(start, normalize(event.x, event.y))
                     if (tool == "Eraser" && drawing) eraseAt(event.x, event.y)
-                    if ((tool == "Read" || tool == "Pan") && gestures.slide && !selecting && draggingHandle < 0 && (zoom > 1f || fitWidth)) { panX += event.x - previous.x; panY += event.y - previous.y; clampPan() }
+                    if ((tool == "Read" || tool == "Pan") && gestures.slide && !selecting && draggingHandle < 0 && (zoom > 1f || fitWidth)) {
+                        panX += event.x - previous.x
+                        if (documentZoom) { clampPan(); invalidate(); onDocumentZoom(zoom, panX, 0f) } else { panY += event.y - previous.y; clampPan() }
+                    }
                     if (tool == "Pen" && drawing && stroke.size < 10000) {
                         for (i in 0 until event.historySize) addStrokePoint(normalize(event.getHistoricalX(i),event.getHistoricalY(i)), event.getHistoricalPressure(i), event.getHistoricalEventTime(i) - downAt, event)
                         addStrokePoint(normalize(event.x,event.y), event.pressure, event.eventTime - downAt, event)

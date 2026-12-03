@@ -42,7 +42,6 @@
     <string name="tools_toolbox_journaling">Diario</string>
     <string name="tools_drag_toolbar">Arrastrar la barra flotante</string>
     <string name="tools_exit_full_screen">Salir de pantalla completa</string>
-    <string name="tools_reordering_brushes">Reordenando pinceles</string>
     <string name="tools_more_toolbar_options">Más opciones de la barra</string>
     <string name="tools_brush_options">Opciones del pincel</string>
     <string name="tools_customize_toolbar">Personalizar barra</string>
@@ -58,7 +57,7 @@
     <string name="tools_always_available">Salir de pantalla completa, Más y Herramientas siempre están disponibles.</string>
     <string name="tools_move_tool_up">Subir %1$s</string>
     <string name="tools_move_tool_down">Bajar %1$s</string>
-    <string name="tools_brush_preset_description">%1$s, grosor %2$s. Mantén presionado y arrastra para reordenar</string>
+    <string name="tools_brush_preset_description">%1$s, grosor %2$s. Mantén presionado para ver los ajustes, o mantén presionado y arrastra para reordenar</string>
     <string name="tools_decimal">%1$.1f</string>
     <string name="tools_no_fill">Sin relleno</string>
     <string name="tools_eraser_pixel">Borrador de píxeles</string>
@@ -145,7 +144,7 @@
     <string name="tools_hw_search_languages">Buscar idiomas</string>
     <string name="tools_hw_recent">Recientes</string>
     <string name="tools_hw_no_language_match">Ningún idioma coincide con «%1$s».</string>
-    <string name="brush_edit_hint_default">Toca otra vez el pincel seleccionado para editarlo.</string>
+    <string name="brush_edit_hint_default">Mantén presionado un bolígrafo, o toca otra vez el seleccionado, para editarlo. Mantén presionado y arrastra para reordenar.</string>
     <string name="brush_edit_hint">%1$s + crea un ajuste independiente.</string>
     <string name="brush_title_width">%1$s · %2$s</string>
     <string name="brush_px">%1$.1f px</string>
@@ -488,4 +487,27 @@
         <item quantity="many">Última copia %1$s · %2$d versiones · %3$s</item>
         <item quantity="other">Última copia %1$s · %2$d versiones · %3$s</item>
     </plurals>
+    <string name="tools_scroll_pens_back">Más bolígrafos a la izquierda</string>
+    <string name="tools_scroll_pens_forward">Más bolígrafos a la derecha</string>
+    <string name="block_text_title">Texto</string>
+    <string name="block_text_color">Color del texto</string>
+    <string name="block_text_color_named">Color del texto %1$s</string>
+    <string name="block_text_size_value">Tamaño %1$d</string>
+    <string name="block_text_smaller">Texto más pequeño</string>
+    <string name="block_text_larger">Texto más grande</string>
+    <string name="block_text_custom_color">Color de texto personalizado</string>
+    <string name="block_note_paper">Color de la nota</string>
+    <string name="panel_drag_layer">Arrastra para reordenar %1$s</string>
+    <string name="block_move_note">Mover a la página</string>
+    <string name="block_note_page">Página %1$d de %2$d</string>
+    <string name="block_move_previous">Anterior</string>
+    <string name="block_move_next">Siguiente</string>
+    <string name="tools_laser">Puntero láser</string>
+    <string name="tools_laser_line">Línea</string>
+    <string name="tools_laser_dot">Punto</string>
+    <string name="tools_laser_fade">Se borra a los</string>
+    <string name="tools_laser_seconds">%1$s s</string>
+    <string name="tools_laser_off">Apagar láser</string>
+    <string name="tools_laser_color">Color láser %1$d</string>
+    <string name="tools_laser_short">Láser</string>
 </resources>

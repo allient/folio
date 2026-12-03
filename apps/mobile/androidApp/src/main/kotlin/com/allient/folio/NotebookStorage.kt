@@ -109,6 +109,8 @@ internal data class InkBlock(
     val merges: List<List<Int>> = emptyList(),
     /** Stacking order within the layer; see PageOrder. */
     val z: Float = 1f,
+    /** A sticky note's text colour; 0 = the default dark ink. JSON `textColor`, written only when set. */
+    val textColor: Int = 0,
 ) { companion object { const val Table = "table"; const val Sticky = "sticky" } }
 
 internal data class NoteAttachment(
@@ -593,7 +595,7 @@ internal class NotebookStorage(context: Context) {
                 block.optBoolean("headerRow", true), block.optBoolean("headerColumn", true), block.number("borderWidth", 3f, 0f, 16f),
                 block.optInt("borderColor", 0xFF8E8E93.toInt()), block.optInt("headerFill", 0xFFC0C0C3.toInt()),
                 block.optJSONArray("merges")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optJSONArray(i)?.takeIf { it.length() == 4 }?.let { m -> List(4) { k -> m.optInt(k) } } } }.orEmpty(),
-                block.number("z", 1f, -1e6f, 1e6f))
+                block.number("z", 1f, -1e6f, 1e6f), block.optInt("textColor", 0))
         }
         val referencedLayers = (strokes.map { it.layerId } + texts.map { it.layerId } + images.map { it.layerId } + blocks.map { it.layerId }).distinct()
         val recoveredLayers = referencedLayers.filter { id -> layers.none { it.id == id } }.map { InkLayer(id = it, name = "Recovered layer") }
@@ -665,6 +667,7 @@ internal class NotebookStorage(context: Context) {
                         .put("headerRow", block.headerRow).put("headerColumn", block.headerColumn).put("borderWidth", finite(block.borderWidth, 3f).toDouble())
                         .put("borderColor", block.borderColor).put("headerFill", block.headerFill).put("z", finite(block.z, 1f).toDouble())
                         .put("merges", array(block.merges.map { array(it) }))
+                        .apply { if (block.textColor != 0) put("textColor", block.textColor) }
                 }))
         }))
 

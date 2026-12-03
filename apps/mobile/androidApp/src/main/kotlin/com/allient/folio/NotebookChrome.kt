@@ -134,6 +134,10 @@ internal enum class InkIcon(val path: String) {
     Border("M4 4 H20 V20 H4 Z M3 23 H21 M6 9 H18"),
     Microphone("M8 5 A4 4 0 0 1 16 5 V11 A4 4 0 0 1 8 11 Z M5 10 V12 A7 7 0 0 0 19 12 V10 M12 19 V23 M8 23 H16"),
     Clock("M12 2 A10 10 0 1 1 12 22 A10 10 0 1 1 12 2 M12 6 V12 L16 14"),
+    // Lucide square-arrow-left-exit: leave the notebook for the library (the bundled Lucide version has no such icon).
+    Laser("M4 17 L14 7 L18 11 L8 21 Z M11 10 L15 14 M18 5 L20 3 M20 9 H23 M15 4 V1"),
+    Camera("M3 7 H7 L9 4 H15 L17 7 H21 V20 H3 Z M12 10 A3.5 3.5 0 1 0 12 17 A3.5 3.5 0 1 0 12 10"),
+    HomeBack("M13 12 H3 M3 17.67 V19 A2 2 0 0 0 5 21 H19 A2 2 0 0 0 21 19 V5 A2 2 0 0 0 19 3 H5 A2 2 0 0 0 3 5 V6.33 M7 8 L3 12 L7 16"),
 }
 
 /**
@@ -148,6 +152,7 @@ internal val InkIcon.lucide: ImageVector?
         InkIcon.Close -> Lucide.X
         InkIcon.More -> Lucide.Ellipsis
         InkIcon.Add, InkIcon.PlusSmall -> Lucide.Plus
+        InkIcon.Camera -> Lucide.Camera
         InkIcon.Search -> Lucide.Search
         InkIcon.Trash -> Lucide.Trash2
         InkIcon.Rename -> Lucide.PencilLine
@@ -258,25 +263,34 @@ internal fun ChromeDivider() {
 @Composable
 internal fun BrushPreset(name: String, width: Float, color: Int, selected: Boolean, scale: Float = 1f, id: String = name, glyph: String = name, verticalDrag: Boolean = false,
     onClick: () -> Unit, onReorderDrag: (String, Float) -> Unit = { _, _ -> }, onReorderStart: () -> Unit = {}, onReorderEnd: () -> Unit = {},
-    modifier: Modifier = Modifier) {
+    onLongPress: (() -> Unit)? = null, lifted: Boolean = false, reorderable: Boolean = true, modifier: Modifier = Modifier) {
     val currentId by androidx.compose.runtime.rememberUpdatedState(id)
     val currentClick by androidx.compose.runtime.rememberUpdatedState(onClick)
     val currentDrag by androidx.compose.runtime.rememberUpdatedState(onReorderDrag)
     val currentStart by androidx.compose.runtime.rememberUpdatedState(onReorderStart)
     val currentEnd by androidx.compose.runtime.rememberUpdatedState(onReorderEnd)
+    val currentLongPress by androidx.compose.runtime.rememberUpdatedState(onLongPress)
     var dragging by remember { mutableStateOf(false) }
+    // Long press lifts the pen: let go where it is to open its settings, or move it to reorder (issue #12).
+    val raised = dragging || lifted
+    val lift by androidx.compose.animation.core.animateFloatAsState(if (raised) 1.15f else 1f, label = "pen lift")
     val widthText = stringResource(R.string.tools_decimal, width)
     val description = stringResource(R.string.tools_brush_preset_description, name, widthText)
     Box(
         Modifier.testTag("preset-${stableControlSlug(id)}").width((32 * scale).dp).height(32.dp).clip(RoundedCornerShape(8.dp))
-            .pointerInput(Unit) { var draggedId = ""; detectDragGesturesAfterLongPress(
-                onDragStart = { draggedId = currentId; dragging = true; currentStart() },
-                onDragEnd = { dragging = false; currentEnd() }, onDragCancel = { dragging = false; currentEnd() },
-            ) { change, drag -> change.consume(); currentDrag(draggedId, if (verticalDrag) drag.y else drag.x) } }
-            .background(if (dragging) Color(0xFFCCE8DD) else if (selected) Color(0xFFE8ECEA) else Color.Transparent)
-            .then(if (dragging) Modifier.shadow(8.dp, RoundedCornerShape(8.dp)).border(2.dp, Color(0xFF287463), RoundedCornerShape(8.dp)) else Modifier)
+            .then(if (!reorderable) Modifier else Modifier.pointerInput(Unit) { var draggedId = ""; var moved = 0f; detectDragGesturesAfterLongPress(
+                onDragStart = { draggedId = currentId; moved = 0f; dragging = true; currentStart() },
+                // Letting go is reported as a cancel when the tap handler takes the finger-up, so both open the settings.
+                onDragEnd = { dragging = false; currentEnd(); if (moved < viewConfiguration.touchSlop) currentLongPress?.invoke() },
+                onDragCancel = { dragging = false; currentEnd(); if (moved < viewConfiguration.touchSlop) currentLongPress?.invoke() },
+            ) { change, drag -> change.consume(); moved += drag.getDistance(); currentDrag(draggedId, if (verticalDrag) drag.y else drag.x) } })
+            .graphicsLayer { scaleX = lift; scaleY = lift }
+            .background(if (raised) Color(0xFFCCE8DD) else if (selected) Color(0xFFE8ECEA) else Color.Transparent)
+            // No shadow: drawn after the clip it stayed inside the button and showed as a dark square around the pen.
+            .then(if (raised) Modifier.border(1.5.dp, Color(0xFF287463), RoundedCornerShape(8.dp)) else Modifier)
             .then(modifier)
-            .clickable(role = Role.Button, onClick = { if (!dragging) currentClick() })
+            // No press/hover/focus overlay: it could stay on a pen and look like a second selection.
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = { if (!raised) currentClick() })
             .semantics { contentDescription = description; this.selected = selected },
         contentAlignment = Alignment.Center,
     ) {
@@ -284,7 +298,7 @@ internal fun BrushPreset(name: String, width: Float, color: Int, selected: Boole
             Text(widthText, fontSize = 7.sp, lineHeight = 8.sp, color = ChromeMuted)
             BrushGlyph(glyph, color, Modifier.width((17 * scale).dp).height((19 * scale).dp))
         }
-        if (dragging) Text("⠿", Modifier.align(Alignment.TopEnd).padding(end = 1.dp), color = Color(0xFF155D4B), fontSize = 9.sp)
+        if (raised) Text(if (verticalDrag) "⇅" else "⇆", Modifier.align(Alignment.TopEnd).padding(end = 1.dp), color = Color(0xFF155D4B), fontSize = 9.sp)
     }
 }
 

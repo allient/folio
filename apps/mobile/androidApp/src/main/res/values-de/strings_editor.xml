@@ -363,4 +363,9 @@
     <string name="pen_action_hold_lasso">Lasso, solange gedrückt</string>
     <string name="pen_action_next_page">Nächste Seite</string>
     <string name="pen_action_previous_page">Vorherige Seite</string>
+    <string name="editor_take_photo">Foto aufnehmen</string>
+    <string name="editor_take_photo_detail">Mit der Kamera aufnehmen und auf der Seite platzieren</string>
+    <string name="editor_error_camera">Das Foto konnte nicht aufgenommen werden</string>
+    <string name="editor_reorder_done">Fertig</string>
+    <string name="editor_toolbar_reorder_hint">⠿ ziehen, um die Reihenfolge zu ändern</string>
 </resources>

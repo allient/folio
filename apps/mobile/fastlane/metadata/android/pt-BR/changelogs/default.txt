@@ -1,5 +1,7 @@
-Folio 1.0.20
-- Tela infinita: afaste até 1% para ver um mapa mental inteiro, com zoom suave.
-- Novo painel de zoom: níveis rápidos de 1% a 500% e escolha o zoom com que a tela abre.
-- O mapa da tela pode ser recolhido e abre o painel de zoom.
-- Importar como caderno agora salva na pasta em que você está.
+Folio 1.0.21
+- Novo ponteiro laser para apresentar.
+- Tire uma foto direto na nota.
+- Reorganize as barras; a flutuante gruda em qualquer borda.
+- Rolagem: zoom no documento todo, deslize para adicionar página e bordas mais claras.
+- Notas adesivas: tamanho e cor do texto, mova entre páginas e elas não somem mais.
+- Arraste para reordenar canetas e camadas.
