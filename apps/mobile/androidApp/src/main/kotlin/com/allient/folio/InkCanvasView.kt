@@ -1189,14 +1189,16 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 if (objectGrab) { resizingSelection = false; rotatingSelection = false; stretchAxis = 0 }
                 val selectionDrag = !objectGrab && selectedStrokeIds.isNotEmpty() && selectionTool &&
                     (resizingSelection || rotatingSelection || stretchAxis != 0 || mode == CanvasMode.MoveSelection || bounds?.contains(point.x * width, point.y * documentHeight) == true)
-                val pageSwipeGesture = singlePageFingerSwipeEnabled && !fingerDrawing && mode == CanvasMode.Write && !brush.eraser
+                // With finger writing off, one finger swipes the page in every tool where a finger can't draw anyway
+                // (the eraser, lasso, shapes and fill too), unless it is grabbing a selection or an object.
+                val swipeMode = mode == CanvasMode.Write || ((mode == CanvasMode.Lasso || mode == CanvasMode.Shape || mode == CanvasMode.Fill) && !selectionDrag && !objectGrab)
+                val pageSwipeGesture = singlePageFingerSwipeEnabled && !fingerDrawing && swipeMode
                 val panByFinger = !stylus && !mouse && !fingerDrawing && !selectionDrag && !objectGrab && (infiniteCanvas || zoomValue > 1.01f || pageScrolls)
                 if (!stylus && !mouse && !fingerDrawing && !selectionDrag && !objectGrab && !pageSwipeGesture && mode != CanvasMode.Pan && !panByFinger) return true
                 if (stylus || fingerDrawing) requestUnbufferedDispatch(event)
                 activePointerId = event.getPointerId(index); activeBrush = brush
                 gestureMode = if (objectGrab) CanvasMode.Objects else if (selectionDrag) CanvasMode.MoveSelection else if (panByFinger) CanvasMode.Pan else mode
-                horizontalSwipeTracking = pageSwipeGesture && !stylus && !mouse &&
-                    mode == CanvasMode.Write && !activeBrush.eraser
+                horizontalSwipeTracking = pageSwipeGesture && !stylus && !mouse
                 horizontalSwipeConsumed = false
                 horizontalSwipeStart = Offset(event.getX(index), event.getY(index))
                 pageDragStartRawX = rawX(event, index)

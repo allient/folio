@@ -840,9 +840,12 @@ internal fun NotebookEditor(
     fun penButton(action: PenClickAction) {
         when (action) {
             PenClickAction.None -> Unit
-            PenClickAction.SwitchEraser -> if (selectedBrush.eraser) { canvas?.flushInput(); selectedBrush = previousPen; mode = CanvasMode.Write } else selectEraser()
-            PenClickAction.PreviousTool -> previousTool?.let { (brush, toolMode) -> canvas?.flushInput(); selectedBrush = brush; mode = toolMode }
-            PenClickAction.Lasso -> { canvas?.flushInput(); mode = if (mode == CanvasMode.Lasso) CanvasMode.Write else CanvasMode.Lasso }
+            // From the eraser, the laser or any other tool that isn't a pen, the button goes to the pen; from a pen, to the eraser.
+            PenClickAction.SwitchEraser -> if (selectedBrush.eraser || laser.on || mode != CanvasMode.Write) {
+                canvas?.flushInput(); laser.on = false; if (selectedBrush.eraser) selectedBrush = previousPen; mode = CanvasMode.Write
+            } else selectEraser()
+            PenClickAction.PreviousTool -> previousTool?.let { (brush, toolMode) -> canvas?.flushInput(); laser.on = false; selectedBrush = brush; mode = toolMode }
+            PenClickAction.Lasso -> { canvas?.flushInput(); laser.on = false; mode = if (mode == CanvasMode.Lasso) CanvasMode.Write else CanvasMode.Lasso }
             PenClickAction.Undo -> undo()
             PenClickAction.Redo -> redo()
             PenClickAction.PenPicker -> showBrush = true
