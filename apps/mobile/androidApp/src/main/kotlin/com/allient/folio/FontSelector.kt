@@ -23,11 +23,28 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import com.composables.icons.lucide.Plus
+import com.composables.icons.lucide.X
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /** What a text block is written in: a built-in family, a handwritten face, or the [files] of an imported document. */
 internal data class FontChoice(val builtIn: String = "Sans", val hand: HandFont? = null, val files: List<String> = emptyList()) {
-    val isDocumentFont get() = hand == null && files.isNotEmpty()
+    /** A font the user added ([UserFonts]). */
+    val isUserFont get() = hand == null && files.firstOrNull()?.let { File(it).parentFile?.name == "user-fonts" } == true
+    val isDocumentFont get() = hand == null && files.isNotEmpty() && !isUserFont
 
     /** The [InkText.fontFiles] to store; a handwritten face is copied into the media folder on first use. */
     fun storedFiles(context: Context): List<String> = hand?.let { listOfNotNull(it.file(context)?.path) } ?: files
@@ -56,17 +73,45 @@ private fun builtInName(name: String) = stringResource(when (name) { "Serif" -> 
 @Composable
 internal fun FontSelector(value: FontChoice, onPick: (FontChoice) -> Unit, documentFiles: List<String> = emptyList()) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var open by remember { mutableStateOf(false) }
     val original = stringResource(R.string.editor_font_original)
-    val choices = remember(documentFiles) {
-        listOfNotNull(FontChoice(files = documentFiles).takeIf { documentFiles.isNotEmpty() }) +
+    val userFonts = remember { UserFonts(context.applicationContext) }
+    var own by remember { mutableStateOf(userFonts.list()) }
+    var adding by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    // The system file picker: Folio only ever sees the file the user chose, so no storage permission.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        adding = true
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { userFonts.add(context.applicationContext, uri) }
+            adding = false
+            own = userFonts.list()
+            when (result) {
+                is UserFonts.Result.Added -> { onPick(FontChoice(files = listOf(result.file.path))); open = false }
+                UserFonts.Result.NotAFont -> problem = resources.getString(R.string.editor_font_not_font)
+                UserFonts.Result.TooLarge -> problem = resources.getString(R.string.editor_font_too_large, UserFonts.MAX_BYTES / (1024 * 1024))
+                UserFonts.Result.Failed -> problem = resources.getString(R.string.editor_font_unreadable)
+            }
+        }
+    }
+    val choices = remember(documentFiles, own) {
+        listOfNotNull(FontChoice(files = documentFiles).takeIf { it.isDocumentFont }) +
+            own.map { FontChoice(files = listOf(it.path)) } +
             listOf("Sans", "Serif", "Mono").map { FontChoice(it) } + HandFont.entries.map { FontChoice(hand = it) }
     }
     val faces = remember(choices) { choices.associateWith { it.family(context) } }
-    fun same(a: FontChoice, b: FontChoice) = a.hand == b.hand && a.isDocumentFont == b.isDocumentFont && (a.hand != null || a.isDocumentFont || a.builtIn == b.builtIn)
-    @Composable fun name(choice: FontChoice) = choice.hand?.label ?: if (choice.isDocumentFont) original else builtInName(choice.builtIn)
+    fun same(a: FontChoice, b: FontChoice) = a.hand == b.hand && a.isDocumentFont == b.isDocumentFont && a.isUserFont == b.isUserFont &&
+        if (a.isUserFont) a.files.first() == b.files.first() else a.hand != null || a.isDocumentFont || a.builtIn == b.builtIn
+    @Composable fun name(choice: FontChoice) = choice.hand?.label ?: when {
+        choice.isUserFont -> userFonts.label(File(choice.files.first()))
+        choice.isDocumentFont -> original
+        else -> builtInName(choice.builtIn)
+    }
     SelectorRow(stringResource(R.string.editor_font), name(value), "font-selector",
-        valueFont = choices.firstOrNull { same(it, value) }?.let { faces[it] }) { open = true }
+        valueFont = choices.firstOrNull { same(it, value) }?.let { faces[it] } ?: value.family(context)) { problem = null; open = true }
     // The same shape as the language picker: type a name, or scroll and see each face.
     if (open) {
         var query by remember { mutableStateOf("") }
@@ -79,19 +124,40 @@ internal fun FontSelector(value: FontChoice, onPick: (FontChoice) -> Unit, docum
                     OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("font-search"), singleLine = true,
                         placeholder = { Text(stringResource(R.string.editor_font_search)) },
                         leadingIcon = { LucideGlyph(Lucide.Search, Modifier.size(18.dp), ChromeMuted) })
-                    LazyColumn(Modifier.heightIn(max = 400.dp)) {
+                    LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 360.dp)) {
                         items(matches) { choice ->
                             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                 .clickable(role = Role.RadioButton) { onPick(choice); open = false }
-                                .testTag("font-${choice.hand?.name ?: if (choice.isDocumentFont) "original" else choice.builtIn}"),
+                                .testTag("font-${choice.hand?.name ?: if (choice.isUserFont) "user-${names.getValue(choice)}" else if (choice.isDocumentFont) "original" else choice.builtIn}"),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Text(names.getValue(choice), Modifier.weight(1f), fontFamily = faces[choice], fontSize = if (choice.hand != null) 20.sp else 15.sp, color = ChromeInk)
-                                if (same(choice, value)) LucideGlyph(Lucide.Check, Modifier.size(18.dp), androidx.compose.ui.graphics.Color(0xFF2F7A68))
+                                Text(names.getValue(choice), Modifier.weight(1f), fontFamily = faces[choice], fontSize = if (choice.hand != null || choice.isUserFont) 20.sp else 15.sp,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis, color = ChromeInk)
+                                if (same(choice, value)) LucideGlyph(Lucide.Check, Modifier.size(18.dp), MaterialTheme.colorScheme.primary)
+                                if (choice.isUserFont) {
+                                    val remove = stringResource(R.string.editor_font_remove, names.getValue(choice))
+                                    IconButton(onClick = { userFonts.remove(File(choice.files.first())); own = userFonts.list() },
+                                        modifier = Modifier.semantics { contentDescription = remove }) { LucideGlyph(Lucide.X, Modifier.size(18.dp), ChromeMuted) }
+                                }
                             }
                         }
                     }
+                    HorizontalDivider()
+                    // Pinned under the list, so it is found without scrolling or while searching.
+                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(enabled = !adding, role = Role.Button) { problem = null; picker.launch(FONT_TYPES) }.testTag("font-add"),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (adding) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        else LucideGlyph(Lucide.Plus, Modifier.size(20.dp), MaterialTheme.colorScheme.primary)
+                        Column {
+                            Text(stringResource(R.string.editor_font_add), color = MaterialTheme.colorScheme.primary, fontSize = 15.sp)
+                            Text(stringResource(R.string.editor_font_add_hint), color = ChromeMuted, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
             },
             confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.editor_cancel)) } })
     }
 }
+
+/** Many file apps report fonts as plain binary, so that is offered too; [UserFonts] checks the content. */
+private val FONT_TYPES = arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/vnd.ms-opentype", "application/octet-stream")

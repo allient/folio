@@ -369,4 +369,10 @@
     <string name="editor_toolbar_reorder_hint">Faites glisser ⠿ pour changer l’ordre</string>
     <string name="editor_font_original">Originale</string>
     <string name="editor_font_search">Rechercher une police</string>
+    <string name="editor_font_add">Ajouter une police</string>
+    <string name="editor_font_add_hint">Fichiers TTF ou OTF que vous pouvez utiliser. Ils restent sur cet appareil.</string>
+    <string name="editor_font_remove">Retirer %1$s</string>
+    <string name="editor_font_not_font">Ce fichier n\'est pas une police TrueType ou OpenType.</string>
+    <string name="editor_font_too_large">La police dépasse %1$d Mo.</string>
+    <string name="editor_font_unreadable">Folio n\'a pas pu lire ce fichier. Réessayez.</string>
 </resources>

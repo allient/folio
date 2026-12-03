@@ -364,4 +364,10 @@
     <string name="editor_toolbar_reorder_hint">⠿ ziehen, um die Reihenfolge zu ändern</string>
     <string name="editor_font_original">Original</string>
     <string name="editor_font_search">Schriften suchen</string>
+    <string name="editor_font_add">Schriftart hinzufügen</string>
+    <string name="editor_font_add_hint">TTF- oder OTF-Dateien, die du nutzen darfst. Sie bleiben auf diesem Gerät.</string>
+    <string name="editor_font_remove">%1$s entfernen</string>
+    <string name="editor_font_not_font">Diese Datei ist keine TrueType- oder OpenType-Schriftart.</string>
+    <string name="editor_font_too_large">Die Schriftart ist größer als %1$d MB.</string>
+    <string name="editor_font_unreadable">Folio konnte die Datei nicht lesen. Versuche es erneut.</string>
 </resources>

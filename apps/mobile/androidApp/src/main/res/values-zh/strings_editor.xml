@@ -359,4 +359,10 @@
     <string name="editor_toolbar_reorder_hint">拖动 ⠿ 更改顺序</string>
     <string name="editor_font_original">原始字体</string>
     <string name="editor_font_search">搜索字体</string>
+    <string name="editor_font_add">添加字体</string>
+    <string name="editor_font_add_hint">你有权使用的 TTF 或 OTF 文件，仅保存在本设备上。</string>
+    <string name="editor_font_remove">移除 %1$s</string>
+    <string name="editor_font_not_font">该文件不是 TrueType 或 OpenType 字体。</string>
+    <string name="editor_font_too_large">字体大于 %1$d MB。</string>
+    <string name="editor_font_unreadable">Folio 无法读取该文件，请重试。</string>
 </resources>

@@ -369,4 +369,10 @@
     <string name="editor_toolbar_reorder_hint">Arraste ⠿ para mudar a ordem</string>
     <string name="editor_font_original">Original</string>
     <string name="editor_font_search">Buscar fontes</string>
+    <string name="editor_font_add">Adicionar fonte</string>
+    <string name="editor_font_add_hint">Arquivos TTF ou OTF que você pode usar. Eles ficam neste dispositivo.</string>
+    <string name="editor_font_remove">Remover %1$s</string>
+    <string name="editor_font_not_font">Esse arquivo não é uma fonte TrueType ou OpenType.</string>
+    <string name="editor_font_too_large">A fonte tem mais de %1$d MB.</string>
+    <string name="editor_font_unreadable">O Folio não conseguiu ler esse arquivo. Tente novamente.</string>
 </resources>

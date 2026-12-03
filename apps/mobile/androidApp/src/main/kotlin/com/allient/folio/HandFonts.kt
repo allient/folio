@@ -34,14 +34,18 @@ internal enum class HandFont(val label: String) {
     companion object {
         private const val KEY = "handwritingFont"
         private const val BUILT_IN = "convertFont"
+        private const val USER = "userFont"
 
         /** The font Convert to text used last time; plain Sans at first. */
         fun saved(context: Context): FontChoice = context.getSharedPreferences("editor", Context.MODE_PRIVATE).let { preferences ->
             val name = preferences.getString(KEY, null)
-            FontChoice(preferences.getString(BUILT_IN, "Sans") ?: "Sans", entries.firstOrNull { it.name == name })
+            // A font taken off the list is no longer offered for new text.
+            val own = preferences.getString(USER, null)?.takeIf { File(it) in UserFonts(context).list() }
+            FontChoice(preferences.getString(BUILT_IN, "Sans") ?: "Sans", entries.firstOrNull { it.name == name }, listOfNotNull(own))
         }
 
         fun save(context: Context, choice: FontChoice) = context.getSharedPreferences("editor", Context.MODE_PRIVATE).edit()
-            .putString(KEY, choice.hand?.name).putString(BUILT_IN, choice.builtIn).apply()
+            .putString(KEY, choice.hand?.name).putString(BUILT_IN, choice.builtIn)
+            .putString(USER, choice.files.firstOrNull().takeIf { choice.isUserFont }).apply()
     }
 }
