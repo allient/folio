@@ -538,20 +538,17 @@ internal class PdfPageReaderView(context: Context) : View(context) {
     private fun clearStroke() { stroke.clear(); strokePressures.clear(); strokeTimes.clear(); ink.clearLive(); strokeBrush = null }
     private val scaleDetector = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
         override fun onScale(detector: ScaleGestureDetector): Boolean {
+            // Shared book zoom: the page list scales itself as one picture (Modifier.documentPinch).
+            if (documentZoom) return true
             // Zoom around the fingers: the page point under the focus stays under it.
             val next = (zoom * detector.scaleFactor).coerceIn(1f, 4f)
             val ratio = next / zoom
             val fx = detector.focusX - width / 2f; val fy = detector.focusY - height / 2f
             panX = fx - (fx - panX) * ratio
-            if (documentZoom) {
-                // The view grows with the zoom from its top, so the point under the fingers moves by focusY × (ratio − 1).
-                zoom = next; clampPan(); invalidate()
-                onDocumentZoom(zoom, panX, detector.focusY * (1f - ratio)); return true
-            }
             panY = fy - (fy - panY) * ratio
             zoom = next; clampPan(); invalidate(); return true
         }
-        override fun onScaleEnd(detector: ScaleGestureDetector) { displayZoom = zoom; onZoomChange(zoom); scheduleRender() }
+        override fun onScaleEnd(detector: ScaleGestureDetector) { if (!documentZoom) { displayZoom = zoom; onZoomChange(zoom); scheduleRender() } }
     })
     init {
         contentDescription = "PDF page. Use Select to highlight text, Pen to write, or pinch to zoom."; isFocusable = true

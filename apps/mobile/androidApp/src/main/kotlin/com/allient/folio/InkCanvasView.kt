@@ -198,6 +198,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         override fun onScaleEnd(detector: ScaleGestureDetector) { pinchZoom = null; invalidate() }
         override fun onScale(detector: ScaleGestureDetector): Boolean {
             if (pageDragging || multiAxis == 1) return true // a sideways two-finger page drag is not a pinch
+            // Shared document zoom: the page list scales itself as one picture (Modifier.documentPinch).
+            if (documentZoom) return true
             val previous = zoomValue
             zoomValue = (previous * detector.scaleFactor).coerceIn(minZoom, 5f)
             val factor = zoomValue / previous

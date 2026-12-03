@@ -191,6 +191,8 @@ class ReaderActivity : AppCompatActivity() {
         var gestures by remember { mutableStateOf(ReaderGesturePreferences.read(settings)) }
         var fingerDrawing by remember { mutableStateOf(FingerDrawing.read(editorPrefs)) }
         LaunchedEffect(fingerDrawing) { editorPrefs.edit().putBoolean(FingerDrawing.KEY, fingerDrawing).apply() }
+        // The notebook's laser pointer, with the same saved colour, shape and fade time.
+        val laser = remember { LaserState(editorPrefs) }
         // Pen buttons, shared with notebooks (Gestures → Pen buttons).
         var penButtons by remember { mutableStateOf(PenButtonSettings.read(editorPrefs)) }
         LaunchedEffect(penButtons) { penButtons.save(editorPrefs) }
@@ -285,6 +287,7 @@ class ReaderActivity : AppCompatActivity() {
         var barHandoff by remember { mutableStateOf(false) }
         LaunchedEffect(barHandoff) { if (barHandoff) { delay(320); barHandoff = false } }
         fun startDrawing(brush: BrushStyle) {
+            laser.on = false
             brushState.selected = brush; tool = "Pen"; drawingToolbar = true; drawingPopup = null
             drawingBarShown = !gestures.hideBarWhileWriting
             // The writing bar appears first and the controls window closes a moment later, so the bar never blinks.
@@ -295,8 +298,14 @@ class ReaderActivity : AppCompatActivity() {
             }
         }
         fun stopDrawing() {
+            laser.on = false
             barHandoff = drawingBarShown && pdf != null
             tool = "Read"; drawingToolbar = false; drawingPopup = null; drawingBarShown = false; chromeVisible = true
+        }
+        // The laser keeps the bar in the page's own window, as the pens do: the controls window would take its strokes.
+        var laserUsed by remember { mutableStateOf(false) }
+        LaunchedEffect(laser.on) {
+            if (laser.on) laserUsed = true else if (laserUsed && !drawingToolbar) { laserUsed = false; chromeVisible = true }
         }
         var editingMark by remember { mutableStateOf<ReaderAnnotation?>(null) }
         var markKind by remember { mutableStateOf(AnnotationKind.HIGHLIGHT) }
@@ -331,10 +340,11 @@ class ReaderActivity : AppCompatActivity() {
         BackHandler(enabled = tool == "MarqueeCrop") { pendingCrop = ""; tool = "Read"; chromeVisible = true }
         BackHandler(enabled = selected != null) { selected = null; navigator?.clearSelection() }
         BackHandler(enabled=studyMode) { studyMode=false }
+        BackHandler(enabled = laser.on) { laser.on = false }
         BackHandler(enabled = drawingToolbar && !studyMode) { drawingToolbar = false; drawingPopup = null; tool = "Read" }
         fun handlePageTap(x: Float, y: Float, width: Float, height: Float): Boolean {
             if (selected != null) { selected = null; navigator?.clearSelection(); return true }
-            if (drawingToolbar) return false
+            if (drawingToolbar || laser.on) return false
             if (chromeVisible) {
                 // The native PDF/EPUB view fills the screen beneath the Compose controls.
                 // Leave taps in the overlay bands for those controls; only a tap on the
@@ -515,6 +525,7 @@ class ReaderActivity : AppCompatActivity() {
                             view.onInk={model.annotate(AnnotationKind.INK,it,color=penBrush.color); redoInk.clear()}; view.onError={model.error=it}
                         },modifier=modifier.clipToBounds())
                         }
+                        Box(Modifier.fillMaxSize().laserPointer(laser, fingerDrawing)) {
                         if (pdfSpread && tool == "Read") {
                             val pager = rememberPagerState(initialPage = page / 2, pageCount = { (session.pageCount + 1) / 2 })
                             LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { page = it * 2 } }
@@ -543,7 +554,6 @@ class ReaderActivity : AppCompatActivity() {
                                 if (page != mostVisiblePage()) listState.scrollToItem(page)
                             }
                             val density = androidx.compose.ui.platform.LocalDensity.current
-                            val pinchAnchor = remember(listState) { PinchListAnchor(listState) }
                             // Zoom buttons (a pinch has already moved pdfLiveZoom): every page grows by the same ratio, so keep the
                             // middle of the screen on the same spot of the book.
                             LaunchedEffect(pdfZoom) {
@@ -555,20 +565,27 @@ class ReaderActivity : AppCompatActivity() {
                                     listState.requestScrollToItem(listState.firstVisibleItemIndex, offset.roundToInt())
                                 }
                             }
-                            LazyColumn(Modifier.fillMaxSize(), state = listState, userScrollEnabled = gestures.slide) {
+                            val paneWidthPx = with(density) { paneWidth.toPx() }
+                            LazyColumn(Modifier.fillMaxSize().documentPinch(gestures.pinch, { factor -> (pdfLiveZoom * factor).coerceIn(1f, 4f) / pdfLiveZoom }) { factor, from, to ->
+                                // One relayout; the zoom is saved and the pages are rendered sharp at the new size.
+                                val next = pdfLiveZoom * factor
+                                val limit = (paneWidthPx * next - paneWidthPx) / 2f
+                                val centre = paneWidthPx / 2f
+                                pdfPanX = ((to.x - centre) - (from.x - centre - pdfPanX) * factor).coerceIn(-limit.coerceAtLeast(0f), limit.coerceAtLeast(0f))
+                                listState.zoomAround(factor, from.y, to.y)
+                                pdfLiveZoom = next; pdfZoom = next
+                            }, state = listState, userScrollEnabled = gestures.slide) {
                                 items(session.pageCount) { index ->
                                     var ratio by remember(session, index) { mutableFloatStateOf(.707f) }
                                     LaunchedEffect(session, index) { ratio = withContext(Dispatchers.IO) { session.aspect(index) } }
                                     // Every page is drawn at the book's zoom, so a pinch zooms the whole book and the list scrolls through it.
                                     val baseHeight = paneWidth / ratio
-                                    PdfPage(index, Modifier.fillMaxWidth().height(baseHeight * pdfLiveZoom), with(density) { baseHeight.toPx() }) { zoomed, x, shift ->
-                                        pdfLiveZoom = zoomed; pdfPanX = x
-                                        // Keep the point under the fingers still: move this page's top by the pinch's shift.
-                                        if (shift != 0f) pinchAnchor.shift(index, shift)
-                                    }
+                                    // A sideways drag on a zoomed page pans every page.
+                                    PdfPage(index, Modifier.fillMaxWidth().height(baseHeight * pdfLiveZoom), with(density) { baseHeight.toPx() }) { _, x, _ -> pdfPanX = x }
                                 }
                             }
                         } else PdfPage(page, Modifier.fillMaxSize())
+                        }
                     }
                     publication != null -> AndroidView(factory={ context ->
                         FragmentContainerView(context).apply {
@@ -731,7 +748,7 @@ class ReaderActivity : AppCompatActivity() {
                         if (pdf != null) {
                             // Always there, so nothing shifts when a pen is picked: marked while reading, it puts the pen down.
                             // Thin lines set the pens section (read mode switch + saved pens) apart from the other buttons.
-                            ReaderReadAction(active = !drawing) { if (drawing) stopDrawing() }
+                            ReaderReadAction(active = !drawing && !laser.on) { laser.on = false; if (drawing) stopDrawing() }
                             ReaderBarDivider()
                             ReaderBrushButtons(readerSlots, brushState, drawing = tool == "Pen",
                                 onBrush = ::startDrawing, onBrushChange = { brush -> brushState.update(brush); tool = "Pen" })
@@ -740,7 +757,11 @@ class ReaderActivity : AppCompatActivity() {
                     }
                     val eraser: @Composable () -> Unit = {
                         if (pdf != null) ReaderEraserAction(tool == "Eraser") {
-                            if (tool == "Eraser") stopDrawing() else { tool = "Eraser"; drawingToolbar = true; chromeVisible = false; drawingBarShown = true; drawingPopup = "Eraser" }
+                            if (tool == "Eraser") stopDrawing() else { laser.on = false; tool = "Eraser"; drawingToolbar = true; chromeVisible = false; drawingBarShown = true; drawingPopup = "Eraser" }
+                        }
+                        // Turning it on puts the pen down: the laser reads, it never marks the book.
+                        if (pdf != null) LaserButton(laser, { tool = "Read"; drawingToolbar = false; drawingPopup = null; drawingBarShown = false; chromeVisible = false; selected = null }) { onClick ->
+                            ReaderAction(InkIcon.Laser, stringResource(R.string.tools_laser_short), active = laser.on, tag = "Laser pointer", onClick = onClick)
                         }
                     }
                     // Tablets keep undo and redo in the row all the time (off while reading) so nothing shifts when a pen
@@ -767,7 +788,7 @@ class ReaderActivity : AppCompatActivity() {
             }
             HorizontalDivider()
             }
-            if (pdf != null && ((drawingToolbar && drawingBarShown) || (barHandoff && chromeVisible))) {
+            if (pdf != null && ((drawingToolbar && drawingBarShown) || (laser.on && !chromeVisible) || (barHandoff && chromeVisible))) {
                 Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().testTag("reader-drawing-bar").onSizeChanged { topChromeHeight = it.height }.background(MaterialTheme.colorScheme.surface).zIndex(1f)) { topChrome() }
             }
             if (drawingToolbar && !chromeVisible && pdf != null && drawingBarShown) {

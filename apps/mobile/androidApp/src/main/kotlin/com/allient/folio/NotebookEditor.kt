@@ -1742,11 +1742,25 @@ internal fun NotebookEditor(
                                 val pageWidth = maxWidth - sheetMargin * 2
                                 val pageHeight = (if (pageAspect > 0f) maxWidth * pageAspect else maxHeight) * (pageWidth / maxWidth)
                                 val pageShape = pageHeight / pageWidth
+                                val pageStartPx = with(androidx.compose.ui.platform.LocalDensity.current) { (if (railBeside && !railOnRight) 0.dp else sheetMargin).toPx() }
+                                val pageWidthPx = with(androidx.compose.ui.platform.LocalDensity.current) { pageWidth.toPx() }
+                                val pageGapSumPx = with(androidx.compose.ui.platform.LocalDensity.current) { sheetGap.toPx() }
                                 val pinchAnchor = remember(pageListState) { PinchListAnchor(pageListState) }
-                                LazyColumn(state = pageListState, modifier = Modifier.fillMaxSize().graphicsLayer { translationY = -scrollAddPull }.nestedScroll(scrollPullConnection).then(if (sharedZoom) Modifier.background(Color(PAGE_DESK_COLOR)) else Modifier), userScrollEnabled = !fingerDrawing && (notebook.infiniteCanvas || singleFingerSwipe)) {
+                                fun zoomLimit(factor: Float) = (documentZoom * factor).coerceIn(.25f, 5f) / documentZoom
+                                LazyColumn(state = pageListState, modifier = Modifier.fillMaxSize().then(if (sharedZoom) Modifier.background(Color(PAGE_DESK_COLOR)) else Modifier)
+                                    .documentPinch(sharedZoom && pinchToZoom, ::zoomLimit) { factor, from, to ->
+                                        // One relayout, with the point that was between the fingers left where they ended.
+                                        val next = documentZoom * factor
+                                        fun bounded(x: Float, at: Float) = if (at <= 1f) pageWidthPx * (1f - at) / 2f else x.coerceIn(pageWidthPx * (1f - at), 0f)
+                                        val pan = bounded(documentPanX, documentZoom)
+                                        documentPanX = bounded((to.x - pageStartPx) - (from.x - pageStartPx - pan) * factor, next)
+                                        pageListState.zoomAround(factor, from.y, to.y, pageGapSumPx)
+                                        documentZoom = next; zoom = next
+                                    }.graphicsLayer { translationY = -scrollAddPull }.nestedScroll(scrollPullConnection), userScrollEnabled = !fingerDrawing && (notebook.infiniteCanvas || singleFingerSwipe)) {
                                     items(notebook.pages, key = { it.id }) { model ->
                                         val index = notebook.pages.indexOfFirst { it.id == model.id }
-                                        Column(Modifier.fillMaxWidth().animateItem()
+                                        // No placement animation with a shared zoom: pages would slide to their new places after every pinch.
+                                        Column(Modifier.fillMaxWidth().then(if (sharedZoom) Modifier else Modifier.animateItem())
                                             .padding(start = if (railBeside && !railOnRight) 0.dp else sheetMargin, end = if (railBeside && railOnRight) 0.dp else sheetMargin, top = sheetGap / 2, bottom = if (index == notebook.pages.lastIndex) sheetGap else sheetGap / 2)
                                             .then(if (sharedZoom) Modifier.background(Color.White).border(1.dp, if (showPageBoundary) Color(0xFF8E8E8E) else Color(0xFFCBCBC6)) else Modifier)) {
                                         NotebookPageCanvas(
@@ -1798,7 +1812,7 @@ internal fun NotebookEditor(
                                                 if (sharedZoom) {
                                                     val shift = view.takeDocumentShift()
                                                     documentZoom = value; documentPanX = view.documentPanX; zoom = value
-                                                    // Keep the point under the fingers still: move this page's top by the shift the view collected.
+                                                    // A two-finger drag's vertical part moves the page list, not the page.
                                                     if (shift != 0f) pinchAnchor.shift(index, shift)
                                                 } else if (model.id == page.id) { zoom = value; viewportCenterX = view.viewportCenterX; viewportCenterY = view.viewportCenterY }
                                             },

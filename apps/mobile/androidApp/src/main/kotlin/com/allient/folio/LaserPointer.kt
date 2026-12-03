@@ -47,6 +47,8 @@ internal class LaserMark(val color: Color, val dot: Boolean) {
 /** A pointer for presenting: its marks glow over the page, fade by themselves and are never saved. */
 internal class LaserState(private val preferences: SharedPreferences) {
     var on by mutableStateOf(false)
+    /** The options menu; kept here because the reader moves the button to another window when the laser turns on. */
+    var menu by mutableStateOf(false)
     var color by mutableIntStateOf(preferences.getInt("laserColor", LaserColors.first()))
         private set
     var dot by mutableStateOf(preferences.getBoolean("laserDot", false))
@@ -123,11 +125,10 @@ private fun DrawScope.drawLaser(mark: LaserMark, alpha: Float) {
 internal fun LaserButton(state: LaserState, onTurnOn: () -> Unit,
     // The side rail's labelled button by default; the floating toolbar passes its own icon button.
     button: @Composable (onClick: () -> Unit) -> Unit = { InkRailButton(InkIcon.Laser, stringResource(R.string.tools_laser_short), it, selected = state.on) }) {
-    var open by remember { mutableStateOf(false) }
     Box {
-        button { if (state.on) open = true else { onTurnOn(); state.on = true; open = true } }
+        button { if (!state.on) { onTurnOn(); state.on = true }; state.menu = true }
         // No penPressureFilter here: it swallows the pen lifting (pressure 0), so a pen tap in the menu never clicked.
-        DropdownMenu(open && state.on, { open = false }) { LaserOptions(state) { open = false; state.on = false } }
+        DropdownMenu(state.menu && state.on, { state.menu = false }) { LaserOptions(state) { state.menu = false; state.on = false } }
     }
 }
 
