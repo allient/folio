@@ -8,6 +8,7 @@ Lasso handwriting and tap **Convert to text**, the first button of the selection
 ## Language
 
 - The panel starts with the last language chosen. After reading, ML Kit language identification checks the text; when it is clearly in another language (confidence 0.7, at least 3 words and 10 letters) Folio reads it again with that language's model and shows **(detected)**. A manual choice turns detection off for that panel.
+- The last four languages used appear as chips at the top of the panel, so switching is one tap; the search button beside them opens the full list, which has a search box (native name, name in the app language or tag) and a **Recent** section.
 - The first use of a language downloads its handwriting model from Google.
 - ML Kit also lists `-x-gesture` models under the same names. They read marks such as `caret:above`, not words, so Folio never offers them.
 
