@@ -1,7 +1,8 @@
-Folio 1.0.23
+Folio 1.0.24
 - Écriture en texte : dix polices manuscrites, avec recherche.
 - Détecte votre langue et garde les retours à la ligne.
 - Conversion en texte à un geste depuis la sélection.
 - Boutons des stylets Bluetooth configurables (ex. Redmi Smart Pen).
 - Panneau de sélection et barre latérale plus clairs.
 - Corrigé : certaines langues donnaient des noms de formes.
+- Corrigé : gommage des formes et déplacement des petites sélections.
