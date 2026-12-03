@@ -1,5 +1,12 @@
 package com.allient.folio
 
+import com.google.mlkit.nl.languageid.LanguageIdentificationOptions
+import com.google.mlkit.nl.languageid.LanguageIdentification
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.ui.text.font.FontFamily
 import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -55,12 +62,16 @@ internal object HandwritingRecognizer {
     private const val PREFS = "handwriting"
     private const val LANGUAGE = "language"
     private const val RECENT = "recent"
+    private const val GESTURE = "-x-gesture"
 
-    /** Languages ML Kit can read, as (BCP-47 tag, display name), sorted by name. Shapes and emoji models are left out. */
+    /**
+     * Languages ML Kit can read, as (BCP-47 tag, display name), sorted by name. Shape, emoji and gesture models are left
+     * out: a gesture model carries a language's name but reads marks ("caret:above"), not words.
+     */
     val languages: List<Pair<String, String>> by lazy {
         DigitalInkRecognitionModelIdentifier.allModelIdentifiers()
             .map { it.languageTag }
-            .filterNot { it.startsWith("zxx") }
+            .filterNot { it.startsWith("zxx") || it.endsWith(GESTURE) }
             .distinct()
             .map { tag -> tag to Locale.forLanguageTag(tag).let { locale -> locale.getDisplayName(locale).replaceFirstChar { it.titlecase(locale) } } }
             .sortedBy { it.second.lowercase(Locale.ROOT) }
@@ -69,7 +80,8 @@ internal object HandwritingRecognizer {
 
     /** The saved language, else the device language when ML Kit supports it, else English. */
     fun language(context: Context): String {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(LANGUAGE, null)?.let { return it }
+        // A gesture model picked while the list offered them becomes that language's text model.
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(LANGUAGE, null)?.removeSuffix(GESTURE)?.takeIf { it in supported }?.let { return it }
         val device = Locale.getDefault()
         return listOf(device.toLanguageTag(), device.language).firstOrNull { tag -> DigitalInkRecognitionModelIdentifier.fromLanguageTag(tag) != null } ?: "en-US"
     }
@@ -77,13 +89,33 @@ internal object HandwritingRecognizer {
     /** Languages used most recently, newest first, always starting with the current one (issue #10: quick switching). */
     fun recentLanguages(context: Context): List<String> {
         val saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(RECENT, null).orEmpty()
-            .split(',').filter { it in supported }
+            .split(',').map { it.removeSuffix(GESTURE) }.filter { it in supported }.distinct()
         return withRecentChoice(saved, language(context))
     }
 
     fun setLanguage(context: Context, tag: String) {
         val recent = withRecentChoice(recentLanguages(context), tag)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(LANGUAGE, tag).putString(RECENT, recent.joinToString(",")).apply()
+    }
+
+    /**
+     * The model to read [text] with instead of [current]'s, when the text is clearly in another language; null to keep
+     * [current]. A few letters are too little to judge. Runs on the device.
+     */
+    suspend fun betterLanguage(text: String, current: String, recent: List<String>): String? {
+        if (text.count(Char::isLetter) < 10 || text.trim().split(Regex("\\s+")).size < 3) return null
+        val identifier = LanguageIdentification.getClient(LanguageIdentificationOptions.Builder().setConfidenceThreshold(.7f).build())
+        val found = try { identifier.identifyLanguage(text).await() } finally { identifier.close() }
+        fun base(tag: String) = Locale.forLanguageTag(tag).language
+        // Locale normalises old codes ("iw"/"he"), so both sides compare alike.
+        val wanted = base(found)
+        if (found == "und" || wanted == base(current)) return null
+        val matching = languages.map { it.first }.filter { base(it) == wanted }
+        val device = Locale.getDefault()
+        // The user's own choice of variant first, then the phone's region, then the plain or usual one.
+        return recent.firstOrNull { it in matching }
+            ?: listOf("$wanted-${device.country}", wanted, "en-US", "$wanted-${wanted.uppercase(Locale.ROOT)}").firstOrNull { it in matching }
+            ?: matching.firstOrNull()
     }
 
     suspend fun isDownloaded(tag: String): Boolean = model(tag)?.let { RemoteModelManager.getInstance().isModelDownloaded(it).await() } ?: false
@@ -117,6 +149,17 @@ internal object HandwritingRecognizer {
         }
     }
 
+    /**
+     * [recognize] one written line at a time, which the recognizer reads far better than a paragraph, keeping the line
+     * breaks. Other readings are offered only for a single line.
+     */
+    suspend fun recognizeLines(strokes: List<InkStroke>, tag: String): List<String> {
+        val lines = HandwritingLayout.lines(strokes)
+        if (lines.size <= 1) return recognize(strokes, tag)
+        val text = lines.mapNotNull { recognize(it, tag).firstOrNull() }.joinToString("\n")
+        return listOfNotNull(text.takeIf { it.isNotBlank() })
+    }
+
     private fun model(tag: String): DigitalInkRecognitionModel? =
         DigitalInkRecognitionModelIdentifier.fromLanguageTag(tag)?.let { DigitalInkRecognitionModel.builder(it).build() }
 
@@ -135,11 +178,15 @@ private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { conti
  * replaces the handwriting with a text box ([onReplace]) or adds the text next to it ([onAdd]).
  */
 @Composable
-internal fun ConvertToTextPanel(strokes: List<InkStroke>, onReplace: (String) -> Unit, onAdd: (String) -> Unit, onCopy: (String) -> Unit) {
+internal fun ConvertToTextPanel(strokes: List<InkStroke>, onReplace: (String, FontChoice) -> Unit, onAdd: (String, FontChoice) -> Unit) {
     val context = LocalContext.current
+    var font by remember { mutableStateOf(HandFont.saved(context)) }
+    fun pick(choice: FontChoice) { font = choice; HandFont.save(context, choice) }
     val resources = LocalResources.current
-    val scope = rememberCoroutineScope()
     var language by remember { mutableStateOf(HandwritingRecognizer.language(context)) }
+    // Detection runs once per selection and never after the user picked a language here.
+    var detected by remember(strokes) { mutableStateOf(false) }
+    var picked by remember(strokes) { mutableStateOf(false) }
     var recent by remember { mutableStateOf(HandwritingRecognizer.recentLanguages(context)) }
     var choosing by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -147,16 +194,23 @@ internal fun ConvertToTextPanel(strokes: List<InkStroke>, onReplace: (String) ->
     var busy by remember { mutableStateOf(false) }
     var candidates by remember { mutableStateOf<List<String>>(emptyList()) }
     var text by remember { mutableStateOf("") }
-    fun run() = scope.launch {
+    suspend fun run() {
         candidates = emptyList()
         busy = true
         status = if (HandwritingRecognizer.isDownloaded(language)) resources.getString(R.string.tools_hw_reading)
             else resources.getString(R.string.tools_hw_downloading, displayName(language))
         try {
-            candidates = HandwritingRecognizer.recognize(strokes, language)
+            candidates = HandwritingRecognizer.recognizeLines(strokes, language)
             text = candidates.firstOrNull().orEmpty()
             status = if (candidates.isEmpty()) resources.getString(R.string.tools_hw_no_text) else null
             AppAnalytics.event("handwriting_converted", "language" to language.substringBefore('-'))
+            if (!picked && !detected) {
+                // A failed guess must not lose the reading that already worked.
+                val better = try { HandwritingRecognizer.betterLanguage(text, language, recent) }
+                    catch (error: CancellationException) { throw error }
+                    catch (error: Exception) { AppAnalytics.recordError(error, "language_detection"); null }
+                if (better != null) { detected = true; language = better } // reads again with that model
+            }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -166,32 +220,23 @@ internal fun ConvertToTextPanel(strokes: List<InkStroke>, onReplace: (String) ->
             busy = false
         }
     }
+    // Restarted (and the older reading cancelled) whenever the language changes.
     LaunchedEffect(language, strokes) { if (strokes.isNotEmpty()) run() }
 
     fun choose(tag: String) {
         choosing = false
-        if (tag == language) return
+        picked = true
+        detected = false
+        if (tag == language) { HandwritingRecognizer.setLanguage(context, tag); return }
         HandwritingRecognizer.setLanguage(context, tag)
         recent = HandwritingRecognizer.recentLanguages(context)
         language = tag
     }
 
-    val allLanguages = stringResource(R.string.tools_hw_all_languages)
-    val copyText = stringResource(R.string.tools_hw_copy_text)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Recent languages switch in one tap; the search button (always visible) opens the full list.
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                recent.forEach { tag ->
-                    FilterChip(selected = tag == language, onClick = { choose(tag) }, label = { Text(chipName(tag, recent), maxLines = 1) },
-                        leadingIcon = if (tag == language) { { LucideGlyph(Lucide.Check, Modifier.size(16.dp), Sage) } } else null,
-                        modifier = Modifier.testTag("hw-language-$tag"))
-                }
-            }
-            IconButton(onClick = { choosing = true }, Modifier.testTag("hw-all-languages").semantics { contentDescription = allLanguages }) {
-                LucideGlyph(Lucide.Search, Modifier.size(20.dp), ChromeInk)
-            }
-        }
+        // Starts with the last language chosen, then switches by itself if the text is clearly another one; one tap opens the list with the recent ones first and a search.
+        SelectorRow(stringResource(R.string.tools_hw_language),
+            if (detected) stringResource(R.string.tools_hw_detected, displayName(language)) else displayName(language), "hw-language") { choosing = true }
         if (strokes.isEmpty()) Text(stringResource(R.string.tools_hw_select_first), fontSize = 13.sp, color = ChromeMuted)
         status?.let { message ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -209,13 +254,13 @@ internal fun ConvertToTextPanel(strokes: List<InkStroke>, onReplace: (String) ->
                     fontSize = 14.sp, color = Sage, fontWeight = FontWeight.Medium, maxLines = 1)
             }
         }
+        // Beautify: the converted text can take any font, handwritten ones included.
+        FontSelector(font, ::pick)
+        if (text.isNotBlank()) Text(text.trim(), Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).padding(12.dp),
+            fontFamily = remember(font) { font.family(context) }, fontSize = 26.sp, color = ChromeInk, maxLines = 4)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = { onReplace(text.trim()) }, enabled = text.isNotBlank(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.tools_hw_replace), maxLines = 1) }
-            OutlinedButton(onClick = { onAdd(text.trim()) }, enabled = text.isNotBlank(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.tools_hw_add_as_text), maxLines = 1) }
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = { onCopy(text.trim()) }, enabled = text.isNotBlank(), modifier = Modifier.testTag("hw-copy").semantics { contentDescription = copyText }) {
-                LucideGlyph(Lucide.Copy, Modifier.size(20.dp), if (text.isNotBlank()) ChromeInk else ChromeMuted)
-            }
+            Button(onClick = { onReplace(text.trim(), font) }, enabled = text.isNotBlank(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.tools_hw_replace), maxLines = 1) }
+            OutlinedButton(onClick = { onAdd(text.trim(), font) }, enabled = text.isNotBlank(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.tools_hw_add_as_text), maxLines = 1) }
         }
     }
 
@@ -271,12 +316,17 @@ private fun LanguageRow(tag: String, selected: Boolean, onClick: () -> Unit) {
 
 private val Sage = Color(0xFF2F7A68)
 
-/** "English" instead of "English (United States)", unless another recent language shares that base language. */
-private fun chipName(tag: String, recent: List<String>): String {
-    val base = Locale.forLanguageTag(tag).language
-    if (recent.count { Locale.forLanguageTag(it).language == base } > 1) return displayName(tag)
-    val locale = Locale.forLanguageTag(tag)
-    return locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
+/** A labelled value that opens its list. No press or hover shading: with a pen it stayed on and looked like a selection. */
+@Composable
+internal fun SelectorRow(label: String, value: String, tag: String, valueFont: FontFamily? = null, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).border(1.dp, ChromeLine, RoundedCornerShape(12.dp))
+        .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp).testTag(tag),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(label, fontSize = 13.sp, color = ChromeMuted)
+        Text(value, Modifier.weight(1f).padding(horizontal = 12.dp), fontSize = 16.sp, color = ChromeInk, fontFamily = valueFont,
+            textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("▾", fontSize = 14.sp, color = ChromeMuted)
+    }
 }
 
 /** The language's name in the app language (the JVM default, set by AppLocales). */

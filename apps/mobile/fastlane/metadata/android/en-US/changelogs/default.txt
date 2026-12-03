@@ -1,7 +1,7 @@
-Folio 1.0.21
-- New laser pointer for presenting.
-- Take a photo straight into a note.
-- Rearrange the toolbars; the floating one sticks to any edge.
-- Scroll view: zoom the whole document, swipe up to add a page, clearer page edges.
-- Sticky notes: text size and colour, move between pages, and no longer vanish when scrolling.
-- Drag to reorder pens and layers.
+Folio 1.0.23
+- Handwriting to text: ten handwritten fonts, with search.
+- Detects your language and keeps your line breaks.
+- Convert to text is one tap from the selection.
+- Configure Bluetooth pen buttons (e.g. Redmi Smart Pen).
+- Cleaner selection panel and side bar.
+- Fixed: some languages returned shape names instead of text.

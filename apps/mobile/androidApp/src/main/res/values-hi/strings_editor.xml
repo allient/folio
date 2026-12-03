@@ -18,7 +18,6 @@
     <string name="editor_error_no_app">यह फ़ाइल खोलने के लिए कोई ऐप उपलब्ध नहीं है।</string>
     <string name="editor_error_play_recording">यह रिकॉर्डिंग चलाई नहीं जा सकी।</string>
     <string name="editor_notebook_saved">नोटबुक सेव हो गई।</string>
-    <string name="editor_clip_handwriting">हैंडराइटिंग</string>
     <string name="editor_sheet_templates">टेम्पलेट</string>
     <string name="editor_sheet_pens">पेन</string>
     <string name="editor_sheet_erase_layer_ink">लेयर की इंक मिटाएं</string>
@@ -96,18 +95,13 @@
     <string name="editor_lasso_help">इंक को घेरें, फिर खिसकाने के लिए अंदर खींचें या आकार बदलने के लिए कोई भी नीला कोना खींचें। पेन या उंगली का इस्तेमाल करें। लॉक और छिपी हुई लेयर सुरक्षित रहती हैं।</string>
     <string name="editor_paste_strokes">स्ट्रोक पेस्ट करें</string>
     <string name="editor_convert_to_text">टेक्स्ट में बदलें</string>
-    <string name="editor_convert_to_text_detail">चुनी गई हैंडराइटिंग पढ़कर उसे टेक्स्ट बॉक्स में बदलें</string>
     <string name="editor_cut">काटें</string>
-    <string name="editor_cut_detail">चयन हटाएं और पेस्ट करने के लिए रखें</string>
     <string name="editor_move_selection">चयन खिसकाएं</string>
-    <string name="editor_move_selection_detail">चुनी गई इंक खिसकाने के लिए कैनवास पर कहीं भी खींचें</string>
     <string name="editor_larger" formatted="false">10% बड़ा</string>
     <string name="editor_smaller" formatted="false">10% छोटा</string>
     <string name="editor_move_to_layer">लेयर में ले जाएं</string>
     <string name="editor_bring_to_front">सबसे आगे लाएं</string>
-    <string name="editor_bring_to_front_detail">इस लेयर की बाकी इंक के ऊपर</string>
     <string name="editor_send_to_back">सबसे पीछे भेजें</string>
-    <string name="editor_send_to_back_detail">इस लेयर की बाकी इंक के नीचे</string>
     <string name="editor_tag_selection">चयन को टैग करें</string>
     <string name="editor_deselect">चयन हटाएं</string>
     <string name="editor_arrange_help">इस लेयर पर एक-दूसरे पर आने वाले आइटम का क्रम। इंक बीच में रहती है: आगे के आइटम आपकी लिखावट को ढकते हैं, पीछे के आइटम उसके नीचे रहते हैं।</string>
@@ -350,8 +344,8 @@
     <string name="pen_button_primary_click">मुख्य बटन (क्लिक)</string>
     <string name="pen_button_secondary_click">दूसरा बटन (क्लिक)</string>
     <string name="pen_button_long_press">बटन (लंबा दबाएँ)</string>
-    <string name="pen_button_primary_away">मुख्य बटन, पेन दूर</string>
-    <string name="pen_button_secondary_away">दूसरा बटन, पेन दूर</string>
+    <string name="pen_button_primary_away">मुख्य बटन (ब्लूटूथ पेन)</string>
+    <string name="pen_button_secondary_away">दूसरा बटन (ब्लूटूथ पेन)</string>
     <string name="pen_action_none">कुछ नहीं</string>
     <string name="pen_action_switch_eraser">पेन और इरेज़र बदलें</string>
     <string name="pen_action_previous_tool">पिछला टूल</string>
@@ -368,4 +362,6 @@
     <string name="editor_error_camera">फ़ोटो नहीं ली जा सकी</string>
     <string name="editor_reorder_done">हो गया</string>
     <string name="editor_toolbar_reorder_hint">क्रम बदलने के लिए ⠿ खींचें</string>
+    <string name="editor_font_original">मूल</string>
+    <string name="editor_font_search">फ़ॉन्ट खोजें</string>
 </resources>

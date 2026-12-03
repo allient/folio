@@ -1,6 +1,7 @@
 package com.allient.folio
 
 import android.content.SharedPreferences
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 
@@ -27,9 +28,14 @@ internal enum class PenHoldAction(val key: String) {
     companion object { fun of(key: String?, default: PenHoldAction) = entries.firstOrNull { it.key == key } ?: default }
 }
 
-/** What a pen button does with the pen away from the screen (Bluetooth pens; passive pens send nothing there). */
-internal enum class PenAwayAction(val key: String) {
-    None("none"), NextPage("next-page"), PreviousPage("previous-page"), Undo("undo");
+/**
+ * What a pen button sent as a key does (Bluetooth pens: with the pen away, hovering or touching). The tool actions run as
+ * the matching click ([click]); passive pens send no keys.
+ */
+internal enum class PenAwayAction(val key: String, val click: PenClickAction? = null) {
+    None("none"), NextPage("next-page"), PreviousPage("previous-page"),
+    Undo("undo", PenClickAction.Undo), Redo("redo", PenClickAction.Redo), SwitchEraser("switch-eraser", PenClickAction.SwitchEraser),
+    PreviousTool("previous-tool", PenClickAction.PreviousTool), Lasso("lasso", PenClickAction.Lasso), PenPicker("pen-picker", PenClickAction.PenPicker);
 
     companion object { fun of(key: String?, default: PenAwayAction) = entries.firstOrNull { it.key == key } ?: default }
 }
@@ -42,13 +48,11 @@ internal data class PenButtonSettings(
     val awayPrimary: PenAwayAction = PenAwayAction.NextPage,
     val awaySecondary: PenAwayAction = PenAwayAction.PreviousPage,
 ) {
-    /** Pen-away keys (Android 14+ sends pen buttons as keys) and page keys; null when the key isn't one of them. */
-    fun awayAction(keyCode: Int): PenAwayAction? = when (keyCode) {
-        KeyEvent.KEYCODE_STYLUS_BUTTON_PRIMARY -> awayPrimary
-        KeyEvent.KEYCODE_STYLUS_BUTTON_SECONDARY -> awaySecondary
-        KeyEvent.KEYCODE_PAGE_DOWN -> PenAwayAction.NextPage
-        KeyEvent.KEYCODE_PAGE_UP -> PenAwayAction.PreviousPage
-        else -> null
+    fun awayAction(key: PenKey): PenAwayAction = when (key) {
+        PenKey.Primary -> awayPrimary
+        PenKey.Secondary -> awaySecondary
+        PenKey.NextPage -> PenAwayAction.NextPage
+        PenKey.PreviousPage -> PenAwayAction.PreviousPage
     }
 
     fun save(preferences: SharedPreferences) {
@@ -114,14 +118,39 @@ internal class PenButtonTracker {
     private companion object { const val STYLUS_BUTTONS = MotionEvent.BUTTON_STYLUS_PRIMARY or MotionEvent.BUTTON_STYLUS_SECONDARY }
 }
 
-/** Receives pen-away and page keys for the open notebook (MainActivity forwards them); null when no notebook is open. */
-internal object PenAwayKeys {
-    var handler: ((keyCode: Int) -> Boolean)? = null
+/** What a key press stands for: a pen button, or a page key from a keyboard. */
+internal enum class PenKey { Primary, Secondary, NextPage, PreviousPage }
+
+/**
+ * Pens reach apps in two ways: Android 14+ sends `KEYCODE_STYLUS_BUTTON_*`; many Bluetooth pens (Redmi Smart Pen, page-turn
+ * remotes, S Pen remote) act as a separate input device that sends Page Down and Page Up. Those two are the primary and
+ * secondary button when the device is not a full keyboard; from a real keyboard they stay plain page keys. Null for any other key.
+ */
+internal fun penKey(event: KeyEvent): PenKey? = when (event.keyCode) {
+    KeyEvent.KEYCODE_STYLUS_BUTTON_PRIMARY -> PenKey.Primary
+    KeyEvent.KEYCODE_STYLUS_BUTTON_SECONDARY -> PenKey.Secondary
+    KeyEvent.KEYCODE_PAGE_DOWN -> if (isPenDevice(event)) PenKey.Primary else PenKey.NextPage
+    KeyEvent.KEYCODE_PAGE_UP -> if (isPenDevice(event)) PenKey.Secondary else PenKey.PreviousPage
+    else -> null
 }
 
-/** For an activity's dispatchKeyEvent: sends pen-away and page keys to [handler] (once per press) and reports them as used. */
-internal fun handlePenAwayKey(event: KeyEvent, handler: ((keyCode: Int) -> Boolean)?): Boolean {
-    if (handler == null || PenButtonSettings().awayAction(event.keyCode) == null) return false
-    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) handler(event.keyCode)
+private fun isPenDevice(event: KeyEvent): Boolean {
+    if (event.isFromSource(InputDevice.SOURCE_STYLUS) || event.isFromSource(InputDevice.SOURCE_BLUETOOTH_STYLUS)) return true
+    val device = event.device ?: return false
+    val name = device.name.orEmpty().lowercase()
+    return device.supportsSource(InputDevice.SOURCE_STYLUS) || "pen" in name || "stylus" in name ||
+        (!device.isVirtual && device.keyboardType != InputDevice.KEYBOARD_TYPE_ALPHABETIC)
+}
+
+/** Receives pen buttons sent as keys for the open notebook (MainActivity forwards them); null when no notebook is open. */
+internal object PenAwayKeys {
+    var handler: ((PenKey) -> Boolean)? = null
+}
+
+/** For an activity's dispatchKeyEvent: sends pen buttons and page keys to [handler] (once per press) and reports them as used. */
+internal fun handlePenAwayKey(event: KeyEvent, handler: ((PenKey) -> Boolean)?): Boolean {
+    val key = penKey(event) ?: return false
+    if (handler == null) return false
+    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) handler(key)
     return true
 }

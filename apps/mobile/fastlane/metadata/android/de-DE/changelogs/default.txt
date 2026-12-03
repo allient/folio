@@ -1,7 +1,7 @@
-Folio 1.0.21
-- Neuer Laserpointer zum Präsentieren.
-- Foto direkt in eine Notiz aufnehmen.
-- Leisten neu anordnen; die schwebende haftet an jedem Rand.
-- Scrollansicht: ganzes Dokument zoomen, Seite per Wischen anfügen, klarere Seitenränder.
-- Haftnotizen: Textgröße und -farbe, zwischen Seiten verschieben, verschwinden nicht mehr.
-- Stifte und Ebenen per Ziehen sortieren.
+Folio 1.0.23
+- Handschrift zu Text: zehn Handschriften mit Suche.
+- Erkennt deine Sprache und behält Zeilenumbrüche.
+- „In Text umwandeln“ direkt an der Auswahl.
+- Tasten von Bluetooth-Stiften einstellbar (z. B. Redmi Smart Pen).
+- Übersichtlicheres Auswahlmenü und Seitenleiste.
+- Behoben: Manche Sprachen lieferten Formnamen statt Text.

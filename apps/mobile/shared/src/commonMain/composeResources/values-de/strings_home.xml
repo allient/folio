@@ -491,4 +491,6 @@
     <string name="prefs_group_library">Bibliothek</string>
     <string name="prefs_group_appearance">Darstellung</string>
     <string name="backup_group_file">Sicherungsdatei</string>
+    <string name="about_lib_mlkit_ink">Handschrift zu Text</string>
+    <string name="about_lib_hand_fonts">Handschriftliche Schriften (SIL OFL)</string>
 </resources>

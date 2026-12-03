@@ -138,7 +138,6 @@
     <string name="tools_hw_text">टेक्स्ट</string>
     <string name="tools_hw_replace">हैंडराइटिंग बदलें</string>
     <string name="tools_hw_add_as_text">टेक्स्ट के रूप में जोड़ें</string>
-    <string name="tools_hw_copy_text">टेक्स्ट कॉपी करें</string>
     <string name="tools_hw_language_title">हैंडराइटिंग की भाषा</string>
     <string name="tools_hw_all_languages">सभी भाषाएँ</string>
     <string name="tools_hw_search_languages">भाषाएँ खोजें</string>
@@ -500,4 +499,6 @@
     <string name="tools_laser_off">लेज़र बंद करें</string>
     <string name="tools_laser_color">लेज़र रंग %1$d</string>
     <string name="tools_laser_short">लेज़र</string>
+    <string name="tools_hw_language">भाषा</string>
+    <string name="tools_hw_detected">%1$s (पहचानी गई)</string>
 </resources>

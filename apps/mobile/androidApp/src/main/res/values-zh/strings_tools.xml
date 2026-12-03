@@ -138,7 +138,6 @@
     <string name="tools_hw_text">文本</string>
     <string name="tools_hw_replace">替换手写内容</string>
     <string name="tools_hw_add_as_text">添加为文本</string>
-    <string name="tools_hw_copy_text">复制文本</string>
     <string name="tools_hw_language_title">手写识别语言</string>
     <string name="tools_hw_all_languages">所有语言</string>
     <string name="tools_hw_search_languages">搜索语言</string>
@@ -490,4 +489,6 @@
     <string name="tools_laser_off">关闭激光</string>
     <string name="tools_laser_color">激光颜色 %1$d</string>
     <string name="tools_laser_short">激光</string>
+    <string name="tools_hw_language">语言</string>
+    <string name="tools_hw_detected">%1$s（自动识别）</string>
 </resources>

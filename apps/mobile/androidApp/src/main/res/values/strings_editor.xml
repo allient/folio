@@ -18,7 +18,6 @@
     <string name="editor_error_no_app">No app is available to open this file.</string>
     <string name="editor_error_play_recording">Could not play this recording.</string>
     <string name="editor_notebook_saved">Notebook saved.</string>
-    <string name="editor_clip_handwriting">Handwriting</string>
     <string name="editor_sheet_templates">Templates</string>
     <string name="editor_sheet_pens">Pens</string>
     <string name="editor_sheet_erase_layer_ink">Erase layer ink</string>
@@ -96,18 +95,13 @@
     <string name="editor_lasso_help">Enclose ink, then drag inside to move it or drag any blue corner to resize. Use your pen or finger. Locked and hidden layers are protected.</string>
     <string name="editor_paste_strokes">Paste strokes</string>
     <string name="editor_convert_to_text">Convert to text</string>
-    <string name="editor_convert_to_text_detail">Read the selected handwriting and turn it into a text box</string>
     <string name="editor_cut">Cut</string>
-    <string name="editor_cut_detail">Remove the selection and keep it to paste</string>
     <string name="editor_move_selection">Move selection</string>
-    <string name="editor_move_selection_detail">Drag anywhere on the canvas to move the selected ink</string>
     <string name="editor_larger" formatted="false">Larger 10%</string>
     <string name="editor_smaller" formatted="false">Smaller 10%</string>
     <string name="editor_move_to_layer">Move to layer</string>
     <string name="editor_bring_to_front">Bring to front</string>
-    <string name="editor_bring_to_front_detail">Above other ink on this layer</string>
     <string name="editor_send_to_back">Send to back</string>
-    <string name="editor_send_to_back_detail">Under other ink on this layer</string>
     <string name="editor_tag_selection">Tag selection</string>
     <string name="editor_deselect">Deselect</string>
     <string name="editor_arrange_help">Order of overlapping items on this layer. Ink stays between: items in front cover your writing, items at the back sit under it.</string>
@@ -350,8 +344,8 @@
     <string name="pen_button_primary_click">Primary button (click)</string>
     <string name="pen_button_secondary_click">Secondary button (click)</string>
     <string name="pen_button_long_press">Button (long press)</string>
-    <string name="pen_button_primary_away">Primary button, pen away</string>
-    <string name="pen_button_secondary_away">Secondary button, pen away</string>
+    <string name="pen_button_primary_away">Primary button (Bluetooth pen)</string>
+    <string name="pen_button_secondary_away">Secondary button (Bluetooth pen)</string>
     <string name="pen_action_none">Nothing</string>
     <string name="pen_action_switch_eraser">Switch pen and eraser</string>
     <string name="pen_action_previous_tool">Previous tool</string>
@@ -368,4 +362,6 @@
     <string name="editor_error_camera">The photo couldn’t be taken</string>
     <string name="editor_reorder_done">Done</string>
     <string name="editor_toolbar_reorder_hint">Drag ⠿ to change the order</string>
+    <string name="editor_font_original">Original</string>
+    <string name="editor_font_search">Search fonts</string>
 </resources>

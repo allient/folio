@@ -483,4 +483,6 @@
     <string name="prefs_group_library">Biblioteca</string>
     <string name="prefs_group_appearance">Apariencia</string>
     <string name="backup_group_file">Archivo de copia</string>
+    <string name="about_lib_mlkit_ink">Escritura a mano a texto</string>
+    <string name="about_lib_hand_fonts">Tipografías manuscritas (SIL OFL)</string>
 </resources>

@@ -1,7 +1,7 @@
-Folio 1.0.21
-- Novo ponteiro laser para apresentar.
-- Tire uma foto direto na nota.
-- Reorganize as barras; a flutuante gruda em qualquer borda.
-- Rolagem: zoom no documento todo, deslize para adicionar página e bordas mais claras.
-- Notas adesivas: tamanho e cor do texto, mova entre páginas e elas não somem mais.
-- Arraste para reordenar canetas e camadas.
+Folio 1.0.23
+- Manuscrito para texto: dez fontes manuscritas, com busca.
+- Detecta seu idioma e mantém as quebras de linha.
+- Converter em texto a um toque na seleção.
+- Configure os botões de canetas Bluetooth (ex.: Redmi Smart Pen).
+- Painel de seleção e barra lateral mais claros.
+- Corrigido: alguns idiomas traziam nomes de formas em vez de texto.

@@ -18,7 +18,6 @@
     <string name="editor_error_no_app">Nenhum app disponível para abrir este arquivo.</string>
     <string name="editor_error_play_recording">Não foi possível reproduzir esta gravação.</string>
     <string name="editor_notebook_saved">Caderno salvo.</string>
-    <string name="editor_clip_handwriting">Escrita à mão</string>
     <string name="editor_sheet_templates">Modelos</string>
     <string name="editor_sheet_pens">Canetas</string>
     <string name="editor_sheet_erase_layer_ink">Apagar tinta da camada</string>
@@ -96,18 +95,13 @@
     <string name="editor_lasso_help">Envolva a tinta e arraste por dentro para movê-la ou arraste qualquer canto azul para redimensionar. Use a caneta ou o dedo. Camadas bloqueadas e ocultas ficam protegidas.</string>
     <string name="editor_paste_strokes">Colar traços</string>
     <string name="editor_convert_to_text">Converter em texto</string>
-    <string name="editor_convert_to_text_detail">Lê a escrita selecionada e a transforma em uma caixa de texto</string>
     <string name="editor_cut">Recortar</string>
-    <string name="editor_cut_detail">Remove a seleção e a guarda para colar</string>
     <string name="editor_move_selection">Mover seleção</string>
-    <string name="editor_move_selection_detail">Arraste em qualquer lugar da tela para mover a tinta selecionada</string>
     <string name="editor_larger" formatted="false">Aumentar 10%</string>
     <string name="editor_smaller" formatted="false">Diminuir 10%</string>
     <string name="editor_move_to_layer">Mover para camada</string>
     <string name="editor_bring_to_front">Trazer para a frente</string>
-    <string name="editor_bring_to_front_detail">Acima da outra tinta desta camada</string>
     <string name="editor_send_to_back">Enviar para o fundo</string>
-    <string name="editor_send_to_back_detail">Abaixo da outra tinta desta camada</string>
     <string name="editor_tag_selection">Etiquetar seleção</string>
     <string name="editor_deselect">Desmarcar</string>
     <string name="editor_arrange_help">Ordem dos itens sobrepostos nesta camada. A tinta fica no meio: os itens à frente cobrem sua escrita e os de trás ficam abaixo dela.</string>
@@ -355,8 +349,8 @@
     <string name="pen_button_primary_click">Botão principal (clique)</string>
     <string name="pen_button_secondary_click">Botão secundário (clique)</string>
     <string name="pen_button_long_press">Botão (toque longo)</string>
-    <string name="pen_button_primary_away">Botão principal, caneta longe</string>
-    <string name="pen_button_secondary_away">Botão secundário, caneta longe</string>
+    <string name="pen_button_primary_away">Botão principal (caneta Bluetooth)</string>
+    <string name="pen_button_secondary_away">Botão secundário (caneta Bluetooth)</string>
     <string name="pen_action_none">Nada</string>
     <string name="pen_action_switch_eraser">Alternar caneta e borracha</string>
     <string name="pen_action_previous_tool">Ferramenta anterior</string>
@@ -373,4 +367,6 @@
     <string name="editor_error_camera">Não foi possível tirar a foto</string>
     <string name="editor_reorder_done">Pronto</string>
     <string name="editor_toolbar_reorder_hint">Arraste ⠿ para mudar a ordem</string>
+    <string name="editor_font_original">Original</string>
+    <string name="editor_font_search">Buscar fontes</string>
 </resources>

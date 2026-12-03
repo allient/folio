@@ -55,7 +55,8 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 </p>
 
 **Handwriting to text**
-- Select handwriting with the lasso → **Convert to text** to turn it into a typed text box, in 300+ languages, on your device.
+- Select handwriting with the lasso → **Convert to text** to turn it into a typed text box, in 300+ languages, on your device. Line breaks are kept and the language is detected.
+- Give the text a handwritten look with ten free fonts.
 - Write with the pen straight into any text field (Android 14+ with Gboard's stylus handwriting).
 
 **Live boards for calls**

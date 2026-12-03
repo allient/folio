@@ -1,7 +1,7 @@
-Folio 1.0.21
-- Nuevo puntero láser para presentar.
-- Toma una foto directo en una nota.
-- Reordena las barras; la flotante se pega a cualquier borde.
-- Vista continua: zoom a todo el documento, desliza para agregar página y bordes más claros.
-- Notas adhesivas: tamaño y color del texto, muévelas entre páginas y ya no desaparecen.
-- Arrastra para reordenar lápices y capas.
+Folio 1.0.23
+- Escritura a texto: diez fuentes manuscritas, con buscador.
+- Detecta tu idioma y respeta los saltos de línea.
+- Convertir a texto, a un toque desde la selección.
+- Configura los botones de lápices Bluetooth (p. ej. Redmi Smart Pen).
+- Panel de selección y barra lateral más claros.
+- Corregido: algunos idiomas devolvían nombres de formas en vez de texto.

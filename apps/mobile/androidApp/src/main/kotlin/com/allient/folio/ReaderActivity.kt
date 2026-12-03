@@ -93,7 +93,7 @@ class ReaderActivity : AppCompatActivity() {
     private val editorPrefs by lazy { getSharedPreferences("editor", MODE_PRIVATE) }
     // Set by the composition: a pen button click, and pen-away or page keys (see PenButtonSettings).
     private var penClick: (PenClickAction) -> Unit = {}
-    private var penAwayKey: ((keyCode: Int) -> Boolean)? = null
+    private var penAwayKey: ((PenKey) -> Boolean)? = null
 
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
         handlePenAwayKey(event, penAwayKey.takeIf { pdf != null }) || super.dispatchKeyEvent(event)
@@ -692,16 +692,14 @@ class ReaderActivity : AppCompatActivity() {
                     }
                 }
                 penAwayKey = { key ->
-                    penButtons.awayAction(key)?.let { action ->
-                        val count = pdf?.pageCount ?: 0
-                        when (action) {
-                            PenAwayAction.NextPage -> { page = (page + 1).coerceAtMost(count - 1); selected = null }
-                            PenAwayAction.PreviousPage -> { page = (page - 1).coerceAtLeast(0); selected = null }
-                            PenAwayAction.Undo -> undoInk()
-                            PenAwayAction.None -> Unit
-                        }
-                        true
-                    } ?: false
+                    val action = penButtons.awayAction(key)
+                    val count = pdf?.pageCount ?: 0
+                    when (action) {
+                        PenAwayAction.NextPage -> { page = (page + 1).coerceAtMost(count - 1); selected = null }
+                        PenAwayAction.PreviousPage -> { page = (page - 1).coerceAtLeast(0); selected = null }
+                        else -> action.click?.let { penClick(it) }
+                    }
+                    true
                 }
             }
             // The reader top bar: one scrolling row after the back arrow. PDF pens sit in it: one tap picks a pen and
