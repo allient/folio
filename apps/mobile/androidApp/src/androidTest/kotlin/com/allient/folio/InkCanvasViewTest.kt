@@ -498,15 +498,45 @@ class InkCanvasViewTest {
         assertTrue(canvas.strokes.single().filled); assertEquals(1, commits)
     }
 
+    @Test fun partlyErasedFilledShapeKeepsItsBorderColour() = onCanvas { canvas ->
+        canvas.mode = CanvasMode.Shape; canvas.shapeKind = ShapeKind.Rectangle; canvas.shapeFilled = true
+        canvas.shapeColor = android.graphics.Color.BLACK; canvas.shapeFillColor = android.graphics.Color.BLUE; canvas.shapeWidth = 12f
+        canvas.send(MotionEvent.ACTION_DOWN, 100f, 100f, .5f)
+        canvas.send(MotionEvent.ACTION_MOVE, 600f, 600f, .5f)
+        canvas.send(MotionEvent.ACTION_UP, 600f, 600f, 0f)
+        canvas.mode = CanvasMode.Write; canvas.brush = brushes.last(); canvas.eraserMode = EraserMode.Pixel
+        fun pixel(x: Int, y: Int): Int {
+            val bitmap = android.graphics.Bitmap.createBitmap(600, 960, android.graphics.Bitmap.Config.ARGB_8888)
+            val saved = deserializeNotebook(serializeNotebook(Notebook(title = "Cut", pages = listOf(NotebookPage(strokes = canvas.strokes))))).pages.single()
+            NotebookRenderer.drawPage(android.graphics.Canvas(bitmap), saved, 600, 960)
+            return bitmap.getPixel(x, y).also { bitmap.recycle() }
+        }
+        // A hole in the middle: the fill is cut there, the black border stays all round.
+        canvas.send(MotionEvent.ACTION_DOWN, 300f, 300f, .5f); canvas.send(MotionEvent.ACTION_UP, 300f, 300f, 0f)
+        assertEquals(android.graphics.Color.WHITE, pixel(150, 150))
+        assertEquals(android.graphics.Color.BLUE, pixel(200, 200))
+        assertEquals(android.graphics.Color.BLACK, pixel(50, 150))
+        assertEquals(android.graphics.Color.BLACK, pixel(300, 150))
+        // Then through the left edge: border and fill are both gone there, the other edges stay black.
+        canvas.send(MotionEvent.ACTION_DOWN, 100f, 450f, .5f); canvas.send(MotionEvent.ACTION_UP, 100f, 450f, 0f)
+        assertEquals(android.graphics.Color.WHITE, pixel(50, 225))
+        assertEquals(android.graphics.Color.BLACK, pixel(300, 150))
+        assertEquals(android.graphics.Color.BLUE, pixel(200, 200))
+    }
+
     @Test fun partialEraserCutsHoleInFilledShapeAndExportsAsVector() = onCanvas { canvas ->
         canvas.mode = CanvasMode.Shape; canvas.shapeKind = ShapeKind.Rectangle; canvas.shapeFilled = true
+        // A visible fill: the default is white, which the pixel checks below could not tell from a hole.
+        canvas.shapeFillColor = android.graphics.Color.BLUE
         canvas.send(MotionEvent.ACTION_DOWN, 100f, 100f, .5f)
         canvas.send(MotionEvent.ACTION_MOVE, 600f, 600f, .5f)
         canvas.send(MotionEvent.ACTION_UP, 600f, 600f, 0f)
         canvas.mode = CanvasMode.Write; canvas.brush = brushes.last(); canvas.eraserMode = EraserMode.Pixel
         canvas.send(MotionEvent.ACTION_DOWN, 300f, 300f, .5f); canvas.send(MotionEvent.ACTION_UP, 300f, 300f, 0f)
-        val result = canvas.strokes.single()
-        assertTrue(result.filled); assertEquals(FilledInkEraser.FORMAT, result.engine)
+        // The black border and the blue fill are two pieces; the fill, first, is the one with the hole.
+        assertEquals(2, canvas.strokes.size)
+        assertTrue(canvas.strokes.all { it.filled && it.engine == FilledInkEraser.FORMAT })
+        val result = canvas.strokes.first()
         val bitmap = android.graphics.Bitmap.createBitmap(600, 960, android.graphics.Bitmap.Config.ARGB_8888)
         val drawing = android.graphics.Canvas(bitmap); drawing.drawColor(android.graphics.Color.WHITE)
         NotebookRenderer.drawStroke(drawing, result, 600f, 960f)
@@ -517,7 +547,13 @@ class InkCanvasViewTest {
         assertFalse(InkGeometry.intersects(result, hole))
         val note = Notebook(title = "Cut vector", pages = listOf(NotebookPage(strokes = listOf(result))))
         val restored = deserializeNotebook(serializeNotebook(note)).pages.single().strokes.single()
-        assertEquals(result, restored)
+        // Points are saved with 5 decimals (NotebookStorage.compact), so they come back close, not bit for bit.
+        assertEquals(result.copy(points = emptyList()), restored.copy(points = emptyList()))
+        assertEquals(result.points.size, restored.points.size)
+        result.points.zip(restored.points).forEach { (before, after) ->
+            assertEquals(before.x, after.x, .00001f); assertEquals(before.y, after.y, .00001f)
+            assertEquals(before.pressure, after.pressure, .00001f); assertEquals(before.elapsedMillis, after.elapsedMillis)
+        }
         bitmap.recycle()
     }
 
@@ -686,7 +722,7 @@ class InkCanvasViewTest {
         assertEquals(original, canvas.strokes.single())
     }
 
-    @Test fun pressureCutoffEndsSelectionDragAndIgnoresFalseHoverMoves() = onCanvas { canvas ->
+    @Test fun pressureCutoffPausesSelectionDragAndIgnoresFalseHoverMoves() = onCanvas { canvas ->
         canvas.selectCompactInk()
         var commits = 0; canvas.onStrokesChanged = { commits++ }
         canvas.send(MotionEvent.ACTION_DOWN, 330f, 672f, .5f)
@@ -695,7 +731,8 @@ class InkCanvasViewTest {
         canvas.send(MotionEvent.ACTION_MOVE, 900f, 1200f, .5f)
         canvas.send(MotionEvent.ACTION_UP, 900f, 1200f, 0f)
         assertEquals(1, commits); assertEquals(setOf("line"), canvas.selectedStrokeIds)
-        assertEquals(.3f, canvas.strokes.single().points.first().x, .0001f)
+        // The too-light sample moves nothing; the drag resumes from there on the next firm press (.3 + .25).
+        assertEquals(.55f, canvas.strokes.single().points.first().x, .0001f)
     }
 
     @Test fun draggingSelectionCornerResizesProportionallyInOneEdit() = onCanvas { canvas ->
