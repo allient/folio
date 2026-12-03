@@ -1,4 +1,4 @@
-Folio 1.0.24
+Folio 1.0.23
 - Écriture en texte : dix polices manuscrites, avec recherche.
 - Détecte votre langue et garde les retours à la ligne.
 - Conversion en texte à un geste depuis la sélection.
