@@ -91,9 +91,9 @@ internal object InkGeometry {
             if (box.right * width + padding < min(start.x, end.x) || box.left * width - padding > max(start.x, end.x) ||
                 box.bottom * height + padding < min(start.y, end.y) || box.top * height - padding > max(start.y, end.y)) return@flatMap listOf(stroke)
             if (stroke.filled) {
-                val cut = FilledInkEraser.erase(stroke, start, end, radius, width, height, wholeStroke)
-                if (cut !== stroke) changed = true
-                return@flatMap listOfNotNull(cut)
+                val cut = FilledInkEraser.cut(stroke, start, end, radius, width, height, wholeStroke)
+                if (cut.singleOrNull() !== stroke) changed = true
+                return@flatMap cut
             }
             // Include the ink's width so a thick nib is erased when its visible edge is touched.
             val pressure = box.pressure.coerceIn(0f, 1f)

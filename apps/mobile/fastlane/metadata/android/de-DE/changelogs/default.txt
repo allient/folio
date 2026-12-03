@@ -1,7 +1,8 @@
-Folio 1.0.23
+Folio 1.0.24
 - Handschrift zu Text: zehn Handschriften mit Suche.
 - Erkennt deine Sprache und behält Zeilenumbrüche.
 - „In Text umwandeln“ direkt an der Auswahl.
 - Tasten von Bluetooth-Stiften einstellbar (z. B. Redmi Smart Pen).
 - Übersichtlicheres Auswahlmenü und Seitenleiste.
 - Behoben: Manche Sprachen lieferten Formnamen statt Text.
+- Behoben: Formen radieren und kleine Auswahlen verschieben.

@@ -1138,7 +1138,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 // remains dedicated to writing. Pan mode can still move with either tool.
                 val point = position(event.getX(index), event.getY(index))
                 val bounds = selectionBounds()
-                val selectionTool = mode == CanvasMode.Lasso || mode == CanvasMode.MoveSelection || mode == CanvasMode.Write || mode == CanvasMode.Shape
+                // The eraser never grabs a selection: a just-drawn shape stays selected and must still be erasable.
+                val selectionTool = mode == CanvasMode.Lasso || mode == CanvasMode.MoveSelection || (mode == CanvasMode.Write && !brush.eraser) || mode == CanvasMode.Shape
                 val px = point.x * width; val py = point.y * documentHeight
                 // A fixed 30dp hit radius can cover the entire selection on a dense
                 // display. Keep a central drag region even for small/flat shapes.
@@ -1171,7 +1172,9 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 }
                 if (selectionTool && bounds != null && !resizingSelection && !rotatingSelection) {
                     val reach = dp(24f) / zoomValue
-                    when {
+                    // The middle always moves: on a small or flat selection (one written line) the side grips would cover it.
+                    val middle = RectF(bounds).apply { inset(minOf(reach, bounds.width() * .3f), minOf(reach, bounds.height() * .3f)) }
+                    if (!middle.contains(px, py)) when {
                         hypot(px - bounds.left, py - bounds.centerY()) <= reach -> { stretchAxis = 1; stretchPivot = bounds.right - 8f; stretchStart = px }
                         hypot(px - bounds.right, py - bounds.centerY()) <= reach -> { stretchAxis = 1; stretchPivot = bounds.left + 8f; stretchStart = px }
                         hypot(px - bounds.centerX(), py - bounds.top) <= reach -> { stretchAxis = 2; stretchPivot = bounds.bottom - 8f; stretchStart = py }

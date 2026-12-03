@@ -1,7 +1,8 @@
-Folio 1.0.23
+Folio 1.0.24
 - Manuscrito para texto: dez fontes manuscritas, com busca.
 - Detecta seu idioma e mantém as quebras de linha.
 - Converter em texto a um toque na seleção.
 - Configure os botões de canetas Bluetooth (ex.: Redmi Smart Pen).
 - Painel de seleção e barra lateral mais claros.
 - Corrigido: alguns idiomas traziam nomes de formas em vez de texto.
+- Corrigido: apagar formas e mover seleções pequenas.

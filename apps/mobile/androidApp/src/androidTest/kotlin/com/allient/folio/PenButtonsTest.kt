@@ -2,6 +2,7 @@ package com.allient.folio
 
 import android.content.Context
 import android.view.InputDevice
+import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.test.platform.app.InstrumentationRegistry
@@ -57,5 +58,16 @@ class PenButtonsTest {
         assertEquals(PenAwayAction.NextPage, action(KeyEvent.KEYCODE_PAGE_DOWN))
         assertEquals(PenAwayAction.PreviousPage, action(KeyEvent.KEYCODE_PAGE_UP))
         assertNull(action(KeyEvent.KEYCODE_A))
+    }
+
+    @Test fun pageKeysFromAPenDeviceAreThePensButtonsAndFromAKeyboardStayPageKeys() {
+        val settings = PenButtonSettings(awayPrimary = PenAwayAction.SwitchEraser, awaySecondary = PenAwayAction.Redo)
+        fun key(code: Int, source: Int) = KeyEvent(0L, 0L, KeyEvent.ACTION_DOWN, code, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, source)
+        fun action(code: Int, source: Int) = penKey(key(code, source))?.let(settings::awayAction)
+        val pen = InputDevice.SOURCE_KEYBOARD or InputDevice.SOURCE_STYLUS
+        assertEquals("Page Down from a pen is the primary button", PenAwayAction.SwitchEraser, action(KeyEvent.KEYCODE_PAGE_DOWN, pen))
+        assertEquals("Page Up from a pen is the secondary button", PenAwayAction.Redo, action(KeyEvent.KEYCODE_PAGE_UP, pen))
+        assertEquals(PenAwayAction.NextPage, action(KeyEvent.KEYCODE_PAGE_DOWN, InputDevice.SOURCE_KEYBOARD))
+        assertEquals(PenAwayAction.PreviousPage, action(KeyEvent.KEYCODE_PAGE_UP, InputDevice.SOURCE_KEYBOARD))
     }
 }
