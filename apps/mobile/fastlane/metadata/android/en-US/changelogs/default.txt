@@ -1,5 +1,7 @@
-Folio 1.0.20
-- Infinite canvas: zoom out to 1% to see a whole mind map, and stay smooth while zooming.
-- New Zoom panel: quick levels from 1% to 500%, and choose the zoom a canvas opens at.
-- The canvas map can be folded and opens the Zoom panel.
-- Import as notebook now saves into the folder you're in.
+Folio 1.0.21
+- New laser pointer for presenting.
+- Take a photo straight into a note.
+- Rearrange the toolbars; the floating one sticks to any edge.
+- Scroll view: zoom the whole document, swipe up to add a page, clearer page edges.
+- Sticky notes: text size and colour, move between pages, and no longer vanish when scrolling.
+- Drag to reorder pens and layers.

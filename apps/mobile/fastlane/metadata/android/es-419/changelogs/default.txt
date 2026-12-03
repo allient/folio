@@ -1,5 +1,7 @@
-Folio 1.0.20
-- Lienzo infinito: aleja hasta 1% para ver un mapa mental completo, con zoom fluido.
-- Nuevo panel de zoom: niveles rápidos de 1% a 500% y elige el zoom con que se abre un lienzo.
-- El mapa del lienzo se puede plegar y abre el panel de zoom.
-- Importar como cuaderno ahora guarda en la carpeta donde estás.
+Folio 1.0.21
+- Nuevo puntero láser para presentar.
+- Toma una foto directo en una nota.
+- Reordena las barras; la flotante se pega a cualquier borde.
+- Vista continua: zoom a todo el documento, desliza para agregar página y bordes más claros.
+- Notas adhesivas: tamaño y color del texto, muévelas entre páginas y ya no desaparecen.
+- Arrastra para reordenar lápices y capas.

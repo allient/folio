@@ -1,5 +1,7 @@
-Folio 1.0.20
-- Canevas infini : dézoomez jusqu'à 1 % pour voir toute une carte mentale, avec un zoom fluide.
-- Nouveau panneau Zoom : niveaux rapides de 1 % à 500 % et zoom d'ouverture d'un canevas au choix.
-- La carte du canevas se replie et ouvre le panneau Zoom.
-- Importer comme carnet enregistre maintenant dans le dossier ouvert.
+Folio 1.0.21
+- Nouveau pointeur laser pour présenter.
+- Prenez une photo directement dans une note.
+- Réorganisez les barres ; la barre flottante se fixe à un bord.
+- Défilement : zoom sur tout le document, balayez pour ajouter une page, bords plus nets.
+- Notes adhésives : taille et couleur du texte, déplacement entre pages, elles ne disparaissent plus.
+- Glissez pour réordonner stylos et calques.
