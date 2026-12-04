@@ -11,6 +11,7 @@
     <string name="reader_error_save">Could not save reader changes</string>
     <string name="reader_error_operation">Reader operation failed</string>
     <string name="reader_error_export">Could not export document</string>
+    <string name="reader_error_export_memory">Not enough memory to export this book. Close other apps and try again, or export the notes only.</string>
     <string name="reader_error_ocr">Could not recognize text</string>
     <string name="reader_error_fit">Could not fit page content</string>
     <string name="reader_error_no_text">No selectable text here. This may be a scanned page; OCR is required for text highlights.</string>

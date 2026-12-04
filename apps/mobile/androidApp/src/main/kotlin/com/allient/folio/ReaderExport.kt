@@ -14,6 +14,9 @@ import java.io.File
 
 /** Export adds editable standard annotations to the original, preserving its text and vectors. */
 internal object ReaderExport {
+    /** How far, in PDF points (1/72 inch), a stroke point may sit from its simplified line: far below what an eye or a printer can tell apart. */
+    private const val INK_TOLERANCE = 0.25f
+
     fun annotatedPdf(context: Context, original: ReaderDocument, annotations: List<ReaderAnnotation>, output: File): File {
         PDFBoxResourceLoader.init(context.applicationContext)
         try {
@@ -46,14 +49,17 @@ internal object ReaderExport {
                             }
                         }
                         AnnotationKind.INK -> {
-                            val points=anchor.getJSONArray("points");val ink=FloatArray(points.length()*2)
-                            for(i in 0 until points.length()){val p=points.getJSONArray(i);ink[i*2]=p.getDouble(0).toFloat();ink[i*2+1]=p.getDouble(1).toFloat()}
-                            val xs=ink.filterIndexed { index,_->index%2==0 };val ys=ink.filterIndexed { index,_->index%2==1 }
+                            val points=anchor.getJSONArray("points");val raw=FloatArray(points.length()*2)
+                            for(i in 0 until points.length()){val p=points.getJSONArray(i);raw[i*2]=p.getDouble(0).toFloat();raw[i*2+1]=p.getDouble(1).toFloat()}
+                            // PDFBox keeps an object for every number, so a stroke is thinned to the points that shape it: the PDF looks the same and a book with a lot of ink exports without running out of memory.
+                            val ink=simplifyInk(raw,INK_TOLERANCE)
+                            var minX=Float.MAX_VALUE;var minY=Float.MAX_VALUE;var maxX=-Float.MAX_VALUE;var maxY=-Float.MAX_VALUE
+                            for(i in 0 until ink.size/2){val x=ink[i*2];val y=ink[i*2+1];if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y}
                             val strokeWidth=anchor.optDouble("width",2.0).toFloat()
                             PDAnnotationMarkup().apply {
                                 cosObject.setName(com.tom_roush.pdfbox.cos.COSName.SUBTYPE,"Ink")
                                 inkList=arrayOf(ink)
-                                rectangle=PDRectangle(xs.min()-strokeWidth,ys.min()-strokeWidth,xs.max()-xs.min()+strokeWidth*2,ys.max()-ys.min()+strokeWidth*2)
+                                rectangle=PDRectangle(minX-strokeWidth,minY-strokeWidth,maxX-minX+strokeWidth*2,maxY-minY+strokeWidth*2)
                                 borderStyle=PDBorderStyleDictionary().apply { width=strokeWidth }
                             }
                         }
