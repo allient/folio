@@ -267,7 +267,8 @@ internal fun NotebookEditor(
             saved == null -> setOf("Template", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Pressure", "Gestures", "Zoom", "Page layout", "Text", "Insert", "Page +", "Share") + newTools
             !preferences.getBoolean("toolbarBlockToolsAdded", false) -> saved + newTools
             else -> saved
-        }.let { if (preferences.getBoolean("toolbarLaserAdded", false)) it else it + "Laser" })
+        }.let { if (preferences.getBoolean("toolbarLaserAdded", false)) it else it + "Laser" }
+            .let { if (preferences.getBoolean("toolbarBeautifyAdded", false)) it else it + "Beautify" })
     }
     var mode by remember { mutableStateOf(CanvasMode.Write) }
     var shape by remember { mutableStateOf(ShapeKind.Rectangle) }
@@ -307,6 +308,10 @@ internal fun NotebookEditor(
     var redoStack by remember(savedPage.id) { mutableStateOf(emptyList<NotebookPage>()) }
     var activeLayer by remember(savedPage.id) { mutableStateOf(startLayer(savedPage.layers)) }
     var selectedIds by remember(savedPage.id) { mutableStateOf(emptySet<String>()) }
+    var beautify by remember { mutableStateOf(preferences.getBoolean("liveBeautify", false)) }
+    // The ink that was already there when the mode was turned on, or the notebook opened, is never rewritten.
+    val beautifyHandled = remember(beautify, notebook.id) { notebook.pages.flatMapTo(HashSet()) { page -> page.strokes.map { it.id } } }
+    fun setBeautify(on: Boolean) { beautify = on; preferences.edit().putBoolean("liveBeautify", on).apply() }
     var selectedObjectId by remember(savedPage.id) { mutableStateOf<String?>(null) }
     var selectedObjectIsText by remember(savedPage.id) { mutableStateOf(false) }
     var activeAudio by remember(notebook.id) { mutableStateOf<NoteAttachment?>(null) }
@@ -376,7 +381,7 @@ internal fun NotebookEditor(
     LaunchedEffect(horizontalPageSwipe, longPressSelectEnabled) {
         preferences.edit().putBoolean("horizontalPageSwipe", horizontalPageSwipe).putBoolean("longPressSelectEnabled", longPressSelectEnabled).apply()
     }
-    LaunchedEffect(toolbarTools) { preferences.edit().putStringSet("toolbarTools", toolbarTools).putBoolean("toolbarBlockToolsAdded", true).putBoolean("toolbarLaserAdded", true).apply() }
+    LaunchedEffect(toolbarTools) { preferences.edit().putStringSet("toolbarTools", toolbarTools).putBoolean("toolbarBlockToolsAdded", true).putBoolean("toolbarLaserAdded", true).putBoolean("toolbarBeautifyAdded", true).apply() }
     LaunchedEffect(eraserMode, eraserWidth, eraseActiveLayerOnly, autoReturnToPen) {
         preferences.edit().putString("eraserMode", eraserMode.name).putFloat("eraserWidth", eraserWidth)
             .putBoolean("eraseActiveLayerOnly", eraseActiveLayerOnly).putBoolean("autoReturnToPen", autoReturnToPen).apply()
@@ -1157,19 +1162,8 @@ internal fun NotebookEditor(
                 "table style" -> page.blocks.firstOrNull { it.id == selectedBlockId }?.let { block -> TableStyleControls(block) { changed -> updateBlock { changed } } }
                 "to text" -> {
                     val strokes = page.strokes.filter { it.id in selectedIds && editableLayer(it.layerId) }
-                    /** A text box over the handwriting: same left edge and line breaks, size from a written line, kept on the page. */
-                    fun textBox(text: String, below: Boolean, choice: FontChoice): InkText {
-                        val points = strokes.flatMap { it.points }
-                        val left = points.minOf { it.x }
-                        val top = points.minOf { it.y }; val bottom = points.maxOf { it.y }
-                        val size = (HandwritingLayout.lineHeight(strokes) * .8f).coerceIn(12f, 96f)
-                        val baseline = (if (below) bottom + .01f else top) + size * .85f / 960f
-                        // Room up to the page's right edge; handwriting that starts near it moves left to get some.
-                        val x = if (notebook.infiniteCanvas) left else left.coerceIn(0f, .6f)
-                        val block = InkText(text = text, x = x, y = baseline, size = size, layerId = strokes.first().layerId,
-                            color = strokes.first().color, font = choice.builtIn, fontFiles = choice.storedFiles(context))
-                        return HandwritingLayout.fit(block, if (notebook.infiniteCanvas) .9f else .97f - x)
-                    }
+                    fun textBox(text: String, below: Boolean, choice: FontChoice) =
+                        handwritingTextBox(context, strokes, text, below, choice, notebook.infiniteCanvas, canvas?.pageShape ?: 1.6f)
                     ConvertToTextPanel(strokes,
                         onReplace = { text, choice ->
                             canvas?.flushInput()
@@ -1331,7 +1325,7 @@ internal fun NotebookEditor(
                         val chosenFont = FontChoice.of(font, fontFiles)
                         // An imported document's own face stays on offer after trying another one.
                         val documentFiles = remember(baseText?.id) { FontChoice.of(baseText?.font ?: "Sans", baseText?.fontFiles.orEmpty()).files }
-                        FontSelector(chosenFont, { choice -> font = choice.builtIn; fontFiles = choice.storedFiles(context) }, documentFiles)
+                        FontSelector(chosenFont, { choice -> font = choice.builtIn; fontFiles = choice.storedFiles(context) }, documentFiles, sample = draft)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             FilterChip(selected = bold, onClick = { bold = !bold }, label = { Text(stringResource(R.string.editor_bold), fontWeight = FontWeight.Bold) })
                             FilterChip(selected = italic, onClick = { italic = !italic }, label = { Text(stringResource(R.string.editor_italic), fontStyle = androidx.compose.ui.text.font.FontStyle.Italic) })
@@ -1538,11 +1532,11 @@ internal fun NotebookEditor(
                     }
                     // Listed in the bar's own order: drag a grip here, or long-press the bar, to rearrange both.
                     Text(stringResource(R.string.editor_toolbar_reorder_hint), fontSize = 12.sp, color = ChromeMuted)
-                    val tools = listOf("Template", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Pressure", "Gestures", "Table", "Stickers", "Sticky", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Page +", "Share")
+                    val tools = listOf("Template", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Beautify", "Pressure", "Gestures", "Table", "Stickers", "Sticky", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Page +", "Share")
                         .sortedBy { railOrder.indexOf(it) }
                     ReorderableToolList(railOrder, tools, { railOrder = it }, { saveRailOrder(preferences, railOrder) }) { tool ->
                         Text(toolbarToolLabel(tool), Modifier.weight(1f), fontSize = 14.sp)
-                        Switch(checked = tool in toolbarTools, onCheckedChange = { checked -> toolbarTools = if (checked) toolbarTools + tool else toolbarTools - tool; if (tool == "Laser" && !checked) laser.on = false })
+                        Switch(checked = tool in toolbarTools, onCheckedChange = { checked -> toolbarTools = if (checked) toolbarTools + tool else toolbarTools - tool; if (tool == "Laser" && !checked) laser.on = false; if (tool == "Beautify" && !checked) setBeautify(false) })
                     }
                 }
                 "page layout" -> {
@@ -1641,6 +1635,7 @@ internal fun NotebookEditor(
                 }, mode == CanvasMode.Lasso) })
             if ("Fill" in toolbarTools) add(RailItem("Fill") { InkRailButton(InkIcon.Fill, stringResource(R.string.editor_rail_fill), { canvas?.flushInput(); mode = CanvasMode.Fill; if (selectedIds.isNotEmpty()) sheet = "selection style" else sheet = "fill" }, mode == CanvasMode.Fill) })
             if ("Laser" in toolbarTools) add(RailItem("Laser") { LaserButton(laser, { canvas?.flushInput(); sheet = null; showBrush = false }) })
+            if ("Beautify" in toolbarTools) add(RailItem("Beautify") { BeautifyButton(beautify, ::setBeautify) })
             if ("Pressure" in toolbarTools) add(RailItem("Pressure") { InkRailButton(InkIcon.Pressure, stringResource(R.string.editor_rail_pressure), { openToolPanel("pressure") }) })
             if ("Gestures" in toolbarTools) add(RailItem("Gestures") { InkRailButton(InkIcon.Hand, stringResource(R.string.editor_rail_gestures), { openToolPanel("gestures") }) })
             if ("Table" in toolbarTools) add(RailItem("Table") { InkRailButton(InkIcon.Table, stringResource(R.string.editor_rail_table), { openToolPanel("table") }) })
@@ -1913,6 +1908,12 @@ internal fun NotebookEditor(
                             }
                         }
                     }
+                    if (beautify && selectedIds.isEmpty() && !laser.on) LiveBeautify(page, beautifyHandled,
+                        editable = { editableLayer(it.layerId) }, writing = { canvas?.writing == true },
+                        replace = { strokes, text ->
+                            val box = handwritingTextBox(context, strokes, text, below = false, HandFont.saved(context), notebook.infiniteCanvas, canvas?.pageShape ?: 1.6f)
+                            applyPage(page.copy(strokes = page.strokes.filterNot { stroke -> strokes.any { it.id == stroke.id } }, texts = page.texts + box))
+                        })
                     zoomBox?.let { box ->
                         fun moveBox(next: android.graphics.RectF) { zoomBox = next }
                         fun step(direction: Int) {
@@ -2503,6 +2504,7 @@ private fun toolbarToolLabel(tool: String): String = when (tool) {
     "Lasso" -> stringResource(R.string.editor_rail_lasso)
     "Fill" -> stringResource(R.string.editor_fill)
     "Laser" -> stringResource(R.string.tools_laser)
+    "Beautify" -> stringResource(R.string.editor_beautify)
     "Pressure" -> stringResource(R.string.editor_rail_pressure)
     "Gestures" -> stringResource(R.string.editor_rail_gestures)
     "Table" -> stringResource(R.string.editor_rail_table)
@@ -2527,4 +2529,21 @@ internal fun startLayer(layers: List<InkLayer>): String {
     val first = layers.first()
     if (editable(first)) return first.id
     return (layers.firstOrNull { it.id == "ink" && editable(it) } ?: layers.firstOrNull(editable) ?: first).id
+}
+
+/** A text box over the handwriting: same left edge and line breaks, size from a written line, kept on the page. */
+internal fun handwritingTextBox(context: android.content.Context, strokes: List<InkStroke>, text: String, below: Boolean, choice: FontChoice, infinite: Boolean, shape: Float): InkText {
+    val points = strokes.flatMap { it.points }
+    val left = points.minOf { it.x }
+    val top = points.minOf { it.y }; val bottom = points.maxOf { it.y }
+    val files = choice.storedFiles(context)
+    val size = HandwritingLayout.size(strokes, text, InkText(text = text, x = 0f, y = 0f, font = choice.builtIn, fontFiles = files), shape)
+    // The baseline that puts the top of the first line's letters where the top of the writing was.
+    val rise = HandwritingLayout.letters(text.lineSequence().first(), InkText(text = text, x = 0f, y = 0f, size = size, font = choice.builtIn, fontFiles = files)).top
+    val baseline = (if (below) bottom + .01f else top) - rise / (600f * shape)
+    // Room up to the page's right edge; handwriting that starts near it moves left to get some.
+    val x = if (infinite) left else left.coerceIn(0f, .6f)
+    val block = InkText(text = text, x = x, y = baseline, size = size, layerId = strokes.first().layerId,
+        color = strokes.first().color, font = choice.builtIn, fontFiles = files)
+    return HandwritingLayout.fit(block, if (infinite) .9f else .97f - x)
 }

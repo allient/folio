@@ -1,7 +1,9 @@
 package com.allient.folio
 
 import android.graphics.Paint
+import android.graphics.Rect
 import kotlin.math.abs
+import kotlin.math.sqrt
 
 /** Turning handwriting into a text block that keeps its lines and stays on the page. */
 internal object HandwritingLayout {
@@ -38,6 +40,29 @@ internal object HandwritingLayout {
     fun lineHeight(strokes: List<InkStroke>): Float {
         val heights = lines(strokes).map { line -> (line.maxOf { s -> s.points.maxOf { it.y } } - line.minOf { s -> s.points.minOf { it.y } }) * 960f }.sorted()
         return heights.getOrElse(heights.size / 2) { 0f }
+    }
+
+    /** The box of [line]'s letters in page units, from its baseline, in [block]'s font and size. */
+    fun letters(line: String, block: InkText): Rect {
+        val bounds = Rect()
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = block.size; typeface = InkTextTypefaces.typeface(block) }.getTextBounds(line, 0, line.length, bounds)
+        return bounds
+    }
+
+    /**
+     * The font size at which [text] takes up about the room the writing in [strokes] did. A font size is not the height
+     * of its letters, and faces are narrower or wider than a hand, so the words are measured: the size follows the
+     * line's height, then leans halfway to what its length asks for, since both can't match without stretching letters.
+     * [shape] is the page's height over its width, which turns the strokes' 0–1 heights into the text's units.
+     */
+    fun size(strokes: List<InkStroke>, text: String, face: InkText, shape: Float): Float {
+        val measured = letters(text.lineSequence().maxBy { it.length }, face.copy(size = 100f))
+        // Marks with next to no height ("-") say nothing about size: assume a usual share.
+        val tall = lineHeight(strokes) * 600f * shape / 960f * 100f / measured.height().coerceAtLeast(35)
+        val written = lines(strokes).maxOf { line -> line.maxOf { s -> s.points.maxOf { it.x } } - line.minOf { s -> s.points.minOf { it.x } } } * 600f
+        val long = written * 100f / measured.width().coerceAtLeast(35)
+        // Limited, so widely spaced or crammed letters don't blow the text up or shrink it away.
+        return (tall * sqrt((long / tall).coerceIn(.6f, 1.8f))).coerceIn(12f, 200f)
     }
 
     /** Width of [line] as a fraction of the page, drawn with [block]'s font and size. */

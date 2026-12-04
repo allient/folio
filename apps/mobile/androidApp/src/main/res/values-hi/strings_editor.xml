@@ -363,6 +363,9 @@
     <string name="editor_reorder_done">हो गया</string>
     <string name="editor_toolbar_reorder_hint">क्रम बदलने के लिए ⠿ खींचें</string>
     <string name="editor_font_original">मूल</string>
+    <string name="editor_font_yours">आपके</string>
+    <string name="editor_font_handwritten">हस्तलिखित</string>
+    <string name="editor_font_typed">टाइप किए गए</string>
     <string name="editor_font_search">फ़ॉन्ट खोजें</string>
     <string name="editor_font_add">फ़ॉन्ट जोड़ें</string>
     <string name="editor_font_add_hint">TTF या OTF फ़ाइलें जिन्हें आप इस्तेमाल कर सकते हैं. वे इसी डिवाइस पर रहती हैं.</string>
@@ -370,4 +373,8 @@
     <string name="editor_font_not_font">यह फ़ाइल TrueType या OpenType फ़ॉन्ट नहीं है.</string>
     <string name="editor_font_too_large">फ़ॉन्ट %1$d MB से बड़ा है.</string>
     <string name="editor_font_unreadable">Folio यह फ़ाइल नहीं पढ़ सका. फिर से कोशिश करें.</string>
+    <string name="editor_beautify">लिखावट सुंदर बनाएँ</string>
+    <string name="editor_beautify_short">सुंदर</string>
+    <string name="editor_beautify_off">सुंदर बनाना बंद करें</string>
+    <string name="editor_beautify_needs_language">भाषा डाउनलोड करने के लिए एक बार टेक्स्ट में बदलें खोलें.</string>
 </resources>

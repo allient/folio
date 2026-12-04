@@ -44,7 +44,7 @@ private val RailItemHeight = 51.dp // InkRailButton's height
 private const val OrderKey = "railOrder"
 
 /** Every rail button in default order, including those a notebook or the user's settings hide. */
-private val RailIds = listOf("Template", "Paper", "Pins", "Pan", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Pressure", "Gestures",
+private val RailIds = listOf("Template", "Paper", "Pins", "Pan", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Beautify", "Pressure", "Gestures",
     "Table", "Stickers", "Sticky", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Page +", "Share")
 
 internal fun readRailOrder(preferences: SharedPreferences): List<String> = mergedOrder(preferences.getString(OrderKey, null)?.split('|').orEmpty(), RailIds)

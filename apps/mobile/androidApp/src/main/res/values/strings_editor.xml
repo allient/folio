@@ -363,6 +363,9 @@
     <string name="editor_reorder_done">Done</string>
     <string name="editor_toolbar_reorder_hint">Drag ⠿ to change the order</string>
     <string name="editor_font_original">Original</string>
+    <string name="editor_font_yours">Yours</string>
+    <string name="editor_font_handwritten">Handwritten</string>
+    <string name="editor_font_typed">Typed</string>
     <string name="editor_font_search">Search fonts</string>
     <string name="editor_font_add">Add font</string>
     <string name="editor_font_add_hint">TTF or OTF files you may use. They stay on this device.</string>
@@ -370,4 +373,8 @@
     <string name="editor_font_not_font">That file isn\'t a TrueType or OpenType font.</string>
     <string name="editor_font_too_large">The font is larger than %1$d MB.</string>
     <string name="editor_font_unreadable">Folio couldn\'t read that file. Try again.</string>
+    <string name="editor_beautify">Beautify handwriting</string>
+    <string name="editor_beautify_short">Beautify</string>
+    <string name="editor_beautify_off">Turn off Beautify</string>
+    <string name="editor_beautify_needs_language">Open Convert to text once to download the language.</string>
 </resources>

@@ -515,6 +515,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         baseZoom = next
         constrainPan(); onZoomChanged(zoomValue)
     }
+    /** The page's height over its width, as drawn. */
+    val pageShape: Float get() = if (width > 0 && documentHeight > 0) documentHeight.toFloat() / width else 1.6f
     private val documentHeight: Int get() = if (infiniteCanvas) (width * 1.6f).toInt().coerceAtLeast(1) else if (documentAspect > 0f) (width * documentAspect).toInt().coerceAtLeast(1) else height
 
     // --- Zoom window: a draggable box on the page whose contents are written in a magnified panel (see docs/ruler-and-zoom-window.md). ---
@@ -671,6 +673,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     }
 
     fun flushInput() { finishGesture() }
+    /** A stroke is being drawn right now. */
+    val writing: Boolean get() = activePoints.isNotEmpty()
 
     fun setZoom(value: Float) {
         finishGesture(); resetFrontInk()

@@ -363,6 +363,9 @@
     <string name="editor_reorder_done">Fertig</string>
     <string name="editor_toolbar_reorder_hint">⠿ ziehen, um die Reihenfolge zu ändern</string>
     <string name="editor_font_original">Original</string>
+    <string name="editor_font_yours">Eigene</string>
+    <string name="editor_font_handwritten">Handschrift</string>
+    <string name="editor_font_typed">Druckschrift</string>
     <string name="editor_font_search">Schriften suchen</string>
     <string name="editor_font_add">Schriftart hinzufügen</string>
     <string name="editor_font_add_hint">TTF- oder OTF-Dateien, die du nutzen darfst. Sie bleiben auf diesem Gerät.</string>
@@ -370,4 +373,8 @@
     <string name="editor_font_not_font">Diese Datei ist keine TrueType- oder OpenType-Schriftart.</string>
     <string name="editor_font_too_large">Die Schriftart ist größer als %1$d MB.</string>
     <string name="editor_font_unreadable">Folio konnte die Datei nicht lesen. Versuche es erneut.</string>
+    <string name="editor_beautify">Handschrift verschönern</string>
+    <string name="editor_beautify_short">Schönschrift</string>
+    <string name="editor_beautify_off">Verschönern ausschalten</string>
+    <string name="editor_beautify_needs_language">Öffne einmal In Text umwandeln, um die Sprache zu laden.</string>
 </resources>

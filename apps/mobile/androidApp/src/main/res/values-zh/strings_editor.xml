@@ -358,6 +358,9 @@
     <string name="editor_reorder_done">完成</string>
     <string name="editor_toolbar_reorder_hint">拖动 ⠿ 更改顺序</string>
     <string name="editor_font_original">原始字体</string>
+    <string name="editor_font_yours">我的字体</string>
+    <string name="editor_font_handwritten">手写</string>
+    <string name="editor_font_typed">印刷体</string>
     <string name="editor_font_search">搜索字体</string>
     <string name="editor_font_add">添加字体</string>
     <string name="editor_font_add_hint">你有权使用的 TTF 或 OTF 文件，仅保存在本设备上。</string>
@@ -365,4 +368,8 @@
     <string name="editor_font_not_font">该文件不是 TrueType 或 OpenType 字体。</string>
     <string name="editor_font_too_large">字体大于 %1$d MB。</string>
     <string name="editor_font_unreadable">Folio 无法读取该文件，请重试。</string>
+    <string name="editor_beautify">美化手写</string>
+    <string name="editor_beautify_short">美化</string>
+    <string name="editor_beautify_off">关闭美化</string>
+    <string name="editor_beautify_needs_language">请先打开一次“转换为文字”以下载该语言。</string>
 </resources>

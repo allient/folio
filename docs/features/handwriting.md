@@ -25,3 +25,7 @@ A chosen handwritten font is copied to `files/media/hand-fonts` and stored in th
 ## Your own fonts
 
 Open **Font** in Convert to text or the text box editor and tap **Add font** to use a TrueType (`.ttf`) or OpenType (`.otf`) file you may use, up to 20 MB. The font stays on your device. Removing it from the list does not change notes already written with it. Backups include the fonts your notes use; keep your original files, because fonts you have not used are not backed up.
+
+## Beautify while writing
+
+Tap **Beautify** on the left toolbar of a notebook. Write a line and rest the pen: after about half a second it becomes text. **Undo** brings your ink back. Tap the button again to turn it off or change the font: the picker has a search and **Add font** for your own files. Download the language first by using Convert to text once. You can hide the button in **Customize Toolbar**.
