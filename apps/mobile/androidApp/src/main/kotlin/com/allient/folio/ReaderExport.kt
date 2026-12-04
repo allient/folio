@@ -14,6 +14,24 @@ import java.io.File
 
 /** Export adds editable standard annotations to the original, preserving its text and vectors. */
 internal object ReaderExport {
+    /** Draws an ink annotation's appearance: a round-capped polyline in the pen colour, inside the box of the annotation. */
+    private fun drawInk(document: PDDocument, annotation: PDAnnotationMarkup, ink: FloatArray, width: Float, color: PDColor) {
+        val stream = PDAppearanceStream(document)
+        stream.bBox = annotation.rectangle
+        stream.resources = com.tom_roush.pdfbox.pdmodel.PDResources()
+        com.tom_roush.pdfbox.pdmodel.PDPageContentStream(document, stream).use { out ->
+            out.setStrokingColor(color)
+            out.setLineWidth(width)
+            out.setLineCapStyle(1)
+            out.setLineJoinStyle(1)
+            out.moveTo(ink[0], ink[1])
+            if (ink.size == 2) out.lineTo(ink[0], ink[1]) // a dot
+            for (i in 1 until ink.size / 2) out.lineTo(ink[i * 2], ink[i * 2 + 1])
+            out.stroke()
+        }
+        annotation.appearance = PDAppearanceDictionary().apply { setNormalAppearance(stream) }
+    }
+
     /** How far, in PDF points (1/72 inch), a stroke point may sit from its simplified line: far below what an eye or a printer can tell apart. */
     private const val INK_TOLERANCE = 0.25f
 
@@ -28,6 +46,7 @@ internal object ReaderExport {
                     val anchor = JSONObject(a.anchor); val index = anchor.getInt("page")
                     require(index in 0 until document.numberOfPages) { "Invalid annotation page" }
                     val page = document.getPage(index)
+                    var inkStroke:FloatArray?=null;var inkWidth=0f
                     val rgb = PDColor(floatArrayOf((a.color shr 16 and 255)/255f,(a.color shr 8 and 255)/255f,(a.color and 255)/255f),PDDeviceRGB.INSTANCE)
                     val annotation: PDAnnotation = when(a.kind) {
                         AnnotationKind.HIGHLIGHT, AnnotationKind.UNDERLINE -> {
@@ -61,6 +80,7 @@ internal object ReaderExport {
                                 inkList=arrayOf(ink)
                                 rectangle=PDRectangle(minX-strokeWidth,minY-strokeWidth,maxX-minX+strokeWidth*2,maxY-minY+strokeWidth*2)
                                 borderStyle=PDBorderStyleDictionary().apply { width=strokeWidth }
+                                inkStroke=ink;inkWidth=strokeWidth
                             }
                         }
                         else -> PDAnnotationText().apply { rectangle=PDRectangle(page.cropBox.lowerLeftX+20,page.cropBox.upperRightY-44,24f,24f);name=PDAnnotationText.NAME_NOTE }
@@ -68,7 +88,10 @@ internal object ReaderExport {
                     annotation.annotationName=a.id;annotation.color=rgb;annotation.contents=a.note.ifBlank { a.quote };annotation.setPrinted(true);annotation.page=page
                     if(annotation is PDAnnotationMarkup)annotation.titlePopup="Folio"
                     page.annotations.add(annotation)
-                    annotation.constructAppearances()
+                    // PDFBox gives every annotation it draws its own 400 KB buffer, so a few thousand strokes ran out of memory even when thinned:
+                    // ink is drawn here into the document's shared one instead.
+                    val stroke=inkStroke
+                    if(stroke!=null&&annotation is PDAnnotationMarkup)drawInk(document,annotation,stroke,inkWidth,rgb) else annotation.constructAppearances()
                 }
                 try { document.save(output) }
                 catch (error: java.io.IOException) { if (document.isEncrypted) throw UserInputException(R.string.error_export_pdf_encrypted, "This PDF is encrypted, so it can't be exported with annotations. Export your reading notes instead.", cause = error) else throw error }
