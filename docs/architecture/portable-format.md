@@ -22,6 +22,10 @@ The JSON schemas document the current portable contract. Format changes must add
 
 The app can import either a single-notebook archive or a full-library archive. Importing a library backup merges it as fresh copies with new notebook, page, stroke, text, image, attachment, and folder IDs; it keeps the existing library intact.
 
+## Size limits
+
+Folio writes and reads notebook JSON one page at a time. An archive may hold up to 2 GiB of uncompressed JSON and assets; one page up to 128 MiB; a notebook's fields without its pages, and `library.json`, up to 32 MiB each; each asset up to 128 MiB; and 20,000 entries. The layout is the same as before. Folio 1.0.24 and earlier refuse archives with more than 32 MiB of notebook JSON, so those restore only on 1.0.25 or later.
+
 ## Object transforms and stacking order
 
 Images, text boxes and blocks (tables, sticky notes) may carry `rotation` (degrees), `flipX`, `flipY` and `z`. Within a layer they are drawn from low to high `z`; ink is drawn at the fixed level 2, so objects with `z < 2` sit under the writing and objects with `z >= 2` cover it. Missing values keep the original order: images 0, blocks 1, text 3. Older readers ignore these properties.

@@ -22,7 +22,8 @@
     <!-- Sauvegardes et importations -->
     <string name="error_attachment_missing">Une pièce jointe du carnet est manquante.</string>
     <string name="error_backup_too_many_files">Cette sauvegarde contient trop de fichiers pour être restaurée.</string>
-    <string name="error_backup_data_too_large">Les données du carnet dépassent la limite de sauvegarde de 32 Mio.</string>
+    <string name="error_backup_data_too_large">Une page ou les données de la bibliothèque sont trop volumineuses pour la sauvegarde.</string>
+    <string name="error_restore_memory">Mémoire insuffisante pour restaurer cette sauvegarde. Fermez d\'autres applis et réessayez.</string>
     <string name="error_backup_attachment_too_large">Une pièce jointe dépasse la limite de sauvegarde de 128 Mio.</string>
     <string name="error_backup_attachment_too_large_named">Une pièce jointe dépasse la limite de sauvegarde de 128 Mio : %1$s</string>
     <string name="error_backup_too_large">La sauvegarde dépasse la limite de 2 Gio.</string>

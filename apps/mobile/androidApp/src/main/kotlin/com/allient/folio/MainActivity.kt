@@ -225,7 +225,8 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
         pendingLibraryBackup = null
         if (uri == null) archive?.delete() else if (archive != null) scope.launch {
             try {
-                withContext(Dispatchers.IO) { files.writeToUri(archive, uri) }
+                // It counts as a backup only after the saved copy reads back as the verified archive.
+                withContext(Dispatchers.IO) { files.writeToUri(archive, uri); files.verifyWritten(archive, uri) }
                 backup.recordExport(uri.lastPathSegment?.substringAfterLast('/') ?: resources.getString(R.string.main_backup_file_fallback))
                 backupExportMessage = resources.getString(R.string.main_backup_exported)
             } catch (error: CancellationException) { throw error }

@@ -405,6 +405,7 @@ internal class LocalBackupRunner(
     private val folderFor: (LocalBackupState) -> BackupFolder,
     private val localFreeBytes: () -> Long = { context.cacheDir.usableSpace },
     private val now: () -> Long = System::currentTimeMillis,
+    private val files: () -> NotebookFiles = { NotebookFiles(context) },
 ) {
     sealed interface Outcome {
         data object Disabled : Outcome
@@ -429,7 +430,7 @@ internal class LocalBackupRunner(
                 return Outcome.Unchanged
             }
             checkActive()
-            val files = NotebookFiles(context)
+            val files = files()
             val estimate = files.estimateLibraryBackupBytes(snapshot.notebooks) + readerSnapshot.length
             val needed = maxOf(2 * estimate, MIN_FREE_BYTES)
             val free = listOfNotNull(localFreeBytes(), folder.freeBytes()).minOrNull() ?: Long.MAX_VALUE

@@ -22,7 +22,8 @@
     <!-- Backups and imports -->
     <string name="error_attachment_missing">Ein Anhang des Notizbuchs fehlt.</string>
     <string name="error_backup_too_many_files">Diese Sicherung enthält zu viele Dateien zum Wiederherstellen.</string>
-    <string name="error_backup_data_too_large">Die Notizbuchdaten überschreiten das Sicherungslimit von 32 MiB.</string>
+    <string name="error_backup_data_too_large">Eine Seite oder die Bibliotheksdaten sind zu groß für die Sicherung.</string>
+    <string name="error_restore_memory">Nicht genug Speicher, um diese Sicherung wiederherzustellen. Schließe andere Apps und versuche es erneut.</string>
     <string name="error_backup_attachment_too_large">Ein Anhang überschreitet das Sicherungslimit von 128 MiB.</string>
     <string name="error_backup_attachment_too_large_named">Ein Anhang überschreitet das Sicherungslimit von 128 MiB: %1$s</string>
     <string name="error_backup_too_large">Die Sicherung überschreitet das Limit von 2 GiB.</string>

@@ -21,7 +21,8 @@
     <!-- Backups and imports -->
     <string name="error_attachment_missing">Falta un adjunto del cuaderno.</string>
     <string name="error_backup_too_many_files">Esta copia de seguridad tiene demasiados archivos para restaurarla.</string>
-    <string name="error_backup_data_too_large">Los datos de los cuadernos superan el límite de 32 MiB de las copias de seguridad.</string>
+    <string name="error_backup_data_too_large">Una página o los datos de la biblioteca son demasiado grandes para la copia de seguridad.</string>
+    <string name="error_restore_memory">No hay memoria suficiente para restaurar esta copia de seguridad. Cierra otras apps e inténtalo de nuevo.</string>
     <string name="error_backup_attachment_too_large">Un adjunto supera el límite de 128 MiB de las copias de seguridad.</string>
     <string name="error_backup_attachment_too_large_named">Un adjunto supera el límite de 128 MiB de las copias de seguridad: %1$s</string>
     <string name="error_backup_too_large">La copia de seguridad supera el límite de 2 GiB.</string>

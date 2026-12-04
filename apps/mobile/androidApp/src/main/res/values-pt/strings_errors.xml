@@ -21,7 +21,8 @@
     <!-- Backups and imports -->
     <string name="error_attachment_missing">Está faltando um anexo do caderno.</string>
     <string name="error_backup_too_many_files">Este backup tem arquivos demais para ser restaurado.</string>
-    <string name="error_backup_data_too_large">Os dados dos cadernos ultrapassam o limite de 32 MiB dos backups.</string>
+    <string name="error_backup_data_too_large">Uma página ou os dados da biblioteca são grandes demais para o backup.</string>
+    <string name="error_restore_memory">Não há memória suficiente para restaurar este backup. Feche outros apps e tente de novo.</string>
     <string name="error_backup_attachment_too_large">Um anexo ultrapassa o limite de 128 MiB dos backups.</string>
     <string name="error_backup_attachment_too_large_named">Um anexo ultrapassa o limite de 128 MiB dos backups: %1$s</string>
     <string name="error_backup_too_large">O backup ultrapassa o limite de 2 GiB.</string>

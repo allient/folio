@@ -22,7 +22,8 @@
     <!-- Backups and imports -->
     <string name="error_attachment_missing">नोटबुक का एक अटैचमेंट मौजूद नहीं है।</string>
     <string name="error_backup_too_many_files">इस बैकअप में रीस्टोर करने के लिए बहुत ज़्यादा फ़ाइलें हैं।</string>
-    <string name="error_backup_data_too_large">नोटबुक का डेटा 32 MiB की बैकअप सीमा से बड़ा है।</string>
+    <string name="error_backup_data_too_large">कोई पेज या लाइब्रेरी की जानकारी बैकअप के लिए बहुत बड़ी है।</string>
+    <string name="error_restore_memory">इस बैकअप को वापस लाने के लिए पर्याप्त मेमोरी नहीं है। दूसरे ऐप बंद करें और फिर कोशिश करें।</string>
     <string name="error_backup_attachment_too_large">एक अटैचमेंट 128 MiB की बैकअप सीमा से बड़ा है।</string>
     <string name="error_backup_attachment_too_large_named">एक अटैचमेंट 128 MiB की बैकअप सीमा से बड़ा है: %1$s</string>
     <string name="error_backup_too_large">बैकअप 2 GiB की सीमा से बड़ा है।</string>

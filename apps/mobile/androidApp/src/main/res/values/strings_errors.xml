@@ -22,7 +22,8 @@
     <!-- Backups and imports -->
     <string name="error_attachment_missing">A notebook attachment is missing.</string>
     <string name="error_backup_too_many_files">This backup has too many files to restore.</string>
-    <string name="error_backup_data_too_large">The notebook data is larger than the 32 MiB backup limit.</string>
+    <string name="error_backup_data_too_large">A page or the library details are too large to back up or restore.</string>
+    <string name="error_restore_memory">Not enough memory to restore this backup. Close other apps and try again.</string>
     <string name="error_backup_attachment_too_large">An attachment is larger than the 128 MiB backup limit.</string>
     <string name="error_backup_attachment_too_large_named">An attachment is larger than the 128 MiB backup limit: %1$s</string>
     <string name="error_backup_too_large">The backup is larger than the 2 GiB limit.</string>
