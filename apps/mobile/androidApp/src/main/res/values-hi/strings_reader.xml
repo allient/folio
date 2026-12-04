@@ -11,6 +11,7 @@
     <string name="reader_error_save">रीडर के बदलाव सेव नहीं हो सके</string>
     <string name="reader_error_operation">रीडर की कार्रवाई विफल रही</string>
     <string name="reader_error_export">दस्तावेज़ एक्सपोर्ट नहीं हो सका</string>
+    <string name="reader_error_export_memory">इस किताब को एक्सपोर्ट करने के लिए पर्याप्त मेमोरी नहीं है। दूसरे ऐप बंद करके फिर कोशिश करें, या केवल नोट्स एक्सपोर्ट करें।</string>
     <string name="reader_error_ocr">टेक्स्ट पहचाना नहीं जा सका</string>
     <string name="reader_error_fit">पेज का कॉन्टेंट फ़िट नहीं हो सका</string>
     <string name="reader_error_no_text">यहां चुनने लायक टेक्स्ट नहीं है। यह स्कैन किया गया पेज हो सकता है; टेक्स्ट हाइलाइट के लिए OCR ज़रूरी है।</string>

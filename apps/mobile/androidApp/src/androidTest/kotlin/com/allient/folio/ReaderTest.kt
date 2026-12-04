@@ -110,6 +110,56 @@ class ReaderTest {
             assertArrayEquals(original,source.readBytes());assertArrayEquals(original,File(doc.path).readBytes())
         }
     }
+    @Test fun exportedInkKeepsItsShapeWithAFractionOfThePoints() = runBlocking {
+        val source = pdf()
+        val doc = ReaderStore(context).use { it.importDocument(Uri.fromFile(source)) }
+        // 3,000 pen samples: along a flat line with a tiny wobble, then straight up. Only the ends and the corner shape it.
+        val points = org.json.JSONArray()
+        for (i in 0 until 2000) points.put(org.json.JSONArray().put(50.0 + i * .125).put(100.0 + if (i % 2 == 0) .04 else -.04))
+        for (i in 0 until 1000) points.put(org.json.JSONArray().put(300.0).put(100.0 + i * .2))
+        val anchor = JSONObject().put("page", 0).put("width", 2.0).put("points", points).toString()
+        val ink = ReaderAnnotation("ink-1", doc.id, AnnotationKind.INK, anchor, color = 0xFF2F7A68.toInt(), createdAt = 1L)
+        val output = ReaderExport.annotatedPdf(context, doc, listOf(ink), File(directory, "ink.pdf"))
+        PDDocument.load(output).use { exported ->
+            val exportedInk = exported.getPage(0).annotations.single() as com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationMarkup
+            assertEquals("Ink", exportedInk.subtype)
+            val stroke = exportedInk.inkList.single()
+            assertTrue("3,000 samples became ${stroke.size / 2} points", stroke.size / 2 in 3..6)
+            assertEquals(50f, stroke[0], .01f); assertEquals(100f, stroke[1], .1f)
+            assertEquals(300f, stroke[stroke.size - 2], .01f); assertEquals(299.8f, stroke[stroke.size - 1], .01f)
+            assertTrue("the corner at (300, 100) is kept", (0 until stroke.size / 2).any { kotlin.math.abs(stroke[it * 2] - 300f) < .2f && kotlin.math.abs(stroke[it * 2 + 1] - 100f) < .2f })
+            assertTrue("the stroke has an appearance, so every viewer draws it", exportedInk.normalAppearanceStream != null)
+        }
+        // And it is really drawn: the page, rendered by the reader's own engine at one pixel per PDF point, is green on the line and white away from it.
+        val pageHeight = PDDocument.load(output).use { it.getPage(0).mediaBox.height.toInt() }
+        PdfReaderSession(output).use { session ->
+            val bitmap = session.render(0, 612)
+            assertEquals(pageHeight, bitmap.height)
+            fun inked(x: Int, y: Int) = (-3..3).any { dy -> (-3..3).any { dx -> bitmap.getPixel(x + dx, pageHeight - y + dy).let { c -> android.graphics.Color.green(c) > android.graphics.Color.red(c) + 40 } } }
+            assertTrue("the flat part is drawn", inked(175, 100))
+            assertTrue("the rising part is drawn", inked(300, 200))
+            assertTrue("nothing is drawn away from the stroke", !inked(100, 400))
+        }
+    }
+    @Test fun aBookWithAHugeAmountOfInkExportsWithoutRunningOutOfMemory() = runBlocking {
+        val source = pdf()
+        val doc = ReaderStore(context).use { it.importDocument(Uri.fromFile(source)) }
+        // 3,000 strokes of 600 pen samples (1.8 million points): smooth handwriting read at the digitizer's pixel grid (~0.4 pt).
+        // Before ink was thinned and drawn into the shared stream, this ran the app out of its 512 MB.
+        val random = java.util.Random(42)
+        val strokes = (0 until 3000).map { n ->
+            val anchor = StringBuilder("{\"page\":0,\"width\":2.0,\"points\":[")
+            for (i in 0 until 600) {
+                val x = Math.round((50.0 + i * .4) / .4) * .4
+                val y = Math.round((100.0 + (n % 40) * 12 + 30 * Math.sin(i * .05) + random.nextGaussian() * .05) / .4) * .4
+                if (i > 0) anchor.append(',')
+                anchor.append('[').append(x).append(',').append(y).append(']')
+            }
+            ReaderAnnotation("stress-$n", doc.id, AnnotationKind.INK, anchor.append("]}").toString(), color = 0xFF2F7A68.toInt(), createdAt = n.toLong())
+        }
+        val output = ReaderExport.annotatedPdf(context, doc, strokes, File(directory, "stress.pdf"))
+        PDDocument.load(output).use { exported -> assertEquals(3000, exported.getPage(0).annotations.count { it.subtype == "Ink" }) }
+    }
     @Test fun underlineStylesSurviveReopeningAndExportAsEditableAnnotations() = runBlocking {
         val source = pdf()
         val original = source.readBytes()

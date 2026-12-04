@@ -10,6 +10,7 @@
     <string name="reader_error_save">No se pudieron guardar los cambios del lector</string>
     <string name="reader_error_operation">Falló la operación del lector</string>
     <string name="reader_error_export">No se pudo exportar el documento</string>
+    <string name="reader_error_export_memory">No hay memoria suficiente para exportar este libro. Cierra otras apps e inténtalo de nuevo, o exporta solo las notas.</string>
     <string name="reader_error_ocr">No se pudo reconocer el texto</string>
     <string name="reader_error_fit">No se pudo ajustar el contenido de la página</string>
     <string name="reader_error_no_text">Aquí no hay texto seleccionable. Puede ser una página escaneada; se necesita OCR para resaltar texto.</string>

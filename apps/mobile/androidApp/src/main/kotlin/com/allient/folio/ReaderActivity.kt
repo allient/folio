@@ -452,6 +452,8 @@ class ReaderActivity : AppCompatActivity() {
                     }
                     NotebookFiles(this@ReaderActivity).shareFile(file, if (kind == "pdf") "application/pdf" else "text/markdown")
                 } catch (error: Exception) { if (error is CancellationException) throw error; model.error = error.userMessage(resources, R.string.reader_error_export) }
+                // An Error, not an Exception: without this a book with huge amounts of ink took the whole app down.
+                catch (error: OutOfMemoryError) { AppAnalytics.recordError(error, "reader-export"); model.error = getString(R.string.reader_error_export_memory) }
                 finally { exporting = false }
             }
         }
