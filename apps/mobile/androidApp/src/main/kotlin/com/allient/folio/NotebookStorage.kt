@@ -313,7 +313,8 @@ internal class NotebookStorage(context: Context) {
                     // untouched pages (data-class equals checks that first), so a stroke only serializes its own page.
                     val saved = savedPages[page.id]
                     if (saved == null || saved.notebookId != note.id || saved.position != index || saved.page != page) {
-                        val payload = writeNote(note.copy(pages = listOf(page))).getJSONArray("pages").getJSONObject(0).toString()
+                        // Straight to text: building a JSONObject per point ran large pages out of memory.
+                        val payload = PageJson.write(page)
                         db.replaceOrThrow("pages", null, ContentValues().apply {
                             put("id", page.id); put("notebook_id", note.id); put("position", index); put("payload", payload)
                         })

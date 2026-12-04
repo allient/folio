@@ -54,6 +54,7 @@
     <!-- Notebook storage -->
     <string name="error_save_first_notebook">Could not save your first notebook.</string>
     <string name="error_save_notebooks">Could not save notebooks to this device.</string>
+    <string name="error_save_notebooks_memory">Not enough memory to save. Close other apps; your latest changes are not saved yet.</string>
     <string name="error_notebooks_loading">Notebooks are still loading. Please try again.</string>
     <string name="error_notebooks_not_loaded">Existing notebooks could not be loaded. Original data has been preserved.</string>
     <!-- Recordings -->

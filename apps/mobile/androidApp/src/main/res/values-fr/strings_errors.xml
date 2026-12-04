@@ -54,6 +54,7 @@
     <!-- Stockage des carnets -->
     <string name="error_save_first_notebook">Impossible d\'enregistrer votre premier carnet.</string>
     <string name="error_save_notebooks">Impossible d\'enregistrer les carnets sur cet appareil.</string>
+    <string name="error_save_notebooks_memory">Mémoire insuffisante pour enregistrer. Fermez d\'autres applications ; vos dernières modifications ne sont pas encore enregistrées.</string>
     <string name="error_notebooks_loading">Les carnets sont encore en cours de chargement. Veuillez réessayer.</string>
     <string name="error_notebooks_not_loaded">Impossible de charger les carnets existants. Les données d\'origine ont été préservées.</string>
     <!-- Enregistrements -->

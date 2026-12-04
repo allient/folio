@@ -53,6 +53,7 @@
     <!-- Notebook storage -->
     <string name="error_save_first_notebook">No se pudo guardar tu primer cuaderno.</string>
     <string name="error_save_notebooks">No se pudieron guardar los cuadernos en este dispositivo.</string>
+    <string name="error_save_notebooks_memory">No hay memoria suficiente para guardar. Cierra otras apps; tus últimos cambios aún no se guardaron.</string>
     <string name="error_notebooks_loading">Los cuadernos todavía se están cargando. Inténtalo de nuevo.</string>
     <string name="error_notebooks_not_loaded">No se pudieron cargar los cuadernos existentes. Los datos originales se conservaron.</string>
     <!-- Recordings -->

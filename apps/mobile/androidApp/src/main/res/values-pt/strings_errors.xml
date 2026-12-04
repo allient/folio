@@ -53,6 +53,7 @@
     <!-- Notebook storage -->
     <string name="error_save_first_notebook">Não foi possível salvar seu primeiro caderno.</string>
     <string name="error_save_notebooks">Não foi possível salvar os cadernos neste dispositivo.</string>
+    <string name="error_save_notebooks_memory">Não há memória suficiente para salvar. Feche outros apps; suas últimas alterações ainda não foram salvas.</string>
     <string name="error_notebooks_loading">Os cadernos ainda estão carregando. Tente novamente.</string>
     <string name="error_notebooks_not_loaded">Não foi possível carregar os cadernos existentes. Os dados originais foram preservados.</string>
     <!-- Recordings -->

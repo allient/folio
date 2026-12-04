@@ -54,6 +54,7 @@
     <!-- Notebook storage -->
     <string name="error_save_first_notebook">आपकी पहली नोटबुक सेव नहीं हो सकी।</string>
     <string name="error_save_notebooks">नोटबुक इस डिवाइस पर सेव नहीं हो सकीं।</string>
+    <string name="error_save_notebooks_memory">सहेजने के लिए पर्याप्त मेमोरी नहीं है। दूसरे ऐप बंद करें; आपके हाल के बदलाव अभी सहेजे नहीं गए हैं।</string>
     <string name="error_notebooks_loading">नोटबुक अभी लोड हो रही हैं। कृपया फिर से कोशिश करें।</string>
     <string name="error_notebooks_not_loaded">मौजूदा नोटबुक लोड नहीं हो सकीं। मूल डेटा सुरक्षित रखा गया है।</string>
     <!-- Recordings -->
