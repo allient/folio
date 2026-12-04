@@ -162,11 +162,22 @@ internal object PenAwayKeys {
     var handler: ((PenKey) -> Boolean)? = null
 }
 
-/** For an activity's dispatchKeyEvent: sends pen buttons and page keys to [handler] (once per press) and reports them as used. */
+/** The press ([KeyEvent.getDownTime]) of the last pen key whose key-down arrived. */
+private var penKeyPress = -1L
+
+/**
+ * For an activity's dispatchKeyEvent: sends pen buttons and page keys to [handler] (once per press) and reports them as used.
+ * Page Up and Page Down are navigation keys: when one makes Android leave touch mode (right after a tap), its key-down is
+ * swallowed and only the key-up arrives, so a key-up without its key-down acts too.
+ */
 internal fun handlePenAwayKey(event: KeyEvent, handler: ((PenKey) -> Boolean)?): Boolean {
     val key = penKey(event) ?: return false
     if (handler == null) return false
-    val fires = if (event.isVendorPenKey()) event.action == KeyEvent.ACTION_UP else event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0
+    val fires = when {
+        event.isVendorPenKey() -> event.action == KeyEvent.ACTION_UP
+        event.action == KeyEvent.ACTION_DOWN -> { penKeyPress = event.downTime; event.repeatCount == 0 }
+        else -> event.action == KeyEvent.ACTION_UP && !event.isCanceled && event.downTime != penKeyPress
+    }
     if (fires) handler(key)
     return true
 }

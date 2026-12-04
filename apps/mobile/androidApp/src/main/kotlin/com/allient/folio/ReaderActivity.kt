@@ -876,6 +876,16 @@ class ReaderActivity : AppCompatActivity() {
                     // copies would show through each other as a flicker.
                     dialogWindow?.setWindowAnimations(0)
                 }
+                // This window has key focus while the controls show (Read mode), so pen buttons and page keys arrive here,
+                // not at the activity.
+                DisposableEffect(dialogWindow) {
+                    val original = dialogWindow?.callback
+                    if (original != null) dialogWindow.callback = object : android.view.Window.Callback by original {
+                        override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
+                            handlePenAwayKey(event, penAwayKey.takeIf { pdf != null }) || original.dispatchKeyEvent(event)
+                    }
+                    onDispose { if (original != null) dialogWindow.callback = original }
+                }
                 Box(
                     Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.background(Color.Transparent).pointerInput(chromeVisible, panel, readerTab) {
                         if (chromeVisible) awaitEachGesture {
