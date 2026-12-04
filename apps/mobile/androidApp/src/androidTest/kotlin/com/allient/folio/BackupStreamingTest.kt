@@ -276,4 +276,13 @@ class BackupStreamingTest {
 
     /** Files a failed or finished restore must not leave behind: JSON scratch directories. */
     private fun leftovers(): List<String> = context.cacheDir.listFiles().orEmpty().filter { it.name.startsWith("restore-") }.map { it.name }
+
+    /** The temporary file must not be named after the title: a long non-Latin one already uses almost all of the 255 bytes a name may have. */
+    @Test
+    fun aLongNonLatinTitleStillExports() {
+        for (title in listOf("क".repeat(69), "क".repeat(70), "漢".repeat(70))) {
+            val exported = files.exportBackup(Notebook(title = title))
+            assertTrue(exported.isFile && exported.length() > 0)
+        }
+    }
 }

@@ -429,7 +429,8 @@ internal class NotebookFiles(
      */
     private fun writeArchive(title: String, verify: (File) -> Unit = {}, content: (ArchiveWriter) -> Unit): File {
         val output = exportFile(title, FolioFormat.EXTENSION)
-        val partial = File(output.path + ".partial")
+        // A short name of its own: a long title already uses most of the 255 bytes a file name may have, with no room for a suffix.
+        val partial = File(output.parentFile, "${UUID.randomUUID()}.partial")
         try {
             ZipOutputStream(partial.outputStream().buffered()).use { zip ->
                 zip.setLevel(Deflater.DEFAULT_COMPRESSION)
