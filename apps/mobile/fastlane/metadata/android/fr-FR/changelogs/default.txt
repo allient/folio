@@ -1,8 +1,7 @@
-Folio 1.0.23
-- Écriture en texte : dix polices manuscrites, avec recherche.
-- Détecte votre langue et garde les retours à la ligne.
-- Conversion en texte à un geste depuis la sélection.
-- Boutons des stylets Bluetooth configurables (ex. Redmi Smart Pen).
-- Panneau de sélection et barre latérale plus clairs.
-- Corrigé : certaines langues donnaient des noms de formes.
-- Corrigé : gommage des formes et déplacement des petites sélections.
+Folio 1.0.24
+- Écriture en texte : dix polices manuscrites, détection de la langue et langues récentes en un geste.
+- Boutons du stylet Bluetooth (Redmi Smart Pen, Lenovo Tab Pen Plus) : choisissez leur action.
+- Défilement : le pincement zoome sur tout le document, dans les carnets et les PDF.
+- Le balayage à un doigt change de page aussi avec la gomme, le lasso et les formes.
+- Pointeur laser pour les livres PDF.
+- Corrigé : les formes partiellement effacées gardent leur bordure.
