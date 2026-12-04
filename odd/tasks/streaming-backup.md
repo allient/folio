@@ -17,9 +17,9 @@ Branch: release/1.0.25 (worktree) · Delivery: direct to development/main, no PR
 - T2 S2,S3,S5 streaming restore (delegated) — done, 71deb30
 - T3 S4 verification before success (delegated) — done, 71deb30
 - T4 S6 device evidence; docs (`docs/architecture/local-storage.md`, `docs/architecture/portable-format.md`, `AGENTS.md`) (delegated) — done, 71deb30
-- T5 S7 (delegated) — pending
-- T6 S8 measurement only (delegated) — pending
-- T7 S9 (delegated) — pending
+- T5 S7 (delegated) — done, 790791b
+- T6 S8 measurement only (delegated) — done, findings in L10 (no production change)
+- T7 S9 (delegated) — done, 9369733
 
 ## Log
 - L1 (2026-12-04) User: "impmente best parctices on saving progresive or chuncked... save on bakcuos the best that warranty backcups is doen correctly ans use few memeory"
@@ -31,3 +31,7 @@ Branch: release/1.0.25 (worktree) · Delivery: direct to development/main, no PR
 - L7 Limits kept in memory: `library.json` (folders and reader metadata, at most 32 MiB) and the loaded notebooks. Not verified: reader metadata beyond parsing, the restore out-of-memory message, the manual export screen flow, a release (R8) build.
 - L8 (2026-12-04) User: "not create release yet first fix all issue andn implemnt and later buidl 25 relese", then "yes" to taking S7-S9 into 1.0.25.
 - L9 Independent verification of T1-T4: one blocker (long non-Latin title export), fixed in 77e98fe. Advisories left open: verification does not check manifest version, library schema or reader folder references; no cancellation check during export; leftover scratch after process death; failed manual export leaves the bad file at the destination.
+- L10 (T6, S8) emulator-5554 (API 33), 512 MiB heap, temporary instrumented test, pages of 40 strokes x 250 points. Retained Java heap after `NotebookStorage.load`: about 37 bytes per point (36 B object and list slot expected): 1M points 34.8 MB, 4M 141 MB, 8M 283 MB, 12M 425 MB, 14M 496 MB. Peak during load is about 25-80 MB above retained. One copy exhausts 512 MiB just above 14M points (extrapolated; 14M loaded at the limit). A second copy loaded while the first is held succeeds at 6M (424 MB) and fails from 8M. Code paths that hold a second copy: smart backup (`LocalBackup.run` -> `loadBackupSnapshot`, same process), the reader's study-mode `NotebookViewModel`, and `reload` (old list held while the new one loads). Not measured: the running UI's own baseline, editor undo history, drawing caches, real users' library sizes. Inference: with the heap nearly full any allocation can fail, which fits OutOfMemoryError reports without Folio frames; no report was reproduced.
+- L11 (T5) RED: 4 of 5 `UnsavedEditsTest` cases failed before the change; GREEN 5/5. Process death still loses edits that never reached the database.
+- L12 (T7) RED: 4 of 4 `ReaderPenKeyTest` cases fail on the previous code, pass after. Causes: the Read mode controls are a `Dialog` window that takes key events, and Android swallows the key-down of Page Up/Down when it leaves touch mode. Not verified with a physical Bluetooth pen. The notebook editor uses `onKeyDown` only and was not changed.
+- L13 Final: `assembleDebug lintDebug testAndroidHostTest` pass, lint 0 errors; 63/63 device tests (UnsavedEdits, ReaderPenKey, PenButtons, NotebookStorage, LocalBackup, Reader, ReaderSplitView, Trash). `shared` untouched. No release (R8) build.
