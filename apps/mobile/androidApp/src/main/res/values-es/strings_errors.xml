@@ -89,4 +89,5 @@
     <string name="error_reader_search">No se pudo buscar en este libro.</string>
     <!-- Handwriting -->
     <string name="error_handwriting_language">No se admite la escritura a mano en este idioma.</string>
+    <string name="unsaved_copy_title">%1$s (copia sin guardar)</string>
 </resources>

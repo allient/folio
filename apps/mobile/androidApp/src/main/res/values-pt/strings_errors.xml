@@ -89,4 +89,5 @@
     <string name="error_reader_search">Não foi possível pesquisar neste livro.</string>
     <!-- Handwriting -->
     <string name="error_handwriting_language">A escrita à mão neste idioma não é compatível.</string>
+    <string name="unsaved_copy_title">%1$s (cópia não salva)</string>
 </resources>
