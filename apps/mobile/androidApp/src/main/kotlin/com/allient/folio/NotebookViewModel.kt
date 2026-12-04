@@ -697,6 +697,10 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                 }
             } catch (error: Exception) {
                 android.util.Log.e("Folio", "Could not persist a completed import while closing", error)
+            } catch (error: OutOfMemoryError) {
+                // The screen is closing, so there is nowhere to show it: report it instead of ending the process.
+                android.util.Log.e("Folio", "Out of memory while saving on close", error)
+                AppAnalytics.recordError(error, "notebook-save-on-close")
             } finally {
                 synchronized(lock) { activeRecordingPlacement = null }
                 storage.close()

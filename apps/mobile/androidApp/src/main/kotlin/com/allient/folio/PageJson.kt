@@ -12,8 +12,8 @@ internal object PageJson {
     fun write(page: NotebookPage): String {
         var points = 0L
         page.strokes.forEach { points += it.points.size }
-        // A point takes up to about 80 characters: room for them all up front, because a buffer that grows asks for twice its size at once.
-        val json = Json(StringBuilder((4_096L + points * 80L).coerceAtMost(200_000_000L).toInt()))
+        // A point takes up to about 80 characters (79.4 measured with large infinite-canvas coordinates), so 96 leaves room: room for them all up front, because a buffer that grows asks for twice its size at once.
+        val json = Json(StringBuilder((4_096L + points * 96L).coerceAtMost(200_000_000L).toInt()))
         json.beginObject()
         json.field("id", page.id).field("template", page.template).field("outline", page.outline)
         json.name("layers").beginArray()
