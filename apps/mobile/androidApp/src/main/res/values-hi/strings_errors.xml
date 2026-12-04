@@ -10,6 +10,7 @@
     <string name="error_backup_low_space">बैकअप के लिए पर्याप्त जगह नहीं है: लगभग %1$s चाहिए और %2$s खाली है। कुछ जगह खाली करें; आपके अगले बदलाव के बाद Folio फिर से कोशिश करेगा। मौजूदा बैकअप सुरक्षित रखे गए हैं।</string>
     <string name="error_backup_folder_access">फ़ोल्डर का ऐक्सेस अब उपलब्ध नहीं है। बैकअप फ़ोल्डर फिर से चुनें।</string>
     <string name="error_backup_verify">बैकअप कॉपी आर्काइव से मेल नहीं खाती। पिछले बैकअप सुरक्षित रखे गए हैं।</string>
+    <string name="error_backup_memory">बैकअप के लिए पर्याप्त मेमोरी नहीं है। दूसरे ऐप बंद करके फिर कोशिश करें।</string>
     <string name="error_backup_folder_unreadable">बैकअप फ़ोल्डर पढ़ा नहीं जा सका।</string>
     <string name="error_backup_create_file">चुने गए फ़ोल्डर में बैकअप नहीं बनाया जा सका।</string>
     <string name="error_backup_documents_folder">बैकअप पूरा नहीं हो सका। इस डिवाइस पर Documents में कोई फ़ोल्डर चुनें।</string>

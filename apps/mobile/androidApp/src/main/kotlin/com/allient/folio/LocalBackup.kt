@@ -442,6 +442,10 @@ internal class LocalBackupRunner(
             val saved = folder.write(archive, name, snapshot.notebooks.size, checkActive)
             store.success(settings, name, signature, startedAt)
             return Outcome.Saved(saved, prune(folder, saved))
+        } catch (error: OutOfMemoryError) {
+            // Writing a very heavy library can still need more memory than the app has: report a failed backup, don't crash.
+            AppAnalytics.recordError(error, "backup")
+            throw UserIoException(R.string.error_backup_memory, "Not enough memory to write the backup.", cause = error)
         } finally { archive?.delete(); storage.close() }
     }
 
@@ -568,7 +572,7 @@ class LocalBackupWorker(context: Context, parameters: WorkerParameters) : Corout
         private val backupMutex = Mutex()
         internal fun signature(snapshot: ImportedLibrary, readerSnapshot: String = ""): String {
             val digest = MessageDigest.getInstance("SHA-256")
-            snapshot.notebooks.sortedBy { it.id }.forEach { digest.update(serializeNotebook(it).toByteArray(Charsets.UTF_8)) }
+            snapshot.notebooks.sortedBy { it.id }.forEach { NotebookStorage.digestNotebook(digest, it) }
             val library = JSONObject().put("folders", JSONArray().apply { snapshot.settings.folders.forEach { put(folderJson(it)) } }).put("downloaded", JSONArray(snapshot.settings.downloaded.sorted()))
             digest.update(library.toString().toByteArray(Charsets.UTF_8))
             digest.update(readerSnapshot.toByteArray(Charsets.UTF_8))

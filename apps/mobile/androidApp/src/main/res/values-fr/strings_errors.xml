@@ -10,6 +10,7 @@
     <string name="error_backup_low_space">Espace libre insuffisant pour une sauvegarde : environ %1$s nécessaires, %2$s disponibles. Libérez de l\'espace ; Folio réessaiera après votre prochaine modification. Les sauvegardes existantes ont été conservées.</string>
     <string name="error_backup_folder_access">L\'accès au dossier n\'est plus disponible. Choisissez à nouveau le dossier de sauvegarde.</string>
     <string name="error_backup_verify">La copie de sauvegarde ne correspond pas à l\'archive. Les sauvegardes précédentes ont été conservées.</string>
+    <string name="error_backup_memory">Mémoire insuffisante pour la sauvegarde. Fermez d\'autres applications et réessayez.</string>
     <string name="error_backup_folder_unreadable">Impossible de lire le dossier de sauvegarde.</string>
     <string name="error_backup_create_file">Impossible de créer une sauvegarde dans le dossier sélectionné.</string>
     <string name="error_backup_documents_folder">Impossible de terminer la sauvegarde. Choisissez un dossier dans Documents sur cet appareil.</string>

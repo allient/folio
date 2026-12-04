@@ -9,6 +9,7 @@
     <string name="error_backup_low_space">Não há espaço livre suficiente para um backup: são necessários cerca de %1$s e há %2$s livres. Libere espaço; o Folio tentará novamente após sua próxima alteração. Os backups existentes foram mantidos.</string>
     <string name="error_backup_folder_access">O acesso à pasta não está mais disponível. Escolha a pasta de backup novamente.</string>
     <string name="error_backup_verify">A cópia salva não corresponde ao arquivo. Os backups anteriores foram mantidos.</string>
+    <string name="error_backup_memory">Não há memória suficiente para o backup. Feche outros apps e tente de novo.</string>
     <string name="error_backup_folder_unreadable">Não foi possível ler a pasta de backup.</string>
     <string name="error_backup_create_file">Não foi possível criar um backup na pasta selecionada.</string>
     <string name="error_backup_documents_folder">Não foi possível concluir o backup. Escolha uma pasta em Documentos neste dispositivo.</string>

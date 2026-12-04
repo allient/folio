@@ -10,6 +10,7 @@
     <string name="error_backup_low_space">Nicht genug freier Speicher für eine Sicherung: Benötigt werden etwa %1$s, frei sind %2$s. Gib etwas Speicher frei; Folio versucht es nach deiner nächsten Änderung erneut. Vorhandene Sicherungen wurden behalten.</string>
     <string name="error_backup_folder_access">Der Zugriff auf den Ordner ist nicht mehr möglich. Wähle den Sicherungsordner erneut aus.</string>
     <string name="error_backup_verify">Die Sicherungskopie stimmt nicht mit dem Archiv überein. Die vorherigen Sicherungen wurden behalten.</string>
+    <string name="error_backup_memory">Nicht genug Speicher für die Sicherung. Schließe andere Apps und versuche es erneut.</string>
     <string name="error_backup_folder_unreadable">Der Sicherungsordner konnte nicht gelesen werden.</string>
     <string name="error_backup_create_file">Im ausgewählten Ordner konnte keine Sicherung erstellt werden.</string>
     <string name="error_backup_documents_folder">Die Sicherung konnte nicht abgeschlossen werden. Wähle einen Ordner in „Documents“ auf diesem Gerät.</string>

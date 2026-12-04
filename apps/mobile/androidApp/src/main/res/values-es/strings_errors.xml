@@ -9,6 +9,7 @@
     <string name="error_backup_low_space">No hay suficiente espacio libre para una copia de seguridad: se necesitan unos %1$s y hay %2$s libres. Libera espacio; Folio lo intentará de nuevo después de tu próximo cambio. Se conservaron las copias de seguridad existentes.</string>
     <string name="error_backup_folder_access">Ya no hay acceso a la carpeta. Vuelve a elegir la carpeta de copias de seguridad.</string>
     <string name="error_backup_verify">La copia guardada no coincide con el archivo. Se conservaron las copias de seguridad anteriores.</string>
+    <string name="error_backup_memory">No hay memoria suficiente para la copia de seguridad. Cierra otras apps e inténtalo de nuevo.</string>
     <string name="error_backup_folder_unreadable">No se pudo leer la carpeta de copias de seguridad.</string>
     <string name="error_backup_create_file">No se pudo crear una copia de seguridad en la carpeta seleccionada.</string>
     <string name="error_backup_documents_folder">No se pudo terminar la copia de seguridad. Elige una carpeta en Documentos de este dispositivo.</string>

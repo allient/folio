@@ -437,6 +437,19 @@ internal class NotebookStorage(context: Context) {
     companion object {
         /** Metadata and vectors only; portable archives must bundle image/attachment files separately. */
         fun serializeNotebook(note: Notebook): String = writeNote(note).put("version", 2).toString()
+
+        /**
+         * Feeds [digest] the same bytes as `serializeNotebook(note)`, one page at a time: the backup fingerprint of a heavy notebook
+         * built the whole of it as JSON objects and one string, and ran the app out of memory.
+         */
+        fun digestNotebook(digest: java.security.MessageDigest, note: Notebook) {
+            val shell = writeNote(note.copy(pages = emptyList())).toString()
+            check(shell.endsWith("\"pages\":[]}")) { "pages must be the last key" }
+            fun feed(text: String) = digest.update(text.toByteArray(Charsets.UTF_8))
+            feed(shell.dropLast(2))
+            note.pages.forEachIndexed { index, page -> if (index > 0) feed(","); feed(PageJson.write(page)) }
+            feed("],\"version\":2}")
+        }
         fun deserializeNotebook(json: String): Notebook {
             val root = JSONObject(json)
             require(root.has("pages") && root.get("pages") is JSONArray) { "Invalid Folio note: missing pages" }

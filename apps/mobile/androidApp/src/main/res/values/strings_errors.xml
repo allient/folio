@@ -10,6 +10,7 @@
     <string name="error_backup_low_space">Not enough free space for a backup: about %1$s is needed and %2$s is free. Free up some space; Folio tries again after your next change. Existing backups were kept.</string>
     <string name="error_backup_folder_access">Folder access is no longer available. Choose the backup folder again.</string>
     <string name="error_backup_verify">The backup copy does not match the archive. The previous backups were kept.</string>
+    <string name="error_backup_memory">Not enough memory to back up. Close other apps and try again.</string>
     <string name="error_backup_folder_unreadable">Could not read the backup folder.</string>
     <string name="error_backup_create_file">Could not create a backup in the selected folder.</string>
     <string name="error_backup_documents_folder">Could not finish the backup. Choose a folder in Documents on this device.</string>
