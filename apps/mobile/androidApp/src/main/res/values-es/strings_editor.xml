@@ -351,6 +351,7 @@
     <string name="pen_button_long_press">Botón (pulsación larga)</string>
     <string name="pen_button_primary_away">Botón principal (lápiz Bluetooth)</string>
     <string name="pen_button_secondary_away">Botón secundario (lápiz Bluetooth)</string>
+    <string name="pen_button_long_away">Pulsación larga (lápiz Bluetooth)</string>
     <string name="pen_action_none">Nada</string>
     <string name="pen_action_switch_eraser">Cambiar lápiz y borrador</string>
     <string name="pen_action_previous_tool">Herramienta anterior</string>

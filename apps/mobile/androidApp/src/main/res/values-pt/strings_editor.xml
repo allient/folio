@@ -351,6 +351,7 @@
     <string name="pen_button_long_press">Botão (toque longo)</string>
     <string name="pen_button_primary_away">Botão principal (caneta Bluetooth)</string>
     <string name="pen_button_secondary_away">Botão secundário (caneta Bluetooth)</string>
+    <string name="pen_button_long_away">Toque longo (caneta Bluetooth)</string>
     <string name="pen_action_none">Nada</string>
     <string name="pen_action_switch_eraser">Alternar caneta e borracha</string>
     <string name="pen_action_previous_tool">Ferramenta anterior</string>

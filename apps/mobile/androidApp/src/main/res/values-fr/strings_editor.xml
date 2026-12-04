@@ -351,6 +351,7 @@
     <string name="pen_button_long_press">Bouton (appui long)</string>
     <string name="pen_button_primary_away">Bouton principal (stylet Bluetooth)</string>
     <string name="pen_button_secondary_away">Bouton secondaire (stylet Bluetooth)</string>
+    <string name="pen_button_long_away">Appui long (stylet Bluetooth)</string>
     <string name="pen_action_none">Rien</string>
     <string name="pen_action_switch_eraser">Basculer stylo et gomme</string>
     <string name="pen_action_previous_tool">Outil précédent</string>

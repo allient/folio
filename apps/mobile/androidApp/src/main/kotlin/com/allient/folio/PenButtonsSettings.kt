@@ -68,6 +68,7 @@ internal fun PenButtonsSettings(settings: PenButtonSettings, onChange: (PenButto
         PenChoice(stringResource(R.string.pen_button_long_press), "pen-button-hold", settings.hold, PenHoldAction.entries, { penHoldActionLabel(it) }) { onChange(settings.copy(hold = it)) }
         PenChoice(stringResource(R.string.pen_button_primary_away), "pen-away-primary", settings.awayPrimary, PenAwayAction.entries, { penAwayActionLabel(it) }) { onChange(settings.copy(awayPrimary = it)) }
         PenChoice(stringResource(R.string.pen_button_secondary_away), "pen-away-secondary", settings.awaySecondary, PenAwayAction.entries, { penAwayActionLabel(it) }) { onChange(settings.copy(awaySecondary = it)) }
+        PenChoice(stringResource(R.string.pen_button_long_away), "pen-away-long", settings.awayLong, PenAwayAction.entries, { penAwayActionLabel(it) }) { onChange(settings.copy(awayLong = it)) }
     }
 }
 
