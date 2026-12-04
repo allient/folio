@@ -1,29 +1,36 @@
 {
-  "version": 1,
   "skills": {
     "frontend-design": {
-      "source": "anthropics/skills",
-      "sourceType": "github",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
       "skillPath": "skills/frontend-design/SKILL.md",
-      "computedHash": "89496d5dd00f4810205f351759594fc2742bf8eea85a2f2b2d1de59f4bd91576"
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "material-3": {
+      "commit": "14385f2bf3804d8779f8b4db2604211f1e70b4c1",
+      "computedHash": "eb072deb6fb42a9e3ce1853ffd8420adb99dfbe1d6327bc22c5ad47edb77f56c",
+      "skillPath": "skills/material-3/SKILL.md",
+      "source": "hamen/material-3-skill",
+      "sourceType": "github"
     },
     "mobile-android-design": {
-      "source": "wshobson/agents",
-      "sourceType": "github",
+      "computedHash": "55efd53301a7dedb208b426587aa66672e3450449c59f4729340f5fa1b96f7ff",
       "skillPath": "plugins/ui-design/skills/mobile-android-design/SKILL.md",
-      "computedHash": "bcb274bcc4e0ad076b5947f90e5a247f370ed4da1274b2b7347dc293ee396309"
+      "source": "wshobson/agents",
+      "sourceType": "github"
     },
     "mobile-ios-design": {
-      "source": "wshobson/agents",
-      "sourceType": "github",
+      "computedHash": "5570323b61733522a95d857151be5114391694884c50ede155bdad620e018f20",
       "skillPath": "plugins/ui-design/skills/mobile-ios-design/SKILL.md",
-      "computedHash": "3902f919488d8ddc983e157bbcd5f16b739b84eeaab57002bf52b7f9601ed6ad"
+      "source": "wshobson/agents",
+      "sourceType": "github"
     },
     "web-design-guidelines": {
-      "source": "vercel-labs/agent-skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/web-design-guidelines/SKILL.md",
-      "computedHash": "f3bc47f890f42a44db1007ab390709ec368e4b8c089baee6b0007182236ac474"
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
