@@ -32,4 +32,6 @@
     <string name="office_import_static_detail">Genaue Kopie</string>
     <string name="office_import_cancel">Abbrechen</string>
     <string name="office_import_confirm">Importieren</string>
+    <string name="office_import_portrait">Hochformat</string>
+    <string name="office_import_landscape">Querformat</string>
 </resources>

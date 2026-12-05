@@ -855,21 +855,28 @@ internal class NotebookFiles(
      * into [mediaDir] as `font-<sha256>.ttf`, shared between notes). If the renderer's pages and the PDF disagree,
      * the file is imported again as pictures with the text in them, so no text is lost.
      * With [editableText] false (the user chose an exact picture), each page is only the picture, text included.
+     * [landscape] is the orientation chosen for a PowerPoint file: false puts each slide on a normal portrait page,
+     * true makes wide pages, null (and every Word file) follows the file's own orientation.
      */
-    fun importOfficePages(uri: Uri, kind: OfficeRenderer.Kind, allowFontDownload: Boolean = false, editableText: Boolean = true): ImportedPages {
+    fun importOfficePages(uri: Uri, kind: OfficeRenderer.Kind, allowFontDownload: Boolean = false, editableText: Boolean = true, landscape: Boolean? = null): ImportedPages {
         val id = UUID.randomUUID()
         val localDocument = File(context.cacheDir, "office-import-$id.${kind.extension}")
         val pdf = File(context.cacheDir, "office-import-$id.pdf")
         var text: OfficeText? = null
+        fun printedPages() = importPdfPages(Uri.fromFile(pdf), when (landscape.takeIf { kind == OfficeRenderer.Kind.Pptx }) {
+            null -> null
+            false -> 0f
+            true -> widePageAspectOf(pdf)
+        })
         try {
             copyForImport(uri, localDocument)
             if (!editableText) {
                 OfficeRenderer(context).renderToPdf(localDocument, kind, pdf, allowFontDownload)
-                return importPdfPages(Uri.fromFile(pdf))
+                return printedPages()
             }
             val lifted = OfficeRenderer(context).renderToPdf(localDocument, kind, pdf, allowFontDownload, liftText = true)
             text = lifted
-            val pages = importPdfPages(Uri.fromFile(pdf))
+            val pages = printedPages()
             if (lifted != null && lifted.pages.size == pages.size) {
                 val fonts = lifted.faces.mapValues { (_, face) -> storeFontFile(face.file) }
                 return ImportedPages(pages.mapIndexed { index, page -> withOfficeText(page, lifted.pages[index], lifted.faces, fonts, pages.pageAspect) }, pages.pageAspect)
@@ -877,8 +884,43 @@ internal class NotebookFiles(
             android.util.Log.w(TAG, "Office text pages (${text?.pages?.size}) don't match the PDF (${pages.size}); importing pictures with their text")
             pages.forEach { page -> page.images.forEach { File(it.path).delete() } }
             OfficeRenderer(context).renderToPdf(localDocument, kind, pdf, allowFontDownload)
-            return importPdfPages(Uri.fromFile(pdf))
+            return printedPages()
         } finally { localDocument.delete(); pdf.delete(); text?.deleteFiles() }
+    }
+
+    /** The first page's shape lying down, as a wide page's [Notebook.pageAspect]. */
+    private fun widePageAspectOf(pdf: File): Float =
+        ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor -> PdfRenderer(descriptor).use { renderer ->
+            renderer.openPage(0).use { page -> (minOf(page.width, page.height).toFloat() / maxOf(page.width, page.height, 1)).coerceIn(WIDE_PAGE_ASPECT_RANGE) }
+        } }
+
+    /**
+     * Whether a PowerPoint (.pptx) file's slides are wider than tall, from the slide size in the presentation part;
+     * null when it cannot be read (the import itself reports what is wrong). Call on a worker thread.
+     */
+    fun pptxIsLandscape(uri: Uri): Boolean? {
+        val local = File(context.cacheDir, "office-orientation-${UUID.randomUUID()}.pptx")
+        return try {
+            copyForImport(uri, local)
+            java.util.zip.ZipFile(local).use { zip ->
+                val entry = zip.getEntry("ppt/presentation.xml") ?: return null
+                // The slide size is near the start of a small part; a crafted huge one is not read further.
+                val xml = zip.getInputStream(entry).use { input ->
+                    val bytes = ByteArray(MAX_PRESENTATION_XML_BYTES)
+                    var length = 0
+                    while (length < bytes.size) { val read = input.read(bytes, length, bytes.size - length); if (read < 0) break; length += read }
+                    String(bytes, 0, length, Charsets.UTF_8)
+                }
+                val size = Regex("<(?:\\w+:)?sldSz\\b[^>]*>").find(xml)?.value ?: return null
+                fun side(name: String) = Regex("\\b$name=[\"'](\\d+)[\"']").find(size)?.groupValues?.get(1)?.toLongOrNull()
+                val width = side("cx") ?: return null
+                val height = side("cy") ?: return null
+                width > height
+            }
+        } catch (error: Exception) {
+            android.util.Log.w(TAG, "Could not read the slide size", error)
+            null
+        } finally { local.delete() }
     }
 
     /** A font file in [mediaDir], named by its content so notes that use the same font share one copy. */
@@ -1157,6 +1199,7 @@ internal class NotebookFiles(
         private val FILE_ORDER = compareBy<Pair<Long, Long>>({ it.first }, { it.second })
         const val MAX_EPUB_PAGES = 600
         const val MAX_LEGACY_OFFICE_BYTES = 256L * 1024 * 1024
+        const val MAX_PRESENTATION_XML_BYTES = 1024 * 1024
         const val MAX_PDF_PAGES = 500
         const val TAG = "NotebookFiles"
         /** Layers of an imported Word or PowerPoint page: the design picture (locked) and the lifted text. */

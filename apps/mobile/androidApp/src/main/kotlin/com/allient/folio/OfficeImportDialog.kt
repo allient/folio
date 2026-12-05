@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -17,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,11 +47,14 @@ import com.composables.icons.lucide.Type
  * Asks how a Word or PowerPoint file becomes a notebook: a picture (selected by default) or editable text, then
  * Import. [onAnswer]: true keeps the design as a picture with the text as editable blocks, false imports each page
  * as a picture, null (dismissed or Cancel) imports nothing. A narrow, centred sheet: two option cards and one button.
+ * For a PowerPoint file [fileIsLandscape] is its own orientation: Portrait / Landscape radio buttons below the cards
+ * start there, and [onAnswer]'s second value is the choice (null when none was offered).
  */
 @Composable
-internal fun OfficeImportDialog(onAnswer: (Boolean?) -> Unit) {
+internal fun OfficeImportDialog(fileIsLandscape: Boolean?, onAnswer: (Boolean?, Boolean?) -> Unit) {
     var editable by rememberSaveable { mutableStateOf(false) }
-    Dialog(onDismissRequest = { onAnswer(null) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    var landscape by rememberSaveable(fileIsLandscape) { mutableStateOf(fileIsLandscape) }
+    Dialog(onDismissRequest = { onAnswer(null, null) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         FolioDialogSurface(Modifier.padding(24.dp).widthIn(max = 320.dp).fillMaxWidth().testTag("office-import-dialog")) {
             Column(
                 Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 12.dp),
@@ -60,14 +65,29 @@ internal fun OfficeImportDialog(onAnswer: (Boolean?) -> Unit) {
                     OfficeImportOption(Lucide.Image, stringResource(R.string.office_import_static), stringResource(R.string.office_import_static_detail), !editable, "office-import-static") { editable = false }
                     OfficeImportOption(Lucide.Type, stringResource(R.string.office_import_editable), stringResource(R.string.office_import_editable_detail), editable, "office-import-editable") { editable = true }
                 }
-                Button(onClick = { onAnswer(editable) }, modifier = Modifier.padding(top = 20.dp).fillMaxWidth().heightIn(min = 48.dp).testTag("office-import-confirm")) {
+                if (landscape != null) Row(Modifier.padding(top = 12.dp).fillMaxWidth().selectableGroup()) {
+                    OfficeOrientation(stringResource(R.string.office_import_portrait), landscape == false, "office-import-portrait", Modifier.weight(1f)) { landscape = false }
+                    OfficeOrientation(stringResource(R.string.office_import_landscape), landscape == true, "office-import-landscape", Modifier.weight(1f)) { landscape = true }
+                }
+                Button(onClick = { onAnswer(editable, landscape) }, modifier = Modifier.padding(top = 20.dp).fillMaxWidth().heightIn(min = 48.dp).testTag("office-import-confirm")) {
                     Text(stringResource(R.string.office_import_confirm))
                 }
-                TextButton(onClick = { onAnswer(null) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("office-import-cancel")) {
+                TextButton(onClick = { onAnswer(null, null) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("office-import-cancel")) {
                     Text(stringResource(R.string.office_import_cancel))
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OfficeOrientation(label: String, selected: Boolean, tag: String, modifier: Modifier, onSelect: () -> Unit) {
+    Row(
+        modifier.heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).selectable(selected = selected, role = Role.RadioButton, onClick = onSelect).testTag(tag),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
     }
 }
 
