@@ -13,6 +13,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -548,6 +549,7 @@ class ReaderActivity : AppCompatActivity() {
                             }
                         } else if (pdfList) {
                             val listState = rememberLazyListState(initialFirstVisibleItemIndex = page)
+                            var fastScrolling by remember { mutableStateOf(false) }
                             fun mostVisiblePage(): Int {
                                 val layout = listState.layoutInfo
                                 return layout.visibleItemsInfo.maxByOrNull { item ->
@@ -561,7 +563,7 @@ class ReaderActivity : AppCompatActivity() {
                                 snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.index } }.collect { pagesOnScreen = it }
                             }
                             LaunchedEffect(page) {
-                                if (page != mostVisiblePage()) listState.scrollToItem(page)
+                                if (!fastScrolling && page != mostVisiblePage()) listState.scrollToItem(page)
                             }
                             val density = androidx.compose.ui.platform.LocalDensity.current
                             // Zoom buttons (a pinch has already moved pdfLiveZoom): every page grows by the same ratio, so keep the
@@ -601,6 +603,10 @@ class ReaderActivity : AppCompatActivity() {
                                     PdfPage(index, Modifier.fillMaxWidth().height(baseHeight * pdfLiveZoom), with(density) { baseHeight.toPx() }) { _, x, _ -> pdfPanX = x }
                                 }
                             }
+                            // Below the writing bar, which covers the top of the page, and above the status line.
+                            val coveredTop = if (drawingToolbar && drawingBarShown) with(density) { topChromeHeight.toDp() } - ReaderChromeBands.PAGE_TOP_DP.dp else 0.dp
+                            FastScrollHandle(listState, Modifier.padding(top = coveredTop.coerceAtLeast(0.dp) + 8.dp, bottom = 40.dp),
+                                blocked = { it.type == PointerType.Touch && penState.blocks(it.uptimeMillis) }, onDragging = { fastScrolling = it })
                         } else PdfPage(page, Modifier.fillMaxSize())
                         }
                     }

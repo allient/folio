@@ -504,4 +504,5 @@
     <string name="panel_insert_before">Insert page before</string>
     <string name="panel_insert_after">Insert page after</string>
     <string name="panel_drag_page">Drag to reorder page %1$d</string>
+    <string name="tools_fast_scroll">Scroll to page</string>
 </resources>

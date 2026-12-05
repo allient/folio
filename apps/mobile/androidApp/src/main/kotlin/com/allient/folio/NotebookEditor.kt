@@ -296,6 +296,8 @@ internal fun NotebookEditor(
     var shapeBorderNone by remember { mutableStateOf(preferences.getBoolean("shapeBorderNone", false)) }
     val safeIndex = pageIndex.coerceIn(0, notebook.pages.lastIndex)
     val pageListState = rememberLazyListState(initialFirstVisibleItemIndex = safeIndex)
+    // True while the fast-scroll handle is dragged: the page it lands on must not pull the list back.
+    var fastScrolling by remember { mutableStateOf(false) }
     // Scroll layout: one zoom and horizontal offset for every page (issue #13).
     var documentZoom by rememberSaveable { mutableFloatStateOf(1f) }
     var documentPanX by rememberSaveable { mutableFloatStateOf(0f) }
@@ -412,7 +414,7 @@ internal fun NotebookEditor(
         val dominantIndex = viewport.visibleItemsInfo.maxByOrNull { item ->
             (minOf(item.offset + item.size, viewport.viewportEndOffset) - maxOf(item.offset, viewport.viewportStartOffset)).coerceAtLeast(0)
         }?.index
-        if (effectivePageLayout == "Scroll" && dominantIndex != safeIndex) {
+        if (effectivePageLayout == "Scroll" && dominantIndex != safeIndex && !fastScrolling) {
             pageListState.animateScrollToItem(safeIndex)
         }
     }
@@ -1926,6 +1928,7 @@ internal fun NotebookEditor(
                             }
                         }
                     }
+                    if (effectivePageLayout == "Scroll" && !notebook.infiniteCanvas) FastScrollHandle(pageListState, Modifier.padding(vertical = 8.dp), onDragging = { fastScrolling = it })
                     zoomBox?.let { box ->
                         fun moveBox(next: android.graphics.RectF) { zoomBox = next }
                         fun step(direction: Int) {

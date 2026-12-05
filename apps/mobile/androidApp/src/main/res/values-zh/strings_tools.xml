@@ -494,4 +494,5 @@
     <string name="panel_insert_before">在前面插入页面</string>
     <string name="panel_insert_after">在后面插入页面</string>
     <string name="panel_drag_page">拖动以调整第 %1$d 页的顺序</string>
+    <string name="tools_fast_scroll">滚动到页面</string>
 </resources>

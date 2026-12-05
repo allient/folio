@@ -504,4 +504,5 @@
     <string name="panel_insert_before">Seite davor einfügen</string>
     <string name="panel_insert_after">Seite danach einfügen</string>
     <string name="panel_drag_page">Seite %1$d zum Neuanordnen ziehen</string>
+    <string name="tools_fast_scroll">Zu einer Seite scrollen</string>
 </resources>

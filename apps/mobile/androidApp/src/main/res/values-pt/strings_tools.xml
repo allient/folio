@@ -514,4 +514,5 @@
     <string name="panel_insert_before">Inserir página antes</string>
     <string name="panel_insert_after">Inserir página depois</string>
     <string name="panel_drag_page">Arraste para reordenar a página %1$d</string>
+    <string name="tools_fast_scroll">Rolar até a página</string>
 </resources>
