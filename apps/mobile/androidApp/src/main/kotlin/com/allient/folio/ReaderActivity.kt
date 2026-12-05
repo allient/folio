@@ -310,7 +310,7 @@ class ReaderActivity : AppCompatActivity() {
         }
         // Continuous scroll stays while a pen or the eraser is picked; the pages on screen share what they know of the pen.
         val pdfList = pdfScroll && !pdfSpread && tool in listOf("Read", "Pen", "Eraser")
-        val penState = remember { PdfPenState() }
+        val penState = remember { DocumentPenState() }
         var pagesOnScreen by remember { mutableStateOf(emptyList<Int>()) }
         var editingMark by remember { mutableStateOf<ReaderAnnotation?>(null) }
         var markKind by remember { mutableStateOf(AnnotationKind.HIGHLIGHT) }
@@ -579,7 +579,8 @@ class ReaderActivity : AppCompatActivity() {
                             }
                             val paneWidthPx = with(density) { paneWidth.toPx() }
                             val fastScroll = remember { FastScrollState() }
-                            Box(Modifier.fillMaxSize().fastScrollDrag(fastScroll, stylusDrags = tool == "Read", blocked = { tool != "Read" && penState.blocks(it) })) {
+                            Box(Modifier.fillMaxSize().fastScrollDrag(fastScroll, stylusDrags = tool == "Read", blocked = { tool != "Read" && penState.blocks(it) },
+                                take = if (tool == "Read") null else ({ penState.pinched = true; penState.takeFingers() }))) {
                             LazyColumn(Modifier.fillMaxSize().documentPinch(gestures.pinch, { factor -> (pdfLiveZoom * factor).coerceIn(1f, 4f) / pdfLiveZoom },
                                 blocked = if (tool == "Read") null else penState::blocks,
                                 take = if (tool == "Read") null else ({ penState.pinched = true; penState.takeFingers() }),

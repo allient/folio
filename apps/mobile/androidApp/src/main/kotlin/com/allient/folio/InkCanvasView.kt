@@ -56,7 +56,7 @@ internal enum class ShapeLineStyle(val label: String) { Solid("Solid"), Dotted("
 internal enum class LassoKind { Smart, Freeform, Rectangle }
 internal enum class EraserMode(val label: String) { Pixel("Pixel Eraser"), Stroke("Stroke Eraser"), Lasso("Lasso Eraser") }
 
-internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> Unit) : FrameLayout(context) {
+internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> Unit) : FrameLayout(context), PenPage {
     init {
         setWillNotDraw(false); contentDescription = "Handwriting canvas"; importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         setOnDragListener { _, event -> handleImageDrag(event) }
@@ -112,8 +112,67 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private var activePointerId = MotionEvent.INVALID_POINTER_ID
     // Palm rejection (besides "Write with finger" off): a finger gesture that starts while the pen touches or was just near
     // (touching or hovering) is ignored as a whole, and finger ink drawn just before the pen lands is taken back.
-    private val penProximity = PenProximity()
+    private val ownProximity = PenProximity()
+    private val penProximity get() = penState?.proximity ?: ownProximity
     private var palmGesture = false
+    /**
+     * Set while the Scroll layout's list scrolls and pinches for the pages (a writing tool is picked): this view then
+     * moves nothing vertically itself, shares what it knows of the pen, and lets the list take its finger gestures.
+     */
+    var penState: DocumentPenState? = null
+        set(value) {
+            if (field === value) return
+            field?.let { it.fingers -= this; if (it.contact === this) it.contact = null }
+            field = value; fingersTaken = false; penJoined = false; restartPointer = MotionEvent.INVALID_POINTER_ID
+        }
+    private var fingersTaken = false
+    /** The pen landed on a hand already on this page: nothing but the pen counts until every contact lifts. */
+    private var penJoined = false
+    /** A pen whose touch-down was mapped through a pinch preview: its stroke starts at its next position. */
+    private var restartPointer = MotionEvent.INVALID_POINTER_ID
+    override fun cancelFingerGesture() {
+        if (fingersTaken) return
+        fingersTaken = true
+        abortGesture()
+    }
+    /** Drops whatever the current gesture was doing, unsaved. */
+    private fun abortGesture() {
+        cancelLongPressPicker()
+        pinPending = false; removeCallbacks(addPinRunnable)
+        activePoints.clear(); ink.clearLive(); if (Build.VERSION.SDK_INT >= 29) frontInk?.cancelActive(); shapeStart = null; shapeEnd = null; lasso.clear(); movingSelection = false
+        dragBaseline?.let { strokes = it }; dragBaseline = null
+        val previousObjects = objectsBaseline; objectsBaseline = null
+        if (previousObjects != null) { textContent = previousObjects.first; imageContent = previousObjects.second; contentChanged() }
+        val previousEdits = editBaseline; editBaseline = null
+        if (previousEdits != null) strokes = previousEdits
+        lastEraserPoint = null; eraseGesture = false; eraserCursor = null
+        draggingObject = false; resizingImage = false; rotatingObject = false; objectHandle = -1; resizingSelection = false; rotatingSelection = false; stretchAxis = 0
+        horizontalSwipeTracking = false; horizontalSwipeConsumed = false; endPageDrag(false)
+        fingerSwipeActive = false
+        activePointerId = MotionEvent.INVALID_POINTER_ID; multitouch = false; postInvalidateOnAnimation()
+    }
+    /** The pen's part of [onTouchEvent] while the list handles scrolling. True: nothing else is to be done with [event]. */
+    private fun shareGesture(state: DocumentPenState, event: MotionEvent, penTouching: Boolean): Boolean {
+        val action = event.actionMasked
+        val ending = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
+        if (action == MotionEvent.ACTION_DOWN) { fingersTaken = false; penJoined = false; restartPointer = MotionEvent.INVALID_POINTER_ID }
+        if (!penTouching) {
+            if (ending) state.fingers -= this else state.fingers += this
+            return fingersTaken || penJoined
+        }
+        val actingPen = isStylus(event.getToolType(event.actionIndex))
+        if (ending || (action == MotionEvent.ACTION_POINTER_UP && actingPen)) { if (state.contact === this) state.contact = null }
+        else state.contact = this
+        if (actingPen && (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN)) {
+            state.takeFingers()
+            state.fingers -= this
+            if (action == MotionEvent.ACTION_POINTER_DOWN) {
+                abortGesture(); fingersTaken = false; penJoined = true
+                if (state.displacedDown) { state.displacedDown = false; restartPointer = event.getPointerId(event.actionIndex); return true }
+            }
+        }
+        return false
+    }
     private var fingerStroke = false
     /** Small finger strokes and when they ended, so a pen landing right after can take them back as palm marks. */
     private val recentFingerStrokes = ArrayDeque<Pair<String, Long>>()
@@ -823,6 +882,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         return true
     }
     override fun onDetachedFromWindow() {
+        penState?.let { it.fingers -= this; if (it.contact === this) it.contact = null }
         removeCallbacks(addPinRunnable)
         endPageDrag(false)
         cancelLongPressPicker()
@@ -942,11 +1002,12 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         val penTouching = (0 until event.pointerCount).any { isStylus(event.getToolType(it)) }
         if (penTouching) { penProximity.touched(event.eventTime); penButtonsChanged(event) }
         if (event.actionMasked == MotionEvent.ACTION_DOWN) palmGesture = !penTouching && penProximity.near(event.eventTime)
+        penState?.let { if (shareGesture(it, event, penTouching)) return true }
         if (palmGesture && !penTouching) {
             if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) palmGesture = false
             return true
         }
-        if (ruler.visible && handleRulerTouch(event)) return true
+        if (ruler.visible && handleRulerTouch(event)) { penState?.grabbed = true; return true }
         if (infiniteCanvas) {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -1051,10 +1112,10 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 }
                 MotionEvent.ACTION_MOVE -> {
                     if (!fingerSwipeActive && kotlin.math.abs(event.y - fingerSwipeStartY) > dp(8f)) fingerSwipeActive = true
-                    if (fingerSwipeActive) onVerticalFingerScroll?.invoke(fingerSwipeLastY - event.y)
+                    if (fingerSwipeActive && penState == null) onVerticalFingerScroll?.invoke(fingerSwipeLastY - event.y)
                     fingerSwipeLastY = event.y
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { if (fingerSwipeActive) onVerticalFingerScrollEnd?.invoke(); fingerSwipeActive = false }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { if (fingerSwipeActive && penState == null) onVerticalFingerScrollEnd?.invoke(); fingerSwipeActive = false }
             }
             return true
         }
@@ -1063,18 +1124,9 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         // pen), only that pointer is dropped: the stroke in progress stays.
         if (canceled && event.actionMasked == MotionEvent.ACTION_POINTER_UP && event.getPointerId(event.actionIndex) != activePointerId) return true
         if (event.actionMasked == MotionEvent.ACTION_CANCEL || canceled) {
-            cancelLongPressPicker()
-            activePoints.clear(); ink.clearLive(); if (Build.VERSION.SDK_INT >= 29) frontInk?.cancelActive(); shapeStart = null; shapeEnd = null; lasso.clear(); movingSelection = false
-            dragBaseline?.let { strokes = it }; dragBaseline = null
-            val previousObjects = objectsBaseline; objectsBaseline = null
-            if (previousObjects != null) { textContent = previousObjects.first; imageContent = previousObjects.second; contentChanged() }
-            val previousEdits = editBaseline; editBaseline = null
-            if (previousEdits != null) strokes = previousEdits
-            lastEraserPoint = null; eraseGesture = false; eraserCursor = null
-            draggingObject = false; resizingImage = false; rotatingObject = false; objectHandle = -1; resizingSelection = false; rotatingSelection = false; stretchAxis = 0
-            horizontalSwipeTracking = false; horizontalSwipeConsumed = false; endPageDrag(false)
-            onVerticalFingerScrollEnd?.invoke()
-            activePointerId = MotionEvent.INVALID_POINTER_ID; multitouch = false; postInvalidateOnAnimation(); return true
+            abortGesture()
+            if (penState == null) onVerticalFingerScrollEnd?.invoke()
+            return true
         }
         // Finger gestures navigate only. A palm landing beside an active pen must not move the page.
         val hasPen = (0 until event.pointerCount).any { isStylus(event.getToolType(it)) }
@@ -1084,10 +1136,12 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (!hasPen && event.pointerCount > 1) {
             val focus = multiTouchFocus(event)
             if (!multitouch) {
+                // A finger that had barely moved when a second one joined was starting a scroll or a pinch, not a dot.
+                if (penState != null && fingerStroke && barelyMoved()) abortGesture()
                 finishGesture(); multitouch = true; previousMultiFocus = focus; multiAxis = 0; multiTravel = Offset.Zero
                 previousMultiRawX = focus.x + (event.rawX - event.getX(0))
                 multiStartZoom = zoomValue; multiStartPan = Offset(panX, panY)
-            } else if (event.actionMasked == MotionEvent.ACTION_MOVE) {
+            } else if (event.actionMasked == MotionEvent.ACTION_MOVE && penState == null) {
                 val deltaX = focus.x - previousMultiFocus.x
                 val deltaY = focus.y - previousMultiFocus.y
                 previousMultiFocus = focus
@@ -1119,16 +1173,19 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             return true
         }
         if (multitouch) {
-            if (event.actionMasked == MotionEvent.ACTION_UP) { multitouch = false; endPageDrag(true); onVerticalFingerScrollEnd?.invoke() }
+            if (event.actionMasked == MotionEvent.ACTION_UP) { multitouch = false; endPageDrag(true); if (penState == null) onVerticalFingerScrollEnd?.invoke() }
             return true
         }
-        val index = event.actionIndex.coerceIn(0, event.pointerCount - 1)
+        val restart = if (event.actionMasked == MotionEvent.ACTION_MOVE && restartPointer != MotionEvent.INVALID_POINTER_ID) event.findPointerIndex(restartPointer) else -1
+        if (restart >= 0) restartPointer = MotionEvent.INVALID_POINTER_ID
+        val action = if (restart >= 0) MotionEvent.ACTION_POINTER_DOWN else event.actionMasked
+        val index = if (restart >= 0) restart else event.actionIndex.coerceIn(0, event.pointerCount - 1)
         val stylus = isStylus(event.getToolType(index))
         val mouse = event.getToolType(index) == MotionEvent.TOOL_TYPE_MOUSE
-        when (event.actionMasked) {
+        when (action) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 cancelLongPressPicker()
-                if (event.actionMasked == MotionEvent.ACTION_POINTER_DOWN && !stylus) return true
+                if (action == MotionEvent.ACTION_POINTER_DOWN && !stylus) return true
                 // A finger still writing when the pen touches is the hand resting on the screen: its ink is dropped, not kept.
                 if (stylus && fingerStroke && activePointerId != MotionEvent.INVALID_POINTER_ID) {
                     activePoints.clear(); ink.clearLive(); if (Build.VERSION.SDK_INT >= 29) frontInk?.cancelActive()
@@ -1189,6 +1246,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 val objectGrab = objectSelected && mode != CanvasMode.Objects && selectionTool && hitsSelectedObject(px, py)
                 if (objectSelected && mode != CanvasMode.Objects && !objectGrab) deselectObject()
                 if (objectGrab) { resizingSelection = false; rotatingSelection = false; stretchAxis = 0 }
+                if (!stylus && (objectGrab || (selectionTool && selectedStrokeIds.isNotEmpty() && bounds?.contains(px, py) == true) || resizingSelection || rotatingSelection || stretchAxis != 0)) penState?.grabbed = true
                 val selectionDrag = !objectGrab && selectedStrokeIds.isNotEmpty() && selectionTool &&
                     (resizingSelection || rotatingSelection || stretchAxis != 0 || mode == CanvasMode.MoveSelection || bounds?.contains(point.x * width, point.y * documentHeight) == true)
                 // With finger writing off, one finger swipes the page in every tool where a finger can't draw anyway
@@ -1311,7 +1369,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private fun sample(point: Offset, raw: Float, eventTime: Long, rawTilt: Float = 0f) {
         if (gestureMode == CanvasMode.Pan) {
             panX += point.x - lastPosition.x
-            panY += point.y - lastPosition.y
+            if (penState == null) panY += point.y - lastPosition.y
             constrainPan()
             onZoomChanged(zoomValue)
             lastPosition = point
@@ -1709,6 +1767,12 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         recentFingerStrokes.clear()
         if (ids.isEmpty() || strokes.none { it.id in ids }) return
         strokes = strokes.filterNot { it.id in ids }; onStrokesChanged(strokes)
+    }
+    private fun barelyMoved(): Boolean {
+        if (activePoints.isEmpty()) return true
+        val slop = ViewConfiguration.get(context).scaledTouchSlop * 2f / zoomValue
+        return (activePoints.maxOf { it.x } - activePoints.minOf { it.x }) * width < slop &&
+            (activePoints.maxOf { it.y } - activePoints.minOf { it.y }) * documentHeight < slop
     }
     private fun finishGesture() {
         commitSegment(); commitShape(); finishLasso(); publishDrag(); publishObjects(); movingSelection = false

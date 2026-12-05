@@ -70,7 +70,12 @@ internal class FastScrollState {
  * eraser is writing) the pen is never taken. A finger is refused while the pen is on or near the screen, or when
  * [blocked] says so, and a drag in progress ends when the pen shows up.
  */
-internal fun Modifier.fastScrollDrag(state: FastScrollState, stylusDrags: Boolean = true, blocked: (time: Long) -> Boolean = { false }): Modifier = composed {
+internal fun Modifier.fastScrollDrag(
+    state: FastScrollState, stylusDrags: Boolean = true, blocked: (time: Long) -> Boolean = { false },
+    /** With pages that must still get a pen landing beside this finger: takes it from them without consuming it. */
+    take: (() -> Unit)? = null,
+): Modifier = composed {
+    val currentTake by rememberUpdatedState(take)
     val currentStylus by rememberUpdatedState(stylusDrags)
     val currentBlocked by rememberUpdatedState(blocked)
     onGloballyPositioned { state.container = it }.pointerInput(state) {
@@ -103,7 +108,8 @@ internal fun Modifier.fastScrollDrag(state: FastScrollState, stylusDrags: Boolea
                 val pen = isPen(down)
                 if (pen && !currentStylus) return@awaitEachGesture
                 if (down.type == PointerType.Touch && palm(down.uptimeMillis)) return@awaitEachGesture
-                down.consume()
+                fun claim(change: PointerInputChange) { currentTake?.invoke() ?: change.consume() }
+                claim(down)
                 val startY = local(state.track, down.position)?.y ?: return@awaitEachGesture
                 var target = -1
                 var moving = false
@@ -111,10 +117,10 @@ internal fun Modifier.fastScrollDrag(state: FastScrollState, stylusDrags: Boolea
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) { change.consume(); break }
+                        if (!change.pressed) { claim(change); break }
                         if (down.type == PointerType.Touch && (event.changes.any(::isPen) || palm(change.uptimeMillis))) break
                         val y = local(state.track, change.position)?.y ?: break
-                        change.consume()
+                        claim(change)
                         if (!moving && abs(y - startY) > viewConfiguration.touchSlop) { moving = true; state.dragging(true) }
                         if (!moving) continue
                         // [onThumb] is where on the handle it was taken: that point stays under the finger.

@@ -267,7 +267,7 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
 }
 
 /** Bounded bitmap rendering off the main thread, with page-space selection and stylus strokes. */
-internal class PdfPageReaderView(context: Context) : View(context) {
+internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     var session: PdfReaderSession? = null
     var page = 0
     var tool = "Read"
@@ -520,7 +520,7 @@ internal class PdfPageReaderView(context: Context) : View(context) {
     }
     private var drawing = false
     private var eraseWaiting = false
-    /** Set at a touch-down whose position is wrong ([PdfPenState.displacedDown]); the gesture starts at the next one. */
+    /** Set at a touch-down whose position is wrong ([DocumentPenState.displacedDown]); the gesture starts at the next one. */
     private var restartAtMove = false
     private val visible = Rect()
     /** The middle of what is on screen: a page in continuous scroll can be much taller than the screen. */
@@ -802,7 +802,7 @@ internal class PdfPageReaderView(context: Context) : View(context) {
     private var penInContact = false
     private var penDownTime = 0L
     /** Shared by the pages of a continuous scroll, so the hand beside the pen is rejected on every one of them. */
-    var penState = PdfPenState()
+    var penState = DocumentPenState()
     private var fingerGesture: MotionEvent? = null
     private var fingerBlocked = false
     private val penOnly get() = tool == "Pen" || tool == "Eraser"
@@ -857,7 +857,7 @@ internal class PdfPageReaderView(context: Context) : View(context) {
     }
 
     /** The pen arrived, or the list took the fingers: end the finger gesture for the page. */
-    internal fun cancelFingerGesture() {
+    override fun cancelFingerGesture() {
         val gesture = fingerGesture ?: return
         fingerGesture = null
         penState.fingers -= this

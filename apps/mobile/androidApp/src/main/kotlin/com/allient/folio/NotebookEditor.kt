@@ -1744,7 +1744,13 @@ internal fun NotebookEditor(
                 if (!focusMode && !railOnRight) { Rail(); Box(Modifier.width(1.dp).fillMaxHeight().background(ChromeLine)) }
                 Box(Modifier.weight(1f).fillMaxHeight().clipToBounds().onSizeChanged { drawingViewportWidthPx = it.width; drawingViewportHeightPx = it.height }) {
                     val fastScroll = remember { FastScrollState() }
-                    Box(Modifier.fillMaxSize().fastScrollDrag(fastScroll, stylusDrags = mode == CanvasMode.Pan && !laser.on)) {
+                    // Scroll layout with a writing tool: the list scrolls and pinches for the pages without consuming the
+                    // fingers, so a pen landing beside a hand still reaches its page (see DocumentPenState).
+                    val penState = remember { DocumentPenState() }
+                    val sharesPen = effectivePageLayout == "Scroll" && !notebook.infiniteCanvas && mode == CanvasMode.Write
+                    val takeFingers = { penState.pinched = true; penState.takeFingers() }
+                    Box(Modifier.fillMaxSize().fastScrollDrag(fastScroll, stylusDrags = mode == CanvasMode.Pan && !laser.on,
+                        take = if (sharesPen && !laser.on) takeFingers else null)) {
                     Box(Modifier.fillMaxSize().laserPointer(laser, fingerDrawing)) {
                         if (effectivePageLayout == "Scroll") {
                             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -1765,7 +1771,8 @@ internal fun NotebookEditor(
                                 val pinchAnchor = remember(pageListState) { PinchListAnchor(pageListState) }
                                 fun zoomLimit(factor: Float) = (documentZoom * factor).coerceIn(.25f, 5f) / documentZoom
                                 LazyColumn(state = pageListState, modifier = Modifier.fillMaxSize().then(if (sharedZoom) Modifier.background(Color(PAGE_DESK_COLOR)) else Modifier)
-                                    .documentPinch(sharedZoom && pinchToZoom, ::zoomLimit) { factor, from, to ->
+                                    .documentPinch(sharedZoom && pinchToZoom, ::zoomLimit, blocked = if (sharesPen) penState::blocks else null,
+                                        take = if (sharesPen) takeFingers else null, onPenCalledOff = { penState.displacedDown = true }) { factor, from, to ->
                                         // One relayout, with the point that was between the fingers left where they ended.
                                         val next = documentZoom * factor
                                         fun bounded(x: Float, at: Float) = if (at <= 1f) pageWidthPx * (1f - at) / 2f else x.coerceIn(pageWidthPx * (1f - at), 0f)
@@ -1773,7 +1780,22 @@ internal fun NotebookEditor(
                                         documentPanX = bounded((to.x - pageStartPx) - (from.x - pageStartPx - pan) * factor, next)
                                         pageListState.zoomAround(factor, from.y, to.y, pageGapSumPx)
                                         documentZoom = next; zoom = next
-                                    }.graphicsLayer { translationY = -scrollAddPull }.nestedScroll(scrollPullConnection), userScrollEnabled = !fingerDrawing && (notebook.infiniteCanvas || singleFingerSwipe)) {
+                                    }
+                                    // Before the pull's layer, so the finger is not measured against pages that move with it.
+                                    .then(if (!sharesPen) Modifier else Modifier.penDocumentScroll(pageListState, penState,
+                                        // One finger scrolls only when it cannot write and one-finger scrolling is on.
+                                        fingerDrawing = fingerDrawing || !singleFingerSwipe, enabled = true,
+                                        onSideways = { dx ->
+                                            val room = pageWidthPx * (1f - documentZoom)
+                                            if (room < 0f) documentPanX = (documentPanX + dx).coerceIn(room, 0f)
+                                            room < 0f
+                                        },
+                                        // A lambda: ::scrollPages compares equal across compositions and would keep the first threshold.
+                                        scroll = { scrollPages(it) },
+                                        onEnd = { val pulled = scrollAddPull > 0f; releaseScrollPull(); pulled },
+                                        takeOne = true))
+                                    .graphicsLayer { translationY = -scrollAddPull }.nestedScroll(scrollPullConnection),
+                                    userScrollEnabled = !sharesPen && !fingerDrawing && (notebook.infiniteCanvas || singleFingerSwipe)) {
                                     items(notebook.pages, key = { it.id }) { model ->
                                         val index = notebook.pages.indexOfFirst { it.id == model.id }
                                         // No placement animation with a shared zoom: pages would slide to their new places after every pinch.
@@ -1784,6 +1806,7 @@ internal fun NotebookEditor(
                                             model = model, isActive = model.id == page.id,
                                             pageHeight = if (sharedZoom) pageHeight * documentZoom else pageHeight,
                                             documentViewport = if (sharedZoom) Triple(pageShape, documentZoom, documentPanX) else null,
+                                            penState = if (sharesPen) penState else null,
                                             swipeEnabled = if (notebook.infiniteCanvas) !fingerDrawing else singleFingerSwipe && !fingerDrawing,
                                             stackedCanvas = true, brush = selectedBrush, threshold = threshold,
                                             pressureCurve = pressureCurve, pressureCurveEnabled = pressureCurveEnabled,
@@ -2239,6 +2262,7 @@ private fun NotebookPageCanvas(
     onObjectSelection: (String?, Boolean) -> Unit,
     /** Scroll layout's shared zoom: (page height / width, zoom, horizontal offset), or null for a page with its own zoom. */
     documentViewport: Triple<Float, Float, Float>? = null,
+    penState: DocumentPenState? = null,
     onBlockSelection: (String?) -> Unit,
     onBlockPastEdge: ((List<InkBlock>, List<InkStroke>, List<InkText>, List<InkImage>, String, Int, Set<String>, Set<String>) -> Unit)? = null,
     onCanvasAction: (CanvasAction) -> Unit,
@@ -2253,6 +2277,7 @@ private fun NotebookPageCanvas(
             update = { view ->
                 // First, so a page scrolled into view lays out at the document's zoom and never reports its own default.
                 view.documentZoom = documentViewport != null
+                view.penState = penState
                 documentViewport?.let { (shape, zoom, x) -> view.documentAspect = shape; view.applyDocumentViewport(zoom, x) }
                 onCanvas(view)
                 view.onStrokesChanged = { updated -> onPageChange(model.copy(strokes = updated.filter { s -> model.layers.any { it.id == s.layerId } })) }
