@@ -23,7 +23,7 @@ Branch: release/1.0.25 (worktree) · Delivery: direct to development/main, no PR
 - T6 S8 measurement only (delegated) — done, findings in L10 (no production change)
 - T7 S9 (delegated) — done, 9369733
 - T8 S10 (delegated) — done, bc98635; evidence in L14
-- T9 S11 (delegated) — done; commit and evidence in L15
+- T9 S11 (delegated) — done, 1295756; evidence in L15
 
 ## Log
 - L1 (2026-12-04) User: "impmente best parctices on saving progresive or chuncked... save on bakcuos the best that warranty backcups is doen correctly ans use few memeory"
