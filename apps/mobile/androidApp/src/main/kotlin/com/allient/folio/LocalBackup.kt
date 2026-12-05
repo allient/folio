@@ -438,29 +438,34 @@ internal class LocalBackupRunner(
         val storage = NotebookStorage(context)
         var archive: File? = null
         var copy: BackupSnapshot? = null
+        var reader: ReaderSnapshot? = null
         var copyDirectory: File? = null
         try {
             // The backup reads a private copy of the database, which needs room of its own.
-            val databaseBytes = storage.databaseFile.length() + File(storage.databaseFile.path + "-wal").length()
+            val databaseBytes = listOf(storage.databaseFile, context.getDatabasePath(ReaderStore.DATABASE))
+                .sumOf { it.length() + File(it.path + "-wal").length() }
             val localFree = localFreeBytes()
             if (localFree < databaseBytes + COPY_MARGIN_BYTES) return lowSpace(settings, databaseBytes + MIN_FREE_BYTES, localFree)
             val directory = ScratchFiles.claim(File(context.cacheDir, "backup-snapshot-${java.util.UUID.randomUUID()}")).also { copyDirectory = it }
             val opened = storage.openBackupSnapshot(directory, checkActive, onRowCopied).also { copy = it }
             val snapshot = opened.library
-            val readerSnapshot = ReaderStore(context).use { it.snapshot().toString() }
-            val signature = LocalBackupWorker.signature(snapshot, readerSnapshot)
+            val marks = ReaderStore(context).use { it.openSnapshot() }.also { reader = it }
+            var readerChars = 0L
+            val signature = LocalBackupWorker.signature(snapshot) { emit ->
+                marks.writeJson { _, text -> checkActive(); readerChars += text.length; emit(text) }
+            }
             if (!force && signature == settings.signature && settings.error == null) {
                 store.upToDate(settings, startedAt)
                 return Outcome.Unchanged
             }
             checkActive()
             val files = files()
-            val estimate = files.estimateLibraryBackupBytes(snapshot.notebooks, checkActive) + readerSnapshot.length
+            val estimate = files.estimateLibraryBackupBytes(snapshot.notebooks, checkActive) + readerChars
             val needed = maxOf(2 * estimate, MIN_FREE_BYTES)
             // [localFree] was measured before the copy was made, so the copy comes out of it.
             val free = minOf(localFree - databaseBytes, folder.freeBytes() ?: Long.MAX_VALUE)
             if (free < needed) return lowSpace(settings, needed, free)
-            archive = files.exportLibraryBackup(snapshot.notebooks, snapshot.settings, checkActive)
+            archive = files.exportLibraryBackup(snapshot.notebooks, snapshot.settings, checkActive, marks)
             val name = BackupNames.create(now())
             val saved = folder.write(archive, name, snapshot.notebooks.size, checkActive)
             store.success(settings, name, signature, startedAt)
@@ -472,6 +477,7 @@ internal class LocalBackupRunner(
         } finally {
             archive?.delete()
             runCatching { copy?.close() }
+            runCatching { reader?.close() }
             copyDirectory?.let { it.deleteRecursively(); ScratchFiles.release(it) }
             storage.close()
         }
@@ -605,12 +611,13 @@ class LocalBackupWorker(context: Context, parameters: WorkerParameters) : Corout
 
     companion object {
         private val backupMutex = Mutex()
-        internal fun signature(snapshot: ImportedLibrary, readerSnapshot: String = ""): String {
+        /** [reader] hands over the reader's JSON in pieces. */
+        internal fun signature(snapshot: ImportedLibrary, reader: ((String) -> Unit) -> Unit = {}): String {
             val digest = MessageDigest.getInstance("SHA-256")
             snapshot.notebooks.sortedBy { it.id }.forEach { NotebookStorage.digestNotebook(digest, it) }
             val library = JSONObject().put("folders", JSONArray().apply { snapshot.settings.folders.forEach { put(folderJson(it)) } }).put("downloaded", JSONArray(snapshot.settings.downloaded.sorted()))
             digest.update(library.toString().toByteArray(Charsets.UTF_8))
-            digest.update(readerSnapshot.toByteArray(Charsets.UTF_8))
+            reader { digest.update(it.toByteArray(Charsets.UTF_8)) }
             return digest.digest().joinToString("") { "%02x".format(it) }
         }
         internal fun checkFolderGrant(context: Context, uri: Uri) {

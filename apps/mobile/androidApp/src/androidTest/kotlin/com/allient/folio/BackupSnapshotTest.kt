@@ -80,7 +80,8 @@ class BackupSnapshotTest {
         val library = LibrarySettings(folders = listOf(NoteFolder("f", "Folder", deletedAt = 3)), downloaded = setOf("x"))
         storage.save(notes, library)
         val loaded = ImportedLibrary(storage.load(), storage.loadLibrary())
-        val expected = LocalBackupWorker.signature(loaded, ReaderStore(context).use { it.snapshot().toString() })
+        val noBooks = org.json.JSONObject().put("version", 2).put("documents", org.json.JSONArray()).toString()
+        val expected = LocalBackupWorker.signature(loaded) { it(noBooks) }
         val live = context.getDatabasePath("knotes.db").readBytes()
         val outcome = run()
         assertArrayEquals("the live database is only read", live, context.getDatabasePath("knotes.db").readBytes())
@@ -191,7 +192,9 @@ class BackupSnapshotTest {
     @Test
     fun theCopyIsCountedAsSpaceAndALeftoverCopyIsRemoved() {
         storage.save(listOf(note("a", pages = 4, points = 500)))
-        val size = context.getDatabasePath("knotes.db").length()
+        ReaderStore(context).use { it.documents() }
+        // Both databases are copied, so both count.
+        val size = listOf("knotes.db", ReaderStore.DATABASE).sumOf { context.getDatabasePath(it).length() }
         var copied = 0
         val outcome = run(free = size, onRowCopied = { copied++ })
         assertTrue(outcome is LocalBackupRunner.Outcome.LowSpace)

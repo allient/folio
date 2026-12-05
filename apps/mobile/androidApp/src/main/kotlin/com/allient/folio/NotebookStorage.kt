@@ -262,7 +262,11 @@ internal class NotebookStorage(context: Context) {
      * Streams a page's JSON from SQLite in small substr chunks. SQLite's CursorWindow cannot hold an arbitrarily large
      * row, and building the whole text first ran out of memory on large pages; length/substr count characters.
      */
-    private class PageReader(private val db: SQLiteDatabase, private val pageId: String, private val characterCount: Long) : java.io.Reader() {
+    internal class PageReader(
+        private val db: SQLiteDatabase, private val pageId: String, private val characterCount: Long,
+        /** The reader store reads its large rows the same way, from its own table. */
+        private val table: String = "pages", private val key: String = "id",
+    ) : java.io.Reader() {
         private var chunk = ""
         private var index = 0
         private var offset = 1L
@@ -271,7 +275,7 @@ internal class NotebookStorage(context: Context) {
             if (length == 0) return 0
             if (index >= chunk.length) {
                 if (offset > characterCount) return -1
-                db.rawQuery("SELECT substr(payload, ?, ?) FROM pages WHERE id = ?", arrayOf(offset.toString(), CHUNK.toString(), pageId)).use { row ->
+                db.rawQuery("SELECT substr(payload, ?, ?) FROM $table WHERE $key = ?", arrayOf(offset.toString(), CHUNK.toString(), pageId)).use { row ->
                     check(row.moveToFirst()) { "Notebook page disappeared while reading" }
                     val next = row.getString(0)
                     check(!next.isNullOrEmpty()) { "Notebook page could not be read completely" }
@@ -287,7 +291,7 @@ internal class NotebookStorage(context: Context) {
         override fun close() { chunk = "" }
         // SQLite finds a substr offset by walking the row from its start, so small chunks made large pages quadratic
         // (minutes for a heavy library). 256K characters stay well inside the 2 MB CursorWindow even as 3-byte UTF-8.
-        private companion object { const val CHUNK = 262_144L }
+        companion object { const val CHUNK = 262_144L }
     }
 
     @Synchronized
@@ -604,7 +608,7 @@ internal class NotebookStorage(context: Context) {
         }
 
         /** Fails when more than [remaining] characters are read, so hostile data can't grow without bound. Skips a byte order mark. */
-        private class BudgetReader(private val source: java.io.Reader, var remaining: Long) : java.io.Reader() {
+        internal class BudgetReader(private val source: java.io.Reader, var remaining: Long) : java.io.Reader() {
             private var start = true
             override fun read(buffer: CharArray, offset: Int, length: Int): Int {
                 var count = source.read(buffer, offset, length)
@@ -737,7 +741,7 @@ internal class NotebookStorage(context: Context) {
         return result
     }
 
-    private fun readJsonValue(reader: android.util.JsonReader, depth: Int): Any {
+    internal fun readJsonValue(reader: android.util.JsonReader, depth: Int): Any {
         fun number(text: String): Any = if (text.any { it == '.' || it == 'e' || it == 'E' }) text.toDouble()
             else text.toLongOrNull()?.let { if (it in Int.MIN_VALUE..Int.MAX_VALUE) it.toInt() else it } ?: text.toDouble()
         return when (reader.peek()) {

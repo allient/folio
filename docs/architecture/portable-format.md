@@ -24,7 +24,9 @@ The app can import either a single-notebook archive or a full-library archive. I
 
 ## Size limits
 
-Folio writes and reads notebook JSON one page at a time. An archive may hold up to 2 GiB of uncompressed JSON and assets; one page up to 128 MiB; a notebook's fields without its pages, and `library.json`, up to 32 MiB each; each asset up to 128 MiB; and 20,000 entries. The layout is the same as before. Folio 1.0.24 and earlier refuse archives with more than 32 MiB of notebook JSON, so those restore only on 1.0.25 or later.
+Folio writes and reads notebook JSON one page at a time, and `library.json` one reader book or annotation at a time. An archive may hold up to 2 GiB of uncompressed JSON and assets; one page up to 128 MiB; a notebook's fields without its pages, and `library.json` without its reader annotations, up to 32 MiB each; one reader annotation up to 16 Mi characters and one reader book's own fields up to 4 Mi; each asset up to 128 MiB; and 20,000 entries. Reader annotations count only towards the 2 GiB total.
+
+The layout is the same as before. Folio 1.0.24 and earlier refuse archives whose notebook JSON and `library.json` together exceed 32 MiB, so those restore only on 1.0.25 or later.
 
 ## Object transforms and stacking order
 
