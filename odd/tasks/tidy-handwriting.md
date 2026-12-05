@@ -9,7 +9,7 @@ Branch `feature/live-beautify`. Delivery: ask-on-risk. Tests: `androidTest` on t
 
 ## Tasks
 - T1 S1, inline: done, commit 2c1aebf.
-- T2 S2, inline: done. RED 4/4 against a stub, then 36/36 across Tidy, LiveBeautify, Handwriting*, NotebookStorage and LocalBackup.
+- T2 S2, inline: done, commit af23309. RED 4/4 against a stub, then 36/36 across Tidy, LiveBeautify, Handwriting*, NotebookStorage and LocalBackup.
 - T3 S3 S4, inline: done.
 
 ## Log
