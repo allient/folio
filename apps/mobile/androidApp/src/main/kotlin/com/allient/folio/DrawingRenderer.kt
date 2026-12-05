@@ -416,6 +416,16 @@ internal object NotebookRenderer {
             for (i in 0 until count) { val yy = y + i * spacing; val box = w * .014f; paint.style = Paint.Style.STROKE; canvas.drawRect(x, yy, x + box, yy + box, paint); paint.style = Paint.Style.FILL; canvas.drawLine(x + box * 1.8f, yy + box, r, yy + box, paint) }
         }
         when (template) {
+            // The school ruled page: rules from edge to edge and a red margin line down the left.
+            "margin-ruled" -> {
+                var y = h * .09f; val gap = w / 24f
+                while (y < h * .95f) { canvas.drawLine(0f, y, w, y, paint); y += gap }
+                // Centred on a pixel so the line stays red, not a faint blur, in small thumbnails.
+                val x = kotlin.math.floor(w * .14f) + .5f
+                paint.color = Color.rgb(217, 128, 128)
+                paint.strokeWidth = (w / 600f).coerceAtLeast(1f)
+                canvas.drawLine(x, 0f, x, h, paint)
+            }
             "todo-daily" -> {
                 heading("DAILY TO-DO"); paint.style = Paint.Style.FILL
                 paint.textSize = w * .016f; canvas.drawText("DATE", left, h * .115f, paint); canvas.drawLine(left + w * .07f, h * .115f, w * .5f, h * .115f, paint)

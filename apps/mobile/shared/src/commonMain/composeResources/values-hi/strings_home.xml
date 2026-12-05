@@ -266,6 +266,7 @@
     <string name="template_category_custom">कस्टम</string>
     <string name="template_blank">खाली</string>
     <string name="template_lined">लाइनदार</string>
+    <string name="template_margin_ruled">हाशिये वाला</string>
     <string name="template_wide_ruled">चौड़ी लाइनें</string>
     <string name="template_grid">चौकोर ग्रिड</string>
     <string name="template_big_grid">बड़ा ग्रिड</string>

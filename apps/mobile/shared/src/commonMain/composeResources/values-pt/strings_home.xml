@@ -261,6 +261,7 @@
     <string name="template_category_custom">Personalizados</string>
     <string name="template_blank">Em branco</string>
     <string name="template_lined">Pautado</string>
+    <string name="template_margin_ruled">Com margem</string>
     <string name="template_wide_ruled">Pauta larga</string>
     <string name="template_grid">Quadriculado</string>
     <string name="template_big_grid">Quadriculado grande</string>

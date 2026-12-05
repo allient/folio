@@ -10,6 +10,7 @@ object NotebookTemplateCatalog {
     val all = listOf(
         NotebookTemplate("blank", "Blank", "General"),
         NotebookTemplate("lined", "Ruled", "General"),
+        NotebookTemplate("margin-ruled", "Margin ruled", "General"),
         NotebookTemplate("wide-ruled", "Wide ruled", "General"),
         NotebookTemplate("grid", "Square grid", "General"),
         NotebookTemplate("big-grid", "Large grid", "General"),

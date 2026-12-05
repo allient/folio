@@ -266,6 +266,7 @@
     <string name="template_category_custom">Eigene</string>
     <string name="template_blank">Leer</string>
     <string name="template_lined">Liniert</string>
+    <string name="template_margin_ruled">Mit Rand</string>
     <string name="template_wide_ruled">Weit liniert</string>
     <string name="template_grid">Kariert</string>
     <string name="template_big_grid">Großes Karo</string>

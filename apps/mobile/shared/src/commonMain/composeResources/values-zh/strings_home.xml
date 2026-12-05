@@ -250,6 +250,7 @@
     <string name="template_category_custom">自定义</string>
     <string name="template_blank">空白</string>
     <string name="template_lined">横线</string>
+    <string name="template_margin_ruled">带页边线</string>
     <string name="template_wide_ruled">宽横线</string>
     <string name="template_grid">方格</string>
     <string name="template_big_grid">大方格</string>

@@ -261,6 +261,7 @@
     <string name="template_category_custom">Personalizadas</string>
     <string name="template_blank">En blanco</string>
     <string name="template_lined">Rayado</string>
+    <string name="template_margin_ruled">Con margen</string>
     <string name="template_wide_ruled">Rayado ancho</string>
     <string name="template_grid">Cuadrícula</string>
     <string name="template_big_grid">Cuadrícula grande</string>

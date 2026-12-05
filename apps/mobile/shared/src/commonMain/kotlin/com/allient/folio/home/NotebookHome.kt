@@ -908,6 +908,11 @@ fun PaperPreview(template: String, modifier: Modifier = Modifier) {
         }
         when (template) {
             "blank" -> Unit
+            "margin-ruled" -> {
+                var y = size.height * .09f
+                while (y < size.height * .95f) { drawLine(ink, Offset(0f, y), Offset(size.width, y), 1f); y += spacing }
+                drawLine(Color(0xFFDC8C8C), Offset(size.width * .14f, 0f), Offset(size.width * .14f, size.height), 1f)
+            }
             "todo" -> { heading(headingText); for (i in 0..12) { val y = size.height * .16f + i * size.height * .058f; drawRect(ink, Offset(left, y), androidx.compose.ui.geometry.Size(size.width * .025f, size.width * .025f), style = Stroke(1f)); drawLine(ink, Offset(left + size.width * .08f, y + size.width * .025f), Offset(right, y + size.width * .025f), 1f) } }
             "meeting" -> { heading(headingText); drawLine(ink, Offset(left, size.height * .14f), Offset(right, size.height * .14f), 1f); drawLine(ink, Offset(left, size.height * .18f), Offset(right, size.height * .18f), 1f); ruled(size.height * .25f); drawLine(ink, Offset(size.width * .72f, size.height * .25f), Offset(size.width * .72f, size.height * .94f), 1f) }
             "daily", "weekly", "project" -> {

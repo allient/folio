@@ -19,6 +19,11 @@ class HomeLabelsTest {
         assertNull(templateNameRes("not-a-template"))
     }
 
+    @Test fun theRuledPageWithAMarginIsAGeneralTemplate() {
+        assertNotNull(NotebookTemplateCatalog.inCategory("General").firstOrNull { it.id == "margin-ruled" })
+        assertNotNull(templateNameRes("margin-ruled"))
+    }
+
     @Test fun everyInfinitePaperOptionHasALabel() {
         InfinitePaper.patterns.forEach { (id, _) -> assertNotNull(infinitePaperPatternRes(id), id) }
         InfinitePaper.colors.forEach { (id, _) -> assertNotNull(infinitePaperColorRes(id), id) }

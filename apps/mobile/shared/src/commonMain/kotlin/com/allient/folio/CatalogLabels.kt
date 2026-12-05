@@ -10,6 +10,7 @@ import org.jetbrains.compose.resources.stringResource
 
 internal fun templateNameRes(id: String): StringResource? = when (id) {
     "blank" -> Res.string.template_blank; "lined" -> Res.string.template_lined; "wide-ruled" -> Res.string.template_wide_ruled
+    "margin-ruled" -> Res.string.template_margin_ruled
     "grid" -> Res.string.template_grid; "big-grid" -> Res.string.template_big_grid; "dots" -> Res.string.template_dots
     "graph" -> Res.string.template_graph; "hex-grid" -> Res.string.template_hex_grid; "todo" -> Res.string.template_todo
     "todo-daily" -> Res.string.template_todo_daily; "daily" -> Res.string.template_daily; "time-block" -> Res.string.template_time_block

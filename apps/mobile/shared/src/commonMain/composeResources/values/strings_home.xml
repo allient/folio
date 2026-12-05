@@ -266,6 +266,7 @@
     <string name="template_category_custom">Custom</string>
     <string name="template_blank">Blank</string>
     <string name="template_lined">Ruled</string>
+    <string name="template_margin_ruled">Margin ruled</string>
     <string name="template_wide_ruled">Wide ruled</string>
     <string name="template_grid">Square grid</string>
     <string name="template_big_grid">Large grid</string>

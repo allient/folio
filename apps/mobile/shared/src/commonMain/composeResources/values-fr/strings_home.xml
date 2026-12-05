@@ -282,6 +282,7 @@
     <string name="template_category_custom">Personnalisés</string>
     <string name="template_blank">Vierge</string>
     <string name="template_lined">Ligné</string>
+    <string name="template_margin_ruled">Avec marge</string>
     <string name="template_wide_ruled">Grandes lignes</string>
     <string name="template_grid">Quadrillage</string>
     <string name="template_big_grid">Grand quadrillage</string>
