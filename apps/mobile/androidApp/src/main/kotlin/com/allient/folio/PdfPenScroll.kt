@@ -61,8 +61,8 @@ internal fun Modifier.penDocumentScroll(
             var turned = false
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                // A pen arriving, or a pinch (which consumes what it takes), ends the scroll.
-                if (pen.contact != null || event.changes.any { it.type == PointerType.Stylus || it.type == PointerType.Eraser || it.isConsumed }) {
+                // A pen arriving or coming near, or a pinch (which consumes what it takes), ends the scroll.
+                if (pen.blocks(event.changes.first().uptimeMillis) || event.changes.any { it.type == PointerType.Stylus || it.type == PointerType.Eraser || it.isConsumed }) {
                     scrolling = false
                     break
                 }

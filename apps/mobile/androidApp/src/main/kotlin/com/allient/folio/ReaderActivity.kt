@@ -578,7 +578,8 @@ class ReaderActivity : AppCompatActivity() {
                                 }
                             }
                             val paneWidthPx = with(density) { paneWidth.toPx() }
-                            LazyColumn(Modifier.fillMaxSize().documentPinch(gestures.pinch, { factor -> (pdfLiveZoom * factor).coerceIn(1f, 4f) / pdfLiveZoom }) { factor, from, to ->
+                            LazyColumn(Modifier.fillMaxSize().documentPinch(gestures.pinch, { factor -> (pdfLiveZoom * factor).coerceIn(1f, 4f) / pdfLiveZoom },
+                                blocked = if (tool == "Read") null else penState::blocks) { factor, from, to ->
                                 // One relayout; the zoom is saved and the pages are rendered sharp at the new size.
                                 val next = pdfLiveZoom * factor
                                 val limit = (paneWidthPx * next - paneWidthPx) / 2f
