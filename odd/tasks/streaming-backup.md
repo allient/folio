@@ -1,5 +1,5 @@
 Streaming, verified backup and restore with low memory, for Folio 1.0.25 (Play reports OutOfMemoryError at the 512 MB heap on 1.0.23/1.0.24).
-Branch: release/1.0.25 (worktree) · Delivery: direct to development/main, no PR · Tests: `:androidApp:assembleDebug :androidApp:lintDebug :shared:testAndroidHostTest`, device tests on emulator-5554 only.
+Branch: fix/memory-issues (worktree) · Delivery: direct to development/main, no PR · Tests: `:androidApp:assembleDebug :androidApp:lintDebug :shared:testAndroidHostTest`, device tests on emulator-5554 only.
 
 ## Specs
 - S1 "impmente best parctices on saving progresive or chuncked... save on bakcuos": library backup (`exportLibraryBackup`), single notebook export (`exportBackup`) and the size estimate write/measure page by page, compressing straight into the archive. No whole notebook or library is ever held as a JSONObject tree, one String or one byte array. Reuse `PageJson.write` and the `writeNote` metadata (see `NotebookStorage.digestNotebook`) so the JSON content stays the same.
