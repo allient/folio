@@ -93,12 +93,19 @@ internal class LocalBackupStore(context: Context, name: String = PREFERENCES) {
         // A folder chosen before the setting existed keeps everything it kept then, so updating deletes nothing.
         keep = preferences.getInt("keep", if (preferences.contains("folderUri")) BackupRetention.MAX_KEPT else BackupRetention.DEFAULT_KEPT),
     )
-    fun setKeep(count: Int) { preferences.edit().putInt("keep", count).commit() }
-    /** [name] is the folder's own display name, if the provider gave one. */
-    fun configure(uri: Uri, name: String?, enabled: Boolean) {
+    fun setKeep(count: Int) { preferences.edit().putInt("keep", count).putBoolean("keepChosen", true).commit() }
+    /**
+     * [name] is the folder's own display name, if the provider gave one. [existing] is how many backups the folder
+     * already holds, null when it could not be listed.
+     */
+    fun configure(uri: Uri, name: String?, enabled: Boolean, existing: Int? = 0) {
         val previous = read()
+        // Unless the user picked a number, a folder with a history (after a reinstall, say) keeps all it can.
+        val history = !preferences.getBoolean("keepChosen", false) && previous.folderUri != uri.toString() &&
+            (existing == null || existing > BackupRetention.DEFAULT_KEPT)
+        val keep = if (history) BackupRetention.MAX_KEPT else previous.keep
         preferences.edit().putString("folderUri", uri.toString()).apply { if (name.isNullOrBlank()) remove("folderLabel") else putString("folderLabel", name) }
-            .putBoolean("enabled", enabled).putInt("keep", previous.keep).putLong("generation", previous.generation + 1).remove("error").remove("errorCode").remove("errorNeeded").remove("errorFree")
+            .putBoolean("enabled", enabled).putInt("keep", keep).putLong("generation", previous.generation + 1).remove("error").remove("errorCode").remove("errorNeeded").remove("errorFree")
             .apply { if (previous.folderUri != uri.toString()) remove("signature").remove("lastFile").remove("lastSuccess") }.commit()
     }
     fun disable() { preferences.edit().putBoolean("enabled", false).putLong("generation", read().generation + 1).commit() }
@@ -605,7 +612,8 @@ class LocalBackupWorker(context: Context, parameters: WorkerParameters) : Corout
             android.util.Log.w("Folio", "Smart backup failed", error)
             AppAnalytics.recordFailure(error, "smart-backup")
             store.error(settings, error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName, BackupProblems.code(error))
-            if (error is IOException && runAttemptCount < 2) Result.retry() else Result.failure()
+            // A database busy with saves is worth another try, like a failed read or write.
+            if ((error is IOException || error is android.database.sqlite.SQLiteDatabaseLockedException) && runAttemptCount < 2) Result.retry() else Result.failure()
         }
     } }
 
@@ -697,7 +705,8 @@ internal class LocalBackupViewModel(application: Application) : AndroidViewModel
                         if (previous.folderUri != uri.toString()) runCatching { context.contentResolver.releasePersistableUriPermission(uri, flags) }
                         throw error
                     }
-                    store.configure(uri, name, enable)
+                    val existing = runCatching { SafBackupFolder(context, uri).list().count { !it.partial } }.getOrNull()
+                    store.configure(uri, name, enable, existing)
                     LocalBackupScheduler.disable(context)
                     if (previous.folderUri != null && previous.folderUri != uri.toString()) runCatching {
                         context.contentResolver.releasePersistableUriPermission(Uri.parse(previous.folderUri), flags)

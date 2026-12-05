@@ -95,6 +95,16 @@ class LocalBackupTest {
             assertEquals(BackupRetention.MAX_KEPT, fresh.read().keep)
             fresh.setKeep(10)
             assertEquals(10, fresh.read().keep)
+            // After a reinstall the preferences are gone but the folder still holds the history: none of it may be pruned.
+            for (existing in listOf(22, null)) {
+                fresh.preferences.edit().clear().commit()
+                fresh.configure(Uri.parse("content://test/tree/old"), "Old", true, existing)
+                assertEquals(BackupRetention.MAX_KEPT, fresh.read().keep)
+            }
+            // A number the user picked stays, whatever the next folder holds.
+            fresh.setKeep(3)
+            fresh.configure(Uri.parse("content://test/tree/other"), "Other", true, 22)
+            assertEquals(3, fresh.read().keep)
         } finally {
             target.deleteSharedPreferences(preferences)
         }

@@ -63,7 +63,7 @@ Reader data is copied the same way into its own `cache/backup-snapshot-<id>/`, b
 
 **Version retention.** Pruning runs only after a new backup has been verified. It keeps:
 
-**Backups to keep** (Backup settings) is 3, 10 or 22. The default is 3; a folder chosen before the setting existed stays at 22, so updating deletes nothing. At 3 or 10 Folio keeps the newest backup and the latest one of each earlier day that has one (with too few days, the next most recent). Lowering the number deletes the extra files at the next backup. At 22:
+**Backups to keep** (Backup settings) is 3, 10 or 22. The default is 3; a folder chosen before the setting existed stays at 22, so updating deletes nothing. At 3 or 10 Folio keeps the newest backup and the latest one of each earlier day that has one (with too few days, the next most recent). A newly chosen folder that already holds more than three backups (after a reinstall, say) starts at 22 unless you picked a number. Lowering the number deletes the extra files at the next backup. At 22:
 
 - the 5 most recent backups;
 - the newest backup of each of the last 7 calendar days (today included);
