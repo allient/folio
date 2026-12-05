@@ -1,7 +1,6 @@
-Folio 1.0.24
-- Écriture en texte : dix polices manuscrites, détection de la langue et langues récentes en un geste.
-- Boutons du stylet Bluetooth (Redmi Smart Pen, Lenovo Tab Pen Plus) : choisissez leur action.
-- Défilement : le pincement zoome sur tout le document, dans les carnets et les PDF.
-- Le balayage à un doigt change de page aussi avec la gomme, le lasso et les formes.
-- Pointeur laser pour les livres PDF.
-- Corrigé : les formes partiellement effacées gardent leur bordure.
+Folio 1.0.25
+- Plantages par manque de mémoire corrigés : enregistrement, export PDF et sauvegarde de grandes bibliothèques.
+- Les sauvegardes sont vérifiées après écriture et acceptent beaucoup d’annotations PDF.
+- Choisissez combien de sauvegardes garder (3 par défaut) et supprimez les anciennes.
+- Corrigé : bouton du stylet Bluetooth en mode Lecture PDF.
+- Corrigé : plantage de l’appareil photo dans les applis clonées.

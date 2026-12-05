@@ -1,7 +1,6 @@
-Folio 1.0.24
-- Handschrift zu Text: zehn Handschriftschriften, Spracherkennung und letzte Sprachen mit einem Tipp.
-- Tasten des Bluetooth-Stifts (Redmi Smart Pen, Lenovo Tab Pen Plus): Aktion frei wählbar.
-- Scrollansicht: Pinch-Zoom skaliert das ganze Dokument, in Notizbüchern und PDFs.
-- Seitenwischen mit einem Finger geht jetzt auch mit Radierer, Lasso und Formen.
-- Laserpointer für PDF-Bücher.
-- Behoben: teilweise radierte Formen behalten ihren Rand.
+Folio 1.0.25
+- Abstürze wegen zu wenig Speicher beim Speichern, PDF-Export und Sichern großer Bibliotheken behoben.
+- Backups werden nach dem Schreiben geprüft und fassen viele PDF-Markierungen.
+- Anzahl der Backups wählen (Standard 3) und alte löschen.
+- Behoben: Taste des Bluetooth-Stifts im PDF-Lesemodus.
+- Behoben: Kameraabsturz in geklonten Apps.

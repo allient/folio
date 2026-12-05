@@ -1,7 +1,6 @@
-Folio 1.0.24
-- Escrita para texto: dez fontes manuscritas, detecção de idioma e idiomas recentes a um toque.
-- Botões da caneta Bluetooth (Redmi Smart Pen, Lenovo Tab Pen Plus): escolha a função de cada um.
-- Rolagem: o gesto de pinça dá zoom no documento todo, em cadernos e PDFs.
-- Deslizar com um dedo troca de página também com borracha, laço e formas.
-- Ponteiro laser em livros PDF.
-- Corrigido: formas apagadas em parte mantêm a borda.
+Folio 1.0.25
+- Corrigidas falhas por falta de memória ao salvar, exportar PDF e fazer backup de bibliotecas grandes.
+- Os backups são verificados após a gravação e aceitam muitas marcações em PDF.
+- Escolha quantos backups manter (3 por padrão) e exclua os antigos.
+- Corrigido: botão da caneta Bluetooth no modo Leitura de PDF.
+- Corrigido: falha da câmera em apps clonados.
