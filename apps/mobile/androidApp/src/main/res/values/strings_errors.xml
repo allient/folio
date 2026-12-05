@@ -90,5 +90,4 @@
     <string name="error_reader_search">Could not search this book.</string>
     <!-- Handwriting -->
     <string name="error_handwriting_language">Handwriting in this language isn\'t supported.</string>
-    <string name="unsaved_copy_title">%1$s (unsaved copy)</string>
 </resources>

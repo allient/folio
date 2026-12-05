@@ -23,10 +23,6 @@ Completed stroke segments and other page edits trigger saves. A live stroke is n
 
 If loading fails or legacy data is malformed, Knotes exposes an error and blocks saves rather than replacing the library with a newly created empty one. Unreferenced media is currently retained after deleting a notebook, image, or attachment; no media garbage collector runs yet. Clearing Android app data or uninstalling the app removes app-private notes and media.
 
-### When a save fails
-
-A save that fails (for example with a full disk) leaves the database as it was and shows a message with a retry. The edits stay in memory: reloading the library, also after closing the PDF reader, keeps them on top of what the database holds and saves them again. If the same notebook was also changed elsewhere, both versions are kept, the unsaved one as a copy marked "(unsaved copy)". Edits that were never saved are still lost if Android ends the app's process.
-
 ## Trash
 
 Deleting a notebook, folder or book from the library is a soft delete. Nothing is removed from disk; the item gets a `deletedAt` time (milliseconds) and is hidden from the library, search, Recent, Favorites, folder counts, editor note links and reader study notes.

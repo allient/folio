@@ -72,6 +72,9 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     private fun resources() = AppLocales.resources(getApplication())
     private fun text(id: Int): String = resources().getString(id)
     private val main = Handler(Looper.getMainLooper())
+    private val worker = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "folio-local-storage")
+    }
     private val lock = Any()
     /**
      * Word and PowerPoint files ask first: [editableText] null means the user hasn't chosen editable text or an exact
@@ -98,20 +101,6 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     private var revision = 0L
     @Volatile private var cleared = false
 
-    // What the database held when this model last read or wrote it: [base] on the main thread, [written] on the worker.
-    private var base = emptyList<Notebook>()
-    private var baseLibrary = com.allient.folio.home.LibrarySettings()
-    private var written = emptyList<Notebook>()
-    private var writtenLibrary = com.allient.folio.home.LibrarySettings()
-    /** A reload could not read the library while edits were unsaved: the next save reads it again first. */
-    private var reloadNeeded = false
-    private val modelId = UnsavedWrites.register { _: Long -> main.post { if (!cleared) reload(showLoading = false) } }
-
-    private companion object {
-        /** One thread for every model, so a reload reads only after the writes the reader's model queued before it. */
-        val worker: java.util.concurrent.ExecutorService = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "folio-local-storage") }
-    }
-
     init {
         worker.execute {
             var initial = emptyList<Notebook>()
@@ -137,27 +126,19 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                     }
                 }
                 if (initialLoadError == null && initialSaveError == null) {
-                    written = initial
-                    writtenLibrary = loadedLibrary
                     preferences.edit().putBoolean("initialized", true).commit()
                 }
             } catch (error: Exception) {
                 // A technical detail shown under the translated explanation (main_open_failed_message).
                 initialLoadError = error.message ?: error.javaClass.simpleName
             }
-            val stored = written
-            val storedLibrary = writtenLibrary
-            val unsaved = if (initialLoadError == null) UnsavedWrites.adoptable(modelId) else emptyList()
             postMain {
                 notebooks = initial
                 library = loadedLibrary
-                base = stored
-                baseLibrary = storedLibrary
                 loadError = initialLoadError
                 saveError = initialSaveError
                 firstLaunch = created
                 loading = false
-                if (unsaved.isNotEmpty()) showStored(initial, loadedLibrary, unsaved)
                 startNextImport()
             }
         }
@@ -185,11 +166,6 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
             // Models and nested lists are immutable snapshots from the editor.
             notebooks = updated.toList()
             changedNotes = true
-            if (reloadNeeded) {
-                reloadNeeded = false
-                reload(showLoading = false)
-                return@onMain
-            }
             revision += 1
             val snapshot = Snapshot(revision, notebooks, library)
             isSaving = true
@@ -217,8 +193,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
 
     /**
      * Reload changes written by the reader's separate activity-scoped notebook editor. With [showLoading] off the
-     * current list stays on screen while the library is read again. Edits that are not saved yet, here or in the
-     * reader's model, are kept and saved again.
+     * current list stays on screen while the library is read again.
      */
     fun reload(showLoading: Boolean = true): Unit {
         onMain {
@@ -230,61 +205,17 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
             worker.execute {
                 val loaded = storage.load()
                 val failure = storage.loadError
-                val settings = if (failure == null) storage.loadLibrary() else writtenLibrary
-                if (failure == null) { written = loaded; writtenLibrary = settings }
-                val unsaved = UnsavedWrites.adoptable(modelId)
+                val settings = if (failure == null) storage.loadLibrary() else library
                 postMain {
-                    loading = false
-                    if (failure == null) {
-                        loadError = null
-                        reloadNeeded = false
-                        showStored(loaded, settings, unsaved)
-                    } else if (unsaved.isEmpty() && !hasUnsavedEdits()) {
+                    if (!cleared) {
                         notebooks = loaded
                         loadError = failure
-                    } else {
-                        // The edits in memory are the only copy: keep showing them and read the library again on the next save.
-                        unsaved.forEach { write ->
-                            notebooks = mergeUnsaved(write.base, write.notebooks, notebooks, ::unsavedCopyTitle)
-                            UnsavedWrites.adopted(write)
-                        }
-                        reloadNeeded = true
-                        saveError = text(R.string.error_save_notebooks)
+                        if (failure == null) library = settings
+                        loading = false
                     }
                 }
             }
         }
-    }
-
-    private fun hasUnsavedEdits(): Boolean = library != baseLibrary || notebooks.size != base.size ||
-        base.associateBy { it.id }.let { before -> notebooks.any { it !== before[it.id] } }
-
-    private fun unsavedCopyTitle(title: String) = resources().getString(R.string.unsaved_copy_title, title)
-
-    /** Shows what the database holds with the unsaved edits on top, and saves those again. */
-    private fun showStored(stored: List<Notebook>, storedLibrary: com.allient.folio.home.LibrarySettings, unsaved: List<UnsavedWrite>) {
-        var merged = stored
-        var mergedLibrary = storedLibrary
-        unsaved.forEach { write ->
-            merged = mergeUnsaved(write.base, write.notebooks, merged, ::unsavedCopyTitle)
-            if (write.library != write.baseLibrary) mergedLibrary = write.library
-        }
-        if (hasUnsavedEdits()) {
-            merged = mergeUnsaved(base, notebooks, merged, ::unsavedCopyTitle)
-            if (library != baseLibrary) mergedLibrary = library
-        }
-        base = stored
-        baseLibrary = storedLibrary
-        notebooks = merged
-        library = mergedLibrary
-        val kept = stored.associateBy { it.id }
-        if (mergedLibrary != storedLibrary || merged.size != stored.size || merged.any { it !== kept[it.id] }) saveNotes(merged)
-        else {
-            UnsavedWrites.remove(modelId)
-            saveError = null
-        }
-        // From here this model holds the adopted edits, and records them again if its own save fails.
-        unsaved.forEach(UnsavedWrites::adopted)
     }
 
     fun updateLibrary(settings: com.allient.folio.home.LibrarySettings) {
@@ -711,9 +642,6 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
             } ?: return
             val failure = try {
                 storage.save(snapshot.notes, snapshot.library)
-                written = snapshot.notes
-                writtenLibrary = snapshot.library
-                UnsavedWrites.remove(modelId)
                 null
             } catch (error: Exception) {
                 android.util.Log.e("Folio", "Could not save notebooks", error)
@@ -724,9 +652,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                 AppAnalytics.recordError(error, "notebook-save")
                 resources().getString(R.string.error_save_notebooks_memory)
             }
-            if (failure != null) UnsavedWrites.put(UnsavedWrite(modelId, written, snapshot.notes, writtenLibrary, snapshot.library))
             postMain {
-                if (failure == null) { base = snapshot.notes; baseLibrary = snapshot.library }
                 // A completed older write must not mark newer changes as saved.
                 if (revision == snapshot.revision) {
                     saveError = failure
@@ -748,12 +674,10 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
 
     override fun onCleared() {
         cleared = true
-        UnsavedWrites.unregister(modelId)
         // A completed import must survive closing the activity before its main callback runs.
         val finalNotes = notebooks
         val finalLibrary = library
         recorder.close { worker.execute {
-            var closingSave: List<Notebook>? = null
             try {
                 val completed = synchronized(lock) { completedImports.values.toList() }
                 val editorResults = synchronized(lock) { completedEditorImports.values.toList() }
@@ -769,17 +693,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                         if (merged.any { it.id == placement.notebookId }) merged = merged.map { if (it.id == placement.notebookId) it.withPlacedAttachment(attachment, placement.pageId, placement.layerId, "audio") else it }
                         else deleteOwnedFiles(listOf(attachment.path))
                     }
-                    closingSave = merged
                     storage.save(merged, finalLibrary)
-                    UnsavedWrites.remove(modelId)
-                    closingSave = null
-                } else {
-                    // The last save failed. A model still open takes the edits over; without one, try once more.
-                    val unsaved = UnsavedWrites.of(modelId)
-                    if (unsaved != null && !UnsavedWrites.hasHost(modelId)) {
-                        storage.save(unsaved.notebooks, unsaved.library)
-                        UnsavedWrites.remove(modelId)
-                    }
                 }
             } catch (error: Exception) {
                 android.util.Log.e("Folio", "Could not persist a completed import while closing", error)
@@ -789,12 +703,9 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                 AppAnalytics.recordError(error, "notebook-save-on-close")
             } finally {
                 synchronized(lock) { activeRecordingPlacement = null }
-                closingSave?.let { UnsavedWrites.put(UnsavedWrite(modelId, written, it, writtenLibrary, finalLibrary)) }
                 storage.close()
-                UnsavedWrites.close(modelId)
-                if (UnsavedWrites.of(modelId) != null) UnsavedWrites.notifyHosts(modelId)
             }
-        } }
+        }; worker.shutdown() }
         super.onCleared()
     }
 }

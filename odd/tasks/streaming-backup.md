@@ -17,7 +17,7 @@ Branch: release/1.0.25 (worktree) · Delivery: direct to development/main, no PR
 - T2 S2,S3,S5 streaming restore (delegated) — done, 71deb30
 - T3 S4 verification before success (delegated) — done, 71deb30
 - T4 S6 device evidence; docs (`docs/architecture/local-storage.md`, `docs/architecture/portable-format.md`, `AGENTS.md`) (delegated) — done, 71deb30
-- T5 S7 (delegated) — done, 790791b
+- T5 S7 (delegated) — reverted, not done; was done, 790791b
 - T6 S8 measurement only (delegated) — done, findings in L10 (no production change)
 - T7 S9 (delegated) — done, 9369733
 
@@ -35,3 +35,4 @@ Branch: release/1.0.25 (worktree) · Delivery: direct to development/main, no PR
 - L11 (T5) RED: 4 of 5 `UnsavedEditsTest` cases failed before the change; GREEN 5/5. Process death still loses edits that never reached the database.
 - L12 (T7) RED: 4 of 4 `ReaderPenKeyTest` cases fail on the previous code, pass after. Causes: the Read mode controls are a `Dialog` window that takes key events, and Android swallows the key-down of Page Up/Down when it leaves touch mode. Not verified with a physical Bluetooth pen. The notebook editor uses `onKeyDown` only and was not changed.
 - L13 Final: `assembleDebug lintDebug testAndroidHostTest` pass, lint 0 errors; 63/63 device tests (UnsavedEdits, ReaderPenKey, PenButtons, NotebookStorage, LocalBackup, Reader, ReaderSplitView, Trash). `shared` untouched. No release (R8) build.
+- L10 (2026-12-05) Independent verification failed S7 (790791b): a failed reload followed by a good one deleted the whole library, and a closing second instance overwrote newer data. 790791b reverted; behaviour is 1.0.24's again (a failed save can be lost on reload). S7 is NOT done: retrying a whole-library save before reload can also overwrite another writer's changes, so it needs change detection first. S9 passed.

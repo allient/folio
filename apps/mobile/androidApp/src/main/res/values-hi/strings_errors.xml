@@ -90,5 +90,4 @@
     <string name="error_reader_search">इस किताब में खोजा नहीं जा सका।</string>
     <!-- Handwriting -->
     <string name="error_handwriting_language">इस भाषा में हैंडराइटिंग समर्थित नहीं है।</string>
-    <string name="unsaved_copy_title">%1$s (बिना सहेजी कॉपी)</string>
 </resources>

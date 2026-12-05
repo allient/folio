@@ -90,5 +90,4 @@
     <string name="error_reader_search">无法搜索此书。</string>
     <!-- Handwriting -->
     <string name="error_handwriting_language">不支持此语言的手写识别。</string>
-    <string name="unsaved_copy_title">%1$s（未保存的副本）</string>
 </resources>
