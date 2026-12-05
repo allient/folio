@@ -27,4 +27,35 @@ class NotebookPenKeyTest {
             }
         }
     }
+
+    /** A focused control that used a page key's press keeps it: the release must not turn the page as well. */
+    @Test
+    fun aPageKeyAFocusedViewConsumedDoesNotAlsoTurnThePage() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val previous = PenAwayKeys.handler
+            val seen = mutableListOf<PenKey>()
+            lateinit var view: android.view.View
+            scenario.onActivity { activity ->
+                view = android.view.View(activity).apply {
+                    isFocusable = true; isFocusableInTouchMode = true
+                    setOnKeyListener { _, _, event -> event.action == KeyEvent.ACTION_DOWN }
+                }
+                activity.setContentView(view)
+            }
+            // A view takes focus only once it has a size.
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                PenAwayKeys.handler = { seen += it; true }
+                try {
+                    org.junit.Assert.assertTrue(view.requestFocus())
+                    fun send(action: Int, time: Long) = activity.dispatchKeyEvent(KeyEvent(time, time, action, KeyEvent.KEYCODE_PAGE_DOWN, 0, 0, -1, 0, 0, InputDevice.SOURCE_KEYBOARD))
+                    send(KeyEvent.ACTION_DOWN, 100); send(KeyEvent.ACTION_UP, 100)
+                    assertEquals(emptyList<PenKey>(), seen)
+                    // A press Android dropped on the way out of touch mode still acts on its release.
+                    send(KeyEvent.ACTION_UP, 200)
+                } finally { PenAwayKeys.handler = previous }
+                assertEquals(listOf(PenKey.NextPage), seen)
+            }
+        }
+    }
 }

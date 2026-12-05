@@ -54,9 +54,22 @@ class MainActivity : ComponentActivity() {
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean =
         handlePenAwayKey(event, PenAwayKeys.handler) || super.onKeyDown(keyCode, event)
 
-    /** The Lenovo Tab Pen Plus keys act on release, and may send nothing else. */
+    /** The press ([android.view.KeyEvent.getDownTime]) of the last key whose key-down reached the window. */
+    private var keyDownSeen = -1L
+
+    // Lint false positive: Activity.dispatchKeyEvent is public, androidx.core only restricts its own override of it.
+    @android.annotation.SuppressLint("RestrictedApi")
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.action == android.view.KeyEvent.ACTION_DOWN) keyDownSeen = event.downTime
+        return super.dispatchKeyEvent(event)
+    }
+
+    /**
+     * The Lenovo Tab Pen Plus keys act on release, and may send nothing else. Any other key is forwarded here only when
+     * its press never reached the window (Android drops it when leaving touch mode): a press a focused view used is done.
+     */
     override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean =
-        handlePenAwayKey(event, PenAwayKeys.handler) || super.onKeyUp(keyCode, event)
+        (event.isVendorPenKey() || event.downTime != keyDownSeen) && handlePenAwayKey(event, PenAwayKeys.handler) || super.onKeyUp(keyCode, event)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
