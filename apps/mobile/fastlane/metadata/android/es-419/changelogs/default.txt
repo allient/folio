@@ -1,7 +1,6 @@
-Folio 1.0.24
-- Escritura a texto: diez fuentes manuscritas, detección de idioma e idiomas recientes a un toque.
-- Botones del lápiz Bluetooth (Redmi Smart Pen, Lenovo Tab Pen Plus): elige qué hace cada uno.
-- Vista continua: el pellizco hace zoom a todo el documento, en cuadernos y PDF.
-- Deslizar con un dedo cambia de página también con borrador, lazo y formas.
-- Puntero láser en libros PDF.
-- Corregido: las formas borradas a medias conservan su borde.
+Folio 1.0.25
+- Corregidos cierres por falta de memoria al guardar, exportar PDF y respaldar bibliotecas grandes.
+- Las copias se verifican al escribirse y admiten muchas marcas en PDF.
+- Elige cuántas copias conservar (3 por defecto) y elimina las antiguas.
+- Corregido: botón del lápiz Bluetooth en modo Lectura de PDF.
+- Corregido: cierre de la cámara en apps clonadas.

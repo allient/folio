@@ -80,7 +80,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Folders with colours and styles, favourites, recent items and search across names, typed text, tags and book titles.
 - Recent-note tabs for quick switching that keep their order, with the same tab menu and a show/hide option in the editor’s More menu.
 - A Trash that keeps deleted items for 7 or 30 days.
-- Smart backups to a folder you choose, with daily, weekly and monthly versions.
+- Smart backups to a folder you choose, keeping 3, 10 or 22 versions; delete the ones you no longer need.
 - Export pages as PDF or PNG, or a notebook as an editable `.folio` file.
 
 **In your language**

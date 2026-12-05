@@ -1,7 +1,6 @@
-Folio 1.0.24
-- Handwriting to text: ten handwritten fonts, language detection and one-tap recent languages.
-- Bluetooth pen buttons (Redmi Smart Pen, Lenovo Tab Pen Plus): choose what each does.
-- Scroll view: pinch zooms the whole document smoothly, in notebooks and PDFs.
-- One-finger page swipes work with the eraser, lasso and shapes.
-- Laser pointer for PDF books.
-- Fixed: partly erased shapes keep their border.
+Folio 1.0.25
+- Fixed out-of-memory crashes when saving, exporting PDFs and backing up large libraries.
+- Backups are checked after writing, and handle many PDF marks.
+- Choose how many backups to keep (3 by default) and delete old ones.
+- Fixed: Bluetooth pen button in PDF Read mode.
+- Fixed: camera crash inside app cloners.
