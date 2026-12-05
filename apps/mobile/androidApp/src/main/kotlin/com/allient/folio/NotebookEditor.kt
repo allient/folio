@@ -312,6 +312,8 @@ internal fun NotebookEditor(
     // The ink that was already there when the mode was turned on, or the notebook opened, is never rewritten.
     val beautifyHandled = remember(beautify, notebook.id) { notebook.pages.flatMapTo(HashSet()) { page -> page.strokes.map { it.id } } }
     fun setBeautify(on: Boolean) { beautify = on; preferences.edit().putBoolean("liveBeautify", on).apply() }
+    var beautifyTidy by remember { mutableStateOf(preferences.getBoolean("beautifyTidy", false)) }
+    fun setBeautifyTidy(tidy: Boolean) { beautifyTidy = tidy; preferences.edit().putBoolean("beautifyTidy", tidy).apply() }
     var selectedObjectId by remember(savedPage.id) { mutableStateOf<String?>(null) }
     var selectedObjectIsText by remember(savedPage.id) { mutableStateOf(false) }
     var activeAudio by remember(notebook.id) { mutableStateOf<NoteAttachment?>(null) }
@@ -1635,7 +1637,7 @@ internal fun NotebookEditor(
                 }, mode == CanvasMode.Lasso) })
             if ("Fill" in toolbarTools) add(RailItem("Fill") { InkRailButton(InkIcon.Fill, stringResource(R.string.editor_rail_fill), { canvas?.flushInput(); mode = CanvasMode.Fill; if (selectedIds.isNotEmpty()) sheet = "selection style" else sheet = "fill" }, mode == CanvasMode.Fill) })
             if ("Laser" in toolbarTools) add(RailItem("Laser") { LaserButton(laser, { canvas?.flushInput(); sheet = null; showBrush = false }) })
-            if ("Beautify" in toolbarTools) add(RailItem("Beautify") { BeautifyButton(beautify, ::setBeautify) })
+            if ("Beautify" in toolbarTools) add(RailItem("Beautify") { BeautifyButton(beautify, ::setBeautify, beautifyTidy, ::setBeautifyTidy) })
             if ("Pressure" in toolbarTools) add(RailItem("Pressure") { InkRailButton(InkIcon.Pressure, stringResource(R.string.editor_rail_pressure), { openToolPanel("pressure") }) })
             if ("Gestures" in toolbarTools) add(RailItem("Gestures") { InkRailButton(InkIcon.Hand, stringResource(R.string.editor_rail_gestures), { openToolPanel("gestures") }) })
             if ("Table" in toolbarTools) add(RailItem("Table") { InkRailButton(InkIcon.Table, stringResource(R.string.editor_rail_table), { openToolPanel("table") }) })
@@ -1913,6 +1915,12 @@ internal fun NotebookEditor(
                         replace = { strokes, text ->
                             val box = handwritingTextBox(context, strokes, text, below = false, HandFont.saved(context), notebook.infiniteCanvas, canvas?.pageShape ?: 1.6f)
                             applyPage(page.copy(strokes = page.strokes.filterNot { stroke -> strokes.any { it.id == stroke.id } }, texts = page.texts + box))
+                        },
+                        tidy = if (!beautifyTidy) null else { strokes ->
+                            val neat = strokes.map { it.id }.zip(tidyHandwriting(strokes, canvas?.pageShape ?: 1.6f)).toMap()
+                            // Already tidied ink is left as it is.
+                            beautifyHandled += neat.values.map { it.id }
+                            applyPage(page.copy(strokes = page.strokes.map { neat[it.id] ?: it }))
                         })
                     zoomBox?.let { box ->
                         fun moveBox(next: android.graphics.RectF) { zoomBox = next }

@@ -376,6 +376,8 @@
     <string name="editor_font_unreadable">Folio couldn\'t read that file. Try again.</string>
     <string name="editor_beautify">Beautify handwriting</string>
     <string name="editor_beautify_short">Beautify</string>
+    <string name="editor_beautify_text">Text in a font</string>
+    <string name="editor_beautify_mine">My handwriting, tidied</string>
     <string name="editor_beautify_off">Turn off Beautify</string>
     <string name="editor_beautify_needs_language">Open Convert to text once to download the language.</string>
 </resources>

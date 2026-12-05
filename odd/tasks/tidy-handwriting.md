@@ -1,0 +1,19 @@
+# Tidy handwriting
+Branch `feature/live-beautify`. Delivery: ask-on-risk. Tests: `androidTest` on the emulator.
+
+## Specs
+- S1 `fix/memory-issues` is merged into this branch.
+- S2 Beautify offers two styles: text in a font (existing) and the writer's own ink, tidied with geometry (level baseline, even word gaps, even slant and height across lines). Undoable, on device, no model.
+- S3 The Apple-like approach (learned handwriting style) stays a TODO.
+- S4 Everything is documented.
+
+## Tasks
+- T1 S1, inline: done, commit 2c1aebf.
+- T2 S2, inline: done. RED 4/4 against a stub, then 36/36 across Tidy, LiveBeautify, Handwriting*, NotebookStorage and LocalBackup.
+- T3 S3 S4, inline: done.
+
+## Log
+- L1 (2026-12-05): "merge into current branch fix memory issues into current vranch and implment 1 and 2 and como apple keept is a s a todo and docuemtn all"
+- Assumption: 1 = font style (already there), 2 = tidy own handwriting, from the table in the previous answer.
+- L2: one combined test run crashed during LocalBackupTest.retentionAloneBoundsTheNumberOfBackups; the class alone (9/9) and the rerun (36/36) passed. Cause unknown.
+- Risk: none for tidy (undoable, off by default). The merge brings the memory branch's storage and backup changes (item 1), not independently verified here.

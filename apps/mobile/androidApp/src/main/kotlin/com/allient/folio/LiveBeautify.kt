@@ -6,6 +6,9 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -18,6 +21,8 @@ import kotlinx.coroutines.delay
 
 /** How long the pen has to rest before what was written is read. */
 private const val PAUSE_MS = 600L
+/** The rest before the writer's own ink is tidied. */
+private const val TIDY_PAUSE_MS = 1500L
 /** A stroke taller than this (of 960 page units) is a drawing or a long line, not handwriting. */
 private const val TALLEST_LETTER = 96f
 
@@ -38,13 +43,16 @@ internal fun beautifyLines(fresh: List<InkStroke>): List<List<InkStroke>> {
 internal fun LiveBeautify(
     page: NotebookPage, handled: MutableSet<String>, editable: (InkStroke) -> Boolean, writing: () -> Boolean,
     replace: (strokes: List<InkStroke>, text: String) -> Unit,
+    /** Set to tidy the writer's own ink instead of reading it: gets the written strokes after a longer rest. */
+    tidy: ((List<InkStroke>) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val apply by rememberUpdatedState(replace)
     fun tell(message: Int) = Toast.makeText(context, resources.getString(message), Toast.LENGTH_LONG).show()
     // The first reading loads the model, which takes much longer than the rest: do it before there is anything to read.
-    LaunchedEffect(Unit) {
+    LaunchedEffect(tidy == null) {
+        if (tidy != null) return@LaunchedEffect
         try {
             val language = HandwritingRecognizer.language(context)
             if (!HandwritingRecognizer.isDownloaded(language)) tell(R.string.editor_beautify_needs_language)
@@ -58,11 +66,20 @@ internal fun LiveBeautify(
     // Set after a line is replaced: the lines still waiting were written before it, so they need no new pause.
     val more = remember { BooleanArray(1) }
     // Any change to the page restarts the wait, so nothing is read while the writing goes on.
-    LaunchedEffect(page.id, page.strokes) {
+    val applyTidy by rememberUpdatedState(tidy)
+    LaunchedEffect(page.id, page.strokes, tidy == null) {
         val next = more[0].also { more[0] = false }
         val fresh = page.strokes.filter { it.id !in handled && editable(it) }
         if (fresh.isEmpty()) return@LaunchedEffect
         if (!next || writing()) do delay(PAUSE_MS) while (writing())
+        applyTidy?.let { move ->
+            // Moving ink under a pen that is still on the same line would split it, so wait longer than for text.
+            do delay(TIDY_PAUSE_MS - PAUSE_MS) while (writing())
+            val written = beautifyLines(fresh).flatten()
+            handled += fresh.map { it.id }
+            if (written.isNotEmpty()) move(written)
+            return@LaunchedEffect
+        }
         val language = HandwritingRecognizer.language(context)
         try {
             if (!HandwritingRecognizer.isDownloaded(language)) { tell(R.string.editor_beautify_needs_language); return@LaunchedEffect }
@@ -83,9 +100,9 @@ internal fun LiveBeautify(
     }
 }
 
-/** The rail button, like the laser's: one tap turns Beautify on, another offers the font and the way off. */
+/** The rail button, like the laser's: one tap turns Beautify on, another offers the style, the font and the way off. */
 @Composable
-internal fun BeautifyButton(on: Boolean, onChange: (Boolean) -> Unit) {
+internal fun BeautifyButton(on: Boolean, onChange: (Boolean) -> Unit, tidy: Boolean, onTidy: (Boolean) -> Unit) {
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
@@ -96,7 +113,12 @@ internal fun BeautifyButton(on: Boolean, onChange: (Boolean) -> Unit) {
         }, selected = on)
         // No penPressureFilter here, as in the laser menu: it swallows the pen lifting, so a pen tap never clicks.
         DropdownMenu(menu && on, { menu = false }) {
-            DropdownMenuItem({
+            listOf(false to R.string.editor_beautify_text, true to R.string.editor_beautify_mine).forEach { (mine, label) ->
+                DropdownMenuItem({ Text(stringResource(label), color = ChromeInk) }, { onTidy(mine) },
+                    Modifier.testTag(if (mine) "beautify-mine" else "beautify-text").semantics { selected = tidy == mine },
+                    leadingIcon = { RadioButton(tidy == mine, null) })
+            }
+            if (!tidy) DropdownMenuItem({
                 Column {
                     Text(stringResource(R.string.editor_font), style = MaterialTheme.typography.labelMedium, color = ChromeMuted)
                     Text(fontName(face), fontFamily = remember(face) { face.family(context) }, fontSize = 20.sp, color = ChromeInk)

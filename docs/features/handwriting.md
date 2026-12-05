@@ -28,4 +28,9 @@ Open **Font** in Convert to text or the text box editor and tap **Add font** to 
 
 ## Beautify while writing
 
-Tap **Beautify** on the left toolbar of a notebook. Write a line and rest the pen: after about half a second it becomes text. **Undo** brings your ink back. Tap the button again to turn it off or change the font: the picker has a search and **Add font** for your own files. Download the language first by using Convert to text once. You can hide the button in **Customize Toolbar**.
+Tap **Beautify** on the left toolbar of a notebook, and tap it again to pick a style or turn it off. **Undo** brings your ink back.
+
+- **Text in a font**: rest the pen and after about half a second the line becomes text. The font picker has a search and **Add font** for your own files. Download the language first by using Convert to text once.
+- **My handwriting, tidied**: your ink stays ink. After about a second and a half it levels the line and evens the word gaps; when several lines are written without that pause, it also brings their slant and height together. Nothing is downloaded.
+
+ You can hide the button in **Customize Toolbar**.

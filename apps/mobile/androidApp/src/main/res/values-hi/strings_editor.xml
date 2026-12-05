@@ -376,6 +376,8 @@
     <string name="editor_font_unreadable">Folio यह फ़ाइल नहीं पढ़ सका. फिर से कोशिश करें.</string>
     <string name="editor_beautify">लिखावट सुंदर बनाएँ</string>
     <string name="editor_beautify_short">सुंदर</string>
+    <string name="editor_beautify_text">फ़ॉन्ट में टेक्स्ट</string>
+    <string name="editor_beautify_mine">मेरी लिखावट, सुव्यवस्थित</string>
     <string name="editor_beautify_off">सुंदर बनाना बंद करें</string>
     <string name="editor_beautify_needs_language">भाषा डाउनलोड करने के लिए एक बार टेक्स्ट में बदलें खोलें.</string>
 </resources>
