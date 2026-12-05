@@ -407,6 +407,7 @@ internal class LocalBackupRunner(
     private val localFreeBytes: () -> Long = { context.cacheDir.usableSpace },
     private val now: () -> Long = System::currentTimeMillis,
     private val files: () -> NotebookFiles = { NotebookFiles(context) },
+    private val onRowCopied: () -> Unit = {},
 ) {
     sealed interface Outcome {
         data object Disabled : Outcome
@@ -423,8 +424,16 @@ internal class LocalBackupRunner(
         val folder = folderFor(settings)
         val storage = NotebookStorage(context)
         var archive: File? = null
+        var copy: BackupSnapshot? = null
+        var copyDirectory: File? = null
         try {
-            val snapshot = storage.loadBackupSnapshot()
+            // The backup reads a private copy of the database, which needs room of its own.
+            val databaseBytes = storage.databaseFile.length() + File(storage.databaseFile.path + "-wal").length()
+            val localFree = localFreeBytes()
+            if (localFree < databaseBytes + COPY_MARGIN_BYTES) return lowSpace(settings, databaseBytes + MIN_FREE_BYTES, localFree)
+            val directory = ScratchFiles.claim(File(context.cacheDir, "backup-snapshot-${java.util.UUID.randomUUID()}")).also { copyDirectory = it }
+            val opened = storage.openBackupSnapshot(directory, checkActive, onRowCopied).also { copy = it }
+            val snapshot = opened.library
             val readerSnapshot = ReaderStore(context).use { it.snapshot().toString() }
             val signature = LocalBackupWorker.signature(snapshot, readerSnapshot)
             if (!force && signature == settings.signature && settings.error == null) {
@@ -435,11 +444,9 @@ internal class LocalBackupRunner(
             val files = files()
             val estimate = files.estimateLibraryBackupBytes(snapshot.notebooks, checkActive) + readerSnapshot.length
             val needed = maxOf(2 * estimate, MIN_FREE_BYTES)
-            val free = listOfNotNull(localFreeBytes(), folder.freeBytes()).minOrNull() ?: Long.MAX_VALUE
-            if (free < needed) {
-                store.lowSpace(settings, "Not enough free space for a backup: about ${megabytes(needed)} is needed and ${megabytes(free)} is free.", needed, free)
-                return Outcome.LowSpace(needed, free)
-            }
+            // [localFree] was measured before the copy was made, so the copy comes out of it.
+            val free = minOf(localFree - databaseBytes, folder.freeBytes() ?: Long.MAX_VALUE)
+            if (free < needed) return lowSpace(settings, needed, free)
             archive = files.exportLibraryBackup(snapshot.notebooks, snapshot.settings, checkActive)
             val name = BackupNames.create(now())
             val saved = folder.write(archive, name, snapshot.notebooks.size, checkActive)
@@ -449,7 +456,17 @@ internal class LocalBackupRunner(
             // Writing a very heavy library can still need more memory than the app has: report a failed backup, don't crash.
             AppAnalytics.recordError(error, "backup")
             throw UserIoException(R.string.error_backup_memory, "Not enough memory to write the backup.", cause = error)
-        } finally { archive?.delete(); storage.close() }
+        } finally {
+            archive?.delete()
+            runCatching { copy?.close() }
+            copyDirectory?.let { it.deleteRecursively(); ScratchFiles.release(it) }
+            storage.close()
+        }
+    }
+
+    private fun lowSpace(settings: LocalBackupState, needed: Long, free: Long): Outcome {
+        store.lowSpace(settings, "Not enough free space for a backup: about ${megabytes(needed)} is needed and ${megabytes(free)} is free.", needed, free)
+        return Outcome.LowSpace(needed, free)
     }
 
     /** Runs only after [newest] was verified; never deletes it or any file the app did not name. */
@@ -464,6 +481,7 @@ internal class LocalBackupRunner(
 
     companion object {
         const val MIN_FREE_BYTES = 200L * 1024 * 1024
+        const val COPY_MARGIN_BYTES = 16L * 1024 * 1024
         const val STALE_PARTIAL_MS = 24L * 60 * 60 * 1000
         fun megabytes(bytes: Long): String = "${(bytes + 512 * 1024) / (1024 * 1024)} MB"
     }

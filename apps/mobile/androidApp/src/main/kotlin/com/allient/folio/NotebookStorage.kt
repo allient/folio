@@ -172,6 +172,13 @@ internal class ImportedPages(val pages: List<NotebookPage>, val pageAspect: Floa
 /** The notebook's own page shape, or null for the device's portrait page. */
 internal val Notebook.widePageAspect: Float? get() = pageAspect.takeIf { !infiniteCanvas && it in WIDE_PAGE_ASPECT_RANGE }
 
+/** What [NotebookStorage.openBackupSnapshot] returns; [library] can be read only until this is closed. */
+internal class BackupSnapshot(private val copy: SQLiteDatabase, private val directory: File, val library: ImportedLibrary) : java.io.Closeable {
+    override fun close() {
+        try { copy.close() } finally { directory.deleteRecursively() }
+    }
+}
+
 internal class NotebookStorage(context: Context) {
     private val file = AtomicFile(File(context.filesDir, "knotes-notebooks.json"))
     val databaseFile: File = context.getDatabasePath("knotes.db")
@@ -342,8 +349,10 @@ internal class NotebookStorage(context: Context) {
     }
 
     @Synchronized
-    fun loadLibrary(): com.allient.folio.home.LibrarySettings {
-        helper.readableDatabase.rawQuery("SELECT value FROM settings WHERE key = 'library'", null).use { rows ->
+    fun loadLibrary(): com.allient.folio.home.LibrarySettings = readLibrary(helper.readableDatabase)
+
+    private fun readLibrary(db: SQLiteDatabase): com.allient.folio.home.LibrarySettings {
+        db.rawQuery("SELECT value FROM settings WHERE key = 'library'", null).use { rows ->
             if (!rows.moveToFirst()) return com.allient.folio.home.LibrarySettings()
             val json = JSONObject(rows.getString(0))
             val folders = json.optJSONArray("folders") ?: JSONArray()
@@ -370,19 +379,94 @@ internal class NotebookStorage(context: Context) {
     @Synchronized
     fun close() = helper.close()
 
-    /** One SQLite read transaction keeps notebook and folder data from different saves apart. */
+    /**
+     * The library as it was at one moment, for a backup that runs next to the app: a private copy of the database is made
+     * in [directory] and each notebook reads a page from it only when asked, keeping none. Close it to remove the copy.
+     *
+     * The live database is only read, one row per statement, so a save waits for one row at most and never for the backup.
+     * `data_version` changes when anyone else commits; the copy then starts over, and after [COPY_ATTEMPTS] it fails.
+     */
     @Synchronized
-    fun loadBackupSnapshot(): ImportedLibrary {
-        val db = helper.writableDatabase
-        db.beginTransactionNonExclusive()
-        return try {
-            val notebooks = load()
-            check(loadError == null) { "Could not read your notebooks. No backup was created." }
-            val snapshot = ImportedLibrary(notebooks, loadLibrary())
-            db.setTransactionSuccessful()
-            snapshot
-        } finally { db.endTransaction() }
+    fun openBackupSnapshot(directory: File, checkActive: () -> Unit = {}, onRowCopied: () -> Unit = {}): BackupSnapshot {
+        migrateLegacy(helper.writableDatabase)
+        check(directory.mkdirs()) { "Could not prepare the backup copy." }
+        var copy: SQLiteDatabase? = null
+        try {
+            // Never the default error handler: on corruption it deletes the database files, attached ones included.
+            val db = SQLiteDatabase.openDatabase(File(directory, "knotes.db").path, null,
+                SQLiteDatabase.CREATE_IF_NECESSARY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
+                DatabaseErrorHandler { throw SQLiteDatabaseCorruptException("Notebook database is damaged; original files preserved") })
+            copy = db
+            copyDatabase(db, checkActive, onRowCopied)
+            return BackupSnapshot(db, directory, ImportedLibrary(snapshotNotebooks(db), readLibrary(db)))
+        } catch (error: Throwable) {
+            runCatching { copy?.close() }
+            directory.deleteRecursively()
+            throw error
+        }
     }
+
+    private fun copyDatabase(copy: SQLiteDatabase, checkActive: () -> Unit, onRowCopied: () -> Unit) {
+        copy.execSQL("ATTACH DATABASE ? AS live", arrayOf(databaseFile.path))
+        // The copy is thrown away after the backup, so it need not survive a crash.
+        copy.execSQL("PRAGMA main.synchronous = OFF")
+        val tables = mapOf(
+            "settings" to "key TEXT PRIMARY KEY, value TEXT NOT NULL",
+            "notebooks" to "id TEXT PRIMARY KEY, title TEXT NOT NULL, updated_at INTEGER NOT NULL, payload TEXT NOT NULL",
+            "pages" to "id TEXT PRIMARY KEY, notebook_id TEXT NOT NULL, position INTEGER NOT NULL, payload TEXT NOT NULL",
+        )
+        tables.forEach { (table, columns) -> copy.execSQL("CREATE TABLE main.$table($columns)") }
+        copy.execSQL("CREATE INDEX main.pages_notebook_position ON pages(notebook_id, position)")
+        fun version(): Long = copy.rawQuery("PRAGMA live.data_version", null).use { check(it.moveToFirst()); it.getLong(0) }
+        fun copiedUnchanged(start: Long): Boolean {
+            tables.forEach { (table, columns) ->
+                copy.execSQL("DELETE FROM main.$table")
+                val names = columns.split(", ").joinToString { it.substringBefore(' ') }
+                val rows = copy.rawQuery("SELECT rowid FROM live.$table ORDER BY rowid", null).use { ids ->
+                    buildList { while (ids.moveToNext()) add(ids.getLong(0)) }
+                }
+                for (row in rows) {
+                    checkActive()
+                    // Inside SQLite, so a page of any size never reaches the Java heap.
+                    copy.execSQL("INSERT INTO main.$table($names) SELECT $names FROM live.$table WHERE rowid = $row")
+                    onRowCopied()
+                    if (version() != start) return false
+                }
+            }
+            return version() == start
+        }
+        var attempt = 1
+        while (!copiedUnchanged(version())) {
+            if (attempt == COPY_ATTEMPTS) throw java.io.IOException("Notes kept changing while the backup copied them. Folio tries again later.")
+            Thread.sleep(300L * attempt++)
+        }
+        copy.execSQL("DETACH DATABASE live")
+    }
+
+    /** Notebooks in the order [load] gives them, with pages that are read from [db] on each access. */
+    private fun snapshotNotebooks(db: SQLiteDatabase): List<Notebook> =
+        db.query("notebooks", arrayOf("id", "payload"), null, null, null, null, "updated_at DESC").use { rows ->
+            buildList {
+                while (rows.moveToNext()) {
+                    val json = JSONObject(rows.getString(1))
+                    val pageRows = db.query("pages", arrayOf("id", "length(payload)"), "notebook_id = ?", arrayOf(rows.getString(0)), null, null, "position ASC").use { cursor ->
+                        buildList { while (cursor.moveToNext()) add(cursor.getString(0) to cursor.getLong(1)) }
+                    }
+                    val pages = object : AbstractList<NotebookPage>() {
+                        override val size get() = pageRows.size
+                        // A page that cannot be read fails the whole backup; it is never left out.
+                        override fun get(index: Int): NotebookPage = try {
+                            val (id, length) = pageRows[index]
+                            readPage(PageReader(db, id, length).use { readPageJson(it) }, json)
+                        } catch (error: Exception) {
+                            if (error is kotlin.coroutines.cancellation.CancellationException) throw error
+                            throw IllegalStateException("Could not read your notebooks. No backup was created.", error)
+                        }
+                    }
+                    add(readNote(json, pages))
+                }
+            }
+        }
 
     private fun migrateLegacy(db: SQLiteDatabase) {
         db.rawQuery("SELECT value FROM settings WHERE key = 'legacy_migrated'", null).use { if (it.moveToFirst()) return }
@@ -435,6 +519,8 @@ internal class NotebookStorage(context: Context) {
     fun deserializeNotebook(json: String): Notebook = Companion.deserializeNotebook(json)
 
     companion object {
+        private const val COPY_ATTEMPTS = 5
+
         /** Metadata and vectors only; portable archives must bundle image/attachment files separately. */
         fun serializeNotebook(note: Notebook): String = writeNote(note).put("version", 2).toString()
 

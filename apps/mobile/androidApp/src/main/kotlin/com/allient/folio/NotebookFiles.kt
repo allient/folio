@@ -69,16 +69,16 @@ internal data class BackupLimits(
 internal object ScratchFiles {
     private const val ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
     private val partial = Regex("""$ID(\.json\.zst)?\.partial""")
-    private val restore = Regex("restore-$ID")
+    private val scratch = Regex("(restore|backup-snapshot)-$ID")
     private val inUse = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     /** Call before creating [file], and [release] once it is gone. */
     fun claim(file: File): File = file.also { inUse.add(it.absolutePath) }
     fun release(file: File) { inUse.remove(file.absolutePath) }
 
-    /** Only touches names this class's users create: `restore-<id>` folders and `exports/<id>.partial` files. */
+    /** Only touches names this class's users create: `restore-<id>` and `backup-snapshot-<id>` folders and `exports/<id>.partial` files. */
     fun removeLeftovers(cacheDir: File) {
-        cacheDir.listFiles().orEmpty().filter { restore.matches(it.name) && it.isDirectory && it.absolutePath !in inUse }
+        cacheDir.listFiles().orEmpty().filter { scratch.matches(it.name) && it.isDirectory && it.absolutePath !in inUse }
             .forEach { it.deleteRecursively() }
         File(cacheDir, "exports").listFiles().orEmpty().filter { partial.matches(it.name) && it.isFile && it.absolutePath !in inUse }
             .forEach { it.delete() }
@@ -221,9 +221,13 @@ internal class NotebookFiles(
     fun estimateLibraryBackupBytes(notebooks: List<Notebook>, checkActive: () -> Unit = {}): Long {
         val assets = mutableSetOf<String>()
         var total = 64L * 1024
+        fun add(path: String) { File(path).takeIf { it.isFile }?.let { if (assets.add(it.canonicalPath)) total += it.length() } }
         notebooks.forEach { note ->
-            NotebookStorage.writeNotebookJson(note, { checkActive(); total += it.length })
-            assetPaths(note).forEach { path -> File(path).takeIf { it.isFile }?.let { if (assets.add(it.canonicalPath)) total += it.length() } }
+            NotebookStorage.writeNotebookJson(note, { checkActive(); total += it.length }) { page ->
+                pagePaths(page).forEach(::add)
+                PageJson.write(page)
+            }
+            note.attachments.forEach { if (it.path.isNotBlank()) add(it.path) }
         }
         return total
     }
@@ -259,9 +263,16 @@ internal class NotebookFiles(
         val paths = (0 until records.length()).associate { records.getJSONObject(it).getString("id") to records.getJSONObject(it).getString("path") }
         check(paths.size == notebooks.size && paths.values.distinct().size == notebooks.size) { "Library index has duplicates" }
         notebooks.forEach { note ->
-            val expected = Content(note.pages.size, note.pages.sumOf { it.strokes.size.toLong() },
-                note.pages.sumOf { page -> page.strokes.sumOf { it.points.size.toLong() } },
-                assetPaths(note).map { path -> sources.getOrPut(path) { CheckedInput(File(path).inputStream(), checkActive).use(::fingerprint) } }.sortedWith(FILE_ORDER).toList())
+            var expectedStrokes = 0L; var expectedPoints = 0L
+            val referenced = note.attachments.mapTo(mutableListOf()) { it.path }
+            note.pages.forEach { page ->
+                checkActive()
+                expectedStrokes += page.strokes.size
+                page.strokes.forEach { expectedPoints += it.points.size }
+                referenced += pagePaths(page)
+            }
+            val expected = Content(note.pages.size, expectedStrokes, expectedPoints, referenced.filter { it.isNotBlank() }
+                .map { path -> sources.getOrPut(path) { CheckedInput(File(path).inputStream(), checkActive).use(::fingerprint) } }.sortedWith(FILE_ORDER))
             val item = entry(checkNotNull(paths[note.id]) { "Notebook missing from the library index" })
             var pages = 0; var strokes = 0L; var points = 0L
             val pageIds = mutableListOf<String>()
@@ -323,14 +334,9 @@ internal class NotebookFiles(
         return size to crc.value
     }
 
-    /** Every file a notebook refers to, one per reference: what [visitPaths] finds in its JSON. */
-    private fun assetPaths(note: Notebook): Sequence<String> = sequence {
-        note.attachments.forEach { yield(it.path) }
-        note.pages.forEach { page ->
-            page.images.forEach { yield(it.path) }
-            page.texts.forEach { yieldAll(it.fontFiles) }
-        }
-    }.filter { it.isNotBlank() }
+    /** Every file a page refers to, one per reference: with the note's attachments, what [visitPaths] finds in its JSON. */
+    private fun pagePaths(page: NotebookPage): List<String> =
+        (page.images.map { it.path } + page.texts.flatMap { it.fontFiles }).filter { it.isNotBlank() }
 
     private fun zstdText(compressed: InputStream, limit: Long): java.io.Reader =
         java.io.InputStreamReader(BoundedInput(ZstdInputStream(compressed), limit), Charsets.UTF_8)
