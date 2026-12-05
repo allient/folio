@@ -80,6 +80,16 @@ class OfficeImportTest {
         assertEquals(1f, picture.width, .01f); assertEquals(1f, picture.height, .01f)
     }
 
+    /** A paragraph holding only a space between two lines used to make the editable import fail (issue #18). */
+    @Test
+    fun aSpaceOnlyParagraphDoesNotStopAnEditableImport() {
+        val title = "Hello</a:t></a:r></a:p><a:p><a:r><a:t xml:space=\"preserve\"> </a:t></a:r></a:p><a:p><a:r><a:t>World"
+        val pptx = File(sandbox, "blank-line.pptx").also { writeZip(it, pptxParts(listOf(title, "Second slide"))) }
+        val pages = files.importOfficePages(Uri.fromFile(pptx), OfficeRenderer.Kind.Pptx, editableText = true)
+        val text = pages.first().texts.joinToString("\n") { it.text }
+        assertTrue(text, "Hello" in text && "World" in text)
+    }
+
     @Test
     fun rendererMakesNoNetworkRequest() {
         for ((kind, parts) in listOf(OfficeRenderer.Kind.Docx to docxParts(), OfficeRenderer.Kind.Pptx to pptxParts())) {
