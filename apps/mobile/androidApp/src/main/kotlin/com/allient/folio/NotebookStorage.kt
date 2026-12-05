@@ -252,6 +252,7 @@ internal class NotebookStorage(context: Context) {
         emptyList()
     } catch (error: OutOfMemoryError) {
         // Fail like any unreadable library (saving stays blocked, so nothing is overwritten) instead of crashing on every start.
+        AppAnalytics.recordError(error, "notebook-load")
         loadErrorIsMemory = true
         loadError = "Not enough memory to open your notebooks. Your notes are safe on this device."
         emptyList()

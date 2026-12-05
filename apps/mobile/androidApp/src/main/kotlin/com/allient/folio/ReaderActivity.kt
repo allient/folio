@@ -135,7 +135,7 @@ class ReaderActivity : AppCompatActivity() {
                 } else publication = withContext(Dispatchers.IO) { EpubReaderEngine.open(this@ReaderActivity, File(document.path)) }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { engineError = error.userMessage(resources, R.string.reader_error_open) }
-            catch (error: OutOfMemoryError) { engineError = getString(R.string.reader_error_memory_open) }
+            catch (error: OutOfMemoryError) { AppAnalytics.recordError(error, "reader-open"); engineError = getString(R.string.reader_error_memory_open) }
             finally { engineLoading = false }
         }
         setContent { val appStyle = HomePreferencesStore(this).read(); val accent = folioAccent(appStyle.accent); MaterialTheme(shapes = folioShapes(appStyle.corners), colorScheme = if (themeName == "Dark") darkColorScheme(primary = Color.White, onPrimary = Color.Black, secondary = Color.LightGray, secondaryContainer = Color.DarkGray) else lightColorScheme(primary = FolioBrand.Ink, secondary = FolioBrand.Muted, secondaryContainer = accent.soft, onSecondaryContainer = FolioBrand.Ink, tertiary = accent.primary, surfaceContainerHigh = androidx.compose.ui.graphics.lerp(Color.White, accent.soft, .6f), surface = Color.White, onSurface = FolioBrand.Ink, surfaceContainerLow = Color.White), typography = folioTypography()) { androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue) { ReaderContent() } } }

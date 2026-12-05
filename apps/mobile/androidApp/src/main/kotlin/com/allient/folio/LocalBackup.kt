@@ -584,6 +584,7 @@ class LocalBackupWorker(context: Context, parameters: WorkerParameters) : Corout
             if (isActive) Result.success() else throw cancelled
         } catch (error: Exception) {
             android.util.Log.w("Folio", "Smart backup failed", error)
+            AppAnalytics.recordFailure(error, "smart-backup")
             store.error(settings, error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName, BackupProblems.code(error))
             if (error is IOException && runAttemptCount < 2) Result.retry() else Result.failure()
         }
