@@ -168,10 +168,11 @@ internal fun NotebookPageManager(
         val canReorder = !selecting && notebook.pages.size > 1
         val gridState = rememberLazyGridState()
         val listState = rememberLazyListState()
+        val fastScroll = remember { FastScrollState() }
         when (tab) {
             // A gutter on the right keeps the fast-scroll handle clear of the cards' menus; the handle sits outside the
             // reorder gesture, which only starts on a page's grip. The smaller minimum cell keeps phones at their three columns.
-            0 -> Box(Modifier.weight(1f).fillMaxWidth()) {
+            0 -> Box(Modifier.weight(1f).fillMaxWidth().fastScrollDrag(fastScroll)) {
               if (gridMode) LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.fillMaxSize()
                 .pageReorder(reorder, notebook.pages.map { it.id }, gridState,
                     // Keeps the grid still when the first visible page is one of the two swapping.
@@ -210,7 +211,7 @@ internal fun NotebookPageManager(
                     }
                 }
             }
-              if (reorder.dragged == null) { if (gridMode) FastScrollHandle(gridState) else FastScrollHandle(listState) }
+              if (reorder.dragged == null) { if (gridMode) FastScrollHandle(fastScroll, gridState) else FastScrollHandle(fastScroll, listState) }
             }
             1 -> {
                 val outlined = notebook.pages.mapIndexedNotNull { index, page -> if (page.outline.isNotBlank()) index to page else null }

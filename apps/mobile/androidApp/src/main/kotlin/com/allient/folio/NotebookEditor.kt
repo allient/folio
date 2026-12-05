@@ -1743,6 +1743,8 @@ internal fun NotebookEditor(
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 if (!focusMode && !railOnRight) { Rail(); Box(Modifier.width(1.dp).fillMaxHeight().background(ChromeLine)) }
                 Box(Modifier.weight(1f).fillMaxHeight().clipToBounds().onSizeChanged { drawingViewportWidthPx = it.width; drawingViewportHeightPx = it.height }) {
+                    val fastScroll = remember { FastScrollState() }
+                    Box(Modifier.fillMaxSize().fastScrollDrag(fastScroll, stylusDrags = mode == CanvasMode.Pan && !laser.on)) {
                     Box(Modifier.fillMaxSize().laserPointer(laser, fingerDrawing)) {
                         if (effectivePageLayout == "Scroll") {
                             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -1928,7 +1930,8 @@ internal fun NotebookEditor(
                             }
                         }
                     }
-                    if (effectivePageLayout == "Scroll" && !notebook.infiniteCanvas) FastScrollHandle(pageListState, Modifier.padding(vertical = 8.dp), onDragging = { fastScrolling = it })
+                    if (effectivePageLayout == "Scroll" && !notebook.infiniteCanvas) FastScrollHandle(fastScroll, pageListState, Modifier.padding(vertical = 8.dp), onDragging = { fastScrolling = it })
+                    }
                     zoomBox?.let { box ->
                         fun moveBox(next: android.graphics.RectF) { zoomBox = next }
                         fun step(direction: Int) {

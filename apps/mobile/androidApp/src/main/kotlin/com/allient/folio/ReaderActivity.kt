@@ -578,6 +578,8 @@ class ReaderActivity : AppCompatActivity() {
                                 }
                             }
                             val paneWidthPx = with(density) { paneWidth.toPx() }
+                            val fastScroll = remember { FastScrollState() }
+                            Box(Modifier.fillMaxSize().fastScrollDrag(fastScroll, stylusDrags = tool == "Read", blocked = { tool != "Read" && penState.blocks(it) })) {
                             LazyColumn(Modifier.fillMaxSize().documentPinch(gestures.pinch, { factor -> (pdfLiveZoom * factor).coerceIn(1f, 4f) / pdfLiveZoom },
                                 blocked = if (tool == "Read") null else penState::blocks) { factor, from, to ->
                                 // One relayout; the zoom is saved and the pages are rendered sharp at the new size.
@@ -606,8 +608,8 @@ class ReaderActivity : AppCompatActivity() {
                             }
                             // Below the writing bar, which covers the top of the page, and above the status line.
                             val coveredTop = if (drawingToolbar && drawingBarShown) with(density) { topChromeHeight.toDp() } - ReaderChromeBands.PAGE_TOP_DP.dp else 0.dp
-                            FastScrollHandle(listState, Modifier.padding(top = coveredTop.coerceAtLeast(0.dp) + 8.dp, bottom = 40.dp),
-                                blocked = { it.type == PointerType.Touch && penState.blocks(it.uptimeMillis) }, onDragging = { fastScrolling = it })
+                            FastScrollHandle(fastScroll, listState, Modifier.padding(top = coveredTop.coerceAtLeast(0.dp) + 8.dp, bottom = 40.dp), onDragging = { fastScrolling = it })
+                            }
                         } else PdfPage(page, Modifier.fillMaxSize())
                         }
                     }

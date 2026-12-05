@@ -1,14 +1,20 @@
 package com.allient.folio
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
-import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -41,23 +47,107 @@ import kotlin.math.roundToInt
 /** First item on screen, how far into it, and how many items fit. */
 private data class ScrollPlace(val first: Int, val within: Float, val visible: Float, val total: Int, val scrollable: Boolean)
 
+/**
+ * What a fast-scroll handle and its container share. The handle itself takes no touches: they are read by the container
+ * ([fastScrollDrag]), so whatever it does not take goes on to the page underneath, a pen stroke included.
+ */
+internal class FastScrollState {
+    var container: LayoutCoordinates? = null
+    var track: LayoutCoordinates? = null
+    /** The handle, only while it is on screen. */
+    var thumb: LayoutCoordinates? = null
+    var travel = 1
+    var total = 0
+    var scrollTo: (Int) -> Unit = {}
+    var dragged by mutableStateOf<Float?>(null)
+    var dragging: (Boolean) -> Unit = {}
+    /** The pen seen over this container, hovering or touching. */
+    val pen = PenProximity()
+}
+
+/**
+ * Drags the handle of [state] from the container that holds both it and the pages. With [stylusDrags] false (a pen or
+ * eraser is writing) the pen is never taken. A finger is refused while the pen is on or near the screen, or when
+ * [blocked] says so, and a drag in progress ends when the pen shows up.
+ */
+internal fun Modifier.fastScrollDrag(state: FastScrollState, stylusDrags: Boolean = true, blocked: (time: Long) -> Boolean = { false }): Modifier = composed {
+    val currentStylus by rememberUpdatedState(stylusDrags)
+    val currentBlocked by rememberUpdatedState(blocked)
+    onGloballyPositioned { state.container = it }.pointerInput(state) {
+        var penDown = false
+        fun isPen(change: PointerInputChange) = change.type == PointerType.Stylus || change.type == PointerType.Eraser
+        coroutineScope {
+            // Watches the pen, hover included, without taking anything.
+            launch {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        event.changes.filter(::isPen).forEach {
+                            penDown = it.pressed
+                            if (it.pressed || it.previousPressed) state.pen.touched(it.uptimeMillis)
+                            else if (event.type == PointerEventType.Enter || event.type == PointerEventType.Move) state.pen.hovered(it.uptimeMillis)
+                        }
+                    }
+                }
+            }
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                fun palm(time: Long) = penDown || state.pen.near(time) || currentBlocked(time)
+                fun local(of: LayoutCoordinates?, at: Offset): Offset? {
+                    val from = state.container?.takeIf { it.isAttached } ?: return null
+                    return of?.takeIf { it.isAttached }?.localPositionOf(from, at)
+                }
+                val thumb = state.thumb?.takeIf { it.isAttached } ?: return@awaitEachGesture
+                val onThumb = local(thumb, down.position) ?: return@awaitEachGesture
+                if (onThumb.x !in 0f..thumb.size.width.toFloat() || onThumb.y !in 0f..thumb.size.height.toFloat()) return@awaitEachGesture
+                val pen = isPen(down)
+                if (pen && !currentStylus) return@awaitEachGesture
+                if (down.type == PointerType.Touch && palm(down.uptimeMillis)) return@awaitEachGesture
+                down.consume()
+                val startY = local(state.track, down.position)?.y ?: return@awaitEachGesture
+                var target = -1
+                var moving = false
+                try {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) { change.consume(); break }
+                        if (down.type == PointerType.Touch && (event.changes.any(::isPen) || palm(change.uptimeMillis))) break
+                        val y = local(state.track, change.position)?.y ?: break
+                        change.consume()
+                        if (!moving && abs(y - startY) > viewConfiguration.touchSlop) { moving = true; state.dragging(true) }
+                        if (!moving) continue
+                        // [onThumb] is where on the handle it was taken: that point stays under the finger.
+                        val next = ((y - onThumb.y) / state.travel).coerceIn(0f, 1f)
+                        state.dragged = next
+                        val index = fastScrollIndex(next, state.total)
+                        if (index != target) { target = index; state.scrollTo(index) }
+                    }
+                } finally {
+                    if (moving) { state.dragged = null; state.dragging(false) }
+                }
+            }
+        }
+    }
+}
+
 /** The fast-scroll handle of a continuous page list: drag it to jump through a long document. */
 @Composable
-internal fun FastScrollHandle(list: LazyListState, modifier: Modifier = Modifier, blocked: (PointerInputChange) -> Boolean = { false }, onDragging: (Boolean) -> Unit = {}) {
-    FastScrollHandle(list, {
+internal fun FastScrollHandle(state: FastScrollState, list: LazyListState, modifier: Modifier = Modifier, onDragging: (Boolean) -> Unit = {}) {
+    FastScrollHandle(state, list, {
         val info = list.layoutInfo
         val shown = info.visibleItemsInfo
         val viewport = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
         val size = shown.map { it.size + info.mainAxisItemSpacing }.average().toFloat()
         ScrollPlace(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset / (shown.firstOrNull()?.size?.coerceAtLeast(1) ?: 1).toFloat(),
             if (size > 0f) viewport / size else 1f, info.totalItemsCount, list.canScrollForward || list.canScrollBackward)
-    }, { list.requestScrollToItem(it) }, modifier, blocked, onDragging)
+    }, { list.requestScrollToItem(it) }, modifier, onDragging)
 }
 
 /** The same handle for the page manager's grid, where several pages share a row. */
 @Composable
-internal fun FastScrollHandle(grid: LazyGridState, modifier: Modifier = Modifier) {
-    FastScrollHandle(grid, {
+internal fun FastScrollHandle(state: FastScrollState, grid: LazyGridState, modifier: Modifier = Modifier) {
+    FastScrollHandle(state, grid, {
         val info = grid.layoutInfo
         val shown = info.visibleItemsInfo
         val columns = shown.count { it.offset.y == shown.first().offset.y }.coerceAtLeast(1)
@@ -65,73 +155,40 @@ internal fun FastScrollHandle(grid: LazyGridState, modifier: Modifier = Modifier
         val viewport = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
         ScrollPlace(grid.firstVisibleItemIndex, grid.firstVisibleItemScrollOffset / height.coerceAtLeast(1).toFloat() * columns,
             if (height > 0) viewport / height * columns else 1f, info.totalItemsCount, grid.canScrollForward || grid.canScrollBackward)
-    }, { grid.requestScrollToItem(it) }, modifier, { false }, {})
+    }, { grid.requestScrollToItem(it) }, modifier, {})
 }
 
-/**
- * Shows after the list moves and fades when idle; while faded it is not there at all, and only the handle itself ever
- * takes a touch, so writing and resting hands elsewhere are left alone. [blocked] refuses a touch (a palm).
- */
+/** Shows after the list moves and fades when idle; while faded it is not there at all. */
 @Composable
 private fun FastScrollHandle(
-    key: Any, read: () -> ScrollPlace, scrollTo: (Int) -> Unit, modifier: Modifier,
-    blocked: (PointerInputChange) -> Boolean, onDragging: (Boolean) -> Unit,
+    state: FastScrollState, key: Any, read: () -> ScrollPlace, scrollTo: (Int) -> Unit, modifier: Modifier, onDragging: (Boolean) -> Unit,
 ) {
     val currentRead by rememberUpdatedState(read)
-    val currentScroll by rememberUpdatedState(scrollTo)
-    val currentBlocked by rememberUpdatedState(blocked)
-    val currentDragging by rememberUpdatedState(onDragging)
     val place by remember(key) { derivedStateOf { currentRead() } }
     var recent by remember(key) { mutableStateOf(false) }
-    var drag by remember(key) { mutableStateOf<Float?>(null) }
+    val drag = state.dragged
+    SideEffect { state.scrollTo = scrollTo; state.dragging = onDragging; state.total = place.total }
     LaunchedEffect(key) {
         // Position, not "is scrolling": pages are also moved by the pen canvas and by page jumps.
         snapshotFlow { currentRead().let { it.first to it.within } }.collectLatest { recent = true; delay(1500); recent = false }
     }
-    DisposableEffect(key) { onDispose { currentDragging(false) } }
+    DisposableEffect(key) { onDispose { state.dragged = null; onDragging(false) } }
     val label = stringResource(R.string.tools_fast_scroll)
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val track = (constraints.maxHeight - with(LocalDensity.current) { 48.dp.roundToPx() }).coerceAtLeast(1)
-        val trackBox = remember { arrayOfNulls<LayoutCoordinates>(1) }
-        Box(Modifier.fillMaxSize().onGloballyPositioned { trackBox[0] = it })
+        val travel = (constraints.maxHeight - with(LocalDensity.current) { 48.dp.roundToPx() }).coerceAtLeast(1)
+        SideEffect { state.travel = travel }
+        Box(Modifier.fillMaxSize().onGloballyPositioned { state.track = it })
         val fraction = drag ?: fastScrollFraction(place.first, place.within, place.visible, place.total)
-        val top = (fraction * track).roundToInt()
-        val currentTop by rememberUpdatedState(top)
+        val top = (fraction * travel).roundToInt()
         AnimatedVisibility((recent || drag != null) && place.scrollable && place.total > 3,
             Modifier.align(Alignment.TopEnd).offset { IntOffset(0, top) }, enter = fadeIn(), exit = fadeOut()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (drag != null) Surface(Modifier.padding(end = 4.dp).testTag("fast-scroll-label"), shape = RoundedCornerShape(10.dp), color = Color(0xFF1E2B28), shadowElevation = 3.dp) {
                     Text("${fastScrollIndex(fraction, place.total) + 1} / ${place.total}", Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = Color.White, fontSize = 14.sp, maxLines = 1)
                 }
-                val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+                DisposableEffect(Unit) { onDispose { state.thumb = null } }
                 Box(Modifier.size(48.dp).testTag("fast-scroll").semantics { contentDescription = label }.systemGestureExclusion()
-                    .onGloballyPositioned { coordinates[0] = it }
-                    .pointerInput(key, track) {
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
-                            if (currentBlocked(down)) return@awaitEachGesture
-                            down.consume()
-                            // The handle moves under the finger, so the finger is followed in the track's coordinates.
-                            fun onTrack(change: PointerInputChange): Float? {
-                                val from = coordinates[0]?.takeIf { it.isAttached } ?: return null
-                                return trackBox[0]?.takeIf { it.isAttached }?.localPositionOf(from, change.position)?.y
-                            }
-                            val grab = (onTrack(down) ?: return@awaitEachGesture) - currentTop
-                            val start = awaitVerticalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
-                            var target = -1
-                            fun follow(change: PointerInputChange) {
-                                val next = (((onTrack(change) ?: return) - grab) / track).coerceIn(0f, 1f)
-                                drag = next
-                                val index = fastScrollIndex(next, currentRead().total)
-                                if (index != target) { target = index; currentScroll(index) }
-                            }
-                            currentDragging(true)
-                            try {
-                                follow(start)
-                                verticalDrag(start.id) { change -> change.consume(); follow(change) }
-                            } finally { drag = null; currentDragging(false) }
-                        }
-                    }, contentAlignment = Alignment.CenterEnd) {
+                    .onGloballyPositioned { state.thumb = it }, contentAlignment = Alignment.CenterEnd) {
                     Column(Modifier.padding(end = 4.dp).size(22.dp, 44.dp).clip(RoundedCornerShape(11.dp)).background(Color.White)
                         .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .55f), RoundedCornerShape(11.dp)),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
