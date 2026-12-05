@@ -490,4 +490,9 @@
     <string name="about_lib_mlkit_ink">हस्तलेख से टेक्स्ट</string>
     <string name="about_lib_hand_fonts">हस्तलिखित फ़ॉन्ट (SIL OFL)</string>
     <string name="backup_keep_count">रखे जाने वाले बैकअप</string>
+    <string name="backup_delete_title">यह बैकअप हटाएँ?</string>
+    <string name="backup_delete_text">%1$s (%2$s) का बैकअप हटा दिया जाएगा।</string>
+    <string name="backup_delete_final_title">स्थायी रूप से हटाएँ?</string>
+    <string name="backup_delete_final_text">इसे वापस नहीं लाया जा सकता। आपके नोट इस डिवाइस पर रहेंगे।</string>
+    <string name="backup_delete_forever">स्थायी रूप से हटाएँ</string>
 </resources>

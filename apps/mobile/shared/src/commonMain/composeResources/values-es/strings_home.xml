@@ -482,4 +482,9 @@
     <string name="about_lib_mlkit_ink">Escritura a mano a texto</string>
     <string name="about_lib_hand_fonts">Tipografías manuscritas (SIL OFL)</string>
     <string name="backup_keep_count">Copias a conservar</string>
+    <string name="backup_delete_title">¿Eliminar esta copia?</string>
+    <string name="backup_delete_text">Se eliminará la copia del %1$s (%2$s).</string>
+    <string name="backup_delete_final_title">¿Eliminar definitivamente?</string>
+    <string name="backup_delete_final_text">No se puede deshacer. Tus notas siguen en este dispositivo.</string>
+    <string name="backup_delete_forever">Eliminar definitivamente</string>
 </resources>

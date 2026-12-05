@@ -123,6 +123,13 @@ internal class LocalBackupStore(context: Context, name: String = PREFERENCES) {
         if (isCurrent(state)) preferences.edit().putLong("lastSuccess", System.currentTimeMillis()).putString("lastFile", filename)
             .putString("signature", signature).remove("error").remove("errorCode").remove("errorNeeded").remove("errorFree").clearPending(snapshotAt).commit()
     }
+    fun latestDeleted(remaining: BackupVersion?) {
+        preferences.edit().remove("signature").apply {
+            if (remaining == null) remove("lastFile").remove("lastSuccess")
+            else putString("lastFile", remaining.name).putLong("lastSuccess", remaining.createdAt)
+        }.commit()
+        markChanged()
+    }
     fun upToDate(state: LocalBackupState, snapshotAt: Long) { if (isCurrent(state)) preferences.edit().clearPending(snapshotAt).commit() }
     /** [message] is English, for logs; [code] is what the settings screen shows ([BackupProblems]). */
     fun error(state: LocalBackupState, message: String, code: String) {
@@ -164,6 +171,16 @@ internal class LocalBackupStore(context: Context, name: String = PREFERENCES) {
             DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
         }.getOrNull() } ?: DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents")
     }
+}
+
+/**
+ * Deletes one backup the user chose. When it was the latest, the state falls back to the newest one left and the
+ * notes count as not backed up, so the next run writes a new one instead of finding nothing changed.
+ */
+internal fun deleteBackup(folder: BackupFolder, store: LocalBackupStore, id: String) {
+    val version = folder.list().firstOrNull { it.id == id } ?: return
+    folder.delete(version)
+    if (version.name == store.read().lastFile) store.latestDeleted(folder.list().filterNot { it.partial }.maxByOrNull { it.createdAt })
 }
 
 /** One backup file in the backup folder. Only files matching the app's own name pattern are ever listed. */
@@ -716,6 +733,20 @@ internal class LocalBackupViewModel(application: Application) : AndroidViewModel
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { folderError = error.userMessage(AppLocales.resources(getApplication()), R.string.error_backup_folder_unusable) }
             finally { state = store.read(); choosingFolder = false; refreshVersions() }
+        }
+    }
+    fun deleteVersion(id: String) {
+        val folder = store.read().folderUri ?: return
+        folderError = null
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { deleteBackup(SafBackupFolder(getApplication(), Uri.parse(folder)), store, id) }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (error: Exception) {
+                AppAnalytics.recordFailure(error, "backup-delete")
+                folderError = error.userMessage(AppLocales.resources(getApplication()), R.string.error_backup_folder_unusable)
+            }
+            finally { state = store.read(); refreshVersions() }
         }
     }
     /** Takes effect at the next backup, which is when older files are deleted. */

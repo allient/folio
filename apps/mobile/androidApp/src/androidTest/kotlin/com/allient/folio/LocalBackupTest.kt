@@ -1,5 +1,6 @@
 package com.allient.folio
 
+import org.junit.Assert.assertNull
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
@@ -260,6 +261,33 @@ class LocalBackupTest {
     }
 
     private fun configure() = LocalBackupStore(context).configure(Uri.parse("content://test/tree/backups"), "Test folder", true)
+    /** Deleting the newest backup must not leave Folio thinking the notes are still backed up. */
+    @Test
+    fun deletingTheNewestBackupMakesTheNextOneWriteAgain() {
+        val store = LocalBackupStore(context)
+        store.configure(Uri.parse("content://test/tree/delete"), "Delete", true)
+        val files = DirectoryBackupFolder(folder)
+        val first = (runner().run(force = false) as LocalBackupRunner.Outcome.Saved).version
+        Thread.sleep(20)
+        val second = (runner().run(force = true) as LocalBackupRunner.Outcome.Saved).version
+        val signature = store.read().signature
+        deleteBackup(files, store, first.id)
+        assertEquals("an older one changes nothing", signature, store.read().signature)
+        assertEquals(second.name, store.read().lastFile)
+        Thread.sleep(20)
+        val third = (runner().run(force = true) as LocalBackupRunner.Outcome.Saved).version
+        deleteBackup(files, store, third.id)
+        assertEquals(second.name, store.read().lastFile)
+        assertEquals(second.createdAt, store.read().lastSuccess)
+        assertTrue(store.read().hasUnbackedChanges)
+        val again = runner().run(force = false)
+        assertTrue("$again", again is LocalBackupRunner.Outcome.Saved)
+        files.list().forEach { deleteBackup(files, store, it.id) }
+        assertNull(store.read().lastFile)
+        assertEquals(0L, store.read().lastSuccess)
+        assertTrue(files.list().isEmpty())
+    }
+
     private fun runner() = LocalBackupRunner(context, LocalBackupStore(context), { DirectoryBackupFolder(folder) })
     private fun ownedBackups() = folder.listFiles()!!.filter { BackupNames.isOwned(it.name) && !BackupNames.isPartial(it.name) }
     private fun saveLibrary(notes: List<Notebook>) {

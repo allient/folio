@@ -490,4 +490,9 @@
     <string name="about_lib_mlkit_ink">Handschrift zu Text</string>
     <string name="about_lib_hand_fonts">Handschriftliche Schriften (SIL OFL)</string>
     <string name="backup_keep_count">Aufbewahrte Backups</string>
+    <string name="backup_delete_title">Dieses Backup löschen?</string>
+    <string name="backup_delete_text">Das Backup vom %1$s (%2$s) wird gelöscht.</string>
+    <string name="backup_delete_final_title">Endgültig löschen?</string>
+    <string name="backup_delete_final_text">Das lässt sich nicht rückgängig machen. Deine Notizen bleiben auf diesem Gerät.</string>
+    <string name="backup_delete_forever">Endgültig löschen</string>
 </resources>

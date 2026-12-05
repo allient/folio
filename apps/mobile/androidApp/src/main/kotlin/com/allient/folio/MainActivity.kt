@@ -314,6 +314,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         ),
                         onBack = { showSettings = false },
                         onKeep = backup::keepBackups,
+                        onDeleteVersion = backup::deleteVersion,
                         onEnabled = { if (it) openBackupFolderPicker(true) else backup.disable() },
                         onChooseFolder = { openBackupFolderPicker(settings.enabled) },
                         onBackUpNow = backup::backUpNow,

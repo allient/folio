@@ -482,4 +482,9 @@
     <string name="about_lib_mlkit_ink">Manuscrito para texto</string>
     <string name="about_lib_hand_fonts">Fontes manuscritas (SIL OFL)</string>
     <string name="backup_keep_count">Backups a manter</string>
+    <string name="backup_delete_title">Excluir este backup?</string>
+    <string name="backup_delete_text">O backup de %1$s (%2$s) será excluído.</string>
+    <string name="backup_delete_final_title">Excluir permanentemente?</string>
+    <string name="backup_delete_final_text">Não é possível desfazer. Suas notas continuam neste dispositivo.</string>
+    <string name="backup_delete_forever">Excluir permanentemente</string>
 </resources>
