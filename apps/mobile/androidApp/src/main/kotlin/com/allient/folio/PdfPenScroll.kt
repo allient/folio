@@ -32,6 +32,15 @@ internal class PdfPenState {
     val fingers = mutableSetOf<PdfPageReaderView>()
     /** The current finger gesture scrolled the book, so it is not a tap. */
     var scrolled = false
+    /** The current finger gesture became a pinch. */
+    var pinched = false
+    /** The pen's touch-down was mapped through a pinch preview: the page starts the stroke at its next position. */
+    var displacedDown = false
+    /**
+     * The fingers belong to a scroll or a pinch: the pages drop what they were writing with them. Nothing is consumed in
+     * Compose for this, which would also keep a pen landing afterwards from ever reaching its page.
+     */
+    fun takeFingers() = fingers.toList().forEach { it.cancelFingerGesture() }
     fun blocks(time: Long) = contact != null || proximity.near(time)
 }
 
@@ -52,6 +61,8 @@ internal fun Modifier.penDocumentScroll(
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             fling?.cancel()
             pen.scrolled = false
+            pen.pinched = false
+            pen.displacedDown = false
             if (down.type != PointerType.Touch || pen.blocks(down.uptimeMillis)) return@awaitEachGesture
             val needed = if (fingerDrawing) 2 else 1
             val velocity = VelocityTracker()
@@ -61,8 +72,8 @@ internal fun Modifier.penDocumentScroll(
             var turned = false
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                // A pen arriving or coming near, or a pinch (which consumes what it takes), ends the scroll.
-                if (pen.blocks(event.changes.first().uptimeMillis) || event.changes.any { it.type == PointerType.Stylus || it.type == PointerType.Eraser || it.isConsumed }) {
+                // A pen arriving or coming near, a pinch, or the fast-scroll handle (which consumes) ends the scroll.
+                if (pen.blocks(event.changes.first().uptimeMillis) || pen.pinched || event.changes.any { it.type == PointerType.Stylus || it.type == PointerType.Eraser || it.isConsumed }) {
                     scrolling = false
                     break
                 }
@@ -83,8 +94,8 @@ internal fun Modifier.penDocumentScroll(
                         }
                     }
                 }
-                // Consumed only for two fingers: a single finger stays with its page, so a pen can still take over.
-                if (most >= 2 && (scrolling || event.changes.any { !it.pressed })) event.changes.forEach { it.consume() }
+                // Two fingers are a scroll, so the pages drop them; a single finger stays with its page.
+                if (most >= 2 && (scrolling || event.changes.any { !it.pressed })) pen.takeFingers()
                 if (event.changes.none { it.pressed }) break
             }
             if (scrolling && enabled) {

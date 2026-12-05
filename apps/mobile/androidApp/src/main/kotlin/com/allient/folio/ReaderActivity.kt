@@ -581,7 +581,9 @@ class ReaderActivity : AppCompatActivity() {
                             val fastScroll = remember { FastScrollState() }
                             Box(Modifier.fillMaxSize().fastScrollDrag(fastScroll, stylusDrags = tool == "Read", blocked = { tool != "Read" && penState.blocks(it) })) {
                             LazyColumn(Modifier.fillMaxSize().documentPinch(gestures.pinch, { factor -> (pdfLiveZoom * factor).coerceIn(1f, 4f) / pdfLiveZoom },
-                                blocked = if (tool == "Read") null else penState::blocks) { factor, from, to ->
+                                blocked = if (tool == "Read") null else penState::blocks,
+                                take = if (tool == "Read") null else ({ penState.pinched = true; penState.takeFingers() }),
+                                onPenCalledOff = { penState.displacedDown = true }) { factor, from, to ->
                                 // One relayout; the zoom is saved and the pages are rendered sharp at the new size.
                                 val next = pdfLiveZoom * factor
                                 val limit = (paneWidthPx * next - paneWidthPx) / 2f

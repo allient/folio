@@ -520,6 +520,8 @@ internal class PdfPageReaderView(context: Context) : View(context) {
     }
     private var drawing = false
     private var eraseWaiting = false
+    /** Set at a touch-down whose position is wrong ([PdfPenState.displacedDown]); the gesture starts at the next one. */
+    private var restartAtMove = false
     private val visible = Rect()
     /** The middle of what is on screen: a page in continuous scroll can be much taller than the screen. */
     private fun inMiddle(x: Float, y: Float): Boolean {
@@ -854,8 +856,8 @@ internal class PdfPageReaderView(context: Context) : View(context) {
         return super.dispatchTouchEvent(event)
     }
 
-    /** The pen arrived during a finger scroll or zoom: end that gesture for the page before the stroke. */
-    private fun cancelFingerGesture() {
+    /** The pen arrived, or the list took the fingers: end the finger gesture for the page. */
+    internal fun cancelFingerGesture() {
         val gesture = fingerGesture ?: return
         fingerGesture = null
         penState.fingers -= this
@@ -905,6 +907,8 @@ internal class PdfPageReaderView(context: Context) : View(context) {
             MotionEvent.ACTION_DOWN -> {
                 removeCallbacks(longPress)
                 selecting = false
+                restartAtMove = penState.displacedDown && FingerDrawing.isPen(event, 0)
+                if (restartAtMove) penState.displacedDown = false
                 draggingHandle = selectionHandles().withIndex().filter { (_, it) -> hypot(event.x - it.x, event.y - it.y - handleDrop) < dp(40f) }
                     .minByOrNull { (_, it) -> hypot(event.x - it.x, event.y - it.y - handleDrop) }?.index ?: -1
                 if (draggingHandle >= 0) {
@@ -923,7 +927,7 @@ internal class PdfPageReaderView(context: Context) : View(context) {
                     val corners = listOf(PointF(rect.left, rect.top), PointF(rect.right, rect.top), PointF(rect.right, rect.bottom), PointF(rect.left, rect.bottom))
                     cropHandle = corners.indexOfFirst { hypot(event.x - b.left - it.x * b.width(), event.y - b.top - it.y * b.height()) < dp(28f) }
                 }
-                parent?.requestDisallowInterceptTouchEvent(!scrolling || (tool != "Read" && tool != "Pan") || (zoom > 1f && !documentZoom)); previous = PointF(event.x,event.y); gestureStartX = event.x; gestureStartY = event.y; downAt = event.eventTime; start = normalize(event.x,event.y); drawing = true; if (tool == "Pen" && draggingHandle < 0) startStroke(start, event); if (tool == "Eraser") { erasedInGesture.clear(); eraseWaiting = documentZoom && !FingerDrawing.isPen(event, 0); if (!eraseWaiting) eraseAt(event.x, event.y) }; return true }
+                parent?.requestDisallowInterceptTouchEvent(!scrolling || (tool != "Read" && tool != "Pan") || (zoom > 1f && !documentZoom)); previous = PointF(event.x,event.y); gestureStartX = event.x; gestureStartY = event.y; downAt = event.eventTime; start = normalize(event.x,event.y); drawing = true; if (tool == "Pen" && draggingHandle < 0) startStroke(start, event); if (tool == "Eraser") { erasedInGesture.clear(); eraseWaiting = documentZoom && !FingerDrawing.isPen(event, 0); if (!eraseWaiting && !restartAtMove) eraseAt(event.x, event.y) }; return true }
             MotionEvent.ACTION_POINTER_DOWN -> {
                 removeCallbacks(longPress); selecting = false; draggingHandle = -1; selectionJob?.cancel(); drawing = false; clearStroke()
                 // In a scrolling book the list handles two fingers (penDocumentScroll).
@@ -931,6 +935,13 @@ internal class PdfPageReaderView(context: Context) : View(context) {
                 if (twoFingerTurn) { twoFingerX = (event.getX(0) + event.getX(1)) / 2f; twoFingerY = (event.getY(0) + event.getY(1)) / 2f }
             }
             MotionEvent.ACTION_MOVE -> {
+                if (restartAtMove) {
+                    restartAtMove = false
+                    gestureStartX = event.x; gestureStartY = event.y; start = normalize(event.x, event.y); previous = PointF(event.x, event.y)
+                    if (tool == "Pen" && drawing) startStroke(start, event)
+                    if (tool == "Eraser" && drawing) eraseAt(event.x, event.y)
+                    return true
+                }
                 if (twoFingerTurn && event.pointerCount == 2) {
                     val dx = (event.getX(0) + event.getX(1)) / 2f - twoFingerX
                     val dy = (event.getY(0) + event.getY(1)) / 2f - twoFingerY
