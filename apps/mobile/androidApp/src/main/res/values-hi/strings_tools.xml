@@ -501,4 +501,7 @@
     <string name="tools_laser_short">लेज़र</string>
     <string name="tools_hw_language">भाषा</string>
     <string name="tools_hw_detected">%1$s (पहचानी गई)</string>
+    <string name="panel_insert_before">पहले पेज जोड़ें</string>
+    <string name="panel_insert_after">बाद में पेज जोड़ें</string>
+    <string name="panel_drag_page">पेज %1$d का क्रम बदलने के लिए खींचें</string>
 </resources>

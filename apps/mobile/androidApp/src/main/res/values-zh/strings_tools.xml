@@ -491,4 +491,7 @@
     <string name="tools_laser_short">激光</string>
     <string name="tools_hw_language">语言</string>
     <string name="tools_hw_detected">%1$s（自动识别）</string>
+    <string name="panel_insert_before">在前面插入页面</string>
+    <string name="panel_insert_after">在后面插入页面</string>
+    <string name="panel_drag_page">拖动以调整第 %1$d 页的顺序</string>
 </resources>

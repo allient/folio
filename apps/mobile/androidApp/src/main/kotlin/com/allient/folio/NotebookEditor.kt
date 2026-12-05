@@ -747,26 +747,39 @@ internal fun NotebookEditor(
             repository.consumeEditorImport(importNotice.token)
         }
     }
+    // The page manager's cards can keep an earlier composition's functions (function references compare equal), so these
+    // read only live state: [latestNotebook] and [pageIndex]. Ink is flushed into the notebook before the manager opens.
+    fun openPageId(note: Notebook) = note.pages[pageIndex.coerceIn(0, note.pages.lastIndex)].id
+    /** Saves a new page order or an inserted page, and opens the page [open]. */
+    fun changePages(changed: Notebook, open: String) {
+        latestOnChange(changed.copy(updatedAt = System.currentTimeMillis()))
+        pageIndex = changed.pages.indexOfFirst { it.id == open }.coerceAtLeast(0)
+    }
+    /** Moves a page to position [to] (the page manager's drag and Move earlier/later); the open page stays open. */
+    fun movePage(id: String, to: Int) {
+        val current = latestNotebook
+        val moved = current.withPageMoved(id, to)
+        if (moved !== current) changePages(moved, openPageId(current))
+    }
     fun pageAction(id: String, action: String) {
-        if (notebook.infiniteCanvas) { sheet = "pins"; return }
-        val index = notebook.pages.indexOfFirst { it.id == id }
+        val current = latestNotebook
+        if (current.infiniteCanvas) { sheet = "pins"; return }
+        val index = current.pages.indexOfFirst { it.id == id }
         if (index < 0) return
-        val target = notebook.pages[index]
+        val target = current.pages[index]
         when (action) {
             "outline" -> { actionPageId = id; draft = target.outline; sheet = "outline" }
-            "delete" -> { if (notebook.pages.size > 1) { actionPageId = id; sheet = "delete page" } }
+            "delete" -> { if (current.pages.size > 1) { actionPageId = id; sheet = "delete page" } }
             "duplicate" -> {
                 val copied = target.copy(id = UUID.randomUUID().toString(), strokes = target.strokes.map { it.copy(id = UUID.randomUUID().toString()) }, texts = target.texts.map { it.copy(id = UUID.randomUUID().toString()) }, images = target.images.map { it.copy(id = UUID.randomUUID().toString()) })
-                val pages = notebook.pages.toMutableList().apply { add(index + 1, copied) }
-                onNotebookChange(notebook.copy(pages = pages, updatedAt = System.currentTimeMillis())); pageIndex = index + 1
+                changePages(current.withPageInserted(index + 1, copied), copied.id)
             }
-            "move-up", "move-down" -> {
-                val destination = if (action == "move-up") index - 1 else index + 1
-                if (destination in notebook.pages.indices) {
-                    val pages = notebook.pages.toMutableList().apply { removeAt(index); add(destination, target) }
-                    onNotebookChange(notebook.copy(pages = pages, updatedAt = System.currentTimeMillis()))
-                    pageIndex = pages.indexOfFirst { it.id == page.id }
-                }
+            "move-up" -> movePage(id, index - 1)
+            "move-down" -> movePage(id, index + 1)
+            // The new page has the paper of the page it is added next to, and becomes the open one, as with Add page.
+            "insert-before", "insert-after" -> {
+                val added = NotebookPage(template = target.template)
+                changePages(current.withPageInserted(if (action == "insert-before") index else index + 1, added), added.id)
             }
         }
     }
@@ -2152,7 +2165,7 @@ internal fun NotebookEditor(
         if (showPages && !focusMode) {
             NotebookPageManager(notebook, page.id,
                 onSelect = { id -> canvas?.flushInput(); pageIndex = notebook.pages.indexOfFirst { it.id == id }.coerceAtLeast(0); showPages = false },
-                onClose = { showPages = false }, onAdd = ::addPage, onPageAction = ::pageAction,
+                onClose = { showPages = false }, onAdd = ::addPage, onPageAction = ::pageAction, onMovePage = ::movePage,
                 onDeletePages = { ids ->
                     canvas?.flushInput()
                     val current = latestNotebook.pages.map { if (it.id == page.id) page else it }

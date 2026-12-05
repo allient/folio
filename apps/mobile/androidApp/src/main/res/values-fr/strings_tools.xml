@@ -511,4 +511,7 @@
     <string name="tools_laser_short">Laser</string>
     <string name="tools_hw_language">Langue</string>
     <string name="tools_hw_detected">%1$s (détecté)</string>
+    <string name="panel_insert_before">Insérer une page avant</string>
+    <string name="panel_insert_after">Insérer une page après</string>
+    <string name="panel_drag_page">Faites glisser pour déplacer la page %1$d</string>
 </resources>
