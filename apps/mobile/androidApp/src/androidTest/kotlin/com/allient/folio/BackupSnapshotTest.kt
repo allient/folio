@@ -91,6 +91,22 @@ class BackupSnapshotTest {
         assertNoSnapshotLeft()
     }
 
+    /** An infinite canvas saved before canvas version 1 is migrated while it is read: its pages must be read once, not once per stroke. */
+    @Test
+    fun anOldMultiPageCanvasBacksUpQuickly() {
+        storage.save(listOf(note("old", pages = 3, strokes = 600, points = 20)))
+        storage.close()
+        SQLiteDatabase.openDatabase(context.getDatabasePath("knotes.db").path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            val payload = db.rawQuery("SELECT payload FROM notebooks WHERE id = 'old'", null).use { it.moveToFirst(); org.json.JSONObject(it.getString(0)) }
+            db.execSQL("UPDATE notebooks SET payload = ? WHERE id = 'old'", arrayOf(payload.put("infiniteCanvas", true).put("canvasVersion", 0).toString()))
+        }
+        storage = NotebookStorage(context)
+        val started = System.currentTimeMillis()
+        assertTrue(run() is LocalBackupRunner.Outcome.Saved)
+        val seconds = (System.currentTimeMillis() - started) / 1000.0
+        assertTrue("the backup took $seconds s", seconds < 8)
+    }
+
     @Test
     fun aSaveWhileTheDatabaseIsCopiedNeverMixesOldAndNew() {
         val old = listOf(note("a", pages = 3), note("b", pages = 3))

@@ -463,7 +463,9 @@ internal class NotebookStorage(context: Context) {
                             throw IllegalStateException("Could not read your notebooks. No backup was created.", error)
                         }
                     }
-                    add(readNote(json, pages))
+                    // A canvas from before canvas version 1 is converted as it is read, which visits its pages over and over: read each once.
+                    val oldCanvas = json.optBoolean("infiniteCanvas", false) && json.optInt("canvasVersion", 0) == 0
+                    add(readNote(json, if (oldCanvas) pages.toList() else pages))
                 }
             }
         }
