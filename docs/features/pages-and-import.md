@@ -25,6 +25,8 @@ Open it from the page counter. Cards are small (about four per row on a tablet).
 
 **Reorder:** drag the six dots on a page (top-left of a card in the grid, left of a row in the list); the pages scroll near the top and bottom edges, and the new order is saved when you let go. **Move earlier / Move later** do the same from the page's ⋯ menu, which also has **Insert page before** and **Insert page after** (same paper as that page). Grips are hidden while selecting. PDF books are not affected.
 
+A long notebook has a handle on the right of the grid and the list: it appears while the pages move, dragging it jumps through them and shows "page / total", and it fades when left alone. The same handle is in the continuous scroll layout of notebooks and PDF books.
+
 ## Drag images in from another app
 
 With Folio and another app in split screen, long-press an image in the other app (Google Images in Chrome, Photos, Files) and drop it on a notebook page. It lands where you let go, at half the page width with its own proportions, and is selected right away so you can move, resize or rotate it. The drop goes through the same import as **Insert → Image**, so Folio keeps its own copy and Undo works. Drops are refused on a hidden or locked layer, and an app that drags only a link (no image file) is ignored. The PDF reader doesn't take drops yet.

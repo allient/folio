@@ -1,0 +1,85 @@
+package com.allient.folio
+
+import android.graphics.Rect
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Test
+
+/** A long notebook in the page manager: the side handle jumps to its end without touching the pages. */
+class PageManagerScrollTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    @Test fun theHandleJumpsThroughTheGridAndTheList() {
+        val pages = List(120) { NotebookPage() }
+        val notebook = Notebook(title = "Long", pages = pages, lastViewedPageId = pages.first().id)
+        val changed = mutableListOf<String>()
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.setContent {
+                    Box(Modifier.semantics { testTagsAsResourceId = true }) {
+                        NotebookPageManager(notebook, pages.first().id, onSelect = { changed += "open" }, onClose = {}, onAdd = {},
+                            onPageAction = { _, action -> changed += action }, onMovePage = { _, _ -> changed += "move" })
+                    }
+                }
+            }
+            jumpToEnd()
+            assertNotNull("Grid: the last page is on screen", await("Page 120 actions"))
+            tap("List")
+            jumpToEnd()
+            assertNotNull("List: the last page is on screen", await("Page 120 actions"))
+            assertEquals(emptyList<String>(), changed)
+        }
+    }
+
+    private fun jumpToEnd() {
+        val handle = Rect().also { requireNotNull(await("fast-scroll")) { "No fast-scroll handle" }.getBoundsInScreen(it) }
+        val height = instrumentation.targetContext.resources.displayMetrics.heightPixels
+        val down = SystemClock.uptimeMillis()
+        fun send(action: Int, y: Float) {
+            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, handle.exactCenterX(), y, 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            instrumentation.uiAutomation.injectInputEvent(event, true)
+            event.recycle()
+        }
+        send(MotionEvent.ACTION_DOWN, handle.exactCenterY())
+        for (step in 1..20) { send(MotionEvent.ACTION_MOVE, handle.exactCenterY() + (height - handle.exactCenterY()) * step / 20f); Thread.sleep(15) }
+        send(MotionEvent.ACTION_UP, height - 1f)
+        Thread.sleep(600)
+    }
+
+    private fun find(node: AccessibilityNodeInfo?, name: String): AccessibilityNodeInfo? = when {
+        node == null -> null
+        node.isVisibleToUser && (node.viewIdResourceName?.endsWith(name) == true || node.contentDescription?.toString() == name || node.text?.toString() == name) -> node
+        else -> (0 until node.childCount).firstNotNullOfOrNull { find(node.getChild(it), name) }
+    }
+
+    private fun await(name: String): AccessibilityNodeInfo? {
+        val deadline = SystemClock.uptimeMillis() + 8_000
+        var found = find(instrumentation.uiAutomation.rootInActiveWindow, name)
+        while (found == null && SystemClock.uptimeMillis() < deadline) { Thread.sleep(100); found = find(instrumentation.uiAutomation.rootInActiveWindow, name) }
+        return found
+    }
+
+    private fun tap(text: String) {
+        val bounds = Rect().also { requireNotNull(await(text)).getBoundsInScreen(it) }
+        val down = SystemClock.uptimeMillis()
+        listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
+            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, bounds.exactCenterX(), bounds.exactCenterY(), 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            instrumentation.uiAutomation.injectInputEvent(event, true)
+            event.recycle()
+        }
+        Thread.sleep(500)
+    }
+}

@@ -169,11 +169,14 @@ internal fun NotebookPageManager(
         val gridState = rememberLazyGridState()
         val listState = rememberLazyListState()
         when (tab) {
-            0 -> if (gridMode) LazyVerticalGrid(GridCells.Adaptive(116.dp), Modifier.weight(1f).fillMaxWidth()
+            // A gutter on the right keeps the fast-scroll handle clear of the cards' menus; the handle sits outside the
+            // reorder gesture, which only starts on a page's grip. The smaller minimum cell keeps phones at their three columns.
+            0 -> Box(Modifier.weight(1f).fillMaxWidth()) {
+              if (gridMode) LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.fillMaxSize()
                 .pageReorder(reorder, notebook.pages.map { it.id }, gridState,
                     // Keeps the grid still when the first visible page is one of the two swapping.
                     { gridState.requestScrollToItem(gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset) }, onMovePage), state = gridState,
-                contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 48.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 gridItems(shownPages, key = { it.id }) { page ->
                     val index = shownPages.indexOfFirst { it.id == page.id }
                     ReorderablePage(reorder, page.id) {
@@ -183,9 +186,9 @@ internal fun NotebookPageManager(
                             grip = { modifier -> if (canReorder) PageGrip(reorder, page.id, stringResource(R.string.panel_drag_page, index + 1), "page-grip-${index + 1}", modifier) })
                     }
                 }
-            } else LazyColumn(Modifier.weight(1f).fillMaxWidth()
+            } else LazyColumn(Modifier.fillMaxSize()
                 .pageReorder(reorder, notebook.pages.map { it.id }, listState,
-                    { listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) }, onMovePage), state = listState, contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    { listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) }, onMovePage), state = listState, contentPadding = PaddingValues(start = 18.dp, top = 12.dp, end = 48.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 itemsIndexed(shownPages, key = { _, page -> page.id }) { index, page ->
                     ReorderablePage(reorder, page.id) {
                     val checked = selecting && page.id in selectedIds
@@ -206,6 +209,8 @@ internal fun NotebookPageManager(
                     }
                     }
                 }
+            }
+              if (reorder.dragged == null) { if (gridMode) FastScrollHandle(gridState) else FastScrollHandle(listState) }
             }
             1 -> {
                 val outlined = notebook.pages.mapIndexedNotNull { index, page -> if (page.outline.isNotBlank()) index to page else null }
