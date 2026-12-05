@@ -54,6 +54,10 @@ class MainActivity : ComponentActivity() {
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean =
         handlePenAwayKey(event, PenAwayKeys.handler) || super.onKeyDown(keyCode, event)
 
+    /** The Lenovo Tab Pen Plus keys act on release, and may send nothing else. */
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean =
+        handlePenAwayKey(event, PenAwayKeys.handler) || super.onKeyUp(keyCode, event)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         PenSettings.init(this)
