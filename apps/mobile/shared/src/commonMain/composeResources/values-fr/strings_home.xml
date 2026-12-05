@@ -507,4 +507,9 @@
     <string name="about_lib_mlkit_ink">Écriture manuscrite en texte</string>
     <string name="about_lib_hand_fonts">Polices manuscrites (SIL OFL)</string>
     <string name="backup_keep_count">Sauvegardes à conserver</string>
+    <string name="backup_delete_title">Supprimer cette sauvegarde ?</string>
+    <string name="backup_delete_text">La sauvegarde du %1$s (%2$s) sera supprimée.</string>
+    <string name="backup_delete_final_title">Supprimer définitivement ?</string>
+    <string name="backup_delete_final_text">Cette action est irréversible. Vos notes restent sur cet appareil.</string>
+    <string name="backup_delete_forever">Supprimer définitivement</string>
 </resources>

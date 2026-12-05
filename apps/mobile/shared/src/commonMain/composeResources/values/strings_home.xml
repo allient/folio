@@ -490,4 +490,9 @@
     <string name="about_lib_mlkit_ink">Handwriting to text</string>
     <string name="about_lib_hand_fonts">Handwritten typefaces (SIL OFL)</string>
     <string name="backup_keep_count">Backups to keep</string>
+    <string name="backup_delete_title">Delete this backup?</string>
+    <string name="backup_delete_text">The backup from %1$s (%2$s) will be deleted.</string>
+    <string name="backup_delete_final_title">Delete permanently?</string>
+    <string name="backup_delete_final_text">This can’t be undone. Your notes stay on this device.</string>
+    <string name="backup_delete_forever">Delete permanently</string>
 </resources>

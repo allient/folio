@@ -62,10 +62,27 @@ private val BackupOff = Color(0xFFB5B8B4)
 @Composable
 fun BackupSettingsScreen(state: BackupSettingsUi, onBack: () -> Unit, onEnabled: (Boolean) -> Unit,
                          onChooseFolder: () -> Unit, onBackUpNow: () -> Unit, onRestore: () -> Unit,
-                         onExportBackup: () -> Unit = {}, onRestoreVersion: (String) -> Unit = {}, onKeep: (Int) -> Unit = {}) {
+                         onExportBackup: () -> Unit = {}, onRestoreVersion: (String) -> Unit = {}, onKeep: (Int) -> Unit = {},
+                         onDeleteVersion: (String) -> Unit = {}) {
     val style = LocalHomeStyle.current
     val busy = state.running || state.choosingFolder
     var confirmRestore by remember { mutableStateOf<BackupVersionUi?>(null) }
+    var confirmDelete by remember { mutableStateOf<BackupVersionUi?>(null) }
+    // Deleting asks twice: the backup file is gone for good.
+    var finalDelete by remember { mutableStateOf<BackupVersionUi?>(null) }
+    confirmDelete?.let { version ->
+        AlertDialog(onDismissRequest = { confirmDelete = null }, title = { Text(stringResource(Res.string.backup_delete_title)) },
+            text = { Text(stringResource(Res.string.backup_delete_text, version.date, version.size)) },
+            confirmButton = { TextButton(onClick = { confirmDelete = null; finalDelete = version }, modifier = Modifier.testTag("backup-delete-confirm")) { Text(stringResource(Res.string.home_delete)) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(Res.string.home_cancel)) } })
+    }
+    finalDelete?.let { version ->
+        AlertDialog(onDismissRequest = { finalDelete = null }, title = { Text(stringResource(Res.string.backup_delete_final_title)) },
+            text = { Text(stringResource(Res.string.backup_delete_final_text)) },
+            confirmButton = { TextButton(onClick = { finalDelete = null; onDeleteVersion(version.id) }, modifier = Modifier.testTag("backup-delete-final")) {
+                Text(stringResource(Res.string.backup_delete_forever), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { finalDelete = null }) { Text(stringResource(Res.string.home_cancel)) } })
+    }
     confirmRestore?.let { version ->
         AlertDialog(onDismissRequest = { confirmRestore = null }, title = { Text(stringResource(Res.string.backup_restore_version_title)) },
             text = { Text(stringResource(Res.string.backup_restore_version_text, version.date)) },
@@ -120,6 +137,9 @@ fun BackupSettingsScreen(state: BackupSettingsUi, onBack: () -> Unit, onEnabled:
                         PreferenceRow(version.date, version.size, Modifier.testTag("backup-version")) {
                             TextButton(onClick = { confirmRestore = version }, enabled = !busy && !state.savingNotes) {
                                 Text(stringResource(Res.string.home_restore), color = style.accent)
+                            }
+                            TextButton(onClick = { confirmDelete = version }, enabled = !busy && !state.savingNotes, modifier = Modifier.testTag("backup-delete")) {
+                                Text(stringResource(Res.string.home_delete), color = MaterialTheme.colorScheme.error)
                             }
                         }
                     }

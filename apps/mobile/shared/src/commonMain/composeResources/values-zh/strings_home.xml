@@ -473,4 +473,9 @@
     <string name="about_lib_mlkit_ink">手写转文字</string>
     <string name="about_lib_hand_fonts">手写风格字体（SIL OFL）</string>
     <string name="backup_keep_count">保留的备份数</string>
+    <string name="backup_delete_title">删除此备份？</string>
+    <string name="backup_delete_text">%1$s 的备份（%2$s）将被删除。</string>
+    <string name="backup_delete_final_title">永久删除？</string>
+    <string name="backup_delete_final_text">此操作无法撤销。您的笔记仍保留在此设备上。</string>
+    <string name="backup_delete_forever">永久删除</string>
 </resources>
