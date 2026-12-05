@@ -129,16 +129,6 @@ fun BackupSettingsScreen(state: BackupSettingsUi, onBack: () -> Unit, onEnabled:
                         HomeSymbol(Symbol.ChevronRight, Modifier.size(16.dp))
                     }
                 }
-
-                // Help, as small print: how to pick a folder and what a backup holds.
-                Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(Res.string.backup_explanation), fontSize = 12.sp, lineHeight = 18.sp, color = HomeMuted, modifier = Modifier.testTag("backup-explanation"))
-                    Column {
-                        Text(stringResource(Res.string.backup_documents_title), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = HomeInk)
-                        Text(stringResource(Res.string.backup_documents_detail), fontSize = 12.sp, lineHeight = 18.sp, color = HomeMuted)
-                    }
-                    Text(stringResource(Res.string.backup_format_detail), fontSize = 12.sp, lineHeight = 18.sp, color = HomeMuted)
-                }
             }
         }
     }

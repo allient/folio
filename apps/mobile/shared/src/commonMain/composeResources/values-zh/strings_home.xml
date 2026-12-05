@@ -415,7 +415,6 @@
     <string name="backup_restore_version_title">恢复此版本？</string>
     <string name="backup_restore_version_text">%1$s 的笔记本、文件夹和阅读笔记将以副本形式添加到你的资料库中。当前资料库中的内容不会被移除。</string>
     <string name="backup_smart_title">智能备份</string>
-    <string name="backup_explanation">在你关闭笔记或离开应用几分钟后备份，且仅在内容有变化时进行。自动保留最近的版本并移除旧版本。PDF 和 EPUB 文件不会被复制，但你的笔记和高亮会被备份。</string>
     <string name="backup_on_status">已开启：更改后自动备份</string>
     <string name="backup_choose_to_start">选择一个文件夹以开始</string>
     <string name="backup_on_detail">选择文件夹后将开始首次备份。长时间使用时，Folio 还会大约每 15 分钟备份一次，并每隔几小时检查一次是否有遗漏。Android 可能会延迟后台任务。</string>
@@ -432,9 +431,6 @@
     <string name="backup_saving_notes">正在保存你最新的笔记…</string>
     <string name="backup_now">立即备份</string>
     <string name="backup_versions">保留的版本</string>
-    <string name="backup_documents_title">在 Documents 中选择文件夹</string>
-    <string name="backup_documents_detail">在 Android 文件夹选择器中打开 Documents。你可以创建一个名为 Folio Backups 的文件夹，打开它，然后点按“使用此文件夹”。</string>
-    <string name="backup_format_detail">.folio 备份包含笔记本及其附件，以及阅读器中的书名、文件引用、阅读位置、高亮和笔记。PDF 和 EPUB 文件保留在本设备的存储空间中，不会被复制；在其他设备上恢复后，请重新导入书籍以再次打开。匹配的书籍会重新关联已保存的批注。恢复操作只会添加副本，绝不会清除你的资料库。备份保存在本设备上，不会上传到网络。</string>
     <string name="backup_restore_from">从备份恢复</string>
 
     <!-- Folder editor -->

@@ -432,7 +432,6 @@
     <string name="backup_restore_version_title">Restore this version?</string>
     <string name="backup_restore_version_text">Notebooks, folders and reader notes from %1$s are added to your library as copies. Nothing in your current library is removed.</string>
     <string name="backup_smart_title">Smart backups</string>
-    <string name="backup_explanation">Backs up a few minutes after you close a note or leave the app, only when something changed. Keeps recent versions and removes old ones automatically. PDF and EPUB files aren't copied; your notes and highlights are.</string>
     <string name="backup_on_status">On: backs up after changes</string>
     <string name="backup_choose_to_start">Choose a folder to get started</string>
     <string name="backup_on_detail">Your first backup starts after folder selection. During long sessions Folio also backs up about every 15 minutes, and checks every few hours in case anything was missed. Android may delay background work.</string>
@@ -449,9 +448,6 @@
     <string name="backup_saving_notes">Saving your latest notes…</string>
     <string name="backup_now">Back up now</string>
     <string name="backup_versions">Kept versions</string>
-    <string name="backup_documents_title">Choose a folder in Documents</string>
-    <string name="backup_documents_detail">In the Android folder picker, open Documents. You can create a folder called Folio Backups, open it, then tap Use this folder.</string>
-    <string name="backup_format_detail">A .folio backup includes notebooks and their attachments, plus reader titles, file references, reading positions, highlights and notes. PDF and EPUB files stay in this device's storage and are not copied; after restoring on another device, reimport a book to reopen it. Matching books reconnect to their saved annotations. Restoring adds copies and never erases your library. Backups stay on this device; nothing is sent online.</string>
     <string name="backup_restore_from">Restore from backup</string>
 
     <!-- Folder editor -->

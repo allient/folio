@@ -425,7 +425,6 @@
     <string name="backup_restore_version_title">¿Restaurar esta versión?</string>
     <string name="backup_restore_version_text">Los cuadernos, las carpetas y las notas de lectura del %1$s se agregan a tu biblioteca como copias. No se elimina nada de tu biblioteca actual.</string>
     <string name="backup_smart_title">Copias inteligentes</string>
-    <string name="backup_explanation">Hace una copia unos minutos después de que cierras una nota o sales de la app, solo si algo cambió. Conserva las versiones recientes y elimina las antiguas automáticamente. Los archivos PDF y EPUB no se copian; tus notas y resaltados sí.</string>
     <string name="backup_on_status">Activado: hace copias después de los cambios</string>
     <string name="backup_choose_to_start">Elige una carpeta para empezar</string>
     <string name="backup_on_detail">Tu primera copia empieza después de elegir la carpeta. En sesiones largas, Folio también hace una copia cada 15 minutos aproximadamente y revisa cada pocas horas por si se omitió algo. Android puede retrasar el trabajo en segundo plano.</string>
@@ -442,9 +441,6 @@
     <string name="backup_saving_notes">Guardando tus notas más recientes…</string>
     <string name="backup_now">Hacer copia ahora</string>
     <string name="backup_versions">Versiones guardadas</string>
-    <string name="backup_documents_title">Elige una carpeta en Documentos</string>
-    <string name="backup_documents_detail">En el selector de carpetas de Android, abre Documentos. Puedes crear una carpeta llamada Folio Backups, abrirla y tocar Usar esta carpeta.</string>
-    <string name="backup_format_detail">Una copia .folio incluye los cuadernos y sus adjuntos, además de los títulos del lector, las referencias a archivos, las posiciones de lectura, los resaltados y las notas. Los archivos PDF y EPUB se quedan en el almacenamiento de este dispositivo y no se copian; después de restaurar en otro dispositivo, vuelve a importar un libro para abrirlo. Los libros coincidentes se vuelven a conectar con sus anotaciones guardadas. Restaurar agrega copias y nunca borra tu biblioteca. Las copias se quedan en este dispositivo; no se envía nada por internet.</string>
     <string name="backup_restore_from">Restaurar desde una copia</string>
 
     <!-- Folder editor -->
