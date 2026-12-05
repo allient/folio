@@ -11,6 +11,7 @@ Branch: release/1.0.25 (worktree) · Delivery: direct to development/main, no PR
 - S7 Unsaved edits must not be lost after a failed save: a library reload (`NotebookViewModel.reload`) must not replace newer unsaved notebooks with the database copy, and closing the reader must not drop a save that failed.
 - S8 Measure the Java heap with a large library (all pages load at startup) on the 512 MB emulator, to explain OutOfMemoryError reports with no Folio frames. Measurement and findings only: do not build lazy page loading without the user's approval.
 - S9 Issue #8: "when other tools like laser or read mode is active in pdf, pressing primary button should switch to pen but currently it doesn't." Reproduce the PDF reader Read mode case (the pen is a Bluetooth device sending Page Down as its primary button, action "switch pen and eraser"), then fix it.
+- S10 (assumption: closes the L9 advisories) a) read-back verification rejects whatever restore would reject (manifest format version, library schema version, a reader book in a folder that is not in the backup), sharing the checks with restore; a real library with such a reference still backs up, with that book unfiled in the archive. b) a cancelled backup stops during export and verification, not only between steps. c) temporary files left by a killed process (`cache/restore-*`, `cache/exports/*.partial`) are removed on a later run, never those in use. d) a manual full-library export that fails verification does not leave the bad file at the destination and never deletes a file that existed before the export.
 
 ## Tasks
 - T1 S1,S3,S5 streaming export (delegated: long parent context) — done, 71deb30
@@ -20,6 +21,7 @@ Branch: release/1.0.25 (worktree) · Delivery: direct to development/main, no PR
 - T5 S7 (delegated) — reverted, not done; was done, 790791b
 - T6 S8 measurement only (delegated) — done, findings in L10 (no production change)
 - T7 S9 (delegated) — done, 9369733
+- T8 S10 (delegated) — done; commit and evidence in L14
 
 ## Log
 - L1 (2026-12-04) User: "impmente best parctices on saving progresive or chuncked... save on bakcuos the best that warranty backcups is doen correctly ans use few memeory"
@@ -36,3 +38,4 @@ Branch: release/1.0.25 (worktree) · Delivery: direct to development/main, no PR
 - L12 (T7) RED: 4 of 4 `ReaderPenKeyTest` cases fail on the previous code, pass after. Causes: the Read mode controls are a `Dialog` window that takes key events, and Android swallows the key-down of Page Up/Down when it leaves touch mode. Not verified with a physical Bluetooth pen. The notebook editor uses `onKeyDown` only and was not changed.
 - L13 Final: `assembleDebug lintDebug testAndroidHostTest` pass, lint 0 errors; 63/63 device tests (UnsavedEdits, ReaderPenKey, PenButtons, NotebookStorage, LocalBackup, Reader, ReaderSplitView, Trash). `shared` untouched. No release (R8) build.
 - L10 (2026-12-05) Independent verification failed S7 (790791b): a failed reload followed by a good one deleted the whole library, and a closing second instance overwrote newer data. 790791b reverted; behaviour is 1.0.24's again (a failed save can be lost on reload). S7 is NOT done: retrying a whole-library save before reload can also overwrite another writer's changes, so it needs change detection first. S9 passed.
+- L14 (2026-12-05, T8, S10) RED: 5 new `BackupStreamingTest` cases failed before the change (verification accepted manifest version 2; a dangling book folder reached the archive; cancellation ran on into verification; leftovers stayed); the manual-save case did not compile before `saveBackup`. GREEN: 204 device tests, 0 failures, 1 skipped on emulator-5554; assembleDebug, lintDebug, testAndroidHostTest pass. Not verified: the manual save against a real document provider and its picker; a release (R8) build. Not shared with restore: reader document and annotation checks in `ReaderStore.restore`.

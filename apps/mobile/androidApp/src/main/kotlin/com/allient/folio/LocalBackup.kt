@@ -244,6 +244,7 @@ internal object BackupArchiveVerifier {
             }
             tail.drain()
         } catch (error: IOException) { throw error }
+        catch (error: CancellationException) { throw error }
         catch (error: Exception) { throw IOException("Backup archive could not be read back: ${error.message}", error) }
         val found = requireNotNullIo(manifest) { "Backup archive has no manifest." }
         if (found.optString("format") !in FolioFormat.archiveFormats || found.optString("archiveType") != "library") throw IOException("Backup archive has an unexpected manifest.")
@@ -296,13 +297,13 @@ internal interface BackupFolder {
 
     companion object {
         /** Verifies a written copy by size, SHA-256 and ZIP structure. */
-        fun verifyCopy(archive: File, copy: InputStream, expectedNotebookCount: Int) {
+        fun verifyCopy(archive: File, copy: InputStream, expectedNotebookCount: Int, checkActive: () -> Unit = {}) {
             val expected = MessageDigest.getInstance("SHA-256").let { digest ->
-                archive.inputStream().use { input -> val b = ByteArray(64 * 1024); while (true) { val n = input.read(b); if (n < 0) break; digest.update(b, 0, n) } }
+                CheckedInput(archive.inputStream(), checkActive).use { input -> val b = ByteArray(64 * 1024); while (true) { val n = input.read(b); if (n < 0) break; digest.update(b, 0, n) } }
                 digest.digest()
             }
             val digest = MessageDigest.getInstance("SHA-256")
-            val read = DigestInputStream(copy, digest).use { BackupArchiveVerifier.verify(it, expectedNotebookCount) }
+            val read = DigestInputStream(CheckedInput(copy, checkActive), digest).use { BackupArchiveVerifier.verify(it, expectedNotebookCount) }
             if (read != archive.length() || !MessageDigest.isEqual(expected, digest.digest())) throw UserIoException(R.string.error_backup_verify, "The backup copy does not match the archive. The previous backups were kept.")
         }
     }
@@ -341,7 +342,7 @@ internal class SafBackupFolder(private val context: Context, private val tree: U
                 }
             }
             checkActive()
-            (resolver.openInputStream(destination) ?: throw UserIoException(R.string.error_backup_verify, "Could not read the backup back.")).use { BackupFolder.verifyCopy(archive, it, expectedNotebookCount) }
+            (resolver.openInputStream(destination) ?: throw UserIoException(R.string.error_backup_verify, "Could not read the backup back.")).use { BackupFolder.verifyCopy(archive, it, expectedNotebookCount, checkActive) }
             checkActive()
             val complete = DocumentsContract.renameDocument(resolver, destination, name)
                 ?: throw UserIoException(R.string.error_backup_documents_folder, "Could not finish the backup. Choose a folder in Documents on this device.")
@@ -383,7 +384,7 @@ internal class DirectoryBackupFolder(private val directory: File) : BackupFolder
         try {
             checkActive()
             archive.inputStream().use { input -> temporary.outputStream().use { input.copyTo(it); it.fd.sync() } }
-            temporary.inputStream().use { BackupFolder.verifyCopy(archive, it, expectedNotebookCount) }
+            temporary.inputStream().use { BackupFolder.verifyCopy(archive, it, expectedNotebookCount, checkActive) }
             checkActive()
             val target = File(directory, name)
             if (!temporary.renameTo(target)) throw UserIoException(R.string.error_backup_failed, "Could not finish the backup.")
@@ -417,6 +418,7 @@ internal class LocalBackupRunner(
     fun run(force: Boolean, checkActive: () -> Unit = {}): Outcome {
         val settings = store.read()
         if (!settings.enabled || settings.folderUri == null) return Outcome.Disabled
+        runCatching { ScratchFiles.removeLeftovers(context.cacheDir) }
         val startedAt = now()
         val folder = folderFor(settings)
         val storage = NotebookStorage(context)
@@ -431,14 +433,14 @@ internal class LocalBackupRunner(
             }
             checkActive()
             val files = files()
-            val estimate = files.estimateLibraryBackupBytes(snapshot.notebooks) + readerSnapshot.length
+            val estimate = files.estimateLibraryBackupBytes(snapshot.notebooks, checkActive) + readerSnapshot.length
             val needed = maxOf(2 * estimate, MIN_FREE_BYTES)
             val free = listOfNotNull(localFreeBytes(), folder.freeBytes()).minOrNull() ?: Long.MAX_VALUE
             if (free < needed) {
                 store.lowSpace(settings, "Not enough free space for a backup: about ${megabytes(needed)} is needed and ${megabytes(free)} is free.", needed, free)
                 return Outcome.LowSpace(needed, free)
             }
-            archive = files.exportLibraryBackup(snapshot.notebooks, snapshot.settings)
+            archive = files.exportLibraryBackup(snapshot.notebooks, snapshot.settings, checkActive)
             val name = BackupNames.create(now())
             val saved = folder.write(archive, name, snapshot.notebooks.size, checkActive)
             store.success(settings, name, signature, startedAt)

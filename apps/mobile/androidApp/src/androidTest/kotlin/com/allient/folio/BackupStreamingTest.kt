@@ -209,6 +209,126 @@ class BackupStreamingTest {
         catch (expected: java.io.IOException) { assertEquals(R.string.error_backup_verify, expected.findUserMessage()?.messageRes) }
     }
 
+    @Test
+    fun verificationRejectsWhatRestoreWouldReject() {
+        val note = Notebook(title = "Checks")
+        val entries = zipEntries(files.exportLibraryBackup(listOf(note), LibrarySettings()))
+        fun json(bytes: ByteArray, change: JSONObject.() -> Unit) = JSONObject(String(bytes)).apply(change).toString()
+        fun library(change: JSONObject.() -> Unit) = zstd(json(unzstd(entries.getValue("library.json.zst")).toByteArray(), change))
+        val book = JSONObject().put("hash", "h").put("folderId", "gone")
+        val tampered = mapOf(
+            "manifest version" to entries + ("manifest.json" to json(entries.getValue("manifest.json")) { put("formatVersion", 2) }.toByteArray()),
+            "manifest compression" to entries + ("manifest.json" to json(entries.getValue("manifest.json")) { put("compression", "other") }.toByteArray()),
+            "library schema" to entries + ("library.json.zst" to library { put("schemaVersion", 2) }),
+            "book in a missing folder" to entries + ("library.json.zst" to library { put("reader", JSONObject().put("version", 2).put("documents", JSONArray().put(book))) }),
+        )
+        tampered.forEach { (what, content) ->
+            val file = zip("tampered.folio", LinkedHashMap(content), stored = true)
+            try { files.importLibraryBackup(Uri.fromFile(file)); fail("Restored: $what") } catch (expected: Exception) {}
+            try { files.verifyLibraryBackup(file, listOf(note)); fail("Verified: $what") }
+            catch (expected: java.io.IOException) { assertEquals(what, R.string.error_backup_verify, expected.findUserMessage()?.messageRes) }
+        }
+    }
+
+    /** Deleting a folder for good unfiles its books in a second step, so a stored book can point to a folder that is gone. */
+    @Test
+    fun aBookInAFolderThatNoLongerExistsIsBackedUpUnfiledAndLeftAsItIs() {
+        val books = listOf("gone" to "a", "kept" to "b").map { (folder, hash) ->
+            com.allient.folio.reader.ReaderDocument(hash, hash, format = "pdf", path = "", contentHash = hash, folderId = folder)
+        }
+        ReaderStore(context).use { store -> books.forEach(store::saveDocument) }
+        val archive = files.exportLibraryBackup(listOf(Notebook(title = "N")), LibrarySettings(folders = listOf(NoteFolder("kept", "Kept"))))
+        val saved = JSONObject(unzstd(zipEntries(archive).getValue("library.json.zst"))).getJSONObject("reader").getJSONArray("documents")
+        val folders = (0 until saved.length()).associate { saved.getJSONObject(it).getString("hash") to saved.getJSONObject(it).optString("folderId") }
+        assertEquals(mapOf("a" to "", "b" to "kept"), folders)
+        assertEquals("the stored books are not touched", setOf("gone", "kept"), ReaderStore(context).use { store -> store.documents().map { it.folderId }.toSet() })
+        assertEquals(1, files.importLibraryBackup(Uri.fromFile(archive)).notebooks.size)
+    }
+
+    @Test
+    fun aCancelledBackupStopsWhileExporting() {
+        var verified = false
+        // Only while the export's temporary files exist, and only once: nothing but the export itself can stop here.
+        var cancelled = false
+        cancelledRun(NotebookFiles(context, beforeVerify = { verified = true })) {
+            val writing = !cancelled && File(context.cacheDir, "exports").listFiles().orEmpty().any { it.name.endsWith(".json.zst.partial") }
+            writing.also { cancelled = cancelled || it }
+        }
+        assertFalse("export went on to verification", verified)
+    }
+
+    @Test
+    fun aCancelledBackupStopsWhileVerifying() {
+        var verifying = false
+        var stoppedBeforeTheArchiveWasNamed = false
+        cancelledRun(NotebookFiles(context, beforeVerify = { verifying = true })) {
+            if (verifying) stoppedBeforeTheArchiveWasNamed = File(context.cacheDir, "exports").listFiles()!!.any { it.name.endsWith(".partial") }
+            verifying
+        }
+        assertTrue(stoppedBeforeTheArchiveWasNamed)
+    }
+
+    private fun cancelledRun(files: NotebookFiles, cancel: () -> Boolean) {
+        NotebookStorage(context).also { it.save(listOf(richNote(), heavyNote("Heavy", 2)), LibrarySettings()); it.close() }
+        val folder = File(sandbox, "backups").apply { mkdirs() }
+        val store = LocalBackupStore(context)
+        store.configure(Uri.parse("content://test/tree/backups"), "Test", true)
+        try {
+            LocalBackupRunner(context, store, { DirectoryBackupFolder(folder) }, files = { files }).run(force = true) {
+                if (cancel()) throw kotlin.coroutines.cancellation.CancellationException("stop")
+            }
+            fail("Not cancelled")
+        } catch (expected: kotlin.coroutines.cancellation.CancellationException) {}
+        assertEquals(0, folder.listFiles()!!.size)
+        assertEquals(0, File(context.cacheDir, "exports").listFiles().orEmpty().size)
+    }
+
+    @Test
+    fun leftoversOfAKilledProcessAreRemovedAndOtherFilesKept() {
+        val exports = File(context.cacheDir, "exports").apply { mkdirs() }
+        val scratch = File(context.cacheDir, "restore-${UUID.randomUUID()}").apply { mkdirs() }
+        File(scratch, "notebook").writeText("x")
+        val stale = listOf(File(exports, "${UUID.randomUUID()}.partial"), File(exports, "${UUID.randomUUID()}.json.zst.partial"))
+        val others = listOf(File(exports, "Shared.folio"), File(exports, "mine.partial"), File(context.cacheDir, "restore-notes"))
+        (stale + others).forEach { it.writeText("x") }
+        files.exportBackup(Notebook(title = "Next"))
+        assertEquals(emptyList<File>(), (stale + scratch).filter { it.exists() })
+        assertEquals(others, others.filter { it.exists() })
+    }
+
+    @Test
+    fun aRunningExportKeepsItsTemporaryFile() {
+        val other = NotebookFiles(context)
+        val busy = NotebookFiles(context, beforeVerify = { other.exportBackup(Notebook(title = "Meanwhile")) })
+        assertTrue(busy.exportLibraryBackup(listOf(Notebook(title = "Busy")), LibrarySettings()).isFile)
+    }
+
+    /** A manual export that does not read back leaves nothing at a destination made for it, and never deletes any other. */
+    @Test
+    fun aFailedManualSaveDeletesOnlyADocumentMadeForIt() {
+        val archive = files.exportLibraryBackup(listOf(Notebook(title = "Manual")), LibrarySettings())
+        val picked = System.currentTimeMillis()
+        fun documents(modified: (File) -> Long?) = object : SavedDocuments {
+            override fun state(uri: Uri) = File(uri.path!!).let { DocumentState(it.length(), modified(it)) }
+            override fun delete(uri: Uri) { check(File(uri.path!!).delete()) }
+        }
+        fun failedSave(content: String, modified: (File) -> Long? = { it.lastModified() }): File {
+            val target = File(sandbox, "saved-${UUID.randomUUID()}.folio").apply { writeText(content) }
+            try {
+                NotebookFiles(context, documents = documents(modified)).saveBackup(archive, Uri.fromFile(target), picked) { target.appendText("damage") }
+                fail("Accepted a damaged copy")
+            } catch (expected: java.io.IOException) { assertEquals(R.string.error_backup_verify, expected.findUserMessage()?.messageRes) }
+            return target
+        }
+        assertFalse("made by the picker", failedSave("").exists())
+        assertTrue("held data before", failedSave("older backup").exists())
+        assertTrue("empty but older", failedSave("") { picked - 60_000 }.exists())
+        assertTrue("age unknown", failedSave("") { null }.exists())
+        val good = File(sandbox, "good.folio").apply { createNewFile() }
+        NotebookFiles(context, documents = documents { it.lastModified() }).saveBackup(archive, Uri.fromFile(good), picked)
+        assertArrayEquals(archive.readBytes(), good.readBytes())
+    }
+
     private fun stroke(points: Int, seed: Int = 0) = InkStroke("Pen", 0xFF000000.toInt(), 3f,
         List(points) { InkPoint(((it + seed) % 997) / 1000f, (it % 991) / 1000f, .5f, it.toLong()) }, engine = JetpackInkEngine.FORMAT)
 
