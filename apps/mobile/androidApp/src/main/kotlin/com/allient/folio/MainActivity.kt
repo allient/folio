@@ -307,11 +307,13 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         state = com.allient.folio.home.BackupSettingsUi(
                             enabled = settings.enabled, folder = settings.folderName?.label(resources),
                             status = backupStatus(resources, settings.mostRecentBackup, backup.versions),
+                            keep = settings.keep, keepOptions = BackupRetention.LIMITS,
                             lastFile = settings.mostRecentFile, running = backup.running, choosingFolder = backup.choosingFolder,
                             error = backup.folderError ?: BackupProblems.message(resources, settings), savingNotes = repository.isSaving,
                             versions = backup.versions.map { com.allient.folio.home.BackupVersionUi(it.id, backupDate(resources, it.createdAt), formatBackupSize(resources, it.size)) },
                         ),
                         onBack = { showSettings = false },
+                        onKeep = backup::keepBackups,
                         onEnabled = { if (it) openBackupFolderPicker(true) else backup.disable() },
                         onChooseFolder = { openBackupFolderPicker(settings.enabled) },
                         onBackUpNow = backup::backUpNow,

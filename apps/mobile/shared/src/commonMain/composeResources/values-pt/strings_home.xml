@@ -481,4 +481,5 @@
     <string name="backup_group_file">Arquivo de backup</string>
     <string name="about_lib_mlkit_ink">Manuscrito para texto</string>
     <string name="about_lib_hand_fonts">Fontes manuscritas (SIL OFL)</string>
+    <string name="backup_keep_count">Backups a manter</string>
 </resources>

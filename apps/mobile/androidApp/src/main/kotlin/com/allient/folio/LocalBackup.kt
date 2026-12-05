@@ -62,6 +62,8 @@ internal data class LocalBackupState(
     val errorFree: Long = 0,
     /** When the oldest change not yet in a backup was made; 0 when everything is backed up. */
     val firstUnbackedChange: Long = 0,
+    /** How many backups pruning leaves: one of [BackupRetention.LIMITS]. */
+    val keep: Int = BackupRetention.DEFAULT_KEPT,
 ) {
     val mostRecentBackup: Long get() = maxOf(lastSuccess, lastExport)
     val mostRecentFile: String? get() = if (lastExport >= lastSuccess) lastExportFile ?: lastFile else lastFile ?: lastExportFile
@@ -88,12 +90,15 @@ internal class LocalBackupStore(context: Context, name: String = PREFERENCES) {
         errorCode = preferences.getString("errorCode", null),
         errorNeeded = preferences.getLong("errorNeeded", 0), errorFree = preferences.getLong("errorFree", 0),
         firstUnbackedChange = preferences.getLong("firstUnbackedChange", 0),
+        // A folder chosen before the setting existed keeps everything it kept then, so updating deletes nothing.
+        keep = preferences.getInt("keep", if (preferences.contains("folderUri")) BackupRetention.MAX_KEPT else BackupRetention.DEFAULT_KEPT),
     )
+    fun setKeep(count: Int) { preferences.edit().putInt("keep", count).commit() }
     /** [name] is the folder's own display name, if the provider gave one. */
     fun configure(uri: Uri, name: String?, enabled: Boolean) {
         val previous = read()
         preferences.edit().putString("folderUri", uri.toString()).apply { if (name.isNullOrBlank()) remove("folderLabel") else putString("folderLabel", name) }
-            .putBoolean("enabled", enabled).putLong("generation", previous.generation + 1).remove("error").remove("errorCode").remove("errorNeeded").remove("errorFree")
+            .putBoolean("enabled", enabled).putInt("keep", previous.keep).putLong("generation", previous.generation + 1).remove("error").remove("errorCode").remove("errorNeeded").remove("errorFree")
             .apply { if (previous.folderUri != uri.toString()) remove("signature").remove("lastFile").remove("lastSuccess") }.commit()
     }
     fun disable() { preferences.edit().putBoolean("enabled", false).putLong("generation", read().generation + 1).commit() }
@@ -174,8 +179,9 @@ internal object BackupNames {
 }
 
 /**
- * Version retention: the 5 most recent backups, plus the newest backup of each of the last
- * 7 days, 4 weeks and 6 months. At most 22 files are kept. The newest is always kept.
+ * Version retention. At the full limit: the 5 most recent backups, plus the newest backup of each of the last
+ * 7 days, 4 weeks and 6 months (at most 22 files). At a smaller limit: the newest, then the latest of each earlier
+ * day that has one, so a mistake backed up today does not push out every good copy. The newest is always kept.
  */
 internal object BackupRetention {
     const val RECENT = 5
@@ -183,8 +189,10 @@ internal object BackupRetention {
     const val WEEKS = 4
     const val MONTHS = 6
     const val MAX_KEPT = RECENT + DAYS + WEEKS + MONTHS
+    const val DEFAULT_KEPT = 3
+    val LIMITS = listOf(DEFAULT_KEPT, 10, MAX_KEPT)
 
-    fun keep(versions: List<BackupVersion>, now: Long, zone: TimeZone = TimeZone.getDefault(), protect: Set<String> = emptySet()): Set<String> {
+    fun keep(versions: List<BackupVersion>, now: Long, zone: TimeZone = TimeZone.getDefault(), protect: Set<String> = emptySet(), limit: Int = MAX_KEPT): Set<String> {
         val complete = versions.filterNot { it.partial }.sortedWith(compareByDescending<BackupVersion> { it.createdAt }.thenByDescending { it.name })
         val keep = linkedSetOf<String>()
         complete.take(RECENT).forEach { keep += it.id }
@@ -193,6 +201,11 @@ internal object BackupRetention {
         }
         fun startOfDay(time: Long) = calendar(time).apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
         fun dayKey(time: Long) = startOfDay(time).timeInMillis
+        if (limit < MAX_KEPT) {
+            // The latest of each day first; with too few days to fill the limit, the next most recent.
+            val chosen = (complete.distinctBy { dayKey(it.createdAt) } + complete).map { it.id }.distinct().take(limit.coerceAtLeast(1))
+            return chosen.toSet() + protect.filter { id -> complete.any { it.id == id } }
+        }
         fun weekKey(time: Long) = startOfDay(time).apply {
             while (get(Calendar.DAY_OF_WEEK) != Calendar.MONDAY) add(Calendar.DAY_OF_MONTH, -1)
         }.timeInMillis
@@ -473,7 +486,7 @@ internal class LocalBackupRunner(
     private fun prune(folder: BackupFolder, newest: BackupVersion): List<String> {
         val versions = runCatching { folder.list() }.getOrElse { return emptyList() }
         val time = now()
-        val keep = BackupRetention.keep(versions, time, protect = setOf(newest.id)) + newest.id
+        val keep = BackupRetention.keep(versions, time, protect = setOf(newest.id), limit = store.read().keep) + newest.id
         val stale = versions.filter { it.partial && it.name != "${newest.name}.partial" && time - it.createdAt > STALE_PARTIAL_MS }
         val doomed = versions.filter { !it.partial && it.id !in keep && it.name != newest.name } + stale
         return doomed.mapNotNull { version -> runCatching { folder.delete(version); version.name }.getOrNull() }
@@ -689,6 +702,8 @@ internal class LocalBackupViewModel(application: Application) : AndroidViewModel
             finally { state = store.read(); choosingFolder = false; refreshVersions() }
         }
     }
+    /** Takes effect at the next backup, which is when older files are deleted. */
+    fun keepBackups(count: Int) { store.setKeep(count); state = store.read() }
     fun backUpNow() { if (state.enabled && state.folderUri != null) LocalBackupScheduler.now(getApplication()) }
     fun recordExport(filename: String) { store.exported(filename); state = store.read() }
     override fun onCleared() { store.preferences.unregisterOnSharedPreferenceChangeListener(listener); super.onCleared() }

@@ -489,4 +489,5 @@
     <string name="backup_group_file">बैकअप फ़ाइल</string>
     <string name="about_lib_mlkit_ink">हस्तलेख से टेक्स्ट</string>
     <string name="about_lib_hand_fonts">हस्तलिखित फ़ॉन्ट (SIL OFL)</string>
+    <string name="backup_keep_count">रखे जाने वाले बैकअप</string>
 </resources>

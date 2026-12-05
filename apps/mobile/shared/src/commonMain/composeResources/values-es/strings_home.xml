@@ -481,4 +481,5 @@
     <string name="backup_group_file">Archivo de copia</string>
     <string name="about_lib_mlkit_ink">Escritura a mano a texto</string>
     <string name="about_lib_hand_fonts">Tipografías manuscritas (SIL OFL)</string>
+    <string name="backup_keep_count">Copias a conservar</string>
 </resources>

@@ -155,7 +155,7 @@ internal fun PreferenceRow(title: String, detail: String? = null, modifier: Modi
  * The button is tagged [tag]; each option keeps the tag the old radio rows had (`"$optionTag-<id>"`).
  */
 @Composable
-private fun <T> PreferenceSelect(options: List<Pair<T, String>>, selected: T, tag: String, optionTag: String,
+internal fun <T> PreferenceSelect(options: List<Pair<T, String>>, selected: T, tag: String, optionTag: String,
                                   leading: (@Composable (T) -> Unit)? = null, onSelect: (T) -> Unit) {
     val style = LocalHomeStyle.current
     var open by remember { mutableStateOf(false) }

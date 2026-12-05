@@ -489,4 +489,5 @@
     <string name="backup_group_file">Backup file</string>
     <string name="about_lib_mlkit_ink">Handwriting to text</string>
     <string name="about_lib_hand_fonts">Handwritten typefaces (SIL OFL)</string>
+    <string name="backup_keep_count">Backups to keep</string>
 </resources>

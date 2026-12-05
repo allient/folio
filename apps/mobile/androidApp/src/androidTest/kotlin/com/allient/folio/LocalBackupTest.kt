@@ -65,6 +65,42 @@ class LocalBackupTest {
     private fun version(text: String) = BackupVersion(text, "Folio-Backup-$text.knotes", utc(text), 1000)
 
     @Test
+    fun aSmallLimitKeepsTheNewestAndTheLatestOfEarlierDays() {
+        val utc = TimeZone.getTimeZone("UTC")
+        val hour = 60L * 60 * 1000
+        val day = 24 * hour
+        val now = 100 * day + 12 * hour
+        fun at(id: String, time: Long) = BackupVersion(id, id, time, 1)
+        val all = listOf(at("now", now), at("earlier-today", now - hour), at("yesterday", now - day), at("yesterday-early", now - day - hour),
+            at("last-week", now - 6 * day), at("older", now - 40 * day))
+        assertEquals(setOf("now", "yesterday", "last-week"), BackupRetention.keep(all.shuffled(), now, utc, limit = 3))
+        // With too few days to fill the limit, the next most recent ones are kept.
+        val today = (0..5).map { at("t$it", now - it * hour) }
+        assertEquals(setOf("t0", "t1", "t2"), BackupRetention.keep(today, now, utc, limit = 3))
+    }
+
+    @Test
+    fun aNewUserKeepsThreeBackupsAndAnExistingOneKeepsWhatTheyHad() {
+        val preferences = "keep-" + UUID.randomUUID()
+        val target = InstrumentationRegistry.getInstrumentation().targetContext
+        val fresh = LocalBackupStore(target, preferences)
+        try {
+            assertEquals(3, fresh.read().keep)
+            fresh.configure(Uri.parse("content://test/tree/a"), "A", true)
+            assertEquals(3, fresh.read().keep)
+            // As saved by a version without the setting: a folder and no number.
+            fresh.preferences.edit().remove("keep").commit()
+            assertEquals(BackupRetention.MAX_KEPT, fresh.read().keep)
+            fresh.configure(Uri.parse("content://test/tree/b"), "B", true)
+            assertEquals(BackupRetention.MAX_KEPT, fresh.read().keep)
+            fresh.setKeep(10)
+            assertEquals(10, fresh.read().keep)
+        } finally {
+            target.deleteSharedPreferences(preferences)
+        }
+    }
+
+    @Test
     fun retentionKeepsRecentDailyWeeklyAndMonthlyVersions() {
         val now = utc("2026-10-19 12:00") // a Monday
         val all = listOf(
@@ -116,6 +152,7 @@ class LocalBackupTest {
             File(folder, "$prefix-Backup-${format.format(java.util.Date(System.currentTimeMillis() - (400L + day) * 24 * 60 * 60 * 1000))}.knotes").apply { writeText("old") }
         }
         val stalePartial = File(folder, "Folio-Backup-${format.format(java.util.Date(System.currentTimeMillis() - 3L * 24 * 60 * 60 * 1000))}.knotes.partial").apply { writeText("partial") }
+        LocalBackupStore(context).setKeep(BackupRetention.MAX_KEPT)
         val outcome = runner().run(force = false) as LocalBackupRunner.Outcome.Saved
         assertTrue(File(outcome.version.id).isFile)
         foreign.forEach { assertTrue("${it.name} must be untouched", it.isFile && it.readText() == "not ours") }
