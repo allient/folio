@@ -1127,6 +1127,20 @@ class ReaderActivity : AppCompatActivity() {
                                 val marks = model.annotations.filter { when (contentsTab) { "Bookmarks" -> it.kind == AnnotationKind.BOOKMARK; "Handwriting" -> it.kind == AnnotationKind.INK; else -> it.kind != AnnotationKind.BOOKMARK && it.kind != AnnotationKind.INK } }
                                 if (marks.isEmpty()) item { Text(stringResource(when (contentsTab) { "Bookmarks" -> R.string.reader_empty_bookmarks; "Handwriting" -> R.string.reader_empty_handwriting; else -> R.string.reader_empty_annotations }), Modifier.padding(24.dp), fontSize = 14.sp) }
                                 items(marks, key = { it.id }) { mark ->
+                                    if (mark.kind == AnnotationKind.BOOKMARK) {
+                                        val session = pdf
+                                        val index = if (session != null) JSONObject(mark.anchor).optInt("page") else null
+                                        val number = index?.let { stringResource(R.string.reader_page_number, it + 1) }
+                                        // Pdfium waits its turn behind rendering, so the page's words are read off the main thread.
+                                        val preview by produceState<String?>(null, session, index) {
+                                            if (session != null && index != null) value = withContext(Dispatchers.IO) { runCatching { bookmarkPreview(session.pageText(index)) }.getOrNull() }
+                                        }
+                                        val title = if (session != null) preview ?: number.orEmpty()
+                                            else mark.note.ifBlank { mark.quote.ifBlank { stringResource(R.string.reader_saved_location) } }
+                                        BookmarkRow(title, mark.createdAt, number, onOpen = { jump(mark.anchor); chromeVisible = false }, onDelete = { model.remove(mark) })
+                                        HorizontalDivider(Modifier.padding(horizontal = 20.dp))
+                                        return@items
+                                    }
                                     Column(Modifier.fillMaxWidth().clickable { jump(mark.anchor); chromeVisible = false }.padding(20.dp)) {
                                         Text(mark.note.ifBlank { mark.quote.ifBlank { if (pdf != null) stringResource(R.string.reader_page_number, JSONObject(mark.anchor).optInt("page") + 1) else stringResource(R.string.reader_saved_location) } }, maxLines = 3, overflow = TextOverflow.Ellipsis)
                                         TextButton(onClick = { model.remove(mark) }) { Text(stringResource(R.string.reader_delete)) }
