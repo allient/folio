@@ -1,0 +1,105 @@
+package com.allient.folio
+
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.splineBasedDecay
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+
+/**
+ * What the page views of one reader know about the pen. In continuous scroll every page is its own view, so a palm
+ * resting on the next page must be rejected there too.
+ */
+internal class PdfPenState {
+    val proximity = PenProximity()
+    /** The page the pen is touching, if any. */
+    var contact: PdfPageReaderView? = null
+    /** Pages with a finger gesture in progress, ended when the pen lands on any page. */
+    val fingers = mutableSetOf<PdfPageReaderView>()
+    /** The current finger gesture scrolled the book, so it is not a tap. */
+    var scrolled = false
+    fun blocks(time: Long) = contact != null || proximity.near(time)
+}
+
+/**
+ * Scrolling a continuous PDF while a pen or the eraser is picked, when the list's own scrolling is off: one finger
+ * scrolls with "Write with finger" off, two fingers with it on. A pen, or a hand near it, never scrolls. Two fingers are
+ * taken from the pages below, so the stroke the first one started is cancelled and never saved. [onSideways] pans a
+ * zoomed book and returns false when there is nothing to pan, and then a sideways swipe turns the page ([onTurn]).
+ */
+internal fun Modifier.penDocumentScroll(
+    list: LazyListState, pen: PdfPenState, fingerDrawing: Boolean, enabled: Boolean,
+    onSideways: (Float) -> Boolean, onTurn: (forward: Boolean) -> Unit,
+): Modifier = pointerInput(list, pen, fingerDrawing, enabled) {
+    val decay = splineBasedDecay<Float>(this)
+    coroutineScope {
+        var fling: Job? = null
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            fling?.cancel()
+            pen.scrolled = false
+            if (down.type != PointerType.Touch || pen.blocks(down.uptimeMillis)) return@awaitEachGesture
+            val needed = if (fingerDrawing) 2 else 1
+            val velocity = VelocityTracker()
+            var travel = Offset.Zero
+            var most = 1
+            var scrolling = false
+            var turned = false
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                // A pen arriving, or a pinch (which consumes what it takes), ends the scroll.
+                if (pen.contact != null || event.changes.any { it.type == PointerType.Stylus || it.type == PointerType.Eraser || it.isConsumed }) {
+                    scrolling = false
+                    break
+                }
+                val fingers = event.changes.filter { it.pressed && it.previousPressed }
+                most = maxOf(most, event.changes.count { it.pressed })
+                if (fingers.size >= needed) {
+                    val move = fingers.fold(Offset.Zero) { sum, change -> sum + change.positionChange() } / fingers.size.toFloat()
+                    travel += move
+                    velocity.addPosition(fingers[0].uptimeMillis, travel)
+                    if (!scrolling && travel.getDistance() > viewConfiguration.touchSlop) { scrolling = true; pen.scrolled = true }
+                    if (scrolling && enabled) {
+                        list.dispatchRawDelta(-move.y)
+                        // One finger's sideways drag is already followed by the page under it.
+                        if (most >= 2 && !onSideways(move.x) && !turned &&
+                            abs(travel.x) >= maxOf(48.dp.toPx(), size.width * .12f) && abs(travel.x) > abs(travel.y) * 1.25f) {
+                            turned = true
+                            onTurn(travel.x < 0f)
+                        }
+                    }
+                }
+                // Consumed only for two fingers: a single finger stays with its page, so a pen can still take over.
+                if (most >= 2 && (scrolling || event.changes.any { !it.pressed })) event.changes.forEach { it.consume() }
+                if (event.changes.none { it.pressed }) break
+            }
+            if (scrolling && enabled) {
+                val speed = -velocity.calculateVelocity().y
+                fling = this@coroutineScope.launch {
+                    list.scroll {
+                        var last = 0f
+                        AnimationState(0f, speed).animateDecay(decay) {
+                            val step = value - last
+                            last = value
+                            if (abs(scrollBy(step) - step) > .5f) cancelAnimation()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
