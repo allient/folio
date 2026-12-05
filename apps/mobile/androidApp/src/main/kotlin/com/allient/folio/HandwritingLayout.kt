@@ -65,6 +65,27 @@ internal object HandwritingLayout {
         return (tall * sqrt((long / tall).coerceIn(.6f, 1.8f))).coerceIn(12f, 200f)
     }
 
+    /**
+     * [block] moved off the [others] it would be drawn over: text can be wider than the writing it came from, so the
+     * next words may be written where it already is. It goes to their right, or under them when that passes [edge].
+     */
+    fun clear(block: InkText, others: List<InkText>, shape: Float, edge: Float): InkText {
+        // Text hangs from its baseline: most of a size above it, a quarter below, in page-height fractions.
+        fun unit(text: InkText) = text.size / (600f * shape)
+        fun top(text: InkText) = text.y - unit(text) * .8f
+        fun bottom(text: InkText) = text.y + unit(text) * (.25f + 1.25f * (text.text.lines().size - 1))
+        var placed = block
+        others.sortedWith(compareBy({ it.y }, { it.x })).forEach { other ->
+            val shared = minOf(bottom(placed), bottom(other)) - maxOf(top(placed), top(other))
+            val sameLine = shared > minOf(bottom(placed) - top(placed), bottom(other) - top(other)) * .4f
+            // The box has a little padding on its right, which may be shared.
+            if (!sameLine || placed.x >= other.x + other.boxWidth - .02f || other.x >= placed.x + placed.boxWidth - .02f) return@forEach
+            val right = other.x + other.boxWidth
+            placed = if (right + placed.boxWidth <= edge) placed.copy(x = right) else placed.copy(y = bottom(other) + unit(placed) * .85f)
+        }
+        return placed
+    }
+
     /** Width of [line] as a fraction of the page, drawn with [block]'s font and size. */
     fun width(line: String, block: InkText): Float {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = block.size * 2f; typeface = InkTextTypefaces.typeface(block) } // a 1200 px page

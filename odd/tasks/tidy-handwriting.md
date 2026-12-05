@@ -17,3 +17,4 @@ Branch `feature/live-beautify`. Delivery: ask-on-risk. Tests: `androidTest` on t
 - Assumption: 1 = font style (already there), 2 = tidy own handwriting, from the table in the previous answer.
 - L2: one combined test run crashed during LocalBackupTest.retentionAloneBoundsTheNumberOfBackups; the class alone (9/9) and the rerun (36/36) passed. Cause unknown.
 - Risk: none for tidy (undoable, off by default). The merge brings the memory branch's storage and backup changes (item 1), not independently verified here.
+- L3 (2026-12-05): "el my handwriting tidie no siento haga nada no veo ninguna cambio? y wn el otro note un bug aveces se superpone". Added smoothing and per-word baseline; converted text no longer lands on earlier text.

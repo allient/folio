@@ -1913,7 +1913,9 @@ internal fun NotebookEditor(
                     if (beautify && selectedIds.isEmpty() && !laser.on) LiveBeautify(page, beautifyHandled,
                         editable = { editableLayer(it.layerId) }, writing = { canvas?.writing == true },
                         replace = { strokes, text ->
-                            val box = handwritingTextBox(context, strokes, text, below = false, HandFont.saved(context), notebook.infiniteCanvas, canvas?.pageShape ?: 1.6f)
+                            val shape = canvas?.pageShape ?: 1.6f
+                            val box = HandwritingLayout.clear(handwritingTextBox(context, strokes, text, below = false, HandFont.saved(context), notebook.infiniteCanvas, shape),
+                                page.texts.filter { it.layerId == strokes.first().layerId }, shape, if (notebook.infiniteCanvas) Float.MAX_VALUE else .99f)
                             applyPage(page.copy(strokes = page.strokes.filterNot { stroke -> strokes.any { it.id == stroke.id } }, texts = page.texts + box))
                         },
                         tidy = if (!beautifyTidy) null else { strokes ->

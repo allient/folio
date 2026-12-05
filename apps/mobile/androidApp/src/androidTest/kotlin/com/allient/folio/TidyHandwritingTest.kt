@@ -46,4 +46,17 @@ class TidyHandwritingTest {
             before.points.zip(after.points).forEach { (a, b) -> assertTrue(abs(a.x - b.x) < .01f && abs(a.y - b.y) < .01f) }
         }
     }
+
+    @Test fun aWordOffTheBaselineComesBackToIt() {
+        // Three level words of three letters; the middle one sits 8 higher.
+        val written = listOf(0 to 300f, 1 to 292f, 2 to 300f).flatMap { (word, bottom) -> List(3) { letter(50f + word * 70f + it * 13f, bottom) } }
+        val tidy = tidyHandwriting(written, shape)
+        assertTrue(abs(tidy[4].bottom() - tidy[1].bottom()) < 2f)
+    }
+
+    @Test fun shakyStrokesAreSmoothed() {
+        val shaky = InkStroke("Pen", 5, 2f, List(40) { InkPoint((50f + it * 3f) / 600f, (300f + if (it % 2 == 0) 2f else -2f) / (600f * shape), .5f) })
+        val ys = tidyHandwriting(listOf(shaky), shape).single().points.drop(3).dropLast(3).map { it.y * 600f * shape }
+        assertTrue(ys.max() - ys.min() < 1f)
+    }
 }
