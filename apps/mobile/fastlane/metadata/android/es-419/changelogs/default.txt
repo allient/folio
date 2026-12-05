@@ -1,8 +1,7 @@
-Folio 1.0.23
-- Escritura a texto: diez fuentes manuscritas, con buscador.
-- Detecta tu idioma y respeta los saltos de línea.
-- Convertir a texto, a un toque desde la selección.
-- Configura los botones de lápices Bluetooth (p. ej. Redmi Smart Pen).
-- Panel de selección y barra lateral más claros.
-- Corregido: algunos idiomas devolvían nombres de formas en vez de texto.
-- Corregido: borrar formas y mover selecciones pequeñas.
+Folio 1.0.24
+- Escritura a texto: diez fuentes manuscritas, detección de idioma e idiomas recientes a un toque.
+- Botones del lápiz Bluetooth (Redmi Smart Pen, Lenovo Tab Pen Plus): elige qué hace cada uno.
+- Vista continua: el pellizco hace zoom a todo el documento, en cuadernos y PDF.
+- Deslizar con un dedo cambia de página también con borrador, lazo y formas.
+- Puntero láser en libros PDF.
+- Corregido: las formas borradas a medias conservan su borde.

@@ -341,6 +341,7 @@
     <string name="pen_button_long_press">按键（长按）</string>
     <string name="pen_button_primary_away">主按键（蓝牙笔）</string>
     <string name="pen_button_secondary_away">副按键（蓝牙笔）</string>
+    <string name="pen_button_long_away">长按（蓝牙笔）</string>
     <string name="pen_action_none">无</string>
     <string name="pen_action_switch_eraser">切换笔和橡皮擦</string>
     <string name="pen_action_previous_tool">上一个工具</string>

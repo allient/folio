@@ -346,6 +346,7 @@
     <string name="pen_button_long_press">Taste (lang drücken)</string>
     <string name="pen_button_primary_away">Haupttaste (Bluetooth-Stift)</string>
     <string name="pen_button_secondary_away">Zweite Taste (Bluetooth-Stift)</string>
+    <string name="pen_button_long_away">Langer Druck (Bluetooth-Stift)</string>
     <string name="pen_action_none">Nichts</string>
     <string name="pen_action_switch_eraser">Stift und Radierer wechseln</string>
     <string name="pen_action_previous_tool">Vorheriges Werkzeug</string>

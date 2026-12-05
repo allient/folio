@@ -9,6 +9,7 @@
     <string name="error_backup_low_space">Não há espaço livre suficiente para um backup: são necessários cerca de %1$s e há %2$s livres. Libere espaço; o Folio tentará novamente após sua próxima alteração. Os backups existentes foram mantidos.</string>
     <string name="error_backup_folder_access">O acesso à pasta não está mais disponível. Escolha a pasta de backup novamente.</string>
     <string name="error_backup_verify">A cópia salva não corresponde ao arquivo. Os backups anteriores foram mantidos.</string>
+    <string name="error_backup_memory">Não há memória suficiente para o backup. Feche outros apps e tente de novo.</string>
     <string name="error_backup_folder_unreadable">Não foi possível ler a pasta de backup.</string>
     <string name="error_backup_create_file">Não foi possível criar um backup na pasta selecionada.</string>
     <string name="error_backup_documents_folder">Não foi possível concluir o backup. Escolha uma pasta em Documentos neste dispositivo.</string>
@@ -20,7 +21,8 @@
     <!-- Backups and imports -->
     <string name="error_attachment_missing">Está faltando um anexo do caderno.</string>
     <string name="error_backup_too_many_files">Este backup tem arquivos demais para ser restaurado.</string>
-    <string name="error_backup_data_too_large">Os dados dos cadernos ultrapassam o limite de 32 MiB dos backups.</string>
+    <string name="error_backup_data_too_large">Uma página ou os dados da biblioteca são grandes demais para o backup.</string>
+    <string name="error_restore_memory">Não há memória suficiente para restaurar este backup. Feche outros apps e tente de novo.</string>
     <string name="error_backup_attachment_too_large">Um anexo ultrapassa o limite de 128 MiB dos backups.</string>
     <string name="error_backup_attachment_too_large_named">Um anexo ultrapassa o limite de 128 MiB dos backups: %1$s</string>
     <string name="error_backup_too_large">O backup ultrapassa o limite de 2 GiB.</string>
@@ -53,6 +55,7 @@
     <!-- Notebook storage -->
     <string name="error_save_first_notebook">Não foi possível salvar seu primeiro caderno.</string>
     <string name="error_save_notebooks">Não foi possível salvar os cadernos neste dispositivo.</string>
+    <string name="error_save_notebooks_memory">Não há memória suficiente para salvar. Feche outros apps; suas últimas alterações ainda não foram salvas.</string>
     <string name="error_notebooks_loading">Os cadernos ainda estão carregando. Tente novamente.</string>
     <string name="error_notebooks_not_loaded">Não foi possível carregar os cadernos existentes. Os dados originais foram preservados.</string>
     <!-- Recordings -->

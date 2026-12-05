@@ -432,7 +432,6 @@
     <string name="backup_restore_version_title">यह वर्शन रीस्टोर करें?</string>
     <string name="backup_restore_version_text">%1$s की नोटबुक, फ़ोल्डर और रीडर नोट्स कॉपी के रूप में आपकी लाइब्रेरी में जोड़े जाएंगे। आपकी मौजूदा लाइब्रेरी से कुछ नहीं हटाया जाएगा।</string>
     <string name="backup_smart_title">स्मार्ट बैकअप</string>
-    <string name="backup_explanation">कोई नोट बंद करने या ऐप छोड़ने के कुछ मिनट बाद बैकअप लेता है, सिर्फ़ तब जब कुछ बदला हो। हाल के वर्शन रखता है और पुराने अपने-आप हटा देता है। PDF और EPUB फ़ाइलें कॉपी नहीं होतीं; आपके नोट और हाइलाइट होते हैं।</string>
     <string name="backup_on_status">चालू: बदलावों के बाद बैकअप लेता है</string>
     <string name="backup_choose_to_start">शुरू करने के लिए कोई फ़ोल्डर चुनें</string>
     <string name="backup_on_detail">फ़ोल्डर चुनने के बाद आपका पहला बैकअप शुरू होता है। लंबे सेशन में Folio लगभग हर 15 मिनट में भी बैकअप लेता है, और कुछ छूट गया हो तो हर कुछ घंटों में जांचता है। Android बैकग्राउंड के काम में देरी कर सकता है।</string>
@@ -449,9 +448,6 @@
     <string name="backup_saving_notes">आपके नए नोट सेव हो रहे हैं…</string>
     <string name="backup_now">अभी बैकअप लें</string>
     <string name="backup_versions">रखे गए वर्शन</string>
-    <string name="backup_documents_title">Documents में कोई फ़ोल्डर चुनें</string>
-    <string name="backup_documents_detail">Android फ़ोल्डर पिकर में Documents खोलें। आप Folio Backups नाम का फ़ोल्डर बना सकते हैं, उसे खोलें, फिर इस फ़ोल्डर का इस्तेमाल करें पर टैप करें।</string>
-    <string name="backup_format_detail">.folio बैकअप में नोटबुक और उनके अटैचमेंट, साथ ही रीडर के शीर्षक, फ़ाइल रेफ़रेंस, पढ़ने की जगह, हाइलाइट और नोट शामिल होते हैं। PDF और EPUB फ़ाइलें इस डिवाइस के स्टोरेज में रहती हैं और कॉपी नहीं होतीं; किसी दूसरे डिवाइस पर रीस्टोर करने के बाद, किताब फिर से खोलने के लिए उसे दोबारा इंपोर्ट करें। मेल खाने वाली किताबें अपने सेव किए गए एनोटेशन से फिर जुड़ जाती हैं। रीस्टोर करने से कॉपियां जुड़ती हैं और आपकी लाइब्रेरी कभी नहीं मिटती। बैकअप इसी डिवाइस पर रहते हैं; कुछ भी ऑनलाइन नहीं भेजा जाता।</string>
     <string name="backup_restore_from">बैकअप से रीस्टोर करें</string>
 
     <!-- Folder editor -->
@@ -493,4 +489,5 @@
     <string name="backup_group_file">बैकअप फ़ाइल</string>
     <string name="about_lib_mlkit_ink">हस्तलेख से टेक्स्ट</string>
     <string name="about_lib_hand_fonts">हस्तलिखित फ़ॉन्ट (SIL OFL)</string>
+    <string name="backup_keep_count">रखे जाने वाले बैकअप</string>
 </resources>

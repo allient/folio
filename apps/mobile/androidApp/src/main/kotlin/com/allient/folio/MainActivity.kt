@@ -192,6 +192,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     var backupExportMessage by remember { mutableStateOf<String?>(null) }
     // Saveable: the save picker can outlive this composition (rotation while it is open).
     var pendingLibraryBackup by rememberSaveable { mutableStateOf<String?>(null) }
+    var backupPickerOpenedAt by rememberSaveable { mutableStateOf(0L) }
     val notebooks = repository.notebooks
     val libraryStateHolder = rememberSaveableStateHolder()
     // A PDF opened as a notebook: every PDF page becomes a page you write on (the reader is not involved).
@@ -225,7 +226,8 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
         pendingLibraryBackup = null
         if (uri == null) archive?.delete() else if (archive != null) scope.launch {
             try {
-                withContext(Dispatchers.IO) { files.writeToUri(archive, uri) }
+                // It counts as a backup only after the saved copy reads back as the verified archive.
+                withContext(Dispatchers.IO) { files.saveBackup(archive, uri, backupPickerOpenedAt) }
                 backup.recordExport(uri.lastPathSegment?.substringAfterLast('/') ?: resources.getString(R.string.main_backup_file_fallback))
                 backupExportMessage = resources.getString(R.string.main_backup_exported)
             } catch (error: CancellationException) { throw error }
@@ -240,6 +242,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                 val archive = withContext(Dispatchers.IO) { files.exportLibraryBackup(repository.notebooks, repository.library) }
                 pendingLibraryBackup = archive.absolutePath
                 val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())
+                backupPickerOpenedAt = System.currentTimeMillis()
                 saveLibraryBackup.launch("Folio-Full-Library-$stamp.${FolioFormat.EXTENSION}")
             } catch (error: CancellationException) { throw error }
             catch (error: Exception) { backupExportMessage = error.userMessage(resources, R.string.main_backup_create_failed) }
@@ -304,11 +307,13 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         state = com.allient.folio.home.BackupSettingsUi(
                             enabled = settings.enabled, folder = settings.folderName?.label(resources),
                             status = backupStatus(resources, settings.mostRecentBackup, backup.versions),
+                            keep = settings.keep, keepOptions = BackupRetention.LIMITS,
                             lastFile = settings.mostRecentFile, running = backup.running, choosingFolder = backup.choosingFolder,
                             error = backup.folderError ?: BackupProblems.message(resources, settings), savingNotes = repository.isSaving,
                             versions = backup.versions.map { com.allient.folio.home.BackupVersionUi(it.id, backupDate(resources, it.createdAt), formatBackupSize(resources, it.size)) },
                         ),
                         onBack = { showSettings = false },
+                        onKeep = backup::keepBackups,
                         onEnabled = { if (it) openBackupFolderPicker(true) else backup.disable() },
                         onChooseFolder = { openBackupFolderPicker(settings.enabled) },
                         onBackUpNow = backup::backUpNow,

@@ -47,17 +47,19 @@ internal data class PenButtonSettings(
     val hold: PenHoldAction = PenHoldAction.Erase,
     val awayPrimary: PenAwayAction = PenAwayAction.NextPage,
     val awaySecondary: PenAwayAction = PenAwayAction.PreviousPage,
+    val awayLong: PenAwayAction = PenAwayAction.None,
 ) {
     fun awayAction(key: PenKey): PenAwayAction = when (key) {
         PenKey.Primary -> awayPrimary
         PenKey.Secondary -> awaySecondary
+        PenKey.LongPress -> awayLong
         PenKey.NextPage -> PenAwayAction.NextPage
         PenKey.PreviousPage -> PenAwayAction.PreviousPage
     }
 
     fun save(preferences: SharedPreferences) {
         preferences.edit().putString(PRIMARY, primaryClick.key).putString(SECONDARY, secondaryClick.key).putString(HOLD, hold.key)
-            .putString(AWAY_PRIMARY, awayPrimary.key).putString(AWAY_SECONDARY, awaySecondary.key).apply()
+            .putString(AWAY_PRIMARY, awayPrimary.key).putString(AWAY_SECONDARY, awaySecondary.key).putString(AWAY_LONG, awayLong.key).apply()
     }
 
     companion object {
@@ -66,7 +68,8 @@ internal data class PenButtonSettings(
         private const val HOLD = "penButtonHold"
         private const val AWAY_PRIMARY = "penAwayPrimary"
         private const val AWAY_SECONDARY = "penAwaySecondary"
-        val KEYS = setOf(PRIMARY, SECONDARY, HOLD, AWAY_PRIMARY, AWAY_SECONDARY)
+        private const val AWAY_LONG = "penAwayLong"
+        val KEYS = setOf(PRIMARY, SECONDARY, HOLD, AWAY_PRIMARY, AWAY_SECONDARY, AWAY_LONG)
         /** A press shorter than this, with the pen never touching the page meanwhile, is a click. */
         const val CLICK_MS = 400L
 
@@ -78,6 +81,7 @@ internal data class PenButtonSettings(
                 PenHoldAction.of(preferences.getString(HOLD, null), defaults.hold),
                 PenAwayAction.of(preferences.getString(AWAY_PRIMARY, null), defaults.awayPrimary),
                 PenAwayAction.of(preferences.getString(AWAY_SECONDARY, null), defaults.awaySecondary),
+                PenAwayAction.of(preferences.getString(AWAY_LONG, null), defaults.awayLong),
             )
         }
     }
@@ -118,8 +122,8 @@ internal class PenButtonTracker {
     private companion object { const val STYLUS_BUTTONS = MotionEvent.BUTTON_STYLUS_PRIMARY or MotionEvent.BUTTON_STYLUS_SECONDARY }
 }
 
-/** What a key press stands for: a pen button, or a page key from a keyboard. */
-internal enum class PenKey { Primary, Secondary, NextPage, PreviousPage }
+/** What a key press stands for: a pen button (a long press is the Lenovo pen's third gesture), or a page key from a keyboard. */
+internal enum class PenKey { Primary, Secondary, LongPress, NextPage, PreviousPage }
 
 /**
  * Pens reach apps in two ways: Android 14+ sends `KEYCODE_STYLUS_BUTTON_*`; many Bluetooth pens (Redmi Smart Pen, page-turn
@@ -131,8 +135,19 @@ internal fun penKey(event: KeyEvent): PenKey? = when (event.keyCode) {
     KeyEvent.KEYCODE_STYLUS_BUTTON_SECONDARY -> PenKey.Secondary
     KeyEvent.KEYCODE_PAGE_DOWN -> if (isPenDevice(event)) PenKey.Primary else PenKey.NextPage
     KeyEvent.KEYCODE_PAGE_UP -> if (isPenDevice(event)) PenKey.Secondary else PenKey.PreviousPage
+    // The Lenovo Tab Pen Plus has one button and sends a vendor key per gesture: 600 single click, 601 double click, 603 long press.
+    LENOVO_PEN_CLICK -> if (isPenDevice(event)) PenKey.Primary else null
+    LENOVO_PEN_DOUBLE_CLICK -> if (isPenDevice(event)) PenKey.Secondary else null
+    LENOVO_PEN_LONG_PRESS -> if (isPenDevice(event)) PenKey.LongPress else null
     else -> null
 }
+
+private const val LENOVO_PEN_CLICK = 600
+private const val LENOVO_PEN_DOUBLE_CLICK = 601
+private const val LENOVO_PEN_LONG_PRESS = 603
+
+/** Those vendor keys arrive as a key-up only, so they act on release; every other pen key acts on press. */
+private fun KeyEvent.isVendorPenKey() = keyCode == LENOVO_PEN_CLICK || keyCode == LENOVO_PEN_DOUBLE_CLICK || keyCode == LENOVO_PEN_LONG_PRESS
 
 private fun isPenDevice(event: KeyEvent): Boolean {
     if (event.isFromSource(InputDevice.SOURCE_STYLUS) || event.isFromSource(InputDevice.SOURCE_BLUETOOTH_STYLUS)) return true
@@ -147,10 +162,22 @@ internal object PenAwayKeys {
     var handler: ((PenKey) -> Boolean)? = null
 }
 
-/** For an activity's dispatchKeyEvent: sends pen buttons and page keys to [handler] (once per press) and reports them as used. */
+/** The press ([KeyEvent.getDownTime]) of the last pen key whose key-down arrived. */
+private var penKeyPress = -1L
+
+/**
+ * For an activity's dispatchKeyEvent: sends pen buttons and page keys to [handler] (once per press) and reports them as used.
+ * Page Up and Page Down are navigation keys: when one makes Android leave touch mode (right after a tap), its key-down is
+ * swallowed and only the key-up arrives, so a key-up without its key-down acts too.
+ */
 internal fun handlePenAwayKey(event: KeyEvent, handler: ((PenKey) -> Boolean)?): Boolean {
     val key = penKey(event) ?: return false
     if (handler == null) return false
-    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) handler(key)
+    val fires = when {
+        event.isVendorPenKey() -> event.action == KeyEvent.ACTION_UP
+        event.action == KeyEvent.ACTION_DOWN -> { penKeyPress = event.downTime; event.repeatCount == 0 }
+        else -> event.action == KeyEvent.ACTION_UP && !event.isCanceled && event.downTime != penKeyPress
+    }
+    if (fires) handler(key)
     return true
 }

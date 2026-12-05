@@ -63,6 +63,9 @@ object AppAnalytics {
         crashlytics?.run { setCustomKey("where", where); recordException(error) }
     }
 
+    /** [recordError] for failures whose message may hold a file name or other user text: only the type and the code location are sent. */
+    fun recordFailure(error: Throwable, where: String) = recordError(HandledFailure(error), where)
+
     fun screen(name: String) = event(FirebaseAnalytics.Event.SCREEN_VIEW, FirebaseAnalytics.Param.SCREEN_NAME to name)
 
     /** [params] values must be short identifiers, never user text. */
@@ -108,4 +111,9 @@ object AppAnalytics {
         "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU",
         "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO", "GB", "CH",
     )
+}
+
+/** What is reported of a handled failure: its type and stack, never its message or cause. */
+internal class HandledFailure(error: Throwable) : Exception(error.javaClass.name) {
+    init { stackTrace = error.stackTrace }
 }

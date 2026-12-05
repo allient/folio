@@ -62,6 +62,8 @@ internal data class LocalBackupState(
     val errorFree: Long = 0,
     /** When the oldest change not yet in a backup was made; 0 when everything is backed up. */
     val firstUnbackedChange: Long = 0,
+    /** How many backups pruning leaves: one of [BackupRetention.LIMITS]. */
+    val keep: Int = BackupRetention.DEFAULT_KEPT,
 ) {
     val mostRecentBackup: Long get() = maxOf(lastSuccess, lastExport)
     val mostRecentFile: String? get() = if (lastExport >= lastSuccess) lastExportFile ?: lastFile else lastFile ?: lastExportFile
@@ -88,12 +90,15 @@ internal class LocalBackupStore(context: Context, name: String = PREFERENCES) {
         errorCode = preferences.getString("errorCode", null),
         errorNeeded = preferences.getLong("errorNeeded", 0), errorFree = preferences.getLong("errorFree", 0),
         firstUnbackedChange = preferences.getLong("firstUnbackedChange", 0),
+        // A folder chosen before the setting existed keeps everything it kept then, so updating deletes nothing.
+        keep = preferences.getInt("keep", if (preferences.contains("folderUri")) BackupRetention.MAX_KEPT else BackupRetention.DEFAULT_KEPT),
     )
+    fun setKeep(count: Int) { preferences.edit().putInt("keep", count).commit() }
     /** [name] is the folder's own display name, if the provider gave one. */
     fun configure(uri: Uri, name: String?, enabled: Boolean) {
         val previous = read()
         preferences.edit().putString("folderUri", uri.toString()).apply { if (name.isNullOrBlank()) remove("folderLabel") else putString("folderLabel", name) }
-            .putBoolean("enabled", enabled).putLong("generation", previous.generation + 1).remove("error").remove("errorCode").remove("errorNeeded").remove("errorFree")
+            .putBoolean("enabled", enabled).putInt("keep", previous.keep).putLong("generation", previous.generation + 1).remove("error").remove("errorCode").remove("errorNeeded").remove("errorFree")
             .apply { if (previous.folderUri != uri.toString()) remove("signature").remove("lastFile").remove("lastSuccess") }.commit()
     }
     fun disable() { preferences.edit().putBoolean("enabled", false).putLong("generation", read().generation + 1).commit() }
@@ -174,8 +179,9 @@ internal object BackupNames {
 }
 
 /**
- * Version retention: the 5 most recent backups, plus the newest backup of each of the last
- * 7 days, 4 weeks and 6 months. At most 22 files are kept. The newest is always kept.
+ * Version retention. At the full limit: the 5 most recent backups, plus the newest backup of each of the last
+ * 7 days, 4 weeks and 6 months (at most 22 files). At a smaller limit: the newest, then the latest of each earlier
+ * day that has one, so a mistake backed up today does not push out every good copy. The newest is always kept.
  */
 internal object BackupRetention {
     const val RECENT = 5
@@ -183,8 +189,10 @@ internal object BackupRetention {
     const val WEEKS = 4
     const val MONTHS = 6
     const val MAX_KEPT = RECENT + DAYS + WEEKS + MONTHS
+    const val DEFAULT_KEPT = 3
+    val LIMITS = listOf(DEFAULT_KEPT, 10, MAX_KEPT)
 
-    fun keep(versions: List<BackupVersion>, now: Long, zone: TimeZone = TimeZone.getDefault(), protect: Set<String> = emptySet()): Set<String> {
+    fun keep(versions: List<BackupVersion>, now: Long, zone: TimeZone = TimeZone.getDefault(), protect: Set<String> = emptySet(), limit: Int = MAX_KEPT): Set<String> {
         val complete = versions.filterNot { it.partial }.sortedWith(compareByDescending<BackupVersion> { it.createdAt }.thenByDescending { it.name })
         val keep = linkedSetOf<String>()
         complete.take(RECENT).forEach { keep += it.id }
@@ -193,6 +201,11 @@ internal object BackupRetention {
         }
         fun startOfDay(time: Long) = calendar(time).apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
         fun dayKey(time: Long) = startOfDay(time).timeInMillis
+        if (limit < MAX_KEPT) {
+            // The latest of each day first; with too few days to fill the limit, the next most recent.
+            val chosen = (complete.distinctBy { dayKey(it.createdAt) } + complete).map { it.id }.distinct().take(limit.coerceAtLeast(1))
+            return chosen.toSet() + protect.filter { id -> complete.any { it.id == id } }
+        }
         fun weekKey(time: Long) = startOfDay(time).apply {
             while (get(Calendar.DAY_OF_WEEK) != Calendar.MONDAY) add(Calendar.DAY_OF_MONTH, -1)
         }.timeInMillis
@@ -244,6 +257,7 @@ internal object BackupArchiveVerifier {
             }
             tail.drain()
         } catch (error: IOException) { throw error }
+        catch (error: CancellationException) { throw error }
         catch (error: Exception) { throw IOException("Backup archive could not be read back: ${error.message}", error) }
         val found = requireNotNullIo(manifest) { "Backup archive has no manifest." }
         if (found.optString("format") !in FolioFormat.archiveFormats || found.optString("archiveType") != "library") throw IOException("Backup archive has an unexpected manifest.")
@@ -296,13 +310,13 @@ internal interface BackupFolder {
 
     companion object {
         /** Verifies a written copy by size, SHA-256 and ZIP structure. */
-        fun verifyCopy(archive: File, copy: InputStream, expectedNotebookCount: Int) {
+        fun verifyCopy(archive: File, copy: InputStream, expectedNotebookCount: Int, checkActive: () -> Unit = {}) {
             val expected = MessageDigest.getInstance("SHA-256").let { digest ->
-                archive.inputStream().use { input -> val b = ByteArray(64 * 1024); while (true) { val n = input.read(b); if (n < 0) break; digest.update(b, 0, n) } }
+                CheckedInput(archive.inputStream(), checkActive).use { input -> val b = ByteArray(64 * 1024); while (true) { val n = input.read(b); if (n < 0) break; digest.update(b, 0, n) } }
                 digest.digest()
             }
             val digest = MessageDigest.getInstance("SHA-256")
-            val read = DigestInputStream(copy, digest).use { BackupArchiveVerifier.verify(it, expectedNotebookCount) }
+            val read = DigestInputStream(CheckedInput(copy, checkActive), digest).use { BackupArchiveVerifier.verify(it, expectedNotebookCount) }
             if (read != archive.length() || !MessageDigest.isEqual(expected, digest.digest())) throw UserIoException(R.string.error_backup_verify, "The backup copy does not match the archive. The previous backups were kept.")
         }
     }
@@ -341,7 +355,7 @@ internal class SafBackupFolder(private val context: Context, private val tree: U
                 }
             }
             checkActive()
-            (resolver.openInputStream(destination) ?: throw UserIoException(R.string.error_backup_verify, "Could not read the backup back.")).use { BackupFolder.verifyCopy(archive, it, expectedNotebookCount) }
+            (resolver.openInputStream(destination) ?: throw UserIoException(R.string.error_backup_verify, "Could not read the backup back.")).use { BackupFolder.verifyCopy(archive, it, expectedNotebookCount, checkActive) }
             checkActive()
             val complete = DocumentsContract.renameDocument(resolver, destination, name)
                 ?: throw UserIoException(R.string.error_backup_documents_folder, "Could not finish the backup. Choose a folder in Documents on this device.")
@@ -383,7 +397,7 @@ internal class DirectoryBackupFolder(private val directory: File) : BackupFolder
         try {
             checkActive()
             archive.inputStream().use { input -> temporary.outputStream().use { input.copyTo(it); it.fd.sync() } }
-            temporary.inputStream().use { BackupFolder.verifyCopy(archive, it, expectedNotebookCount) }
+            temporary.inputStream().use { BackupFolder.verifyCopy(archive, it, expectedNotebookCount, checkActive) }
             checkActive()
             val target = File(directory, name)
             if (!temporary.renameTo(target)) throw UserIoException(R.string.error_backup_failed, "Could not finish the backup.")
@@ -405,6 +419,8 @@ internal class LocalBackupRunner(
     private val folderFor: (LocalBackupState) -> BackupFolder,
     private val localFreeBytes: () -> Long = { context.cacheDir.usableSpace },
     private val now: () -> Long = System::currentTimeMillis,
+    private val files: () -> NotebookFiles = { NotebookFiles(context) },
+    private val onRowCopied: () -> Unit = {},
 ) {
     sealed interface Outcome {
         data object Disabled : Outcome
@@ -416,40 +432,67 @@ internal class LocalBackupRunner(
     fun run(force: Boolean, checkActive: () -> Unit = {}): Outcome {
         val settings = store.read()
         if (!settings.enabled || settings.folderUri == null) return Outcome.Disabled
+        runCatching { ScratchFiles.removeLeftovers(context.cacheDir) }
         val startedAt = now()
         val folder = folderFor(settings)
         val storage = NotebookStorage(context)
         var archive: File? = null
+        var copy: BackupSnapshot? = null
+        var reader: ReaderSnapshot? = null
+        var copyDirectory: File? = null
         try {
-            val snapshot = storage.loadBackupSnapshot()
-            val readerSnapshot = ReaderStore(context).use { it.snapshot().toString() }
-            val signature = LocalBackupWorker.signature(snapshot, readerSnapshot)
+            // The backup reads a private copy of the database, which needs room of its own.
+            val databaseBytes = listOf(storage.databaseFile, context.getDatabasePath(ReaderStore.DATABASE))
+                .sumOf { it.length() + File(it.path + "-wal").length() }
+            val localFree = localFreeBytes()
+            if (localFree < databaseBytes + COPY_MARGIN_BYTES) return lowSpace(settings, databaseBytes + MIN_FREE_BYTES, localFree)
+            val directory = ScratchFiles.claim(File(context.cacheDir, "backup-snapshot-${java.util.UUID.randomUUID()}")).also { copyDirectory = it }
+            val opened = storage.openBackupSnapshot(directory, checkActive, onRowCopied).also { copy = it }
+            val snapshot = opened.library
+            val marks = ReaderStore(context).use { it.openSnapshot() }.also { reader = it }
+            var readerChars = 0L
+            val signature = LocalBackupWorker.signature(snapshot) { emit ->
+                marks.writeJson { _, text -> checkActive(); readerChars += text.length; emit(text) }
+            }
             if (!force && signature == settings.signature && settings.error == null) {
                 store.upToDate(settings, startedAt)
                 return Outcome.Unchanged
             }
             checkActive()
-            val files = NotebookFiles(context)
-            val estimate = files.estimateLibraryBackupBytes(snapshot.notebooks) + readerSnapshot.length
+            val files = files()
+            val estimate = files.estimateLibraryBackupBytes(snapshot.notebooks, checkActive) + readerChars
             val needed = maxOf(2 * estimate, MIN_FREE_BYTES)
-            val free = listOfNotNull(localFreeBytes(), folder.freeBytes()).minOrNull() ?: Long.MAX_VALUE
-            if (free < needed) {
-                store.lowSpace(settings, "Not enough free space for a backup: about ${megabytes(needed)} is needed and ${megabytes(free)} is free.", needed, free)
-                return Outcome.LowSpace(needed, free)
-            }
-            archive = files.exportLibraryBackup(snapshot.notebooks, snapshot.settings)
+            // [localFree] was measured before the copy was made, so the copy comes out of it.
+            val free = minOf(localFree - databaseBytes, folder.freeBytes() ?: Long.MAX_VALUE)
+            if (free < needed) return lowSpace(settings, needed, free)
+            archive = files.exportLibraryBackup(snapshot.notebooks, snapshot.settings, checkActive, marks)
             val name = BackupNames.create(now())
             val saved = folder.write(archive, name, snapshot.notebooks.size, checkActive)
             store.success(settings, name, signature, startedAt)
             return Outcome.Saved(saved, prune(folder, saved))
-        } finally { archive?.delete(); storage.close() }
+        } catch (error: OutOfMemoryError) {
+            // Writing a very heavy library can still need more memory than the app has: report a failed backup, don't crash.
+            AppAnalytics.recordError(error, "backup")
+            throw UserIoException(R.string.error_backup_memory, "Not enough memory to write the backup.", cause = error)
+        } finally {
+            archive?.delete()
+            runCatching { copy?.close() }
+            runCatching { reader?.close() }
+            copyDirectory?.let { it.deleteRecursively(); ScratchFiles.release(it) }
+            storage.close()
+        }
+    }
+
+    private fun lowSpace(settings: LocalBackupState, needed: Long, free: Long): Outcome {
+        store.lowSpace(settings, "Not enough free space for a backup: about ${megabytes(needed)} is needed and ${megabytes(free)} is free.", needed, free)
+        return Outcome.LowSpace(needed, free)
     }
 
     /** Runs only after [newest] was verified; never deletes it or any file the app did not name. */
     private fun prune(folder: BackupFolder, newest: BackupVersion): List<String> {
         val versions = runCatching { folder.list() }.getOrElse { return emptyList() }
         val time = now()
-        val keep = BackupRetention.keep(versions, time, protect = setOf(newest.id)) + newest.id
+        val keep = BackupRetention.keep(versions, time, protect = setOf(newest.id), limit = store.read().keep) + newest.id
         val stale = versions.filter { it.partial && it.name != "${newest.name}.partial" && time - it.createdAt > STALE_PARTIAL_MS }
         val doomed = versions.filter { !it.partial && it.id !in keep && it.name != newest.name } + stale
         return doomed.mapNotNull { version -> runCatching { folder.delete(version); version.name }.getOrNull() }
@@ -457,6 +500,7 @@ internal class LocalBackupRunner(
 
     companion object {
         const val MIN_FREE_BYTES = 200L * 1024 * 1024
+        const val COPY_MARGIN_BYTES = 16L * 1024 * 1024
         const val STALE_PARTIAL_MS = 24L * 60 * 60 * 1000
         fun megabytes(bytes: Long): String = "${(bytes + 512 * 1024) / (1024 * 1024)} MB"
     }
@@ -559,6 +603,7 @@ class LocalBackupWorker(context: Context, parameters: WorkerParameters) : Corout
             if (isActive) Result.success() else throw cancelled
         } catch (error: Exception) {
             android.util.Log.w("Folio", "Smart backup failed", error)
+            AppAnalytics.recordFailure(error, "smart-backup")
             store.error(settings, error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName, BackupProblems.code(error))
             if (error is IOException && runAttemptCount < 2) Result.retry() else Result.failure()
         }
@@ -566,12 +611,13 @@ class LocalBackupWorker(context: Context, parameters: WorkerParameters) : Corout
 
     companion object {
         private val backupMutex = Mutex()
-        internal fun signature(snapshot: ImportedLibrary, readerSnapshot: String = ""): String {
+        /** [reader] hands over the reader's JSON in pieces. */
+        internal fun signature(snapshot: ImportedLibrary, reader: ((String) -> Unit) -> Unit = {}): String {
             val digest = MessageDigest.getInstance("SHA-256")
-            snapshot.notebooks.sortedBy { it.id }.forEach { digest.update(serializeNotebook(it).toByteArray(Charsets.UTF_8)) }
+            snapshot.notebooks.sortedBy { it.id }.forEach { NotebookStorage.digestNotebook(digest, it) }
             val library = JSONObject().put("folders", JSONArray().apply { snapshot.settings.folders.forEach { put(folderJson(it)) } }).put("downloaded", JSONArray(snapshot.settings.downloaded.sorted()))
             digest.update(library.toString().toByteArray(Charsets.UTF_8))
-            digest.update(readerSnapshot.toByteArray(Charsets.UTF_8))
+            reader { digest.update(it.toByteArray(Charsets.UTF_8)) }
             return digest.digest().joinToString("") { "%02x".format(it) }
         }
         internal fun checkFolderGrant(context: Context, uri: Uri) {
@@ -663,6 +709,8 @@ internal class LocalBackupViewModel(application: Application) : AndroidViewModel
             finally { state = store.read(); choosingFolder = false; refreshVersions() }
         }
     }
+    /** Takes effect at the next backup, which is when older files are deleted. */
+    fun keepBackups(count: Int) { store.setKeep(count); state = store.read() }
     fun backUpNow() { if (state.enabled && state.folderUri != null) LocalBackupScheduler.now(getApplication()) }
     fun recordExport(filename: String) { store.exported(filename); state = store.read() }
     override fun onCleared() { store.preferences.unregisterOnSharedPreferenceChangeListener(listener); super.onCleared() }

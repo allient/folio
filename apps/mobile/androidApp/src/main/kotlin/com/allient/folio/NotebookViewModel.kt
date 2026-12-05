@@ -122,6 +122,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                     try {
                         storage.save(initial, loadedLibrary)
                     } catch (error: Exception) {
+                        AppAnalytics.recordFailure(error, "notebook-first-save")
                         initialSaveError = error.userMessage(resources(), R.string.error_save_first_notebook)
                     }
                 }
@@ -645,7 +646,13 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                 null
             } catch (error: Exception) {
                 android.util.Log.e("Folio", "Could not save notebooks", error)
+                AppAnalytics.recordFailure(error, "notebook-save")
                 error.userMessage(resources(), R.string.error_save_notebooks)
+            } catch (error: OutOfMemoryError) {
+                // An Error, not an Exception: uncaught here it ended the process. The edits stay in memory and the next save tries again.
+                android.util.Log.e("Folio", "Out of memory while saving notebooks", error)
+                AppAnalytics.recordError(error, "notebook-save")
+                resources().getString(R.string.error_save_notebooks_memory)
             }
             postMain {
                 // A completed older write must not mark newer changes as saved.
@@ -692,6 +699,11 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                 }
             } catch (error: Exception) {
                 android.util.Log.e("Folio", "Could not persist a completed import while closing", error)
+                AppAnalytics.recordFailure(error, "notebook-save-on-close")
+            } catch (error: OutOfMemoryError) {
+                // The screen is closing, so there is nowhere to show it: report it instead of ending the process.
+                android.util.Log.e("Folio", "Out of memory while saving on close", error)
+                AppAnalytics.recordError(error, "notebook-save-on-close")
             } finally {
                 synchronized(lock) { activeRecordingPlacement = null }
                 storage.close()

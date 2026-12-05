@@ -70,4 +70,30 @@ class PenButtonsTest {
         assertEquals(PenAwayAction.NextPage, action(KeyEvent.KEYCODE_PAGE_DOWN, InputDevice.SOURCE_KEYBOARD))
         assertEquals(PenAwayAction.PreviousPage, action(KeyEvent.KEYCODE_PAGE_UP, InputDevice.SOURCE_KEYBOARD))
     }
+
+    @Test fun lenovoPenGesturesAreItsButtonsAndActOnRelease() {
+        val settings = PenButtonSettings(awayPrimary = PenAwayAction.SwitchEraser, awaySecondary = PenAwayAction.Redo, awayLong = PenAwayAction.Undo)
+        fun key(code: Int, action: Int, source: Int) = KeyEvent(0L, 0L, action, code, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, source)
+        val pen = InputDevice.SOURCE_KEYBOARD or InputDevice.SOURCE_STYLUS
+        fun action(code: Int, source: Int = pen) = penKey(key(code, KeyEvent.ACTION_UP, source))?.let(settings::awayAction)
+        assertEquals("600 is the single click", PenAwayAction.SwitchEraser, action(600))
+        assertEquals("601 is the double click", PenAwayAction.Redo, action(601))
+        assertEquals("603 is the long press", PenAwayAction.Undo, action(603))
+        assertNull("604 is unknown, so it is left alone", action(604))
+        assertNull("The codes mean nothing from a keyboard", action(600, InputDevice.SOURCE_KEYBOARD))
+        val seen = mutableListOf<PenKey>()
+        val up = key(600, KeyEvent.ACTION_UP, pen)
+        val down = key(600, KeyEvent.ACTION_DOWN, pen)
+        assertEquals(true, handlePenAwayKey(down) { seen += it; true })
+        assertEquals("A vendor key does nothing on press", emptyList<PenKey>(), seen)
+        assertEquals(true, handlePenAwayKey(up) { seen += it; true })
+        assertEquals("It acts once, on release", listOf(PenKey.Primary), seen)
+    }
+
+    @Test fun longPressSettingIsSavedAndDefaultsToNothing() {
+        val preferences = InstrumentationRegistry.getInstrumentation().targetContext.getSharedPreferences("pen-test-${UUID.randomUUID()}", Context.MODE_PRIVATE)
+        assertEquals(PenAwayAction.None, PenButtonSettings.read(preferences).awayLong)
+        PenButtonSettings(awayLong = PenAwayAction.Lasso).save(preferences)
+        assertEquals(PenAwayAction.Lasso, PenButtonSettings.read(preferences).awayLong)
+    }
 }

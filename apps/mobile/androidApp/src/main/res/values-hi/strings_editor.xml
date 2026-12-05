@@ -346,6 +346,7 @@
     <string name="pen_button_long_press">बटन (लंबा दबाएँ)</string>
     <string name="pen_button_primary_away">मुख्य बटन (ब्लूटूथ पेन)</string>
     <string name="pen_button_secondary_away">दूसरा बटन (ब्लूटूथ पेन)</string>
+    <string name="pen_button_long_away">देर तक दबाएँ (ब्लूटूथ पेन)</string>
     <string name="pen_action_none">कुछ नहीं</string>
     <string name="pen_action_switch_eraser">पेन और इरेज़र बदलें</string>
     <string name="pen_action_previous_tool">पिछला टूल</string>

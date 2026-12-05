@@ -626,6 +626,7 @@ internal class PdfPageReaderView(context: Context) : View(context) {
             catch (error: OutOfMemoryError) {
                 // A page too big for this device's memory must not close the reader (and, with a saved zoom, every reopen).
                 bitmap = null; invalidate()
+                AppAnalytics.recordError(error, "reader-page")
                 onError(resources.getString(R.string.error_reader_page_memory))
             }
         }

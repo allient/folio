@@ -46,6 +46,9 @@ data class BackupSettingsUi(
     val error: String? = null,
     val savingNotes: Boolean = false,
     val versions: List<BackupVersionUi> = emptyList(),
+    /** How many backups are kept, and the choices offered. */
+    val keep: Int = 3,
+    val keepOptions: List<Int> = listOf(3),
 ) {
     /** The folder card shows once a folder was chosen, or while smart backups are on (to choose one). */
     val showsFolder: Boolean get() = enabled || folder != null
@@ -59,7 +62,7 @@ private val BackupOff = Color(0xFFB5B8B4)
 @Composable
 fun BackupSettingsScreen(state: BackupSettingsUi, onBack: () -> Unit, onEnabled: (Boolean) -> Unit,
                          onChooseFolder: () -> Unit, onBackUpNow: () -> Unit, onRestore: () -> Unit,
-                         onExportBackup: () -> Unit = {}, onRestoreVersion: (String) -> Unit = {}) {
+                         onExportBackup: () -> Unit = {}, onRestoreVersion: (String) -> Unit = {}, onKeep: (Int) -> Unit = {}) {
     val style = LocalHomeStyle.current
     val busy = state.running || state.choosingFolder
     var confirmRestore by remember { mutableStateOf<BackupVersionUi?>(null) }
@@ -100,6 +103,10 @@ fun BackupSettingsScreen(state: BackupSettingsUi, onBack: () -> Unit, onEnabled:
                         // The folder name sits under its row title, full width, so long paths wrap instead of squeezing the button.
                         Text(state.folder ?: stringResource(Res.string.backup_no_folder_selected), Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp).offset(y = (-6).dp)
                             .testTag("backup-folder-path"), fontSize = 13.sp, lineHeight = 18.sp, color = if (state.folder != null) HomeInk else HomeMuted)
+                        PreferenceDivider()
+                        PreferenceRow(stringResource(Res.string.backup_keep_count)) {
+                            PreferenceSelect(state.keepOptions.map { it to it.toString() }, state.keep, "backup-keep", "backup-keep-option", onSelect = onKeep)
+                        }
                     }
                     if (!state.enabled && state.lastFile != null) {
                         PreferenceDivider()
@@ -128,16 +135,6 @@ fun BackupSettingsScreen(state: BackupSettingsUi, onBack: () -> Unit, onEnabled:
                         Modifier.clickable(enabled = !busy, onClick = onRestore).testTag("backup-restore")) {
                         HomeSymbol(Symbol.ChevronRight, Modifier.size(16.dp))
                     }
-                }
-
-                // Help, as small print: how to pick a folder and what a backup holds.
-                Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(Res.string.backup_explanation), fontSize = 12.sp, lineHeight = 18.sp, color = HomeMuted, modifier = Modifier.testTag("backup-explanation"))
-                    Column {
-                        Text(stringResource(Res.string.backup_documents_title), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = HomeInk)
-                        Text(stringResource(Res.string.backup_documents_detail), fontSize = 12.sp, lineHeight = 18.sp, color = HomeMuted)
-                    }
-                    Text(stringResource(Res.string.backup_format_detail), fontSize = 12.sp, lineHeight = 18.sp, color = HomeMuted)
                 }
             }
         }

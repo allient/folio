@@ -135,7 +135,7 @@ class ReaderActivity : AppCompatActivity() {
                 } else publication = withContext(Dispatchers.IO) { EpubReaderEngine.open(this@ReaderActivity, File(document.path)) }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { engineError = error.userMessage(resources, R.string.reader_error_open) }
-            catch (error: OutOfMemoryError) { engineError = getString(R.string.reader_error_memory_open) }
+            catch (error: OutOfMemoryError) { AppAnalytics.recordError(error, "reader-open"); engineError = getString(R.string.reader_error_memory_open) }
             finally { engineLoading = false }
         }
         setContent { val appStyle = HomePreferencesStore(this).read(); val accent = folioAccent(appStyle.accent); MaterialTheme(shapes = folioShapes(appStyle.corners), colorScheme = if (themeName == "Dark") darkColorScheme(primary = Color.White, onPrimary = Color.Black, secondary = Color.LightGray, secondaryContainer = Color.DarkGray) else lightColorScheme(primary = FolioBrand.Ink, secondary = FolioBrand.Muted, secondaryContainer = accent.soft, onSecondaryContainer = FolioBrand.Ink, tertiary = accent.primary, surfaceContainerHigh = androidx.compose.ui.graphics.lerp(Color.White, accent.soft, .6f), surface = Color.White, onSurface = FolioBrand.Ink, surfaceContainerLow = Color.White), typography = folioTypography()) { androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue) { ReaderContent() } } }
@@ -452,6 +452,8 @@ class ReaderActivity : AppCompatActivity() {
                     }
                     NotebookFiles(this@ReaderActivity).shareFile(file, if (kind == "pdf") "application/pdf" else "text/markdown")
                 } catch (error: Exception) { if (error is CancellationException) throw error; model.error = error.userMessage(resources, R.string.reader_error_export) }
+                // An Error, not an Exception: without this a book with huge amounts of ink took the whole app down.
+                catch (error: OutOfMemoryError) { AppAnalytics.recordError(error, "reader-export"); model.error = getString(R.string.reader_error_export_memory) }
                 finally { exporting = false }
             }
         }
@@ -873,6 +875,16 @@ class ReaderActivity : AppCompatActivity() {
                     // No zoom/fade on this window: the top bar also exists in the main window while writing, and the two
                     // copies would show through each other as a flicker.
                     dialogWindow?.setWindowAnimations(0)
+                }
+                // This window has key focus while the controls show (Read mode), so pen buttons and page keys arrive here,
+                // not at the activity.
+                DisposableEffect(dialogWindow) {
+                    val original = dialogWindow?.callback
+                    if (original != null) dialogWindow.callback = object : android.view.Window.Callback by original {
+                        override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
+                            handlePenAwayKey(event, penAwayKey.takeIf { pdf != null }) || original.dispatchKeyEvent(event)
+                    }
+                    onDispose { if (original != null) dialogWindow.callback = original }
                 }
                 Box(
                     Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.background(Color.Transparent).pointerInput(chromeVisible, panel, readerTab) {

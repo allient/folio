@@ -11,6 +11,7 @@
     <string name="reader_error_save">Impossible d\'enregistrer les modifications du lecteur</string>
     <string name="reader_error_operation">Échec de l\'opération du lecteur</string>
     <string name="reader_error_export">Impossible d\'exporter le document</string>
+    <string name="reader_error_export_memory">Mémoire insuffisante pour exporter ce livre. Fermez d\'autres applications et réessayez, ou exportez seulement les notes.</string>
     <string name="reader_error_ocr">Impossible de reconnaître le texte</string>
     <string name="reader_error_fit">Impossible d\'ajuster le contenu de la page</string>
     <string name="reader_error_no_text">Aucun texte sélectionnable ici. Il s\'agit peut-être d\'une page numérisée ; l\'OCR est nécessaire pour surligner du texte.</string>

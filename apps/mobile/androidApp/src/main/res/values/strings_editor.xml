@@ -346,6 +346,7 @@
     <string name="pen_button_long_press">Button (long press)</string>
     <string name="pen_button_primary_away">Primary button (Bluetooth pen)</string>
     <string name="pen_button_secondary_away">Secondary button (Bluetooth pen)</string>
+    <string name="pen_button_long_away">Long press (Bluetooth pen)</string>
     <string name="pen_action_none">Nothing</string>
     <string name="pen_action_switch_eraser">Switch pen and eraser</string>
     <string name="pen_action_previous_tool">Previous tool</string>

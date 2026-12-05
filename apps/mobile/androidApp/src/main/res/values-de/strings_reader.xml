@@ -11,6 +11,7 @@
     <string name="reader_error_save">Änderungen im Reader konnten nicht gespeichert werden</string>
     <string name="reader_error_operation">Reader-Vorgang fehlgeschlagen</string>
     <string name="reader_error_export">Dokument konnte nicht exportiert werden</string>
+    <string name="reader_error_export_memory">Nicht genug Speicher, um dieses Buch zu exportieren. Schließe andere Apps und versuche es erneut oder exportiere nur die Notizen.</string>
     <string name="reader_error_ocr">Text konnte nicht erkannt werden</string>
     <string name="reader_error_fit">Seiteninhalt konnte nicht eingepasst werden</string>
     <string name="reader_error_no_text">Hier gibt es keinen auswählbaren Text. Das ist eventuell eine gescannte Seite; für Textmarkierungen ist OCR nötig.</string>

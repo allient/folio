@@ -11,6 +11,7 @@
     <string name="reader_error_save">无法保存阅读器中的更改</string>
     <string name="reader_error_operation">阅读器操作失败</string>
     <string name="reader_error_export">无法导出文档</string>
+    <string name="reader_error_export_memory">内存不足，无法导出这本书。请关闭其他应用后重试，或只导出笔记。</string>
     <string name="reader_error_ocr">无法识别文字</string>
     <string name="reader_error_fit">无法适应页面内容</string>
     <string name="reader_error_no_text">此处没有可选择的文字。这可能是扫描页面；需要先进行 OCR 才能高亮文字。</string>

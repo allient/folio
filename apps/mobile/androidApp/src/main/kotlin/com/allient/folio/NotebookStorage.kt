@@ -172,6 +172,13 @@ internal class ImportedPages(val pages: List<NotebookPage>, val pageAspect: Floa
 /** The notebook's own page shape, or null for the device's portrait page. */
 internal val Notebook.widePageAspect: Float? get() = pageAspect.takeIf { !infiniteCanvas && it in WIDE_PAGE_ASPECT_RANGE }
 
+/** What [NotebookStorage.openBackupSnapshot] returns; [library] can be read only until this is closed. */
+internal class BackupSnapshot(private val copy: SQLiteDatabase, private val directory: File, val library: ImportedLibrary) : java.io.Closeable {
+    override fun close() {
+        try { copy.close() } finally { directory.deleteRecursively() }
+    }
+}
+
 internal class NotebookStorage(context: Context) {
     private val file = AtomicFile(File(context.filesDir, "knotes-notebooks.json"))
     val databaseFile: File = context.getDatabasePath("knotes.db")
@@ -245,6 +252,7 @@ internal class NotebookStorage(context: Context) {
         emptyList()
     } catch (error: OutOfMemoryError) {
         // Fail like any unreadable library (saving stays blocked, so nothing is overwritten) instead of crashing on every start.
+        AppAnalytics.recordError(error, "notebook-load")
         loadErrorIsMemory = true
         loadError = "Not enough memory to open your notebooks. Your notes are safe on this device."
         emptyList()
@@ -254,7 +262,11 @@ internal class NotebookStorage(context: Context) {
      * Streams a page's JSON from SQLite in small substr chunks. SQLite's CursorWindow cannot hold an arbitrarily large
      * row, and building the whole text first ran out of memory on large pages; length/substr count characters.
      */
-    private class PageReader(private val db: SQLiteDatabase, private val pageId: String, private val characterCount: Long) : java.io.Reader() {
+    internal class PageReader(
+        private val db: SQLiteDatabase, private val pageId: String, private val characterCount: Long,
+        /** The reader store reads its large rows the same way, from its own table. */
+        private val table: String = "pages", private val key: String = "id",
+    ) : java.io.Reader() {
         private var chunk = ""
         private var index = 0
         private var offset = 1L
@@ -263,7 +275,7 @@ internal class NotebookStorage(context: Context) {
             if (length == 0) return 0
             if (index >= chunk.length) {
                 if (offset > characterCount) return -1
-                db.rawQuery("SELECT substr(payload, ?, ?) FROM pages WHERE id = ?", arrayOf(offset.toString(), CHUNK.toString(), pageId)).use { row ->
+                db.rawQuery("SELECT substr(payload, ?, ?) FROM $table WHERE $key = ?", arrayOf(offset.toString(), CHUNK.toString(), pageId)).use { row ->
                     check(row.moveToFirst()) { "Notebook page disappeared while reading" }
                     val next = row.getString(0)
                     check(!next.isNullOrEmpty()) { "Notebook page could not be read completely" }
@@ -279,7 +291,7 @@ internal class NotebookStorage(context: Context) {
         override fun close() { chunk = "" }
         // SQLite finds a substr offset by walking the row from its start, so small chunks made large pages quadratic
         // (minutes for a heavy library). 256K characters stay well inside the 2 MB CursorWindow even as 3-byte UTF-8.
-        private companion object { const val CHUNK = 262_144L }
+        companion object { const val CHUNK = 262_144L }
     }
 
     @Synchronized
@@ -313,7 +325,8 @@ internal class NotebookStorage(context: Context) {
                     // untouched pages (data-class equals checks that first), so a stroke only serializes its own page.
                     val saved = savedPages[page.id]
                     if (saved == null || saved.notebookId != note.id || saved.position != index || saved.page != page) {
-                        val payload = writeNote(note.copy(pages = listOf(page))).getJSONArray("pages").getJSONObject(0).toString()
+                        // Straight to text: building a JSONObject per point ran large pages out of memory.
+                        val payload = PageJson.write(page)
                         db.replaceOrThrow("pages", null, ContentValues().apply {
                             put("id", page.id); put("notebook_id", note.id); put("position", index); put("payload", payload)
                         })
@@ -341,8 +354,10 @@ internal class NotebookStorage(context: Context) {
     }
 
     @Synchronized
-    fun loadLibrary(): com.allient.folio.home.LibrarySettings {
-        helper.readableDatabase.rawQuery("SELECT value FROM settings WHERE key = 'library'", null).use { rows ->
+    fun loadLibrary(): com.allient.folio.home.LibrarySettings = readLibrary(helper.readableDatabase)
+
+    private fun readLibrary(db: SQLiteDatabase): com.allient.folio.home.LibrarySettings {
+        db.rawQuery("SELECT value FROM settings WHERE key = 'library'", null).use { rows ->
             if (!rows.moveToFirst()) return com.allient.folio.home.LibrarySettings()
             val json = JSONObject(rows.getString(0))
             val folders = json.optJSONArray("folders") ?: JSONArray()
@@ -369,19 +384,96 @@ internal class NotebookStorage(context: Context) {
     @Synchronized
     fun close() = helper.close()
 
-    /** One SQLite read transaction keeps notebook and folder data from different saves apart. */
+    /**
+     * The library as it was at one moment, for a backup that runs next to the app: a private copy of the database is made
+     * in [directory] and each notebook reads a page from it only when asked, keeping none. Close it to remove the copy.
+     *
+     * The live database is only read, one row per statement, so a save waits for one row at most and never for the backup.
+     * `data_version` changes when anyone else commits; the copy then starts over, and after [COPY_ATTEMPTS] it fails.
+     */
     @Synchronized
-    fun loadBackupSnapshot(): ImportedLibrary {
-        val db = helper.writableDatabase
-        db.beginTransactionNonExclusive()
-        return try {
-            val notebooks = load()
-            check(loadError == null) { "Could not read your notebooks. No backup was created." }
-            val snapshot = ImportedLibrary(notebooks, loadLibrary())
-            db.setTransactionSuccessful()
-            snapshot
-        } finally { db.endTransaction() }
+    fun openBackupSnapshot(directory: File, checkActive: () -> Unit = {}, onRowCopied: () -> Unit = {}): BackupSnapshot {
+        migrateLegacy(helper.writableDatabase)
+        check(directory.mkdirs()) { "Could not prepare the backup copy." }
+        var copy: SQLiteDatabase? = null
+        try {
+            // Never the default error handler: on corruption it deletes the database files, attached ones included.
+            val db = SQLiteDatabase.openDatabase(File(directory, "knotes.db").path, null,
+                SQLiteDatabase.CREATE_IF_NECESSARY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
+                DatabaseErrorHandler { throw SQLiteDatabaseCorruptException("Notebook database is damaged; original files preserved") })
+            copy = db
+            copyDatabase(db, checkActive, onRowCopied)
+            return BackupSnapshot(db, directory, ImportedLibrary(snapshotNotebooks(db), readLibrary(db)))
+        } catch (error: Throwable) {
+            runCatching { copy?.close() }
+            directory.deleteRecursively()
+            throw error
+        }
     }
+
+    private fun copyDatabase(copy: SQLiteDatabase, checkActive: () -> Unit, onRowCopied: () -> Unit) {
+        copy.execSQL("ATTACH DATABASE ? AS live", arrayOf(databaseFile.path))
+        // The copy is thrown away after the backup, so it need not survive a crash.
+        copy.execSQL("PRAGMA main.synchronous = OFF")
+        val tables = mapOf(
+            "settings" to "key TEXT PRIMARY KEY, value TEXT NOT NULL",
+            "notebooks" to "id TEXT PRIMARY KEY, title TEXT NOT NULL, updated_at INTEGER NOT NULL, payload TEXT NOT NULL",
+            "pages" to "id TEXT PRIMARY KEY, notebook_id TEXT NOT NULL, position INTEGER NOT NULL, payload TEXT NOT NULL",
+        )
+        tables.forEach { (table, columns) -> copy.execSQL("CREATE TABLE main.$table($columns)") }
+        copy.execSQL("CREATE INDEX main.pages_notebook_position ON pages(notebook_id, position)")
+        fun version(): Long = copy.rawQuery("PRAGMA live.data_version", null).use { check(it.moveToFirst()); it.getLong(0) }
+        fun copiedUnchanged(start: Long): Boolean {
+            tables.forEach { (table, columns) ->
+                copy.execSQL("DELETE FROM main.$table")
+                val names = columns.split(", ").joinToString { it.substringBefore(' ') }
+                val rows = copy.rawQuery("SELECT rowid FROM live.$table ORDER BY rowid", null).use { ids ->
+                    buildList { while (ids.moveToNext()) add(ids.getLong(0)) }
+                }
+                for (row in rows) {
+                    checkActive()
+                    // Inside SQLite, so a page of any size never reaches the Java heap.
+                    copy.execSQL("INSERT INTO main.$table($names) SELECT $names FROM live.$table WHERE rowid = $row")
+                    onRowCopied()
+                    if (version() != start) return false
+                }
+            }
+            return version() == start
+        }
+        var attempt = 1
+        while (!copiedUnchanged(version())) {
+            if (attempt == COPY_ATTEMPTS) throw java.io.IOException("Notes kept changing while the backup copied them. Folio tries again later.")
+            Thread.sleep(300L * attempt++)
+        }
+        copy.execSQL("DETACH DATABASE live")
+    }
+
+    /** Notebooks in the order [load] gives them, with pages that are read from [db] on each access. */
+    private fun snapshotNotebooks(db: SQLiteDatabase): List<Notebook> =
+        db.query("notebooks", arrayOf("id", "payload"), null, null, null, null, "updated_at DESC").use { rows ->
+            buildList {
+                while (rows.moveToNext()) {
+                    val json = JSONObject(rows.getString(1))
+                    val pageRows = db.query("pages", arrayOf("id", "length(payload)"), "notebook_id = ?", arrayOf(rows.getString(0)), null, null, "position ASC").use { cursor ->
+                        buildList { while (cursor.moveToNext()) add(cursor.getString(0) to cursor.getLong(1)) }
+                    }
+                    val pages = object : AbstractList<NotebookPage>() {
+                        override val size get() = pageRows.size
+                        // A page that cannot be read fails the whole backup; it is never left out.
+                        override fun get(index: Int): NotebookPage = try {
+                            val (id, length) = pageRows[index]
+                            readPage(PageReader(db, id, length).use { readPageJson(it) }, json)
+                        } catch (error: Exception) {
+                            if (error is kotlin.coroutines.cancellation.CancellationException) throw error
+                            throw IllegalStateException("Could not read your notebooks. No backup was created.", error)
+                        }
+                    }
+                    // A canvas from before canvas version 1 is converted as it is read, which visits its pages over and over: read each once.
+                    val oldCanvas = json.optBoolean("infiniteCanvas", false) && json.optInt("canvasVersion", 0) == 0
+                    add(readNote(json, if (oldCanvas) pages.toList() else pages))
+                }
+            }
+        }
 
     private fun migrateLegacy(db: SQLiteDatabase) {
         db.rawQuery("SELECT value FROM settings WHERE key = 'legacy_migrated'", null).use { if (it.moveToFirst()) return }
@@ -434,8 +526,109 @@ internal class NotebookStorage(context: Context) {
     fun deserializeNotebook(json: String): Notebook = Companion.deserializeNotebook(json)
 
     companion object {
+        private const val COPY_ATTEMPTS = 5
+
         /** Metadata and vectors only; portable archives must bundle image/attachment files separately. */
         fun serializeNotebook(note: Notebook): String = writeNote(note).put("version", 2).toString()
+
+        /** Feeds [digest] the same bytes as `serializeNotebook(note)`, one page at a time (see [writeNotebookJson]). */
+        fun digestNotebook(digest: java.security.MessageDigest, note: Notebook) =
+            writeNotebookJson(note, { digest.update(it.toByteArray(Charsets.UTF_8)) })
+
+        /**
+         * Hands [emit] the text of `serializeNotebook(note)` in pieces: the note's own fields, then one page at a time.
+         * Building the whole of a heavy notebook as JSON objects and one string ran the app out of memory.
+         */
+        fun writeNotebookJson(note: Notebook, emit: (String) -> Unit, page: (NotebookPage) -> String = PageJson::write) {
+            val shell = writeNote(note.copy(pages = emptyList())).toString()
+            check(shell.endsWith("\"pages\":[]}")) { "pages must be the last key" }
+            emit(shell.dropLast(2))
+            note.pages.forEachIndexed { index, item -> if (index > 0) emit(","); emit(page(item)) }
+            emit("],\"version\":2}")
+        }
+
+        /**
+         * Reads notebook JSON of any size one page at a time, and hands each page to [onPage] without keeping it.
+         * [open] is called twice: first for the note's own fields (coordinates depend on "infiniteCanvas", wherever that
+         * key sits), then for the pages. [visit] sees every object before it is read (to check and rewrite file paths).
+         * The note's fields together may take [metadataChars] and each page [pageChars]. Returns the note without pages.
+         */
+        fun readNotebookStream(open: () -> java.io.Reader, metadataChars: Long, pageChars: Long, visit: (JSONObject) -> Unit, onPage: (NotebookPage) -> Unit): Notebook =
+            readNote(readPages(open, metadataChars, pageChars, visit, onPage), emptyList())
+
+        private fun readPages(open: () -> java.io.Reader, metadataChars: Long, pageChars: Long, visit: (JSONObject) -> Unit, onPage: (NotebookPage) -> Unit): JSONObject {
+            val metadata = JSONObject()
+            var pagesSeen = false
+            BudgetReader(open(), metadataChars).use { input ->
+                val reader = android.util.JsonReader(input).apply { isLenient = true }
+                reader.beginObject()
+                while (reader.hasNext()) {
+                    val key = reader.nextName()
+                    if (key == "pages") {
+                        require(!pagesSeen && reader.peek() == android.util.JsonToken.BEGIN_ARRAY) { "Invalid Folio note: pages" }
+                        pagesSeen = true
+                        val left = input.remaining
+                        input.remaining = Long.MAX_VALUE
+                        reader.skipValue()
+                        input.remaining = left
+                    } else metadata.put(key, readJsonValue(reader, -1))
+                }
+                reader.endObject()
+                // Read to the end, so a cut or oversized stream is noticed.
+                input.remaining = Long.MAX_VALUE
+                input.drain()
+            }
+            require(pagesSeen) { "Invalid Folio note: missing pages" }
+            visit(metadata)
+            BudgetReader(open(), Long.MAX_VALUE).use { input ->
+                val reader = android.util.JsonReader(input).apply { isLenient = true }
+                reader.beginObject()
+                while (reader.hasNext()) {
+                    if (reader.nextName() != "pages") { reader.skipValue(); continue }
+                    reader.beginArray()
+                    while (true) {
+                        input.remaining = pageChars
+                        if (!reader.hasNext()) break
+                        val page = readPageJson(reader, strict = true)
+                        visit(page)
+                        onPage(readPage(page, metadata))
+                    }
+                    input.remaining = Long.MAX_VALUE
+                    reader.endArray()
+                }
+            }
+            return metadata
+        }
+
+        /** [readNotebookStream] keeping the pages: what `deserializeNotebook` returns for the same text. */
+        fun readNotebook(open: () -> java.io.Reader, metadataChars: Long, pageChars: Long, visit: (JSONObject) -> Unit): Notebook {
+            val pages = mutableListOf<NotebookPage>()
+            val metadata = readPages(open, metadataChars, pageChars, visit, pages::add)
+            return readNote(metadata, pages)
+        }
+
+        /** Fails when more than [remaining] characters are read, so hostile data can't grow without bound. Skips a byte order mark. */
+        internal class BudgetReader(private val source: java.io.Reader, var remaining: Long) : java.io.Reader() {
+            private var start = true
+            override fun read(buffer: CharArray, offset: Int, length: Int): Int {
+                var count = source.read(buffer, offset, length)
+                if (start && count > 0) {
+                    start = false
+                    if (buffer[offset] == '\uFEFF') {
+                        System.arraycopy(buffer, offset + 1, buffer, offset, count - 1)
+                        count--
+                        if (count == 0) return read(buffer, offset, length)
+                    }
+                }
+                if (count > 0) {
+                    if (remaining != Long.MAX_VALUE) remaining -= count
+                    requireUser(remaining >= 0, R.string.error_backup_data_too_large) { "Notebook data exceeds the size limit." }
+                }
+                return count
+            }
+            fun drain() { val buffer = CharArray(8192); while (read(buffer, 0, buffer.size) >= 0) Unit }
+            override fun close() = source.close()
+        }
         fun deserializeNotebook(json: String): Notebook {
             val root = JSONObject(json)
             require(root.has("pages") && root.get("pages") is JSONArray) { "Invalid Folio note: missing pages" }
@@ -485,75 +678,81 @@ internal class NotebookStorage(context: Context) {
      * Reads one page like JSONObject(text) would, except that each stroke's "points" become [PointArrays]. Values
      * keep JSONObject's types (Integer, Long or Double for numbers, NULL for null) so every other field reads the same.
      */
-    private fun readPageJson(input: java.io.Reader): JSONObject {
-        val reader = android.util.JsonReader(input).apply { isLenient = true }
-        fun number(text: String): Any = if (text.any { it == '.' || it == 'e' || it == 'E' }) text.toDouble()
-            else text.toLongOrNull()?.let { if (it in Int.MIN_VALUE..Int.MAX_VALUE) it.toInt() else it } ?: text.toDouble()
-        lateinit var value: (Int) -> Any
-        fun points(): Any {
-            var size = 0
-            var x = DoubleArray(64); var y = DoubleArray(64); var pressure = DoubleArray(64); var elapsed = LongArray(64)
-            reader.beginArray()
-            while (reader.hasNext()) {
-                if (size == x.size) { val n = size * 2; x = x.copyOf(n); y = y.copyOf(n); pressure = pressure.copyOf(n); elapsed = elapsed.copyOf(n) }
-                var px = Double.NaN; var py = Double.NaN; var pp = Double.NaN; var pt = 0L
-                if (reader.peek() != android.util.JsonToken.BEGIN_OBJECT) { reader.skipValue(); continue }
-                reader.beginObject()
-                while (reader.hasNext()) {
-                    val key = reader.nextName()
-                    // Numbers are read directly; a quoted number (never written by Folio) still converts like org.json does.
-                    val number = when (reader.peek()) {
-                        android.util.JsonToken.NUMBER -> reader.nextDouble()
-                        android.util.JsonToken.STRING -> reader.nextString().trim().toDoubleOrNull() ?: Double.NaN
-                        else -> { reader.skipValue(); Double.NaN }
-                    }
-                    when (key) {
-                        "x" -> px = number
-                        "y" -> py = number
-                        "pressure" -> pp = number
-                        "elapsedMillis" -> pt = if (number.isFinite()) number.toLong() else 0L
-                    }
-                }
-                reader.endObject()
-                x[size] = px; y[size] = py; pressure[size] = pp; elapsed[size] = pt; size++
+    private fun readPageJson(input: java.io.Reader): JSONObject =
+        // Like JSONObject(String), anything after the page's closing brace is ignored.
+        readPageJson(android.util.JsonReader(input).apply { isLenient = true }, strict = false)
+
+    /** With [strict] (imports), a point that is not an object is an error, as it is for `deserializeNotebook`. */
+    private fun readPageJson(reader: android.util.JsonReader, strict: Boolean): JSONObject = readJsonObject(reader, 0, strict)
+
+    private fun readPointArrays(reader: android.util.JsonReader, strict: Boolean): PointArrays {
+        var size = 0
+        var x = DoubleArray(64); var y = DoubleArray(64); var pressure = DoubleArray(64); var elapsed = LongArray(64)
+        reader.beginArray()
+        while (reader.hasNext()) {
+            if (size == x.size) { val n = size * 2; x = x.copyOf(n); y = y.copyOf(n); pressure = pressure.copyOf(n); elapsed = elapsed.copyOf(n) }
+            var px = Double.NaN; var py = Double.NaN; var pp = Double.NaN; var pt = 0L
+            if (reader.peek() != android.util.JsonToken.BEGIN_OBJECT) {
+                if (strict) throw org.json.JSONException("Invalid stroke point")
+                reader.skipValue(); continue
             }
-            reader.endArray()
-            return PointArrays(size, x, y, pressure, elapsed)
-        }
-        // depth 0 = the page, 1 = an element of its "strokes" array.
-        fun obj(depth: Int): JSONObject {
-            val result = JSONObject()
             reader.beginObject()
             while (reader.hasNext()) {
                 val key = reader.nextName()
-                when {
-                    depth == 1 && key == "points" && reader.peek() == android.util.JsonToken.BEGIN_ARRAY -> result.put(key, points())
-                    depth == 0 && key == "strokes" && reader.peek() == android.util.JsonToken.BEGIN_ARRAY -> {
-                        val strokes = JSONArray()
-                        reader.beginArray()
-                        while (reader.hasNext()) strokes.put(if (reader.peek() == android.util.JsonToken.BEGIN_OBJECT) obj(1) else value(-1))
-                        reader.endArray()
-                        result.put(key, strokes)
-                    }
-                    else -> result.put(key, value(-1))
+                // Numbers are read directly; a quoted number (never written by Folio) still converts like org.json does.
+                val number = when (reader.peek()) {
+                    android.util.JsonToken.NUMBER -> reader.nextDouble()
+                    android.util.JsonToken.STRING -> reader.nextString().trim().toDoubleOrNull() ?: Double.NaN
+                    else -> { reader.skipValue(); Double.NaN }
+                }
+                when (key) {
+                    "x" -> px = number
+                    "y" -> py = number
+                    "pressure" -> pp = number
+                    "elapsedMillis" -> pt = if (number.isFinite()) number.toLong() else 0L
                 }
             }
             reader.endObject()
-            return result
+            x[size] = px; y[size] = py; pressure[size] = pp; elapsed[size] = pt; size++
         }
-        value = { depth ->
-            when (reader.peek()) {
-                android.util.JsonToken.BEGIN_OBJECT -> obj(depth)
-                android.util.JsonToken.BEGIN_ARRAY -> JSONArray().also { array -> reader.beginArray(); while (reader.hasNext()) array.put(value(-1)); reader.endArray() }
-                android.util.JsonToken.STRING -> reader.nextString()
-                android.util.JsonToken.NUMBER -> number(reader.nextString())
-                android.util.JsonToken.BOOLEAN -> reader.nextBoolean()
-                android.util.JsonToken.NULL -> { reader.nextNull(); JSONObject.NULL }
-                else -> throw org.json.JSONException("Unexpected JSON in notebook page: ${reader.peek()}")
+        reader.endArray()
+        return PointArrays(size, x, y, pressure, elapsed)
+    }
+
+    // depth 0 = the page, 1 = an element of its "strokes" array, -1 = anything else.
+    private fun readJsonObject(reader: android.util.JsonReader, depth: Int, strict: Boolean = false): JSONObject {
+        val result = JSONObject()
+        reader.beginObject()
+        while (reader.hasNext()) {
+            val key = reader.nextName()
+            when {
+                depth == 1 && key == "points" && reader.peek() == android.util.JsonToken.BEGIN_ARRAY -> result.put(key, readPointArrays(reader, strict))
+                depth == 0 && key == "strokes" && reader.peek() == android.util.JsonToken.BEGIN_ARRAY -> {
+                    val strokes = JSONArray()
+                    reader.beginArray()
+                    while (reader.hasNext()) strokes.put(if (reader.peek() == android.util.JsonToken.BEGIN_OBJECT) readJsonObject(reader, 1, strict) else readJsonValue(reader, -1))
+                    reader.endArray()
+                    result.put(key, strokes)
+                }
+                else -> result.put(key, readJsonValue(reader, -1))
             }
         }
-        // Like JSONObject(String), anything after the page's closing brace is ignored.
-        return obj(0)
+        reader.endObject()
+        return result
+    }
+
+    internal fun readJsonValue(reader: android.util.JsonReader, depth: Int): Any {
+        fun number(text: String): Any = if (text.any { it == '.' || it == 'e' || it == 'E' }) text.toDouble()
+            else text.toLongOrNull()?.let { if (it in Int.MIN_VALUE..Int.MAX_VALUE) it.toInt() else it } ?: text.toDouble()
+        return when (reader.peek()) {
+            android.util.JsonToken.BEGIN_OBJECT -> readJsonObject(reader, depth)
+            android.util.JsonToken.BEGIN_ARRAY -> JSONArray().also { array -> reader.beginArray(); while (reader.hasNext()) array.put(readJsonValue(reader, -1)); reader.endArray() }
+            android.util.JsonToken.STRING -> reader.nextString()
+            android.util.JsonToken.NUMBER -> number(reader.nextString())
+            android.util.JsonToken.BOOLEAN -> reader.nextBoolean()
+            android.util.JsonToken.NULL -> { reader.nextNull(); JSONObject.NULL }
+            else -> throw org.json.JSONException("Unexpected JSON in notebook page: ${reader.peek()}")
+        }
     }
 
     private fun readPage(page: JSONObject, note: JSONObject): NotebookPage {

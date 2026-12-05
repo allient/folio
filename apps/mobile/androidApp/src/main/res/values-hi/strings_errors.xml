@@ -10,6 +10,7 @@
     <string name="error_backup_low_space">बैकअप के लिए पर्याप्त जगह नहीं है: लगभग %1$s चाहिए और %2$s खाली है। कुछ जगह खाली करें; आपके अगले बदलाव के बाद Folio फिर से कोशिश करेगा। मौजूदा बैकअप सुरक्षित रखे गए हैं।</string>
     <string name="error_backup_folder_access">फ़ोल्डर का ऐक्सेस अब उपलब्ध नहीं है। बैकअप फ़ोल्डर फिर से चुनें।</string>
     <string name="error_backup_verify">बैकअप कॉपी आर्काइव से मेल नहीं खाती। पिछले बैकअप सुरक्षित रखे गए हैं।</string>
+    <string name="error_backup_memory">बैकअप के लिए पर्याप्त मेमोरी नहीं है। दूसरे ऐप बंद करके फिर कोशिश करें।</string>
     <string name="error_backup_folder_unreadable">बैकअप फ़ोल्डर पढ़ा नहीं जा सका।</string>
     <string name="error_backup_create_file">चुने गए फ़ोल्डर में बैकअप नहीं बनाया जा सका।</string>
     <string name="error_backup_documents_folder">बैकअप पूरा नहीं हो सका। इस डिवाइस पर Documents में कोई फ़ोल्डर चुनें।</string>
@@ -21,7 +22,8 @@
     <!-- Backups and imports -->
     <string name="error_attachment_missing">नोटबुक का एक अटैचमेंट मौजूद नहीं है।</string>
     <string name="error_backup_too_many_files">इस बैकअप में रीस्टोर करने के लिए बहुत ज़्यादा फ़ाइलें हैं।</string>
-    <string name="error_backup_data_too_large">नोटबुक का डेटा 32 MiB की बैकअप सीमा से बड़ा है।</string>
+    <string name="error_backup_data_too_large">कोई पेज या लाइब्रेरी की जानकारी बैकअप के लिए बहुत बड़ी है।</string>
+    <string name="error_restore_memory">इस बैकअप को वापस लाने के लिए पर्याप्त मेमोरी नहीं है। दूसरे ऐप बंद करें और फिर कोशिश करें।</string>
     <string name="error_backup_attachment_too_large">एक अटैचमेंट 128 MiB की बैकअप सीमा से बड़ा है।</string>
     <string name="error_backup_attachment_too_large_named">एक अटैचमेंट 128 MiB की बैकअप सीमा से बड़ा है: %1$s</string>
     <string name="error_backup_too_large">बैकअप 2 GiB की सीमा से बड़ा है।</string>
@@ -54,6 +56,7 @@
     <!-- Notebook storage -->
     <string name="error_save_first_notebook">आपकी पहली नोटबुक सेव नहीं हो सकी।</string>
     <string name="error_save_notebooks">नोटबुक इस डिवाइस पर सेव नहीं हो सकीं।</string>
+    <string name="error_save_notebooks_memory">सहेजने के लिए पर्याप्त मेमोरी नहीं है। दूसरे ऐप बंद करें; आपके हाल के बदलाव अभी सहेजे नहीं गए हैं।</string>
     <string name="error_notebooks_loading">नोटबुक अभी लोड हो रही हैं। कृपया फिर से कोशिश करें।</string>
     <string name="error_notebooks_not_loaded">मौजूदा नोटबुक लोड नहीं हो सकीं। मूल डेटा सुरक्षित रखा गया है।</string>
     <!-- Recordings -->

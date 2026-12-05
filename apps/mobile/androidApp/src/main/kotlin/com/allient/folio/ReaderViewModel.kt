@@ -115,7 +115,7 @@ internal class ReaderViewModel(application: Application) : AndroidViewModel(appl
     private fun task(action: suspend () -> Unit) = viewModelScope.launch {
         try { action() } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) { error = failure.userMessage(resources(), R.string.reader_error_operation); loading = false }
-        catch (failure: OutOfMemoryError) { error = text(R.string.reader_error_memory); loading = false }
+        catch (failure: OutOfMemoryError) { AppAnalytics.recordError(failure, "reader-task"); error = text(R.string.reader_error_memory); loading = false }
     }
     /** UI text in the app language: the Application context alone would not follow Preferences → Language before Android 13. */
     private fun text(id: Int): String = resources().getString(id)
