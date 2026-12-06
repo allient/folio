@@ -77,7 +77,9 @@ fun uploadSetting(key: String, env: String): String? = uploadKey.getProperty(key
 
 android {
     namespace = "com.allient.folio"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 2 }
+    }
 
     // Per-app language (Android 13+): AGP builds the locale list from the res/values-<language> folders and
     // res/resources.properties (default English). Languages are listed in shared AppLanguages.
