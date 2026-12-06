@@ -45,7 +45,17 @@ private const val OrderKey = "railOrder"
 
 /** Every rail button in default order, including those a notebook or the user's settings hide. */
 private val RailIds = listOf("Template", "Paper", "Pins", "Pan", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Pressure", "Gestures",
-    "Table", "Stickers", "Sticky", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Page +", "Share")
+    "Table", "Stickers", "Sticky", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Pages", "Page +", "Share")
+
+/** The tools the bar shows: a new bar has them all; a bar saved before a tool existed gets it once, then follows the user's choice. */
+internal fun initialToolbarTools(saved: Set<String>?, blocksAdded: Boolean, laserAdded: Boolean, pagesAdded: Boolean): Set<String> {
+    val newTools = setOf("Table", "Stickers", "Sticky", "Ruler")
+    return when {
+        saved == null -> setOf("Template", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Pressure", "Gestures", "Zoom", "Page layout", "Text", "Insert", "Pages", "Page +", "Share") + newTools
+        !blocksAdded -> saved + newTools
+        else -> saved
+    }.let { if (laserAdded) it else it + "Laser" }.let { if (pagesAdded) it else it + "Pages" }
+}
 
 internal fun readRailOrder(preferences: SharedPreferences): List<String> = mergedOrder(preferences.getString(OrderKey, null)?.split('|').orEmpty(), RailIds)
 

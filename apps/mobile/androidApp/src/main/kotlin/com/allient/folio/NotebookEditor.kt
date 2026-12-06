@@ -266,14 +266,8 @@ internal fun NotebookEditor(
     var railOnRight by remember { mutableStateOf(preferences.getBoolean("railOnRight", false)) }
     var railOrder by remember { mutableStateOf(readRailOrder(preferences)) }
     var toolbarTools by remember {
-        val newTools = setOf("Table", "Stickers", "Sticky", "Ruler")
-        val saved = preferences.getStringSet("toolbarTools", null)?.toSet()
-        // Layouts saved before these tools existed keep them visible once, then follow the user's choice.
-        mutableStateOf(when {
-            saved == null -> setOf("Template", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Pressure", "Gestures", "Zoom", "Page layout", "Text", "Insert", "Page +", "Share") + newTools
-            !preferences.getBoolean("toolbarBlockToolsAdded", false) -> saved + newTools
-            else -> saved
-        }.let { if (preferences.getBoolean("toolbarLaserAdded", false)) it else it + "Laser" })
+        mutableStateOf(initialToolbarTools(preferences.getStringSet("toolbarTools", null)?.toSet(), preferences.getBoolean("toolbarBlockToolsAdded", false),
+            preferences.getBoolean("toolbarLaserAdded", false), preferences.getBoolean("toolbarPagesAdded", false)))
     }
     var mode by remember { mutableStateOf(CanvasMode.Write) }
     var shape by remember { mutableStateOf(ShapeKind.Rectangle) }
@@ -384,7 +378,7 @@ internal fun NotebookEditor(
     LaunchedEffect(horizontalPageSwipe, longPressSelectEnabled) {
         preferences.edit().putBoolean("horizontalPageSwipe", horizontalPageSwipe).putBoolean("longPressSelectEnabled", longPressSelectEnabled).apply()
     }
-    LaunchedEffect(toolbarTools) { preferences.edit().putStringSet("toolbarTools", toolbarTools).putBoolean("toolbarBlockToolsAdded", true).putBoolean("toolbarLaserAdded", true).apply() }
+    LaunchedEffect(toolbarTools) { preferences.edit().putStringSet("toolbarTools", toolbarTools).putBoolean("toolbarBlockToolsAdded", true).putBoolean("toolbarLaserAdded", true).putBoolean("toolbarPagesAdded", true).apply() }
     LaunchedEffect(eraserMode, eraserWidth, eraseActiveLayerOnly, autoReturnToPen) {
         preferences.edit().putString("eraserMode", eraserMode.name).putFloat("eraserWidth", eraserWidth)
             .putBoolean("eraseActiveLayerOnly", eraseActiveLayerOnly).putBoolean("autoReturnToPen", autoReturnToPen).apply()
@@ -1613,7 +1607,7 @@ internal fun NotebookEditor(
                     }
                     // Listed in the bar's own order: drag a grip here, or long-press the bar, to rearrange both.
                     Text(stringResource(R.string.editor_toolbar_reorder_hint), fontSize = 12.sp, color = ChromeMuted)
-                    val tools = listOf("Template", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Pressure", "Gestures", "Table", "Stickers", "Sticky", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Page +", "Share")
+                    val tools = listOf("Template", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Pressure", "Gestures", "Table", "Stickers", "Sticky", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Pages", "Page +", "Share")
                         .sortedBy { railOrder.indexOf(it) }
                     ReorderableToolList(railOrder, tools, { railOrder = it }, { saveRailOrder(preferences, railOrder) }) { tool ->
                         Text(toolbarToolLabel(tool), Modifier.weight(1f), fontSize = 14.sp)
@@ -1758,6 +1752,7 @@ internal fun NotebookEditor(
             if ("Page layout" in toolbarTools && !notebook.infiniteCanvas) add(RailItem("Page layout") { InkRailButton(InkIcon.Pages, stringResource(R.string.editor_rail_page), { openToolPanel("page layout") }) })
             if ("Text" in toolbarTools) add(RailItem("Text") { InkRailButton(InkIcon.Text, stringResource(R.string.editor_rail_text), { openToolPanel("text") }) })
             if ("Insert" in toolbarTools) add(RailItem("Insert") { InkRailButton(InkIcon.Insert, stringResource(R.string.editor_rail_insert), { openToolPanel("insert") }) })
+            if ("Pages" in toolbarTools && !notebook.infiniteCanvas) add(RailItem("Pages") { InkRailButton(InkIcon.PageGrid, stringResource(R.string.tools_tool_pages), { canvas?.flushInput(); showPages = true }) })
             if ("Page +" in toolbarTools && !notebook.infiniteCanvas) add(RailItem("Page +") { InkRailButton(InkIcon.AddPage, stringResource(R.string.editor_rail_page_add), { openToolPanel("page+") }) })
             if ("Share" in toolbarTools) add(RailItem("Share") { InkRailButton(InkIcon.Share, stringResource(R.string.editor_rail_share), { openToolPanel("share & export") }) })
         }
@@ -2645,6 +2640,7 @@ private fun toolbarToolLabel(tool: String): String = when (tool) {
     "Stickers" -> stringResource(R.string.editor_rail_stickers)
     "Sticky" -> stringResource(R.string.editor_sticky_note)
     "Ruler" -> stringResource(R.string.editor_rail_ruler)
+    "Pages" -> stringResource(R.string.tools_tool_pages)
     "Zoom" -> stringResource(R.string.editor_sheet_zoom)
     "Page layout" -> stringResource(R.string.editor_tool_page_layout)
     "Text" -> stringResource(R.string.editor_rail_text)

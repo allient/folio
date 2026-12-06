@@ -95,6 +95,8 @@ internal enum class InkIcon(val path: String) {
     Previous("M14 7 L9 12 L14 17"),
     Next("M10 7 L15 12 L10 17"),
     Pages("M7 3 H20 V18 H7 Z M4 7 V21 H16 M10 7 H17 M10 10 H17 M10 13 H15"),
+    /** The page manager: a grid of page thumbnails. */
+    PageGrid("M3 3 H10 V10 H3 Z M14 3 H21 V10 H14 Z M3 14 H10 V21 H3 Z M14 14 H21 V21 H14 Z"),
     AddPage("M5 3 H15 L20 8 V21 H5 Z M15 3 V8 H20 M9 14 H16 M12.5 10.5 V17.5"),
     Save("M4 3 H17 L21 7 V21 H3 V3 Z M7 3 V10 H16 V3 M7 21 V14 H17 V21 M13 5 V8"),
     Saved("M4 12 L10 18 L21 6"),
@@ -192,6 +194,7 @@ internal val InkIcon.lucide: ImageVector?
         InkIcon.Expand -> Lucide.Maximize2
         InkIcon.Collapse -> Lucide.Minimize2
         InkIcon.Pages -> Lucide.Files
+        InkIcon.PageGrid -> Lucide.LayoutGrid
         InkIcon.AddPage -> Lucide.FilePlus
         InkIcon.Tools -> Lucide.SlidersHorizontal
         InkIcon.Library -> Lucide.Library
