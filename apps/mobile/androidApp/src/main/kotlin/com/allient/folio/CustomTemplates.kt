@@ -21,17 +21,18 @@ internal class CustomTemplates(private val context: Context, private val files: 
 
     /**
      * Keeps the image, or page [pdfPage] (0-based) of the PDF, at [uri] as a template. The file goes through the same
-     * checks and limits as choosing a template in the editor; one that is refused leaves nothing behind. Blocking.
+     * checks and limits as choosing a template in the editor; one that is refused, or cannot be stored, leaves nothing
+     * behind. Adds are serialized. Blocking.
      */
-    fun add(uri: android.net.Uri, pdfPage: Int = 0): File {
+    fun add(uri: android.net.Uri, pdfPage: Int = 0): File = synchronized(LOCK) {
         requireUser(list().size < MAX, R.string.error_custom_template_limit, MAX) { "At most $MAX own templates." }
         val picture = File(files.importTemplate(uri, 0f, pdfPage).path)
+        val target = File(directory, "${UUID.randomUUID()}.${picture.extension.lowercase().ifBlank { "png" }}")
         try {
-            directory.mkdirs()
-            val target = File(directory, "${UUID.randomUUID()}.${picture.extension.lowercase().ifBlank { "png" }}")
+            check(directory.isDirectory || directory.mkdirs()) { "Cannot create the template folder." }
             if (!picture.renameTo(target)) { picture.copyTo(target); picture.delete() }
-            return target
-        } catch (error: Throwable) { picture.delete(); throw error }
+            target
+        } catch (error: Throwable) { picture.delete(); target.delete(); throw error }
     }
 
     /** Deletes the template called [name] (a file name, never a path); false when there is none. */
@@ -53,5 +54,9 @@ internal class CustomTemplates(private val context: Context, private val files: 
         catch (error: Throwable) { copy.delete(); throw error }
     }
 
-    companion object { const val MAX = 24 }
+    companion object {
+        const val MAX = 24
+        /** One add at a time, so the limit holds however many are started together. */
+        private val LOCK = Any()
+    }
 }

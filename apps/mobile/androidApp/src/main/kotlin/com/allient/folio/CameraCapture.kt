@@ -21,6 +21,12 @@ internal object CameraCapture {
     /** Where the camera app should write. */
     fun target(context: Context): Uri = share(context, shot(context).apply { delete() })
 
+    /** Deletes a photo [compressed] returned once it has been used or dropped. Only files of the camera folder are touched. */
+    fun discard(context: Context, photo: Uri) {
+        val name = photo.lastPathSegment?.substringAfterLast('/') ?: return
+        File(folder(context), name).takeIf { it.name.startsWith("photo-") && it.parentFile?.canonicalPath == folder(context).canonicalPath }?.delete()
+    }
+
     /** The taken photo as an upright JPEG (quality 70, longest side at most 2560 px), or null if it can't be read. Blocking. */
     fun compressed(context: Context): Uri? = try {
         val source = shot(context)

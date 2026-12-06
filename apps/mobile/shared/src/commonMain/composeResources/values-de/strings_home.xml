@@ -528,4 +528,6 @@
     <string name="custom_template_name">Deine Vorlage %1$d</string>
     <string name="custom_template_empty">Füge ein Foto, ein Bild oder eine PDF-Seite hinzu. Neue Notizen beginnen darauf, und du schreibst darüber.</string>
     <string name="custom_template_cancel">Abbrechen</string>
+    <string name="custom_template_delete_named">%1$s löschen</string>
+    <string name="new_note_shape_vertical">%1$s · Hochformat · die Seite übernimmt die Form deines Bildschirms</string>
 </resources>

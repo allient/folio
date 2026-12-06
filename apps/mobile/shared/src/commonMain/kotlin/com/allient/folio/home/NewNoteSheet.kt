@@ -39,7 +39,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -146,7 +148,7 @@ internal fun NewNoteSheet(
                                 placeholder = { Text(stringResource(Res.string.home_notebook_name)) }, shape = RoundedCornerShape(12.dp),
                                 trailingIcon = { if (name.isNotEmpty()) HomeIconButton(Symbol.Close, stringResource(Res.string.home_clear_name), false, { onName("") }, tag = "clear-name") })
                             val size = NewNotePage.size(sizeId)
-                            Text(stringResource(Res.string.new_note_shape_detail, size.id, size.widthMm, size.heightMm, orientation), Modifier.padding(top = 8.dp, bottom = if (wide) 12.dp else 0.dp), fontSize = 12.sp, lineHeight = 16.sp, color = HomeMuted)
+                            Text(if (landscape) stringResource(Res.string.new_note_shape_detail, size.id, size.heightMm, size.widthMm, orientation) else stringResource(Res.string.new_note_shape_vertical, size.id), Modifier.padding(top = 8.dp, bottom = if (wide) 12.dp else 0.dp), fontSize = 12.sp, lineHeight = 16.sp, color = HomeMuted)
                             if (wide) controls()
                         }
                     }
@@ -157,7 +159,7 @@ internal fun NewNoteSheet(
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                             tabs.forEach { id ->
                                 val on = id == activeTab
-                                Box(Modifier.height(48.dp).clickable { onTab(id) }.padding(horizontal = 14.dp).testTag("new-note-tab-$id"), contentAlignment = Alignment.Center) {
+                                Box(Modifier.height(48.dp).clickable(role = Role.Tab) { onTab(id) }.semantics { selected = on }.padding(horizontal = 14.dp).testTag("new-note-tab-$id"), contentAlignment = Alignment.Center) {
                                     Text(templateCategoryName(id), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal, color = if (on) primary else HomeMuted, maxLines = 1)
                                     if (on) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(primary))
                                 }
@@ -176,7 +178,7 @@ internal fun NewNoteSheet(
                         Column(Modifier.clickable { onTemplate(value) }.testTag("select-template-$value").semantics { contentDescription = description }) {
                             Box(Modifier.fillMaxWidth().aspectRatio(1f / shape).clip(RoundedCornerShape(6.dp)).border(if (on) 2.dp else 1.dp, if (on) primary else FolioBrand.Hairline, RoundedCornerShape(6.dp))) {
                                 draw(value, stored, aspect, Modifier.fillMaxSize())
-                                val delete = stringResource(Res.string.custom_template_delete)
+                                val delete = stringResource(Res.string.custom_template_delete_named, label)
                                 IconButton({ deleting = id }, Modifier.align(Alignment.TopEnd).size(48.dp).testTag("delete-custom-$id").semantics { contentDescription = delete }) {
                                     Box(Modifier.size(32.dp).clip(CircleShape).background(Color.White.copy(alpha = .9f)).border(1.dp, FolioBrand.Hairline, CircleShape), contentAlignment = Alignment.Center) {
                                         HomeSymbol(Symbol.Trash, Modifier.size(18.dp), tint = HomeInk)

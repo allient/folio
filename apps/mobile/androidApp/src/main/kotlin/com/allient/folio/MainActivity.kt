@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -205,7 +206,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     var ownNames by remember { mutableStateOf(ownTemplates.list().map { it.name }) }
     var ownPdf by rememberSaveable { mutableStateOf<String?>(null) }
     var ownPdfPages by rememberSaveable { mutableIntStateOf(0) }
-    fun addOwnTemplate(uri: Uri, pdfPage: Int = 0) {
+    fun addOwnTemplate(uri: Uri, pdfPage: Int = 0, discardAfter: Boolean = false) {
         scope.launch {
             try {
                 withContext(Dispatchers.IO) { ownTemplates.add(uri, pdfPage) }
@@ -213,12 +214,13 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
             } catch (error: CancellationException) { throw error }
             catch (error: Exception) { importError = error.userMessage(resources, R.string.error_import_file) }
             catch (error: OutOfMemoryError) { importError = resources.getString(R.string.error_import_file) }
+            finally { if (discardAfter) withContext(NonCancellable) { CameraCapture.discard(context, uri) } }
         }
     }
     val takeOwnPhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
         if (taken) scope.launch {
             val photo = withContext(Dispatchers.IO) { CameraCapture.compressed(context) }
-            if (photo != null) addOwnTemplate(photo) else importError = resources.getString(R.string.editor_error_camera)
+            if (photo != null) addOwnTemplate(photo, discardAfter = true) else importError = resources.getString(R.string.editor_error_camera)
         }
     }
     val pickOwnImage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) addOwnTemplate(uri) }
@@ -484,19 +486,21 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             repository.markOpened(id)
                             openNotebookId = id
                         },
-                        onCreate = { name, template, folder, infiniteCanvas, paperColor, pageAspect ->
+                        onCreate = { name, template, folder, infiniteCanvas, paperColor, pageAspect, done ->
                             val aspect = if (infiniteCanvas || pageAspect !in WIDE_PAGE_ASPECT_RANGE) 0f else pageAspect
                             fun create(first: NotebookPage) {
                                 val created = Notebook(title = name, pages = listOf(first), folderId = folder, openedAt = System.currentTimeMillis(), infiniteCanvas = infiniteCanvas, pageAspect = aspect)
                                 repository.saveNotes(listOf(created) + repository.notebooks)
                                 AppAnalytics.event("notebook_created", "kind" to if (infiniteCanvas) "canvas" else "pages")
                                 openNotebookId = created.id
+                                done(true)
                             }
                             val own = if (infiniteCanvas) null else ownTemplates.find(template.removePrefix(NewNotePage.CUSTOM_PREFIX).takeIf { template.startsWith(NewNotePage.CUSTOM_PREFIX) } ?: "")
                             if (own != null) scope.launch {
                                 try { create(NotebookPage(paperColor = paperColor).withTemplatePicture(withContext(Dispatchers.IO) { ownTemplates.copyFor(own, aspect) })) }
                                 catch (error: CancellationException) { throw error }
-                                catch (error: Exception) { importError = error.userMessage(resources, R.string.error_import_file) }
+                                catch (error: Exception) { importError = error.userMessage(resources, R.string.error_import_file); done(false) }
+                                catch (error: OutOfMemoryError) { importError = resources.getString(R.string.error_import_file); done(false) }
                             } else create(NotebookPage(template = if (template.startsWith(NewNotePage.CUSTOM_PREFIX) || (infiniteCanvas && !template.startsWith("inf-"))) "blank" else template, paperColor = if (infiniteCanvas) "" else paperColor))
                         },
                         onFavorite = { id -> repository.saveNotes(repository.notebooks.map { if (it.id == id) it.copy(favorite = !it.favorite) else it }) },

@@ -103,8 +103,8 @@ fun NotebookHome(
     notebooks: List<HomeNotebook>, settings: LibrarySettings, isSaving: Boolean,
     onSettingsChange: (LibrarySettings) -> Unit, onImport: () -> Unit,
     onOpen: (String) -> Unit,
-    /** Name, template (an infinite paper for canvases), folder, infinite, then for pages the paper colour ("" white) and [com.allient.folio.Notebook]-style page shape (0 = portrait). */
-    onCreate: (String, String, String?, Boolean, String, Float) -> Unit,
+    /** Name, template (an infinite paper for canvases), folder, infinite, then for pages the paper colour ("" white) and page shape (0 = portrait), and a callback the host calls with true once the note exists (the sheet closes) or false after showing an error (the sheet stays, draft kept). */
+    onCreate: (String, String, String?, Boolean, String, Float, (Boolean) -> Unit) -> Unit,
     /** Moves items of one kind ("note", "book" or "folder") to Trash. */
     onTrash: (String, Set<String>) -> Unit, onFavorite: (String) -> Unit, onMove: (String, String?) -> Unit,
     thumbnail: @Composable (String, Modifier) -> Unit,
@@ -318,11 +318,11 @@ fun NotebookHome(
                     })
                     "create" -> if (infiniteCanvas) CreateCanvasScreen(draftName, { draftName = it }, infinitePattern, { infinitePattern = it }, canvasOpeningZoom, onCanvasOpeningZoom,
                         onBack = { changeScreen("home") },
-                        onCreate = { if (draftName.isNotBlank()) { screen = "home"; onCreate(draftName.trim(), infinitePattern, currentFolder?.id, true, "", 0f) } })
+                        onCreate = { if (draftName.isNotBlank()) onCreate(draftName.trim(), infinitePattern, currentFolder?.id, true, "", 0f) { ok -> if (ok) screen = "home" } })
                     else NewNoteSheet(draftName, { draftName = it }, selection, { selection = it }, paperColor, { paperColor = it }, pageSize, { pageSize = it }, landscape, { landscape = it }, sheetTab, { sheetTab = it },
                         pagePreview ?: templatePreview?.let { draw -> { id, _, _, modifier -> draw(id, modifier) } }, ownTemplates,
                         onClose = { changeScreen("home") },
-                        onCreate = { if (draftName.isNotBlank()) { screen = "home"; onCreate(draftName.trim(), selection, currentFolder?.id, false, PagePaper.stored(paperColor), NewNotePage.pageAspect(pageSize, landscape)) } })
+                        onCreate = { if (draftName.isNotBlank()) onCreate(draftName.trim(), selection, currentFolder?.id, false, PagePaper.stored(paperColor), NewNotePage.pageAspect(pageSize, landscape)) { ok -> if (ok) screen = "home" } })
                     "trash" -> TrashScreen(trashItems, preferences.trashRetentionDays, now(), formatDate, preview = { item, modifier ->
                         when (item.kind) {
                             "note" -> thumbnail(item.id, modifier.padding(3.dp))

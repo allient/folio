@@ -128,4 +128,20 @@ class CustomTemplatesTest {
         assertTrue(error is UserInputException)
         assertEquals(CustomTemplates.MAX, templates.list().size)
     }
+
+    @Test fun aFailedSaveLeavesNothingInTheFolderOrInMedia() {
+        // A file where the folder should be: the picture cannot be moved or copied in.
+        File(context.filesDir, "media").mkdirs(); File(context.filesDir, "media/custom-templates").writeText("in the way")
+        assertTrue(runCatching { templates.add(image()) }.isFailure)
+        File(context.filesDir, "media/custom-templates").delete()
+        assertTrue(templates.list().isEmpty())
+        assertTrue(File(context.filesDir, "media").listFiles().orEmpty().none { it.isFile })
+    }
+
+    @Test fun addsAtTheSameTimeNeverPassTheLimit() {
+        val uris = List(CustomTemplates.MAX + 8) { image(10, 16) }
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(6)
+        try { uris.map { uri -> pool.submit { runCatching { CustomTemplates(context, files).add(uri) } } }.forEach { it.get() } } finally { pool.shutdown() }
+        assertEquals(CustomTemplates.MAX, templates.list().size)
+    }
 }

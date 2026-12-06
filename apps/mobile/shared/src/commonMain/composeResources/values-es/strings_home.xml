@@ -520,4 +520,6 @@
     <string name="custom_template_name">Tu plantilla %1$d</string>
     <string name="custom_template_empty">Añade una foto, una imagen o una página de PDF. Las notas nuevas empiezan sobre ella y escribes encima.</string>
     <string name="custom_template_cancel">Cancelar</string>
+    <string name="custom_template_delete_named">Eliminar %1$s</string>
+    <string name="new_note_shape_vertical">%1$s · Vertical · la página toma la forma de tu pantalla</string>
 </resources>
