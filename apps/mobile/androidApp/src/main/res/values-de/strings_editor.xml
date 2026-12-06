@@ -375,4 +375,8 @@
     <string name="editor_template_previous">Vorherige PDF-Seite</string>
     <string name="editor_template_next">Nächste PDF-Seite</string>
     <string name="editor_page_colour">Seitenfarbe</string>
+    <string name="editor_template_remove_all_title">Eigene Vorlagen entfernen?</string>
+    <string name="editor_template_remove_all_text">Ihre Vorlage wird von allen Seiten entfernt. Das kann nicht rückgängig gemacht werden.</string>
+    <string name="editor_template_remove_all_confirm">Entfernen</string>
+    <string name="editor_template_skipped">Unveränderte Seiten: %1$d. Ein importiertes Seitenbild würde die Vorlage verdecken, oder die Seite hat bereits 10 Ebenen.</string>
 </resources>

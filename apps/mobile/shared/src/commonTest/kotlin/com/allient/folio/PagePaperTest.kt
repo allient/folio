@@ -15,14 +15,14 @@ class PagePaperTest {
     }
 
     @Test
-    fun nearBlackInkWritesLightOnDarkPaperOnly() {
-        for (ink in listOf(0xFF000000, 0xFF252525, 0xFF232927, 0xFF192A45).map { it.toInt() }) {
+    fun onlyTheDefaultDarkInkWritesLightOnDarkPaper() {
+        for (ink in listOf(0xFF232927, 0xFF252525).map { it.toInt() }) {
             assertEquals(PagePaper.LIGHT_INK, PagePaper.inkOn("dark", ink))
             assertEquals(ink, PagePaper.inkOn("", ink))
             assertEquals(ink, PagePaper.inkOn("beige", ink))
         }
-        // Chosen colours and light inks stay; transparency is kept.
-        for (ink in listOf(0xFFD32F2F, 0xFF1E88E5, 0xFFFFFFFF, 0x5AF7D33B).map { it.toInt() }) assertEquals(ink, PagePaper.inkOn("dark", ink))
-        assertEquals((PagePaper.LIGHT_INK and 0xFFFFFF) or (0x80 shl 24), PagePaper.inkOn("dark", 0x80000000.toInt()))
+        // Anything the user picked stays, black included.
+        for (ink in listOf(0xFF000000, 0xFF192A45, 0xFF555555, 0xFFD32F2F, 0xFFFFFFFF, 0x5AF7D33B).map { it.toInt() }) assertEquals(ink, PagePaper.inkOn("dark", ink))
+        assertEquals((PagePaper.LIGHT_INK and 0xFFFFFF) or (0x80 shl 24), PagePaper.inkOn("dark", 0x80232927.toInt()))
     }
 }

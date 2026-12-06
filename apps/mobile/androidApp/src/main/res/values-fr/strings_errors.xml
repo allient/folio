@@ -91,4 +91,5 @@
     <string name="error_reader_search">Impossible de rechercher dans ce livre.</string>
     <!-- Écriture manuscrite -->
     <string name="error_handwriting_language">L\'écriture manuscrite dans cette langue n\'est pas prise en charge.</string>
+    <string name="error_template_page">Impossible d’ajouter un modèle ici : une image de page importée le masquerait, ou la page a déjà 10 calques.</string>
 </resources>

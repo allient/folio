@@ -380,4 +380,8 @@
     <string name="editor_template_previous">Page PDF précédente</string>
     <string name="editor_template_next">Page PDF suivante</string>
     <string name="editor_page_colour">Couleur de page</string>
+    <string name="editor_template_remove_all_title">Retirer vos modèles ?</string>
+    <string name="editor_template_remove_all_text">Votre modèle sera retiré de toutes les pages. Cette action est irréversible.</string>
+    <string name="editor_template_remove_all_confirm">Retirer</string>
+    <string name="editor_template_skipped">Pages inchangées : %1$d. Une image de page importée masquerait le modèle, ou la page a déjà 10 calques.</string>
 </resources>

@@ -9,16 +9,17 @@ object PagePaper {
     fun argb(stored: String): Int = InfinitePaper.colorArgb(stored)
     fun dark(stored: String): Boolean = stored == "dark"
 
-    /** What near-black ink writes as on dark paper. */
+    /** What the default dark ink writes as on bare dark paper. */
     const val LIGHT_INK: Int = 0xFFF1F1EC.toInt()
 
+    /** The default pens' ink and the default shape and text colour, without alpha. */
+    private val DEFAULT_INKS = setOf(0x232927, 0x252525)
+
     /**
-     * The colour new ink or text takes on [paper]: on dark paper the near-black inks (every channel at most 0x60,
-     * which covers the default pens, gel navy and pencil graphites) turn light, keeping their transparency. Only for
-     * new content: stored ink is never changed.
+     * [color] as it should read on bare dark paper of [paper]: only the app's default dark ink turns light, keeping
+     * its transparency. Every other colour, black included, is the user's choice and stays. The caller decides whether
+     * the paper is bare there; stored ink is never changed.
      */
-    fun inkOn(paper: String, color: Int): Int {
-        val nearBlack = (color shr 16 and 0xFF) <= 0x60 && (color shr 8 and 0xFF) <= 0x60 && (color and 0xFF) <= 0x60
-        return if (dark(paper) && nearBlack) (color and 0xFF000000.toInt()) or (LIGHT_INK and 0xFFFFFF) else color
-    }
+    fun inkOn(paper: String, color: Int): Int =
+        if (dark(paper) && (color and 0xFFFFFF) in DEFAULT_INKS) (color and 0xFF000000.toInt()) or (LIGHT_INK and 0xFFFFFF) else color
 }

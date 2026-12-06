@@ -370,4 +370,8 @@
     <string name="editor_template_previous">上一页 PDF</string>
     <string name="editor_template_next">下一页 PDF</string>
     <string name="editor_page_colour">页面颜色</string>
+    <string name="editor_template_remove_all_title">移除自定义模板？</string>
+    <string name="editor_template_remove_all_text">所有页面上的自定义模板都会被移除。此操作无法撤销。</string>
+    <string name="editor_template_remove_all_confirm">移除</string>
+    <string name="editor_template_skipped">未更改的页面数：%1$d。导入的页面图片会遮住模板，或该页面已有 10 个图层。</string>
 </resources>

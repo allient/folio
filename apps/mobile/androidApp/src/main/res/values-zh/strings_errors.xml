@@ -91,4 +91,5 @@
     <string name="error_reader_search">无法搜索此书。</string>
     <!-- Handwriting -->
     <string name="error_handwriting_language">不支持此语言的手写识别。</string>
+    <string name="error_template_page">无法在此添加模板：导入的页面图片会遮住它，或该页面已有 10 个图层。</string>
 </resources>
