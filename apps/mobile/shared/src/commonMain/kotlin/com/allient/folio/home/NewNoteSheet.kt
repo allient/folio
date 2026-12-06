@@ -194,10 +194,15 @@ internal fun NewNoteSheet(
                     }
             }
             val grid: @Composable () -> Unit = {
+            // The columns (tiles and gaps) are centred as a group, with equal side margins; a last row keeps the same columns.
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+            val gap = if (wide) 22.dp else 14.dp
+            val columns = if (wide) ((this.maxWidth - 32.dp + gap) / (110.dp + gap)).toInt().coerceAtLeast(1) else 3
+            val side = if (wide) (this.maxWidth - (110.dp * columns + gap * (columns - 1))) / 2 else 20.dp
             LazyVerticalGrid(
-                if (wide) GridCells.FixedSize(110.dp) else GridCells.Fixed(3), Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = if (wide) 16.dp else 20.dp, end = if (wide) 16.dp else 20.dp, bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(if (wide) 22.dp else 14.dp), verticalArrangement = Arrangement.spacedBy(if (wide) 22.dp else 16.dp),
+                GridCells.Fixed(columns), Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = side, end = side, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(if (wide) 22.dp else 16.dp),
             ) {
                 if (!pinned && !sideBySide) {
                     item(span = { GridItemSpan(maxLineSpan) }, key = "top") { topBand() }
@@ -241,6 +246,7 @@ internal fun NewNoteSheet(
                             color = if (on) primary else HomeInk, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal)
                     }
                 }
+            }
             }
             }
             if (sideBySide) {
