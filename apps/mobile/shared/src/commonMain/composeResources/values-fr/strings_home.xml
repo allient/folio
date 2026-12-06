@@ -518,4 +518,21 @@
     <string name="new_note_close">Fermer</string>
     <string name="new_note_preview">Aperçu de la nouvelle note</string>
     <string name="new_note_shape_detail">%1$s · %2$d × %3$d mm · %4$s</string>
+    <string name="template_cornell_square">Cornell quadrillé</string>
+    <string name="template_reading_journal">Journal de lecture</string>
+    <string name="template_error_book">Cahier d’erreurs</string>
+    <string name="template_class_schedule">Emploi du temps</string>
+    <string name="template_yearly">Planificateur annuel</string>
+    <string name="template_task_planner">Planificateur de tâches</string>
+    <string name="template_time_matrix">Matrice du temps</string>
+    <string name="template_legal_ruled">Réglure juridique</string>
+    <string name="template_essay">Papier de rédaction</string>
+    <string name="template_field_grid">Grille de caractères</string>
+    <string name="template_four_line">Écriture sur quatre lignes</string>
+    <string name="template_meeting_minutes">Compte rendu de réunion</string>
+    <string name="template_swot">SWOT</string>
+    <string name="template_guitar_tab">Tablature de guitare</string>
+    <string name="template_court_football">Terrain de football</string>
+    <string name="template_court_basketball">Terrain de basket</string>
+    <string name="template_court_tennis">Court de tennis</string>
 </resources>

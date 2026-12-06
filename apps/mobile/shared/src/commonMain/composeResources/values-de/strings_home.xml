@@ -501,4 +501,21 @@
     <string name="new_note_close">Schließen</string>
     <string name="new_note_preview">Vorschau der neuen Notiz</string>
     <string name="new_note_shape_detail">%1$s · %2$d × %3$d mm · %4$s</string>
+    <string name="template_cornell_square">Cornell kariert</string>
+    <string name="template_reading_journal">Lesetagebuch</string>
+    <string name="template_error_book">Fehlerheft</string>
+    <string name="template_class_schedule">Stundenplan</string>
+    <string name="template_yearly">Jahresplaner</string>
+    <string name="template_task_planner">Aufgabenplaner</string>
+    <string name="template_time_matrix">Zeitmatrix</string>
+    <string name="template_legal_ruled">Juristisches Linienpapier</string>
+    <string name="template_essay">Aufsatzpapier</string>
+    <string name="template_field_grid">Zeichenraster</string>
+    <string name="template_four_line">Vierlinienschrift</string>
+    <string name="template_meeting_minutes">Sitzungsprotokoll</string>
+    <string name="template_swot">SWOT</string>
+    <string name="template_guitar_tab">Gitarrentabulatur</string>
+    <string name="template_court_football">Fußballplatz</string>
+    <string name="template_court_basketball">Basketballfeld</string>
+    <string name="template_court_tennis">Tennisplatz</string>
 </resources>

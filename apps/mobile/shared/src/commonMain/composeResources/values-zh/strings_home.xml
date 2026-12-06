@@ -484,4 +484,21 @@
     <string name="new_note_close">关闭</string>
     <string name="new_note_preview">新笔记预览</string>
     <string name="new_note_shape_detail">%1$s · %2$d × %3$d mm · %4$s</string>
+    <string name="template_cornell_square">方格康奈尔</string>
+    <string name="template_reading_journal">阅读日志</string>
+    <string name="template_error_book">错题本</string>
+    <string name="template_class_schedule">课程表</string>
+    <string name="template_yearly">年度计划</string>
+    <string name="template_task_planner">任务计划</string>
+    <string name="template_time_matrix">时间矩阵</string>
+    <string name="template_legal_ruled">法律横线纸</string>
+    <string name="template_essay">作文稿纸</string>
+    <string name="template_field_grid">田字格</string>
+    <string name="template_four_line">四线格</string>
+    <string name="template_meeting_minutes">会议纪要</string>
+    <string name="template_swot">SWOT</string>
+    <string name="template_guitar_tab">吉他谱</string>
+    <string name="template_court_football">足球场</string>
+    <string name="template_court_basketball">篮球场</string>
+    <string name="template_court_tennis">网球场</string>
 </resources>

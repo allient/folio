@@ -501,4 +501,21 @@
     <string name="new_note_close">बंद करें</string>
     <string name="new_note_preview">नए नोट का पूर्वावलोकन</string>
     <string name="new_note_shape_detail">%1$s · %2$d × %3$d mm · %4$s</string>
+    <string name="template_cornell_square">चौकोर कॉर्नेल</string>
+    <string name="template_reading_journal">पढ़ने की डायरी</string>
+    <string name="template_error_book">गलतियों की कॉपी</string>
+    <string name="template_class_schedule">कक्षा समय-सारणी</string>
+    <string name="template_yearly">वार्षिक प्लानर</string>
+    <string name="template_task_planner">कार्य प्लानर</string>
+    <string name="template_time_matrix">समय मैट्रिक्स</string>
+    <string name="template_legal_ruled">कानूनी रूल्ड</string>
+    <string name="template_essay">निबंध पेपर</string>
+    <string name="template_field_grid">अक्षर ग्रिड</string>
+    <string name="template_four_line">चार-लाइन लेखन</string>
+    <string name="template_meeting_minutes">बैठक कार्यवृत्त</string>
+    <string name="template_swot">SWOT</string>
+    <string name="template_guitar_tab">गिटार टैब</string>
+    <string name="template_court_football">फुटबॉल मैदान</string>
+    <string name="template_court_basketball">बास्केटबॉल कोर्ट</string>
+    <string name="template_court_tennis">टेनिस कोर्ट</string>
 </resources>

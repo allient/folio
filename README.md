@@ -42,7 +42,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - A pressure threshold that ignores a hovering or worn pen tip.
 
 **Pages, or no edges at all**
-- 36 page templates, from lined, ruled with margin and Cornell to planners, Kanban and music staff.
+- 51 page templates, from lined, ruled with margin and Cornell to planners, SWOT, Kanban, guitar tab and sports courts, and your own picture or PDF page.
 - Swipe the page left or right to turn it, with a smooth slide and a visible page edge. On the last page, swipe left and release to add a page (or tap **+** in the top bar). Page+ shows each paper as a card. Nothing is added by accident.
 - In the page manager, tap **Select** (or long-press a page) to delete several pages at once.
 - Open a PDF or EPUB as a notebook (**+ → Import as notebook** (PDF, EPUB, Word, PowerPoint)) to write on its pages. A PDF page becomes a picture; an EPUB becomes pages of typed text (images and styling are left out), each chapter starting on a new page.
