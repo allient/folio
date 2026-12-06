@@ -212,8 +212,11 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                 val others = NotebookWriters.flushOthers(writer)
                 if (writer.hasUnsaved) {
                     postMain {
-                        loading = false
-                        saveError = saveMessage(failure) ?: saveError
+                        // A change made meanwhile is only waiting for its own save: read once that is done.
+                        if (failure == null) reload(showLoading) else {
+                            loading = false
+                            saveError = saveMessage(failure)
+                        }
                     }
                     return@execute
                 }

@@ -299,6 +299,98 @@ class UnsavedEditsTest {
         assertEquals("shared", notes.single { it.id == "c" }.pages.single().id)
     }
 
+    @Test fun anotherInstanceOnlyOpeningANotebookCausesNoCopy() {
+        write { notes -> notes.map { if (it.id == "a") it.copy(pages = it.pages + NotebookPage(id = "page-a2")) else it } }
+        val (first) = model()
+        val (second) = model()
+        main { second.markOpened("a", "page-a2") }
+        settle(second)
+        val opened = storedNotes().single { it.id == "a" }
+        rename(first, "a", "A edited")
+        assertEquals(listOf("A edited", "B"), stored())
+        val note = storedNotes().single { it.id == "a" }
+        assertEquals(opened.openedAt, note.openedAt)
+        assertEquals("page-a2", note.lastViewedPageId)
+    }
+
+    /** Writes "a" again only because reading it had to make up ids, then edits it from an instance that loaded before. */
+    private fun editAfterAnotherInstanceRewroteIt(pagePayload: String) {
+        SQLiteDatabase.openDatabase(application.getDatabasePath("knotes.db").path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            it.execSQL("UPDATE pages SET payload = ? WHERE id = 'page-a'", arrayOf(pagePayload))
+        }
+        val (first) = model()
+        val (second) = model()
+        rename(second, "b", "B edited")
+        rename(first, "a", "A edited")
+        assertEquals(listOf("A edited", "B edited"), stored())
+        val page = storedNotes().single { it.id == "a" }.pages.single()
+        assertEquals("grid", page.template)
+        assertEquals("kept", page.texts.single().text)
+    }
+
+    @Test fun anotherInstanceStoringMissingElementIdsCausesNoCopy() =
+        editAfterAnotherInstanceRewroteIt("""{"id":"page-a","template":"grid","texts":[{"text":"kept"}]}""")
+
+    @Test fun aPageWithoutAStoredIdSurvivesBothInstances() =
+        editAfterAnotherInstanceRewroteIt("""{"template":"grid","texts":[{"id":"t","text":"kept"}]}""")
+
+    @Test fun anotherInstanceMigratingAnOldCanvasCausesNoCopy() {
+        write { it + Notebook(id = "k", title = "K", infiniteCanvas = true, canvasVersion = 1, pages = listOf(NotebookPage(id = "page-k"))) }
+        sql("UPDATE notebooks SET payload = replace(payload, '\"canvasVersion\":1', '\"canvasVersion\":0') WHERE id = 'k'")
+        val (first) = model()
+        val (second) = model()
+        rename(second, "b", "B edited")
+        rename(first, "k", "K edited")
+        assertEquals(listOf("A", "B edited", "K edited"), stored())
+    }
+
+    @Test fun aStaleFolderChangeKeepsNewerFields() {
+        write { it }
+        val (first) = model()
+        main { first.updateLibrary(LibrarySettings(listOf(NoteFolder("f", "Folder")))) }
+        settle(first)
+        val (second) = model()
+        main { second.updateLibrary(second.library.copy(folders = second.library.folders.map { it.copy(name = "Newer") })) }
+        settle(second)
+        main { first.updateLibrary(first.library.copy(folders = first.library.folders.map { it.copy(name = "Stale", color = "blue") })) }
+        settle(first)
+        val folder = NotebookStorage(application).let { store -> store.loadLibrary().folders.single().also { store.close() } }
+        assertEquals("Newer", folder.name)
+        assertEquals("blue", folder.color)
+    }
+
+    @Test fun aReloadThatOverlapsAnEditStillHappens() {
+        val mode = java.util.concurrent.atomic.AtomicInteger(0)
+        val entered = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val pages = object : AbstractList<NotebookPage>() {
+            override val size = 1
+            override fun get(index: Int): NotebookPage {
+                if (mode.get() == 0) throw OutOfMemoryError("test")
+                if (mode.get() == 1 && android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+                    entered.countDown()
+                    release.await(10, java.util.concurrent.TimeUnit.SECONDS)
+                    mode.set(2)
+                }
+                return NotebookPage(id = "page-big")
+            }
+        }
+        val (library) = model()
+        val (other) = model()
+        change(other) { it + Notebook(id = "big", title = "Big", pages = pages) }
+        write { it + note("c", "C") }
+        mode.set(1)
+        // The reload first retries the other model's save, which waits here while this model changes.
+        main { library.reload(showLoading = false) }
+        assertTrue(entered.await(10, java.util.concurrent.TimeUnit.SECONDS))
+        main { library.saveNotes(library.notebooks.map { if (it.id == "b") it.copy(title = "B edited") else it }) }
+        release.countDown()
+        // The reload waits for the new change to be saved, then reads: only then does "C" show.
+        await { library.notebooks.any { it.title == "C" } }
+        settle(library)
+        assertEquals(listOf("A", "B edited", "Big", "C"), titles(library))
+    }
+
     @Test fun runningOutOfMemoryWhileSavingKeepsTheEdit() {
         val (library) = model()
         val exhausted = java.util.concurrent.atomic.AtomicBoolean(true)

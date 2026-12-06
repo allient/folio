@@ -21,7 +21,7 @@ Folio stores notes on the Android device. It has no application account, sync se
 
 Completed stroke segments and other page edits trigger saves. A live stroke is not durable until its segment has been committed to the model and the queued database write has completed. Undo/redo history and the lasso clipboard remain in memory.
 
-A save writes only what this model changed (`NotebookStorage.saveChanges`). A notebook that another writer (reader study mode, a second activity) changed or removed meanwhile is not overwritten: the unsaved version is added as "<title> (unsaved copy)". A change of only the last opened time or page makes no copy. A row is deleted only for an item this model last saw in Trash and nobody else changed since; otherwise it stays. Folder changes are merged over the stored folders.
+A save writes only what this model changed (`NotebookStorage.saveChanges`). A notebook that another writer (reader study mode, a second activity) changed or removed meanwhile is not overwritten: the unsaved version is added as "<title> (unsaved copy)". Opening a notebook is not a change: it neither makes a copy nor causes one elsewhere. A row is deleted only for an item this model last saw in Trash and nobody else changed since; otherwise it stays. Folder changes are merged over the stored folders field by field, and never replace a value changed elsewhere.
 
 A failed save (full disk, out of memory) stays queued in `NotebookWriter`, also after its screen closes, and every later save, reload and screen start retries it. A reload waits while this model has unsaved changes, and the library shows the save error with Retry. Unsaved changes live only in memory: they are lost if the process dies, and backups do not include them.
 

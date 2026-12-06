@@ -25,13 +25,14 @@ User's words: "Unsaved edits lost after a failed save".
 All writers are in one process, so no stored change is needed (S9).
 - `NotebookStorage` keeps a baseline: for each notebook the object it last read or wrote, and its revision. Revisions are process-wide, in memory, bumped by every commit; loads and writes share one process lock.
 - `saveChanges` compares the list with the baseline. Equal notebooks are not touched. Changed ones are written in place only if their revision is unchanged; only their own page rows are removed.
+- Revisions count content only: opening a notebook (openedAt, lastViewedPageId), or writing it again just to store made-up ids or a migrated canvas, does not change them. A write keeps the latest openedAt, and the stored page unless this instance moved. A page is skipped only if its row exists, because instances make up different ids for pages without one.
 - Revision changed (or stored row gone): my version is written as a copy "<title> (unsaved copy)" with new ids; later changes go to that same copy until the model reloads. A change of only openedAt/lastViewedPageId is dropped instead.
 - Deletion needs all of: in the baseline, absent from the list, last seen by this instance in Trash, revision unchanged. Anything else is kept. An empty or wrong list therefore cannot delete live notebooks.
-- Folders and downloads are merged as a delta (baseline to mine) over the stored value; folder removal needs Trash too.
+- Folders and downloads are merged as a delta (baseline to mine) over the stored value. A folder field is applied only while the stored field is still the baseline one; a folder removed elsewhere stays removed. Folder removal needs Trash too.
 - A page id already used by another notebook gets a new id instead of replacing that row.
 - A failed load leaves the baseline as it was.
 - `NotebookWriter` holds an instance's latest unsaved state. Unsaved writers stay in a process-wide registry after their model closes (trimmed to the changed notebooks to save memory). Every save, reload and model start first retries all of them.
-- A reload reads only when this instance has nothing unsaved; otherwise the list in memory stays and the save error shows. A reload that overlaps an edit is discarded and repeated. The loaded baseline is adopted only together with the list.
+- A reload reads only when this instance has nothing unsaved; otherwise the list in memory stays and the save error shows. A reload that overlaps an edit is discarded and repeated, and one that finds an edit still waiting to be saved runs after it. The loaded baseline is adopted only together with the list.
 - The user is told with the existing save-error banner and Retry, also when the unsaved edits belong to a closed model.
 - `NotebookStorage.save` (whole-library replacement) stays for tests only; the app calls `saveChanges`.
 
@@ -49,3 +50,4 @@ All writers are in one process, so no stored change is needed (S9).
 ## Log
 - L1 User: "Unsaved edits lost after a failed save".
 - L2 (T1) RED: 14 of 16 `UnsavedEditsTest` cases failed on 7375d4e (the failed-load and trash-while-failing guards already passed). A 17th case (a page given a new id survives the next save) was found by reading the code; it fails with the fix removed. GREEN: assembleDebug, lintDebug, testAndroidHostTest pass; 281 device tests, 0 failures, 1 skipped on emulator-5554. Not verified: real disk full and process death (disk full is simulated with a failing SQLite trigger, OutOfMemoryError by throwing), the screens by hand, two real activities, a release (R8) build.
+- L3 Independent review of a4c1447: no loss or deletion found. Fixed: view-only and rewrite-only writes caused needless copies; a stale folder retry overwrote newer fields; a reload was dropped when an edit was only waiting to be saved. RED: 6 new cases failed on a4c1447. A page without a stored id would also have been lost by only keeping the revision, hence the row check. GREEN: assembleDebug, lintDebug, testAndroidHostTest pass; 287 device tests, 0 failures, 1 skipped on emulator-5554.

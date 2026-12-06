@@ -360,8 +360,9 @@ internal class NotebookStorage(context: Context) {
             // Pages that left a notebook go first, so a page moved between two of them keeps its id.
             writes.forEach { deleteLeftPages(db, it) }
             writes.forEach { note ->
-                writeRows(db, note, known[note.id]?.takeIf { !it.rewrite }?.note)
-                changed += note.id
+                val before = known[note.id]
+                writeRows(db, note, before?.takeIf { !it.rewrite }?.note)
+                if (before == null || !sameContent(note, before.note)) changed += note.id
             }
             if (library != null) writeLibrary(db, library)
             db.setTransactionSuccessful()
@@ -441,8 +442,10 @@ internal class NotebookStorage(context: Context) {
             // Pages that left a notebook go first, so a page moved between two written notebooks keeps its id.
             writes.forEach { (note, _) -> deleteLeftPages(db, note) }
             writes.forEach { (note, before) ->
-                if (writeRows(db, note, before)) { diverged = true; renamed += note.id }
-                changed += note.id
+                // A copy has no known notebook under its id, and always counts as a change.
+                val seen = known[note.id]?.note
+                if (writeRows(db, note, before, seen)) { diverged = true; renamed += note.id }
+                if (seen == null || !sameContent(note, seen)) changed += note.id
             }
             if (library != knownLibrary) {
                 val stored = readLibrary(db)
@@ -485,19 +488,54 @@ internal class NotebookStorage(context: Context) {
         return copy to ids
     }
 
-    /** Applies what changed from [base] to [mine] on top of [stored]. */
+    /**
+     * Applies what changed from [base] to [mine] on top of [stored]. A folder field is applied only while the stored one
+     * is still what [base] had, so a newer value is never overwritten.
+     */
     private fun mergeLibrary(
         base: com.allient.folio.home.LibrarySettings, mine: com.allient.folio.home.LibrarySettings,
         stored: com.allient.folio.home.LibrarySettings, trashed: Set<String>,
     ): com.allient.folio.home.LibrarySettings {
         val before = base.folders.associateBy { it.id }
         val folders = LinkedHashMap(stored.folders.associateBy { it.id })
-        mine.folders.forEach { if (it != before[it.id]) folders[it.id] = it }
+        mine.folders.forEach { folder ->
+            val seen = before[folder.id]
+            val now = folders[folder.id]
+            if (folder == seen) return@forEach
+            // Added here. One this instance saw and another has since removed stays removed.
+            if (now == null) { if (seen == null) folders[folder.id] = folder }
+            else if (seen != null) {
+                fun <T> field(get: (com.allient.folio.home.NoteFolder) -> T): T = if (get(now) == get(seen)) get(folder) else get(now)
+                folders[folder.id] = now.copy(name = field { it.name }, color = field { it.color }, style = field { it.style },
+                    deletedAt = field { it.deletedAt }, parentId = field { it.parentId })
+            }
+        }
         val listed = mine.folders.mapTo(HashSet()) { it.id }
         base.folders.forEach { if (it.id !in listed && it.id in trashed && folders[it.id] == it) folders.remove(it.id) }
         return stored.copy(folders = folders.values.toList(),
             downloaded = stored.downloaded - (base.downloaded - mine.downloaded) + (mine.downloaded - base.downloaded))
     }
+
+    /**
+     * Whether two notebooks differ only in when and where they were last opened. Revisions count changes of everything
+     * else, so opening a notebook, or writing it again only to store ids or a migrated shape, is not a conflict.
+     */
+    private fun sameContent(note: Notebook, other: Notebook) =
+        note.copy(openedAt = other.openedAt, lastViewedPageId = other.lastViewedPageId) == other
+
+    /**
+     * [note] with the newer view fields: another instance may have opened it since this one saw it as [seen]. The latest
+     * opening wins, and the stored page stays unless this instance moved.
+     */
+    private fun withStoredView(db: SQLiteDatabase, note: Notebook, seen: Notebook): Notebook =
+        db.rawQuery("SELECT payload FROM notebooks WHERE id = ?", arrayOf(note.id)).use { row ->
+            if (!row.moveToFirst()) return note
+            val stored = JSONObject(row.getString(0))
+            val page = stored.optString("lastViewedPageId", "").takeIf { id ->
+                note.lastViewedPageId == seen.lastViewedPageId && note.pages.any { it.id == id }
+            }
+            note.copy(openedAt = maxOf(note.openedAt, stored.optLong("openedAt", 0)), lastViewedPageId = page ?: note.lastViewedPageId)
+        }
 
     private fun requireUniqueIds(notebooks: List<Notebook>) {
         require(notebooks.map { it.id }.distinct().size == notebooks.size) { "Notebook IDs must be unique" }
@@ -521,10 +559,10 @@ internal class NotebookStorage(context: Context) {
      * Writes one notebook's row and the pages that differ from [before]. A page id that another notebook holds gets a new
      * one, so that notebook keeps its page; returns true when that happened.
      */
-    private fun writeRows(db: SQLiteDatabase, note: Notebook, before: Notebook?): Boolean {
+    private fun writeRows(db: SQLiteDatabase, note: Notebook, before: Notebook?, seen: Notebook? = null): Boolean {
         require(!note.infiniteCanvas || (note.pages.size <= 1 && note.pages.all { it.template == "blank" || it.template.startsWith("inf-") })) { "Infinite canvases use one surface" }
         require(note.pages.map { it.id }.distinct().size == note.pages.size) { "Page IDs must be unique across notebooks" }
-        val json = writeNote(note.copy(pages = emptyList()))
+        val json = writeNote((if (seen == null) note else withStoredView(db, note, seen)).copy(pages = emptyList()))
         json.remove("pages")
         db.replaceOrThrow("notebooks", null, ContentValues().apply {
             put("id", note.id); put("title", note.title); put("updated_at", note.updatedAt); put("payload", json.toString())
@@ -533,10 +571,12 @@ internal class NotebookStorage(context: Context) {
         // (data-class equals checks that first), so a stroke only serializes its own page.
         val saved = HashMap<String, Pair<Int, NotebookPage>>()
         before?.pages?.forEachIndexed { index, page -> saved[page.id] = index to page }
+        // Another instance may have stored this page under another id (it had none, so each one made its own).
+        val present = ids(db, "SELECT id FROM pages WHERE notebook_id = ?", note.id).toHashSet()
         var renamed = false
         note.pages.forEachIndexed { index, page ->
             val old = saved[page.id]
-            if (old != null && old.first == index && old.second == page) return@forEachIndexed
+            if (old != null && old.first == index && old.second == page && page.id in present) return@forEachIndexed
             val taken = ids(db, "SELECT notebook_id FROM pages WHERE id = ?", page.id).any { it != note.id }
             val stored = if (taken) page.copy(id = UUID.randomUUID().toString()).also { renamed = true } else page
             // Straight to text: building a JSONObject per point ran large pages out of memory.
@@ -730,8 +770,8 @@ internal class NotebookStorage(context: Context) {
         /** Loads and writes of every instance take turns, so a read never mixes two writes. Guards the revisions. */
         private val LOCK = Any()
         /**
-         * Which commit last wrote or removed each notebook, by database and id. Every writer is in this process and no
-         * baseline outlives it, so nothing needs to be stored.
+         * Which commit last changed the content of each notebook (see sameContent) or removed it, by database and id.
+         * Every writer is in this process and no baseline outlives it, so nothing needs to be stored.
          */
         private val revisions = HashMap<String, Long>()
         private var lastRevision = 0L
