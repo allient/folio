@@ -7,7 +7,7 @@ O Folio é um caderno calmo e focado para a sua caneta stylus. Escreva à mão, 
 • Textura de lápis que fica no papel quando você dá zoom
 
 <b>Páginas, ou nenhuma borda</b>
-• 35 modelos de página: pautado, quadriculado, pontilhado, Cornell, agenda, Kanban, pauta musical, controle de hábitos e mais
+• 51 modelos de página: pautado, quadriculado, pontilhado, Cornell, agenda, Kanban, pauta musical, controle de hábitos e mais
 • Tela infinita com marcadores, minimapa e "voltar ao conteúdo"
 • Camadas, laço, formas, preenchimento, caixas de texto, tabelas, figurinhas, notas adesivas e imagens
 • Uma régua e uma janela de zoom para detalhes

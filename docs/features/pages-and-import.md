@@ -19,6 +19,28 @@ Writing never adds pages on its own.
 
 How it works: `InkCanvasView.onPageDrag` reports the horizontal drag in screen coordinates (the page view itself moves, so local coordinates cannot measure it). `NotebookEditor` shifts the canvas with an `Animatable`, shows the neighbour from a full-quality snapshot (`PageSnapshots.kt`, same renderer, ink engine and image size as the real canvas, so nothing changes when the real page lands) and warms the shared image cache so the landing page never flashes blank.
 
+## New note
+
+**+ → New notebook** and **+ → New infinite canvas** are two separate flows.
+
+**New notebook (pages)** opens one sheet. At the top, a live preview of the first page and the name. Under it, one row of selects: **paper colour** (white, beige, dark gray), **size** (A3, A4, A5, B3, B4, B5) and **orientation** (vertical, horizontal). Below, tabs over a grid of templates: Recommended, General, Learn, Planner, Write and Work and Art. The preview and every thumbnail follow the colour and the shape. **Create** is pinned in the header; on a phone the grid is two columns and the sheet scrolls.
+
+Nothing new is stored. Vertical is the device's own portrait page (`Notebook.pageAspect` 0); horizontal is a wide page whose shape is the size's short side over its long side (`NewNotePage`), the same field a landscape PDF import sets. The sizes of one series share a proportion (A3 to A5 are all 1:1.414), so on screen they differ by label and millimetres, not by shape: the page is always as wide as the display allows. The colour is the page's `paperColor`, as described under Page colour.
+
+**New infinite canvas** keeps its own screen: paper colour, pattern and spacing, and the zoom it opens at. It never shows page size, orientation or page templates.
+
+**Custom tab:** the first shelf holds your own templates. **Add your own** offers **Camera**, **Gallery** and **PDF page** (a PDF with several pages asks which one). The picture is checked like one inserted from the editor (20 MB for an image, the PDF import limits, nothing leaves the device), kept, and picked at once. Up to 24 are kept; a trash button on each deletes it after a confirmation. A note made from one gets its **own copy** of the picture on the locked **Page** layer (the same layer as **Template → Choose an image or PDF page**), fitted to the page shape you chose, so pages added next to the first repeat it and deleting the template later never changes a note.
+
+The library is a folder, `files/media/custom-templates` (inside `media` so thumbnails can load it), with one picture file per template. It is not in the notebook format and not in backups; the copy inside each note is. `CustomTemplates.kt` keeps it; `PdfPageDialog.kt` is the page chooser shared with the editor.
+
+Code: `NewNoteSheet.kt` (sheet), `NewNotePage.kt` (sizes, shapes, tabs), `NotebookTemplateCatalog.kt` (shelves), `CustomTemplates.kt` (library).
+
+## Built-in templates
+
+51 templates on seven shelves. Recommended picks from the others; **General** holds blank, ruled, margin ruled, wide ruled, grids, dots, graph and hexagonal paper; **Learn**: Cornell (ruled and square), lecture, reading log and journal, revision, vocabulary, lab report, math grid, error book, class schedule; **Planner**: to-do, daily to-do, daily, time blocking, weekly, monthly, yearly, habit tracker, priority matrix, task planner, time matrix; **Write**: English practice, legal ruled, essay paper, field grid, four-line writing; **Work**: meeting notes, meeting minutes, project planner, Kanban, SWOT; **Art**: isometric, music staff, guitar tab, storyboard, comic panels, mind map, sketch page, football pitch, basketball court, tennis court.
+
+The ids are stored in the page's `template` field and never change. The newer ones (`PaperTemplates.kt`: `cornell-square`, `reading-journal`, `error-book`, `class-schedule`, `yearly`, `task-planner`, `time-matrix`, `legal-ruled`, `essay`, `field-grid`, `four-line`, `meeting-minutes`, `swot`, `guitar-tab`, `court-football`, `court-basketball`, `court-tennis`) are drawn from lines and boxes, with no printed words, so they need no translation and no font. They use the same renderer as the editor, thumbnails, PNG and PDF export, and draw light lines on dark paper. **A version of Folio that does not know an id draws plain ruled paper.** The three old `custom-grid`, `custom-ruled` and `custom-dots` ids still draw but are no longer listed.
+
 ## Your own template
 
 **Template → Choose an image or PDF page** puts a picture behind the current page, or all pages. A PDF with several pages asks for the page number. The picture goes on a locked layer named **Page**, so writing and erasing never touch it. Pages added next to such a page (the top-bar **+**, a swipe past the end, **Insert before/after**) copy the picture, and **Duplicate** does too. **Remove your template**, or picking a built-in template, takes only that picture away; with **All pages** it asks first, because that cannot be undone. The picture is the one on the layer with the stacking value `-1000`; anything else you put on that layer stays. A page that is an imported PDF, Word or PowerPoint page (a picture that fills it would hide the template) or already has 10 layers is left unchanged, and Folio says how many pages were.

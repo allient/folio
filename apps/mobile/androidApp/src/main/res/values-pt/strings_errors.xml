@@ -91,4 +91,5 @@
     <!-- Handwriting -->
     <string name="error_handwriting_language">A escrita à mão neste idioma não é compatível.</string>
     <string name="error_template_page">Não é possível colocar um modelo aqui: uma imagem de página importada o esconderia, ou a página já tem 10 camadas.</string>
+    <string name="error_custom_template_limit">Você pode guardar até %1$d modelos próprios. Exclua um para adicionar outro.</string>
 </resources>

@@ -92,4 +92,5 @@
     <!-- Handwriting -->
     <string name="error_handwriting_language">Handwriting in this language isn\'t supported.</string>
     <string name="error_template_page">A template cannot go here: an imported page picture would hide it, or the page already has 10 layers.</string>
+    <string name="error_custom_template_limit">You can keep up to %1$d templates of your own. Delete one to add another.</string>
 </resources>

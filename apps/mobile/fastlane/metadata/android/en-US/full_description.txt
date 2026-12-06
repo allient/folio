@@ -7,7 +7,7 @@ Folio is a calm, focused notebook for your stylus. Write by hand, sketch on an i
 • Pencil grain that stays on the paper as you zoom
 
 <b>Pages, or no edges at all</b>
-• 35 page templates: lined, grid, dots, Cornell, planner, Kanban, music staff, habit tracker and more
+• 51 page templates: lined, grid, dots, Cornell, planner, Kanban, music staff, habit tracker and more
 • Infinite canvas with pins, a minimap and "back to content"
 • Layers, lasso, shapes, fill, text boxes, tables, stickers, sticky notes and images
 • A ruler and a zoom window for detail work

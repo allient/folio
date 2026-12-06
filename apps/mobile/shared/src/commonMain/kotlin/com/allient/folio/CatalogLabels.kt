@@ -22,13 +22,31 @@ internal fun templateNameRes(id: String): StringResource? = when (id) {
     "isometric" -> Res.string.template_isometric; "music" -> Res.string.template_music; "storyboard" -> Res.string.template_storyboard
     "comic" -> Res.string.template_comic; "mind-map" -> Res.string.template_mind_map; "sketch" -> Res.string.template_sketch
     "custom-grid" -> Res.string.template_custom_grid; "custom-ruled" -> Res.string.template_custom_ruled; "custom-dots" -> Res.string.template_custom_dots
+    "cornell-square" -> Res.string.template_cornell_square
+    "reading-journal" -> Res.string.template_reading_journal
+    "error-book" -> Res.string.template_error_book
+    "class-schedule" -> Res.string.template_class_schedule
+    "yearly" -> Res.string.template_yearly
+    "task-planner" -> Res.string.template_task_planner
+    "time-matrix" -> Res.string.template_time_matrix
+    "legal-ruled" -> Res.string.template_legal_ruled
+    "essay" -> Res.string.template_essay
+    "field-grid" -> Res.string.template_field_grid
+    "four-line" -> Res.string.template_four_line
+    "meeting-minutes" -> Res.string.template_meeting_minutes
+    "swot" -> Res.string.template_swot
+    "guitar-tab" -> Res.string.template_guitar_tab
+    "court-football" -> Res.string.template_court_football
+    "court-basketball" -> Res.string.template_court_basketball
+    "court-tennis" -> Res.string.template_court_tennis
     else -> null
 }
 
 internal fun templateCategoryRes(category: String): StringResource? = when (category) {
     "All" -> Res.string.template_category_all; "Recent" -> Res.string.template_category_recent; "General" -> Res.string.template_category_general
-    "Planning" -> Res.string.template_category_planning; "Work" -> Res.string.template_category_work; "Study" -> Res.string.template_category_study
-    "Creative" -> Res.string.template_category_creative; "Custom" -> Res.string.template_category_custom
+    "Planner" -> Res.string.template_category_planner; "Work" -> Res.string.template_category_work; "Learn" -> Res.string.template_category_learn
+    "Art" -> Res.string.template_category_art; "Custom" -> Res.string.template_category_custom; "Recommended" -> Res.string.template_category_recommended
+    "Write" -> Res.string.template_category_write
     else -> null
 }
 
