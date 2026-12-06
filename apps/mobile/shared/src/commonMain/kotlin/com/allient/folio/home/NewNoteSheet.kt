@@ -187,9 +187,9 @@ internal fun NewNoteSheet(
             }
             val grid: @Composable () -> Unit = {
             LazyVerticalGrid(
-                GridCells.Fixed(if (wide) 4 else 3), Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+                if (wide) GridCells.FixedSize(110.dp) else GridCells.Fixed(3), Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = if (wide) 16.dp else 20.dp, end = if (wide) 16.dp else 20.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (wide) 22.dp else 14.dp), verticalArrangement = Arrangement.spacedBy(if (wide) 22.dp else 16.dp),
             ) {
                 if (!pinned && !sideBySide) {
                     item(span = { GridItemSpan(maxLineSpan) }, key = "top") { topBand() }
