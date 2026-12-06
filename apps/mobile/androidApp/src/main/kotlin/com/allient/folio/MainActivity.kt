@@ -200,6 +200,38 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     var homeBack by remember { mutableStateOf<(() -> Unit)?>(null) }
     val importing = repository.importing
     var importError by remember { mutableStateOf<String?>(null) }
+    // The user's own templates of the New note sheet.
+    val ownTemplates = remember(context) { CustomTemplates(context.applicationContext, files) }
+    var ownNames by remember { mutableStateOf(ownTemplates.list().map { it.name }) }
+    var ownPdf by rememberSaveable { mutableStateOf<String?>(null) }
+    var ownPdfPages by rememberSaveable { mutableIntStateOf(0) }
+    fun addOwnTemplate(uri: Uri, pdfPage: Int = 0) {
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) { ownTemplates.add(uri, pdfPage) }
+                ownNames = ownTemplates.list().map { it.name }
+            } catch (error: CancellationException) { throw error }
+            catch (error: Exception) { importError = error.userMessage(resources, R.string.error_import_file) }
+            catch (error: OutOfMemoryError) { importError = resources.getString(R.string.error_import_file) }
+        }
+    }
+    val takeOwnPhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+        if (taken) scope.launch {
+            val photo = withContext(Dispatchers.IO) { CameraCapture.compressed(context) }
+            if (photo != null) addOwnTemplate(photo) else importError = resources.getString(R.string.editor_error_camera)
+        }
+    }
+    val pickOwnImage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) addOwnTemplate(uri) }
+    val pickOwnPdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            try {
+                val pages = withContext(Dispatchers.IO) { files.pdfPageCount(uri) }
+                if (pages == 1) addOwnTemplate(uri) else { ownPdfPages = pages; ownPdf = uri.toString() }
+            } catch (error: CancellationException) { throw error }
+            catch (error: Exception) { importError = error.userMessage(resources, R.string.error_import_file) }
+            catch (error: OutOfMemoryError) { importError = resources.getString(R.string.error_import_file) }
+        }
+    }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showPenSettings by remember { mutableStateOf(false) }
     if (showPenSettings) GlobalPenSettingsDialog { showPenSettings = false }
@@ -453,11 +485,19 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             openNotebookId = id
                         },
                         onCreate = { name, template, folder, infiniteCanvas, paperColor, pageAspect ->
-                            val created = Notebook(title = name, pages = listOf(NotebookPage(template = if (infiniteCanvas && !template.startsWith("inf-")) "blank" else template, paperColor = if (infiniteCanvas) "" else paperColor)), folderId = folder, openedAt = System.currentTimeMillis(), infiniteCanvas = infiniteCanvas,
-                                pageAspect = if (infiniteCanvas || pageAspect !in WIDE_PAGE_ASPECT_RANGE) 0f else pageAspect)
-                            repository.saveNotes(listOf(created) + notebooks)
-                            AppAnalytics.event("notebook_created", "kind" to if (infiniteCanvas) "canvas" else "pages")
-                            openNotebookId = created.id
+                            val aspect = if (infiniteCanvas || pageAspect !in WIDE_PAGE_ASPECT_RANGE) 0f else pageAspect
+                            fun create(first: NotebookPage) {
+                                val created = Notebook(title = name, pages = listOf(first), folderId = folder, openedAt = System.currentTimeMillis(), infiniteCanvas = infiniteCanvas, pageAspect = aspect)
+                                repository.saveNotes(listOf(created) + repository.notebooks)
+                                AppAnalytics.event("notebook_created", "kind" to if (infiniteCanvas) "canvas" else "pages")
+                                openNotebookId = created.id
+                            }
+                            val own = if (infiniteCanvas) null else ownTemplates.find(template.removePrefix(NewNotePage.CUSTOM_PREFIX).takeIf { template.startsWith(NewNotePage.CUSTOM_PREFIX) } ?: "")
+                            if (own != null) scope.launch {
+                                try { create(NotebookPage(paperColor = paperColor).withTemplatePicture(withContext(Dispatchers.IO) { ownTemplates.copyFor(own, aspect) })) }
+                                catch (error: CancellationException) { throw error }
+                                catch (error: Exception) { importError = error.userMessage(resources, R.string.error_import_file) }
+                            } else create(NotebookPage(template = if (template.startsWith(NewNotePage.CUSTOM_PREFIX) || (infiniteCanvas && !template.startsWith("inf-"))) "blank" else template, paperColor = if (infiniteCanvas) "" else paperColor))
                         },
                         onFavorite = { id -> repository.saveNotes(repository.notebooks.map { if (it.id == id) it.copy(favorite = !it.favorite) else it }) },
                         onMove = { id, folder -> repository.saveNotes(repository.notebooks.map { if (it.id == id) it.copy(folderId = folder) else it }) },
@@ -488,7 +528,25 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onOpenPenSettings = { showPenSettings = true },
                         onExportLibraryBackup = ::exportFullLibraryBackup,
                         templatePreview = { id, modifier -> NotebookPageThumbnail(NotebookPage(template = id), modifier) },
-                        pagePreview = { id, paperColor, pageAspect, modifier -> NotebookPageThumbnail(NotebookPage(template = id, paperColor = paperColor), modifier, bordered = false, pageAspect = pageAspect.takeIf { it > 0f }) },
+                        pagePreview = { id, paperColor, pageAspect, modifier ->
+                            val own = if (id.startsWith(NewNotePage.CUSTOM_PREFIX)) ownTemplates.find(id.removePrefix(NewNotePage.CUSTOM_PREFIX)) else null
+                            val page = remember(id, paperColor, pageAspect, own) {
+                                if (own == null) NotebookPage(template = if (id.startsWith(NewNotePage.CUSTOM_PREFIX)) "blank" else id, paperColor = paperColor)
+                                else runCatching { NotebookPage(paperColor = paperColor).withTemplatePicture(ownTemplates.fit(own, pageAspect)) }.getOrElse { NotebookPage(paperColor = paperColor) }
+                            }
+                            NotebookPageThumbnail(page, modifier, bordered = false, pageAspect = pageAspect.takeIf { it > 0f })
+                        },
+                        ownTemplates = com.allient.folio.home.OwnTemplates(ownNames,
+                            onAdd = { source ->
+                                when (source) {
+                                    "camera" -> try { takeOwnPhoto.launch(CameraCapture.target(context)) }
+                                        catch (_: android.content.ActivityNotFoundException) { importError = resources.getString(R.string.editor_error_camera) }
+                                        catch (error: SecurityException) { AppAnalytics.recordFailure(error, "camera-refused"); importError = resources.getString(R.string.editor_error_camera) }
+                                    "gallery" -> pickOwnImage.launch(arrayOf("image/*"))
+                                    else -> pickOwnPdf.launch(arrayOf("application/pdf"))
+                                }
+                            },
+                            onDelete = { name -> scope.launch { withContext(Dispatchers.IO) { ownTemplates.delete(name) }; ownNames = ownTemplates.list().map { it.name } } }),
                         thumbnail = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { note ->
                             (note.pages.firstOrNull { it.id == note.lastViewedPageId } ?: note.pages.firstOrNull())?.let { NotebookPageThumbnail(it, modifier, pageAspect = note.widePageAspect) }
                         } },
@@ -522,6 +580,9 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
             }
             repository.officeImportPrompt?.let { OfficeImportDialog(it.landscape, repository::answerOfficeImport) }
             repository.fontDownloadPrompt?.let { prompt -> FontDownloadDialog(prompt, repository::answerFontDownload) }
+            ownPdf?.let { uri ->
+                PdfPageDialog(ownPdfPages, key = uri, onUse = { number -> ownPdf = null; addOwnTemplate(Uri.parse(uri), number - 1) }, onDismiss = { ownPdf = null })
+            }
             (importError ?: repository.importError ?: repository.audioError)?.let { message ->
                 AlertDialog(onDismissRequest = { importError = null; repository.clearImportError(); repository.clearAudioError() }, title = { Text(stringResource(R.string.main_operation_failed)) }, text = { Text(message) }, confirmButton = { TextButton(onClick = { importError = null; repository.clearImportError(); repository.clearAudioError() }) { Text(stringResource(R.string.main_ok)) } })
             }

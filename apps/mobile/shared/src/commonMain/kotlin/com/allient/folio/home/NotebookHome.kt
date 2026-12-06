@@ -119,6 +119,8 @@ fun NotebookHome(
     templatePreview: (@Composable (String, Modifier) -> Unit)? = null,
     /** Draws a template on a page of the chosen colour and shape; the New note sheet falls back to [templatePreview]. */
     pagePreview: PagePreview? = null,
+    /** The user's own page templates (Custom tab of the New note sheet); the tab is hidden when null. */
+    ownTemplates: OwnTemplates? = null,
     books: List<HomeBook> = emptyList(),
     bookCover: @Composable (String, Modifier) -> Unit = { _, _ -> },
     onOpenBook: (String) -> Unit = {}, onImportBook: (String?) -> Unit = {}, onImportPdfNotebook: (String?) -> Unit = {},
@@ -318,7 +320,7 @@ fun NotebookHome(
                         onBack = { changeScreen("home") },
                         onCreate = { if (draftName.isNotBlank()) { screen = "home"; onCreate(draftName.trim(), infinitePattern, currentFolder?.id, true, "", 0f) } })
                     else NewNoteSheet(draftName, { draftName = it }, selection, { selection = it }, paperColor, { paperColor = it }, pageSize, { pageSize = it }, landscape, { landscape = it }, sheetTab, { sheetTab = it },
-                        pagePreview ?: templatePreview?.let { draw -> { id, _, _, modifier -> draw(id, modifier) } },
+                        pagePreview ?: templatePreview?.let { draw -> { id, _, _, modifier -> draw(id, modifier) } }, ownTemplates,
                         onClose = { changeScreen("home") },
                         onCreate = { if (draftName.isNotBlank()) { screen = "home"; onCreate(draftName.trim(), selection, currentFolder?.id, false, PagePaper.stored(paperColor), NewNotePage.pageAspect(pageSize, landscape)) } })
                     "trash" -> TrashScreen(trashItems, preferences.trashRetentionDays, now(), formatDate, preview = { item, modifier ->

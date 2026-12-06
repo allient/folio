@@ -790,18 +790,22 @@ internal class NotebookFiles(
     /** [pageAspect] is the target notebook's page shape ([Notebook.pageAspect], 0 = portrait). */
     fun importImages(uri: Uri, pageAspect: Float = 0f): List<NotebookPage> {
         val image = copyAttachment(uri)
-        try {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(image.path, bounds)
-            requireUser(bounds.outWidth > 0 && bounds.outHeight > 0, R.string.error_image_unsupported) { "This image format cannot be opened." }
-            val rotation = runCatching { androidx.exifinterface.media.ExifInterface(image.path).rotationDegrees }.getOrDefault(0)
-            val imageRatio = if (rotation == 90 || rotation == 270) bounds.outHeight.toFloat() / bounds.outWidth
-                else bounds.outWidth.toFloat() / bounds.outHeight
-            val pageRatio = 1f / pageHeightRatio(pageAspect)
-            val width = if (imageRatio >= pageRatio) 1f else imageRatio / pageRatio
-            val height = if (imageRatio >= pageRatio) pageRatio / imageRatio else 1f
-            return listOf(NotebookPage(images = listOf(InkImage(path = image.path, x = (1f - width) / 2f, y = (1f - height) / 2f, width = width, height = height))))
-        } catch (error: Throwable) { File(image.path).delete(); throw error }
+        try { return listOf(NotebookPage(images = listOf(fitPicture(image.path, pageAspect)))) }
+        catch (error: Throwable) { File(image.path).delete(); throw error }
+    }
+
+    /** The picture at [path] as an image as large as fits a page of [pageAspect], centred; refuses a file that is not a picture. */
+    fun fitPicture(path: String, pageAspect: Float = 0f): InkImage {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        requireUser(bounds.outWidth > 0 && bounds.outHeight > 0, R.string.error_image_unsupported) { "This image format cannot be opened." }
+        val rotation = runCatching { androidx.exifinterface.media.ExifInterface(path).rotationDegrees }.getOrDefault(0)
+        val imageRatio = if (rotation == 90 || rotation == 270) bounds.outHeight.toFloat() / bounds.outWidth
+            else bounds.outWidth.toFloat() / bounds.outHeight
+        val pageRatio = 1f / pageHeightRatio(pageAspect)
+        val width = if (imageRatio >= pageRatio) 1f else imageRatio / pageRatio
+        val height = if (imageRatio >= pageRatio) pageRatio / imageRatio else 1f
+        return InkImage(path = path, x = (1f - width) / 2f, y = (1f - height) / 2f, width = width, height = height)
     }
 
     /**

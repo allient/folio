@@ -29,7 +29,11 @@ Nothing new is stored. Vertical is the device's own portrait page (`Notebook.pag
 
 **New infinite canvas** keeps its own screen: paper colour, pattern and spacing, and the zoom it opens at. It never shows page size, orientation or page templates.
 
-Code: `NewNoteSheet.kt` (sheet), `NewNotePage.kt` (sizes, shapes, tabs), `NotebookTemplateCatalog.kt` (shelves).
+**Custom tab:** the first shelf holds your own templates. **Add your own** offers **Camera**, **Gallery** and **PDF page** (a PDF with several pages asks which one). The picture is checked like one inserted from the editor (20 MB for an image, the PDF import limits, nothing leaves the device), kept, and picked at once. Up to 24 are kept; a trash button on each deletes it after a confirmation. A note made from one gets its **own copy** of the picture on the locked **Page** layer (the same layer as **Template → Choose an image or PDF page**), fitted to the page shape you chose, so pages added next to the first repeat it and deleting the template later never changes a note.
+
+The library is a folder, `files/media/custom-templates` (inside `media` so thumbnails can load it), with one picture file per template. It is not in the notebook format and not in backups; the copy inside each note is. `CustomTemplates.kt` keeps it; `PdfPageDialog.kt` is the page chooser shared with the editor.
+
+Code: `NewNoteSheet.kt` (sheet), `NewNotePage.kt` (sizes, shapes, tabs), `NotebookTemplateCatalog.kt` (shelves), `CustomTemplates.kt` (library).
 
 ## Built-in templates
 

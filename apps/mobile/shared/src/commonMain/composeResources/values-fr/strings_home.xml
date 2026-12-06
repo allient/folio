@@ -535,4 +535,14 @@
     <string name="template_court_football">Terrain de football</string>
     <string name="template_court_basketball">Terrain de basket</string>
     <string name="template_court_tennis">Court de tennis</string>
+    <string name="custom_template_add">Ajouter le vôtre</string>
+    <string name="custom_template_camera">Appareil photo</string>
+    <string name="custom_template_gallery">Galerie</string>
+    <string name="custom_template_pdf">Page de PDF</string>
+    <string name="custom_template_delete">Supprimer le modèle</string>
+    <string name="custom_template_delete_title">Supprimer ce modèle ?</string>
+    <string name="custom_template_delete_detail">Les notes déjà créées avec lui gardent leur copie.</string>
+    <string name="custom_template_name">Votre modèle %1$d</string>
+    <string name="custom_template_empty">Ajoutez une photo, une image ou une page de PDF. Les nouvelles notes commencent dessus et vous écrivez par-dessus.</string>
+    <string name="custom_template_cancel">Annuler</string>
 </resources>

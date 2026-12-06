@@ -1691,27 +1691,9 @@ internal fun NotebookEditor(
             dismissButton = { TextButton(onClick = { confirmAllPages = null }) { Text(stringResource(R.string.editor_cancel)) } })
     }
     templatePdf?.let { uri ->
-        var number by rememberSaveable(uri) { mutableIntStateOf(1) }
         val target = importPageId
         fun close() { templatePdf = null; importPageId = null }
-        AlertDialog(onDismissRequest = ::close, title = { Text(stringResource(R.string.editor_template_pdf_page)) },
-            text = {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                    val previous = stringResource(R.string.editor_template_previous); val next = stringResource(R.string.editor_template_next)
-                    TextButton(enabled = number > 1, onClick = { number-- }, modifier = Modifier.size(48.dp).semantics { contentDescription = previous }) { Text("\u2212", fontSize = 22.sp) }
-                    androidx.compose.material3.OutlinedTextField(value = if (number == 0) "" else number.toString(),
-                        onValueChange = { typed -> number = typed.filter(Char::isDigit).take(4).toIntOrNull()?.coerceIn(0, templatePdfPages) ?: 0 },
-                        singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                        modifier = Modifier.width(88.dp).testTag("template-pdf-page"))
-                    Text(stringResource(R.string.editor_template_pdf_of, templatePdfPages), Modifier.padding(horizontal = 6.dp))
-                    TextButton(enabled = number < templatePdfPages, onClick = { number++ }, modifier = Modifier.size(48.dp).semantics { contentDescription = next }) { Text("+", fontSize = 22.sp) }
-                }
-            },
-            confirmButton = { TextButton(enabled = number >= 1, onClick = {
-                if (target != null) repository.importTemplate(Uri.parse(uri), notebook.id, target, number - 1, templateForAll)
-                close()
-            }) { Text(stringResource(R.string.editor_template_use_page)) } },
-            dismissButton = { TextButton(onClick = ::close) { Text(stringResource(R.string.editor_cancel)) } })
+        PdfPageDialog(templatePdfPages, key = uri, onUse = { number -> if (target != null) repository.importTemplate(Uri.parse(uri), notebook.id, target, number - 1, templateForAll); close() }, onDismiss = ::close)
     }
     message?.let { text -> AlertDialog(onDismissRequest = { message = null }, title = { Text("Folio") }, text = { Text(text) }, confirmButton = { TextButton(onClick = { message = null }) { Text(stringResource(R.string.editor_ok)) } }) }
     pendingPin?.let { location -> AlertDialog(onDismissRequest = { pendingPin = null }, title = { Text(if (editingPin == null) stringResource(R.string.editor_add_pin) else stringResource(R.string.editor_rename_pin)) },

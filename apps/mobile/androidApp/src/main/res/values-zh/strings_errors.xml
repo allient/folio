@@ -92,4 +92,5 @@
     <!-- Handwriting -->
     <string name="error_handwriting_language">不支持此语言的手写识别。</string>
     <string name="error_template_page">无法在此添加模板：导入的页面图片会遮住它，或该页面已有 10 个图层。</string>
+    <string name="error_custom_template_limit">最多可保存 %1$d 个自己的模板。请先删除一个再添加。</string>
 </resources>

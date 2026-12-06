@@ -518,4 +518,14 @@
     <string name="template_court_football">Fußballplatz</string>
     <string name="template_court_basketball">Basketballfeld</string>
     <string name="template_court_tennis">Tennisplatz</string>
+    <string name="custom_template_add">Eigene hinzufügen</string>
+    <string name="custom_template_camera">Kamera</string>
+    <string name="custom_template_gallery">Galerie</string>
+    <string name="custom_template_pdf">PDF-Seite</string>
+    <string name="custom_template_delete">Vorlage löschen</string>
+    <string name="custom_template_delete_title">Diese Vorlage löschen?</string>
+    <string name="custom_template_delete_detail">Notizen, die schon damit erstellt wurden, behalten ihre Kopie.</string>
+    <string name="custom_template_name">Deine Vorlage %1$d</string>
+    <string name="custom_template_empty">Füge ein Foto, ein Bild oder eine PDF-Seite hinzu. Neue Notizen beginnen darauf, und du schreibst darüber.</string>
+    <string name="custom_template_cancel">Abbrechen</string>
 </resources>

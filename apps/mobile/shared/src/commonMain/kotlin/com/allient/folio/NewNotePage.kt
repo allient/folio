@@ -17,7 +17,10 @@ object NewNotePage {
     const val DEFAULT_SIZE = "A4"
 
     /** The shelves, in the order the sheet shows them. "Custom" holds the user's own templates. */
-    val tabs = listOf("Recommended", "General", "Learn", "Planner", "Write", "Work", "Art")
+    val tabs = listOf("Custom", "Recommended", "General", "Learn", "Planner", "Write", "Work", "Art")
+
+    /** A template id that names one of the user's own pictures: `custom:<id>`. The first page of a note made from it carries the picture. */
+    const val CUSTOM_PREFIX = "custom:"
 
     /** Page height / width of the portrait page in the reference page units. */
     const val PORTRAIT_SHAPE = 1.6f

@@ -518,4 +518,14 @@
     <string name="template_court_football">Football pitch</string>
     <string name="template_court_basketball">Basketball court</string>
     <string name="template_court_tennis">Tennis court</string>
+    <string name="custom_template_add">Add your own</string>
+    <string name="custom_template_camera">Camera</string>
+    <string name="custom_template_gallery">Gallery</string>
+    <string name="custom_template_pdf">PDF page</string>
+    <string name="custom_template_delete">Delete template</string>
+    <string name="custom_template_delete_title">Delete this template?</string>
+    <string name="custom_template_delete_detail">Notes already made from it keep their copy.</string>
+    <string name="custom_template_name">Your template %1$d</string>
+    <string name="custom_template_empty">Add a photo, an image or a PDF page. New notes start on it, and you write over it.</string>
+    <string name="custom_template_cancel">Cancel</string>
 </resources>

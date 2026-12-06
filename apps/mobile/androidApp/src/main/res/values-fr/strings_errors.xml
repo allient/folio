@@ -92,4 +92,5 @@
     <!-- Écriture manuscrite -->
     <string name="error_handwriting_language">L\'écriture manuscrite dans cette langue n\'est pas prise en charge.</string>
     <string name="error_template_page">Impossible d’ajouter un modèle ici : une image de page importée le masquerait, ou la page a déjà 10 calques.</string>
+    <string name="error_custom_template_limit">Vous pouvez garder jusqu’à %1$d modèles personnels. Supprimez-en un pour en ajouter un autre.</string>
 </resources>

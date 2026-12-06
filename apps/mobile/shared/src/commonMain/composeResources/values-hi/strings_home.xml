@@ -518,4 +518,14 @@
     <string name="template_court_football">फुटबॉल मैदान</string>
     <string name="template_court_basketball">बास्केटबॉल कोर्ट</string>
     <string name="template_court_tennis">टेनिस कोर्ट</string>
+    <string name="custom_template_add">अपना जोड़ें</string>
+    <string name="custom_template_camera">कैमरा</string>
+    <string name="custom_template_gallery">गैलरी</string>
+    <string name="custom_template_pdf">PDF पेज</string>
+    <string name="custom_template_delete">टेम्पलेट हटाएँ</string>
+    <string name="custom_template_delete_title">यह टेम्पलेट हटाएँ?</string>
+    <string name="custom_template_delete_detail">इससे बने नोट अपनी कॉपी रखते हैं।</string>
+    <string name="custom_template_name">आपका टेम्पलेट %1$d</string>
+    <string name="custom_template_empty">फ़ोटो, इमेज या PDF का पेज जोड़ें। नए नोट उसी पर शुरू होते हैं और आप उसके ऊपर लिखते हैं।</string>
+    <string name="custom_template_cancel">रद्द करें</string>
 </resources>

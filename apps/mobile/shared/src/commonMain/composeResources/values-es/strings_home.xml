@@ -510,4 +510,14 @@
     <string name="template_court_football">Campo de fútbol</string>
     <string name="template_court_basketball">Cancha de baloncesto</string>
     <string name="template_court_tennis">Pista de tenis</string>
+    <string name="custom_template_add">Añadir la tuya</string>
+    <string name="custom_template_camera">Cámara</string>
+    <string name="custom_template_gallery">Galería</string>
+    <string name="custom_template_pdf">Página de PDF</string>
+    <string name="custom_template_delete">Eliminar plantilla</string>
+    <string name="custom_template_delete_title">¿Eliminar esta plantilla?</string>
+    <string name="custom_template_delete_detail">Las notas ya creadas con ella conservan su copia.</string>
+    <string name="custom_template_name">Tu plantilla %1$d</string>
+    <string name="custom_template_empty">Añade una foto, una imagen o una página de PDF. Las notas nuevas empiezan sobre ella y escribes encima.</string>
+    <string name="custom_template_cancel">Cancelar</string>
 </resources>
