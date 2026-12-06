@@ -228,12 +228,6 @@
 
     <!-- New notebook screen -->
     <string name="home_clear_name">Limpar nome</string>
-    <string name="home_canvas_type">Tela</string>
-    <string name="home_type_pages">Páginas</string>
-    <string name="home_type_pages_detail">Páginas individuais</string>
-    <string name="home_type_infinite">Infinita</string>
-    <string name="home_type_infinite_detail">Uma tela · todas as direções</string>
-    <string name="home_canvas_fixed">O tipo de tela não pode ser alterado depois de criado.</string>
     <string name="home_infinite_detail">Mova em qualquer direção e o papel acompanha. Toque e segure um espaço vazio para adicionar um marcador e voltar depois.</string>
     <string name="home_pattern">Padrão</string>
     <string name="home_spacing">Espaçamento %1$d</string>
@@ -254,10 +248,10 @@
     <string name="template_category_all">Todos</string>
     <string name="template_category_recent">Recentes</string>
     <string name="template_category_general">Geral</string>
-    <string name="template_category_planning">Planejamento</string>
+    <string name="template_category_planner">Planejamento</string>
     <string name="template_category_work">Trabalho</string>
-    <string name="template_category_study">Estudo</string>
-    <string name="template_category_creative">Criativos</string>
+    <string name="template_category_learn">Aprender</string>
+    <string name="template_category_art">Arte</string>
     <string name="template_category_custom">Personalizados</string>
     <string name="template_blank">Em branco</string>
     <string name="template_lined">Pautado</string>
@@ -488,4 +482,15 @@
     <string name="backup_delete_final_title">Excluir permanentemente?</string>
     <string name="backup_delete_final_text">Não é possível desfazer. Suas notas continuam neste dispositivo.</string>
     <string name="backup_delete_forever">Excluir permanentemente</string>
+    <string name="template_category_recommended">Recomendados</string>
+    <string name="template_category_write">Escrita</string>
+    <string name="new_note_title">Nova nota</string>
+    <string name="new_note_colour">Cor do papel</string>
+    <string name="new_note_size">Tamanho</string>
+    <string name="new_note_orientation">Orientação</string>
+    <string name="new_note_vertical">Vertical</string>
+    <string name="new_note_horizontal">Horizontal</string>
+    <string name="new_note_close">Fechar</string>
+    <string name="new_note_preview">Prévia da nova nota</string>
+    <string name="new_note_shape_detail">%1$s · %2$d × %3$d mm · %4$s</string>
 </resources>

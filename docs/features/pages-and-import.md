@@ -19,6 +19,18 @@ Writing never adds pages on its own.
 
 How it works: `InkCanvasView.onPageDrag` reports the horizontal drag in screen coordinates (the page view itself moves, so local coordinates cannot measure it). `NotebookEditor` shifts the canvas with an `Animatable`, shows the neighbour from a full-quality snapshot (`PageSnapshots.kt`, same renderer, ink engine and image size as the real canvas, so nothing changes when the real page lands) and warms the shared image cache so the landing page never flashes blank.
 
+## New note
+
+**+ → New notebook** and **+ → New infinite canvas** are two separate flows.
+
+**New notebook (pages)** opens one sheet. At the top, a live preview of the first page and the name. Under it, one row of selects: **paper colour** (white, beige, dark gray), **size** (A3, A4, A5, B3, B4, B5) and **orientation** (vertical, horizontal). Below, tabs over a grid of templates: Recommended, General, Learn, Planner, Write and Work and Art. The preview and every thumbnail follow the colour and the shape. **Create** is pinned in the header; on a phone the grid is two columns and the sheet scrolls.
+
+Nothing new is stored. Vertical is the device's own portrait page (`Notebook.pageAspect` 0); horizontal is a wide page whose shape is the size's short side over its long side (`NewNotePage`), the same field a landscape PDF import sets. The sizes of one series share a proportion (A3 to A5 are all 1:1.414), so on screen they differ by label and millimetres, not by shape: the page is always as wide as the display allows. The colour is the page's `paperColor`, as described under Page colour.
+
+**New infinite canvas** keeps its own screen: paper colour, pattern and spacing, and the zoom it opens at. It never shows page size, orientation or page templates.
+
+Code: `NewNoteSheet.kt` (sheet), `NewNotePage.kt` (sizes, shapes, tabs), `NotebookTemplateCatalog.kt` (shelves).
+
 ## Your own template
 
 **Template → Choose an image or PDF page** puts a picture behind the current page, or all pages. A PDF with several pages asks for the page number. The picture goes on a locked layer named **Page**, so writing and erasing never touch it. Pages added next to such a page (the top-bar **+**, a swipe past the end, **Insert before/after**) copy the picture, and **Duplicate** does too. **Remove your template**, or picking a built-in template, takes only that picture away; with **All pages** it asks first, because that cannot be undone. The picture is the one on the layer with the stacking value `-1000`; anything else you put on that layer stays. A page that is an imported PDF, Word or PowerPoint page (a picture that fills it would hide the template) or already has 10 layers is left unchanged, and Folio says how many pages were.

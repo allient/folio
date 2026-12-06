@@ -27,8 +27,9 @@ internal fun templateNameRes(id: String): StringResource? = when (id) {
 
 internal fun templateCategoryRes(category: String): StringResource? = when (category) {
     "All" -> Res.string.template_category_all; "Recent" -> Res.string.template_category_recent; "General" -> Res.string.template_category_general
-    "Planning" -> Res.string.template_category_planning; "Work" -> Res.string.template_category_work; "Study" -> Res.string.template_category_study
-    "Creative" -> Res.string.template_category_creative; "Custom" -> Res.string.template_category_custom
+    "Planner" -> Res.string.template_category_planner; "Work" -> Res.string.template_category_work; "Learn" -> Res.string.template_category_learn
+    "Art" -> Res.string.template_category_art; "Custom" -> Res.string.template_category_custom; "Recommended" -> Res.string.template_category_recommended
+    "Write" -> Res.string.template_category_write
     else -> null
 }
 

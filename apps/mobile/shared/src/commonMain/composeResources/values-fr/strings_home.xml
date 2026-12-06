@@ -249,12 +249,6 @@
 
     <!-- Écran Nouveau carnet -->
     <string name="home_clear_name">Effacer le nom</string>
-    <string name="home_canvas_type">Canevas</string>
-    <string name="home_type_pages">Pages</string>
-    <string name="home_type_pages_detail">Pages individuelles</string>
-    <string name="home_type_infinite">Infini</string>
-    <string name="home_type_infinite_detail">Un canevas · toutes directions</string>
-    <string name="home_canvas_fixed">Le type de canevas ne peut plus être modifié après la création.</string>
     <string name="home_infinite_detail">Déplacez-vous dans toutes les directions, le papier suit. Appuyez longuement sur un espace vide pour ajouter un repère et y revenir plus tard.</string>
     <string name="home_pattern">Motif</string>
     <string name="home_spacing">Espacement %1$d</string>
@@ -275,10 +269,10 @@
     <string name="template_category_all">Tous</string>
     <string name="template_category_recent">Récents</string>
     <string name="template_category_general">Général</string>
-    <string name="template_category_planning">Planification</string>
+    <string name="template_category_planner">Planification</string>
     <string name="template_category_work">Travail</string>
-    <string name="template_category_study">Études</string>
-    <string name="template_category_creative">Création</string>
+    <string name="template_category_learn">Apprendre</string>
+    <string name="template_category_art">Art</string>
     <string name="template_category_custom">Personnalisés</string>
     <string name="template_blank">Vierge</string>
     <string name="template_lined">Ligné</string>
@@ -513,4 +507,15 @@
     <string name="backup_delete_final_title">Supprimer définitivement ?</string>
     <string name="backup_delete_final_text">Cette action est irréversible. Vos notes restent sur cet appareil.</string>
     <string name="backup_delete_forever">Supprimer définitivement</string>
+    <string name="template_category_recommended">Recommandés</string>
+    <string name="template_category_write">Écriture</string>
+    <string name="new_note_title">Nouvelle note</string>
+    <string name="new_note_colour">Couleur du papier</string>
+    <string name="new_note_size">Taille</string>
+    <string name="new_note_orientation">Orientation</string>
+    <string name="new_note_vertical">Vertical</string>
+    <string name="new_note_horizontal">Horizontal</string>
+    <string name="new_note_close">Fermer</string>
+    <string name="new_note_preview">Aperçu de la nouvelle note</string>
+    <string name="new_note_shape_detail">%1$s · %2$d × %3$d mm · %4$s</string>
 </resources>

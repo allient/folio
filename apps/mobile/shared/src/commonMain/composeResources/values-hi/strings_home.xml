@@ -233,12 +233,6 @@
 
     <!-- New notebook screen -->
     <string name="home_clear_name">नाम साफ़ करें</string>
-    <string name="home_canvas_type">कैनवास</string>
-    <string name="home_type_pages">पेज</string>
-    <string name="home_type_pages_detail">अलग-अलग पेज</string>
-    <string name="home_type_infinite">अनंत</string>
-    <string name="home_type_infinite_detail">एक कैनवास · हर दिशा में</string>
-    <string name="home_canvas_fixed">बनाने के बाद कैनवास का प्रकार नहीं बदला जा सकता।</string>
     <string name="home_infinite_detail">किसी भी दिशा में खिसकाएं, कागज़ साथ चलता है। पिन जोड़ने और बाद में वापस आने के लिए खाली जगह को देर तक दबाएं।</string>
     <string name="home_pattern">पैटर्न</string>
     <string name="home_spacing">अंतराल %1$d</string>
@@ -259,10 +253,10 @@
     <string name="template_category_all">सभी</string>
     <string name="template_category_recent">हाल के</string>
     <string name="template_category_general">सामान्य</string>
-    <string name="template_category_planning">प्लानिंग</string>
+    <string name="template_category_planner">प्लानिंग</string>
     <string name="template_category_work">काम</string>
-    <string name="template_category_study">पढ़ाई</string>
-    <string name="template_category_creative">रचनात्मक</string>
+    <string name="template_category_learn">सीखना</string>
+    <string name="template_category_art">कला</string>
     <string name="template_category_custom">कस्टम</string>
     <string name="template_blank">खाली</string>
     <string name="template_lined">लाइनदार</string>
@@ -496,4 +490,15 @@
     <string name="backup_delete_final_title">स्थायी रूप से हटाएँ?</string>
     <string name="backup_delete_final_text">इसे वापस नहीं लाया जा सकता। आपके नोट इस डिवाइस पर रहेंगे।</string>
     <string name="backup_delete_forever">स्थायी रूप से हटाएँ</string>
+    <string name="template_category_recommended">सुझाए गए</string>
+    <string name="template_category_write">लेखन</string>
+    <string name="new_note_title">नया नोट</string>
+    <string name="new_note_colour">कागज़ का रंग</string>
+    <string name="new_note_size">आकार</string>
+    <string name="new_note_orientation">दिशा</string>
+    <string name="new_note_vertical">खड़ा</string>
+    <string name="new_note_horizontal">आड़ा</string>
+    <string name="new_note_close">बंद करें</string>
+    <string name="new_note_preview">नए नोट का पूर्वावलोकन</string>
+    <string name="new_note_shape_detail">%1$s · %2$d × %3$d mm · %4$s</string>
 </resources>

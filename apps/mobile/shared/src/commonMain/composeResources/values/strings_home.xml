@@ -233,12 +233,6 @@
 
     <!-- New notebook screen -->
     <string name="home_clear_name">Clear name</string>
-    <string name="home_canvas_type">Canvas</string>
-    <string name="home_type_pages">Pages</string>
-    <string name="home_type_pages_detail">Individual pages</string>
-    <string name="home_type_infinite">Infinite</string>
-    <string name="home_type_infinite_detail">One canvas · all directions</string>
-    <string name="home_canvas_fixed">Canvas type is fixed after creation.</string>
     <string name="home_infinite_detail">Pan in any direction and the paper follows. Long-press blank space to add a pin and jump back later.</string>
     <string name="home_pattern">Pattern</string>
     <string name="home_spacing">Spacing %1$d</string>
@@ -259,10 +253,10 @@
     <string name="template_category_all">All</string>
     <string name="template_category_recent">Recent</string>
     <string name="template_category_general">General</string>
-    <string name="template_category_planning">Planning</string>
+    <string name="template_category_planner">Planner</string>
     <string name="template_category_work">Work</string>
-    <string name="template_category_study">Study</string>
-    <string name="template_category_creative">Creative</string>
+    <string name="template_category_learn">Learn</string>
+    <string name="template_category_art">Art</string>
     <string name="template_category_custom">Custom</string>
     <string name="template_blank">Blank</string>
     <string name="template_lined">Ruled</string>
@@ -496,4 +490,15 @@
     <string name="backup_delete_final_title">Delete permanently?</string>
     <string name="backup_delete_final_text">This can’t be undone. Your notes stay on this device.</string>
     <string name="backup_delete_forever">Delete permanently</string>
+    <string name="template_category_recommended">Recommended</string>
+    <string name="template_category_write">Write</string>
+    <string name="new_note_title">New note</string>
+    <string name="new_note_colour">Paper colour</string>
+    <string name="new_note_size">Size</string>
+    <string name="new_note_orientation">Orientation</string>
+    <string name="new_note_vertical">Vertical</string>
+    <string name="new_note_horizontal">Horizontal</string>
+    <string name="new_note_close">Close</string>
+    <string name="new_note_preview">Preview of the new note</string>
+    <string name="new_note_shape_detail">%1$s · %2$d × %3$d mm · %4$s</string>
 </resources>

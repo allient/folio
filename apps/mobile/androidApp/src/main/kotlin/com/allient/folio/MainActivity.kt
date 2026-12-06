@@ -452,8 +452,9 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             repository.markOpened(id)
                             openNotebookId = id
                         },
-                        onCreate = { name, template, folder, infiniteCanvas ->
-                            val created = Notebook(title = name, pages = listOf(NotebookPage(template = if (infiniteCanvas && !template.startsWith("inf-")) "blank" else template)), folderId = folder, openedAt = System.currentTimeMillis(), infiniteCanvas = infiniteCanvas)
+                        onCreate = { name, template, folder, infiniteCanvas, paperColor, pageAspect ->
+                            val created = Notebook(title = name, pages = listOf(NotebookPage(template = if (infiniteCanvas && !template.startsWith("inf-")) "blank" else template, paperColor = if (infiniteCanvas) "" else paperColor)), folderId = folder, openedAt = System.currentTimeMillis(), infiniteCanvas = infiniteCanvas,
+                                pageAspect = if (infiniteCanvas || pageAspect !in WIDE_PAGE_ASPECT_RANGE) 0f else pageAspect)
                             repository.saveNotes(listOf(created) + notebooks)
                             AppAnalytics.event("notebook_created", "kind" to if (infiniteCanvas) "canvas" else "pages")
                             openNotebookId = created.id
@@ -487,6 +488,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onOpenPenSettings = { showPenSettings = true },
                         onExportLibraryBackup = ::exportFullLibraryBackup,
                         templatePreview = { id, modifier -> NotebookPageThumbnail(NotebookPage(template = id), modifier) },
+                        pagePreview = { id, paperColor, pageAspect, modifier -> NotebookPageThumbnail(NotebookPage(template = id, paperColor = paperColor), modifier, bordered = false, pageAspect = pageAspect.takeIf { it > 0f }) },
                         thumbnail = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { note ->
                             (note.pages.firstOrNull { it.id == note.lastViewedPageId } ?: note.pages.firstOrNull())?.let { NotebookPageThumbnail(it, modifier, pageAspect = note.widePageAspect) }
                         } },

@@ -228,12 +228,6 @@
 
     <!-- New notebook screen -->
     <string name="home_clear_name">Borrar nombre</string>
-    <string name="home_canvas_type">Lienzo</string>
-    <string name="home_type_pages">Páginas</string>
-    <string name="home_type_pages_detail">Páginas individuales</string>
-    <string name="home_type_infinite">Infinito</string>
-    <string name="home_type_infinite_detail">Un lienzo · en todas direcciones</string>
-    <string name="home_canvas_fixed">El tipo de lienzo no se puede cambiar después de crearlo.</string>
     <string name="home_infinite_detail">Desplázate en cualquier dirección y el papel te sigue. Mantén presionado un espacio vacío para agregar un marcador y volver más tarde.</string>
     <string name="home_pattern">Patrón</string>
     <string name="home_spacing">Espaciado %1$d</string>
@@ -254,10 +248,10 @@
     <string name="template_category_all">Todas</string>
     <string name="template_category_recent">Recientes</string>
     <string name="template_category_general">General</string>
-    <string name="template_category_planning">Planificación</string>
+    <string name="template_category_planner">Planificación</string>
     <string name="template_category_work">Trabajo</string>
-    <string name="template_category_study">Estudio</string>
-    <string name="template_category_creative">Creativas</string>
+    <string name="template_category_learn">Aprender</string>
+    <string name="template_category_art">Arte</string>
     <string name="template_category_custom">Personalizadas</string>
     <string name="template_blank">En blanco</string>
     <string name="template_lined">Rayado</string>
@@ -488,4 +482,15 @@
     <string name="backup_delete_final_title">¿Eliminar definitivamente?</string>
     <string name="backup_delete_final_text">No se puede deshacer. Tus notas siguen en este dispositivo.</string>
     <string name="backup_delete_forever">Eliminar definitivamente</string>
+    <string name="template_category_recommended">Recomendadas</string>
+    <string name="template_category_write">Escritura</string>
+    <string name="new_note_title">Nueva nota</string>
+    <string name="new_note_colour">Color del papel</string>
+    <string name="new_note_size">Tamaño</string>
+    <string name="new_note_orientation">Orientación</string>
+    <string name="new_note_vertical">Vertical</string>
+    <string name="new_note_horizontal">Horizontal</string>
+    <string name="new_note_close">Cerrar</string>
+    <string name="new_note_preview">Vista previa de la nota nueva</string>
+    <string name="new_note_shape_detail">%1$s · %2$d × %3$d mm · %4$s</string>
 </resources>
