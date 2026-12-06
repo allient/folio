@@ -529,5 +529,4 @@
     <string name="custom_template_empty">फ़ोटो, इमेज या PDF का पेज जोड़ें। नए नोट उसी पर शुरू होते हैं और आप उसके ऊपर लिखते हैं।</string>
     <string name="custom_template_cancel">रद्द करें</string>
     <string name="custom_template_delete_named">%1$s हटाएँ</string>
-    <string name="new_note_shape_vertical">%1$s · खड़ा · पेज आपकी स्क्रीन के आकार का होता है</string>
 </resources>

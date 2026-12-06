@@ -146,7 +146,7 @@ internal fun NewNoteSheet(
                     placeholder = { Text(stringResource(Res.string.home_notebook_name)) }, shape = RoundedCornerShape(12.dp),
                     trailingIcon = { if (name.isNotEmpty()) HomeIconButton(Symbol.Close, stringResource(Res.string.home_clear_name), false, { onName("") }, tag = "clear-name") })
                 val size = NewNotePage.size(sizeId)
-                Text(if (landscape) stringResource(Res.string.new_note_shape_detail, size.id, size.heightMm, size.widthMm, orientation) else stringResource(Res.string.new_note_shape_vertical, size.id), fontSize = 12.sp, lineHeight = 16.sp, color = HomeMuted)
+                Text(stringResource(Res.string.new_note_shape_detail, size.id, if (landscape) size.heightMm else size.widthMm, if (landscape) size.widthMm else size.heightMm, orientation), fontSize = 12.sp, lineHeight = 16.sp, color = HomeMuted)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { controlChips() }
             }
             val topBand: @Composable () -> Unit = {
@@ -163,7 +163,7 @@ internal fun NewNoteSheet(
                                 placeholder = { Text(stringResource(Res.string.home_notebook_name)) }, shape = RoundedCornerShape(12.dp),
                                 trailingIcon = { if (name.isNotEmpty()) HomeIconButton(Symbol.Close, stringResource(Res.string.home_clear_name), false, { onName("") }, tag = "clear-name") })
                             val size = NewNotePage.size(sizeId)
-                            Text(if (landscape) stringResource(Res.string.new_note_shape_detail, size.id, size.heightMm, size.widthMm, orientation) else stringResource(Res.string.new_note_shape_vertical, size.id), Modifier.padding(top = 8.dp, bottom = if (wide) 12.dp else 0.dp), fontSize = 12.sp, lineHeight = 16.sp, color = HomeMuted)
+                            Text(stringResource(Res.string.new_note_shape_detail, size.id, if (landscape) size.heightMm else size.widthMm, if (landscape) size.widthMm else size.heightMm, orientation), Modifier.padding(top = 8.dp, bottom = if (wide) 12.dp else 0.dp), fontSize = 12.sp, lineHeight = 16.sp, color = HomeMuted)
                             if (wide) controls()
                         }
                     }
