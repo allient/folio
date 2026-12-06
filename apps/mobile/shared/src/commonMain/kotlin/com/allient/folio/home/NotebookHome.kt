@@ -182,6 +182,8 @@ fun NotebookHome(
     var pageSize by rememberSaveable { mutableStateOf(NewNotePage.DEFAULT_SIZE) }
     var landscape by rememberSaveable { mutableStateOf(false) }
     var sheetTab by rememberSaveable { mutableStateOf("General") }
+    // One tap on Create makes one note, however fast the second comes.
+    var creating by remember { mutableStateOf(false) }
     // Resolved when shown, so the message is in the current app language.
     var notice by remember { mutableStateOf<(@Composable () -> String)?>(null) }
     val exitSelection = { selecting = false; selected = emptySet() }
@@ -318,11 +320,11 @@ fun NotebookHome(
                     })
                     "create" -> if (infiniteCanvas) CreateCanvasScreen(draftName, { draftName = it }, infinitePattern, { infinitePattern = it }, canvasOpeningZoom, onCanvasOpeningZoom,
                         onBack = { changeScreen("home") },
-                        onCreate = { if (draftName.isNotBlank()) onCreate(draftName.trim(), infinitePattern, currentFolder?.id, true, "", 0f) { ok -> if (ok) screen = "home" } })
+                        onCreate = { if (draftName.isNotBlank() && !creating) { creating = true; onCreate(draftName.trim(), infinitePattern, currentFolder?.id, true, "", 0f) { ok -> creating = false; if (ok) screen = "home" } } })
                     else NewNoteSheet(draftName, { draftName = it }, selection, { selection = it }, paperColor, { paperColor = it }, pageSize, { pageSize = it }, landscape, { landscape = it }, sheetTab, { sheetTab = it },
                         pagePreview ?: templatePreview?.let { draw -> { id, _, _, modifier -> draw(id, modifier) } }, ownTemplates,
                         onClose = { changeScreen("home") },
-                        onCreate = { if (draftName.isNotBlank()) onCreate(draftName.trim(), selection, currentFolder?.id, false, PagePaper.stored(paperColor), NewNotePage.pageAspect(pageSize, landscape)) { ok -> if (ok) screen = "home" } })
+                        onCreate = { if (draftName.isNotBlank() && !creating) { creating = true; onCreate(draftName.trim(), selection, currentFolder?.id, false, PagePaper.stored(paperColor), NewNotePage.pageAspect(pageSize, landscape)) { ok -> creating = false; if (ok) screen = "home" } } })
                     "trash" -> TrashScreen(trashItems, preferences.trashRetentionDays, now(), formatDate, preview = { item, modifier ->
                         when (item.kind) {
                             "note" -> thumbnail(item.id, modifier.padding(3.dp))

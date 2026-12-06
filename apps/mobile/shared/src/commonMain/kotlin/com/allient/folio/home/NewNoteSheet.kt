@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -108,7 +109,10 @@ internal fun NewNoteSheet(
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(FolioBrand.Cream), contentAlignment = Alignment.TopCenter) {
         val wide = maxWidth >= 600.dp
-        Column(Modifier.widthIn(max = 920.dp).fillMaxSize()) {
+        val pinned = maxHeight >= 560.dp
+        // A tablet on its side is short: the preview, name and selects go in a column beside the tabs and grid.
+        val sideBySide = wide && !pinned
+        Column(Modifier.widthIn(max = if (sideBySide) 900.dp else 640.dp).fillMaxSize()) {
             Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 HomeIconButton(Symbol.Close, stringResource(Res.string.new_note_close), false, onClose, tag = "back")
                 Text(stringResource(Res.string.new_note_title), Modifier.weight(1f), fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, color = HomeInk, textAlign = TextAlign.Center)
@@ -117,8 +121,7 @@ internal fun NewNoteSheet(
                 }
             }
             val shown = if (activeTab == "Custom") emptyList() else NotebookTemplateCatalog.inCategory(activeTab)
-            val controls: @Composable () -> Unit = {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val controlChips: @Composable () -> Unit = {
                         SelectChip("new-note-colour", stringResource(Res.string.new_note_colour), infinitePaperColorName(paperColor.ifEmpty { "white" }),
                             { Box(Modifier.size(18.dp).clip(CircleShape).background(Color(PagePaper.argb(stored))).border(1.dp, HomeLine, CircleShape)) },
                             InfinitePaper.colors.map { (id, _) -> Choice(id, infinitePaperColorName(id)) { Box(Modifier.size(18.dp).clip(CircleShape).background(Color(PagePaper.argb(PagePaper.stored(id)))).border(1.dp, HomeLine, CircleShape)) } },
@@ -127,17 +130,29 @@ internal fun NewNoteSheet(
                         SelectChip("new-note-orientation", stringResource(Res.string.new_note_orientation), orientation, null,
                             listOf(Choice("vertical", stringResource(Res.string.new_note_vertical)), Choice("horizontal", stringResource(Res.string.new_note_horizontal))),
                             if (landscape) "horizontal" else "vertical") { onLandscape(it == "horizontal") }
-                    }
             }
-            LazyVerticalGrid(
-                if (wide) GridCells.Adaptive(150.dp) else GridCells.Fixed(2), Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                item(span = { GridItemSpan(maxLineSpan) }, key = "top") {
+            val controls: @Composable () -> Unit = {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { controlChips() }
+            }
+            @OptIn(ExperimentalLayoutApi::class)
+            val sideBand: @Composable () -> Unit = {
+                val description = stringResource(Res.string.new_note_preview)
+                Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.aspectRatio(1f / shape).clip(RoundedCornerShape(6.dp)).border(1.dp, FolioBrand.Hairline, RoundedCornerShape(6.dp)).testTag("new-note-preview").semantics { contentDescription = description }) {
+                        draw(template, stored, aspect, Modifier.fillMaxSize())
+                    }
+                }
+                OutlinedTextField(name, onName, Modifier.fillMaxWidth().testTag("new-notebook-name"), singleLine = true,
+                    placeholder = { Text(stringResource(Res.string.home_notebook_name)) }, shape = RoundedCornerShape(12.dp),
+                    trailingIcon = { if (name.isNotEmpty()) HomeIconButton(Symbol.Close, stringResource(Res.string.home_clear_name), false, { onName("") }, tag = "clear-name") })
+                val size = NewNotePage.size(sizeId)
+                Text(if (landscape) stringResource(Res.string.new_note_shape_detail, size.id, size.heightMm, size.widthMm, orientation) else stringResource(Res.string.new_note_shape_vertical, size.id), fontSize = 12.sp, lineHeight = 16.sp, color = HomeMuted)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { controlChips() }
+            }
+            val topBand: @Composable () -> Unit = {
                     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        val boxWidth: Dp = if (wide) 200.dp else 128.dp
-                        Box(Modifier.size(boxWidth, if (wide) 160.dp else 150.dp), contentAlignment = Alignment.Center) {
+                        val boxWidth: Dp = if (wide) 130.dp else 112.dp
+                        Box(Modifier.size(boxWidth, if (wide) 124.dp else 136.dp), contentAlignment = Alignment.Center) {
                             val description = stringResource(Res.string.new_note_preview)
                             Box(Modifier.aspectRatio(1f / shape).clip(RoundedCornerShape(6.dp)).border(1.dp, FolioBrand.Hairline, RoundedCornerShape(6.dp)).testTag("new-note-preview").semantics { contentDescription = description }) {
                                 draw(template, stored, aspect, Modifier.fillMaxSize())
@@ -152,21 +167,34 @@ internal fun NewNoteSheet(
                             if (wide) controls()
                         }
                     }
-                }
-                if (!wide) item(span = { GridItemSpan(maxLineSpan) }, key = "controls") { controls() }
-                item(span = { GridItemSpan(maxLineSpan) }, key = "tabs") {
+            }
+            val tabsBand: @Composable () -> Unit = {
                     Column {
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                             tabs.forEach { id ->
                                 val on = id == activeTab
                                 Box(Modifier.height(48.dp).clickable(role = Role.Tab) { onTab(id) }.semantics { selected = on }.padding(horizontal = 14.dp).testTag("new-note-tab-$id"), contentAlignment = Alignment.Center) {
-                                    Text(templateCategoryName(id), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal, color = if (on) primary else HomeMuted, maxLines = 1)
-                                    if (on) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp).background(primary))
+                                    Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(templateCategoryName(id), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal, color = if (on) primary else HomeMuted, maxLines = 1)
+                                        // A short sage line under the chosen tab: inset from the label's edges, rounded ends.
+                                        Box(Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp).fillMaxWidth().height(2.dp).clip(RoundedCornerShape(1.dp)).background(if (on) primary else Color.Transparent).then(if (on) Modifier.testTag("new-note-tab-underline") else Modifier))
+                                    }
                                 }
                             }
                         }
                         HorizontalDivider(color = FolioBrand.Hairline)
                     }
+            }
+            val grid: @Composable () -> Unit = {
+            LazyVerticalGrid(
+                GridCells.Fixed(if (wide) 4 else 3), Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (!pinned && !sideBySide) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "top") { topBand() }
+                    if (!wide) item(span = { GridItemSpan(maxLineSpan) }, key = "controls") { controls() }
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "tabs") { tabsBand() }
                 }
                 if (activeTab == "Custom" && own != null) {
                     item(key = "custom-add") { AddOwnTemplate(shape, own.onAdd) }
@@ -201,10 +229,30 @@ internal fun NewNoteSheet(
                         Box(Modifier.fillMaxWidth().aspectRatio(1f / shape).clip(RoundedCornerShape(6.dp)).border(if (on) 2.dp else 1.dp, if (on) primary else FolioBrand.Hairline, RoundedCornerShape(6.dp))) {
                             draw(paper.id, stored, aspect, Modifier.fillMaxSize())
                         }
-                        Text(label, Modifier.fillMaxWidth().padding(top = 6.dp), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                        Text(label, Modifier.fillMaxWidth().padding(top = 4.dp), fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                             color = if (on) primary else HomeInk, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal)
                     }
                 }
+            }
+            }
+            if (sideBySide) {
+                Row(Modifier.fillMaxSize()) {
+                    Column(Modifier.width(260.dp).padding(start = 16.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        sideBand()
+                    }
+                    Column(Modifier.weight(1f).padding(end = 0.dp)) {
+                        Box(Modifier.padding(horizontal = 16.dp)) { tabsBand() }
+                        Spacer(Modifier.height(10.dp))
+                        grid()
+                    }
+                }
+            } else {
+            // The bands stay put and only the grid scrolls; on a short window (a phone on its side) they scroll with it.
+            if (pinned) {
+                Column(Modifier.padding(horizontal = 16.dp)) { topBand(); if (!wide) Box(Modifier.padding(top = 10.dp)) { controls() }; tabsBand() }
+                Spacer(Modifier.height(14.dp))
+            }
+                grid()
             }
         }
     }
