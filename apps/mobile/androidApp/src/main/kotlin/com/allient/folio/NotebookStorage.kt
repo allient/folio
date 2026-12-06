@@ -129,6 +129,8 @@ internal data class NotebookPage(
     val images: List<InkImage> = emptyList(),
     val outline: String = "",
     val blocks: List<InkBlock> = emptyList(),
+    /** "beige" or "dark" ([com.allient.folio.PagePaper]); empty is white. Written only when set. */
+    val paperColor: String = "",
 )
 
 internal data class Notebook(
@@ -1048,7 +1050,8 @@ internal class NotebookStorage(context: Context) {
         }
         val referencedLayers = (strokes.map { it.layerId } + texts.map { it.layerId } + images.map { it.layerId } + blocks.map { it.layerId }).distinct()
         val recoveredLayers = referencedLayers.filter { id -> layers.none { it.id == id } }.map { InkLayer(id = it, name = "Recovered layer") }
-        return NotebookPage(page.id(), strokes, page.optString("template", "blank"), layers + recoveredLayers, texts, images, page.optString("outline", ""), blocks)
+        return NotebookPage(page.id(), strokes, page.optString("template", "blank"), layers + recoveredLayers, texts, images, page.optString("outline", ""), blocks,
+            PagePaper.stored(page.optString("paperColor", "")))
     }
 
     /** [pages], when given, were already read one by one (see load); otherwise they come from the note's "pages". */
@@ -1117,7 +1120,7 @@ internal class NotebookStorage(context: Context) {
                         .put("borderColor", block.borderColor).put("headerFill", block.headerFill).put("z", finite(block.z, 1f).toDouble())
                         .put("merges", array(block.merges.map { array(it) }))
                         .apply { if (block.textColor != 0) put("textColor", block.textColor) }
-                }))
+                })).apply { if (page.paperColor.isNotEmpty()) put("paperColor", page.paperColor) }
         }))
 
     private fun JSONObject.id() = optString("id", "").ifBlank { UUID.randomUUID().toString() }

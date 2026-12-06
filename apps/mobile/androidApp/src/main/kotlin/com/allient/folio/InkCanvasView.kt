@@ -321,6 +321,9 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         set(value) { if (field != value) { finishGesture(); resetFrontInk(); field = value; contentChanged() } }
     var template: String = "blank"
         set(value) { if (field != value) { field = value; contentChanged() } }
+    /** The page's colour ([NotebookPage.paperColor]). */
+    var paperColor: String = ""
+        set(value) { if (field != value) { field = value; contentChanged() } }
     // --- Tables and sticky notes (InkBlock). Ink inside a table moves and scales with it. ---
     private var blockContent: List<InkBlock> = emptyList()
     var blocks: List<InkBlock>
@@ -912,7 +915,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         canvas.translate(panX, panY); canvas.scale(zoomValue, zoomValue)
         if (infiniteCanvas) NotebookRenderer.drawInfinitePattern(canvas, template, width.toFloat(), -panX / zoomValue, -panY / zoomValue, (width - panX) / zoomValue, (height - panY) / zoomValue, zoomValue)
         val page = cachedPage ?: NotebookPage(id = "render-cache", strokes = if (Build.VERSION.SDK_INT >= 29) strokes.filterNot { frontInk?.isPending(it.id) == true } else strokes, template = template,
-            layers = layers, texts = texts, images = images, blocks = blocks).also { cachedPage = it }
+            layers = layers, texts = texts, images = images, blocks = blocks, paperColor = paperColor).also { cachedPage = it }
         fun drawLive(target: Canvas) {
             if (editable(activeLayerId)) {
                 if (activePoints.isNotEmpty() && (Build.VERSION.SDK_INT < 29 || frontInk?.hasActive != true)) ink.drawLive(target, width, documentHeight, zoomValue)
@@ -1027,7 +1030,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                     try {
                         val sampleCanvas = Canvas(bitmap)
                         sampleCanvas.translate(-point.x * width, -point.y * documentHeight)
-                        NotebookRenderer.drawPage(sampleCanvas, NotebookPage(strokes = strokes, texts = texts, images = images, layers = layers, template = template), width, documentHeight, context.filesDir, allowImageDecode = false, imageBitmaps = imageBitmaps)
+                        NotebookRenderer.drawPage(sampleCanvas, NotebookPage(strokes = strokes, texts = texts, images = images, layers = layers, template = template, paperColor = paperColor), width, documentHeight, context.filesDir, allowImageDecode = false, imageBitmaps = imageBitmaps)
                         onColorPicked(bitmap.getPixel(0, 0))
                     } finally { bitmap.recycle() }
                 }

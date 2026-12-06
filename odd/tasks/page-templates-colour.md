@@ -8,8 +8,10 @@ Branch: feature/page-templates-colour · Delivery: one commit per feature, no pu
 
 ## Tasks
 - T1 S1, S3 inline: done; evidence in L2
-- T2 S2, S3 inline: pending
+- T2 S2, S3 inline: done; evidence in L3
 
 ## Log
 - L1 User approved the plan quoted in S1 and S2; "Test first where a RED is possible. Check visually on emulator-5554 at tablet and phone width". A physical tablet is connected: never touch it.
 - L2 (T1) `OwnTemplateTest` (6 cases) written before the code (RED by missing functions, not run), then passed with `PageTemplateTest` and `NotebookFilesTest`. Checked on emulator-5554: tablet (choose PDF page 2, add page copies it) and phone-width sheet.
+- L3 (T2) `PageColourTest` and `PagePaperTest` written before the code (RED by missing field, not run). Checked on emulator-5554: phone-width sheet and dark page written on; tablet page, new page and page manager thumbnails. Decisions: near-black = every channel at most 0x60; key `paperColor`; existing ink never rewritten.
+- L4 Final: assembleDebug, lintDebug (0 errors), testAndroidHostTest (80, 0 failures) and 300 device tests (0 failures, 1 skipped) on emulator-5554. A first full run had 31 UiAutomation 'not connected' failures while an Argent session was open on the emulator; it passed after that session was stopped. T1 is commit 9c239c8; T2 is the commit holding this line.

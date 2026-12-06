@@ -379,4 +379,5 @@
     <string name="editor_template_use_page">Utiliser cette page</string>
     <string name="editor_template_previous">Page PDF précédente</string>
     <string name="editor_template_next">Page PDF suivante</string>
+    <string name="editor_page_colour">Couleur de page</string>
 </resources>

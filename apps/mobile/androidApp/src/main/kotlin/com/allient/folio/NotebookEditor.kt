@@ -492,7 +492,7 @@ internal fun NotebookEditor(
         pageIndex = insertAt
     }
     /** Inserts a page with [template] at [position]; keeps unsaved edits of the current page. */
-    fun insertTemplatePage(template: String, position: String, navigate: Boolean = true, added: NotebookPage = NotebookPage(template = template)): NotebookPage {
+    fun insertTemplatePage(template: String, position: String, navigate: Boolean = true, added: NotebookPage = NotebookPage(template = template, paperColor = page.paperColor)): NotebookPage {
         canvas?.flushInput()
         val currentPages = latestNotebook.pages.map { if (it.id == page.id) page else it }.toMutableList()
         val insertAt = when (position) { "Before" -> safeIndex; "Last Page" -> currentPages.size; else -> safeIndex + 1 }.coerceIn(0, currentPages.size)
@@ -516,7 +516,7 @@ internal fun NotebookEditor(
     // sliding page looks like the canvas that replaces it.
     val snapshotPageWidth = if (landscapePageWidthPx > 0) landscapePageWidthPx else drawingViewportWidthPx
     val snapshotPageHeight = if (pageAspect > 0f) (snapshotPageWidth * pageAspect).toInt() else drawingViewportHeightPx
-    val pendingPage = remember(page.template, page.templatePictures(), notebook.pages.size) { page.blankLike() } // the page a swipe past the end adds
+    val pendingPage = remember(page.template, page.paperColor, page.templatePictures(), notebook.pages.size) { page.blankLike() } // the page a swipe past the end adds
     val previousSnapshot by rememberPageSnapshot(if (snapshotPages) notebook.pages.getOrNull(safeIndex - 1) else null, drawingViewportWidthPx, drawingViewportHeightPx, snapshotContext.filesDir, snapshotPageWidth, snapshotPageHeight)
     val nextSnapshot by rememberPageSnapshot(if (snapshotPages) (notebook.pages.getOrNull(safeIndex + 1) ?: pendingPage) else null, drawingViewportWidthPx, drawingViewportHeightPx, snapshotContext.filesDir, snapshotPageWidth, snapshotPageHeight)
     var addingPage by remember { mutableStateOf(false) }
@@ -1039,6 +1039,19 @@ internal fun NotebookEditor(
                         androidx.compose.material3.RadioButton(selected = applyAll, onClick = { applyAll = true })
                         Text(stringResource(R.string.editor_all_pages), Modifier.clickable { applyAll = true }, fontSize = 11.sp)
                     }
+                    Text(stringResource(R.string.editor_page_colour), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        com.allient.folio.InfinitePaper.colors.forEach { (id, _) ->
+                            val stored = PagePaper.stored(id)
+                            androidx.compose.material3.FilterChip(selected = page.paperColor == stored, modifier = Modifier.heightIn(min = 48.dp).testTag("page-colour-$id"),
+                                label = { Text(com.allient.folio.infinitePaperColorName(id), fontSize = 12.sp) },
+                                leadingIcon = { Box(Modifier.size(14.dp).clip(CircleShape).background(Color(PagePaper.argb(stored))).border(1.dp, ChromeLine, CircleShape)) },
+                                onClick = {
+                                    if (applyAll) { canvas?.flushInput(); undoStack = emptyList(); redoStack = emptyList(); page = page.copy(paperColor = stored); onNotebookChange(latestNotebook.copy(pages = latestNotebook.pages.map { (if (it.id == page.id) page else it).copy(paperColor = stored) }, updatedAt = System.currentTimeMillis())) }
+                                    else { canvas?.flushInput(); applyPage(page.copy(paperColor = stored)) }
+                                })
+                        }
+                    }
                     Text(stringResource(R.string.editor_own_template), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     ToolAction(InkIcon.Insert, stringResource(R.string.editor_own_template_choose), stringResource(R.string.editor_own_template_detail)) {
                         importKind = "template"; importPageId = page.id; templateForAll = applyAll; sheet = null; insertFile.launch(arrayOf("image/*", "application/pdf"))
@@ -1365,7 +1378,7 @@ internal fun NotebookEditor(
                     if (dialog == "edit text") {
                         val baseText = editingText
                         var size by remember(baseText?.id) { mutableFloatStateOf(baseText?.size ?: 22f) }
-                        var textColor by remember(baseText?.id) { mutableIntStateOf(baseText?.color ?: 0xFF252525.toInt()) }
+                        var textColor by remember(baseText?.id) { mutableIntStateOf(baseText?.color ?: PagePaper.inkOn(page.paperColor, 0xFF252525.toInt())) }
                         var font by remember(baseText?.id) { mutableStateOf(baseText?.font ?: "Sans") }
                         // An imported document's own font files stay until a built-in font is picked.
                         var fontFiles by remember(baseText?.id) { mutableStateOf(baseText?.fontFiles.orEmpty()) }
@@ -1385,7 +1398,7 @@ internal fun NotebookEditor(
                             FilterChip(selected = underline, onClick = { underline = !underline }, label = { Text(stringResource(R.string.editor_underline), textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline) })
                         }
                         // The words as they will look on the page: face, style and colour.
-                        if (draft.isNotBlank()) Text(draft, Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).padding(12.dp),
+                        if (draft.isNotBlank()) Text(draft, Modifier.fillMaxWidth().background(Color(PagePaper.argb(page.paperColor)), RoundedCornerShape(12.dp)).padding(12.dp),
                             fontFamily = remember(chosenFont) { chosenFont.family(context) }, fontSize = 24.sp, color = Color(textColor), maxLines = 4,
                             fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
                             fontStyle = if (italic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
@@ -1485,7 +1498,7 @@ internal fun NotebookEditor(
                                 .clickable(role = androidx.compose.ui.semantics.Role.Button) { insertTemplatePage(id, pagePlacement); sheet = null }
                                 .testTag("page-plus-$id").semantics { contentDescription = addDescription }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Box(Modifier.fillMaxWidth().aspectRatio(.72f).clip(RoundedCornerShape(6.dp)).border(1.dp, Color(0xFFE6E9E8), RoundedCornerShape(6.dp))) {
-                                    NotebookPageThumbnail(NotebookPage(template = id), Modifier.fillMaxSize().background(Color.White))
+                                    NotebookPageThumbnail(NotebookPage(template = id, paperColor = page.paperColor), Modifier.fillMaxSize().background(Color.White))
                                     Box(Modifier.align(Alignment.Center).size(28.dp).clip(CircleShape).background(Color(0xFF2F7A68)), contentAlignment = Alignment.Center) {
                                         Text("+", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
                                     }
@@ -1856,7 +1869,7 @@ internal fun NotebookEditor(
                                         // No placement animation with a shared zoom: pages would slide to their new places after every pinch.
                                         Column(Modifier.fillMaxWidth().then(if (sharedZoom) Modifier else Modifier.animateItem())
                                             .padding(start = if (railBeside && !railOnRight) 0.dp else sheetMargin, end = if (railBeside && railOnRight) 0.dp else sheetMargin, top = sheetGap / 2, bottom = if (index == notebook.pages.lastIndex) sheetGap else sheetGap / 2)
-                                            .then(if (sharedZoom) Modifier.background(Color.White).border(1.dp, if (showPageBoundary) Color(0xFF8E8E8E) else Color(0xFFCBCBC6)) else Modifier)) {
+                                            .then(if (sharedZoom) Modifier.background(Color(PagePaper.argb(model.paperColor))).border(1.dp, if (showPageBoundary) Color(0xFF8E8E8E) else Color(0xFFCBCBC6)) else Modifier)) {
                                         NotebookPageCanvas(
                                             model = model, isActive = model.id == page.id,
                                             pageHeight = if (sharedZoom) pageHeight * documentZoom else pageHeight,
@@ -1954,7 +1967,7 @@ internal fun NotebookEditor(
                                         view.onObjectSelectionChanged = { id, text -> selectedObjectId = id; selectedObjectIsText = text }
                                         view.onCanvasAction = { handleCanvasAction(it) }; view.canPaste = clipboard.isNotEmpty() || !objectClipboard.isEmpty()
                                         view.onImageDrop = { uri, point, aspect -> dropImage(uri, page.id, point, aspect) }
-                                        view.brush = selectedBrush; view.threshold = threshold
+                                        view.brush = selectedBrush.onPaper(page.paperColor); view.threshold = threshold
                                         view.infiniteCanvas = notebook.infiniteCanvas
                                         view.documentAspect = pageAspect
                                         view.pageWidthPx = landscapePageWidthPx
@@ -1962,7 +1975,7 @@ internal fun NotebookEditor(
                                         view.pressureCurve = pressureCurve; view.pressureCurveEnabled = pressureCurveEnabled
                                         view.velocityCurveEnabled = velocityCurveEnabled; view.velocityCurve = velocityCurve
                                         view.tiltCurveEnabled = tiltCurveEnabled; view.tiltCurve = tiltCurve
-                                        view.mode = mode; view.shapeKind = shape; view.shapeFilled = shapeFilled; view.shapeFillColor = shapeFillColor; view.shapeBorderNone = shapeBorderNone; view.shapeColor = shapeColor; view.shapeWidth = shapeWidth; view.shapeLineStyle = shapeLineStyle; view.fillColor = fillColor; view.onColorPicked = { picked -> val receiver = pageColorReceiver; pageColorReceiver = null; mode = colorReturnMode; sheet = colorReturnSheet; receiver?.invoke(picked) }; view.eraserMode = eraserMode
+                                        view.mode = mode; view.shapeKind = shape; view.shapeFilled = shapeFilled; view.shapeFillColor = shapeFillColor; view.shapeBorderNone = shapeBorderNone; view.shapeColor = PagePaper.inkOn(page.paperColor, shapeColor); view.shapeWidth = shapeWidth; view.shapeLineStyle = shapeLineStyle; view.fillColor = fillColor; view.onColorPicked = { picked -> val receiver = pageColorReceiver; pageColorReceiver = null; mode = colorReturnMode; sheet = colorReturnSheet; receiver?.invoke(picked) }; view.eraserMode = eraserMode
                                         view.rulerVisible = rulerOn
                                         view.selectedBlockId = selectedBlockId
                                         view.selectedCells = cellSelection
@@ -1979,7 +1992,7 @@ internal fun NotebookEditor(
                                         view.zoomWindow = zoomBox; view.zoomWindowRatio = zoomRatio; view.onZoomWindowChanged = { zoomBox = it }
                                         view.eraserWidth = eraserWidth; view.eraseActiveLayerOnly = eraseActiveLayerOnly; view.lassoKind = lassoKind
                                         view.onEraseFinished = { if (autoReturnToPen) { selectedBrush = previousPen; mode = CanvasMode.Write } }
-                                        view.layers = page.layers; view.activeLayerId = activeLayer; view.template = page.template
+                                        view.layers = page.layers; view.activeLayerId = activeLayer; view.template = page.template; view.paperColor = page.paperColor
                                         view.fingerDrawing = fingerDrawing; view.pinchToZoomEnabled = pinchToZoom
                                         view.penButtons = penButtons; view.onPenButton = { penButton(it) }
                                         view.onPenDown = { if (FingerDrawing.penUsed(preferences)) { fingerDrawing = false; android.widget.Toast.makeText(context, R.string.pen_detected_finger_writing_off, android.widget.Toast.LENGTH_LONG).show() } }
@@ -2003,7 +2016,7 @@ internal fun NotebookEditor(
                                             if (ids.isNotEmpty() && lassoAutoSwitch && mode == CanvasMode.Lasso) { selectedBrush = previousPen; mode = CanvasMode.Write }
                                         }
                                         view.onZoomChanged = { zoom = it; viewportCenterX = view.viewportCenterX; viewportCenterY = view.viewportCenterY }
-                                }, modifier = Modifier.fillMaxSize().graphicsLayer { translationY = pageSlide.value * size.height; translationX = pageShift.value }.clipToBounds().background(Color.White)
+                                }, modifier = Modifier.fillMaxSize().graphicsLayer { translationY = pageSlide.value * size.height; translationX = pageShift.value }.clipToBounds().background(Color(PagePaper.argb(page.paperColor)))
                                     .pageEdges { pageShift.value != 0f })
                             }
                         }
@@ -2042,11 +2055,11 @@ internal fun NotebookEditor(
                                     view.infiniteCanvas = notebook.infiniteCanvas
                                     view.documentAspect = canvas?.pageAspect ?: 0f
                                     view.mode = CanvasMode.Write; view.fingerDrawing = true; view.pinchToZoomEnabled = false
-                                    view.brush = selectedBrush; view.threshold = threshold
+                                    view.brush = selectedBrush.onPaper(page.paperColor); view.threshold = threshold
                                     view.pressureCurve = pressureCurve; view.pressureCurveEnabled = pressureCurveEnabled
                                     view.velocityCurveEnabled = velocityCurveEnabled; view.velocityCurve = velocityCurve
                                     view.tiltCurveEnabled = tiltCurveEnabled; view.tiltCurve = tiltCurve
-                                    view.layers = page.layers; view.activeLayerId = activeLayer; view.template = page.template
+                                    view.layers = page.layers; view.activeLayerId = activeLayer; view.template = page.template; view.paperColor = page.paperColor
                                     if (!view.hasPendingEdits) { view.texts = page.texts; view.images = page.images; view.strokes = page.strokes }
                                     if (zoomPanelSize.width > 0) view.showRegion(box)
                                 })
@@ -2343,16 +2356,16 @@ private fun NotebookPageCanvas(
                 view.onBlockSelectionChanged = { id -> if (isActive) onBlockSelection(id) }
                 view.onBlockPastEdge = onBlockPastEdge
                 view.onCanvasAction = { if (isActive) onCanvasAction(it) }; view.canPaste = canPaste
-                view.brush = brush; view.threshold = threshold
+                view.brush = brush.onPaper(model.paperColor); view.threshold = threshold
                 view.pressureCurve = pressureCurve; view.pressureCurveEnabled = pressureCurveEnabled
                 view.velocityCurveEnabled = velocityCurveEnabled; view.velocityCurve = velocityCurve
                 view.tiltCurveEnabled = tiltCurveEnabled; view.tiltCurve = tiltCurve
-                view.mode = mode; view.shapeKind = shape; view.shapeFilled = shapeFilled; view.shapeFillColor = shapeFillColor; view.shapeBorderNone = shapeBorderNone; view.shapeColor = shapeColor
+                view.mode = mode; view.shapeKind = shape; view.shapeFilled = shapeFilled; view.shapeFillColor = shapeFillColor; view.shapeBorderNone = shapeBorderNone; view.shapeColor = PagePaper.inkOn(model.paperColor, shapeColor)
                 view.shapeWidth = shapeWidth; view.shapeLineStyle = shapeLineStyle; view.fillColor = fillColor
                 view.onColorPicked = onColorPicked; view.eraserMode = eraserMode; view.eraserWidth = eraserWidth
                 view.eraseActiveLayerOnly = eraseActiveLayerOnly; view.lassoKind = lassoKind
                 view.onEraseFinished = onEraseFinished
-                view.layers = model.layers; view.activeLayerId = activeLayerId; view.template = model.template
+                view.layers = model.layers; view.activeLayerId = activeLayerId; view.template = model.template; view.paperColor = model.paperColor
                 view.fingerDrawing = fingerDrawing; view.pinchToZoomEnabled = pinchToZoom; view.singleFingerVerticalSwipe = swipeEnabled
                 view.penButtons = penButtons; view.onPenButton = onPenButton
                 view.twoFingerVerticalScroll = stackedCanvas
@@ -2367,7 +2380,7 @@ private fun NotebookPageCanvas(
                 view.onSelectionChanged = { onSelection(it) }
                 view.onZoomChanged = { onZoom(view, it) }
             },
-            modifier = Modifier.fillMaxWidth().height(pageHeight).clipToBounds().background(Color.White),
+            modifier = Modifier.fillMaxWidth().height(pageHeight).clipToBounds().background(Color(PagePaper.argb(model.paperColor))),
         )
     }
 }

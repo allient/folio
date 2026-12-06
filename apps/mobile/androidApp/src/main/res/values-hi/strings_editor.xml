@@ -374,4 +374,5 @@
     <string name="editor_template_use_page">यह पेज इस्तेमाल करें</string>
     <string name="editor_template_previous">पिछला PDF पेज</string>
     <string name="editor_template_next">अगला PDF पेज</string>
+    <string name="editor_page_colour">पेज का रंग</string>
 </resources>

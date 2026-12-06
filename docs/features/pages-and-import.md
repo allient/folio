@@ -25,6 +25,12 @@ How it works: `InkCanvasView.onPageDrag` reports the horizontal drag in screen c
 
 The file goes through the same checks as inserting an image (20 MB) or importing a PDF (1 GB, free storage, at most 500 pages). It is not kept as a library of templates. The notebook format is unchanged: the layer is an ordinary one with the id `template-page`, which is what makes new pages repeat it (an imported document's own **Page** layer is not repeated).
 
+## Page colour
+
+**Template → Page colour** makes the current page, or all pages, white, beige or dark gray (the infinite canvas's colours). It shows on screen, in thumbnails and in PNG and PDF exports; new, inserted and duplicated pages keep it. Ruled templates draw lighter lines on dark paper. On a dark page, ink, shapes and new text in a near-black colour (the default pens, gel navy, pencil graphites) are written light; the pen bar still shows the pen's own colour. Nothing already on the page is changed, so dark ink written before a page turned dark stays dark, and light ink stays light if the page turns white again. Table header fills and borders keep their colours.
+
+The colour is stored as the page's optional `paperColor` (`beige` or `dark`), only when set, so other notes are unchanged. **Older versions of Folio ignore it and drop it when they save the note**: the page turns white there, and light ink written on dark paper is then hard to see.
+
 ## Page manager
 
 Open it from the page counter. Cards are small (about four per row on a tablet). **Select** (or a long press on a page) switches to selection mode: tick pages, **Select all**, then **Delete** after a confirmation. A notebook always keeps at least one page.

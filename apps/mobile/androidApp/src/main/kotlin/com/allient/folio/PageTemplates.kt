@@ -36,7 +36,7 @@ internal fun NotebookPage.withoutTemplatePicture(): NotebookPage {
 
 /** The empty page added next to this one: the same paper, and the same own template. */
 internal fun NotebookPage.blankLike(): NotebookPage {
-    val blank = NotebookPage(template = template)
+    val blank = NotebookPage(template = template, paperColor = paperColor)
     val layer = layers.firstOrNull { it.id == TEMPLATE_LAYER } ?: return blank
     return blank.copy(layers = listOf(layer) + blank.layers, images = templatePictures().map { it.copy(id = UUID.randomUUID().toString()) })
 }
