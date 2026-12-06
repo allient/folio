@@ -529,4 +529,6 @@
     <string name="custom_template_empty">Add a photo, an image or a PDF page. New notes start on it, and you write over it.</string>
     <string name="custom_template_cancel">Cancel</string>
     <string name="custom_template_delete_named">Delete %1$s</string>
+    <string name="new_note_orientation_switch">Orientation: %1$s. Switch to %2$s</string>
+    <string name="new_note_orientation_menu">Orientation options</string>
 </resources>

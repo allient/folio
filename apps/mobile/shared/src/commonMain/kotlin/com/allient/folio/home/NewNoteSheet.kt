@@ -1,6 +1,8 @@
 package com.allient.folio.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,6 +17,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.SplitButtonLayout
+import androidx.compose.material3.SplitButtonShapes
 import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
@@ -34,6 +42,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import com.composables.icons.lucide.*
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -127,9 +137,7 @@ internal fun NewNoteSheet(
                             InfinitePaper.colors.map { (id, _) -> Choice(id, infinitePaperColorName(id)) { Box(Modifier.size(18.dp).clip(CircleShape).background(Color(PagePaper.argb(PagePaper.stored(id)))).border(1.dp, HomeLine, CircleShape)) } },
                             paperColor.ifEmpty { "white" }, onPaperColor)
                         SelectChip("new-note-size", stringResource(Res.string.new_note_size), sizeId, null, NewNotePage.sizes.map { Choice(it.id, it.id) }, sizeId, onSize)
-                        SelectChip("new-note-orientation", stringResource(Res.string.new_note_orientation), orientation, null,
-                            listOf(Choice("vertical", stringResource(Res.string.new_note_vertical)), Choice("horizontal", stringResource(Res.string.new_note_horizontal))),
-                            if (landscape) "horizontal" else "vertical") { onLandscape(it == "horizontal") }
+                        OrientationSplit(landscape, onLandscape)
             }
             val controls: @Composable () -> Unit = {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { controlChips() }
@@ -278,6 +286,64 @@ private fun AddOwnTemplate(shape: Float, onAdd: (String) -> Unit) {
         }
         Text(add, Modifier.fillMaxWidth().padding(top = 6.dp), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, color = HomeInk)
     }
+}
+
+/**
+ * Orientation as a Material 3 split button: the leading part names the page and its orientation and a tap switches to the
+ * other one; the chevron opens the two choices (checked), turning over while the menu is open. Same 48 dp height and
+ * outlined look as the selects beside it.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun OrientationSplit(landscape: Boolean, onLandscape: (Boolean) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val primary = MaterialTheme.colorScheme.primary
+    val vertical = stringResource(Res.string.new_note_vertical); val horizontal = stringResource(Res.string.new_note_horizontal)
+    val current = if (landscape) horizontal else vertical
+    val switchDescription = stringResource(Res.string.new_note_orientation_switch, current, if (landscape) vertical else horizontal)
+    val menuDescription = stringResource(Res.string.new_note_orientation_menu)
+    val turn by animateFloatAsState(if (open) 180f else 0f)
+    val leadingShape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = 6.dp, bottomEnd = 6.dp)
+    val trailingShape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 24.dp, bottomEnd = 24.dp)
+    val soft = LocalHomeStyle.current.soft
+    val line = BorderStroke(1.dp, HomeLine)
+    SplitButtonLayout(
+        leadingButton = {
+            SplitButtonDefaults.LeadingButton(
+                onClick = { onLandscape(!landscape) },
+                modifier = Modifier.heightIn(min = 48.dp).testTag("new-note-orientation").semantics { contentDescription = switchDescription },
+                shapes = SplitButtonShapes(leadingShape, leadingShape, leadingShape),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = HomeInk), border = line,
+                contentPadding = PaddingValues(start = 14.dp, end = 12.dp),
+            ) {
+                Icon(if (landscape) Lucide.RectangleHorizontal else Lucide.RectangleVertical, null, Modifier.size(18.dp), tint = primary)
+                Spacer(Modifier.width(8.dp))
+                Text(current, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1)
+            }
+        },
+        trailingButton = {
+            Box {
+                SplitButtonDefaults.TrailingButton(
+                    checked = open, onCheckedChange = { open = it },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("new-note-orientation-menu").semantics { contentDescription = menuDescription },
+                    shapes = SplitButtonShapes(trailingShape, trailingShape, trailingShape),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = if (open) soft else Color.White, contentColor = if (open) primary else HomeInk), border = line,
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                ) {
+                    Icon(Lucide.ChevronDown, null, Modifier.size(20.dp).rotate(turn))
+                }
+                DropdownMenu(open, { open = false }, modifier = Modifier.penPressureFilter()) {
+                    listOf("vertical" to vertical, "horizontal" to horizontal).forEach { (id, label) ->
+                        val on = (id == "horizontal") == landscape
+                        DropdownMenuItem(text = { Text(label) }, modifier = Modifier.heightIn(min = 48.dp).testTag("new-note-orientation-$id"),
+                            leadingIcon = { Icon(if (id == "horizontal") Lucide.RectangleHorizontal else Lucide.RectangleVertical, null, Modifier.size(18.dp), tint = if (on) primary else HomeMuted) },
+                            trailingIcon = { if (on) Icon(Lucide.Check, null, Modifier.size(18.dp), tint = primary) },
+                            onClick = { onLandscape(id == "horizontal"); open = false })
+                    }
+                }
+            }
+        },
+    )
 }
 
 /** A compact select, as in Preferences: the current value and a chevron, a menu of choices under it. */
