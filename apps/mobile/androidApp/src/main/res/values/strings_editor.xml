@@ -365,4 +365,13 @@
     <string name="editor_toolbar_reorder_hint">Drag ⠿ to change the order</string>
     <string name="editor_font_original">Original</string>
     <string name="editor_font_search">Search fonts</string>
+    <string name="editor_own_template">Your own template</string>
+    <string name="editor_own_template_choose">Choose an image or PDF page</string>
+    <string name="editor_own_template_detail">Locked behind your writing. New pages added after it copy it.</string>
+    <string name="editor_own_template_remove">Remove your template</string>
+    <string name="editor_template_pdf_page">Choose a PDF page</string>
+    <string name="editor_template_pdf_of">of %1$d</string>
+    <string name="editor_template_use_page">Use this page</string>
+    <string name="editor_template_previous">Previous PDF page</string>
+    <string name="editor_template_next">Next PDF page</string>
 </resources>

@@ -370,4 +370,13 @@
     <string name="editor_toolbar_reorder_hint">Arraste ⠿ para mudar a ordem</string>
     <string name="editor_font_original">Original</string>
     <string name="editor_font_search">Buscar fontes</string>
+    <string name="editor_own_template">Seu próprio modelo</string>
+    <string name="editor_own_template_choose">Escolher uma imagem ou página PDF</string>
+    <string name="editor_own_template_detail">Bloqueado atrás da sua escrita. As páginas adicionadas depois dele o copiam.</string>
+    <string name="editor_own_template_remove">Remover seu modelo</string>
+    <string name="editor_template_pdf_page">Escolha uma página do PDF</string>
+    <string name="editor_template_pdf_of">de %1$d</string>
+    <string name="editor_template_use_page">Usar esta página</string>
+    <string name="editor_template_previous">Página anterior do PDF</string>
+    <string name="editor_template_next">Próxima página do PDF</string>
 </resources>

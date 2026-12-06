@@ -227,6 +227,10 @@ internal fun NotebookEditor(
     var importKind by rememberSaveable { mutableStateOf<String?>(null) }
     var importPageId by rememberSaveable { mutableStateOf<String?>(null) }
     var importLayerId by rememberSaveable { mutableStateOf("ink") }
+    // Your own template: for all pages, and the PDF (with its page count) waiting for a page to be chosen.
+    var templateForAll by rememberSaveable { mutableStateOf(false) }
+    var templatePdf by rememberSaveable { mutableStateOf<String?>(null) }
+    var templatePdfPages by rememberSaveable { mutableIntStateOf(0) }
     var pagePlacement by rememberSaveable { mutableStateOf("After") }
     var clipboard by remember { mutableStateOf(emptyList<InkStroke>()) }
     // Pictures and text boxes copied or cut; the editor holds one clipboard, so copying strokes clears this and vice versa.
@@ -480,7 +484,7 @@ internal fun NotebookEditor(
     fun addPage(position: String = pagePlacement) {
         if (notebook.infiniteCanvas) { sheet = "pins"; return }
         canvas?.flushInput()
-        val added = NotebookPage(template = page.template)
+        val added = page.blankLike()
         val currentPages = notebook.pages.map { if (it.id == page.id) page else it }.toMutableList()
         val insertAt = when (position) { "Before" -> safeIndex; "Last Page" -> currentPages.size; else -> safeIndex + 1 }
         currentPages.add(insertAt.coerceIn(0, currentPages.size), added)
@@ -512,7 +516,7 @@ internal fun NotebookEditor(
     // sliding page looks like the canvas that replaces it.
     val snapshotPageWidth = if (landscapePageWidthPx > 0) landscapePageWidthPx else drawingViewportWidthPx
     val snapshotPageHeight = if (pageAspect > 0f) (snapshotPageWidth * pageAspect).toInt() else drawingViewportHeightPx
-    val pendingPage = remember(page.template, notebook.pages.size) { NotebookPage(template = page.template) } // the page a swipe past the end adds
+    val pendingPage = remember(page.template, page.templatePictures(), notebook.pages.size) { page.blankLike() } // the page a swipe past the end adds
     val previousSnapshot by rememberPageSnapshot(if (snapshotPages) notebook.pages.getOrNull(safeIndex - 1) else null, drawingViewportWidthPx, drawingViewportHeightPx, snapshotContext.filesDir, snapshotPageWidth, snapshotPageHeight)
     val nextSnapshot by rememberPageSnapshot(if (snapshotPages) (notebook.pages.getOrNull(safeIndex + 1) ?: pendingPage) else null, drawingViewportWidthPx, drawingViewportHeightPx, snapshotContext.filesDir, snapshotPageWidth, snapshotPageHeight)
     var addingPage by remember { mutableStateOf(false) }
@@ -709,13 +713,26 @@ internal fun NotebookEditor(
             finally { busy = null }
         }
     }
+    /** An image, or a one-page PDF, is applied at once; a longer PDF first asks which page. */
+    fun chooseTemplate(uri: android.net.Uri, pageId: String) {
+        scope.launch {
+            try {
+                val count = withContext(Dispatchers.IO) { if (files.isPdf(uri)) files.pdfPageCount(uri) else 1 }
+                if (count == 1) repository.importTemplate(uri, notebook.id, pageId, 0, templateForAll)
+                else { importPageId = pageId; templatePdfPages = count; templatePdf = uri.toString() }
+            } catch (error: kotlinx.coroutines.CancellationException) { throw error }
+            catch (error: Exception) { message = error.userMessage(resources, R.string.error_import_file) }
+            catch (error: OutOfMemoryError) { message = resources.getString(R.string.error_import_file) }
+        }
+    }
     val insertFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val target = importKind
             val destinationId = importPageId
             val destinationLayer = importLayerId
             importKind = null; importPageId = null; sheet = null
-            if (target != null) repository.importIntoNotebook(uri, notebook.id, target, destinationId, destinationLayer)
+            if (target == "template" && destinationId != null) chooseTemplate(uri, destinationId)
+            else if (target != null) repository.importIntoNotebook(uri, notebook.id, target, destinationId, destinationLayer)
         }
     }
     // Take photo: the camera writes a file, which is shrunk off the main thread and then imported like any picture.
@@ -738,7 +755,8 @@ internal fun NotebookEditor(
     LaunchedEffect(importNotice?.token, notebook.id) {
         if (importNotice != null && importNotice.notebookId == notebook.id) {
             if (importNotice.kind == "pdf" || importNotice.kind == "page-image") pageIndex = latestNotebook.pages.indexOfFirst { it.id == importNotice.pageId }.coerceAtLeast(0)
-            if (importNotice.kind == "image" && importNotice.pageId == page.id && importNotice.previousPage != null) {
+            if (importNotice.kind == "template" && importNotice.previousPage == null) { undoStack = emptyList(); redoStack = emptyList() } // applied to all pages
+            if (importNotice.kind in listOf("image", "template") && importNotice.pageId == page.id && importNotice.previousPage != null) {
                 undoStack = (undoStack + importNotice.previousPage).takeLast(80)
                 redoStack = emptyList()
             }
@@ -780,7 +798,7 @@ internal fun NotebookEditor(
             "move-down" -> movePage(id, index + 1)
             // The new page has the paper of the page it is added next to, and becomes the open one, as with Add page.
             "insert-before", "insert-after" -> {
-                val added = NotebookPage(template = target.template)
+                val added = target.blankLike()
                 changePages(current.withPageInserted(if (action == "insert-before") index else index + 1, added), added.id)
             }
         }
@@ -1007,7 +1025,7 @@ internal fun NotebookEditor(
                     Text(pluralStringResource(R.plurals.editor_pin_count, notebook.pins.size, notebook.pins.size), fontSize = 11.sp, color = ChromeMuted)
                 }
                 "templates" -> {
-                    var applyAll by remember { mutableStateOf(false) }
+                    var applyAll by rememberSaveable { mutableStateOf(false) }
                     Text(stringResource(R.string.editor_select_template), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         NotebookTemplateCatalog.categories.forEach { category ->
@@ -1021,17 +1039,31 @@ internal fun NotebookEditor(
                         androidx.compose.material3.RadioButton(selected = applyAll, onClick = { applyAll = true })
                         Text(stringResource(R.string.editor_all_pages), Modifier.clickable { applyAll = true }, fontSize = 11.sp)
                     }
+                    Text(stringResource(R.string.editor_own_template), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    ToolAction(InkIcon.Insert, stringResource(R.string.editor_own_template_choose), stringResource(R.string.editor_own_template_detail)) {
+                        importKind = "template"; importPageId = page.id; templateForAll = applyAll; sheet = null; insertFile.launch(arrayOf("image/*", "application/pdf"))
+                    }
+                    if (page.templatePictures().isNotEmpty() || (applyAll && notebook.pages.any { it.templatePictures().isNotEmpty() })) {
+                        TextButton(onClick = {
+                            if (applyAll) { canvas?.flushInput(); undoStack = emptyList(); redoStack = emptyList(); page = page.withoutTemplatePicture(); onNotebookChange(latestNotebook.copy(pages = latestNotebook.pages.map { (if (it.id == page.id) page else it).withoutTemplatePicture() }, updatedAt = System.currentTimeMillis())) }
+                            else applyPage(page.withoutTemplatePicture())
+                            if (page.layers.none { it.id == activeLayer }) activeLayer = startLayer(page.layers)
+                            sheet = null
+                        }, modifier = Modifier.testTag("remove-own-template")) { Text(stringResource(R.string.editor_own_template_remove)) }
+                    }
+                    HorizontalDivider(color = ChromeLine)
                     val recentTemplates = notebook.pages.asReversed().map { it.template }.distinct().take(8)
                     val shown = NotebookTemplateCatalog.inCategory(templateCategory, recentTemplates).map { it.id to com.allient.folio.templateName(it) }
                     LazyVerticalGrid(columns = GridCells.Adaptive(92.dp), modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         gridItems(shown, key = { it.first }) { (id, name) ->
                             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (page.template == id) Color(0xFFE5EFEC) else Color.White).border(if (page.template == id) 2.dp else 1.dp, if (page.template == id) Color(0xFF357568) else ChromeLine, RoundedCornerShape(12.dp)).clickable {
-                                val targetPages = if (applyAll) latestNotebook.pages.map { it.copy(template = id) } else latestNotebook.pages.map { if (it.id == page.id) it.copy(template = id) else it }
-                                val current = targetPages.firstOrNull { it.id == page.id } ?: page.copy(template = id)
-                                if (applyAll) { canvas?.flushInput(); undoStack = emptyList(); redoStack = emptyList(); page = current; onNotebookChange(latestNotebook.copy(pages = targetPages, updatedAt = System.currentTimeMillis())) } else applyPage(current)
+                                fun chosen(target: NotebookPage) = target.withoutTemplatePicture().copy(template = id)
+                                val targetPages = latestNotebook.pages.map { if (applyAll || it.id == page.id) chosen(it) else it }
+                                val current = targetPages.firstOrNull { it.id == page.id } ?: chosen(page)
+                                if (applyAll) { canvas?.flushInput(); undoStack = emptyList(); redoStack = emptyList(); page = current; if (page.layers.none { it.id == activeLayer }) activeLayer = startLayer(page.layers); onNotebookChange(latestNotebook.copy(pages = targetPages, updatedAt = System.currentTimeMillis())) } else applyPage(current)
                                 sheet = null
                             }.padding(8.dp)) {
-                                NotebookPageThumbnail(page.copy(strokes = emptyList(), texts = emptyList(), images = emptyList(), template = id), Modifier.fillMaxWidth().aspectRatio(.72f).clip(RoundedCornerShape(8.dp)).background(Color.White))
+                                NotebookPageThumbnail(page.withoutTemplatePicture().copy(strokes = emptyList(), texts = emptyList(), images = emptyList(), blocks = emptyList(), template = id), Modifier.fillMaxWidth().aspectRatio(.72f).clip(RoundedCornerShape(8.dp)).background(Color.White))
                                 Text(name, Modifier.fillMaxWidth().padding(top = 6.dp), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
@@ -1620,6 +1652,29 @@ internal fun NotebookEditor(
                 }
             }
         }
+    }
+    templatePdf?.let { uri ->
+        var number by rememberSaveable(uri) { mutableIntStateOf(1) }
+        val target = importPageId
+        fun close() { templatePdf = null; importPageId = null }
+        AlertDialog(onDismissRequest = ::close, title = { Text(stringResource(R.string.editor_template_pdf_page)) },
+            text = {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                    val previous = stringResource(R.string.editor_template_previous); val next = stringResource(R.string.editor_template_next)
+                    TextButton(enabled = number > 1, onClick = { number-- }, modifier = Modifier.size(48.dp).semantics { contentDescription = previous }) { Text("\u2212", fontSize = 22.sp) }
+                    androidx.compose.material3.OutlinedTextField(value = if (number == 0) "" else number.toString(),
+                        onValueChange = { typed -> number = typed.filter(Char::isDigit).take(4).toIntOrNull()?.coerceIn(0, templatePdfPages) ?: 0 },
+                        singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                        modifier = Modifier.width(88.dp).testTag("template-pdf-page"))
+                    Text(stringResource(R.string.editor_template_pdf_of, templatePdfPages), Modifier.padding(horizontal = 6.dp))
+                    TextButton(enabled = number < templatePdfPages, onClick = { number++ }, modifier = Modifier.size(48.dp).semantics { contentDescription = next }) { Text("+", fontSize = 22.sp) }
+                }
+            },
+            confirmButton = { TextButton(enabled = number >= 1, onClick = {
+                if (target != null) repository.importTemplate(Uri.parse(uri), notebook.id, target, number - 1, templateForAll)
+                close()
+            }) { Text(stringResource(R.string.editor_template_use_page)) } },
+            dismissButton = { TextButton(onClick = ::close) { Text(stringResource(R.string.editor_cancel)) } })
     }
     message?.let { text -> AlertDialog(onDismissRequest = { message = null }, title = { Text("Folio") }, text = { Text(text) }, confirmButton = { TextButton(onClick = { message = null }) { Text(stringResource(R.string.editor_ok)) } }) }
     pendingPin?.let { location -> AlertDialog(onDismissRequest = { pendingPin = null }, title = { Text(if (editingPin == null) stringResource(R.string.editor_add_pin) else stringResource(R.string.editor_rename_pin)) },
