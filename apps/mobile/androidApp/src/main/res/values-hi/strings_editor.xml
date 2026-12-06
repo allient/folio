@@ -365,4 +365,14 @@
     <string name="editor_toolbar_reorder_hint">क्रम बदलने के लिए ⠿ खींचें</string>
     <string name="editor_font_original">मूल</string>
     <string name="editor_font_search">फ़ॉन्ट खोजें</string>
+    <string name="editor_own_template">आपका अपना टेम्पलेट</string>
+    <string name="editor_own_template_choose">कोई इमेज या PDF पेज चुनें</string>
+    <string name="editor_own_template_detail">आपकी लिखावट के पीछे लॉक रहता है। इसके बाद जोड़े गए पेज इसे कॉपी करते हैं।</string>
+    <string name="editor_own_template_remove">अपना टेम्पलेट हटाएँ</string>
+    <string name="editor_template_pdf_page">PDF पेज चुनें</string>
+    <string name="editor_template_pdf_of">कुल %1$d में से</string>
+    <string name="editor_template_use_page">यह पेज इस्तेमाल करें</string>
+    <string name="editor_template_previous">पिछला PDF पेज</string>
+    <string name="editor_template_next">अगला PDF पेज</string>
+    <string name="editor_page_colour">पेज का रंग</string>
 </resources>

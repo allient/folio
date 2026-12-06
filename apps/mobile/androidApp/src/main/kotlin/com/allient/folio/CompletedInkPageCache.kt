@@ -51,7 +51,7 @@ internal class CompletedInkPageCache {
                 }
                 next += node
             }
-            record("paper", page.template) { target ->
+            record("paper", page.template to page.paperColor) { target ->
                 NotebookRenderer.drawPage(target, page.copy(layers = emptyList(), strokes = emptyList(), texts = emptyList(), images = emptyList(), blocks = emptyList()), w, h, filesDir, allowImageDecode = false)
             }
             for (layer in page.layers) {

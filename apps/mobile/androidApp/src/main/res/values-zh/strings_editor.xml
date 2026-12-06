@@ -360,4 +360,14 @@
     <string name="editor_toolbar_reorder_hint">拖动 ⠿ 更改顺序</string>
     <string name="editor_font_original">原始字体</string>
     <string name="editor_font_search">搜索字体</string>
+    <string name="editor_own_template">自定义模板</string>
+    <string name="editor_own_template_choose">选择图片或 PDF 页面</string>
+    <string name="editor_own_template_detail">锁定在笔迹下方。之后添加的页面会沿用它。</string>
+    <string name="editor_own_template_remove">移除自定义模板</string>
+    <string name="editor_template_pdf_page">选择 PDF 页面</string>
+    <string name="editor_template_pdf_of">共 %1$d 页</string>
+    <string name="editor_template_use_page">使用此页</string>
+    <string name="editor_template_previous">上一页 PDF</string>
+    <string name="editor_template_next">下一页 PDF</string>
+    <string name="editor_page_colour">页面颜色</string>
 </resources>

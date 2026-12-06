@@ -94,7 +94,8 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     private val waitingLibraryImports = java.util.ArrayDeque<Uri>()
     private val completedImports = linkedMapOf<String, Notebook>()
     private val files = NotebookFiles(application)
-    private data class EditorImportRequest(val uri: Uri, val notebookId: String, val kind: String, val pageId: String?, val layerId: String, val drop: ImageDrop? = null)
+    private data class EditorImportRequest(val uri: Uri, val notebookId: String, val kind: String, val pageId: String?, val layerId: String, val drop: ImageDrop? = null,
+        val pdfPage: Int = 0, val allPages: Boolean = false)
     private data class EditorImportResult(val request: EditorImportRequest, val pages: List<NotebookPage> = emptyList(), val attachment: NoteAttachment? = null, val id: String = UUID.randomUUID().toString())
     private data class RecordingPlacement(val notebookId: String, val pageId: String?, val layerId: String)
     private data class CompletedRecording(val placement: RecordingPlacement, val attachment: NoteAttachment)
@@ -281,6 +282,14 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                 return@onMain
             }
             waitingEditorImports.addLast(EditorImportRequest(uri, notebookId, kind, pageId, layerId, drop))
+            startNextImport()
+        }
+    }
+
+    /** Your own template: an image or PDF page [pdfPage] becomes the locked background of one page, or of all of them. */
+    internal fun importTemplate(uri: Uri, notebookId: String, pageId: String, pdfPage: Int, allPages: Boolean) {
+        onMain {
+            waitingEditorImports.addLast(EditorImportRequest(uri, notebookId, "template", pageId, TEMPLATE_LAYER, pdfPage = pdfPage, allPages = allPages))
             startNextImport()
         }
     }
@@ -515,12 +524,13 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                     "image" -> EditorImportResult(request, pages = files.importImages(request.uri))
                     "page-image" -> EditorImportResult(request, pages = files.importImages(request.uri, pageAspect))
                     "pdf" -> EditorImportResult(request, pages = files.importPdfPages(request.uri, pageAspect))
+                    "template" -> EditorImportResult(request, pages = listOf(NotebookPage(images = listOf(files.importTemplate(request.uri, pageAspect, request.pdfPage)))))
                     else -> EditorImportResult(request, attachment = files.copyAttachment(request.uri))
                 }
                 synchronized(lock) { completedEditorImports[result.id] = result }
                 postMain {
                     try {
-                        val previousPage = if (request.kind == "image") notebooks.firstOrNull { it.id == request.notebookId }?.pages?.firstOrNull { it.id == request.pageId } else null
+                        val previousPage = if (request.kind == "image" || (request.kind == "template" && !request.allPages)) notebooks.firstOrNull { it.id == request.notebookId }?.pages?.firstOrNull { it.id == request.pageId } else null
                         val merged = mergeEditorImport(notebooks, result)
                         if (merged == null) throw UserInputException(R.string.error_import_destination_missing, "The destination notebook or page no longer exists.")
                         saveNotes(merged)
@@ -570,6 +580,11 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
             "page-image" -> target.copy(pages = target.pages + result.pages.map { source ->
                 source.copy(template = "blank", strokes = emptyList(), texts = emptyList(), images = source.images.map { it.copy(layerId = "ink") }, layers = listOf(InkLayer(id = "ink", name = "Layer 1")))
             }, lastViewedPageId = result.pages.firstOrNull()?.id ?: target.lastViewedPageId)
+            "template" -> {
+                val picture = result.pages.single().images.single()
+                if (!request.allPages && target.pages.none { it.id == request.pageId }) return null
+                target.copy(pages = target.pages.map { if (request.allPages || it.id == request.pageId) it.withTemplatePicture(picture) else it })
+            }
             "link-file", "attachment" -> target.withPlacedAttachment(checkNotNull(result.attachment), request.pageId, request.layerId, "link-file")
             else -> target.copy(attachments = target.attachments + checkNotNull(result.attachment))
         }.copy(updatedAt = System.currentTimeMillis())

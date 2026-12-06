@@ -370,4 +370,14 @@
     <string name="editor_toolbar_reorder_hint">Faites glisser ⠿ pour changer l’ordre</string>
     <string name="editor_font_original">Originale</string>
     <string name="editor_font_search">Rechercher une police</string>
+    <string name="editor_own_template">Votre propre modèle</string>
+    <string name="editor_own_template_choose">Choisir une image ou une page PDF</string>
+    <string name="editor_own_template_detail">Verrouillé derrière votre écriture. Les pages ajoutées ensuite le reprennent.</string>
+    <string name="editor_own_template_remove">Retirer votre modèle</string>
+    <string name="editor_template_pdf_page">Choisissez une page du PDF</string>
+    <string name="editor_template_pdf_of">sur %1$d</string>
+    <string name="editor_template_use_page">Utiliser cette page</string>
+    <string name="editor_template_previous">Page PDF précédente</string>
+    <string name="editor_template_next">Page PDF suivante</string>
+    <string name="editor_page_colour">Couleur de page</string>
 </resources>
