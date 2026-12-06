@@ -91,4 +91,5 @@
     <string name="error_reader_search">इस किताब में खोजा नहीं जा सका।</string>
     <!-- Handwriting -->
     <string name="error_handwriting_language">इस भाषा में हैंडराइटिंग समर्थित नहीं है।</string>
+    <string name="error_template_page">यहाँ टेम्पलेट नहीं लग सकता: इम्पोर्ट की गई पेज इमेज उसे ढक देगी, या पेज में पहले से 10 लेयर हैं।</string>
 </resources>

@@ -380,4 +380,8 @@
     <string name="editor_template_previous">Página anterior del PDF</string>
     <string name="editor_template_next">Página siguiente del PDF</string>
     <string name="editor_page_colour">Color de página</string>
+    <string name="editor_template_remove_all_title">¿Quitar tus plantillas?</string>
+    <string name="editor_template_remove_all_text">Tu plantilla se quitará de todas las páginas. No se puede deshacer.</string>
+    <string name="editor_template_remove_all_confirm">Quitar</string>
+    <string name="editor_template_skipped">Páginas sin cambios: %1$d. Una imagen de página importada taparía la plantilla, o la página ya tiene 10 capas.</string>
 </resources>

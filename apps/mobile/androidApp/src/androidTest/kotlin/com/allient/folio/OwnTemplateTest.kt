@@ -114,6 +114,44 @@ class OwnTemplateTest {
         }
     }
 
+    @Test
+    fun replacingOrRemovingATemplateKeepsOtherPicturesOnItsLayer() {
+        val page = NotebookPage().withTemplatePicture(InkImage(path = "/a.png"))
+        val layer = page.layers.first().id
+        // The user unlocked the layer and added a picture of their own to it.
+        val used = page.copy(images = page.images + InkImage(path = "/mine.png", layerId = layer))
+        assertEquals(listOf("/a.png"), used.templatePictures().map { it.path })
+        val replaced = used.withTemplatePicture(InkImage(path = "/b.png"))
+        assertEquals(listOf("/b.png", "/mine.png"), replaced.images.map { it.path }.sorted())
+        assertEquals(used.layers.size, replaced.layers.size)
+        val removed = used.withoutTemplatePicture()
+        assertEquals(listOf("/mine.png"), removed.images.map { it.path })
+        assertTrue(removed.layers.any { it.id == removed.images.single().layerId })
+        assertEquals(listOf("/a.png"), used.blankLike().images.map { it.path })
+    }
+
+    @Test
+    fun aDuplicatedAndRestoredPageStillKnowsItsTemplatePicture() {
+        val page = NotebookPage().withTemplatePicture(files.importTemplate(Uri.fromFile(pdf(Color.RED))))
+        val restored = files.importBackup(Uri.fromFile(files.exportBackup(Notebook(title = "t", pages = listOf(page))))).pages.single()
+        assertEquals(1, restored.templatePictures().size)
+    }
+
+    @Test
+    fun noEleventhLayerIsMade() {
+        val full = NotebookPage(layers = List(10) { InkLayer("l$it", "Layer $it") })
+        assertEquals(full, full.withTemplatePicture(InkImage(path = "/a.png")))
+    }
+
+    @Test
+    fun anImportedPagePictureTakesNoTemplate() {
+        val office = NotebookPage(layers = listOf(InkLayer("office-page", "Page", locked = true), InkLayer("ink", "Layer 1")),
+            images = listOf(InkImage(path = "/slide.png", layerId = "office-page", x = 0f, y = .2f, width = 1f, height = .6f)))
+        assertEquals(office, office.withTemplatePicture(InkImage(path = "/a.png")))
+        val pdfPage = files.importPdfPages(Uri.fromFile(pdf(Color.RED)), 0f).single()
+        assertEquals(pdfPage, pdfPage.withTemplatePicture(InkImage(path = "/a.png")))
+    }
+
     private fun pdf(vararg colors: Int): File {
         val document = PdfDocument()
         colors.forEachIndexed { index, color ->

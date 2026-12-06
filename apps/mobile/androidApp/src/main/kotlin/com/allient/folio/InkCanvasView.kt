@@ -324,6 +324,12 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     /** The page's colour ([NotebookPage.paperColor]). */
     var paperColor: String = ""
         set(value) { if (field != value) { field = value; contentChanged() } }
+    /** Tables and notes to count as light surfaces when this view does not draw them (the zoom window). */
+    var surfaceBlocks: List<InkBlock>? = null
+    /** [color] as it is written when it starts at [at]: see [NotebookPage.inkAt]. */
+    private fun inkAt(at: Offset, color: Int): Int = if (!PagePaper.dark(paperColor)) color else
+        NotebookPage(strokes = strokes, layers = layers, texts = texts, images = images, blocks = surfaceBlocks ?: blocks, paperColor = paperColor)
+            .inkAt(at.x, at.y, documentHeight.toFloat() / width.coerceAtLeast(1), color)
     // --- Tables and sticky notes (InkBlock). Ink inside a table moves and scales with it. ---
     private var blockContent: List<InkBlock> = emptyList()
     var blocks: List<InkBlock>
@@ -1276,6 +1282,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 engageRuler(event.getX(index), event.getY(index))
                 lastPosition = gesturePosition(event.getX(index), event.getY(index))
                 lastSampleTime = event.eventTime
+                // Decided once, where the stroke starts, so the live ink and the saved stroke agree.
+                if (gestureMode == CanvasMode.Write && !activeBrush.eraser) inkAt(lastPosition, activeBrush.color).let { if (it != activeBrush.color) activeBrush = activeBrush.copy(color = it) }
                 // Page navigation is allowed with finger drawing off, but must
                 // never start an ink segment (even for taps or vertical drags).
                 if (horizontalSwipeTracking) return true
@@ -1787,9 +1795,12 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         val start = shapeStart ?: return null
         val end = shapeEnd ?: return null
         val outline = ShapeGeometry.coded(shapeKind, start, end, width.toFloat(), documentHeight.toFloat(), unbounded = infiniteCanvas)
+        // A border around its own light fill stays as picked.
+        val lightFill = shapeFilled && shapeKind.closed && lightSurface(shapeFillColor)
+        val border = if (lightFill) shapeColor else inkAt(start, shapeColor)
         return makeStroke(outline.map { (at, code) -> InkPoint(at.x, at.y, code) })
             .copy(engine = "shape-v1", brush = "Fineliner", width = shapeWidth,
-                color = if (shapeBorderNone && shapeFilled && shapeKind.closed) shapeColor and 0xFFFFFF else shapeColor,
+                color = if (shapeBorderNone && shapeFilled && shapeKind.closed) border and 0xFFFFFF else border,
                 lineStyle = shapeLineStyle.name.lowercase(), filled = shapeFilled && shapeKind.closed,
                 fillColor = if (shapeFilled && shapeKind.closed) shapeFillColor else null)
     }

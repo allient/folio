@@ -380,4 +380,8 @@
     <string name="editor_template_previous">Página anterior do PDF</string>
     <string name="editor_template_next">Próxima página do PDF</string>
     <string name="editor_page_colour">Cor da página</string>
+    <string name="editor_template_remove_all_title">Remover seus modelos?</string>
+    <string name="editor_template_remove_all_text">Seu modelo será removido de todas as páginas. Isso não pode ser desfeito.</string>
+    <string name="editor_template_remove_all_confirm">Remover</string>
+    <string name="editor_template_skipped">Páginas sem alteração: %1$d. Uma imagem de página importada esconderia o modelo, ou a página já tem 10 camadas.</string>
 </resources>

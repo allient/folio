@@ -375,4 +375,8 @@
     <string name="editor_template_previous">Previous PDF page</string>
     <string name="editor_template_next">Next PDF page</string>
     <string name="editor_page_colour">Page colour</string>
+    <string name="editor_template_remove_all_title">Remove your templates?</string>
+    <string name="editor_template_remove_all_text">Your own template will be removed from every page. This cannot be undone.</string>
+    <string name="editor_template_remove_all_confirm">Remove</string>
+    <string name="editor_template_skipped">Pages left unchanged: %1$d. An imported page picture would hide the template, or the page already has 10 layers.</string>
 </resources>

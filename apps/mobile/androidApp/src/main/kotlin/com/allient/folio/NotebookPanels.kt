@@ -57,7 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private const val MAX_NOTEBOOK_LAYERS = 10
+internal const val MAX_NOTEBOOK_LAYERS = 10
 
 @Composable
 /** [pageAspect]: the notebook's wide page shape ([Notebook.widePageAspect]); the page is fitted and centred in the box. */

@@ -91,4 +91,5 @@
     <string name="error_reader_search">Dieses Buch konnte nicht durchsucht werden.</string>
     <!-- Handwriting -->
     <string name="error_handwriting_language">Handschrift in dieser Sprache wird nicht unterstützt.</string>
+    <string name="error_template_page">Hier ist keine Vorlage möglich: Ein importiertes Seitenbild würde sie verdecken, oder die Seite hat bereits 10 Ebenen.</string>
 </resources>

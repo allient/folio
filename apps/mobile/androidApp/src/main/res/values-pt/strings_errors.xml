@@ -90,4 +90,5 @@
     <string name="error_reader_search">Não foi possível pesquisar neste livro.</string>
     <!-- Handwriting -->
     <string name="error_handwriting_language">A escrita à mão neste idioma não é compatível.</string>
+    <string name="error_template_page">Não é possível colocar um modelo aqui: uma imagem de página importada o esconderia, ou a página já tem 10 camadas.</string>
 </resources>

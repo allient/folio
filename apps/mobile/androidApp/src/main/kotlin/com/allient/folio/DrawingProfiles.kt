@@ -4,9 +4,6 @@ import androidx.compose.ui.geometry.Offset
 
 internal data class BrushStyle(val name: String, val width: Float, val color: Int, val eraser: Boolean = false, val sensitivity: Float = .5f, val presetId: String = name, val label: String = name,
     val texture: Float = .65f, val grain: Float = 1f, val angle: Float = 0f, val variant: String = "")
-/** This pen as it writes on a page of colour [paper]: near-black ink turns light on dark paper. */
-internal fun BrushStyle.onPaper(paper: String): BrushStyle = if (eraser) this else com.allient.folio.PagePaper.inkOn(paper, color).let { if (it == color) this else copy(color = it) }
-
 internal data class PressureProfile(val name: String, val threshold: Float)
 
 internal val brushes = listOf(

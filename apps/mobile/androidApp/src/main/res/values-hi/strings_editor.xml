@@ -375,4 +375,8 @@
     <string name="editor_template_previous">पिछला PDF पेज</string>
     <string name="editor_template_next">अगला PDF पेज</string>
     <string name="editor_page_colour">पेज का रंग</string>
+    <string name="editor_template_remove_all_title">अपने टेम्पलेट हटाएँ?</string>
+    <string name="editor_template_remove_all_text">आपका टेम्पलेट हर पेज से हट जाएगा। इसे वापस नहीं किया जा सकता।</string>
+    <string name="editor_template_remove_all_confirm">हटाएँ</string>
+    <string name="editor_template_skipped">बिना बदलाव वाले पेज: %1$d. इम्पोर्ट की गई पेज इमेज टेम्पलेट को ढक देगी, या पेज में पहले से 10 लेयर हैं।</string>
 </resources>

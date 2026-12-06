@@ -26,7 +26,9 @@ internal data class OfficeImportPrompt(val uri: Uri, val kind: OfficeRenderer.Ki
 
 internal data class EditorImportNotice(val notebookId: String, val pageId: String?, val kind: String, val previousPage: NotebookPage? = null, val token: String = UUID.randomUUID().toString(),
     /** Images placed by drag and drop, selected right away so they can be moved, resized and rotated. */
-    val selectImageIds: List<String> = emptyList())
+    val selectImageIds: List<String> = emptyList(),
+    /** Pages an own template could not go on ([canTakeTemplate]). */
+    val skippedPages: Int = 0)
 
 /** Where a dragged image was dropped (page fractions) and the page's width/height on screen. */
 internal data class ImageDrop(val x: Float, val y: Float, val pageAspect: Float)
@@ -531,11 +533,13 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                 postMain {
                     try {
                         val previousPage = if (request.kind == "image" || (request.kind == "template" && !request.allPages)) notebooks.firstOrNull { it.id == request.notebookId }?.pages?.firstOrNull { it.id == request.pageId } else null
+                        val skipped = if (request.kind != "template") 0 else notebooks.firstOrNull { it.id == request.notebookId }?.pages
+                            ?.count { (request.allPages || it.id == request.pageId) && !it.canTakeTemplate() } ?: 0
                         val merged = mergeEditorImport(notebooks, result)
                         if (merged == null) throw UserInputException(R.string.error_import_destination_missing, "The destination notebook or page no longer exists.")
                         saveNotes(merged)
                         editorImportNotice = EditorImportNotice(request.notebookId, if (request.kind == "pdf" || request.kind == "page-image") result.pages.firstOrNull()?.id else request.pageId, request.kind, previousPage,
-                            selectImageIds = if (request.drop != null) result.pages.flatMap { it.images }.map { it.id } else emptyList())
+                            selectImageIds = if (request.drop != null) result.pages.flatMap { it.images }.map { it.id } else emptyList(), skippedPages = skipped)
                     } catch (error: Exception) {
                         importError = error.userMessage(resources(), R.string.error_insert_file)
                         worker.execute { deleteImportedResult(result) }
@@ -582,7 +586,9 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
             }, lastViewedPageId = result.pages.firstOrNull()?.id ?: target.lastViewedPageId)
             "template" -> {
                 val picture = result.pages.single().images.single()
-                if (!request.allPages && target.pages.none { it.id == request.pageId }) return null
+                val chosen = target.pages.filter { request.allPages || it.id == request.pageId }
+                if (chosen.isEmpty()) return null
+                if (chosen.none { it.canTakeTemplate() }) throw UserInputException(R.string.error_template_page, "A template cannot go on this page.")
                 target.copy(pages = target.pages.map { if (request.allPages || it.id == request.pageId) it.withTemplatePicture(picture) else it })
             }
             "link-file", "attachment" -> target.withPlacedAttachment(checkNotNull(result.attachment), request.pageId, request.layerId, "link-file")
