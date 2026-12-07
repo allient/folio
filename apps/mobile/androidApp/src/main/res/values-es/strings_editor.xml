@@ -377,6 +377,7 @@
     <string name="editor_font_unreadable">Folio no pudo leer ese archivo. Inténtalo de nuevo.</string>
     <string name="editor_beautify">Embellecer escritura</string>
     <string name="editor_beautify_short">Embellecer</string>
+    <string name="editor_beautify_ink">Mantener letras como tinta</string>
     <string name="editor_beautify_off">Desactivar Embellecer</string>
     <string name="editor_beautify_needs_language">Abre Convertir a texto una vez para descargar el idioma.</string>
     <string name="editor_own_template">Tu propia plantilla</string>

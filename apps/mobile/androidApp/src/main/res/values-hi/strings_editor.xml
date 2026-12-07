@@ -372,6 +372,7 @@
     <string name="editor_font_unreadable">Folio यह फ़ाइल नहीं पढ़ सका. फिर से कोशिश करें.</string>
     <string name="editor_beautify">लिखावट सुंदर बनाएँ</string>
     <string name="editor_beautify_short">सुंदर</string>
+    <string name="editor_beautify_ink">अक्षरों को स्याही में रखें</string>
     <string name="editor_beautify_off">सुंदर बनाना बंद करें</string>
     <string name="editor_beautify_needs_language">भाषा डाउनलोड करने के लिए एक बार टेक्स्ट में बदलें खोलें.</string>
     <string name="editor_own_template">आपका अपना टेम्पलेट</string>

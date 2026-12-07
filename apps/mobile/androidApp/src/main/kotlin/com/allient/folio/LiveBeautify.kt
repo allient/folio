@@ -6,6 +6,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -85,7 +86,7 @@ internal fun LiveBeautify(
 
 /** The rail button, like the laser's: one tap turns Beautify on, another offers the font and the way off. */
 @Composable
-internal fun BeautifyButton(on: Boolean, onChange: (Boolean) -> Unit) {
+internal fun BeautifyButton(on: Boolean, onChange: (Boolean) -> Unit, ink: Boolean, onInk: (Boolean) -> Unit) {
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
@@ -102,6 +103,9 @@ internal fun BeautifyButton(on: Boolean, onChange: (Boolean) -> Unit) {
                     Text(fontName(face), fontFamily = remember(face) { face.family(context) }, fontSize = 20.sp, color = ChromeInk)
                 }
             }, { menu = false; picking = true }, Modifier.testTag("beautify-font"))
+            // Letters as ink: each letter becomes a shape of ink in the font, not a text box, so it erases and moves like ink.
+            DropdownMenuItem({ Text(stringResource(R.string.editor_beautify_ink), color = ChromeInk) }, { onInk(!ink) }, Modifier.testTag("beautify-ink"),
+                trailingIcon = { Switch(ink, null) })
             DropdownMenuItem({ Text(stringResource(R.string.editor_beautify_off), color = MaterialTheme.colorScheme.primary) },
                 { menu = false; onChange(false) }, Modifier.testTag("beautify-off"))
         }

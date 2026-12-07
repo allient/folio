@@ -32,4 +32,4 @@ Tap **Beautify** on the left toolbar of a notebook, and tap it again to pick a s
 
 Rest the pen and after about half a second the line becomes text. The font picker has a search and **Add font** for your own files. Download the language first by using Convert to text once.
 
-You can hide the button in **Customize Toolbar**.
+The text starts where you wrote and is never longer than your writing, so what you write next to it is never covered; it stays where it was written. Turn on **Keep letters as ink** in the Beautify menu to get each letter as a shape of ink in the chosen font instead of a text box: you can erase, select and move the letters like ink. You can hide the button in **Customize Toolbar**.

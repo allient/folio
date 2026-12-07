@@ -52,7 +52,8 @@ internal object HandwritingLayout {
     /**
      * The font size at which [text] takes up about the room the writing in [strokes] did. A font size is not the height
      * of its letters, and faces are narrower or wider than a hand, so the words are measured: the size follows the
-     * line's height, then leans halfway to what its length asks for, since both can't match without stretching letters.
+     * line's height, then leans halfway to what its length asks for, since both can't match without stretching letters,
+     * and never makes the text longer than the writing.
      * [shape] is the page's height over its width, which turns the strokes' 0–1 heights into the text's units.
      */
     fun size(strokes: List<InkStroke>, text: String, face: InkText, shape: Float): Float {
@@ -62,29 +63,33 @@ internal object HandwritingLayout {
         val written = lines(strokes).maxOf { line -> line.maxOf { s -> s.points.maxOf { it.x } } - line.minOf { s -> s.points.minOf { it.x } } } * 600f
         val long = written * 100f / measured.width().coerceAtLeast(35)
         // Limited, so widely spaced or crammed letters don't blow the text up or shrink it away.
-        return (tall * sqrt((long / tall).coerceIn(.6f, 1.8f))).coerceIn(12f, 200f)
+        // The text never ends past where the writing did: what is written right after it would be covered, and it would
+        // not be where the writer put it.
+        return minOf(tall * sqrt((long / tall).coerceIn(.6f, 1.8f)), long * 1.03f).coerceIn(12f, 200f)
     }
 
     /**
-     * [block] moved to the right of the [others] it continues on the same line: text can be wider than the writing it
-     * came from, so the next words may be written where it already is. It never moves up or down, and stays where it
-     * was written when there is no room to its right, since that is where the writer put it.
+     * The letters of [block] as ink: one filled shape per letter, cut from the font's outlines where the text would be
+     * drawn, in the colour and layer of [like]. They erase, select and move like any other ink.
      */
-    fun clear(block: InkText, others: List<InkText>, shape: Float, edge: Float): InkText {
-        // Text hangs from its baseline: most of a size above it, a quarter below, in page-height fractions.
-        fun unit(text: InkText) = text.size / (600f * shape)
-        fun top(text: InkText) = text.y - unit(text) * .8f
-        fun bottom(text: InkText) = text.y + unit(text) * (.25f + 1.25f * (text.text.lines().size - 1))
-        var placed = block
-        others.sortedWith(compareBy({ it.y }, { it.x })).forEach { other ->
-            val shared = minOf(bottom(placed), bottom(other)) - maxOf(top(placed), top(other))
-            val sameLine = shared > minOf(bottom(placed) - top(placed), bottom(other) - top(other)) * .6f
-            // The box has a little padding on its right, which may be shared.
-            if (!sameLine || placed.x >= other.x + other.boxWidth - .02f || other.x >= placed.x + placed.boxWidth - .02f) return@forEach
-            val right = other.x + other.boxWidth
-            if (right + placed.boxWidth <= edge) placed = placed.copy(x = right)
+    fun glyphs(block: InkText, like: InkStroke, shape: Float): List<InkStroke> {
+        val pageWidth = 1200f; val pageHeight = pageWidth * shape
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = block.size * pageWidth / 600f; typeface = InkTextTypefaces.typeface(block) }
+        val lineHeight = paint.fontSpacing * block.lineSpacing.coerceIn(.6f, 2.5f)
+        val strokes = mutableListOf<InkStroke>()
+        block.text.lines().forEachIndexed { row, line ->
+            val baseline = block.y * pageHeight + row * lineHeight
+            line.forEachIndexed { index, letter ->
+                if (letter.isWhitespace()) return@forEachIndexed
+                // Offsets come from the text before the letter, so kerning between letters is kept.
+                val path = android.graphics.Path()
+                paint.getTextPath(letter.toString(), 0, 1, block.x * pageWidth + paint.measureText(line, 0, index), baseline, path)
+                FilledInkEraser.polygon(path, pageWidth, pageHeight)?.let { points ->
+                    strokes += like.copy(id = java.util.UUID.randomUUID().toString(), points = points, engine = FilledInkEraser.FORMAT, filled = true, fillColor = like.color)
+                }
+            }
         }
-        return placed
+        return strokes
     }
 
     /** Width of [line] as a fraction of the page, drawn with [block]'s font and size. */

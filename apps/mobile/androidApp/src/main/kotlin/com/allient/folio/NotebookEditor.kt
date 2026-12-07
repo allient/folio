@@ -315,6 +315,8 @@ internal fun NotebookEditor(
     // The ink that was already there when the mode was turned on, or the notebook opened, is never rewritten.
     val beautifyHandled = remember(beautify, notebook.id) { notebook.pages.flatMapTo(HashSet()) { page -> page.strokes.map { it.id } } }
     fun setBeautify(on: Boolean) { beautify = on; preferences.edit().putBoolean("liveBeautify", on).apply() }
+    var beautifyInk by remember { mutableStateOf(preferences.getBoolean("beautifyInk", false)) }
+    fun setBeautifyInk(on: Boolean) { beautifyInk = on; preferences.edit().putBoolean("beautifyInk", on).apply() }
     var selectedObjectId by remember(savedPage.id) { mutableStateOf<String?>(null) }
     var selectedObjectIsText by remember(savedPage.id) { mutableStateOf(false) }
     var activeAudio by remember(notebook.id) { mutableStateOf<NoteAttachment?>(null) }
@@ -1701,7 +1703,7 @@ internal fun NotebookEditor(
                 }, mode == CanvasMode.Lasso) })
             if ("Fill" in toolbarTools) add(RailItem("Fill") { InkRailButton(InkIcon.Fill, stringResource(R.string.editor_rail_fill), { canvas?.flushInput(); mode = CanvasMode.Fill; if (selectedIds.isNotEmpty()) sheet = "selection style" else sheet = "fill" }, mode == CanvasMode.Fill) })
             if ("Laser" in toolbarTools) add(RailItem("Laser") { LaserButton(laser, { canvas?.flushInput(); sheet = null; showBrush = false }) })
-            if ("Beautify" in toolbarTools) add(RailItem("Beautify") { BeautifyButton(beautify, ::setBeautify) })
+            if ("Beautify" in toolbarTools) add(RailItem("Beautify") { BeautifyButton(beautify, ::setBeautify, beautifyInk, ::setBeautifyInk) })
             if ("Pressure" in toolbarTools) add(RailItem("Pressure") { InkRailButton(InkIcon.Pressure, stringResource(R.string.editor_rail_pressure), { openToolPanel("pressure") }) })
             if ("Gestures" in toolbarTools) add(RailItem("Gestures") { InkRailButton(InkIcon.Hand, stringResource(R.string.editor_rail_gestures), { openToolPanel("gestures") }) })
             if ("Table" in toolbarTools) add(RailItem("Table") { InkRailButton(InkIcon.Table, stringResource(R.string.editor_rail_table), { openToolPanel("table") }) })
@@ -2006,9 +2008,14 @@ internal fun NotebookEditor(
                         editable = { editableLayer(it.layerId) }, writing = { canvas?.writing == true },
                         replace = { strokes, text ->
                             val shape = canvas?.pageShape ?: 1.6f
-                            val box = HandwritingLayout.clear(handwritingTextBox(context, strokes, text, below = false, HandFont.saved(context), notebook.infiniteCanvas, shape),
-                                page.texts.filter { it.layerId == strokes.first().layerId }, shape, if (notebook.infiniteCanvas) Float.MAX_VALUE else .99f)
-                            applyPage(page.copy(strokes = page.strokes.filterNot { stroke -> strokes.any { it.id == stroke.id } }, texts = page.texts + box))
+                            val box = handwritingTextBox(context, strokes, text, below = false, HandFont.saved(context), notebook.infiniteCanvas, shape)
+                            val rest = page.strokes.filterNot { stroke -> strokes.any { it.id == stroke.id } }
+                            if (beautifyInk) {
+                                // The letters are new ink: they are not read again.
+                                val letters = HandwritingLayout.glyphs(box, strokes.first(), shape)
+                                beautifyHandled += letters.map { it.id }
+                                applyPage(page.copy(strokes = rest + letters))
+                            } else applyPage(page.copy(strokes = rest, texts = page.texts + box))
                         })
                     }
                     zoomBox?.let { box ->
@@ -2642,10 +2649,12 @@ internal fun handwritingTextBox(context: android.content.Context, strokes: List<
     // The baseline that puts the top of the first line's letters where the top of the writing was.
     val rise = HandwritingLayout.letters(text.lineSequence().first(), InkText(text = text, x = 0f, y = 0f, size = size, font = choice.builtIn, fontFiles = files)).top
     val baseline = (if (below) bottom + .01f else top) - rise / (600f * shape)
-    // Room up to the page's right edge; handwriting that starts near it moves left to get some.
-    val x = if (infinite) left else left.coerceIn(0f, .6f)
-    val block = InkText(text = text, x = x, y = baseline, size = size, layerId = strokes.first().layerId,
+    // The text starts where the writing did. Only when its longest word would pass the page's right edge does it move left, by just enough.
+    val shaped = InkText(text = text, x = 0f, y = baseline, size = size, layerId = strokes.first().layerId,
         color = strokes.first().color, font = choice.builtIn, fontFiles = files)
+    val longestWord = text.split(' ', '\n').maxOf { HandwritingLayout.width(it, shaped) } + .02f
+    val x = if (infinite) left else left.coerceIn(0f, (.97f - longestWord).coerceAtLeast(0f))
+    val block = shaped.copy(x = x)
     return HandwritingLayout.fit(block, if (infinite) .9f else .97f - x)
 }
 /** Marks a confirmation that applies one of the user's own templates to all pages (the rest of the text is the template's file name). */
