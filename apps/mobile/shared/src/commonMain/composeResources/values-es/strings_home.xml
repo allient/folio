@@ -521,10 +521,4 @@
     <string name="custom_template_empty">Añade una foto, una imagen o una página de PDF. Las notas nuevas empiezan sobre ella y escribes encima.</string>
     <string name="custom_template_cancel">Cancelar</string>
     <string name="custom_template_delete_named">Eliminar %1$s</string>
-    <string name="new_note_orientation_switch">Orientación: %1$s. Cambiar a %2$s</string>
-    <string name="new_note_orientation_menu">Opciones de orientación</string>
-    <string name="new_note_colour_switch">Color del papel: %1$s. Cambiar a %2$s</string>
-    <string name="new_note_colour_menu">Opciones de color del papel</string>
-    <string name="new_note_size_switch">Tamaño: %1$s. Cambiar a %2$s</string>
-    <string name="new_note_size_menu">Opciones de tamaño</string>
 </resources>

@@ -512,10 +512,4 @@
     <string name="custom_template_empty">添加照片、图片或 PDF 的一页。新笔记会以它为底，你在上面书写。</string>
     <string name="custom_template_cancel">取消</string>
     <string name="custom_template_delete_named">删除%1$s</string>
-    <string name="new_note_orientation_switch">方向：%1$s。切换为%2$s</string>
-    <string name="new_note_orientation_menu">方向选项</string>
-    <string name="new_note_colour_switch">纸张颜色：%1$s。切换为%2$s</string>
-    <string name="new_note_colour_menu">纸张颜色选项</string>
-    <string name="new_note_size_switch">尺寸：%1$s。切换为%2$s</string>
-    <string name="new_note_size_menu">尺寸选项</string>
 </resources>

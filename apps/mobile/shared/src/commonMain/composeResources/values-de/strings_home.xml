@@ -529,10 +529,4 @@
     <string name="custom_template_empty">Füge ein Foto, ein Bild oder eine PDF-Seite hinzu. Neue Notizen beginnen darauf, und du schreibst darüber.</string>
     <string name="custom_template_cancel">Abbrechen</string>
     <string name="custom_template_delete_named">%1$s löschen</string>
-    <string name="new_note_orientation_switch">Ausrichtung: %1$s. Wechseln zu %2$s</string>
-    <string name="new_note_orientation_menu">Ausrichtungsoptionen</string>
-    <string name="new_note_colour_switch">Papierfarbe: %1$s. Wechseln zu %2$s</string>
-    <string name="new_note_colour_menu">Papierfarben-Optionen</string>
-    <string name="new_note_size_switch">Größe: %1$s. Wechseln zu %2$s</string>
-    <string name="new_note_size_menu">Größenoptionen</string>
 </resources>
