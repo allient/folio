@@ -203,37 +203,31 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     var importError by remember { mutableStateOf<String?>(null) }
     // The user's own templates of the New note sheet.
     val ownTemplates = remember(context) { CustomTemplates(context.applicationContext, files) }
-    var ownNames by remember { mutableStateOf(ownTemplates.list().map { it.name }) }
+    fun ownList() = ownTemplates.list().map { com.allient.folio.home.OwnTemplateItem(it.name, ownTemplates.isLandscape(it)) }
+    var ownItems by remember { mutableStateOf(ownList()) }
+    // The picture being cropped (a staged copy in the media folder), and the size and orientation the sheet had when it was added.
+    var cropPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var addSize by rememberSaveable { mutableStateOf(NewNotePage.DEFAULT_SIZE) }
+    var addLandscape by rememberSaveable { mutableStateOf(false) }
     var ownPdf by rememberSaveable { mutableStateOf<String?>(null) }
-    var ownPdfPages by rememberSaveable { mutableIntStateOf(0) }
-    fun addOwnTemplate(uri: Uri, pdfPage: Int = 0, discardAfter: Boolean = false) {
+    suspend fun refreshOwn() { ownItems = withContext(Dispatchers.IO) { ownList() } }
+    fun stageForCrop(uri: Uri, discardCamera: Boolean = false) {
         scope.launch {
-            try {
-                withContext(Dispatchers.IO) { ownTemplates.add(uri, pdfPage) }
-                ownNames = ownTemplates.list().map { it.name }
-            } catch (error: CancellationException) { throw error }
+            try { cropPath = withContext(Dispatchers.IO) { ownTemplates.stage(uri) }.path }
+            catch (error: CancellationException) { throw error }
             catch (error: Exception) { importError = error.userMessage(resources, R.string.error_import_file) }
             catch (error: OutOfMemoryError) { importError = resources.getString(R.string.error_import_file) }
-            finally { if (discardAfter) withContext(NonCancellable) { CameraCapture.discard(context, uri) } }
+            finally { if (discardCamera) withContext(NonCancellable) { CameraCapture.discard(context, uri) } }
         }
     }
     val takeOwnPhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
         if (taken) scope.launch {
             val photo = withContext(Dispatchers.IO) { CameraCapture.compressed(context) }
-            if (photo != null) addOwnTemplate(photo, discardAfter = true) else importError = resources.getString(R.string.editor_error_camera)
+            if (photo != null) stageForCrop(photo, discardCamera = true) else importError = resources.getString(R.string.editor_error_camera)
         }
     }
-    val pickOwnImage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) addOwnTemplate(uri) }
-    val pickOwnPdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
-            try {
-                val pages = withContext(Dispatchers.IO) { files.pdfPageCount(uri) }
-                if (pages == 1) addOwnTemplate(uri) else { ownPdfPages = pages; ownPdf = uri.toString() }
-            } catch (error: CancellationException) { throw error }
-            catch (error: Exception) { importError = error.userMessage(resources, R.string.error_import_file) }
-            catch (error: OutOfMemoryError) { importError = resources.getString(R.string.error_import_file) }
-        }
-    }
+    val pickOwnImage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) stageForCrop(uri) }
+    val pickOwnPdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) ownPdf = uri.toString() }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showPenSettings by remember { mutableStateOf(false) }
     if (showPenSettings) GlobalPenSettingsDialog { showPenSettings = false }
@@ -540,8 +534,9 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             }
                             NotebookPageThumbnail(page, modifier, bordered = false, pageAspect = pageAspect.takeIf { it > 0f })
                         },
-                        ownTemplates = com.allient.folio.home.OwnTemplates(ownNames,
-                            onAdd = { source ->
+                        ownTemplates = com.allient.folio.home.OwnTemplates(ownItems,
+                            onAdd = { source, size, landscape ->
+                                addSize = size; addLandscape = landscape
                                 when (source) {
                                     "camera" -> try { takeOwnPhoto.launch(CameraCapture.target(context)) }
                                         catch (_: android.content.ActivityNotFoundException) { importError = resources.getString(R.string.editor_error_camera) }
@@ -550,7 +545,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                                     else -> pickOwnPdf.launch(arrayOf("application/pdf"))
                                 }
                             },
-                            onDelete = { name -> scope.launch { withContext(Dispatchers.IO) { ownTemplates.delete(name) }; ownNames = ownTemplates.list().map { it.name } } }),
+                            onDelete = { name -> scope.launch { withContext(Dispatchers.IO) { ownTemplates.delete(name) }; refreshOwn() } }),
                         thumbnail = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { note ->
                             (note.pages.firstOrNull { it.id == note.lastViewedPageId } ?: note.pages.firstOrNull())?.let { NotebookPageThumbnail(it, modifier, pageAspect = note.widePageAspect) }
                         } },
@@ -584,8 +579,22 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
             }
             repository.officeImportPrompt?.let { OfficeImportDialog(it.landscape, repository::answerOfficeImport) }
             repository.fontDownloadPrompt?.let { prompt -> FontDownloadDialog(prompt, repository::answerFontDownload) }
+            cropPath?.let { path ->
+                fun drop() { cropPath = null; ownTemplates.discard(java.io.File(path)) }
+                TemplateCropDialog(path, addSize, addLandscape, onCancel = ::drop, onConfirm = { left, top, right, bottom, landscape ->
+                    cropPath = null
+                    scope.launch {
+                        try { withContext(Dispatchers.IO) { ownTemplates.addCropped(java.io.File(path), left, top, right, bottom, landscape, addSize) }; refreshOwn() }
+                        catch (error: CancellationException) { throw error }
+                        catch (error: Exception) { importError = error.userMessage(resources, R.string.error_import_file) }
+                        catch (error: OutOfMemoryError) { importError = resources.getString(R.string.error_import_file) }
+                        finally { withContext(NonCancellable) { ownTemplates.discard(java.io.File(path)) } }
+                    }
+                })
+            }
             ownPdf?.let { uri ->
-                PdfPageDialog(ownPdfPages, key = uri, onUse = { number -> ownPdf = null; addOwnTemplate(Uri.parse(uri), number - 1) }, onDismiss = { ownPdf = null })
+                PdfTemplatePicker(Uri.parse(uri), files, ownTemplates, onImported = { scope.launch { refreshOwn() } },
+                    onError = { error -> importError = (error as? Exception)?.userMessage(resources, R.string.error_import_file) ?: resources.getString(R.string.error_import_file) }, onClose = { ownPdf = null })
             }
             (importError ?: repository.importError ?: repository.audioError)?.let { message ->
                 AlertDialog(onDismissRequest = { importError = null; repository.clearImportError(); repository.clearAudioError() }, title = { Text(stringResource(R.string.main_operation_failed)) }, text = { Text(message) }, confirmButton = { TextButton(onClick = { importError = null; repository.clearImportError(); repository.clearAudioError() }) { Text(stringResource(R.string.main_ok)) } })

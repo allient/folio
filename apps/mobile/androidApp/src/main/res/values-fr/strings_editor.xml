@@ -384,4 +384,19 @@
     <string name="editor_template_remove_all_text">Votre modèle sera retiré de toutes les pages. Cette action est irréversible.</string>
     <string name="editor_template_remove_all_confirm">Retirer</string>
     <string name="editor_template_skipped">Pages inchangées : %1$d. Une image de page importée masquerait le modèle, ou la page a déjà 10 calques.</string>
+    <string name="template_crop_hint">Faites glisser le cadre pour le placer. Pincez ou tirez sur le coin pour le redimensionner.</string>
+    <string name="template_crop_cancel">Annuler</string>
+    <string name="template_crop_confirm">Utiliser ce cadrage</string>
+    <string name="template_crop_frame">Cadre de recadrage</string>
+    <string name="template_crop_orientation">Cadre : %1$s. Passer en %2$s</string>
+    <string name="template_vertical">Vertical</string>
+    <string name="template_horizontal">Horizontal</string>
+    <string name="template_pdf_title">Choisir des pages</string>
+    <string name="template_pdf_close">Fermer</string>
+    <string name="template_pdf_import">Importer %1$d</string>
+    <string name="template_pdf_select_all">Tout sélectionner</string>
+    <string name="template_pdf_clear">Effacer la sélection</string>
+    <string name="template_pdf_page">Page %1$d</string>
+    <string name="template_pdf_page_selected">Page %1$d, sélectionnée</string>
+    <string name="template_pdf_hint">Chaque page choisie devient un modèle.</string>
 </resources>

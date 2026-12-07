@@ -379,4 +379,19 @@
     <string name="editor_template_remove_all_text">Ihre Vorlage wird von allen Seiten entfernt. Das kann nicht rückgängig gemacht werden.</string>
     <string name="editor_template_remove_all_confirm">Entfernen</string>
     <string name="editor_template_skipped">Unveränderte Seiten: %1$d. Ein importiertes Seitenbild würde die Vorlage verdecken, oder die Seite hat bereits 10 Ebenen.</string>
+    <string name="template_crop_hint">Ziehe den Rahmen an die richtige Stelle. Zum Ändern der Größe zusammenziehen oder an der Ecke ziehen.</string>
+    <string name="template_crop_cancel">Abbrechen</string>
+    <string name="template_crop_confirm">Diesen Ausschnitt verwenden</string>
+    <string name="template_crop_frame">Zuschneiderahmen</string>
+    <string name="template_crop_orientation">Rahmen: %1$s. Wechseln zu %2$s</string>
+    <string name="template_vertical">Hochformat</string>
+    <string name="template_horizontal">Querformat</string>
+    <string name="template_pdf_title">Seiten wählen</string>
+    <string name="template_pdf_close">Schließen</string>
+    <string name="template_pdf_import">%1$d importieren</string>
+    <string name="template_pdf_select_all">Alle auswählen</string>
+    <string name="template_pdf_clear">Auswahl löschen</string>
+    <string name="template_pdf_page">Seite %1$d</string>
+    <string name="template_pdf_page_selected">Seite %1$d, ausgewählt</string>
+    <string name="template_pdf_hint">Jede gewählte Seite wird eine Vorlage.</string>
 </resources>

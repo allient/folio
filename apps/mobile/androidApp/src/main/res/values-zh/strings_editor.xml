@@ -374,4 +374,19 @@
     <string name="editor_template_remove_all_text">所有页面上的自定义模板都会被移除。此操作无法撤销。</string>
     <string name="editor_template_remove_all_confirm">移除</string>
     <string name="editor_template_skipped">未更改的页面数：%1$d。导入的页面图片会遮住模板，或该页面已有 10 个图层。</string>
+    <string name="template_crop_hint">拖动边框来定位。双指缩放或拖动边角来调整大小。</string>
+    <string name="template_crop_cancel">取消</string>
+    <string name="template_crop_confirm">使用此裁剪</string>
+    <string name="template_crop_frame">裁剪框</string>
+    <string name="template_crop_orientation">裁剪框：%1$s。切换为%2$s</string>
+    <string name="template_vertical">纵向</string>
+    <string name="template_horizontal">横向</string>
+    <string name="template_pdf_title">选择页面</string>
+    <string name="template_pdf_close">关闭</string>
+    <string name="template_pdf_import">导入 %1$d</string>
+    <string name="template_pdf_select_all">全选</string>
+    <string name="template_pdf_clear">清除选择</string>
+    <string name="template_pdf_page">第 %1$d 页</string>
+    <string name="template_pdf_page_selected">第 %1$d 页，已选择</string>
+    <string name="template_pdf_hint">每个选中的页面成为一个模板。</string>
 </resources>

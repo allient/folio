@@ -18,6 +18,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.DropdownMenu
@@ -69,10 +70,13 @@ typealias PagePreview = @Composable (template: String, paperColor: String, pageA
 
 /**
  * The user's own templates, when the host can keep them (a picture each, shown through the page preview as
- * `custom:<id>`). [ids] are newest first; [onAdd] gets "camera", "gallery" or "pdf"; the host reports the result by
- * changing [ids].
+ * `custom:<id>`). [items] are newest first; [onAdd] gets "camera", "gallery" or "pdf" and the size and orientation the
+ * sheet has chosen; the host reports the result by changing [items].
  */
-class OwnTemplates(val ids: List<String>, val onAdd: (String) -> Unit, val onDelete: (String) -> Unit)
+class OwnTemplates(val items: List<OwnTemplateItem>, val onAdd: (source: String, sizeId: String, landscape: Boolean) -> Unit, val onDelete: (String) -> Unit)
+
+/** One saved template: its id and whether its picture is a horizontal (wide) page. */
+class OwnTemplateItem(val id: String, val landscape: Boolean)
 
 private class Choice(val id: String, val label: String, val leading: (@Composable () -> Unit)? = null)
 
@@ -96,12 +100,13 @@ internal fun NewNoteSheet(
     val activeTab = tab.takeIf { it in tabs } ?: "Recommended"
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     // A template just added is picked at once; a deleted one is not kept as the choice.
-    var known by remember { mutableStateOf(own?.ids.orEmpty().toSet()) }
-    LaunchedEffect(own?.ids) {
-        val ids = own?.ids.orEmpty()
-        ids.firstOrNull { it !in known }?.let { onTemplate(NewNotePage.CUSTOM_PREFIX + it) }
-        if (template.startsWith(NewNotePage.CUSTOM_PREFIX) && template.removePrefix(NewNotePage.CUSTOM_PREFIX) !in ids) onTemplate("blank")
-        known = ids.toSet()
+    var known by remember { mutableStateOf(own?.items.orEmpty().map { it.id }.toSet()) }
+    LaunchedEffect(own?.items?.map { it.id }) {
+        val items = own?.items.orEmpty()
+        // A new one is chosen at once; a note takes the shape of its template when that differs from the sheet's.
+        items.firstOrNull { it.id !in known }?.let { onTemplate(NewNotePage.CUSTOM_PREFIX + it.id); if (it.landscape != landscape) onLandscape(it.landscape) }
+        if (template.startsWith(NewNotePage.CUSTOM_PREFIX) && items.none { it.id == template.removePrefix(NewNotePage.CUSTOM_PREFIX) }) onTemplate("blank")
+        known = items.map { it.id }.toSet()
     }
     val orientation = stringResource(if (landscape) Res.string.new_note_horizontal else Res.string.new_note_vertical)
     deleting?.let { id ->
@@ -208,15 +213,17 @@ internal fun NewNoteSheet(
                     item(span = { GridItemSpan(maxLineSpan) }, key = "tabs") { tabsBand() }
                 }
                 if (activeTab == "Custom" && own != null) {
-                    item(key = "custom-add") { AddOwnTemplate(shape, own.onAdd) }
-                    items(own.ids, key = { "custom-$it" }) { id ->
+                    item(key = "custom-add") { AddOwnTemplate(shape) { source -> own.onAdd(source, sizeId, landscape) } }
+                    items(own.items, key = { "custom-${it.id}" }) { item ->
+                        val id = item.id
                         val value = NewNotePage.CUSTOM_PREFIX + id
                         val on = template == value
-                        val label = stringResource(Res.string.custom_template_name, own.ids.size - own.ids.indexOf(id))
+                        val label = stringResource(Res.string.custom_template_name, own.items.size - own.items.indexOf(item))
+                        val itemShape = NewNotePage.shape(sizeId, item.landscape)
                         val description = if (on) stringResource(Res.string.home_selected_suffix, label) else label
-                        Column(Modifier.clickable { onTemplate(value) }.testTag("select-template-$value").semantics { contentDescription = description }) {
-                            Box(Modifier.fillMaxWidth().aspectRatio(1f / shape).clip(RoundedCornerShape(6.dp)).border(if (on) 2.dp else 1.dp, if (on) primary else FolioBrand.Hairline, RoundedCornerShape(6.dp))) {
-                                draw(value, stored, aspect, Modifier.fillMaxSize())
+                        Column(Modifier.clickable { onTemplate(value); if (item.landscape != landscape) onLandscape(item.landscape) }.testTag("select-template-$value").semantics { contentDescription = description }) {
+                            Box(Modifier.fillMaxWidth().aspectRatio(1f / itemShape).clip(RoundedCornerShape(6.dp)).border(if (on) 2.dp else 1.dp, if (on) primary else FolioBrand.Hairline, RoundedCornerShape(6.dp))) {
+                                draw(value, stored, NewNotePage.pageAspect(sizeId, item.landscape), Modifier.fillMaxSize())
                                 val delete = stringResource(Res.string.custom_template_delete_named, label)
                                 IconButton({ deleting = id }, Modifier.align(Alignment.TopEnd).size(48.dp).testTag("delete-custom-$id").semantics { contentDescription = delete }) {
                                     Box(Modifier.size(32.dp).clip(CircleShape).background(Color.White.copy(alpha = .9f)).border(1.dp, FolioBrand.Hairline, CircleShape), contentAlignment = Alignment.Center) {
@@ -228,7 +235,7 @@ internal fun NewNoteSheet(
                                 color = if (on) primary else HomeInk, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal)
                         }
                     }
-                    if (own.ids.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "custom-empty") {
+                    if (own.items.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "custom-empty") {
                         Text(stringResource(Res.string.custom_template_empty), Modifier.padding(top = 4.dp), fontSize = 13.sp, lineHeight = 18.sp, color = HomeMuted)
                     }
                 }
@@ -270,10 +277,11 @@ internal fun NewNoteSheet(
     }
 }
 
-/** The first tile of the Custom shelf: a dashed page with a plus, which opens the three places a template can come from. */
+/** The first tile of the Custom shelf: a dashed page with a plus, which opens a sheet with the three places a template can come from. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun AddOwnTemplate(shape: Float, onAdd: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary
     val add = stringResource(Res.string.custom_template_add)
     Column {
@@ -282,13 +290,21 @@ private fun AddOwnTemplate(shape: Float, onAdd: (String) -> Unit) {
                 drawRoundRect(HomeLine, cornerRadius = CornerRadius(6.dp.toPx()), style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f))))
             }
             Box(Modifier.size(40.dp).clip(CircleShape).background(primary), contentAlignment = Alignment.Center) { HomeSymbol(Symbol.Plus, Modifier.size(22.dp), tint = Color.White) }
-            DropdownMenu(open, { open = false }, modifier = Modifier.penPressureFilter()) {
-                listOf("camera" to Res.string.custom_template_camera, "gallery" to Res.string.custom_template_gallery, "pdf" to Res.string.custom_template_pdf).forEach { (source, label) ->
-                    DropdownMenuItem(text = { Text(stringResource(label)) }, modifier = Modifier.heightIn(min = 48.dp).testTag("custom-template-$source"), onClick = { open = false; onAdd(source) })
-                }
-            }
         }
         Text(add, Modifier.fillMaxWidth().padding(top = 6.dp), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, color = HomeInk)
+    }
+    if (open) ModalBottomSheet(onDismissRequest = { open = false }, containerColor = FolioBrand.Cream, modifier = Modifier.testTag("custom-template-sheet")) {
+        Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 20.dp)) {
+            Text(add, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), fontSize = 14.sp, lineHeight = 18.sp, color = HomeMuted)
+            listOf(Triple("camera", Res.string.custom_template_camera, Lucide.Camera), Triple("gallery", Res.string.custom_template_gallery, Lucide.Image), Triple("pdf", Res.string.custom_template_pdf, Lucide.FileText)).forEach { (source, label, icon) ->
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp)).clickable { open = false; onAdd(source) }.padding(horizontal = 12.dp).testTag("custom-template-$source"),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Icon(icon, null, Modifier.size(22.dp), tint = primary)
+                    Text(stringResource(label), fontSize = 16.sp, lineHeight = 22.sp, color = HomeInk)
+                }
+            }
+            TextButton(onClick = { open = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("custom-template-cancel")) { Text(stringResource(Res.string.custom_template_cancel), fontSize = 16.sp) }
+        }
     }
 }
 

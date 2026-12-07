@@ -1,8 +1,10 @@
 package com.allient.folio
 
 import android.content.Context
+import android.graphics.Bitmap
 import java.io.File
 import java.util.UUID
+import kotlin.math.roundToInt
 
 /**
  * The user's own page templates for the New note sheet: pictures (a photo, an image, one PDF page) kept in
@@ -35,8 +37,74 @@ internal class CustomTemplates(private val context: Context, private val files: 
         } catch (error: Throwable) { picture.delete(); target.delete(); throw error }
     }
 
+    /**
+     * Copies the picture at [uri] into the media folder to be edited, with the same checks and 20 MB limit as inserting
+     * an image; a file that is not a picture is refused and leaves nothing. The caller deletes the staged file with
+     * [discard] once it is cropped or dropped. Blocking.
+     */
+    fun stage(uri: android.net.Uri): File {
+        val staged = File(files.copyAttachment(uri).path)
+        try { files.fitPicture(staged.path); return staged } catch (error: Throwable) { staged.delete(); throw error }
+    }
+
+    /** Deletes a staged picture and forgets its decoded copies. */
+    fun discard(staged: File) { NotebookImageStore.evict(staged.path); staged.delete() }
+
+    /**
+     * Keeps the part of [staged] inside the crop (fractions of the upright picture: [left], [top], [right], [bottom]) as
+     * a template that fills a whole page: 1200 x 1920 when vertical, 1920 wide in the shape of [sizeId] when
+     * [landscape]. No paper shows behind it. Blocking.
+     */
+    fun addCropped(staged: File, left: Float, top: Float, right: Float, bottom: Float, landscape: Boolean, sizeId: String = NewNotePage.DEFAULT_SIZE): File = synchronized(LOCK) {
+        requireUser(list().size < MAX, R.string.error_custom_template_limit, MAX) { "At most $MAX own templates." }
+        val source = NotebookImageStore.get(staged.path, context.filesDir, true)
+        requireUser(source != null, R.string.error_image_unsupported) { "This image format cannot be opened." }
+        source!!
+        val x = (left.coerceIn(0f, 1f) * source.width).toInt().coerceIn(0, source.width - 1)
+        val y = (top.coerceIn(0f, 1f) * source.height).toInt().coerceIn(0, source.height - 1)
+        val cropped = Bitmap.createBitmap(source, x, y, ((right.coerceIn(0f, 1f) * source.width).toInt() - x).coerceIn(1, source.width - x), ((bottom.coerceIn(0f, 1f) * source.height).toInt() - y).coerceIn(1, source.height - y))
+        val width = if (landscape) 1920 else 1200
+        val height = if (landscape) (1920 * NewNotePage.pageAspect(sizeId, true)).roundToInt() else 1920
+        val scaled = Bitmap.createScaledBitmap(cropped, width, height, true)
+        val target = File(directory, "${UUID.randomUUID()}.jpg")
+        try {
+            check(directory.isDirectory || directory.mkdirs()) { "Cannot create the template folder." }
+            target.outputStream().use { check(scaled.compress(Bitmap.CompressFormat.JPEG, 88, it)) }
+            target
+        } catch (error: Throwable) { target.delete(); throw error }
+        finally { if (scaled !== cropped) scaled.recycle(); if (cropped !== source) cropped.recycle() }
+    }
+
+    /** One template per page of [pages] (0-based), each a page of the PDF fitted on a white page of its own orientation; page order is kept. All or none. Blocking. */
+    fun addPdfPages(session: NotebookFiles.PdfSession, pages: List<Int>): List<File> = synchronized(LOCK) {
+        val chosen = pages.distinct().sorted()
+        requireUser(list().size + chosen.size <= MAX, R.string.error_custom_template_limit, MAX) { "At most $MAX own templates." }
+        val saved = mutableListOf<File>()
+        try {
+            check(directory.isDirectory || directory.mkdirs()) { "Cannot create the template folder." }
+            val base = System.currentTimeMillis()
+            chosen.forEachIndexed { position, index ->
+                val landscape = session.isLandscape(index)
+                val bitmap = session.fitted(index, if (landscape) 1920 else 1200, if (landscape) (1920 * NewNotePage.pageAspect(NewNotePage.DEFAULT_SIZE, true)).roundToInt() else 1920)
+                val target = File(directory, "${UUID.randomUUID()}.png").also(saved::add)
+                try { target.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) } } finally { bitmap.recycle() }
+                // The pages of one import list in page order, newest first as a group.
+                target.setLastModified(base + (chosen.size - 1 - position) * 1000L)
+            }
+            saved.toList()
+        } catch (error: Throwable) { saved.forEach(File::delete); throw error }
+    }
+
+    /** Whether the picture is wider than tall (a horizontal template). */
+    fun isLandscape(template: File): Boolean {
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(template.path, bounds)
+        val rotation = runCatching { androidx.exifinterface.media.ExifInterface(template.path).rotationDegrees }.getOrDefault(0)
+        return if (rotation == 90 || rotation == 270) bounds.outHeight > bounds.outWidth else bounds.outWidth > bounds.outHeight
+    }
+
     /** Deletes the template called [name] (a file name, never a path); false when there is none. */
-    fun delete(name: String): Boolean = find(name)?.delete() == true
+    fun delete(name: String): Boolean = find(name)?.let { NotebookImageStore.evict(it.path); it.delete() } == true
 
     fun find(name: String): File? {
         val file = File(directory, name)

@@ -384,4 +384,19 @@
     <string name="editor_template_remove_all_text">Seu modelo será removido de todas as páginas. Isso não pode ser desfeito.</string>
     <string name="editor_template_remove_all_confirm">Remover</string>
     <string name="editor_template_skipped">Páginas sem alteração: %1$d. Uma imagem de página importada esconderia o modelo, ou a página já tem 10 camadas.</string>
+    <string name="template_crop_hint">Arraste a moldura para posicioná-la. Faça o gesto de pinça ou arraste o canto para redimensionar.</string>
+    <string name="template_crop_cancel">Cancelar</string>
+    <string name="template_crop_confirm">Usar este recorte</string>
+    <string name="template_crop_frame">Moldura de recorte</string>
+    <string name="template_crop_orientation">Moldura: %1$s. Mudar para %2$s</string>
+    <string name="template_vertical">Vertical</string>
+    <string name="template_horizontal">Horizontal</string>
+    <string name="template_pdf_title">Escolher páginas</string>
+    <string name="template_pdf_close">Fechar</string>
+    <string name="template_pdf_import">Importar %1$d</string>
+    <string name="template_pdf_select_all">Selecionar tudo</string>
+    <string name="template_pdf_clear">Limpar seleção</string>
+    <string name="template_pdf_page">Página %1$d</string>
+    <string name="template_pdf_page_selected">Página %1$d, selecionada</string>
+    <string name="template_pdf_hint">Cada página escolhida vira um modelo.</string>
 </resources>

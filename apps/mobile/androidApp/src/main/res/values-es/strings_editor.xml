@@ -384,4 +384,19 @@
     <string name="editor_template_remove_all_text">Tu plantilla se quitará de todas las páginas. No se puede deshacer.</string>
     <string name="editor_template_remove_all_confirm">Quitar</string>
     <string name="editor_template_skipped">Páginas sin cambios: %1$d. Una imagen de página importada taparía la plantilla, o la página ya tiene 10 capas.</string>
+    <string name="template_crop_hint">Arrastra el marco para colocarlo. Pellizca o arrastra la esquina para cambiar el tamaño.</string>
+    <string name="template_crop_cancel">Cancelar</string>
+    <string name="template_crop_confirm">Usar este recorte</string>
+    <string name="template_crop_frame">Marco de recorte</string>
+    <string name="template_crop_orientation">Marco: %1$s. Cambiar a %2$s</string>
+    <string name="template_vertical">Vertical</string>
+    <string name="template_horizontal">Horizontal</string>
+    <string name="template_pdf_title">Elegir páginas</string>
+    <string name="template_pdf_close">Cerrar</string>
+    <string name="template_pdf_import">Importar %1$d</string>
+    <string name="template_pdf_select_all">Seleccionar todo</string>
+    <string name="template_pdf_clear">Borrar selección</string>
+    <string name="template_pdf_page">Página %1$d</string>
+    <string name="template_pdf_page_selected">Página %1$d, seleccionada</string>
+    <string name="template_pdf_hint">Cada página elegida será una plantilla.</string>
 </resources>

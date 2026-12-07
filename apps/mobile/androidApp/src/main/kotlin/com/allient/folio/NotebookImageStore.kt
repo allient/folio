@@ -52,6 +52,12 @@ internal object NotebookImageStore {
         }
     }
 
+    /** Forgets every decoded size of the file at [path], once it is deleted or no longer shown. */
+    fun evict(path: String) {
+        val prefix = File(path).absolutePath + "@"
+        images.snapshot().keys.filter { it.startsWith(prefix) }.forEach { images.remove(it) }
+    }
+
     private fun orient(decoded: Bitmap, source: File): Bitmap {
         val exif = try { ExifInterface(source) } catch (_: Exception) { return decoded }
         val degrees = exif.rotationDegrees

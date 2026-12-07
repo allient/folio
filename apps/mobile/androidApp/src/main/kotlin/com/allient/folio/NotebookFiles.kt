@@ -844,6 +844,65 @@ internal class NotebookFiles(
         } finally { localPdf.delete() }
     }
 
+    /**
+     * An open copy of an untrusted PDF for choosing pages (checked like [withPdf]: size, free storage, 1 to
+     * [MAX_PDF_PAGES] pages). Calls are serialized, because [PdfRenderer] draws one page at a time; [close] deletes the copy.
+     */
+    inner class PdfSession internal constructor(private val local: File, private val descriptor: ParcelFileDescriptor, private val renderer: PdfRenderer) : java.io.Closeable {
+        private var closed = false
+        val pageCount: Int = renderer.pageCount
+
+        fun isLandscape(index: Int): Boolean = synchronized(this) { check(!closed); renderer.openPage(index).use { it.width > it.height } }
+
+        /** Page [index] drawn [width] px wide in its own proportions, on white. */
+        fun thumbnail(index: Int, width: Int): Bitmap = synchronized(this) {
+            check(!closed)
+            renderer.openPage(index).use { page ->
+                val height = (width.toFloat() * page.height / page.width).toInt().coerceAtLeast(1)
+                Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { it.eraseColor(Color.WHITE); page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY) }
+            }
+        }
+
+        /** Page [index] fitted and centred on a white [width] x [height] picture. */
+        fun fitted(index: Int, width: Int, height: Int): Bitmap = synchronized(this) {
+            check(!closed)
+            renderer.openPage(index).use { page ->
+                val scale = minOf(width.toFloat() / page.width, height.toFloat() / page.height)
+                val w = (page.width * scale).toInt().coerceIn(1, width); val h = (page.height * scale).toInt().coerceIn(1, height)
+                val inner = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                try {
+                    inner.eraseColor(Color.WHITE); page.render(inner, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
+                        it.eraseColor(Color.WHITE); android.graphics.Canvas(it).drawBitmap(inner, (width - w) / 2f, (height - h) / 2f, null)
+                    }
+                } finally { inner.recycle() }
+            }
+        }
+
+        override fun close() = synchronized(this) {
+            if (!closed) { closed = true; runCatching { renderer.close() }; runCatching { descriptor.close() }; local.delete(); Unit }
+        }
+    }
+
+    /** Opens [uri] for choosing pages. A refused file (too large, corrupt, encrypted, no pages) leaves nothing behind. Call on a worker thread. */
+    fun openPdfSession(uri: Uri): PdfSession {
+        val local = File(context.cacheDir, "pdf-import-${UUID.randomUUID()}.pdf")
+        var descriptor: ParcelFileDescriptor? = null
+        var renderer: PdfRenderer? = null
+        try {
+            copyForImport(uri, local)
+            descriptor = ParcelFileDescriptor.open(local, ParcelFileDescriptor.MODE_READ_ONLY)
+            renderer = PdfRenderer(descriptor)
+            requireUser(renderer.pageCount >= 1, R.string.error_pdf_page_count, 1, MAX_PDF_PAGES) { "Import a PDF with 1–$MAX_PDF_PAGES pages." }
+            requireUser(renderer.pageCount <= MAX_PDF_PAGES, R.string.error_pdf_too_many_pages, renderer.pageCount, MAX_PDF_PAGES) {
+                "This PDF has ${renderer.pageCount} pages; a notebook holds up to $MAX_PDF_PAGES. Open it as a book instead." }
+            return PdfSession(local, descriptor, renderer)
+        } catch (error: Throwable) {
+            runCatching { renderer?.close() }; runCatching { descriptor?.close() }; local.delete()
+            throw error
+        }
+    }
+
     /** Page [index] as a picture in [mediaDir], fitted inside a notebook page; its file is added to [written]. */
     private fun pictureOfPage(renderer: PdfRenderer, index: Int, aspect: Float, written: MutableList<File>): InkImage {
         // Wide pages are shown across a landscape screen, so they get more pixels than the 1200-wide portrait page.

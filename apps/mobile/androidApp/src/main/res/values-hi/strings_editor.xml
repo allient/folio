@@ -379,4 +379,19 @@
     <string name="editor_template_remove_all_text">आपका टेम्पलेट हर पेज से हट जाएगा। इसे वापस नहीं किया जा सकता।</string>
     <string name="editor_template_remove_all_confirm">हटाएँ</string>
     <string name="editor_template_skipped">बिना बदलाव वाले पेज: %1$d. इम्पोर्ट की गई पेज इमेज टेम्पलेट को ढक देगी, या पेज में पहले से 10 लेयर हैं।</string>
+    <string name="template_crop_hint">फ़्रेम को खींचकर रखें। आकार बदलने के लिए पिंच करें या कोना खींचें।</string>
+    <string name="template_crop_cancel">रद्द करें</string>
+    <string name="template_crop_confirm">यह क्रॉप इस्तेमाल करें</string>
+    <string name="template_crop_frame">क्रॉप फ़्रेम</string>
+    <string name="template_crop_orientation">फ़्रेम: %1$s। %2$s पर बदलें</string>
+    <string name="template_vertical">खड़ा</string>
+    <string name="template_horizontal">आड़ा</string>
+    <string name="template_pdf_title">पेज चुनें</string>
+    <string name="template_pdf_close">बंद करें</string>
+    <string name="template_pdf_import">%1$d इम्पोर्ट करें</string>
+    <string name="template_pdf_select_all">सभी चुनें</string>
+    <string name="template_pdf_clear">चयन हटाएँ</string>
+    <string name="template_pdf_page">पेज %1$d</string>
+    <string name="template_pdf_page_selected">पेज %1$d, चुना गया</string>
+    <string name="template_pdf_hint">चुना गया हर पेज एक टेम्पलेट बनता है।</string>
 </resources>
