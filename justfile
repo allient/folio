@@ -17,6 +17,10 @@ vibe: vibe-clean
 vibe-clean:
     zellij delete-session {{ SESSION_NAME }} 2>/dev/null || true
 
+# Tests chosen from the changed files; `just test-affected --run` runs them, `--full` runs all (before a release)
+test-affected *args:
+    scripts/affected-tests.sh {{ args }}
+
 # Install workspace dependencies
 install:
     bun install
