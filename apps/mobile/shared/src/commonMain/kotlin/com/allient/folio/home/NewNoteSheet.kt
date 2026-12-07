@@ -132,12 +132,22 @@ internal fun NewNoteSheet(
             }
             val shown = if (activeTab == "Custom") emptyList() else NotebookTemplateCatalog.inCategory(activeTab)
             val controlChips: @Composable () -> Unit = {
-                        SelectChip("new-note-colour", stringResource(Res.string.new_note_colour), infinitePaperColorName(paperColor.ifEmpty { "white" }),
-                            { Box(Modifier.size(18.dp).clip(CircleShape).background(Color(PagePaper.argb(stored))).border(1.dp, HomeLine, CircleShape)) },
-                            InfinitePaper.colors.map { (id, _) -> Choice(id, infinitePaperColorName(id)) { Box(Modifier.size(18.dp).clip(CircleShape).background(Color(PagePaper.argb(PagePaper.stored(id)))).border(1.dp, HomeLine, CircleShape)) } },
-                            paperColor.ifEmpty { "white" }, onPaperColor)
-                        SelectChip("new-note-size", stringResource(Res.string.new_note_size), sizeId, null, NewNotePage.sizes.map { Choice(it.id, it.id) }, sizeId, onSize)
-                        OrientationSplit(landscape, onLandscape)
+                val colours = InfinitePaper.colors.map { it.first }
+                val colour = paperColor.ifEmpty { "white" }
+                fun swatch(id: String): @Composable () -> Unit = { Box(Modifier.size(14.dp).clip(CircleShape).background(Color(PagePaper.argb(PagePaper.stored(id)))).border(1.dp, HomeLine, CircleShape)) }
+                val nextColour = colours[(colours.indexOf(colour) + 1) % colours.size]
+                ChoiceSplit("new-note-colour", colours.map { Choice(it, infinitePaperColorName(it), swatch(it)) }, colour, onPaperColor,
+                    stringResource(Res.string.new_note_colour_switch, infinitePaperColorName(colour), infinitePaperColorName(nextColour)),
+                    stringResource(Res.string.new_note_colour_menu), swatch(colour))
+                val sizes = NewNotePage.sizes.map { it.id }
+                val nextSize = sizes[(sizes.indexOf(sizeId) + 1) % sizes.size]
+                ChoiceSplit("new-note-size", sizes.map { Choice(it, it) }, sizeId, onSize,
+                    stringResource(Res.string.new_note_size_switch, sizeId, nextSize), stringResource(Res.string.new_note_size_menu), null)
+                val vertical = stringResource(Res.string.new_note_vertical); val horizontal = stringResource(Res.string.new_note_horizontal)
+                fun page(id: String, tint: Color = HomeMuted): @Composable () -> Unit = { Icon(if (id == "horizontal") Lucide.RectangleHorizontal else Lucide.RectangleVertical, null, Modifier.size(16.dp), tint = tint) }
+                ChoiceSplit("new-note-orientation", listOf(Choice("vertical", vertical, page("vertical")), Choice("horizontal", horizontal, page("horizontal"))), if (landscape) "horizontal" else "vertical",
+                    { onLandscape(it == "horizontal") }, stringResource(Res.string.new_note_orientation_switch, orientation, if (landscape) vertical else horizontal),
+                    stringResource(Res.string.new_note_orientation_menu), page(if (landscape) "horizontal" else "vertical", MaterialTheme.colorScheme.primary))
             }
             val controls: @Composable () -> Unit = {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { controlChips() }
@@ -295,82 +305,55 @@ private fun AddOwnTemplate(shape: Float, onAdd: (String) -> Unit) {
 }
 
 /**
- * Orientation as a Material 3 split button: the leading part names the page and its orientation and a tap switches to the
- * other one; the chevron opens the two choices (checked), turning over while the menu is open. Same 48 dp height and
- * outlined look as the selects beside it.
+ * A Material 3 split button for one of the sheet's three choices: the leading part shows the current choice and a tap
+ * moves to the next; the chevron opens all of them (checked), turning over while open. 36 dp tall to look, with the
+ * 48 dp touch target Material keeps around it, so the three sit in one compact row.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun OrientationSplit(landscape: Boolean, onLandscape: (Boolean) -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
+private fun ChoiceSplit(tag: String, choices: List<Choice>, selected: String, onPick: (String) -> Unit, switchDescription: String, menuDescription: String, currentIcon: (@Composable () -> Unit)?) {
+    var open by rememberSaveable(tag) { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary
-    val vertical = stringResource(Res.string.new_note_vertical); val horizontal = stringResource(Res.string.new_note_horizontal)
-    val current = if (landscape) horizontal else vertical
-    val switchDescription = stringResource(Res.string.new_note_orientation_switch, current, if (landscape) vertical else horizontal)
-    val menuDescription = stringResource(Res.string.new_note_orientation_menu)
+    val current = choices.firstOrNull { it.id == selected } ?: choices.first()
+    val next = choices[(choices.indexOf(current) + 1) % choices.size]
     val turn by animateFloatAsState(if (open) 180f else 0f)
-    val leadingShape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = 6.dp, bottomEnd = 6.dp)
-    val trailingShape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 24.dp, bottomEnd = 24.dp)
+    val leadingShape = RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp, topEnd = 5.dp, bottomEnd = 5.dp)
+    val trailingShape = RoundedCornerShape(topStart = 5.dp, bottomStart = 5.dp, topEnd = 18.dp, bottomEnd = 18.dp)
     val soft = LocalHomeStyle.current.soft
     val line = BorderStroke(1.dp, HomeLine)
     SplitButtonLayout(
         leadingButton = {
             SplitButtonDefaults.LeadingButton(
-                onClick = { onLandscape(!landscape) },
-                modifier = Modifier.heightIn(min = 48.dp).testTag("new-note-orientation").semantics { contentDescription = switchDescription },
+                onClick = { onPick(next.id) },
+                modifier = Modifier.height(36.dp).testTag(tag).semantics { contentDescription = switchDescription },
                 shapes = SplitButtonShapes(leadingShape, leadingShape, leadingShape),
                 colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = HomeInk), border = line,
-                contentPadding = PaddingValues(start = 14.dp, end = 12.dp),
+                contentPadding = PaddingValues(start = 10.dp, end = 8.dp),
             ) {
-                Icon(if (landscape) Lucide.RectangleHorizontal else Lucide.RectangleVertical, null, Modifier.size(18.dp), tint = primary)
-                Spacer(Modifier.width(8.dp))
-                Text(current, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1)
+                if (currentIcon != null) { currentIcon(); Spacer(Modifier.width(6.dp)) }
+                Text(current.label, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1)
             }
         },
         trailingButton = {
             Box {
                 SplitButtonDefaults.TrailingButton(
                     checked = open, onCheckedChange = { open = it },
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("new-note-orientation-menu").semantics { contentDescription = menuDescription },
+                    modifier = Modifier.height(36.dp).testTag("$tag-menu").semantics { contentDescription = menuDescription },
                     shapes = SplitButtonShapes(trailingShape, trailingShape, trailingShape),
                     colors = ButtonDefaults.outlinedButtonColors(containerColor = if (open) soft else Color.White, contentColor = if (open) primary else HomeInk), border = line,
-                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 7.dp),
                 ) {
-                    Icon(Lucide.ChevronDown, null, Modifier.size(20.dp).rotate(turn))
+                    Icon(Lucide.ChevronDown, null, Modifier.size(16.dp).rotate(turn))
                 }
                 DropdownMenu(open, { open = false }, modifier = Modifier.penPressureFilter()) {
-                    listOf("vertical" to vertical, "horizontal" to horizontal).forEach { (id, label) ->
-                        val on = (id == "horizontal") == landscape
-                        DropdownMenuItem(text = { Text(label) }, modifier = Modifier.heightIn(min = 48.dp).testTag("new-note-orientation-$id"),
-                            leadingIcon = { Icon(if (id == "horizontal") Lucide.RectangleHorizontal else Lucide.RectangleVertical, null, Modifier.size(18.dp), tint = if (on) primary else HomeMuted) },
-                            trailingIcon = { if (on) Icon(Lucide.Check, null, Modifier.size(18.dp), tint = primary) },
-                            onClick = { onLandscape(id == "horizontal"); open = false })
+                    choices.forEach { choice ->
+                        val on = choice.id == current.id
+                        DropdownMenuItem(text = { Text(choice.label) }, modifier = Modifier.heightIn(min = 48.dp).testTag("$tag-${choice.id}"),
+                            leadingIcon = choice.leading, trailingIcon = { if (on) Icon(Lucide.Check, null, Modifier.size(18.dp), tint = primary) },
+                            onClick = { onPick(choice.id); open = false })
                     }
                 }
             }
         },
     )
-}
-
-/** A compact select, as in Preferences: the current value and a chevron, a menu of choices under it. */
-@Composable
-private fun SelectChip(tag: String, description: String, value: String, leading: (@Composable () -> Unit)?, choices: List<Choice>, selected: String, onPick: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        Row(
-            Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(Color.White).border(1.dp, HomeLine, RoundedCornerShape(24.dp))
-                .clickable { open = true }.padding(start = 14.dp, end = 10.dp).testTag(tag).semantics { contentDescription = "$description: $value" },
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            leading?.invoke()
-            Text(value, fontSize = 14.sp, lineHeight = 18.sp, color = HomeInk, maxLines = 1)
-            HomeSymbol(Symbol.ChevronDown, Modifier.size(18.dp), tint = HomeMuted)
-        }
-        DropdownMenu(open, { open = false }, modifier = Modifier.penPressureFilter()) {
-            choices.forEach { choice ->
-                DropdownMenuItem(text = { Text(choice.label + if (choice.id == selected) "  ✓" else "") }, leadingIcon = choice.leading,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("$tag-${choice.id}"), onClick = { onPick(choice.id); open = false })
-            }
-        }
-    }
 }
