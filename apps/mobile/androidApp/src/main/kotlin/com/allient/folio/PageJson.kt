@@ -73,7 +73,7 @@ internal object PageJson {
             json.endObject()
         }
         json.endArray()
-        if (page.paperColor.isNotEmpty()) json.field("paperColor", page.paperColor)
+        PagePaper.stored(page.paperColor).let { if (it.isNotEmpty()) json.field("paperColor", it) }
         json.endObject()
         return json.out.toString()
     }

@@ -407,4 +407,5 @@
     <string name="template_pdf_import_none">Importar</string>
     <string name="editor_applies_to">Se aplica a</string>
     <string name="editor_template_selected">%1$s, seleccionada</string>
+    <string name="paper_colour_title">Color del papel</string>
 </resources>

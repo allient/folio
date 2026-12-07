@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -24,7 +25,7 @@ import java.util.Locale
 
 /** RGB selection preserves the brush's independently configured opacity. */
 @Composable
-internal fun BrushColorPicker(initial: Int, onDismiss: () -> Unit, onApply: (Int) -> Unit, onPickFromPage: (() -> Unit)? = null) {
+internal fun BrushColorPicker(initial: Int, onDismiss: () -> Unit, onApply: (Int) -> Unit, onPickFromPage: (() -> Unit)? = null, paper: Boolean = false) {
     val hsv = remember(initial) { FloatArray(3).also { android.graphics.Color.colorToHSV(initial, it) } }
     var hue by remember { mutableFloatStateOf(hsv[0]) }
     var saturation by remember { mutableFloatStateOf(hsv[1]) }
@@ -36,7 +37,7 @@ internal fun BrushColorPicker(initial: Int, onDismiss: () -> Unit, onApply: (Int
     val currentHue by rememberUpdatedState(hue)
     val fieldDescription = stringResource(R.string.brush_saturation_description)
     val hueDescription = stringResource(R.string.brush_hue_description)
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.tools_custom_color)) }, text = {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(if (paper) R.string.paper_colour_title else R.string.tools_custom_color)) }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.brush_saturation_hint), fontSize = 12.sp)
             Canvas(Modifier.fillMaxWidth().height(170.dp)
@@ -66,7 +67,8 @@ internal fun BrushColorPicker(initial: Int, onDismiss: () -> Unit, onApply: (Int
             Slider(hue, { hue = it; updateHex() }, valueRange = 0f..360f,
                 modifier = Modifier.semantics { contentDescription = hueDescription })
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(52.dp).background(Color(rgb()), RoundedCornerShape(12.dp)).border(1.dp, ChromeLine, RoundedCornerShape(12.dp)))
+                if (paper) PaperSample(rgb() or 0xFF000000.toInt())
+                else Box(Modifier.size(52.dp).background(Color(rgb()), RoundedCornerShape(12.dp)).border(1.dp, ChromeLine, RoundedCornerShape(12.dp)))
                 OutlinedTextField(hex, { value ->
                     hex = value.removePrefix("#").take(6)
                     if (hex.matches(Regex("[0-9a-fA-F]{6}"))) {
@@ -78,11 +80,24 @@ internal fun BrushColorPicker(initial: Int, onDismiss: () -> Unit, onApply: (Int
                     isError = !valid, modifier = Modifier.weight(1f))
             }
             if (!valid) Text(stringResource(R.string.brush_hex_error), fontSize = 11.sp, color = MaterialTheme.colorScheme.error)
-            Text(stringResource(R.string.brush_opacity_kept), fontSize = 11.sp, color = ChromeMuted)
+            if (!paper) Text(stringResource(R.string.brush_opacity_kept), fontSize = 11.sp, color = ChromeMuted)
             if (onPickFromPage != null) OutlinedButton(onClick = onPickFromPage, modifier = Modifier.fillMaxWidth()) {
                 InkSymbol(InkIcon.Eyedropper, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.tools_pick_from_page))
             }
         }
     }, confirmButton = { TextButton(enabled = valid, onClick = { onApply((initial and 0xFF000000.toInt()) or (rgb() and 0xFFFFFF)) }) { Text(stringResource(R.string.brush_use_color)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.tools_cancel)) } }, shape = RoundedCornerShape(24.dp))
+}
+
+/** A live sample of a paper colour: a small page in it with ruling and a stroke of the default ink, as they will read. */
+@Composable
+private fun PaperSample(argb: Int) {
+    val stored = PagePaper.fromArgb(argb)
+    val rule = Color(PagePaper.ruleColour(stored, true)); val ink = Color(PagePaper.inkOn(stored, 0xFF232927.toInt()))
+    Canvas(Modifier.size(width = 52.dp, height = 68.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, ChromeLine, RoundedCornerShape(8.dp))) {
+        drawRect(Color(argb))
+        for (i in 1..4) drawLine(rule, Offset(size.width * .1f, size.height * (.18f + i * .17f)), Offset(size.width * .9f, size.height * (.18f + i * .17f)), 1.dp.toPx())
+        val path = androidx.compose.ui.graphics.Path().apply { moveTo(size.width * .14f, size.height * .6f); cubicTo(size.width * .35f, size.height * .2f, size.width * .5f, size.height * .9f, size.width * .84f, size.height * .38f) }
+        drawPath(path, ink, style = Stroke(2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+    }
 }

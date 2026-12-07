@@ -204,6 +204,9 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     // The user's own templates of the New note sheet, and everything that adds one.
     val ownFlow = rememberOwnTemplatesFlow(files) { importError = it }
     val ownTemplates = ownFlow.templates
+    // The New note sheet's last colour, size and orientation, and the custom colours used lately.
+    val paperStore = remember(context) { PaperColourStore(context) }
+    var noteMemory by remember { mutableStateOf(paperStore.read()) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showPenSettings by remember { mutableStateOf(false) }
     if (showPenSettings) GlobalPenSettingsDialog { showPenSettings = false }
@@ -511,6 +514,8 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             NotebookPageThumbnail(page, modifier, bordered = false, pageAspect = pageAspect.takeIf { it > 0f })
                         },
                         ownTemplates = ownFlow.api,
+                        newNoteMemory = noteMemory, onNewNoteMemory = { noteMemory = it; paperStore.write(it) },
+                        colourPicker = { initial, onDismiss, onApply -> BrushColorPicker(initial, onDismiss, onApply, paper = true) },
                         thumbnail = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { note ->
                             (note.pages.firstOrNull { it.id == note.lastViewedPageId } ?: note.pages.firstOrNull())?.let { NotebookPageThumbnail(it, modifier, pageAspect = note.widePageAspect) }
                         } },

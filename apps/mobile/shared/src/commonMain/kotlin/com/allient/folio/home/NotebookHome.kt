@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.composables.icons.lucide.*
 import androidx.compose.foundation.shape.CircleShape
 import com.allient.folio.NotebookTemplateCatalog
+import com.allient.folio.NewNoteMemory
 import com.allient.folio.NewNotePage
 import com.allient.folio.PagePaper
 import androidx.compose.ui.window.Dialog
@@ -121,6 +122,8 @@ fun NotebookHome(
     pagePreview: PagePreview? = null,
     /** The user's own page templates (Custom tab of the New note sheet); the tab is hidden when null. */
     ownTemplates: OwnTemplates? = null,
+    /** What the New note sheet starts with (the last colour, size and orientation, recent custom colours) and where changes are kept; [colourPicker] opens the host's picker for "Custom…". */
+    newNoteMemory: NewNoteMemory = NewNoteMemory(), onNewNoteMemory: (NewNoteMemory) -> Unit = {}, colourPicker: ColourPicker? = null,
     books: List<HomeBook> = emptyList(),
     bookCover: @Composable (String, Modifier) -> Unit = { _, _ -> },
     onOpenBook: (String) -> Unit = {}, onImportBook: (String?) -> Unit = {}, onImportPdfNotebook: (String?) -> Unit = {},
@@ -216,7 +219,7 @@ fun NotebookHome(
     val nextCanvasName = stringResource(Res.string.home_default_canvas_name, liveNotes.size + 1)
     val newNote = { infinite: Boolean ->
         draftName = if (infinite) nextCanvasName else nextNotebookName; selection = "blank"; infiniteCanvas = infinite; infinitePattern = InfinitePaper().template
-        paperColor = "white"; pageSize = NewNotePage.DEFAULT_SIZE; landscape = false; sheetTab = "General"; screen = "create"
+        paperColor = newNoteMemory.colour; pageSize = newNoteMemory.sizeId; landscape = newNoteMemory.landscape; sheetTab = "General"; screen = "create"
     }
     val bounds = remember { mutableStateMapOf<String, Rect>() }
     var dragId by remember { mutableStateOf<String?>(null) }
@@ -319,12 +322,16 @@ fun NotebookHome(
                         changeScreen("create")
                     })
                     "create" -> if (infiniteCanvas) NewCanvasSheet(draftName, { draftName = it }, infinitePattern, { infinitePattern = it }, canvasOpeningZoom, onCanvasOpeningZoom,
+                        recentColours = newNoteMemory.recents, onRecentColour = { onNewNoteMemory(newNoteMemory.copy(recents = NewNoteMemory.pushRecent(newNoteMemory.recents, it))) }, colourPicker = colourPicker,
                         onClose = { changeScreen("home") },
                         onCreate = { if (draftName.isNotBlank() && !creating) { creating = true; onCreate(draftName.trim(), infinitePattern, currentFolder?.id, true, "", 0f) { ok -> creating = false; if (ok) screen = "home" } } })
                     else NewNoteSheet(draftName, { draftName = it }, selection, { selection = it }, paperColor, { paperColor = it }, pageSize, { pageSize = it }, landscape, { landscape = it }, sheetTab, { sheetTab = it },
                         pagePreview ?: templatePreview?.let { draw -> { id, _, _, modifier -> draw(id, modifier) } }, ownTemplates,
                         onClose = { changeScreen("home") },
-                        onCreate = { if (draftName.isNotBlank() && !creating) { creating = true; onCreate(draftName.trim(), selection, currentFolder?.id, false, PagePaper.stored(paperColor), NewNotePage.pageAspect(pageSize, landscape)) { ok -> creating = false; if (ok) screen = "home" } } })
+                        onCreate = { if (draftName.isNotBlank() && !creating) { creating = true; onCreate(draftName.trim(), selection, currentFolder?.id, false, PagePaper.stored(paperColor), NewNotePage.pageAspect(pageSize, landscape)) { ok ->
+                            creating = false
+                            if (ok) { screen = "home"; onNewNoteMemory(newNoteMemory.copy(colour = paperMenuId(paperColor), sizeId = pageSize, landscape = landscape)) } } } },
+                        recentColours = newNoteMemory.recents, onRecentColour = { onNewNoteMemory(newNoteMemory.copy(recents = NewNoteMemory.pushRecent(newNoteMemory.recents, it))) }, colourPicker = colourPicker)
                     "trash" -> TrashScreen(trashItems, preferences.trashRetentionDays, now(), formatDate, preview = { item, modifier ->
                         when (item.kind) {
                             "note" -> thumbnail(item.id, modifier.padding(3.dp))

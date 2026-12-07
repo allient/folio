@@ -404,7 +404,7 @@ internal object NotebookRenderer {
         val dark = PagePaper.dark(paper)
         if (template == "blank") return
         // Rules read clearly without competing with the ink; thumbnails (small) get a touch more contrast.
-        val ruleColor = if (dark) { if (w < 700f) Color.rgb(136, 136, 136) else Color.rgb(122, 122, 122) } else if (w < 700f) Color.rgb(178, 184, 189) else Color.rgb(199, 204, 209)
+        val ruleColor = PagePaper.ruleColour(paper, w < 700f)
         val paint = local.get()!!.paint.apply { reset(); isAntiAlias = true; val small = w < 700f; color = ruleColor; strokeWidth = if (small) 1f else (w / 1200f).coerceAtLeast(.5f) }
         val left = w * .07f; val right = w * .93f
         fun heading(label: String) { paint.color = if (dark) Color.rgb(222, 222, 218) else Color.rgb(72, 76, 78); paint.textSize = w * .032f; paint.style = Paint.Style.FILL; canvas.drawText(label, left, h * .075f, paint); paint.color = ruleColor }

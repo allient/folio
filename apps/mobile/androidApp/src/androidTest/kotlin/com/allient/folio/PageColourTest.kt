@@ -105,4 +105,74 @@ class PageColourTest {
         val file = NotebookFiles(isolated).exportPng(note, dark.copy(template = "blank"))
         assertEquals(PagePaper.argb("dark"), BitmapFactory.decodeFile(file.path).getPixel(10, 10))
     }
+
+    // Custom colours: the same optional field holding a "#RRGGBB".
+    private val teal = NotebookPage(id = "teal", template = "lined", paperColor = "#2F7A68")
+    private val pink = NotebookPage(id = "pink", template = "grid", paperColor = "#FBE6EA")
+    private val custom = note.copy(pages = listOf(NotebookPage(id = "plain"), teal, pink))
+
+    @Test fun bothWritersSpellACustomColourTheSame() {
+        val text = NotebookStorage.serializeNotebook(custom.copy(pages = listOf(teal)))
+        assertTrue(text.contains("\"paperColor\":\"#2F7A68\""))
+        assertTrue(text.contains(PageJson.write(teal)))
+    }
+
+    @Test fun aMalformedColourIsNeverWritten() {
+        for (bad in listOf("#2F7", "red", "#GGGGGG", "dark2")) {
+            val page = NotebookPage(paperColor = bad)
+            assertFalse(bad, PageJson.write(page).contains("paperColor"))
+            assertFalse(bad, NotebookStorage.serializeNotebook(note.copy(pages = listOf(page))).contains("paperColor"))
+        }
+        // Written in lower case, read back as the one spelling.
+        assertEquals("#2F7A68", PagePaper.stored("#2f7a68"))
+    }
+
+    @Test fun aCustomColourSurvivesStorageAndBackups() {
+        val store = storage(); store.load(); store.save(listOf(custom)); store.close()
+        assertEquals(listOf("", "#2F7A68", "#FBE6EA"), storage().load().single().pages.map { it.paperColor })
+        val files = NotebookFiles(isolated)
+        assertEquals(listOf("", "#2F7A68", "#FBE6EA"), files.importBackup(Uri.fromFile(files.exportBackup(custom))).pages.map { it.paperColor })
+        val library = files.importLibraryBackup(Uri.fromFile(files.exportLibraryBackup(listOf(custom), LibrarySettings())))
+        assertEquals(listOf("", "#2F7A68", "#FBE6EA"), library.notebooks.single().pages.map { it.paperColor })
+    }
+
+    @Test fun changingOnlyTheColourToACustomOneIsSaved() {
+        val store = storage(); store.load(); store.save(listOf(note)); store.close()
+        val editing = storage()
+        val stored = checkNotNull(editing.read())
+        editing.adopt(stored)
+        editing.saveChanges(stored.notebooks.map { it.copy(pages = it.pages.map { page -> page.copy(paperColor = "#C0FFEE") }) }, stored.library, emptySet()) { it }
+        assertEquals(listOf("#C0FFEE", "#C0FFEE"), storage().load().single().pages.map { it.paperColor })
+    }
+
+    @Test fun neighbourPagesKeepACustomColour() {
+        assertEquals("#2F7A68", teal.blankLike().paperColor)
+    }
+
+    @Test fun aCustomColourIsDrawnWithRulingThatShowsOnLightAndDarkPaper() {
+        for (page in listOf(teal, pink)) for (template in listOf("lined", "grid", "dots", "cornell")) {
+            val bitmap = render(page.copy(template = template))
+            val paper = PagePaper.argb(page.paperColor)
+            assertEquals("${page.paperColor} $template", paper, bitmap.getPixel(2, 2))
+            val contrast = (0 until bitmap.height step 3).maxOf { y -> (0 until bitmap.width step 5).maxOf { x -> PagePaper.contrast(bitmap.getPixel(x, y), paper) } }
+            assertTrue("${page.paperColor} $template: ruling contrast $contrast", contrast >= 1.2f)
+        }
+    }
+
+    @Test fun pngExportKeepsACustomColour() {
+        val file = NotebookFiles(isolated).exportPng(custom, teal.copy(template = "blank"))
+        assertEquals(PagePaper.argb("#2F7A68"), BitmapFactory.decodeFile(file.path).getPixel(10, 10))
+    }
+
+    @Test fun theLastChoicesAndRecentColoursAreRemembered() {
+        val real = PaperColourStore(InstrumentationRegistry.getInstrumentation().targetContext)
+        val before = real.read()
+        try {
+            assertEquals(before, real.read())
+            real.write(NewNoteMemory("#2F7A68", "B5", true, listOf("#2F7A68")))
+            assertEquals(NewNoteMemory("#2F7A68", "B5", true, listOf("#2F7A68")), PaperColourStore(InstrumentationRegistry.getInstrumentation().targetContext).read())
+            assertEquals(listOf("#C0FFEE", "#2F7A68"), real.pushRecent("#c0ffee").recents)
+            assertEquals("B5", real.read().sizeId)
+        } finally { real.write(before) }
+    }
 }
