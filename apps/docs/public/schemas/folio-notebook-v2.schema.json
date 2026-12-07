@@ -114,6 +114,7 @@
         "id": { "type": "string", "minLength": 1 },
         "template": { "type": "string" },
         "outline": { "type": "string" },
+        "paperColor": { "enum": ["beige", "dark"], "description": "Page colour; absent means white. Versions that don't know it drop it when they save the note." },
         "layers": { "type": "array", "items": { "$ref": "#/$defs/layer" } },
         "strokes": { "type": "array", "items": { "$ref": "#/$defs/stroke" } },
         "texts": { "type": "array", "items": { "$ref": "#/$defs/text" } },

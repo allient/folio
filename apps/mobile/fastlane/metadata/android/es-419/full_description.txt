@@ -7,7 +7,7 @@ Folio es un cuaderno tranquilo y enfocado para tu lápiz óptico. Escribe a mano
 • Grano de lápiz que se mantiene en el papel al hacer zoom
 
 <b>Páginas, o sin bordes</b>
-• 35 plantillas: rayado, cuadrícula, puntos, Cornell, agenda, Kanban, pentagrama, seguimiento de hábitos y más
+• 51 plantillas: rayado, cuadrícula, puntos, Cornell, agenda, Kanban, pentagrama, seguimiento de hábitos y más
 • Lienzo infinito con marcadores, minimapa y "volver al contenido"
 • Capas, lazo, formas, relleno, cuadros de texto, tablas, stickers, notas adhesivas e imágenes
 • Regla y ventana de zoom para el detalle

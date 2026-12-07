@@ -1,6 +1,8 @@
-Folio 1.0.25
-- Plantages par manque de mémoire corrigés : enregistrement, export PDF et sauvegarde de grandes bibliothèques.
-- Les sauvegardes sont vérifiées après écriture et acceptent beaucoup d’annotations PDF.
-- Choisissez combien de sauvegardes garder (3 par défaut) et supprimez les anciennes.
-- Corrigé : bouton du stylet Bluetooth en mode Lecture PDF.
-- Corrigé : plantage de l’appareil photo dans les applis clonées.
+Folio 1.0.26
+- Nouvelle note : couleur, taille, orientation et plus de 50 modèles.
+- Créez vos modèles depuis l’appareil photo, la galerie ou un PDF.
+- Pages beiges et sombres.
+- Écrivez sur les PDF en défilant ; poignée latérale pour changer de page.
+- Glissez pour réordonner les pages ; insérez où vous voulez ; bouton Pages.
+- Import PowerPoint portrait ou paysage.
+- Corrigé : stylet Lenovo ; modifications conservées si un enregistrement échoue.

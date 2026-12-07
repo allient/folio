@@ -77,7 +77,9 @@ fun uploadSetting(key: String, env: String): String? = uploadKey.getProperty(key
 
 android {
     namespace = "com.allient.folio"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 2 }
+    }
 
     // Per-app language (Android 13+): AGP builds the locale list from the res/values-<language> folders and
     // res/resources.properties (default English). Languages are listed in shared AppLanguages.
@@ -91,8 +93,8 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         // fastlane passes -PversionCode (next code on Play) and -PversionName.
-        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 25
-        versionName = (findProperty("versionName") as String?) ?: "1.0.25"
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 26
+        versionName = (findProperty("versionName") as String?) ?: "1.0.26"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     packaging {

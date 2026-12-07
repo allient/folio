@@ -32,4 +32,6 @@
     <string name="office_import_static_detail">Cópia exata</string>
     <string name="office_import_cancel">Cancelar</string>
     <string name="office_import_confirm">Importar</string>
+    <string name="office_import_portrait">Retrato</string>
+    <string name="office_import_landscape">Paisagem</string>
 </resources>

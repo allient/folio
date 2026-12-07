@@ -56,6 +56,7 @@
     <!-- Stockage des carnets -->
     <string name="error_save_first_notebook">Impossible d\'enregistrer votre premier carnet.</string>
     <string name="error_save_notebooks">Impossible d\'enregistrer les carnets sur cet appareil.</string>
+    <string name="unsaved_copy_title">%1$s (copie non enregistrée)</string>
     <string name="error_save_notebooks_memory">Mémoire insuffisante pour enregistrer. Fermez d\'autres applications ; vos dernières modifications ne sont pas encore enregistrées.</string>
     <string name="error_notebooks_loading">Les carnets sont encore en cours de chargement. Veuillez réessayer.</string>
     <string name="error_notebooks_not_loaded">Impossible de charger les carnets existants. Les données d\'origine ont été préservées.</string>
@@ -90,4 +91,6 @@
     <string name="error_reader_search">Impossible de rechercher dans ce livre.</string>
     <!-- Écriture manuscrite -->
     <string name="error_handwriting_language">L\'écriture manuscrite dans cette langue n\'est pas prise en charge.</string>
+    <string name="error_template_page">Impossible d’ajouter un modèle ici : une image de page importée le masquerait, ou la page a déjà 10 calques.</string>
+    <string name="error_custom_template_limit">Vous pouvez garder jusqu’à %1$d modèles personnels. Supprimez-en un pour en ajouter un autre.</string>
 </resources>

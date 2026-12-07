@@ -511,4 +511,8 @@
     <string name="tools_laser_short">Láser</string>
     <string name="tools_hw_language">Idioma</string>
     <string name="tools_hw_detected">%1$s (detectado)</string>
+    <string name="panel_insert_before">Insertar página antes</string>
+    <string name="panel_insert_after">Insertar página después</string>
+    <string name="panel_drag_page">Arrastra para reordenar la página %1$d</string>
+    <string name="tools_fast_scroll">Desplazarse a una página</string>
 </resources>

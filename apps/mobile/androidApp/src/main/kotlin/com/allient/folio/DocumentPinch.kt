@@ -19,7 +19,23 @@ import kotlin.math.abs
  * When they lift, [onZoom] applies the new zoom once: the factor, and where the point that was at `from` ended up (`to`),
  * both in this element's pixels. [limit] bounds the factor to the zooms allowed.
  */
-internal fun Modifier.documentPinch(enabled: Boolean, limit: (Float) -> Float, onZoom: (factor: Float, from: Offset, to: Offset) -> Unit): Modifier = composed {
+internal fun Modifier.documentPinch(
+    enabled: Boolean, limit: (Float) -> Float,
+    /** Whether the pen is on or near the page at this time: then no pinch starts, and one in progress is called off. */
+    blocked: ((time: Long) -> Boolean)? = null,
+    /**
+     * Takes the fingers from the pages instead of consuming them. Consuming a finger stops Compose from handing the page
+     * view anything until every contact lifts, so a pen landing beside two palms could not write. Only for a list whose
+     * own scrolling is off, since nothing else keeps it from following the fingers.
+     */
+    take: (() -> Unit)? = null,
+    /** A pen landing called off a pinch: its first position was mapped through the preview, so it is not to be trusted. */
+    onPenCalledOff: () -> Unit = {},
+    onZoom: (factor: Float, from: Offset, to: Offset) -> Unit,
+): Modifier = composed {
+    val currentBlocked by rememberUpdatedState(blocked)
+    val currentTake by rememberUpdatedState(take)
+    val currentCalledOff by rememberUpdatedState(onPenCalledOff)
     var factor by remember { mutableFloatStateOf(1f) }
     var shift by remember { mutableStateOf(Offset.Zero) }
     val currentLimit by rememberUpdatedState(limit)
@@ -38,6 +54,12 @@ internal fun Modifier.documentPinch(enabled: Boolean, limit: (Float) -> Float, o
                     val fingers = event.changes.filter { it.pressed }
                     // A pen on the page means writing, never zooming; a palm beside it must not scale the document.
                     val pen = event.changes.any { it.type == PointerType.Stylus || it.type == PointerType.Eraser }
+                    val refuse = currentBlocked
+                    if (refuse != null && (pen || refuse(event.changes.first().uptimeMillis))) {
+                        if (pen && pinching) currentCalledOff()
+                        pinching = false
+                        break
+                    }
                     if (fingers.size == 2 && !pen) {
                         val centre = (fingers[0].position + fingers[1].position) / 2f
                         val span = (fingers[0].position - fingers[1].position).getDistance()
@@ -50,7 +72,7 @@ internal fun Modifier.documentPinch(enabled: Boolean, limit: (Float) -> Float, o
                             shift = to - from * factor
                         }
                     }
-                    if (pinching) event.changes.forEach { it.consume() }
+                    if (pinching) currentTake?.invoke() ?: event.changes.forEach { it.consume() }
                     if (event.changes.none { it.pressed } || (pinching && fingers.size < 2)) break
                 }
                 if (pinching) {
@@ -59,7 +81,7 @@ internal fun Modifier.documentPinch(enabled: Boolean, limit: (Float) -> Float, o
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         if (event.changes.none { it.pressed }) break
-                        event.changes.forEach { it.consume() }
+                        currentTake?.invoke() ?: event.changes.forEach { it.consume() }
                     }
                 }
             } finally {

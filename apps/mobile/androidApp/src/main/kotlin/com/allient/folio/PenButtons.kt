@@ -147,7 +147,7 @@ private const val LENOVO_PEN_DOUBLE_CLICK = 601
 private const val LENOVO_PEN_LONG_PRESS = 603
 
 /** Those vendor keys arrive as a key-up only, so they act on release; every other pen key acts on press. */
-private fun KeyEvent.isVendorPenKey() = keyCode == LENOVO_PEN_CLICK || keyCode == LENOVO_PEN_DOUBLE_CLICK || keyCode == LENOVO_PEN_LONG_PRESS
+internal fun KeyEvent.isVendorPenKey() = keyCode == LENOVO_PEN_CLICK || keyCode == LENOVO_PEN_DOUBLE_CLICK || keyCode == LENOVO_PEN_LONG_PRESS
 
 private fun isPenDevice(event: KeyEvent): Boolean {
     if (event.isFromSource(InputDevice.SOURCE_STYLUS) || event.isFromSource(InputDevice.SOURCE_BLUETOOTH_STYLUS)) return true

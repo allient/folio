@@ -64,7 +64,7 @@ internal object NotebookRenderer {
                  imageBitmaps: Map<String, android.graphics.Bitmap>? = null, drawBackground: Boolean = true) {
         val w = width.toFloat()
         val h = height.toFloat()
-        if (drawBackground && !page.template.startsWith("inf-")) { canvas.drawColor(Color.WHITE); drawTemplate(canvas, page.template, w, h) }
+        if (drawBackground && !page.template.startsWith("inf-")) { canvas.drawColor(PagePaper.argb(page.paperColor)); drawTemplate(canvas, page.template, w, h, page.paperColor) }
         val scratch = local.get()!!
         for (layer in page.layers) {
             if (!layer.visible) continue
@@ -400,13 +400,14 @@ internal object NotebookRenderer {
         }
     }
 
-    private fun drawTemplate(canvas: Canvas, template: String, w: Float, h: Float) {
+    private fun drawTemplate(canvas: Canvas, template: String, w: Float, h: Float, paper: String) {
+        val dark = PagePaper.dark(paper)
         if (template == "blank") return
         // Rules read clearly without competing with the ink; thumbnails (small) get a touch more contrast.
-        val ruleColor = if (w < 700f) Color.rgb(178, 184, 189) else Color.rgb(199, 204, 209)
+        val ruleColor = if (dark) { if (w < 700f) Color.rgb(136, 136, 136) else Color.rgb(122, 122, 122) } else if (w < 700f) Color.rgb(178, 184, 189) else Color.rgb(199, 204, 209)
         val paint = local.get()!!.paint.apply { reset(); isAntiAlias = true; val small = w < 700f; color = ruleColor; strokeWidth = if (small) 1f else (w / 1200f).coerceAtLeast(.5f) }
         val left = w * .07f; val right = w * .93f
-        fun heading(label: String) { paint.color = Color.rgb(72, 76, 78); paint.textSize = w * .032f; paint.style = Paint.Style.FILL; canvas.drawText(label, left, h * .075f, paint); paint.color = ruleColor }
+        fun heading(label: String) { paint.color = if (dark) Color.rgb(222, 222, 218) else Color.rgb(72, 76, 78); paint.textSize = w * .032f; paint.style = Paint.Style.FILL; canvas.drawText(label, left, h * .075f, paint); paint.color = ruleColor }
         fun ruled(start: Float = h * .09f, end: Float = h * .95f, gap: Float = w / if (template == "wide-ruled" || template == "english" || template == "custom-ruled") 15f else 24f) {
             var y = start; while (y < end) { canvas.drawLine(left, y, right, y, paint); y += gap }
             if (template == "english") { y = start + gap * .5f; paint.color = Color.rgb(226, 176, 176); while (y < end) { canvas.drawLine(left, y, right, y, paint); y += gap }; paint.color = ruleColor }
@@ -416,6 +417,16 @@ internal object NotebookRenderer {
             for (i in 0 until count) { val yy = y + i * spacing; val box = w * .014f; paint.style = Paint.Style.STROKE; canvas.drawRect(x, yy, x + box, yy + box, paint); paint.style = Paint.Style.FILL; canvas.drawLine(x + box * 1.8f, yy + box, r, yy + box, paint) }
         }
         when (template) {
+            // The school ruled page: rules from edge to edge and a red margin line down the left.
+            "margin-ruled" -> {
+                var y = h * .09f; val gap = w / 24f
+                while (y < h * .95f) { canvas.drawLine(0f, y, w, y, paint); y += gap }
+                // Centred on a pixel so the line stays red, not a faint blur, in small thumbnails.
+                val x = kotlin.math.floor(w * .14f) + .5f
+                paint.color = Color.rgb(217, 128, 128)
+                paint.strokeWidth = (w / 600f).coerceAtLeast(1f)
+                canvas.drawLine(x, 0f, x, h, paint)
+            }
             "todo-daily" -> {
                 heading("DAILY TO-DO"); paint.style = Paint.Style.FILL
                 paint.textSize = w * .016f; canvas.drawText("DATE", left, h * .115f, paint); canvas.drawLine(left + w * .07f, h * .115f, w * .5f, h * .115f, paint)
@@ -478,14 +489,14 @@ internal object NotebookRenderer {
                 }
             }
             "sketch" -> { paint.style=Paint.Style.STROKE; canvas.drawRect(left,h*.08f,right,h*.92f,paint); paint.style=Paint.Style.FILL }
-            "mind-map" -> { heading("MIND MAP"); val cx=w*.5f; val cy=h*.53f; canvas.drawCircle(cx,cy,w*.12f,paint); canvas.drawCircle(cx,cy,w*.115f,Paint(Paint.ANTI_ALIAS_FLAG).apply{color=Color.WHITE}); val points=listOf(.2f to .22f,.5f to .16f,.8f to .22f,.2f to .80f,.5f to .86f,.8f to .80f); points.forEach { (px,py)-> val x=w*px; val y=h*py; canvas.drawLine(cx,cy,x,y,paint); canvas.drawCircle(x,y,w*.07f,paint); canvas.drawCircle(x,y,w*.065f,Paint(Paint.ANTI_ALIAS_FLAG).apply{color=Color.WHITE}) } }
+            "mind-map" -> { heading("MIND MAP"); val cx=w*.5f; val cy=h*.53f; canvas.drawCircle(cx,cy,w*.12f,paint); canvas.drawCircle(cx,cy,w*.115f,Paint(Paint.ANTI_ALIAS_FLAG).apply{color=PagePaper.argb(paper)}); val points=listOf(.2f to .22f,.5f to .16f,.8f to .22f,.2f to .80f,.5f to .86f,.8f to .80f); points.forEach { (px,py)-> val x=w*px; val y=h*py; canvas.drawLine(cx,cy,x,y,paint); canvas.drawCircle(x,y,w*.07f,paint); canvas.drawCircle(x,y,w*.065f,Paint(Paint.ANTI_ALIAS_FLAG).apply{color=PagePaper.argb(paper)}) } }
             "comic" -> { heading("COMIC PANELS"); paint.style=Paint.Style.STROKE; for(row in 0..2) for(col in 0..1) { val x=left+col*w*.44f; val y=h*.12f+row*h*.27f; canvas.drawRect(x,y,x+w*.4f,y+h*.23f,paint) }; paint.style=Paint.Style.FILL }
             "isometric" -> { val step = w / 12f; var y = -h; while (y < h * 2) { canvas.drawLine(0f, y, w, y + w, paint); canvas.drawLine(0f, y, w, y - w, paint); y += step } }
             "music" -> { val staffGap = h / 12f; for (staff in 0..2) for (line in 0..4) { val y = h * .12f + staff * staffGap * 3f + line * staffGap * .35f; canvas.drawLine(left, y, right, y, paint) } }
             "storyboard" -> { paint.style = Paint.Style.STROKE; for (row in 0..2) for (col in 0..1) { val x = left + col * w * .44f; val y = h * .08f + row * h * .29f; canvas.drawRoundRect(x, y, x + w * .4f, y + h * .22f, w * .012f, w * .012f, paint) }; paint.style = Paint.Style.FILL }
             "dots", "custom-dots" -> { val step = w / 24f; var y = step; while (y < h) { var x = step; while (x < w) { canvas.drawCircle(x, y, (w / 700f).coerceAtLeast(1f), paint); x += step }; y += step } }
             "grid", "big-grid", "math-grid", "custom-grid" -> { val step = w / if (template == "big-grid") 12f else 24f; var y = step; while (y < h) { canvas.drawLine(0f, y, w, y, paint); y += step }; var x = step; while (x < w) { canvas.drawLine(x, 0f, x, h, paint); x += step } }
-            else -> ruled()
+            else -> if (!PaperTemplates.draw(canvas, template, w, h, dark, paint, ruleColor)) ruled()
         }
     }
 }

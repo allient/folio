@@ -32,4 +32,6 @@
     <string name="office_import_static_detail">हूबहू कॉपी</string>
     <string name="office_import_cancel">रद्द करें</string>
     <string name="office_import_confirm">इंपोर्ट करें</string>
+    <string name="office_import_portrait">पोर्ट्रेट</string>
+    <string name="office_import_landscape">लैंडस्केप</string>
 </resources>

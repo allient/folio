@@ -16,17 +16,26 @@ import java.util.UUID
 
 internal enum class RecordingStatus { Idle, Starting, Recording, Pausing, Paused, Resuming, Stopping }
 /** A Word or PowerPoint import waiting for the user to allow downloading fonts for [systems] (the phone lacks them). */
-internal data class FontDownloadPrompt(val uri: Uri, val kind: OfficeRenderer.Kind, val systems: List<WritingSystem>, val editableText: Boolean = true, val folderId: String? = null)
+internal data class FontDownloadPrompt(val uri: Uri, val kind: OfficeRenderer.Kind, val systems: List<WritingSystem>, val editableText: Boolean = true, val folderId: String? = null, val landscape: Boolean? = null)
 
-/** A Word or PowerPoint file waiting for the user to choose editable text or an exact picture. */
-internal data class OfficeImportPrompt(val uri: Uri, val kind: OfficeRenderer.Kind, val folderId: String? = null)
+/**
+ * A Word or PowerPoint file waiting for the user to choose editable text or an exact picture. [landscape] is a
+ * PowerPoint file's own orientation, offered as a choice; null (Word, or unreadable) offers none.
+ */
+internal data class OfficeImportPrompt(val uri: Uri, val kind: OfficeRenderer.Kind, val folderId: String? = null, val landscape: Boolean? = null)
 
 internal data class EditorImportNotice(val notebookId: String, val pageId: String?, val kind: String, val previousPage: NotebookPage? = null, val token: String = UUID.randomUUID().toString(),
     /** Images placed by drag and drop, selected right away so they can be moved, resized and rotated. */
-    val selectImageIds: List<String> = emptyList())
+    val selectImageIds: List<String> = emptyList(),
+    /** Pages an own template could not go on ([canTakeTemplate]). */
+    val skippedPages: Int = 0)
 
 /** Where a dragged image was dropped (page fractions) and the page's width/height on screen. */
 internal data class ImageDrop(val x: Float, val y: Float, val pageAspect: Float)
+
+/** Names the copy kept when an unsaved change meets another change to the same notebook. */
+private fun unsavedCopyTitle(application: Application): (String) -> String =
+    { title -> AppLocales.resources(application).getString(R.string.unsaved_copy_title, title) }
 
 /** Retains notebooks across activity recreation and orders all local disk operations. */
 internal class NotebookViewModel(application: Application) : AndroidViewModel(application) {
@@ -68,6 +77,8 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
         private set
 
     private val storage = NotebookStorage(application)
+    /** Holds this model's unsaved changes; they outlive the model until they are saved. */
+    private val writer = NotebookWriter(storage, unsavedCopyTitle(application))
     /** Messages in the app language: the Application context alone does not follow Preferences → Language before Android 13. */
     private fun resources() = AppLocales.resources(getApplication())
     private fun text(id: Int): String = resources().getString(id)
@@ -80,12 +91,13 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
      * Word and PowerPoint files ask first: [editableText] null means the user hasn't chosen editable text or an exact
      * picture yet; [allowFontDownload] null means the file hasn't been checked for fonts to download.
      */
-    private data class DocumentImport(val uri: Uri, val allowFontDownload: Boolean? = null, val editableText: Boolean? = null, val folderId: String? = null)
+    private data class DocumentImport(val uri: Uri, val allowFontDownload: Boolean? = null, val editableText: Boolean? = null, val folderId: String? = null, val landscape: Boolean? = null)
     private val waitingImports = java.util.ArrayDeque<DocumentImport>()
     private val waitingLibraryImports = java.util.ArrayDeque<Uri>()
     private val completedImports = linkedMapOf<String, Notebook>()
     private val files = NotebookFiles(application)
-    private data class EditorImportRequest(val uri: Uri, val notebookId: String, val kind: String, val pageId: String?, val layerId: String, val drop: ImageDrop? = null)
+    private data class EditorImportRequest(val uri: Uri, val notebookId: String, val kind: String, val pageId: String?, val layerId: String, val drop: ImageDrop? = null,
+        val pdfPage: Int = 0, val allPages: Boolean = false)
     private data class EditorImportResult(val request: EditorImportRequest, val pages: List<NotebookPage> = emptyList(), val attachment: NoteAttachment? = null, val id: String = UUID.randomUUID().toString())
     private data class RecordingPlacement(val notebookId: String, val pageId: String?, val layerId: String)
     private data class CompletedRecording(val placement: RecordingPlacement, val attachment: NoteAttachment)
@@ -95,9 +107,8 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     private var activeRecordingPlacement: RecordingPlacement? = null
     private val recorder = NotebookAudioRecorder(application, ::recordingCompleted)
 
-    private data class Snapshot(val revision: Long, val notes: List<Notebook>, val library: com.allient.folio.home.LibrarySettings)
-    private var pending: Snapshot? = null
-    private var draining = false
+    private val saveQueued = java.util.concurrent.atomic.AtomicBoolean()
+    /** Counts changes, so a read that overlaps one is not shown over it. */
     private var revision = 0L
     @Volatile private var cleared = false
 
@@ -113,17 +124,18 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                 // An existing database may deliberately contain no notebooks after deletion.
                 val existingDatabase = storage.databaseFile.exists()
                 val initialized = preferences.getBoolean("initialized", false) || existingDatabase
-                initial = storage.load()
-                if (storage.loadError == null) loadedLibrary = storage.loadLibrary()
-                initialLoadError = storage.loadError
-                if (initialLoadError == null && initial.isEmpty() && !initialized) {
-                    initial = listOf(Notebook(title = AppLocales.resources(getApplication()).getString(R.string.default_first_notebook)))
-                    created = true
-                    try {
-                        storage.save(initial, loadedLibrary)
-                    } catch (error: Exception) {
-                        AppAnalytics.recordFailure(error, "notebook-first-save")
-                        initialSaveError = error.userMessage(resources(), R.string.error_save_first_notebook)
+                // What another model could not save goes to disk before this one reads it.
+                initialSaveError = saveMessage(NotebookWriters.flushOthers(writer).failure)
+                val loaded = storage.read()
+                if (loaded == null) initialLoadError = storage.loadError else {
+                    writer.adopt(loaded)
+                    initial = loaded.notebooks
+                    loadedLibrary = loaded.library
+                    if (initial.isEmpty() && !initialized) {
+                        initial = listOf(Notebook(title = AppLocales.resources(getApplication()).getString(R.string.default_first_notebook)))
+                        created = true
+                        writer.submit(initial, loadedLibrary)
+                        writer.flush()?.let { initialSaveError = it.userMessage(resources(), R.string.error_save_first_notebook) }
                     }
                 }
                 if (initialLoadError == null && initialSaveError == null) {
@@ -168,16 +180,9 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
             notebooks = updated.toList()
             changedNotes = true
             revision += 1
-            val snapshot = Snapshot(revision, notebooks, library)
+            writer.submit(notebooks, library)
             isSaving = true
-            val schedule = synchronized(lock) {
-                pending = snapshot
-                if (draining) false else {
-                    draining = true
-                    true
-                }
-            }
-            if (schedule) worker.execute(::drainWrites)
+            if (saveQueued.compareAndSet(false, true)) worker.execute(::saveUnsaved)
             // Every library change goes through here, so backups learn about it in one place.
             LocalBackupScheduler.changed(getApplication())
         }
@@ -194,7 +199,8 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
 
     /**
      * Reload changes written by the reader's separate activity-scoped notebook editor. With [showLoading] off the
-     * current list stays on screen while the library is read again.
+     * current list stays on screen while the library is read again. While this model has changes that cannot be saved,
+     * nothing is read: the list in memory is the only complete copy of them.
      */
     fun reload(showLoading: Boolean = true): Unit {
         onMain {
@@ -203,17 +209,35 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                 return@onMain
             }
             if (showLoading) loading = true
+            val started = revision
             worker.execute {
-                val loaded = storage.load()
-                val failure = storage.loadError
-                val settings = if (failure == null) storage.loadLibrary() else library
-                postMain {
-                    if (!cleared) {
-                        notebooks = loaded
-                        loadError = failure
-                        if (failure == null) library = settings
-                        loading = false
+                val failure = writer.flush()
+                val others = NotebookWriters.flushOthers(writer)
+                if (writer.hasUnsaved) {
+                    postMain {
+                        // A change made meanwhile is only waiting for its own save: read once that is done.
+                        if (failure == null) reload(showLoading) else {
+                            loading = false
+                            saveError = saveMessage(failure)
+                        }
                     }
+                    return@execute
+                }
+                val loaded = storage.read()
+                val readError = storage.loadError
+                postMain {
+                    // Changed while reading: what was read may not have that change, so read again.
+                    if (revision != started || (loaded != null && !writer.adopt(loaded))) {
+                        reload(showLoading)
+                        return@postMain
+                    }
+                    notebooks = loaded?.notebooks.orEmpty()
+                    loadError = if (loaded == null) readError else null
+                    if (loaded != null) {
+                        library = loaded.library
+                        saveError = saveMessage(others.failure)
+                    }
+                    loading = false
                 }
             }
         }
@@ -260,6 +284,14 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                 return@onMain
             }
             waitingEditorImports.addLast(EditorImportRequest(uri, notebookId, kind, pageId, layerId, drop))
+            startNextImport()
+        }
+    }
+
+    /** Your own template: an image or PDF page [pdfPage] becomes the locked background of one page, or of all of them. */
+    internal fun importTemplate(uri: Uri, notebookId: String, pageId: String, pdfPage: Int, allPages: Boolean) {
+        onMain {
+            waitingEditorImports.addLast(EditorImportRequest(uri, notebookId, "template", pageId, TEMPLATE_LAYER, pdfPage = pdfPage, allPages = allPages))
             startNextImport()
         }
     }
@@ -343,7 +375,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
         postMain {
             val target = notebooks.firstOrNull { it.id == notebookId }
             if (target != null) saveNotes(notebooks.map { if (it.id == target.id) it.withPlacedAttachment(attachment, placement.pageId, placement.layerId, "audio") else it })
-            else worker.execute { deleteOwnedFiles(listOf(attachment.path)) }
+            else if (loadError == null) worker.execute { deleteOwnedFiles(listOf(attachment.path)) }
             synchronized(lock) { completedRecordings.remove(attachment.id) }
         }
     }
@@ -376,17 +408,17 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
         onMain {
             val prompt = fontDownloadPrompt ?: return@onMain
             fontDownloadPrompt = null
-            if (allow != null) waitingImports.addFirst(DocumentImport(prompt.uri, allow, prompt.editableText, prompt.folderId))
+            if (allow != null) waitingImports.addFirst(DocumentImport(prompt.uri, allow, prompt.editableText, prompt.folderId, prompt.landscape))
             startNextImport()
         }
     }
 
-    /** The answer to [officeImportPrompt]: true imports editable text over the design, false exact pictures, null cancels. */
-    fun answerOfficeImport(editableText: Boolean?) {
+    /** The answer to [officeImportPrompt]: true imports editable text over the design, false exact pictures, null cancels. [landscape]: the chosen slide orientation. */
+    fun answerOfficeImport(editableText: Boolean?, landscape: Boolean? = null) {
         onMain {
             val prompt = officeImportPrompt ?: return@onMain
             officeImportPrompt = null
-            if (editableText != null) waitingImports.addFirst(DocumentImport(prompt.uri, editableText = editableText, folderId = prompt.folderId))
+            if (editableText != null) waitingImports.addFirst(DocumentImport(prompt.uri, editableText = editableText, folderId = prompt.folderId, landscape = landscape))
             startNextImport()
         }
     }
@@ -444,9 +476,10 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
             try {
                 val source = importSource(request.uri)
                 if (request.editableText == null && source.officeKind != null) {
+                    val landscape = if (source.officeKind == OfficeRenderer.Kind.Pptx) files.pptxIsLandscape(request.uri) else null
                     postMain {
                         importing = false
-                        officeImportPrompt = OfficeImportPrompt(request.uri, source.officeKind, request.folderId)
+                        officeImportPrompt = OfficeImportPrompt(request.uri, source.officeKind, request.folderId, landscape)
                     }
                     return@execute
                 }
@@ -455,12 +488,12 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                     if (needed.isNotEmpty()) {
                         postMain {
                             importing = false
-                            fontDownloadPrompt = FontDownloadPrompt(request.uri, source.officeKind, needed.toList(), request.editableText != false, request.folderId)
+                            fontDownloadPrompt = FontDownloadPrompt(request.uri, source.officeKind, needed.toList(), request.editableText != false, request.folderId, request.landscape)
                         }
                         return@execute
                     }
                 }
-                val imported = readImportedNotebook(request.uri, source, request.allowFontDownload == true, request.editableText != false).copy(folderId = null, openedAt = System.currentTimeMillis())
+                val imported = readImportedNotebook(request.uri, source, request.allowFontDownload == true, request.editableText != false, request.landscape).copy(folderId = null, openedAt = System.currentTimeMillis())
                 synchronized(lock) { completedImports[imported.id] = imported }
                 postMain {
                     // Merge against the current state after disk work, including edits made meanwhile.
@@ -493,17 +526,20 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                     "image" -> EditorImportResult(request, pages = files.importImages(request.uri))
                     "page-image" -> EditorImportResult(request, pages = files.importImages(request.uri, pageAspect))
                     "pdf" -> EditorImportResult(request, pages = files.importPdfPages(request.uri, pageAspect))
+                    "template" -> EditorImportResult(request, pages = listOf(NotebookPage(images = listOf(files.importTemplate(request.uri, pageAspect, request.pdfPage)))))
                     else -> EditorImportResult(request, attachment = files.copyAttachment(request.uri))
                 }
                 synchronized(lock) { completedEditorImports[result.id] = result }
                 postMain {
                     try {
-                        val previousPage = if (request.kind == "image") notebooks.firstOrNull { it.id == request.notebookId }?.pages?.firstOrNull { it.id == request.pageId } else null
+                        val previousPage = if (request.kind == "image" || (request.kind == "template" && !request.allPages)) notebooks.firstOrNull { it.id == request.notebookId }?.pages?.firstOrNull { it.id == request.pageId } else null
+                        val skipped = if (request.kind != "template") 0 else notebooks.firstOrNull { it.id == request.notebookId }?.pages
+                            ?.count { (request.allPages || it.id == request.pageId) && !it.canTakeTemplate() } ?: 0
                         val merged = mergeEditorImport(notebooks, result)
                         if (merged == null) throw UserInputException(R.string.error_import_destination_missing, "The destination notebook or page no longer exists.")
                         saveNotes(merged)
                         editorImportNotice = EditorImportNotice(request.notebookId, if (request.kind == "pdf" || request.kind == "page-image") result.pages.firstOrNull()?.id else request.pageId, request.kind, previousPage,
-                            selectImageIds = if (request.drop != null) result.pages.flatMap { it.images }.map { it.id } else emptyList())
+                            selectImageIds = if (request.drop != null) result.pages.flatMap { it.images }.map { it.id } else emptyList(), skippedPages = skipped)
                     } catch (error: Exception) {
                         importError = error.userMessage(resources(), R.string.error_insert_file)
                         worker.execute { deleteImportedResult(result) }
@@ -548,6 +584,13 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
             "page-image" -> target.copy(pages = target.pages + result.pages.map { source ->
                 source.copy(template = "blank", strokes = emptyList(), texts = emptyList(), images = source.images.map { it.copy(layerId = "ink") }, layers = listOf(InkLayer(id = "ink", name = "Layer 1")))
             }, lastViewedPageId = result.pages.firstOrNull()?.id ?: target.lastViewedPageId)
+            "template" -> {
+                val picture = result.pages.single().images.single()
+                val chosen = target.pages.filter { request.allPages || it.id == request.pageId }
+                if (chosen.isEmpty()) return null
+                if (chosen.none { it.canTakeTemplate() }) throw UserInputException(R.string.error_template_page, "A template cannot go on this page.")
+                target.copy(pages = target.pages.map { if (request.allPages || it.id == request.pageId) it.withTemplatePicture(picture) else it })
+            }
             "link-file", "attachment" -> target.withPlacedAttachment(checkNotNull(result.attachment), request.pageId, request.layerId, "link-file")
             else -> target.copy(attachments = target.attachments + checkNotNull(result.attachment))
         }.copy(updatedAt = System.currentTimeMillis())
@@ -614,14 +657,14 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
         } finally { local.delete() }
     }
 
-    private fun readImportedNotebook(uri: Uri, source: ImportSource, allowFontDownload: Boolean, editableText: Boolean = true): Notebook {
+    private fun readImportedNotebook(uri: Uri, source: ImportSource, allowFontDownload: Boolean, editableText: Boolean = true, landscape: Boolean? = null): Notebook {
         val title = source.title
         val mime = source.mime
         val extension = source.extension
         return when {
             mime == "application/pdf" || extension == "pdf" -> files.importPdfPages(uri).let { Notebook(title = title, pages = it.pages, pageAspect = it.pageAspect) }
             mime == "application/epub+zip" || extension == "epub" -> files.importEpubPages(uri).let { (bookTitle, pages) -> Notebook(title = bookTitle ?: title, pages = pages) }
-            source.officeKind != null -> files.importOfficePages(uri, source.officeKind, allowFontDownload, editableText).let { Notebook(title = title, pages = it.pages, pageAspect = it.pageAspect) }
+            source.officeKind != null -> files.importOfficePages(uri, source.officeKind, allowFontDownload, editableText, landscape).let { Notebook(title = title, pages = it.pages, pageAspect = it.pageAspect) }
             mime == LEGACY_WORD_MIME || extension == "doc" -> Notebook(title = title, pages = files.importLegacyOfficePages(uri, powerPoint = false))
             mime == LEGACY_POWERPOINT_MIME || extension == "ppt" -> Notebook(title = title, pages = files.importLegacyOfficePages(uri, powerPoint = true))
             mime.startsWith("image/") || extension in listOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "heif") -> Notebook(title = title, pages = files.importImages(uri))
@@ -633,35 +676,25 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
         onMain { saveError = null }
     }
 
-    private fun drainWrites() {
-        while (true) {
-            val snapshot = synchronized(lock) {
-                val next = pending
-                pending = null
-                if (next == null) draining = false
-                next
-            } ?: return
-            val failure = try {
-                storage.save(snapshot.notes, snapshot.library)
-                null
-            } catch (error: Exception) {
-                android.util.Log.e("Folio", "Could not save notebooks", error)
-                AppAnalytics.recordFailure(error, "notebook-save")
-                error.userMessage(resources(), R.string.error_save_notebooks)
-            } catch (error: OutOfMemoryError) {
-                // An Error, not an Exception: uncaught here it ended the process. The edits stay in memory and the next save tries again.
-                android.util.Log.e("Folio", "Out of memory while saving notebooks", error)
-                AppAnalytics.recordError(error, "notebook-save")
-                resources().getString(R.string.error_save_notebooks_memory)
-            }
-            postMain {
-                // A completed older write must not mark newer changes as saved.
-                if (revision == snapshot.revision) {
-                    saveError = failure
-                    isSaving = false
-                }
-            }
+    private fun saveUnsaved() {
+        saveQueued.set(false)
+        val failure = writer.flush()
+        val others = NotebookWriters.flushOthers(writer)
+        postMain {
+            // A completed older write must not mark newer changes as saved.
+            if (saveQueued.get() || (failure == null && writer.hasUnsaved)) return@postMain
+            saveError = saveMessage(failure ?: others.failure)
+            isSaving = false
+            // Show what is stored now: a copy of a conflicting change, or what another model had left unsaved.
+            if (failure == null && (writer.stale || others.saved) && loadError == null) reload(showLoading = false)
         }
+    }
+
+    /** Edits whose save failed stay in memory, and the next save or reload tries again. */
+    private fun saveMessage(failure: Throwable?): String? = when (failure) {
+        null -> null
+        is OutOfMemoryError -> resources().getString(R.string.error_save_notebooks_memory)
+        else -> failure.userMessage(resources(), R.string.error_save_notebooks)
     }
 
     private fun onMain(action: () -> Unit) {
@@ -695,7 +728,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                         if (merged.any { it.id == placement.notebookId }) merged = merged.map { if (it.id == placement.notebookId) it.withPlacedAttachment(attachment, placement.pageId, placement.layerId, "audio") else it }
                         else deleteOwnedFiles(listOf(attachment.path))
                     }
-                    storage.save(merged, finalLibrary)
+                    writer.submit(merged, finalLibrary)
                 }
             } catch (error: Exception) {
                 android.util.Log.e("Folio", "Could not persist a completed import while closing", error)
@@ -706,7 +739,8 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                 AppAnalytics.recordError(error, "notebook-save-on-close")
             } finally {
                 synchronized(lock) { activeRecordingPlacement = null }
-                storage.close()
+                // A save that still fails stays queued for another model's next save or reload.
+                writer.close()
             }
         }; worker.shutdown() }
         super.onCleared()

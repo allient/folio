@@ -7,7 +7,7 @@ Folio ist ein ruhiges, fokussiertes Notizbuch für deinen Stift. Schreib von Han
 • Bleistiftkörnung, die beim Zoomen auf dem Papier bleibt
 
 <b>Seiten, oder ganz ohne Ränder</b>
-• 35 Seitenvorlagen: liniert, kariert, gepunktet, Cornell, Planer, Kanban, Notenlinien, Gewohnheitstracker und mehr
+• 51 Seitenvorlagen: liniert, kariert, gepunktet, Cornell, Planer, Kanban, Notenlinien, Gewohnheitstracker und mehr
 • Unendliche Leinwand mit Markierungen, Minikarte und „Zurück zum Inhalt"
 • Ebenen, Lasso, Formen, Füllen, Textfelder, Tabellen, Sticker, Haftnotizen und Bilder
 • Ein Lineal und ein Zoomfenster für Details

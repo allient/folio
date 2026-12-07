@@ -55,6 +55,7 @@
     <!-- Notebook storage -->
     <string name="error_save_first_notebook">No se pudo guardar tu primer cuaderno.</string>
     <string name="error_save_notebooks">No se pudieron guardar los cuadernos en este dispositivo.</string>
+    <string name="unsaved_copy_title">%1$s (copia sin guardar)</string>
     <string name="error_save_notebooks_memory">No hay memoria suficiente para guardar. Cierra otras apps; tus últimos cambios aún no se guardaron.</string>
     <string name="error_notebooks_loading">Los cuadernos todavía se están cargando. Inténtalo de nuevo.</string>
     <string name="error_notebooks_not_loaded">No se pudieron cargar los cuadernos existentes. Los datos originales se conservaron.</string>
@@ -89,4 +90,6 @@
     <string name="error_reader_search">No se pudo buscar en este libro.</string>
     <!-- Handwriting -->
     <string name="error_handwriting_language">No se admite la escritura a mano en este idioma.</string>
+    <string name="error_template_page">Aquí no se puede poner una plantilla: una imagen de página importada la taparía, o la página ya tiene 10 capas.</string>
+    <string name="error_custom_template_limit">Puedes guardar hasta %1$d plantillas propias. Elimina una para añadir otra.</string>
 </resources>

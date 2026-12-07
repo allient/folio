@@ -53,6 +53,34 @@ class NotebookStorageTest {
         return Notebook(title = "Huge ✍️", pages = if (infinite) listOf(big) else listOf(small, big, NotebookPage()), infiniteCanvas = infinite, canvasVersion = 1)
     }
 
+    /** Issue #17: reordering and inserting pages never loses or duplicates one, also after a reload. */
+    @Test fun reorderedAndInsertedPagesAreAllThereAfterReload() {
+        val pages = List(5) { i -> NotebookPage(outline = "page $i", strokes = listOf(InkStroke("Pen", -1 - i, 2f, listOf(InkPoint(i / 10f, .5f, .5f, 0L))))) }
+        var note = Notebook(title = "Order", pages = pages)
+        val ids = pages.map { it.id }
+        for (from in ids.indices) for (to in -1..ids.size) {
+            val moved = note.withPageMoved(ids[from], to).pages.map { it.id }
+            assertEquals("$from to $to", ids.sorted(), moved.sorted())
+            assertEquals(to.coerceIn(0, ids.lastIndex), moved.indexOf(ids[from]))
+            assertEquals("the others keep their order", ids - ids[from], moved - ids[from])
+        }
+        assertSame("an unknown page changes nothing", note, note.withPageMoved("gone", 0))
+        assertSame("moving a page onto itself changes nothing", note, note.withPageMoved(ids[2], 2))
+
+        val store = storage().apply { load(); save(listOf(note)) }
+        fun saveAndReload(): Notebook { store.save(listOf(note)); return storage().load().single() }
+        note = note.withPageMoved(ids[4], 0)
+        assertEquals(listOf(ids[4], ids[0], ids[1], ids[2], ids[3]), saveAndReload().pages.map { it.id })
+        note = note.withPageMoved(ids[4], 3).withPageMoved(ids[0], 4)
+        assertEquals(listOf(ids[1], ids[2], ids[4], ids[3], ids[0]), saveAndReload().pages.map { it.id })
+
+        val added = NotebookPage(template = "grid")
+        note = note.withPageInserted(2, added)
+        val reloaded = saveAndReload()
+        assertEquals(listOf(ids[1], ids[2], added.id, ids[4], ids[3], ids[0]), reloaded.pages.map { it.id })
+        pages.forEach { original -> assertEquals(original, reloaded.pages.single { it.id == original.id }) }
+    }
+
     @Test fun widePageShapeIsSavedAndPortraitNotebooksWriteNone() {
         val wide = Notebook(title = "Slides", pageAspect = .5625f)
         val portrait = Notebook(title = "Notes")

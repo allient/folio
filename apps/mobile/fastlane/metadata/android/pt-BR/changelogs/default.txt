@@ -1,6 +1,8 @@
-Folio 1.0.25
-- Corrigidas falhas por falta de memória ao salvar, exportar PDF e fazer backup de bibliotecas grandes.
-- Os backups são verificados após a gravação e aceitam muitas marcações em PDF.
-- Escolha quantos backups manter (3 por padrão) e exclua os antigos.
-- Corrigido: botão da caneta Bluetooth no modo Leitura de PDF.
-- Corrigido: falha da câmera em apps clonados.
+Folio 1.0.26
+- Nova nota: escolha cor, tamanho, orientação e mais de 50 modelos.
+- Crie modelos próprios pela câmera, galeria ou PDF.
+- Páginas bege e escuras.
+- Escreva em PDFs enquanto rola; alça lateral para pular de página.
+- Arraste para reordenar páginas; insira onde quiser; botão Páginas.
+- Importar PowerPoint vertical ou horizontal.
+- Corrigido: caneta Lenovo; alterações mantidas se um salvamento falhar.

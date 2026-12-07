@@ -1,6 +1,9 @@
-Folio 1.0.25
-- Fixed out-of-memory crashes when saving, exporting PDFs and backing up large libraries.
-- Backups are checked after writing, and handle many PDF marks.
-- Choose how many backups to keep (3 by default) and delete old ones.
-- Fixed: Bluetooth pen button in PDF Read mode.
-- Fixed: camera crash inside app cloners.
+Folio 1.0.26
+- New note sheet: pick colour, size and orientation, and choose from 50+ templates.
+- Add your own templates from the camera, gallery or a PDF page.
+- Beige and dark pages.
+- Write on PDFs while scrolling, with a side handle to jump through pages.
+- Drag pages to reorder, insert a page anywhere, new Pages button.
+- Clearer reader bookmarks.
+- PowerPoint import: portrait or landscape, and a crash fixed.
+- Fixed: Lenovo pen buttons in notebooks; edits kept after a failed save.

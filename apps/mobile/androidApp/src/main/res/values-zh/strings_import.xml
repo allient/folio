@@ -32,4 +32,6 @@
     <string name="office_import_static_detail">原样复制</string>
     <string name="office_import_cancel">取消</string>
     <string name="office_import_confirm">导入</string>
+    <string name="office_import_portrait">纵向</string>
+    <string name="office_import_landscape">横向</string>
 </resources>

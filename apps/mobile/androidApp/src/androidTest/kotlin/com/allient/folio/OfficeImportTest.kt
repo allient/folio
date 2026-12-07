@@ -80,6 +80,59 @@ class OfficeImportTest {
         assertEquals(1f, picture.width, .01f); assertEquals(1f, picture.height, .01f)
     }
 
+    /** A paragraph holding only a space between two lines used to make the editable import fail (issue #18). */
+    @Test
+    fun aSpaceOnlyParagraphDoesNotStopAnEditableImport() {
+        val title = "Hello</a:t></a:r></a:p><a:p><a:r><a:t xml:space=\"preserve\"> </a:t></a:r></a:p><a:p><a:r><a:t>World"
+        val pptx = File(sandbox, "blank-line.pptx").also { writeZip(it, pptxParts(listOf(title, "Second slide"))) }
+        val pages = files.importOfficePages(Uri.fromFile(pptx), OfficeRenderer.Kind.Pptx, editableText = true)
+        val text = pages.first().texts.joinToString("\n") { it.text }
+        assertTrue(text, "Hello" in text && "World" in text)
+    }
+
+    private fun pptx(name: String, size: String = """cx="12192000" cy="6858000""""): Uri {
+        val parts = pptxParts().toMutableMap()
+        parts["ppt/presentation.xml"] = parts.getValue("ppt/presentation.xml").replace("""<p:sldSz cx="12192000" cy="6858000"/>""", "<p:sldSz $size/>")
+        return Uri.fromFile(File(sandbox, name).also { writeZip(it, parts) })
+    }
+
+    @Test
+    fun aSlideDecksOwnOrientationIsReadForTheImportChoice() {
+        assertEquals(true, files.pptxIsLandscape(pptx("wide.pptx")))
+        assertEquals(false, files.pptxIsLandscape(pptx("tall.pptx", """cx="6858000" cy="9144000"""")))
+        assertEquals(false, files.pptxIsLandscape(pptx("square.pptx", """cy="6858000" cx="6858000"""")))
+        assertEquals(null, files.pptxIsLandscape(Uri.fromFile(File(sandbox, "broken.pptx").apply { writeText("not a zip") })))
+        assertTrue("temporary files are removed", context.cacheDir.listFiles().orEmpty().none { it.name.startsWith("office-") })
+    }
+
+    /** Issue #18: portrait keeps the normal notebook page, with the slide across it and room to write. */
+    @Test
+    fun aLandscapeDeckImportedAsPortraitGetsNormalPages() {
+        for (editable in listOf(false, true)) {
+            val pages = files.importOfficePages(pptx("deck-$editable.pptx"), OfficeRenderer.Kind.Pptx, editableText = editable, landscape = false)
+            assertEquals(2, pages.size)
+            assertEquals(0f, pages.pageAspect, 0f)
+            val picture = pages.first().images.single()
+            assertEquals(1f, picture.width, .01f)
+            assertEquals(1200f * 9f / 16f / 1920f, picture.height, .01f)
+            assertEquals((1f - picture.height) / 2f, picture.y, .01f)
+            if (editable) pages.first().texts.forEach { assertTrue("text stays on the slide: ${it.y}", it.y in picture.y..picture.y + picture.height) }
+            if (editable) assertEditableText(pages.first(), "First slide", bold = true)
+        }
+    }
+
+    @Test
+    fun aLandscapeChoiceMakesWidePagesEvenForAPortraitDeck() {
+        val tall = pptx("tall-to-wide.pptx", """cx="6858000" cy="9144000"""")
+        val pages = files.importOfficePages(tall, OfficeRenderer.Kind.Pptx, editableText = false, landscape = true)
+        assertEquals(.75f, pages.pageAspect, .01f)
+        val picture = pages.first().images.single()
+        assertEquals(1f, picture.height, .01f)
+        assertTrue(picture.width < .6f)
+        val own = files.importOfficePages(pptx("deck-wide.pptx"), OfficeRenderer.Kind.Pptx, editableText = false, landscape = true)
+        assertEquals(9f / 16f, own.pageAspect, .01f)
+    }
+
     @Test
     fun rendererMakesNoNetworkRequest() {
         for ((kind, parts) in listOf(OfficeRenderer.Kind.Docx to docxParts(), OfficeRenderer.Kind.Pptx to pptxParts())) {

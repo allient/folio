@@ -13,6 +13,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -307,6 +308,10 @@ class ReaderActivity : AppCompatActivity() {
         LaunchedEffect(laser.on) {
             if (laser.on) laserUsed = true else if (laserUsed && !drawingToolbar) { laserUsed = false; chromeVisible = true }
         }
+        // Continuous scroll stays while a pen or the eraser is picked; the pages on screen share what they know of the pen.
+        val pdfList = pdfScroll && !pdfSpread && tool in listOf("Read", "Pen", "Eraser")
+        val penState = remember { DocumentPenState() }
+        var pagesOnScreen by remember { mutableStateOf(emptyList<Int>()) }
         var editingMark by remember { mutableStateOf<ReaderAnnotation?>(null) }
         var markKind by remember { mutableStateOf(AnnotationKind.HIGHLIGHT) }
         var noteAnchor by rememberSaveable { mutableStateOf<String?>(null) }
@@ -497,8 +502,9 @@ class ReaderActivity : AppCompatActivity() {
                             }
                         }
                         AndroidView(factory={PdfPageReaderView(it)},update={ view ->
+                            view.penState = penState
                             view.show(session,index,records); view.tool=tool; view.chromeVisible=chromeVisible; view.brush=penBrush; view.inkColor=penBrush.color
-                            view.setLayout(pdfContentFit && pdfFitWidth, cropRect ?: fittedContent, pdfEnhancement, pdfScroll || pdfSpread, pdfRtl, alignTop = pdfContentFit && cropRect == null, clipCrop = cropRect != null)
+                            view.setLayout(pdfContentFit && pdfFitWidth, cropRect ?: fittedContent, pdfEnhancement, pdfList || (pdfSpread && tool == "Read"), pdfRtl, alignTop = pdfContentFit && cropRect == null, clipCrop = cropRect != null)
                             view.setDisplay(pdfZoom, pdfMargin, pdfContrast, pdfBrightness)
                             view.setImageAdjustments(imageAdjustments)
                             view.documentZoom = onDocumentZoom != null
@@ -541,8 +547,9 @@ class ReaderActivity : AppCompatActivity() {
                                     }
                                 }
                             }
-                        } else if (pdfScroll && tool == "Read") {
+                        } else if (pdfList) {
                             val listState = rememberLazyListState(initialFirstVisibleItemIndex = page)
+                            var fastScrolling by remember { mutableStateOf(false) }
                             fun mostVisiblePage(): Int {
                                 val layout = listState.layoutInfo
                                 return layout.visibleItemsInfo.maxByOrNull { item ->
@@ -552,8 +559,11 @@ class ReaderActivity : AppCompatActivity() {
                             LaunchedEffect(listState) {
                                 snapshotFlow { mostVisiblePage() }.collect { page = it }
                             }
+                            LaunchedEffect(listState) {
+                                snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.index } }.collect { pagesOnScreen = it }
+                            }
                             LaunchedEffect(page) {
-                                if (page != mostVisiblePage()) listState.scrollToItem(page)
+                                if (!fastScrolling && page != mostVisiblePage()) listState.scrollToItem(page)
                             }
                             val density = androidx.compose.ui.platform.LocalDensity.current
                             // Zoom buttons (a pinch has already moved pdfLiveZoom): every page grows by the same ratio, so keep the
@@ -568,7 +578,13 @@ class ReaderActivity : AppCompatActivity() {
                                 }
                             }
                             val paneWidthPx = with(density) { paneWidth.toPx() }
-                            LazyColumn(Modifier.fillMaxSize().documentPinch(gestures.pinch, { factor -> (pdfLiveZoom * factor).coerceIn(1f, 4f) / pdfLiveZoom }) { factor, from, to ->
+                            val fastScroll = remember { FastScrollState() }
+                            Box(Modifier.fillMaxSize().fastScrollDrag(fastScroll, stylusDrags = tool == "Read", blocked = { tool != "Read" && penState.blocks(it) },
+                                take = if (tool == "Read") null else ({ penState.pinched = true; penState.takeFingers() }))) {
+                            LazyColumn(Modifier.fillMaxSize().documentPinch(gestures.pinch, { factor -> (pdfLiveZoom * factor).coerceIn(1f, 4f) / pdfLiveZoom },
+                                blocked = if (tool == "Read") null else penState::blocks,
+                                take = if (tool == "Read") null else ({ penState.pinched = true; penState.takeFingers() }),
+                                onPenCalledOff = { penState.displacedDown = true }) { factor, from, to ->
                                 // One relayout; the zoom is saved and the pages are rendered sharp at the new size.
                                 val next = pdfLiveZoom * factor
                                 val limit = (paneWidthPx * next - paneWidthPx) / 2f
@@ -576,7 +592,14 @@ class ReaderActivity : AppCompatActivity() {
                                 pdfPanX = ((to.x - centre) - (from.x - centre - pdfPanX) * factor).coerceIn(-limit.coerceAtLeast(0f), limit.coerceAtLeast(0f))
                                 listState.zoomAround(factor, from.y, to.y)
                                 pdfLiveZoom = next; pdfZoom = next
-                            }, state = listState, userScrollEnabled = gestures.slide) {
+                            }.then(if (tool == "Read") Modifier else Modifier.penDocumentScroll(listState, penState, fingerDrawing, gestures.slide,
+                                onSideways = { dx ->
+                                    val limit = (paneWidthPx * (pdfLiveZoom - 1f) / 2f).coerceAtLeast(0f)
+                                    pdfPanX = (pdfPanX + dx).coerceIn(-limit, limit)
+                                    limit > 0f
+                                },
+                                onTurn = { forward -> page = (page + if (forward != pdfRtl) 1 else -1).coerceIn(0, session.pageCount - 1) }
+                            )), state = listState, userScrollEnabled = gestures.slide && tool == "Read") {
                                 items(session.pageCount) { index ->
                                     var ratio by remember(session, index) { mutableFloatStateOf(.707f) }
                                     LaunchedEffect(session, index) { ratio = withContext(Dispatchers.IO) { session.aspect(index) } }
@@ -585,6 +608,10 @@ class ReaderActivity : AppCompatActivity() {
                                     // A sideways drag on a zoomed page pans every page.
                                     PdfPage(index, Modifier.fillMaxWidth().height(baseHeight * pdfLiveZoom), with(density) { baseHeight.toPx() }) { _, x, _ -> pdfPanX = x }
                                 }
+                            }
+                            // Below the writing bar, which covers the top of the page, and above the status line.
+                            val coveredTop = if (drawingToolbar && drawingBarShown) with(density) { topChromeHeight.toDp() } - ReaderChromeBands.PAGE_TOP_DP.dp else 0.dp
+                            FastScrollHandle(fastScroll, listState, Modifier.padding(top = coveredTop.coerceAtLeast(0.dp) + 8.dp, bottom = 40.dp), onDragging = { fastScrolling = it })
                             }
                         } else PdfPage(page, Modifier.fillMaxSize())
                         }
@@ -684,10 +711,13 @@ class ReaderActivity : AppCompatActivity() {
                 )
             }
             val pageInk = model.annotations.filter { it.kind == AnnotationKind.INK && it.page == page }
+            // In continuous scroll the last stroke may be on a neighbour of the current page: Undo takes the newest on screen.
+            val undoPages = if (pdfList && pagesOnScreen.isNotEmpty()) pagesOnScreen else listOf(page)
+            fun lastInk() = model.annotations.lastOrNull { it.kind == AnnotationKind.INK && it.page in undoPages }
             fun undoInk() { scope.launch {
                 // Undo stays enabled while a stroke is still being saved; it simply waits for the save, so the button never blinks.
                 snapshotFlow { model.pendingWrites }.first { it == 0 }
-                model.annotations.lastOrNull { it.kind == AnnotationKind.INK && it.page == page }?.let { redoInk.add(it); model.remove(it) }
+                lastInk()?.let { redoInk.add(it); model.remove(it) }
             } }
             fun penEraser() { tool = "Eraser"; drawingToolbar = true; chromeVisible = false; drawingBarShown = true }
             var previousTool by remember { mutableStateOf<String?>(null) }
@@ -770,7 +800,7 @@ class ReaderActivity : AppCompatActivity() {
                     // is picked; phones are too narrow for that and show them only while writing.
                     val history: @Composable () -> Unit = {
                         if (drawing || !compactReader) {
-                            ReaderAction(InkIcon.Undo, stringResource(R.string.reader_undo), Modifier.width(44.dp), enabled = drawing && pageInk.isNotEmpty(), tag = "Undo") { undoInk() }
+                            ReaderAction(InkIcon.Undo, stringResource(R.string.reader_undo), Modifier.width(44.dp), enabled = drawing && lastInk() != null, tag = "Undo") { undoInk() }
                             ReaderAction(InkIcon.Redo, stringResource(R.string.reader_redo), Modifier.width(44.dp), enabled = drawing && redoInk.isNotEmpty(), tag = "Redo") { redoLastInk() }
                         }
                     }
@@ -1097,6 +1127,20 @@ class ReaderActivity : AppCompatActivity() {
                                 val marks = model.annotations.filter { when (contentsTab) { "Bookmarks" -> it.kind == AnnotationKind.BOOKMARK; "Handwriting" -> it.kind == AnnotationKind.INK; else -> it.kind != AnnotationKind.BOOKMARK && it.kind != AnnotationKind.INK } }
                                 if (marks.isEmpty()) item { Text(stringResource(when (contentsTab) { "Bookmarks" -> R.string.reader_empty_bookmarks; "Handwriting" -> R.string.reader_empty_handwriting; else -> R.string.reader_empty_annotations }), Modifier.padding(24.dp), fontSize = 14.sp) }
                                 items(marks, key = { it.id }) { mark ->
+                                    if (mark.kind == AnnotationKind.BOOKMARK) {
+                                        val session = pdf
+                                        val index = if (session != null) JSONObject(mark.anchor).optInt("page") else null
+                                        val number = index?.let { stringResource(R.string.reader_page_number, it + 1) }
+                                        // Pdfium waits its turn behind rendering, so the page's words are read off the main thread.
+                                        val preview by produceState<String?>(null, session, index) {
+                                            if (session != null && index != null) value = withContext(Dispatchers.IO) { runCatching { bookmarkPreview(session.pageText(index)) }.getOrNull() }
+                                        }
+                                        val title = if (session != null) preview ?: number.orEmpty()
+                                            else mark.note.ifBlank { mark.quote.ifBlank { stringResource(R.string.reader_saved_location) } }
+                                        BookmarkRow(title, mark.createdAt, number, onOpen = { jump(mark.anchor); chromeVisible = false }, onDelete = { model.remove(mark) })
+                                        HorizontalDivider(Modifier.padding(horizontal = 20.dp))
+                                        return@items
+                                    }
                                     Column(Modifier.fillMaxWidth().clickable { jump(mark.anchor); chromeVisible = false }.padding(20.dp)) {
                                         Text(mark.note.ifBlank { mark.quote.ifBlank { if (pdf != null) stringResource(R.string.reader_page_number, JSONObject(mark.anchor).optInt("page") + 1) else stringResource(R.string.reader_saved_location) } }, maxLines = 3, overflow = TextOverflow.Ellipsis)
                                         TextButton(onClick = { model.remove(mark) }) { Text(stringResource(R.string.reader_delete)) }

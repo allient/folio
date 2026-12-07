@@ -49,6 +49,8 @@ function blocksOf(pieces, pageWidth, pageHeight) {
     line.text = line.pieces.map((p) => p.text).join('').replace(/\s+$/, '');
     line.left = Math.min(...inked.map((p) => p.left));
     line.right = Math.max(...inked.map((p) => p.right));
+    // A line of only spaces (an empty paragraph holding one) has no style to take; its empty text drops it below.
+    if (!inked.length) continue;
     // The line's style is the style of most of its characters.
     const weight = new Map();
     for (const p of inked) weight.set(styleKey(p), (weight.get(styleKey(p)) ?? 0) + p.text.length);

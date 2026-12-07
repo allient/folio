@@ -56,6 +56,7 @@
     <!-- Notebook storage -->
     <string name="error_save_first_notebook">Could not save your first notebook.</string>
     <string name="error_save_notebooks">Could not save notebooks to this device.</string>
+    <string name="unsaved_copy_title">%1$s (unsaved copy)</string>
     <string name="error_save_notebooks_memory">Not enough memory to save. Close other apps; your latest changes are not saved yet.</string>
     <string name="error_notebooks_loading">Notebooks are still loading. Please try again.</string>
     <string name="error_notebooks_not_loaded">Existing notebooks could not be loaded. Original data has been preserved.</string>
@@ -90,4 +91,6 @@
     <string name="error_reader_search">Could not search this book.</string>
     <!-- Handwriting -->
     <string name="error_handwriting_language">Handwriting in this language isn\'t supported.</string>
+    <string name="error_template_page">A template cannot go here: an imported page picture would hide it, or the page already has 10 layers.</string>
+    <string name="error_custom_template_limit">You can keep up to %1$d templates of your own. Delete one to add another.</string>
 </resources>

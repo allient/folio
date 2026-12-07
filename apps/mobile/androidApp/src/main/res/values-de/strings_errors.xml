@@ -56,6 +56,7 @@
     <!-- Notebook storage -->
     <string name="error_save_first_notebook">Dein erstes Notizbuch konnte nicht gespeichert werden.</string>
     <string name="error_save_notebooks">Notizbücher konnten nicht auf diesem Gerät gespeichert werden.</string>
+    <string name="unsaved_copy_title">%1$s (ungespeicherte Kopie)</string>
     <string name="error_save_notebooks_memory">Nicht genug Speicher zum Speichern. Schließe andere Apps; deine letzten Änderungen sind noch nicht gespeichert.</string>
     <string name="error_notebooks_loading">Notizbücher werden noch geladen. Bitte versuche es erneut.</string>
     <string name="error_notebooks_not_loaded">Vorhandene Notizbücher konnten nicht geladen werden. Die ursprünglichen Daten wurden beibehalten.</string>
@@ -90,4 +91,6 @@
     <string name="error_reader_search">Dieses Buch konnte nicht durchsucht werden.</string>
     <!-- Handwriting -->
     <string name="error_handwriting_language">Handschrift in dieser Sprache wird nicht unterstützt.</string>
+    <string name="error_template_page">Hier ist keine Vorlage möglich: Ein importiertes Seitenbild würde sie verdecken, oder die Seite hat bereits 10 Ebenen.</string>
+    <string name="error_custom_template_limit">Du kannst bis zu %1$d eigene Vorlagen behalten. Lösche eine, um eine neue hinzuzufügen.</string>
 </resources>

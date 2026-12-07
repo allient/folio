@@ -1,5 +1,7 @@
 package com.allient.folio
 
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -55,7 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private const val MAX_NOTEBOOK_LAYERS = 10
+internal const val MAX_NOTEBOOK_LAYERS = 10
 
 @Composable
 /** [pageAspect]: the notebook's wide page shape ([Notebook.widePageAspect]); the page is fitted and centred in the box. */
@@ -103,6 +105,7 @@ internal fun NotebookPageManager(
     onAdd: () -> Unit,
     onPageAction: (pageId: String, action: String) -> Unit,
     onDeletePages: (Set<String>) -> Unit = {},
+    onMovePage: (pageId: String, to: Int) -> Unit = { _, _ -> },
 ) {
     var tab by remember { mutableIntStateOf(0) }
     var gridMode by remember { mutableStateOf(true) }
@@ -160,32 +163,55 @@ internal fun NotebookPageManager(
             }
         }
         HorizontalDivider(color = ChromeLine)
+        val reorder = remember { PageReorderState() }
+        val shownPages = reorder.ordered(notebook.pages)
+        val canReorder = !selecting && notebook.pages.size > 1
+        val gridState = rememberLazyGridState()
+        val listState = rememberLazyListState()
+        val fastScroll = remember { FastScrollState() }
         when (tab) {
-            0 -> if (gridMode) LazyVerticalGrid(GridCells.Adaptive(116.dp), Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                gridItems(notebook.pages, key = { it.id }) { page ->
-                    val index = notebook.pages.indexOfFirst { it.id == page.id }
-                    PageManagerCard(page, index, page.id == currentPageId, { open(page.id) }, onPageAction, notebook.widePageAspect,
-                        checked = if (selecting) page.id in selectedIds else null, onLongPress = { if (!selecting) startSelecting(page.id) })
+            // A gutter on the right keeps the fast-scroll handle clear of the cards' menus; the handle sits outside the
+            // reorder gesture, which only starts on a page's grip. The smaller minimum cell keeps phones at their three columns.
+            0 -> Box(Modifier.weight(1f).fillMaxWidth().fastScrollDrag(fastScroll)) {
+              if (gridMode) LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.fillMaxSize()
+                .pageReorder(reorder, notebook.pages.map { it.id }, gridState,
+                    // Keeps the grid still when the first visible page is one of the two swapping.
+                    { gridState.requestScrollToItem(gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset) }, onMovePage), state = gridState,
+                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 48.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                gridItems(shownPages, key = { it.id }) { page ->
+                    val index = shownPages.indexOfFirst { it.id == page.id }
+                    ReorderablePage(reorder, page.id) {
+                        PageManagerCard(page, index, page.id == currentPageId, { open(page.id) }, onPageAction, notebook.widePageAspect,
+                            checked = if (selecting) page.id in selectedIds else null, onLongPress = { if (!selecting) startSelecting(page.id) },
+                            pageCount = shownPages.size,
+                            grip = { modifier -> if (canReorder) PageGrip(reorder, page.id, stringResource(R.string.panel_drag_page, index + 1), "page-grip-${index + 1}", modifier) })
+                    }
                 }
-            } else LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                itemsIndexed(notebook.pages, key = { _, page -> page.id }) { index, page ->
+            } else LazyColumn(Modifier.fillMaxSize()
+                .pageReorder(reorder, notebook.pages.map { it.id }, listState,
+                    { listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) }, onMovePage), state = listState, contentPadding = PaddingValues(start = 18.dp, top = 12.dp, end = 48.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                itemsIndexed(shownPages, key = { _, page -> page.id }) { index, page ->
+                    ReorderablePage(reorder, page.id) {
                     val checked = selecting && page.id in selectedIds
                     Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = if (checked) Color(0xFFE6F1ED) else Color.White),
                         border = androidx.compose.foundation.BorderStroke(if (page.id == currentPageId || checked) 2.dp else 1.dp, if (page.id == currentPageId || checked) Color(0xFF367967) else ChromeLine),
                         modifier = Modifier.combinedClickable(onClick = { open(page.id) }, onLongClick = { if (!selecting) startSelecting(page.id) })) {
                         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (selecting) PageCheck(checked, Modifier.padding(end = 10.dp))
+                            if (canReorder) PageGrip(reorder, page.id, stringResource(R.string.panel_drag_page, index + 1), "page-grip-${index + 1}")
                             NotebookPageThumbnail(page, Modifier.width(48.dp).aspectRatio(1f / pageHeightRatio(notebook.widePageAspect ?: 0f)).clip(RoundedCornerShape(6.dp)), pageAspect = notebook.widePageAspect)
                             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                                 Text(stringResource(if (page.id == currentPageId) R.string.panel_page_current else R.string.panel_page_number, index + 1), fontSize = 14.sp, color = ChromeInk, fontWeight = FontWeight.Medium)
                                 if (page.outline.isNotBlank()) Text(page.outline, fontSize = 12.sp, color = ChromeMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(pluralStringResource(R.plurals.panel_strokes, page.strokes.size, page.strokes.size), fontSize = 11.sp, color = ChromeMuted)
                             }
-                            if (!selecting) PageActions(index, notebook.pages.lastIndex, notebook.pages.size) { action -> onPageAction(page.id, action) }
+                            if (!selecting) PageActions(index, notebook.pages.size) { action -> onPageAction(page.id, action) }
                         }
                     }
+                    }
                 }
+            }
+              if (reorder.dragged == null) { if (gridMode) FastScrollHandle(fastScroll, gridState) else FastScrollHandle(fastScroll, listState) }
             }
             1 -> {
                 val outlined = notebook.pages.mapIndexedNotNull { index, page -> if (page.outline.isNotBlank()) index to page else null }
@@ -223,7 +249,8 @@ private fun PageCheck(checked: Boolean, modifier: Modifier = Modifier) {
 /** [checked] is null outside selection mode. */
 @Composable
 private fun PageManagerCard(page: NotebookPage, index: Int, selected: Boolean, onSelect: () -> Unit, onPageAction: (String, String) -> Unit,
-    pageAspect: Float?, checked: Boolean? = null, onLongPress: () -> Unit = {}) {
+    pageAspect: Float?, checked: Boolean? = null, onLongPress: () -> Unit = {}, pageCount: Int = 1,
+    grip: @Composable (Modifier) -> Unit = {}) {
     var menu by remember(page.id) { mutableStateOf(false) }
     val highlighted = checked == true
     Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = if (highlighted) Color(0xFFE6F1ED) else Color.White),
@@ -232,6 +259,7 @@ private fun PageManagerCard(page: NotebookPage, index: Int, selected: Boolean, o
             Box {
                 NotebookPageThumbnail(page, Modifier.fillMaxWidth().aspectRatio(1f / pageHeightRatio(pageAspect ?: 0f)).clip(RoundedCornerShape(8.dp)), pageAspect = pageAspect)
                 if (checked != null) PageCheck(checked, Modifier.align(Alignment.TopEnd).padding(6.dp))
+                grip(Modifier.align(Alignment.TopStart))
             }
             Row(Modifier.fillMaxWidth().height(30.dp).padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(if (selected) R.string.panel_page_current else R.string.panel_page_number, index + 1), Modifier.weight(1f), fontSize = 11.sp, color = ChromeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -239,7 +267,8 @@ private fun PageManagerCard(page: NotebookPage, index: Int, selected: Boolean, o
                     InkToolButton(InkIcon.More, stringResource(R.string.panel_page_actions, index + 1), { menu = true }, buttonSize = 26.dp, tag = "Page ${index + 1} actions")
                     DropdownMenu(menu, { menu = false }, modifier = Modifier.penPressureFilter()) {
                         pageActions.forEach { (action, label) ->
-                            DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = { menu = false; onPageAction(page.id, action) })
+                            DropdownMenuItem(text = { Text(stringResource(label)) }, enabled = pageActionEnabled(action, index, pageCount),
+                                onClick = { menu = false; onPageAction(page.id, action) })
                         }
                     }
                 }
@@ -249,8 +278,16 @@ private fun PageManagerCard(page: NotebookPage, index: Int, selected: Boolean, o
 }
 
 /** Page menu entries: the action ids go to the editor, the labels are resources. */
-private val pageActions = listOf("outline" to R.string.panel_edit_outline, "duplicate" to R.string.panel_duplicate,
+private val pageActions = listOf("outline" to R.string.panel_edit_outline, "insert-before" to R.string.panel_insert_before,
+    "insert-after" to R.string.panel_insert_after, "duplicate" to R.string.panel_duplicate,
     "move-up" to R.string.panel_move_earlier, "move-down" to R.string.panel_move_later, "delete" to R.string.tools_delete)
+
+private fun pageActionEnabled(action: String, index: Int, pageCount: Int): Boolean = when (action) {
+    "move-up" -> index > 0
+    "move-down" -> index < pageCount - 1
+    "delete" -> pageCount > 1
+    else -> true
+}
 
 /** Layers are stored with English default names ("Layer 2"); those are shown translated, names the user typed as saved. */
 @Composable
@@ -258,14 +295,13 @@ private fun layerLabel(name: String): String =
     Regex("^Layer (\\d+)$").matchEntire(name)?.groupValues?.get(1)?.toIntOrNull()?.let { stringResource(R.string.panel_layer_default_name, it) } ?: name
 
 @Composable
-private fun PageActions(index: Int, lastIndex: Int, pageCount: Int, onAction: (String) -> Unit) {
+private fun PageActions(index: Int, pageCount: Int, onAction: (String) -> Unit) {
     var menu by remember(index) { mutableStateOf(false) }
     Box {
         InkToolButton(InkIcon.More, stringResource(R.string.panel_page_actions, index + 1), { menu = true }, buttonSize = 32.dp, tag = "Page ${index + 1} actions")
         DropdownMenu(menu, { menu = false }, modifier = Modifier.penPressureFilter()) {
             pageActions.forEach { (action, label) ->
-                val enabled = when(action) { "move-up" -> index > 0; "move-down" -> index < lastIndex; "delete" -> pageCount > 1; else -> true }
-                DropdownMenuItem(text = { Text(stringResource(label)) }, enabled = enabled, onClick = { menu = false; onAction(action) })
+                DropdownMenuItem(text = { Text(stringResource(label)) }, enabled = pageActionEnabled(action, index, pageCount), onClick = { menu = false; onAction(action) })
             }
         }
     }

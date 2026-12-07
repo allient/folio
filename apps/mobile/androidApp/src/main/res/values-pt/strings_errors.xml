@@ -55,6 +55,7 @@
     <!-- Notebook storage -->
     <string name="error_save_first_notebook">Não foi possível salvar seu primeiro caderno.</string>
     <string name="error_save_notebooks">Não foi possível salvar os cadernos neste dispositivo.</string>
+    <string name="unsaved_copy_title">%1$s (cópia não salva)</string>
     <string name="error_save_notebooks_memory">Não há memória suficiente para salvar. Feche outros apps; suas últimas alterações ainda não foram salvas.</string>
     <string name="error_notebooks_loading">Os cadernos ainda estão carregando. Tente novamente.</string>
     <string name="error_notebooks_not_loaded">Não foi possível carregar os cadernos existentes. Os dados originais foram preservados.</string>
@@ -89,4 +90,6 @@
     <string name="error_reader_search">Não foi possível pesquisar neste livro.</string>
     <!-- Handwriting -->
     <string name="error_handwriting_language">A escrita à mão neste idioma não é compatível.</string>
+    <string name="error_template_page">Não é possível colocar um modelo aqui: uma imagem de página importada o esconderia, ou a página já tem 10 camadas.</string>
+    <string name="error_custom_template_limit">Você pode guardar até %1$d modelos próprios. Exclua um para adicionar outro.</string>
 </resources>

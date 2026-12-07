@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -53,6 +54,23 @@ class MainActivity : ComponentActivity() {
     /** Pen-away keys (Bluetooth pen buttons) and page keys go to the open notebook ([PenAwayKeys]). */
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean =
         handlePenAwayKey(event, PenAwayKeys.handler) || super.onKeyDown(keyCode, event)
+
+    /** The press ([android.view.KeyEvent.getDownTime]) of the last key whose key-down reached the window. */
+    private var keyDownSeen = -1L
+
+    // Lint false positive: Activity.dispatchKeyEvent is public, androidx.core only restricts its own override of it.
+    @android.annotation.SuppressLint("RestrictedApi")
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.action == android.view.KeyEvent.ACTION_DOWN) keyDownSeen = event.downTime
+        return super.dispatchKeyEvent(event)
+    }
+
+    /**
+     * The Lenovo Tab Pen Plus keys act on release, and may send nothing else. Any other key is forwarded here only when
+     * its press never reached the window (Android drops it when leaving touch mode): a press a focused view used is done.
+     */
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean =
+        (event.isVendorPenKey() || event.downTime != keyDownSeen) && handlePenAwayKey(event, PenAwayKeys.handler) || super.onKeyUp(keyCode, event)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -183,6 +201,9 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     var homeBack by remember { mutableStateOf<(() -> Unit)?>(null) }
     val importing = repository.importing
     var importError by remember { mutableStateOf<String?>(null) }
+    // The user's own templates of the New note sheet, and everything that adds one.
+    val ownFlow = rememberOwnTemplatesFlow(files) { importError = it }
+    val ownTemplates = ownFlow.templates
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showPenSettings by remember { mutableStateOf(false) }
     if (showPenSettings) GlobalPenSettingsDialog { showPenSettings = false }
@@ -435,11 +456,22 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             repository.markOpened(id)
                             openNotebookId = id
                         },
-                        onCreate = { name, template, folder, infiniteCanvas ->
-                            val created = Notebook(title = name, pages = listOf(NotebookPage(template = if (infiniteCanvas && !template.startsWith("inf-")) "blank" else template)), folderId = folder, openedAt = System.currentTimeMillis(), infiniteCanvas = infiniteCanvas)
-                            repository.saveNotes(listOf(created) + notebooks)
-                            AppAnalytics.event("notebook_created", "kind" to if (infiniteCanvas) "canvas" else "pages")
-                            openNotebookId = created.id
+                        onCreate = { name, template, folder, infiniteCanvas, paperColor, pageAspect, done ->
+                            val aspect = if (infiniteCanvas || pageAspect !in WIDE_PAGE_ASPECT_RANGE) 0f else pageAspect
+                            fun create(first: NotebookPage) {
+                                val created = Notebook(title = name, pages = listOf(first), folderId = folder, openedAt = System.currentTimeMillis(), infiniteCanvas = infiniteCanvas, pageAspect = aspect)
+                                repository.saveNotes(listOf(created) + repository.notebooks)
+                                AppAnalytics.event("notebook_created", "kind" to if (infiniteCanvas) "canvas" else "pages")
+                                openNotebookId = created.id
+                                done(true)
+                            }
+                            val own = if (infiniteCanvas) null else ownTemplates.find(template.removePrefix(NewNotePage.CUSTOM_PREFIX).takeIf { template.startsWith(NewNotePage.CUSTOM_PREFIX) } ?: "")
+                            if (own != null) scope.launch {
+                                try { create(NotebookPage(paperColor = paperColor).withTemplatePicture(withContext(Dispatchers.IO) { ownTemplates.copyFor(own, aspect) })) }
+                                catch (error: CancellationException) { throw error }
+                                catch (error: Exception) { importError = error.userMessage(resources, R.string.error_import_file); done(false) }
+                                catch (error: OutOfMemoryError) { importError = resources.getString(R.string.error_import_file); done(false) }
+                            } else create(NotebookPage(template = if (template.startsWith(NewNotePage.CUSTOM_PREFIX) || (infiniteCanvas && !template.startsWith("inf-"))) "blank" else template, paperColor = if (infiniteCanvas) "" else paperColor))
                         },
                         onFavorite = { id -> repository.saveNotes(repository.notebooks.map { if (it.id == id) it.copy(favorite = !it.favorite) else it }) },
                         onMove = { id, folder -> repository.saveNotes(repository.notebooks.map { if (it.id == id) it.copy(folderId = folder) else it }) },
@@ -470,6 +502,15 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onOpenPenSettings = { showPenSettings = true },
                         onExportLibraryBackup = ::exportFullLibraryBackup,
                         templatePreview = { id, modifier -> NotebookPageThumbnail(NotebookPage(template = id), modifier) },
+                        pagePreview = { id, paperColor, pageAspect, modifier ->
+                            val own = if (id.startsWith(NewNotePage.CUSTOM_PREFIX)) ownTemplates.find(id.removePrefix(NewNotePage.CUSTOM_PREFIX)) else null
+                            val page = remember(id, paperColor, pageAspect, own) {
+                                if (own == null) NotebookPage(template = if (id.startsWith(NewNotePage.CUSTOM_PREFIX)) "blank" else id, paperColor = paperColor)
+                                else runCatching { NotebookPage(paperColor = paperColor).withTemplatePicture(ownTemplates.fit(own, pageAspect)) }.getOrElse { NotebookPage(paperColor = paperColor) }
+                            }
+                            NotebookPageThumbnail(page, modifier, bordered = false, pageAspect = pageAspect.takeIf { it > 0f })
+                        },
+                        ownTemplates = ownFlow.api,
                         thumbnail = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { note ->
                             (note.pages.firstOrNull { it.id == note.lastViewedPageId } ?: note.pages.firstOrNull())?.let { NotebookPageThumbnail(it, modifier, pageAspect = note.widePageAspect) }
                         } },
@@ -501,8 +542,9 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     }
                 }
             }
-            repository.officeImportPrompt?.let { OfficeImportDialog(repository::answerOfficeImport) }
+            repository.officeImportPrompt?.let { OfficeImportDialog(it.landscape, repository::answerOfficeImport) }
             repository.fontDownloadPrompt?.let { prompt -> FontDownloadDialog(prompt, repository::answerFontDownload) }
+            ownFlow.Dialogs()
             (importError ?: repository.importError ?: repository.audioError)?.let { message ->
                 AlertDialog(onDismissRequest = { importError = null; repository.clearImportError(); repository.clearAudioError() }, title = { Text(stringResource(R.string.main_operation_failed)) }, text = { Text(message) }, confirmButton = { TextButton(onClick = { importError = null; repository.clearImportError(); repository.clearAudioError() }) { Text(stringResource(R.string.main_ok)) } })
             }

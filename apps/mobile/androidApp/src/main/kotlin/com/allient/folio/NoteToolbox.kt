@@ -47,7 +47,7 @@ private val toolboxTools = linkedMapOf(
     "Shapes" to InkIcon.Shapes, "Lasso" to InkIcon.Lasso, "Layers" to InkIcon.Layers,
     "Templates" to InkIcon.Template, "Pressure" to InkIcon.Pressure, "Zoom" to InkIcon.Zoom,
     "Text" to InkIcon.Text, "Insert" to InkIcon.Insert, "Page +" to InkIcon.AddPage,
-    "Pages" to InkIcon.Template, "Share" to InkIcon.Share, "Gestures" to InkIcon.Hand,
+    "Pages" to InkIcon.PageGrid, "Share" to InkIcon.Share, "Gestures" to InkIcon.Hand,
     "Table" to InkIcon.Table, "Stickers" to InkIcon.Sticker, "Sticky" to InkIcon.Sticky, "Ruler" to InkIcon.Ruler, "Laser" to InkIcon.Laser,
 )
 private val defaultTools = listOf("Undo", "Redo", "Eraser")

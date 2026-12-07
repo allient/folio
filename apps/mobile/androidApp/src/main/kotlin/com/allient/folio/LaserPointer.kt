@@ -79,6 +79,8 @@ internal fun Modifier.laserPointer(state: LaserState, fingerDraws: Boolean): Mod
     val input = if (!state.on) Modifier else Modifier.pointerInput(fingerDraws) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            // Already taken, by the fast-scroll handle.
+            if (down.isConsumed) return@awaitEachGesture
             if (down.type != PointerType.Stylus && !(fingerDraws && down.type == PointerType.Touch) && down.type != PointerType.Mouse) return@awaitEachGesture
             down.consume()
             val mark = LaserMark(Color(state.color), state.dot)
