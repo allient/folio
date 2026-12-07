@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -115,88 +116,30 @@ internal fun NewNoteSheet(
             confirmButton = { TextButton(onClick = { own?.onDelete(id); deleting = null }, modifier = Modifier.testTag("confirm-delete-custom-template")) { Text(stringResource(Res.string.custom_template_delete)) } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(Res.string.custom_template_cancel)) } })
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(FolioBrand.Cream), contentAlignment = Alignment.TopCenter) {
-        val wide = maxWidth >= 600.dp
-        val pinned = maxHeight >= 560.dp
-        // A tablet on its side is short: the preview, name and selects go in a column beside the tabs and grid.
-        val sideBySide = wide && !pinned
-        Column(Modifier.widthIn(max = if (sideBySide) 1000.dp else 640.dp).fillMaxSize()) {
-            SheetHeader(stringResource(Res.string.new_note_title), name.isNotBlank(), onClose, onCreate)
-            val shown = if (activeTab == "Custom") emptyList() else NotebookTemplateCatalog.inCategory(activeTab)
-            val controls: @Composable () -> Unit = {
+    val caption = NewNotePage.size(sizeId).let { stringResource(Res.string.new_note_shape_detail, it.id, if (landscape) it.heightMm else it.widthMm, if (landscape) it.widthMm else it.heightMm, orientation) }
+    val shown = if (activeTab == "Custom") emptyList() else NotebookTemplateCatalog.inCategory(activeTab)
+    SheetScaffold(
+        title = stringResource(Res.string.new_note_title), name = name, onName = onName, onClose = onClose, onCreate = onCreate,
+        previewShape = shape, previewTag = "new-note-preview", previewDescription = stringResource(Res.string.new_note_preview),
+        caption = caption,
+        preview = { draw(template, stored, aspect, Modifier.fillMaxSize()) },
+        bar = { flow ->
+            FlatBar(flow) {
                 val colours = InfinitePaper.colors.map { it.first }
                 val colour = paperColor.ifEmpty { "white" }
                 fun swatch(id: String): @Composable () -> Unit = { Box(Modifier.size(20.dp).clip(CircleShape).background(Color(PagePaper.argb(PagePaper.stored(id)))).border(1.dp, HomeLine, CircleShape)) }
                 val vertical = stringResource(Res.string.new_note_vertical); val horizontal = stringResource(Res.string.new_note_horizontal)
                 fun page(id: String): @Composable () -> Unit = { Icon(if (id == "horizontal") Lucide.RectangleHorizontal else Lucide.RectangleVertical, null, Modifier.size(18.dp), tint = HomeMuted) }
-                // A slim flat bar: three plain dropdown triggers on a faint band with hairlines above and below.
-                Column(Modifier.fillMaxWidth().background(Color(0xFFEEE8D9))) {
-                    HorizontalDivider(color = FolioBrand.Hairline)
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FlatSelect("new-note-colour", stringResource(Res.string.new_note_colour), colours.map { Choice(it, infinitePaperColorName(it), swatch(it)) }, colour, onPaperColor, swatch(colour))
-                        FlatSelect("new-note-size", stringResource(Res.string.new_note_size), NewNotePage.sizes.map { Choice(it.id, it.id) }, sizeId, onSize, null)
-                        FlatSelect("new-note-orientation", stringResource(Res.string.new_note_orientation), listOf(Choice("vertical", vertical, page("vertical")), Choice("horizontal", horizontal, page("horizontal"))),
+
+                FlatSelect("new-note-colour", stringResource(Res.string.new_note_colour), colours.map { Choice(it, infinitePaperColorName(it), swatch(it)) }, colour, onPaperColor, swatch(colour))
+                FlatSelect("new-note-size", stringResource(Res.string.new_note_size), NewNotePage.sizes.map { Choice(it.id, it.id) }, sizeId, onSize, null)
+                FlatSelect("new-note-orientation", stringResource(Res.string.new_note_orientation), listOf(Choice("vertical", vertical, page("vertical")), Choice("horizontal", horizontal, page("horizontal"))),
                             if (landscape) "horizontal" else "vertical", { onLandscape(it == "horizontal") }, page(if (landscape) "horizontal" else "vertical"))
-                    }
-                    HorizontalDivider(color = FolioBrand.Hairline)
-                }
+
             }
-            val sideBand: @Composable () -> Unit = {
-                val description = stringResource(Res.string.new_note_preview)
-                Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
-                    Box(Modifier.aspectRatio(1f / shape).clip(RoundedCornerShape(6.dp)).border(1.dp, FolioBrand.Hairline, RoundedCornerShape(6.dp)).testTag("new-note-preview").semantics { contentDescription = description }) {
-                        draw(template, stored, aspect, Modifier.fillMaxSize())
-                    }
-                }
-                OutlinedTextField(name, onName, Modifier.fillMaxWidth().testTag("new-notebook-name"), singleLine = true,
-                    placeholder = { Text(stringResource(Res.string.home_notebook_name)) }, shape = RoundedCornerShape(12.dp),
-                    trailingIcon = { if (name.isNotEmpty()) HomeIconButton(Symbol.Close, stringResource(Res.string.home_clear_name), false, { onName("") }, tag = "clear-name") })
-                val size = NewNotePage.size(sizeId)
-                Text(stringResource(Res.string.new_note_shape_detail, size.id, if (landscape) size.heightMm else size.widthMm, if (landscape) size.widthMm else size.heightMm, orientation), fontSize = 12.sp, lineHeight = 16.sp, color = HomeMuted)
-                controls()
-            }
-            val topBand: @Composable () -> Unit = {
-                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        val boxWidth: Dp = if (wide) 130.dp else 112.dp
-                        Box(Modifier.size(boxWidth, if (wide) 124.dp else 136.dp), contentAlignment = Alignment.Center) {
-                            val description = stringResource(Res.string.new_note_preview)
-                            Box(Modifier.aspectRatio(1f / shape).clip(RoundedCornerShape(6.dp)).border(1.dp, FolioBrand.Hairline, RoundedCornerShape(6.dp)).testTag("new-note-preview").semantics { contentDescription = description }) {
-                                draw(template, stored, aspect, Modifier.fillMaxSize())
-                            }
-                        }
-                        Column(Modifier.weight(1f)) {
-                            OutlinedTextField(name, onName, Modifier.fillMaxWidth().testTag("new-notebook-name"), singleLine = true,
-                                placeholder = { Text(stringResource(Res.string.home_notebook_name)) }, shape = RoundedCornerShape(12.dp),
-                                trailingIcon = { if (name.isNotEmpty()) HomeIconButton(Symbol.Close, stringResource(Res.string.home_clear_name), false, { onName("") }, tag = "clear-name") })
-                            val size = NewNotePage.size(sizeId)
-                            Text(stringResource(Res.string.new_note_shape_detail, size.id, if (landscape) size.heightMm else size.widthMm, if (landscape) size.widthMm else size.heightMm, orientation), Modifier.padding(top = 8.dp), fontSize = 12.sp, lineHeight = 16.sp, color = HomeMuted)
-                        }
-                    }
-            }
-            val tabsBand: @Composable () -> Unit = {
-                    Column {
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                            tabs.forEach { id ->
-                                val on = id == activeTab
-                                Box(Modifier.height(48.dp).clickable(role = Role.Tab) { onTab(id) }.semantics { selected = on }.padding(horizontal = 14.dp).testTag("new-note-tab-$id"), contentAlignment = Alignment.Center) {
-                                    Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(templateCategoryName(id), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal, color = if (on) primary else HomeMuted, maxLines = 1)
-                                        // A short sage line under the chosen tab: inset from the label's edges, rounded ends.
-                                        Box(Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp).fillMaxWidth().height(2.dp).clip(RoundedCornerShape(1.dp)).background(if (on) primary else Color.Transparent).then(if (on) Modifier.testTag("new-note-tab-underline") else Modifier))
-                                    }
-                                }
-                            }
-                        }
-                        HorizontalDivider(color = FolioBrand.Hairline)
-                    }
-            }
-            val grid: @Composable () -> Unit = {
-            TemplateGrid(wide) {
-                if (!pinned && !sideBySide) {
-                    item(span = { GridItemSpan(maxLineSpan) }, key = "top") { topBand() }
-                    item(span = { GridItemSpan(maxLineSpan) }, key = "controls") { controls() }
-                    item(span = { GridItemSpan(maxLineSpan) }, key = "tabs") { tabsBand() }
-                }
+        },
+        tabs = { SheetTabs(tabs.map { it to templateCategoryName(it) }, activeTab, onTab, "new-note-tab") },
+    ) {
                 if (activeTab == "Custom" && own != null) {
                     item(key = "custom-add") { AddOwnTemplate(shape) { source -> own.onAdd(source, sizeId, landscape) } }
                     items(own.items, key = { "custom-${it.id}" }) { item ->
@@ -206,18 +149,14 @@ internal fun NewNoteSheet(
                         val label = stringResource(Res.string.custom_template_name, own.items.size - own.items.indexOf(item))
                         val itemShape = NewNotePage.shape(sizeId, item.landscape)
                         val description = if (on) stringResource(Res.string.home_selected_suffix, label) else label
-                        Column(Modifier.clickable { onTemplate(value); if (item.landscape != landscape) onLandscape(item.landscape) }.testTag("select-template-$value").semantics { contentDescription = description }) {
-                            Box(Modifier.fillMaxWidth().aspectRatio(1f / itemShape).clip(RoundedCornerShape(6.dp)).border(if (on) 2.dp else 1.dp, if (on) primary else FolioBrand.Hairline, RoundedCornerShape(6.dp))) {
-                                draw(value, stored, NewNotePage.pageAspect(sizeId, item.landscape), Modifier.fillMaxSize())
-                                val delete = stringResource(Res.string.custom_template_delete_named, label)
-                                IconButton({ deleting = id }, Modifier.align(Alignment.TopEnd).size(48.dp).testTag("delete-custom-$id").semantics { contentDescription = delete }) {
-                                    Box(Modifier.size(32.dp).clip(CircleShape).background(Color.White.copy(alpha = .9f)).border(1.dp, FolioBrand.Hairline, CircleShape), contentAlignment = Alignment.Center) {
-                                        HomeSymbol(Symbol.Trash, Modifier.size(18.dp), tint = HomeInk)
-                                    }
+                        SheetTile(label, on, itemShape, "select-template-$value", description, { onTemplate(value); if (item.landscape != landscape) onLandscape(item.landscape) }) {
+                            draw(value, stored, NewNotePage.pageAspect(sizeId, item.landscape), Modifier.fillMaxSize())
+                            val delete = stringResource(Res.string.custom_template_delete_named, label)
+                            IconButton({ deleting = id }, Modifier.align(Alignment.TopEnd).size(48.dp).testTag("delete-custom-$id").semantics { contentDescription = delete }) {
+                                Box(Modifier.size(32.dp).clip(CircleShape).background(Color.White.copy(alpha = .9f)).border(1.dp, FolioBrand.Hairline, CircleShape), contentAlignment = Alignment.Center) {
+                                    HomeSymbol(Symbol.Trash, Modifier.size(18.dp), tint = HomeInk)
                                 }
                             }
-                            Text(label, Modifier.fillMaxWidth().padding(top = 6.dp), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                                color = if (on) primary else HomeInk, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal)
                         }
                     }
                     if (own.items.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "custom-empty") {
@@ -228,36 +167,121 @@ internal fun NewNoteSheet(
                     val on = template == paper.id
                     val label = templateName(paper)
                     val description = if (on) stringResource(Res.string.home_selected_suffix, label) else label
-                    Column(Modifier.clickable { onTemplate(paper.id) }.testTag("select-template-${paper.id}").semantics { contentDescription = description }) {
-                        Box(Modifier.fillMaxWidth().aspectRatio(1f / shape).clip(RoundedCornerShape(6.dp)).border(if (on) 2.dp else 1.dp, if (on) primary else FolioBrand.Hairline, RoundedCornerShape(6.dp))) {
-                            draw(paper.id, stored, aspect, Modifier.fillMaxSize())
-                        }
-                        Text(label, Modifier.fillMaxWidth().padding(top = 4.dp), fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                            color = if (on) primary else HomeInk, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal)
-                    }
+                    SheetTile(label, on, shape, "select-template-${paper.id}", description, { onTemplate(paper.id) }) { draw(paper.id, stored, aspect, Modifier.fillMaxSize()) }
                 }
+    }
+}
+
+/**
+ * The frame both the New note and the New canvas sheets are built in, so they cannot drift apart: header (close, title,
+ * Create), a preview tile in the shape of the page with the name and a one-line caption, the flat [bar], the [tabs] and
+ * a centred grid. The bands stay put and only the grid scrolls; on a short tablet the preview, name and bar move to a
+ * column beside the tabs and grid, and on a short phone everything scrolls together. [bar] gets whether it should wrap.
+ */
+@Composable
+internal fun SheetScaffold(
+    title: String, name: String, onName: (String) -> Unit, onClose: () -> Unit, onCreate: () -> Unit,
+    previewShape: Float, previewTag: String, previewDescription: String, caption: String, preview: @Composable () -> Unit,
+    bar: @Composable (flow: Boolean) -> Unit, tabs: @Composable () -> Unit, grid: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(FolioBrand.Cream), contentAlignment = Alignment.TopCenter) {
+        val wide = maxWidth >= 600.dp
+        val pinned = maxHeight >= 560.dp
+        val sideBySide = wide && !pinned
+        val previewTile: @Composable () -> Unit = {
+            Box(Modifier.aspectRatio(1f / previewShape).clip(RoundedCornerShape(6.dp)).border(1.dp, FolioBrand.Hairline, RoundedCornerShape(6.dp)).testTag(previewTag).semantics { contentDescription = previewDescription }) { preview() }
+        }
+        val nameBlock: @Composable ColumnScope.() -> Unit = {
+            OutlinedTextField(name, onName, Modifier.fillMaxWidth().testTag("new-notebook-name"), singleLine = true,
+                placeholder = { Text(stringResource(Res.string.home_notebook_name)) }, shape = RoundedCornerShape(12.dp),
+                trailingIcon = { if (name.isNotEmpty()) HomeIconButton(Symbol.Close, stringResource(Res.string.home_clear_name), false, { onName("") }, tag = "clear-name") })
+            Text(caption, Modifier.padding(top = 8.dp), fontSize = 12.sp, lineHeight = 16.sp, color = HomeMuted)
+        }
+        val topBand: @Composable () -> Unit = {
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(if (wide) 130.dp else 112.dp, if (wide) 124.dp else 136.dp), contentAlignment = Alignment.Center) { previewTile() }
+                Column(Modifier.weight(1f)) { nameBlock() }
             }
+        }
+        val gridContent: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit = {
+            if (!pinned && !sideBySide) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "top") { topBand() }
+                item(span = { GridItemSpan(maxLineSpan) }, key = "bar") { bar(false) }
+                item(span = { GridItemSpan(maxLineSpan) }, key = "tabs") { Box(Modifier.padding(horizontal = 0.dp)) { tabs() } }
             }
+            grid()
+        }
+        Column(Modifier.widthIn(max = if (sideBySide) 1000.dp else 640.dp).fillMaxSize()) {
+            SheetHeader(title, name.isNotBlank(), onClose, onCreate)
             if (sideBySide) {
                 Row(Modifier.fillMaxSize()) {
                     Column(Modifier.width(350.dp).padding(start = 16.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        sideBand()
+                        Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) { previewTile() }
+                        nameBlock()
+                        bar(true)
                     }
-                    Column(Modifier.weight(1f).padding(end = 0.dp)) {
-                        Box(Modifier.padding(horizontal = 16.dp)) { tabsBand() }
+                    Column(Modifier.weight(1f)) {
+                        Box(Modifier.padding(horizontal = 16.dp)) { tabs() }
                         Spacer(Modifier.height(10.dp))
-                        grid()
+                        TemplateGrid(wide, gridContent)
                     }
                 }
             } else {
-            // The bands stay put and only the grid scrolls; on a short window (a phone on its side) they scroll with it.
-            if (pinned) {
-                Column { Box(Modifier.padding(horizontal = 16.dp)) { topBand() }; Spacer(Modifier.height(10.dp)); controls(); Box(Modifier.padding(horizontal = 16.dp)) { tabsBand() } }
-                Spacer(Modifier.height(14.dp))
-            }
-                grid()
+                if (pinned) {
+                    Column {
+                        Box(Modifier.padding(horizontal = 16.dp)) { topBand() }
+                        Spacer(Modifier.height(10.dp)); bar(false)
+                        Box(Modifier.padding(horizontal = 16.dp)) { tabs() }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                }
+                TemplateGrid(wide, gridContent)
             }
         }
+    }
+}
+
+/** A slim flat bar: plain dropdown triggers on a faint band with hairlines above and below; it wraps when [flow] (a narrow column). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun FlatBar(flow: Boolean, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().background(Color(0xFFEEE8D9))) {
+        HorizontalDivider(color = FolioBrand.Hairline)
+        if (flow) FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+        else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { content() }
+        HorizontalDivider(color = FolioBrand.Hairline)
+    }
+}
+
+/** The tab row under the bar: the chosen tab is sage with a short rounded underline, and a hairline runs below. Tags are "[tagPrefix]-id". */
+@Composable
+internal fun SheetTabs(tabs: List<Pair<String, String>>, active: String, onTab: (String) -> Unit, tagPrefix: String) {
+    val primary = MaterialTheme.colorScheme.primary
+    Column {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+            tabs.forEach { (id, label) ->
+                val on = id == active
+                Box(Modifier.height(48.dp).clickable(role = Role.Tab) { onTab(id) }.semantics { selected = on }.padding(horizontal = 14.dp).testTag("$tagPrefix-$id"), contentAlignment = Alignment.Center) {
+                    Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(label, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal, color = if (on) primary else HomeMuted, maxLines = 1)
+                        // A short sage line under the chosen tab: inset from the label's edges, rounded ends.
+                        Box(Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp).fillMaxWidth().height(2.dp).clip(RoundedCornerShape(1.dp)).background(if (on) primary else Color.Transparent).then(if (on) Modifier.testTag("$tagPrefix-underline") else Modifier))
+                    }
+                }
+            }
+        }
+        HorizontalDivider(color = FolioBrand.Hairline)
+    }
+}
+
+/** A tile of the grid: a page-shaped picture with the sage outline when [selected] and its name under it, two lines at most. [content] draws the picture. */
+@Composable
+internal fun SheetTile(label: String, selected: Boolean, shape: Float, tag: String, description: String, onClick: () -> Unit, content: @Composable BoxScope.() -> Unit) {
+    val primary = MaterialTheme.colorScheme.primary
+    Column(Modifier.clickable(onClick = onClick).testTag(tag).semantics { contentDescription = description }) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f / shape).clip(RoundedCornerShape(6.dp)).border(if (selected) 2.dp else 1.dp, if (selected) primary else FolioBrand.Hairline, RoundedCornerShape(6.dp)), content = content)
+        Text(label, Modifier.fillMaxWidth().padding(top = 4.dp), fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            color = if (selected) primary else HomeInk, fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal)
     }
 }
 

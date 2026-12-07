@@ -217,7 +217,6 @@
 
     <!-- New notebook screen -->
     <string name="home_clear_name">清除名称</string>
-    <string name="home_infinite_detail">向任意方向平移，纸张都会随之延伸。长按空白处可添加图钉，以便稍后跳转回来。</string>
     <string name="home_pattern">图案</string>
     <string name="home_spacing">间距 %1$d</string>
     <string name="home_opens_at">打开时 %1$s</string>
@@ -512,4 +511,6 @@
     <string name="custom_template_empty">添加照片、图片或 PDF 的一页。新笔记会以它为底，你在上面书写。</string>
     <string name="custom_template_cancel">取消</string>
     <string name="custom_template_delete_named">删除%1$s</string>
+    <string name="new_canvas_caption">无限画布 · %1$s</string>
+    <string name="new_canvas_tab_paper">纸张</string>
 </resources>
