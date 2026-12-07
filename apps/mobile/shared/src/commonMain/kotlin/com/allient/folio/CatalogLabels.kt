@@ -95,6 +95,17 @@ fun templateHeading(id: String): String = templateHeadingRes(id)?.let { stringRe
 @Composable
 fun infinitePaperPatternName(id: String): String = label(infinitePaperPatternRes(id), InfinitePaper.patterns.firstOrNull { it.first == id }?.second ?: id)
 
+internal fun paperPresetRes(id: String): StringResource? = when (id.uppercase()) {
+    "WHITE" -> Res.string.template_paper_white; "BEIGE" -> Res.string.template_paper_beige; "DARK" -> Res.string.template_paper_dark
+    "#ECECEC" -> Res.string.paper_light_grey; "#FFF9D6" -> Res.string.paper_cream; "#E4F2E4" -> Res.string.paper_pale_green
+    "#E3EEF8" -> Res.string.paper_pale_blue; "#FBE6EA" -> Res.string.paper_pale_pink; "#111111" -> Res.string.paper_black
+    else -> null
+}
+
+/** Name of a paper colour as stored or as a menu id: a preset's translated name, else the "#RRGGBB" itself. */
+@Composable
+fun paperColourName(id: String): String = label(paperPresetRes(id.ifEmpty { "white" }), id.uppercase())
+
 /** Translated name of an [InfinitePaper.colors] ID. */
 @Composable
 fun infinitePaperColorName(id: String): String = label(infinitePaperColorRes(id), InfinitePaper.colors.firstOrNull { it.first == id }?.second ?: id)

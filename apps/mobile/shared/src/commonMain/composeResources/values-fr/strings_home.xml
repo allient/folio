@@ -547,4 +547,11 @@
     <string name="new_canvas_caption">Canevas infini · %1$s</string>
     <string name="new_canvas_tab_paper">Papier</string>
     <string name="new_canvas_preview">Aperçu du nouveau canevas</string>
+    <string name="paper_light_grey">Gris clair</string>
+    <string name="paper_cream">Jaune crème</string>
+    <string name="paper_pale_green">Vert pâle</string>
+    <string name="paper_pale_blue">Bleu pâle</string>
+    <string name="paper_pale_pink">Rose pâle</string>
+    <string name="paper_black">Noir</string>
+    <string name="paper_custom">Personnalisée…</string>
 </resources>

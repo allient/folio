@@ -114,7 +114,7 @@
         "id": { "type": "string", "minLength": 1 },
         "template": { "type": "string" },
         "outline": { "type": "string" },
-        "paperColor": { "enum": ["beige", "dark"], "description": "Page colour; absent means white. Versions that don't know it drop it when they save the note." },
+        "paperColor": { "anyOf": [ { "enum": ["beige", "dark"] }, { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" } ], "description": "Page colour: beige, dark, or a custom #RRGGBB; absent means white, and so does any other value. Versions that don't know a value read the page as white and drop the field when they save the note." },
         "layers": { "type": "array", "items": { "$ref": "#/$defs/layer" } },
         "strokes": { "type": "array", "items": { "$ref": "#/$defs/stroke" } },
         "texts": { "type": "array", "items": { "$ref": "#/$defs/text" } },

@@ -36,7 +36,7 @@ Images, text boxes and blocks (tables, sticky notes) may carry `rotation` (degre
 
 A notebook imported from a landscape document has wide pages: `pageAspect` (page height / width, 0.25–1) gives every page that shape, and stroke, text and image coordinates are fractions of it as usual. It is written only for such notebooks; a reader that doesn't know it shows the pages in its normal portrait shape, stretching their content.
 
-A page may have a colour: `paperColor`, `beige` or `dark`, written only when set (absent means white). A reader that doesn't know it, including older Folio, shows the page white and drops the field when it saves the note.
+A page may have a colour: `paperColor`, `beige`, `dark` or a custom `#RRGGBB` (six hex digits, any case, written upper case), written only when set (absent means white). Any other value reads as white. A reader that doesn't know a value, including older Folio, shows the page white and drops the field when it saves the note.
 
 A text box names a built-in `font` (`Sans`, `Serif` or `Mono`) and may also carry `fonts`: a list of `{"path": "assets/…"}` font files (`.ttf`/`.otf`), primary face first, then fallbacks for characters it lacks. Word and PowerPoint imports use it so text keeps the document's fonts and line breaks. The files travel in the archive like images and are remapped on import. On the device they live in the app's media folder, shared between notebooks. A file that is missing when a notebook is read is dropped, and the text draws with `font`; older readers ignore `fonts` and do the same.
 

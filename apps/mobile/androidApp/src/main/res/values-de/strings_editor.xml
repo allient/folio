@@ -411,4 +411,5 @@
     <string name="template_pdf_import_none">Importieren</string>
     <string name="editor_applies_to">Gilt für</string>
     <string name="editor_template_selected">%1$s, ausgewählt</string>
+    <string name="paper_colour_title">Papierfarbe</string>
 </resources>

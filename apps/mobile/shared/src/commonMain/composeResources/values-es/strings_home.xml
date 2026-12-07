@@ -522,4 +522,11 @@
     <string name="new_canvas_caption">Lienzo infinito · %1$s</string>
     <string name="new_canvas_tab_paper">Papel</string>
     <string name="new_canvas_preview">Vista previa del lienzo nuevo</string>
+    <string name="paper_light_grey">Gris claro</string>
+    <string name="paper_cream">Crema</string>
+    <string name="paper_pale_green">Verde pálido</string>
+    <string name="paper_pale_blue">Azul pálido</string>
+    <string name="paper_pale_pink">Rosa pálido</string>
+    <string name="paper_black">Negro</string>
+    <string name="paper_custom">Personalizado…</string>
 </resources>

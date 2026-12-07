@@ -522,4 +522,11 @@
     <string name="new_canvas_caption">Tela infinita · %1$s</string>
     <string name="new_canvas_tab_paper">Papel</string>
     <string name="new_canvas_preview">Prévia da nova tela</string>
+    <string name="paper_light_grey">Cinza claro</string>
+    <string name="paper_cream">Creme</string>
+    <string name="paper_pale_green">Verde claro</string>
+    <string name="paper_pale_blue">Azul claro</string>
+    <string name="paper_pale_pink">Rosa claro</string>
+    <string name="paper_black">Preto</string>
+    <string name="paper_custom">Personalizada…</string>
 </resources>

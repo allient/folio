@@ -530,4 +530,11 @@
     <string name="new_canvas_caption">Infinite canvas · %1$s</string>
     <string name="new_canvas_tab_paper">Paper</string>
     <string name="new_canvas_preview">Preview of the new canvas</string>
+    <string name="paper_light_grey">Light gray</string>
+    <string name="paper_cream">Cream yellow</string>
+    <string name="paper_pale_green">Pale green</string>
+    <string name="paper_pale_blue">Pale blue</string>
+    <string name="paper_pale_pink">Pale pink</string>
+    <string name="paper_black">Black</string>
+    <string name="paper_custom">Custom…</string>
 </resources>

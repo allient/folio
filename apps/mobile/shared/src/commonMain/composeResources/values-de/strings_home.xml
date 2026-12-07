@@ -530,4 +530,11 @@
     <string name="new_canvas_caption">Unendliche Leinwand · %1$s</string>
     <string name="new_canvas_tab_paper">Papier</string>
     <string name="new_canvas_preview">Vorschau der neuen Leinwand</string>
+    <string name="paper_light_grey">Hellgrau</string>
+    <string name="paper_cream">Cremegelb</string>
+    <string name="paper_pale_green">Blassgrün</string>
+    <string name="paper_pale_blue">Blassblau</string>
+    <string name="paper_pale_pink">Blassrosa</string>
+    <string name="paper_black">Schwarz</string>
+    <string name="paper_custom">Eigene Farbe…</string>
 </resources>

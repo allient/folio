@@ -51,4 +51,6 @@ cd $MOBILE
 ./gradlew :androidApp:assembleDebug :androidApp:lintDebug :shared:testAndroidHostTest -q
 ARGS=(-PversionCode=99)
 if [ -n "$SEL" ]; then ARGS+=("-Pandroid.testInstrumentationRunnerArguments.class=$SEL"); fi
+# The gesture tests (scroll, pen, reader) are written for the tablet emulator held in portrait; its landscape default makes them fail.
+adb -s "${ANDROID_SERIAL:-emulator-5554}" shell "settings put system accelerometer_rotation 0; settings put system user_rotation 1" >/dev/null 2>&1 || true
 ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5554}" ./gradlew :androidApp:connectedDebugAndroidTest "${ARGS[@]}"

@@ -100,7 +100,10 @@ internal fun NewNoteSheet(
     paperColor: String, onPaperColor: (String) -> Unit, sizeId: String, onSize: (String) -> Unit,
     landscape: Boolean, onLandscape: (Boolean) -> Unit, tab: String, onTab: (String) -> Unit,
     preview: PagePreview?, own: OwnTemplates?, onClose: () -> Unit, onCreate: () -> Unit,
+    /** Custom paper colours used lately (newest first) and what to do when one is picked; [colourPicker] is the host's picker, without it the menu has no "Custom…". */
+    recentColours: List<String> = emptyList(), colourPicker: ColourPicker? = null,
 ) {
+    var pickingColour by rememberSaveable { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary
     val shape = NewNotePage.shape(sizeId, landscape)
     val aspect = NewNotePage.pageAspect(sizeId, landscape)
@@ -127,6 +130,11 @@ internal fun NewNoteSheet(
     deleting?.let { id -> DeleteOwnTemplateDialog(onConfirm = { own?.onDelete(id); deleting = null }, onDismiss = { deleting = null }) }
     val caption = NewNotePage.size(sizeId).let { stringResource(Res.string.new_note_shape_detail, it.id, if (landscape) it.heightMm else it.widthMm, if (landscape) it.widthMm else it.heightMm, orientation) }
     val shown = if (activeTab == "Custom") emptyList() else NotebookTemplateCatalog.inCategory(activeTab)
+    if (pickingColour && colourPicker != null) colourPicker(PagePaper.argb(stored), { pickingColour = false }) { argb ->
+        pickingColour = false
+        val picked = PagePaper.fromArgb(argb)
+        onPaperColor(paperMenuId(picked))
+    }
     SheetScaffold(
         title = stringResource(Res.string.new_note_title), name = name, onName = onName, onClose = onClose, onCreate = onCreate,
         previewShape = shape, previewTag = "new-note-preview", previewDescription = stringResource(Res.string.new_note_preview),
@@ -134,13 +142,12 @@ internal fun NewNoteSheet(
         preview = { draw(template, stored, aspect, Modifier.fillMaxSize()) },
         bar = { flow ->
             FlatBar(flow) {
-                val colours = InfinitePaper.colors.map { it.first }
-                val colour = paperColor.ifEmpty { "white" }
-                fun swatch(id: String): @Composable () -> Unit = { Box(Modifier.size(20.dp).clip(CircleShape).background(Color(PagePaper.argb(PagePaper.stored(id)))).border(1.dp, HomeLine, CircleShape)) }
+                val colour = paperMenuId(paperColor)
                 val vertical = stringResource(Res.string.new_note_vertical); val horizontal = stringResource(Res.string.new_note_horizontal)
                 fun page(id: String): @Composable () -> Unit = { Icon(if (id == "horizontal") Lucide.RectangleHorizontal else Lucide.RectangleVertical, null, Modifier.size(18.dp), tint = HomeMuted) }
 
-                FlatSelect("new-note-colour", stringResource(Res.string.new_note_colour), colours.map { Choice(it, infinitePaperColorName(it), swatch(it)) }, colour, onPaperColor, swatch(colour))
+                FlatSelect("new-note-colour", stringResource(Res.string.new_note_colour), paperColourChoices(recentColours, colour).filter { colourPicker != null || it.id != "custom" }, colour,
+                    { id -> if (id == "custom") pickingColour = true else onPaperColor(id) }, { PaperSwatch(colour) })
                 FlatSelect("new-note-size", stringResource(Res.string.new_note_size), NewNotePage.sizes.map { Choice(it.id, it.id) }, sizeId, onSize, null)
                 FlatSelect("new-note-orientation", stringResource(Res.string.new_note_orientation), listOf(Choice("vertical", vertical, page("vertical")), Choice("horizontal", horizontal, page("horizontal"))),
                             if (landscape) "horizontal" else "vertical", { onLandscape(it == "horizontal") }, page(if (landscape) "horizontal" else "vertical"))
