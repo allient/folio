@@ -24,9 +24,9 @@ internal object PaperTemplates {
     )
 
     /** [paint] is the renderer's paint, set to the rule colour and width; [rule] is that colour. */
-    fun draw(canvas: Canvas, template: String, w: Float, h: Float, dark: Boolean, paint: Paint, rule: Int): Boolean {
+    fun draw(canvas: Canvas, template: String, w: Float, h: Float, dark: Boolean, paint: Paint, rule: Int, paper: String = ""): Boolean {
         if (template !in ids) return false
-        val pen = Pen(canvas, w, h, dark, paint, rule)
+        val pen = Pen(canvas, w, h, dark, paint, rule, paper)
         pen.run {
             when (template) {
                 "cornell-square" -> cornellSquare()
@@ -52,15 +52,17 @@ internal object PaperTemplates {
         return true
     }
 
-    private class Pen(val canvas: Canvas, val w: Float, val h: Float, val dark: Boolean, val paint: Paint, val rule: Int) {
+    private class Pen(val canvas: Canvas, val w: Float, val h: Float, val dark: Boolean, val paint: Paint, val rule: Int, val paper: String) {
         val left = w * .07f
         val right = w * .93f
         val width = paint.strokeWidth
         /** The lines that carry the layout; [rule] is for the finer ones. */
-        val strong = if (dark) Color.rgb(176, 176, 172) else Color.rgb(132, 140, 146)
-        val tint = if (dark) Color.argb(30, 255, 255, 255) else Color.argb(44, 47, 122, 104)
+        private val legacy = PagePaper.isLegacy(paper)
+        val strong = if (legacy) { if (dark) Color.rgb(176, 176, 172) else Color.rgb(132, 140, 146) } else PagePaper.legible(paper, if (dark) Color.rgb(176, 176, 172) else Color.rgb(132, 140, 146), 1.6f, .5f)
+        // A faint wash of the sage on the old papers; on any other paper a faint wash of ink, so it never clashes with the colour.
+        val tint = if (legacy) { if (dark) Color.argb(30, 255, 255, 255) else Color.argb(44, 47, 122, 104) } else if (dark) Color.argb(30, 255, 255, 255) else Color.argb(36, 0, 0, 0)
         /** Red margin lines, as on school paper. */
-        val margin = if (dark) Color.rgb(200, 120, 120) else Color.rgb(217, 128, 128)
+        val margin = if (legacy) { if (dark) Color.rgb(200, 120, 120) else Color.rgb(217, 128, 128) } else PagePaper.legible(paper, if (dark) Color.rgb(200, 120, 120) else Color.rgb(217, 128, 128), 1.4f, .5f)
 
         fun line(x1: Float, y1: Float, x2: Float, y2: Float, color: Int = rule, stroke: Float = width) {
             paint.style = Paint.Style.STROKE; paint.color = color; paint.strokeWidth = stroke; canvas.drawLine(x1, y1, x2, y2, paint)
@@ -272,7 +274,7 @@ internal object PaperTemplates {
             if (upright) canvas.rotate(90f)
             canvas.scale(scale, scale)
             val oldWidth = paint.strokeWidth
-            fill(-length / 2f, -breadth / 2f, length / 2f, breadth / 2f, if (dark) Color.argb(20, 255, 255, 255) else Color.argb(28, 47, 122, 104))
+            fill(-length / 2f, -breadth / 2f, length / 2f, breadth / 2f, if (dark) Color.argb(20, 255, 255, 255) else if (legacy) Color.argb(28, 47, 122, 104) else Color.argb(24, 0, 0, 0))
             paint.strokeWidth = (width * 1.5f) / scale
             lines()
             paint.strokeWidth = oldWidth

@@ -395,4 +395,5 @@
     <string name="template_pdf_import_none">导入</string>
     <string name="editor_applies_to">应用于</string>
     <string name="editor_template_selected">%1$s，已选择</string>
+    <string name="paper_colour_title">纸张颜色</string>
 </resources>

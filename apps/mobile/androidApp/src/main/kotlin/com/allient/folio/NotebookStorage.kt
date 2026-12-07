@@ -129,7 +129,7 @@ internal data class NotebookPage(
     val images: List<InkImage> = emptyList(),
     val outline: String = "",
     val blocks: List<InkBlock> = emptyList(),
-    /** "beige" or "dark" ([com.allient.folio.PagePaper]); empty is white. Written only when set. */
+    /** "beige", "dark" or a "#RRGGBB" ([com.allient.folio.PagePaper]); empty is white, and so is anything else. Written only when set. */
     val paperColor: String = "",
 )
 
@@ -1120,7 +1120,7 @@ internal class NotebookStorage(context: Context) {
                         .put("borderColor", block.borderColor).put("headerFill", block.headerFill).put("z", finite(block.z, 1f).toDouble())
                         .put("merges", array(block.merges.map { array(it) }))
                         .apply { if (block.textColor != 0) put("textColor", block.textColor) }
-                })).apply { if (page.paperColor.isNotEmpty()) put("paperColor", page.paperColor) }
+                })).apply { PagePaper.stored(page.paperColor).let { if (it.isNotEmpty()) put("paperColor", it) } }
         }))
 
     private fun JSONObject.id() = optString("id", "").ifBlank { UUID.randomUUID().toString() }

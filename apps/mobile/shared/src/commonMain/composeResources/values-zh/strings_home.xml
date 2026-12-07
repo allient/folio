@@ -513,4 +513,11 @@
     <string name="new_canvas_caption">无限画布 · %1$s</string>
     <string name="new_canvas_tab_paper">纸张</string>
     <string name="new_canvas_preview">新画布预览</string>
+    <string name="paper_light_grey">浅灰</string>
+    <string name="paper_cream">奶油黄</string>
+    <string name="paper_pale_green">淡绿</string>
+    <string name="paper_pale_blue">淡蓝</string>
+    <string name="paper_pale_pink">淡粉</string>
+    <string name="paper_black">黑色</string>
+    <string name="paper_custom">自定义…</string>
 </resources>
