@@ -388,10 +388,15 @@
     <string name="template_horizontal">Querformat</string>
     <string name="template_pdf_title">Seiten wählen</string>
     <string name="template_pdf_close">Schließen</string>
-    <string name="template_pdf_import">%1$d importieren</string>
     <string name="template_pdf_select_all">Alle auswählen</string>
     <string name="template_pdf_clear">Auswahl löschen</string>
     <string name="template_pdf_page">Seite %1$d</string>
     <string name="template_pdf_page_selected">Seite %1$d, ausgewählt</string>
     <string name="template_pdf_room">Platz für %1$d weitere Vorlagen.</string>
+    <plurals name="template_pdf_import_pages">
+        <item quantity="one">%1$d Seite importieren</item>
+        <item quantity="other">%1$d Seiten importieren</item>
+    </plurals>
+    <string name="template_pdf_selected">%1$d ausgewählt</string>
+    <string name="template_pdf_import_none">Importieren</string>
 </resources>

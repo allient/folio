@@ -388,10 +388,15 @@
     <string name="template_horizontal">Horizontal</string>
     <string name="template_pdf_title">Choose pages</string>
     <string name="template_pdf_close">Close</string>
-    <string name="template_pdf_import">Import %1$d</string>
     <string name="template_pdf_select_all">Select all</string>
     <string name="template_pdf_clear">Clear</string>
     <string name="template_pdf_page">Page %1$d</string>
     <string name="template_pdf_page_selected">Page %1$d, selected</string>
     <string name="template_pdf_room">Room for %1$d more templates.</string>
+    <plurals name="template_pdf_import_pages">
+        <item quantity="one">Import %1$d page</item>
+        <item quantity="other">Import %1$d pages</item>
+    </plurals>
+    <string name="template_pdf_selected">%1$d selected</string>
+    <string name="template_pdf_import_none">Import</string>
 </resources>

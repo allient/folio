@@ -383,10 +383,14 @@
     <string name="template_horizontal">横向</string>
     <string name="template_pdf_title">选择页面</string>
     <string name="template_pdf_close">关闭</string>
-    <string name="template_pdf_import">导入 %1$d</string>
     <string name="template_pdf_select_all">全选</string>
     <string name="template_pdf_clear">清除选择</string>
     <string name="template_pdf_page">第 %1$d 页</string>
     <string name="template_pdf_page_selected">第 %1$d 页，已选择</string>
     <string name="template_pdf_room">还可再添加 %1$d 个模板。</string>
+    <plurals name="template_pdf_import_pages">
+        <item quantity="other">导入 %1$d 页</item>
+    </plurals>
+    <string name="template_pdf_selected">已选 %1$d 个</string>
+    <string name="template_pdf_import_none">导入</string>
 </resources>

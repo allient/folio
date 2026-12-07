@@ -393,10 +393,16 @@
     <string name="template_horizontal">Horizontal</string>
     <string name="template_pdf_title">Choisir des pages</string>
     <string name="template_pdf_close">Fermer</string>
-    <string name="template_pdf_import">Importer %1$d</string>
     <string name="template_pdf_select_all">Tout sélectionner</string>
     <string name="template_pdf_clear">Effacer la sélection</string>
     <string name="template_pdf_page">Page %1$d</string>
     <string name="template_pdf_page_selected">Page %1$d, sélectionnée</string>
     <string name="template_pdf_room">Place pour %1$d modèles de plus.</string>
+    <plurals name="template_pdf_import_pages">
+        <item quantity="one">Importer %1$d page</item>
+        <item quantity="many">Importer %1$d de pages</item>
+        <item quantity="other">Importer %1$d pages</item>
+    </plurals>
+    <string name="template_pdf_selected">%1$d sélectionnées</string>
+    <string name="template_pdf_import_none">Importer</string>
 </resources>

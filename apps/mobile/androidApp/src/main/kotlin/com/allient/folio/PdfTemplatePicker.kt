@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,6 +24,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -45,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -124,15 +128,29 @@ internal fun PdfTemplatePicker(uri: android.net.Uri, files: NotebookFiles, templ
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onClose, modifier = Modifier.heightIn(min = 48.dp).testTag("template-pdf-close")) { Text(stringResource(R.string.template_pdf_close), fontSize = 15.sp, color = Sage) }
                 Text(stringResource(R.string.template_pdf_title), Modifier.weight(1f), fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, color = Ink, textAlign = TextAlign.Center)
-                TextButton(enabled = chosen.isNotEmpty() && session != null && !busy, modifier = Modifier.heightIn(min = 48.dp).testTag("template-pdf-import"), onClick = {
-                    val open = session ?: return@TextButton
-                    busy = true
-                    scope.launch {
-                        try { withContext(Dispatchers.IO) { templates.addPdfPages(open, chosen.sorted()) }; onImported(); onClose() }
-                        catch (error: CancellationException) { throw error }
-                        catch (error: Throwable) { busy = false; onError(error) }
+                // The primary action, as the Create button of the New note sheet: a filled sage pill, soft and muted until a page is chosen.
+                val importLabel = if (chosen.isEmpty()) stringResource(R.string.template_pdf_import_none) else pluralStringResource(R.plurals.template_pdf_import_pages, chosen.size, chosen.size)
+                val canImport = chosen.isNotEmpty() && session != null
+                Box(Modifier.testTag("pdf-template-import")) {
+                    Button(
+                        enabled = canImport && !busy, modifier = Modifier.height(48.dp).testTag("template-pdf-import").semantics { contentDescription = importLabel },
+                        shape = RoundedCornerShape(24.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Sage, contentColor = Color.White, disabledContainerColor = if (busy) Sage else Sage.copy(alpha = .16f), disabledContentColor = if (busy) Color.White else Ink.copy(alpha = .4f)),
+                        onClick = {
+                            val open = session ?: return@Button
+                            if (busy) return@Button
+                            busy = true
+                            scope.launch {
+                                try { withContext(Dispatchers.IO) { templates.addPdfPages(open, chosen.sorted()) }; onImported(); onClose() }
+                                catch (error: CancellationException) { throw error }
+                                catch (error: Throwable) { busy = false; onError(error) }
+                            }
+                        },
+                    ) {
+                        if (busy) CircularProgressIndicator(Modifier.size(16.dp).testTag("pdf-template-importing"), color = Color.White, strokeWidth = 2.dp)
+                        else Text(importLabel, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                     }
-                }) { Text(stringResource(R.string.template_pdf_import, chosen.size), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (chosen.isNotEmpty() && !busy) Sage else Ink.copy(alpha = .4f)) }
+                }
             }
             HorizontalDivider(color = Color(0xFFE6E1D6))
             val open = session
@@ -141,8 +159,9 @@ internal fun PdfTemplatePicker(uri: android.net.Uri, files: NotebookFiles, templ
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { chosen = IntArray(minOf(open.pageCount, room)) { it } }, modifier = Modifier.heightIn(min = 48.dp).testTag("template-pdf-all")) { Text(stringResource(R.string.template_pdf_select_all), fontSize = 14.sp, color = Sage) }
                     TextButton(enabled = chosen.isNotEmpty(), onClick = { chosen = IntArray(0) }, modifier = Modifier.heightIn(min = 48.dp).testTag("template-pdf-clear")) { Text(stringResource(R.string.template_pdf_clear), fontSize = 14.sp, color = if (chosen.isNotEmpty()) Sage else Ink.copy(alpha = .4f)) }
-                    if (room < open.pageCount) Text(stringResource(R.string.template_pdf_room, room), Modifier.weight(1f).padding(start = 8.dp), fontSize = 12.sp, lineHeight = 16.sp, color = Ink.copy(alpha = .6f), textAlign = TextAlign.End)
+                    Text(stringResource(R.string.template_pdf_selected, chosen.size), Modifier.weight(1f).padding(end = 8.dp).testTag("template-pdf-count"), fontSize = 13.sp, lineHeight = 16.sp, color = Ink.copy(alpha = .7f), textAlign = TextAlign.End, maxLines = 1, softWrap = false)
                 }
+                if (room < open.pageCount) Text(stringResource(R.string.template_pdf_room, room), Modifier.padding(horizontal = 16.dp), fontSize = 12.sp, lineHeight = 16.sp, color = Ink.copy(alpha = .6f))
                 LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     items((0 until open.pageCount).toList(), key = { it }) { index ->

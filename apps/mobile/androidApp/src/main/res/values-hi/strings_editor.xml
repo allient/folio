@@ -388,10 +388,15 @@
     <string name="template_horizontal">आड़ा</string>
     <string name="template_pdf_title">पेज चुनें</string>
     <string name="template_pdf_close">बंद करें</string>
-    <string name="template_pdf_import">%1$d इम्पोर्ट करें</string>
     <string name="template_pdf_select_all">सभी चुनें</string>
     <string name="template_pdf_clear">चयन हटाएँ</string>
     <string name="template_pdf_page">पेज %1$d</string>
     <string name="template_pdf_page_selected">पेज %1$d, चुना गया</string>
     <string name="template_pdf_room">%1$d और टेम्पलेट की जगह है।</string>
+    <plurals name="template_pdf_import_pages">
+        <item quantity="one">%1$d पेज इम्पोर्ट करें</item>
+        <item quantity="other">%1$d पेज इम्पोर्ट करें</item>
+    </plurals>
+    <string name="template_pdf_selected">%1$d चुने गए</string>
+    <string name="template_pdf_import_none">इम्पोर्ट करें</string>
 </resources>
