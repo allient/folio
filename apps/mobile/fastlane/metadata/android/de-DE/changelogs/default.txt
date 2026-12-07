@@ -1,6 +1,8 @@
-Folio 1.0.25
-- Abstürze wegen zu wenig Speicher beim Speichern, PDF-Export und Sichern großer Bibliotheken behoben.
-- Backups werden nach dem Schreiben geprüft und fassen viele PDF-Markierungen.
-- Anzahl der Backups wählen (Standard 3) und alte löschen.
-- Behoben: Taste des Bluetooth-Stifts im PDF-Lesemodus.
-- Behoben: Kameraabsturz in geklonten Apps.
+Folio 1.0.26
+- Neue Notiz: Farbe, Größe, Ausrichtung und über 50 Vorlagen.
+- Eigene Vorlagen aus Kamera, Galerie oder PDF.
+- Beige und dunkle Seiten.
+- In PDFs beim Scrollen schreiben; seitlicher Griff zum Springen.
+- Seiten per Ziehen sortieren; überall einfügen; Seiten-Taste.
+- PowerPoint-Import im Hoch- oder Querformat.
+- Behoben: Lenovo-Stift; Änderungen bleiben nach fehlgeschlagenem Speichern erhalten.

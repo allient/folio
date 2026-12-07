@@ -1,6 +1,8 @@
-Folio 1.0.25
-- Corregidos cierres por falta de memoria al guardar, exportar PDF y respaldar bibliotecas grandes.
-- Las copias se verifican al escribirse y admiten muchas marcas en PDF.
-- Elige cuántas copias conservar (3 por defecto) y elimina las antiguas.
-- Corregido: botón del lápiz Bluetooth en modo Lectura de PDF.
-- Corregido: cierre de la cámara en apps clonadas.
+Folio 1.0.26
+- Nueva nota: elige color, tamaño, orientación y más de 50 plantillas.
+- Crea plantillas propias desde la cámara, la galería o un PDF.
+- Páginas beige y oscuras.
+- Escribe en PDF mientras te desplazas; control lateral para saltar de página.
+- Arrastra para reordenar páginas; inserta donde quieras; botón Páginas.
+- Importar PowerPoint vertical u horizontal.
+- Corregido: lápiz Lenovo; cambios conservados si falla un guardado.
