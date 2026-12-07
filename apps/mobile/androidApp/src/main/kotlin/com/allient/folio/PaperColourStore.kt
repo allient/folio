@@ -21,7 +21,7 @@ internal class PaperColourStore(context: Context) {
     fun update(change: (NewNoteMemory) -> NewNoteMemory): NewNoteMemory = change(read()).also(::write)
 
     /** Remembers [hex] as the newest custom colour, keeping the rest of the memory. */
-    fun pushRecent(hex: String): NewNoteMemory = update { it.copy(recents = NewNoteMemory.pushRecent(it.recents, hex)) }
+    fun pushRecent(hex: String): NewNoteMemory = update { it.withRecent(hex) }
 
     private companion object {
         const val KEY = "memory"

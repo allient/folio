@@ -402,4 +402,5 @@
     <string name="editor_applies_to">लागू होगा</string>
     <string name="editor_template_selected">%1$s, चुना गया</string>
     <string name="paper_colour_title">कागज़ का रंग</string>
+    <string name="paper_colour_name_optional">नाम (वैकल्पिक)</string>
 </resources>

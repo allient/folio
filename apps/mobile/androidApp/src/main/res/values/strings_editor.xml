@@ -402,4 +402,5 @@
     <string name="editor_applies_to">Applies to</string>
     <string name="editor_template_selected">%1$s, selected</string>
     <string name="paper_colour_title">Paper colour</string>
+    <string name="paper_colour_name_optional">Name (optional)</string>
 </resources>

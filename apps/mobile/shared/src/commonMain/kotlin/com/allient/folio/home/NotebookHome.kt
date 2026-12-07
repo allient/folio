@@ -322,20 +322,20 @@ fun NotebookHome(
                         changeScreen("create")
                     })
                     "create" -> if (infiniteCanvas) NewCanvasSheet(draftName, { draftName = it }, infinitePattern, { infinitePattern = it }, canvasOpeningZoom, onCanvasOpeningZoom,
-                        recentColours = newNoteMemory.recents, colourPicker = colourPicker,
+                        colourBook = PaperColourBook(newNoteMemory, onNewNoteMemory), colourPicker = colourPicker,
                         onClose = { changeScreen("home") },
                         onCreate = { if (draftName.isNotBlank() && !creating) { creating = true; onCreate(draftName.trim(), infinitePattern, currentFolder?.id, true, "", 0f) { ok ->
                             creating = false
                             // A custom colour is kept as a recent only once the canvas exists.
-                            if (ok) { screen = "home"; onNewNoteMemory { it.copy(recents = NewNoteMemory.pushRecent(it.recents, InfinitePaper.parse(infinitePattern)?.color.orEmpty())) } } } } })
+                            if (ok) { screen = "home"; onNewNoteMemory { it.withRecent(InfinitePaper.parse(infinitePattern)?.color.orEmpty()) } } } } })
                     else NewNoteSheet(draftName, { draftName = it }, selection, { selection = it }, paperColor, { paperColor = it }, pageSize, { pageSize = it }, landscape, { landscape = it }, sheetTab, { sheetTab = it },
                         pagePreview ?: templatePreview?.let { draw -> { id, _, _, modifier -> draw(id, modifier) } }, ownTemplates,
                         onClose = { changeScreen("home") },
                         onCreate = { if (draftName.isNotBlank() && !creating) { creating = true; onCreate(draftName.trim(), selection, currentFolder?.id, false, PagePaper.stored(paperColor), NewNotePage.pageAspect(pageSize, landscape)) { ok ->
                             creating = false
                             // The choices are kept once the note exists, with a custom colour among the recent ones.
-                            if (ok) { screen = "home"; onNewNoteMemory { it.copy(colour = paperMenuId(paperColor), sizeId = pageSize, landscape = landscape, recents = NewNoteMemory.pushRecent(it.recents, PagePaper.stored(paperColor))) } } } } },
-                        recentColours = newNoteMemory.recents, colourPicker = colourPicker)
+                            if (ok) { screen = "home"; onNewNoteMemory { it.copy(colour = paperMenuId(paperColor), sizeId = pageSize, landscape = landscape).withRecent(PagePaper.stored(paperColor)) } } } } },
+                        colourBook = PaperColourBook(newNoteMemory, onNewNoteMemory), colourPicker = colourPicker)
                     "trash" -> TrashScreen(trashItems, preferences.trashRetentionDays, now(), formatDate, preview = { item, modifier ->
                         when (item.kind) {
                             "note" -> thumbnail(item.id, modifier.padding(3.dp))

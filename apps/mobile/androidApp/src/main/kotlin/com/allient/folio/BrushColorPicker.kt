@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,13 +27,15 @@ import java.util.Locale
 
 /** RGB selection preserves the brush's independently configured opacity. */
 @Composable
-internal fun BrushColorPicker(initial: Int, onDismiss: () -> Unit, onApply: (Int) -> Unit, onPickFromPage: (() -> Unit)? = null, paper: Boolean = false) {
+internal fun BrushColorPicker(initial: Int, onDismiss: () -> Unit, onApply: (Int) -> Unit, onPickFromPage: (() -> Unit)? = null, paper: Boolean = false, onNamedApply: ((Int, String) -> Unit)? = null) {
     val hsv = remember(initial) { FloatArray(3).also { android.graphics.Color.colorToHSV(initial, it) } }
     // Saved, so a rotation keeps the colour being chosen.
     var hue by rememberSaveable(initial) { mutableFloatStateOf(hsv[0]) }
     var saturation by rememberSaveable(initial) { mutableFloatStateOf(hsv[1]) }
     var brightness by rememberSaveable(initial) { mutableFloatStateOf(hsv[2]) }
     var hex by rememberSaveable(initial) { mutableStateOf(String.format(Locale.US, "%06X", initial and 0xFFFFFF)) }
+    // Only a picker that can name its colour (the paper colour menus) shows the field; saved, so a rotation keeps the typed name.
+    var name by rememberSaveable(initial) { mutableStateOf("") }
     fun rgb() = android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, brightness))
     fun updateHex() { hex = String.format(Locale.US, "%06X", rgb() and 0xFFFFFF) }
     val valid = hex.matches(Regex("[0-9a-fA-F]{6}"))
@@ -81,13 +84,15 @@ internal fun BrushColorPicker(initial: Int, onDismiss: () -> Unit, onApply: (Int
                 }, label = { Text(stringResource(R.string.brush_hex_color)) }, prefix = { Text("#") }, singleLine = true,
                     isError = !valid, modifier = Modifier.weight(1f))
             }
+            if (onNamedApply != null) OutlinedTextField(name, { name = it.replace('\n', ' ').take(24) }, label = { Text(stringResource(R.string.paper_colour_name_optional)) }, singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("paper-colour-picker-name"))
             if (!valid) Text(stringResource(R.string.brush_hex_error), fontSize = 11.sp, color = MaterialTheme.colorScheme.error)
             if (!paper) Text(stringResource(R.string.brush_opacity_kept), fontSize = 11.sp, color = ChromeMuted)
             if (onPickFromPage != null) OutlinedButton(onClick = onPickFromPage, modifier = Modifier.fillMaxWidth()) {
                 InkSymbol(InkIcon.Eyedropper, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.tools_pick_from_page))
             }
         }
-    }, confirmButton = { TextButton(enabled = valid, onClick = { onApply((initial and 0xFF000000.toInt()) or (rgb() and 0xFFFFFF)) }) { Text(stringResource(R.string.brush_use_color)) } },
+    }, confirmButton = { TextButton(enabled = valid, onClick = { val argb = (initial and 0xFF000000.toInt()) or (rgb() and 0xFFFFFF); if (onNamedApply != null) onNamedApply(argb, name.trim()) else onApply(argb) }) { Text(stringResource(R.string.brush_use_color)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.tools_cancel)) } }, shape = RoundedCornerShape(24.dp))
 }
 

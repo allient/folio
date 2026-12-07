@@ -554,4 +554,14 @@
     <string name="paper_pale_pink">Rose pâle</string>
     <string name="paper_black">Noir</string>
     <string name="paper_custom">Personnalisée…</string>
+    <string name="paper_colour_more">Options pour %1$s</string>
+    <string name="paper_colour_rename">Renommer la couleur</string>
+    <string name="paper_colour_delete">Supprimer la couleur</string>
+    <string name="paper_colour_save">Enregistrer la couleur</string>
+    <string name="paper_colour_name">Nom</string>
+    <string name="paper_colour_name_hint">Laissez vide pour afficher le code de la couleur</string>
+    <string name="paper_colour_done">OK</string>
+    <string name="paper_colour_cancel">Annuler</string>
+    <string name="paper_colour_delete_title">Supprimer « %1$s » ?</string>
+    <string name="paper_colour_delete_detail">Les notes, pages et canevas qui utilisent cette couleur la gardent. Seuls la couleur enregistrée et son nom sont retirés de la liste.</string>
 </resources>
