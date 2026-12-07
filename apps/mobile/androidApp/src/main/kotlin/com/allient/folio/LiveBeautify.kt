@@ -28,6 +28,35 @@ internal fun beautifyLines(fresh: List<InkStroke>): List<List<InkStroke>> {
     return HandwritingLayout.lines(ink).filter { line -> line.none { stroke -> (stroke.points.maxOf { it.y } - stroke.points.minOf { it.y }) * 960f > TALLEST_LETTER } }
 }
 
+/** The first line that can be read: its strokes and what they say. */
+internal class BeautifyRead(val strokes: List<InkStroke>, val text: String)
+
+/** [text] without accents or case, to tell a word read with its accent from the same word read without it. */
+private fun plain(text: String) = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").lowercase()
+
+/**
+ * Reads the first of [lines] that says something. A line that says nothing (an accent or a dot drawn well above its
+ * word counts as a line of its own, and an eraser leaves bits of the word it cut) never keeps the words after it from
+ * being read. The next line is read alone and, when the line before it was unreadable, together with it: the two are
+ * one word when they read the same apart from accents ("sera" and "será"); otherwise what was left over is not part
+ * of the word. [order] puts strokes back in the order they were written. Null when none of the lines reads.
+ */
+internal suspend fun readBeautifyLines(lines: List<List<InkStroke>>, order: (InkStroke) -> Int, read: suspend (List<InkStroke>) -> String?): BeautifyRead? {
+    fun readable(text: String?) = text != null && text.any(Char::isLetterOrDigit)
+    var unread = emptyList<InkStroke>()
+    for (candidate in lines) {
+        val alone = read(candidate)
+        if (unread.isNotEmpty()) {
+            val joined = (unread + candidate).sortedBy(order)
+            val together = read(joined)
+            if (readable(together) && (!readable(alone) || plain(together!!) == plain(alone!!))) return BeautifyRead(joined, together!!)
+        }
+        if (readable(alone)) return BeautifyRead(candidate, alone!!)
+        unread = candidate
+    }
+    return null
+}
+
 /**
  * Beautify while writing: after a short rest of the pen, the ink written since it was turned on is read on the device, line
  * by line, and replaced with text. Each replacement is one undo step, and ink that was undone back, was already there, or
@@ -67,14 +96,16 @@ internal fun LiveBeautify(
         val language = HandwritingRecognizer.language(context)
         try {
             if (!HandwritingRecognizer.isDownloaded(language)) { tell(R.string.editor_beautify_needs_language); return@LaunchedEffect }
-            val line = beautifyLines(fresh).firstOrNull()
+            val lines = beautifyLines(fresh)
             // What is not handwriting stays ink and is not looked at again.
-            if (line == null) { handled += fresh.map { it.id }; return@LaunchedEffect }
-            val text = HandwritingRecognizer.recognize(line, language).firstOrNull()
+            if (lines.isEmpty()) { handled += fresh.map { it.id }; return@LaunchedEffect }
+            val order = page.strokes.withIndex().associate { it.value.id to it.index }
+            val read = readBeautifyLines(lines, { order[it.id] ?: 0 }) { HandwritingRecognizer.recognize(it, language).firstOrNull() }
             if (writing()) return@LaunchedEffect
-            handled += line.map { it.id }
+            if (read == null) { handled += lines.flatten().map { it.id }; return@LaunchedEffect }
+            handled += read.strokes.map { it.id }
             // One line per change; the change restarts this and takes the next line.
-            if (text != null && text.any(Char::isLetterOrDigit)) { more[0] = true; apply(line, text) }
+            more[0] = true; apply(read.strokes, read.text)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
