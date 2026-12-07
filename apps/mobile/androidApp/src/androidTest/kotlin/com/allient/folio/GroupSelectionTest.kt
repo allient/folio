@@ -140,4 +140,34 @@ class GroupSelectionTest {
         canvas.drag(1190f, 1900f, 1190f, 1900f)
         assertFalse(canvas.hasGroupSelection)
     }
+
+    @Test fun theBarCopiesCutsAndDeletes() = onCanvas { canvas ->
+        canvas.texts = listOf(text("a", .2f), text("b", .4f))
+        val actions = mutableListOf<CanvasAction>(); canvas.onGroupAction = { actions += it }
+        var changes = 0; canvas.onGroupChanged = { _, _, _, _ -> changes++ }
+        canvas.lassoAll()
+        val bar = canvas.groupActionRects()!!
+        assertEquals(3, bar.size)
+        canvas.drag(bar[0].centerX(), bar[0].centerY(), bar[0].centerX(), bar[0].centerY())
+        assertEquals(listOf(CanvasAction.Copy), actions); assertTrue(canvas.hasGroupSelection)
+        canvas.drag(bar[1].centerX(), bar[1].centerY(), bar[1].centerX(), bar[1].centerY())
+        assertEquals(listOf(CanvasAction.Copy, CanvasAction.Cut), actions)
+        assertEquals(0, changes)
+        canvas.drag(bar[2].centerX(), bar[2].centerY(), bar[2].centerX(), bar[2].centerY())
+        assertEquals(1, changes); assertTrue(canvas.texts.isEmpty())
+    }
+
+    @Test fun groupItemsAreWhatIsSelectedOnEditableLayers() = onCanvas { canvas ->
+        canvas.layers = listOf(InkLayer(id = "ink", name = "Layer 1"), InkLayer(id = "locked", name = "Locked", locked = true))
+        canvas.texts = listOf(text("a", .2f), text("b", .3f), text("c", .4f, layer = "locked"))
+        canvas.lassoAll()
+        assertEquals(setOf("a", "b"), canvas.groupItems()!!.texts.map { it.id }.toSet())
+    }
+
+    @Test fun pastedItemsCanBeSelectedAsAGroup() = onCanvas { canvas ->
+        canvas.texts = listOf(text("p", .2f), text("q", .3f))
+        canvas.selectGroupIds(GroupMembers(texts = setOf("p", "q")))
+        assertTrue(canvas.hasGroupSelection)
+        assertNotNull(canvas.groupBoundsPx)
+    }
 }

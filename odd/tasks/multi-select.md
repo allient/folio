@@ -11,7 +11,7 @@ Branch `feature/multi-select`. Delivery: ask-on-risk. Tests: `androidTest` on th
 
 ## Tasks
 - T1 S1 S2 S5 S6, inline: group state, lasso picks mixed items, frame, move, delete. Done: RED 7/9 against stubs, then GroupSelectionTest 9/9 and 73/73 with InkCanvasViewTest, ObjectClipboardTest, LiveBeautifyTest, PagesToolTest; lint 0 errors.
-- T2 S3, inline: group copy, cut, paste. Pending.
+- T2 S3, inline: group copy, cut, paste. Done: `ObjectClipboard` holds ink and notes too; the bar has Copy, Cut, Delete. Tests were written after the code, so no RED was observed for T2; 67/67 with InkCanvasViewTest and ObjectClipboardTest, lint 0 errors.
 - T3 S4, inline: group scale and rotate. Done together with T1 (one `GroupMotion` for move, scale and turn).
 
 ## Log

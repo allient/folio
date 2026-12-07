@@ -727,6 +727,18 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private var groupStartAngle = 0f
     private var groupStartBounds = RectF()
     var onGroupChanged: (List<InkStroke>, List<InkText>, List<InkImage>, List<InkBlock>) -> Unit = { _, _, _, _ -> }
+    /** Copy or Cut from the group's action bar: the editor owns the clipboard (Delete is done here). */
+    var onGroupAction: (CanvasAction) -> Unit = {}
+    private var groupActionIndex = -1
+    private val groupActions = listOf(CanvasAction.Copy, CanvasAction.Cut, CanvasAction.Delete)
+    /** The members still on the page, on editable layers: what Copy and Cut take. */
+    internal fun groupItems(): GroupContent? = group?.let { m ->
+        GroupContent(strokes.filter { it.id in m.strokes && editable(it.layerId) }, textContent.filter { it.id in m.texts && editable(it.layerId) },
+            imageContent.filter { it.id in m.images && editable(it.layerId) }, blockContent.filter { it.id in m.blocks && editable(it.layerId) })
+    }
+    internal fun groupActionRects(): List<RectF>? = groupBoundsPx?.let { selectionActionRects(it, groupActions.size) }
+    /** Selects [members] as a group, after the editor has put them on the page (a paste). */
+    fun selectGroupIds(members: GroupMembers) { if (members.count > 0) selectGroup(members) }
     val hasGroupSelection: Boolean get() = group != null
     fun clearGroup() { if (group != null) { group = null; postInvalidateOnAnimation() } }
     internal val groupBoundsPx: RectF? get() = group?.let { groupBounds(it) }
@@ -798,7 +810,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 val knob = Offset(bounds.centerX(), bounds.top - dp(ROTATE_HANDLE_DP) / zoomValue)
                 groupStart = Offset(px, py); groupStartBounds = bounds
                 groupGesture = when {
-                    selectionActionRects(bounds, 1).first().contains(px, py) -> 4
+                    selectionActionRects(bounds, groupActions.size).indexOfFirst { it.contains(px, py) }.also { groupActionIndex = it } >= 0 -> 4
                     hypot(px - knob.x, py - knob.y) <= reach -> { groupPivot = Offset(bounds.centerX(), bounds.centerY()); groupStartAngle = kotlin.math.atan2(py - groupPivot.y, px - groupPivot.x); 3 }
                     corners.indices.any { hypot(px - corners[it].x, py - corners[it].y) <= reach } -> {
                         val grabbed = corners.indices.first { hypot(px - corners[it].x, py - corners[it].y) <= reach }
@@ -821,7 +833,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 groupGesture = 0; groupBase = null
                 if (gesture == 0) return false
                 if (gesture == 4) {
-                    if (action == MotionEvent.ACTION_UP && groupBounds(members)?.let { selectionActionRects(it, 1).first().contains(px, py) } == true) runGroupAction(CanvasAction.Delete)
+                    val pressed = groupBounds(members)?.let { selectionActionRects(it, groupActions.size).indexOfFirst { rect -> rect.contains(px, py) } } ?: -1
+                    if (action == MotionEvent.ACTION_UP && pressed >= 0 && pressed == groupActionIndex) { if (groupActions[pressed] == CanvasAction.Delete) runGroupAction(CanvasAction.Delete) else onGroupAction(groupActions[pressed]) }
                 } else if (action == MotionEvent.ACTION_CANCEL) { if (base != null) showGroup(base) }
                 else if (base != null && groupContent() != base) { onGroupChanged(strokes, textContent, imageContent, blockContent) }
                 postInvalidateOnAnimation()
@@ -1112,7 +1125,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             else if (mode == CanvasMode.Lasso || mode == CanvasMode.MoveSelection) {
                 groupBoxes(members).forEach { canvas.drawRect(it, selectionPaint) }
                 drawTransformFrame(canvas, bounds, sides = false)
-                drawActionBar(canvas, selectionActionRects(bounds, 1), listOf(CanvasAction.Delete))
+                drawActionBar(canvas, selectionActionRects(bounds, groupActions.size), groupActions)
             }
         }
         if (lasso.isNotEmpty()) {

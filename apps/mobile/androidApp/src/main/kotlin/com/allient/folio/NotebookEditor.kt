@@ -931,8 +931,14 @@ internal fun NotebookEditor(
         if (layer?.locked == true || layer?.visible == false) { message = resources.getString(R.string.editor_error_choose_layer); return }
         if (!objectClipboard.isEmpty()) {
             val copies = objectClipboard.pasted(activeLayer, frontUnderInk(), notebook.infiniteCanvas)
-            applyPage(page.copy(images = page.images + copies.images, texts = page.texts + copies.texts))
-            // Select what was pasted (the last item), ready to move, resize or rotate.
+            applyPage(page.copy(images = page.images + copies.images, texts = page.texts + copies.texts, strokes = page.strokes + copies.strokes, blocks = page.blocks + copies.blocks))
+            // Several pieces stay together as a group; one is selected on its own, ready to move, resize or rotate.
+            if (copies.size > 1) {
+                selectedIds = emptySet(); mode = CanvasMode.Lasso
+                val members = GroupMembers(copies.strokes.map { it.id }.toSet(), copies.texts.map { it.id }.toSet(), copies.images.map { it.id }.toSet(), copies.blocks.map { it.id }.toSet())
+                canvas?.post { canvas?.selectGroupIds(members) }
+                return
+            }
             val last = copies.texts.lastOrNull()?.let { it.id to true } ?: copies.images.lastOrNull()?.let { it.id to false }
             last?.let { (id, isText) -> selectedIds = emptySet(); canvas?.post { canvas?.selectObject(id, isText) } }
             return
@@ -947,7 +953,12 @@ internal fun NotebookEditor(
     /** Actions from the bar next to a selection that need the editor (clipboard, text editing, the full menu). */
     fun handleCanvasAction(action: CanvasAction) {
         when (action) {
-            CanvasAction.Copy, CanvasAction.Cut -> if (selectedObjectId != null) {
+            CanvasAction.Copy, CanvasAction.Cut -> if (canvas?.hasGroupSelection == true) {
+                canvas?.groupItems()?.let { items ->
+                    objectClipboard = ObjectClipboard(items.images, items.texts, items.strokes, items.blocks); clipboard = emptyList()
+                    if (action == CanvasAction.Cut) { canvas?.flushInput(); canvas?.runGroupAction(CanvasAction.Delete) }
+                }
+            } else if (selectedObjectId != null) {
                 // A selected picture or text box.
                 val id = selectedObjectId
                 val image = page.images.firstOrNull { it.id == id && editableLayer(it.layerId) }
@@ -1933,7 +1944,7 @@ internal fun NotebookEditor(
                                         view.onStrokesChanged = { updated -> applyPage(page.copy(strokes = updated.filter { stroke -> page.layers.any { it.id == stroke.layerId } })) }
                                         view.onObjectsChanged = { texts, images -> applyPage(page.copy(texts = texts, images = images)) }
                                         view.onObjectSelectionChanged = { id, text -> selectedObjectId = id; selectedObjectIsText = text }
-                                        view.onCanvasAction = { handleCanvasAction(it) }; view.canPaste = clipboard.isNotEmpty() || !objectClipboard.isEmpty()
+                                        view.onCanvasAction = { handleCanvasAction(it) }; view.onGroupAction = { handleCanvasAction(it) }; view.canPaste = clipboard.isNotEmpty() || !objectClipboard.isEmpty()
                                         view.onImageDrop = { uri, point, aspect -> dropImage(uri, page.id, point, aspect) }
                                         view.brush = selectedBrush; view.threshold = threshold
                                         view.infiniteCanvas = notebook.infiniteCanvas
