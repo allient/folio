@@ -63,21 +63,8 @@ internal fun ColumnScope.TemplatesPanel(
     val active = tab.takeIf { it in tabs } ?: "General"
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     deleting?.let { id -> DeleteOwnTemplateDialog(onConfirm = { own.api.onDelete(id); deleting = null }, onDismiss = { deleting = null }) }
-    val colour = paperMenuId(page.paperColor)
-    // Custom colours used lately are shared with the New note sheet; picking one here adds it to them.
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val store = remember(context) { PaperColourStore(context) }
-    var recents by remember { mutableStateOf(store.read().recents) }
-    var picking by rememberSaveable { mutableStateOf(false) }
-    if (picking) BrushColorPicker(PagePaper.argb(PagePaper.stored(page.paperColor)), { picking = false }, { argb ->
-        picking = false
-        val picked = PagePaper.fromArgb(argb)
-        recents = store.pushRecent(picked).recents
-        onColour(paperMenuId(picked))
-    }, paper = true)
     FlatBar(flow = false) {
-        FlatSelect("page-colour", stringResource(R.string.editor_page_colour), paperColourChoices(recents, colour), colour,
-            { id -> if (id == "custom") picking = true else onColour(id) }, { PaperSwatch(colour) })
+        PaperColourSelect("page-colour", stringResource(R.string.editor_page_colour), page.paperColor, onColour)
         FlatSelect("applies-to", stringResource(R.string.editor_applies_to), listOf(Choice("page", stringResource(R.string.editor_current_page)), Choice("all", stringResource(R.string.editor_all_pages))),
             if (applyAll) "all" else "page", { onApplyAll(it == "all") }, null)
     }

@@ -123,7 +123,7 @@ fun NotebookHome(
     /** The user's own page templates (Custom tab of the New note sheet); the tab is hidden when null. */
     ownTemplates: OwnTemplates? = null,
     /** What the New note sheet starts with (the last colour, size and orientation, recent custom colours) and where changes are kept; [colourPicker] opens the host's picker for "Custom…". */
-    newNoteMemory: NewNoteMemory = NewNoteMemory(), onNewNoteMemory: (NewNoteMemory) -> Unit = {}, colourPicker: ColourPicker? = null,
+    newNoteMemory: NewNoteMemory = NewNoteMemory(), onNewNoteMemory: ((NewNoteMemory) -> NewNoteMemory) -> Unit = {}, colourPicker: ColourPicker? = null,
     books: List<HomeBook> = emptyList(),
     bookCover: @Composable (String, Modifier) -> Unit = { _, _ -> },
     onOpenBook: (String) -> Unit = {}, onImportBook: (String?) -> Unit = {}, onImportPdfNotebook: (String?) -> Unit = {},
@@ -322,16 +322,20 @@ fun NotebookHome(
                         changeScreen("create")
                     })
                     "create" -> if (infiniteCanvas) NewCanvasSheet(draftName, { draftName = it }, infinitePattern, { infinitePattern = it }, canvasOpeningZoom, onCanvasOpeningZoom,
-                        recentColours = newNoteMemory.recents, onRecentColour = { onNewNoteMemory(newNoteMemory.copy(recents = NewNoteMemory.pushRecent(newNoteMemory.recents, it))) }, colourPicker = colourPicker,
+                        recentColours = newNoteMemory.recents, colourPicker = colourPicker,
                         onClose = { changeScreen("home") },
-                        onCreate = { if (draftName.isNotBlank() && !creating) { creating = true; onCreate(draftName.trim(), infinitePattern, currentFolder?.id, true, "", 0f) { ok -> creating = false; if (ok) screen = "home" } } })
+                        onCreate = { if (draftName.isNotBlank() && !creating) { creating = true; onCreate(draftName.trim(), infinitePattern, currentFolder?.id, true, "", 0f) { ok ->
+                            creating = false
+                            // A custom colour is kept as a recent only once the canvas exists.
+                            if (ok) { screen = "home"; onNewNoteMemory { it.copy(recents = NewNoteMemory.pushRecent(it.recents, InfinitePaper.parse(infinitePattern)?.color.orEmpty())) } } } } })
                     else NewNoteSheet(draftName, { draftName = it }, selection, { selection = it }, paperColor, { paperColor = it }, pageSize, { pageSize = it }, landscape, { landscape = it }, sheetTab, { sheetTab = it },
                         pagePreview ?: templatePreview?.let { draw -> { id, _, _, modifier -> draw(id, modifier) } }, ownTemplates,
                         onClose = { changeScreen("home") },
                         onCreate = { if (draftName.isNotBlank() && !creating) { creating = true; onCreate(draftName.trim(), selection, currentFolder?.id, false, PagePaper.stored(paperColor), NewNotePage.pageAspect(pageSize, landscape)) { ok ->
                             creating = false
-                            if (ok) { screen = "home"; onNewNoteMemory(newNoteMemory.copy(colour = paperMenuId(paperColor), sizeId = pageSize, landscape = landscape)) } } } },
-                        recentColours = newNoteMemory.recents, onRecentColour = { onNewNoteMemory(newNoteMemory.copy(recents = NewNoteMemory.pushRecent(newNoteMemory.recents, it))) }, colourPicker = colourPicker)
+                            // The choices are kept once the note exists, with a custom colour among the recent ones.
+                            if (ok) { screen = "home"; onNewNoteMemory { it.copy(colour = paperMenuId(paperColor), sizeId = pageSize, landscape = landscape, recents = NewNoteMemory.pushRecent(it.recents, PagePaper.stored(paperColor))) } } } } },
+                        recentColours = newNoteMemory.recents, colourPicker = colourPicker)
                     "trash" -> TrashScreen(trashItems, preferences.trashRetentionDays, now(), formatDate, preview = { item, modifier ->
                         when (item.kind) {
                             "note" -> thumbnail(item.id, modifier.padding(3.dp))
@@ -716,17 +720,17 @@ internal fun DrawScope.drawInfinitePaper(paper: InfinitePaper, gapScale: Float =
     drawRect(Color(paper.background))
     if (paper.pattern == "blank") return
     val gap = size.width * paper.gapFraction * gapScale
-    val dot = if (paper.dark) Color(0xFF808080) else Color(0xFFBEC3C7)
-    val rule = if (paper.dark) Color(0xFF626262) else Color(0xFFD6DADE)
+    val marks = PagePaper.canvasMarks(paper.color, preview = true)
+    val dot = Color(marks.dot); val rule = Color(marks.rule); val major = Color(marks.major)
     val dpx = 1f
     when (paper.pattern) {
         "dots" -> { var y = gap / 2; while (y < size.height) { var x = gap / 2; while (x < size.width) { drawCircle(dot, 1.4f, Offset(x, y)); x += gap }; y += gap } }
         "lines" -> { var y = gap; while (y < size.height) { drawLine(rule, Offset(0f, y), Offset(size.width, y), dpx); y += gap } }
         else -> {
             var i = 0; var y = 0f
-            while (y < size.height) { drawLine(if (paper.pattern == "sheet" && i % 5 == 0) dot else rule, Offset(0f, y), Offset(size.width, y), dpx); y += gap; i++ }
+            while (y < size.height) { drawLine(if (paper.pattern == "sheet" && i % 5 == 0) major else rule, Offset(0f, y), Offset(size.width, y), dpx); y += gap; i++ }
             i = 0; var x = 0f
-            while (x < size.width) { drawLine(if (paper.pattern == "sheet" && i % 5 == 0) dot else rule, Offset(x, 0f), Offset(x, size.height), dpx); x += gap; i++ }
+            while (x < size.width) { drawLine(if (paper.pattern == "sheet" && i % 5 == 0) major else rule, Offset(x, 0f), Offset(x, size.height), dpx); x += gap; i++ }
         }
     }
 }

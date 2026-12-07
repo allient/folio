@@ -999,12 +999,7 @@ internal fun NotebookEditor(
                         }
                     }
                     Text(stringResource(R.string.editor_paper_background), fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        com.allient.folio.InfinitePaper.colors.forEach { (id, label) ->
-                            androidx.compose.material3.FilterChip(selected = paper.color == id, onClick = { set(paper.copy(color = id)) }, label = { Text(com.allient.folio.infinitePaperColorName(id), fontSize = 12.sp) },
-                                leadingIcon = { Box(Modifier.size(14.dp).clip(CircleShape).background(Color(com.allient.folio.InfinitePaper.colorArgb(id))).border(1.dp, ChromeLine, CircleShape)) })
-                        }
-                    }
+                    PaperColourSelect("paper-colour", stringResource(R.string.editor_paper_background), paper.color) { set(paper.copy(color = it)) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.editor_paper_spacing, paper.spacing), fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.width(88.dp))
                         androidx.compose.material3.Slider(paper.spacing.toFloat(), { set(paper.copy(spacing = it.roundToInt().coerceIn(1, 8))) }, Modifier.weight(1f), enabled = paper.pattern != "blank", valueRange = 1f..8f, steps = 6)

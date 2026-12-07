@@ -101,7 +101,7 @@ internal fun NewNoteSheet(
     landscape: Boolean, onLandscape: (Boolean) -> Unit, tab: String, onTab: (String) -> Unit,
     preview: PagePreview?, own: OwnTemplates?, onClose: () -> Unit, onCreate: () -> Unit,
     /** Custom paper colours used lately (newest first) and what to do when one is picked; [colourPicker] is the host's picker, without it the menu has no "Custom…". */
-    recentColours: List<String> = emptyList(), onRecentColour: (String) -> Unit = {}, colourPicker: ColourPicker? = null,
+    recentColours: List<String> = emptyList(), colourPicker: ColourPicker? = null,
 ) {
     var pickingColour by rememberSaveable { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary
@@ -133,7 +133,7 @@ internal fun NewNoteSheet(
     if (pickingColour && colourPicker != null) colourPicker(PagePaper.argb(stored), { pickingColour = false }) { argb ->
         pickingColour = false
         val picked = PagePaper.fromArgb(argb)
-        onPaperColor(paperMenuId(picked)); onRecentColour(picked)
+        onPaperColor(paperMenuId(picked))
     }
     SheetScaffold(
         title = stringResource(Res.string.new_note_title), name = name, onName = onName, onClose = onClose, onCreate = onCreate,

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -27,10 +28,11 @@ import java.util.Locale
 @Composable
 internal fun BrushColorPicker(initial: Int, onDismiss: () -> Unit, onApply: (Int) -> Unit, onPickFromPage: (() -> Unit)? = null, paper: Boolean = false) {
     val hsv = remember(initial) { FloatArray(3).also { android.graphics.Color.colorToHSV(initial, it) } }
-    var hue by remember { mutableFloatStateOf(hsv[0]) }
-    var saturation by remember { mutableFloatStateOf(hsv[1]) }
-    var brightness by remember { mutableFloatStateOf(hsv[2]) }
-    var hex by remember { mutableStateOf(String.format(Locale.US, "%06X", initial and 0xFFFFFF)) }
+    // Saved, so a rotation keeps the colour being chosen.
+    var hue by rememberSaveable(initial) { mutableFloatStateOf(hsv[0]) }
+    var saturation by rememberSaveable(initial) { mutableFloatStateOf(hsv[1]) }
+    var brightness by rememberSaveable(initial) { mutableFloatStateOf(hsv[2]) }
+    var hex by rememberSaveable(initial) { mutableStateOf(String.format(Locale.US, "%06X", initial and 0xFFFFFF)) }
     fun rgb() = android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, brightness))
     fun updateHex() { hex = String.format(Locale.US, "%06X", rgb() and 0xFFFFFF) }
     val valid = hex.matches(Regex("[0-9a-fA-F]{6}"))

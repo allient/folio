@@ -175,4 +175,21 @@ class PageColourTest {
             assertEquals("B5", real.read().sizeId)
         } finally { real.write(before) }
     }
+
+    @Test fun everyPlaceSeesTheSameRecentColoursAndNoChangeIsLost() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val home = PaperColourStore(context); val editor = PaperColourStore(context)
+        val before = home.read()
+        try {
+            home.write(NewNoteMemory())
+            editor.pushRecent("#111AAA")
+            // The home screen changes its own fields from what is there now, not from what it read earlier.
+            home.update { it.copy(colour = "#222BBB", sizeId = "A5") }
+            assertEquals(listOf("#111AAA"), home.read().recents)
+            assertEquals(NewNoteMemory("#222BBB", "A5", false, listOf("#111AAA")), editor.read())
+            editor.pushRecent("#333CCC")
+            assertEquals(listOf("#333CCC", "#111AAA"), PaperColourStore(context).read().recents)
+            assertEquals("A5", PaperColourStore(context).read().sizeId)
+        } finally { home.write(before) }
+    }
 }

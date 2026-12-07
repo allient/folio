@@ -55,13 +55,55 @@ object PagePaper {
 
     fun dark(stored: String): Boolean = luminance(argb(stored)) < DARK_BELOW
 
+    /** The three old papers (white, beige, dark gray): their marks keep exact fixed colours; every other paper derives them. */
+    fun isLegacy(stored: String): Boolean = stored.isEmpty() || stored == "white" || stored == "beige" || stored == "dark"
+
+    /** The ink to mix towards on [stored] paper: black on light paper, white on dark. */
+    private fun inkOf(stored: String): Int = if (dark(stored)) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
+
+    /**
+     * [colour] as it reads on [stored] paper: unchanged when it already shows, otherwise pushed towards black (light paper) or white
+     * (dark paper) until it does. Hue is kept as far as that allows. A thin line seldom covers a whole pixel, so what must reach
+     * [minContrast] is the colour at [coverage] (1 = fully covered, .5 = a line straddling two pixel rows) blended into the paper.
+     */
+    fun legible(stored: String, colour: Int, minContrast: Float, coverage: Float = 1f): Int {
+        val paper = argb(stored)
+        fun shows(c: Int) = contrast(blend(paper, c, coverage), paper) >= minContrast
+        if (shows(colour)) return colour
+        val target = inkOf(stored)
+        var amount = .05f
+        var result = colour
+        while (amount <= 1.001f) { result = blend(colour, target, amount); if (shows(result)) break; amount += .05f }
+        return result
+    }
+
+    /** A mark of the paper's own tone: the paper mixed towards ink by [amount], strengthened until it shows (see [legible]). */
+    fun mark(stored: String, amount: Float, minContrast: Float, coverage: Float = 1f): Int = legible(stored, blend(argb(stored), inkOf(stored), amount), minContrast, coverage)
+
     /** The ruling, grid lines and dots of a template on this paper; the three old papers keep their exact greys. */
     fun ruleColour(stored: String, small: Boolean): Int = when {
         stored == "dark" -> if (small) 0xFF888888.toInt() else 0xFF7A7A7A.toInt()
         stored == "" || stored == "beige" -> if (small) 0xFFB2B8BD.toInt() else 0xFFC7CCD1.toInt()
-        dark(stored) -> mix(argb(stored), 0xFFFFFFFF.toInt(), if (small) .40f else .32f)
-        else -> mix(argb(stored), 0xFF000000.toInt(), if (small) .30f else .22f)
+        dark(stored) -> mark(stored, if (small) .40f else .32f, 1.2f, .5f)
+        else -> mark(stored, if (small) .30f else .22f, 1.2f, .5f)
     }
+
+    /** The minor lines, major lines and dots of an infinite canvas on a paper ([color] is "white", "beige", "dark" or "#RRGGBB"). */
+    class CanvasMarks(val rule: Int, val major: Int, val dot: Int)
+
+    /**
+     * The marks of an infinite canvas pattern. White, beige and dark keep their exact greys ([preview] gives the lighter ones the
+     * paper tiles use); any other paper gets marks mixed from its own colour, that still show when a one-pixel line straddles two pixel rows (half coverage): 1.25 for lines, 1.6 for major lines, 1.5 for dots at 70% coverage.
+     */
+    fun canvasMarks(color: String, preview: Boolean = false): CanvasMarks = when {
+        isLegacy(color) && dark(color) -> if (preview) CanvasMarks(0xFF626262.toInt(), 0xFF808080.toInt(), 0xFF808080.toInt()) else CanvasMarks(0xFF707070.toInt(), 0xFF929292.toInt(), 0xFF929292.toInt())
+        isLegacy(color) -> if (preview) CanvasMarks(0xFFD6DADE.toInt(), 0xFFBEC3C7.toInt(), 0xFFBEC3C7.toInt()) else CanvasMarks(0xFFC4C9CE.toInt(), 0xFFA6ACB1.toInt(), 0xFFA6ACB1.toInt())
+        dark(color) -> CanvasMarks(mark(color, .28f, 1.25f, .5f), mark(color, .50f, 1.6f, .5f), mark(color, .45f, 1.5f, .7f))
+        else -> CanvasMarks(mark(color, .16f, 1.25f, .5f), mark(color, .40f, 1.6f, .5f), mark(color, .35f, 1.5f, .7f))
+    }
+
+    /** [from] mixed towards [to] by [amount] (0 = from, 1 = to), opaque. */
+    fun blend(from: Int, to: Int, amount: Float): Int = mix(from, to, amount)
 
     private fun mix(from: Int, to: Int, amount: Float): Int {
         fun channel(shift: Int): Int { val a = (from shr shift) and 0xFF; val b = (to shr shift) and 0xFF; return (a + (b - a) * amount).toInt().coerceIn(0, 255) }

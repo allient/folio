@@ -37,7 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun NewCanvasSheet(
     name: String, onName: (String) -> Unit, template: String, onTemplate: (String) -> Unit,
     openingZoom: Float, onOpeningZoom: ((Float) -> Unit)?, onClose: () -> Unit, onCreate: () -> Unit,
-    recentColours: List<String> = emptyList(), onRecentColour: (String) -> Unit = {}, colourPicker: ColourPicker? = null,
+    recentColours: List<String> = emptyList(), colourPicker: ColourPicker? = null,
 ) {
     var pickingColour by rememberSaveable { mutableStateOf(false) }
     val paper = remember(template) { InfinitePaper.parse(template) ?: InfinitePaper() }
@@ -46,7 +46,7 @@ internal fun NewCanvasSheet(
     if (pickingColour && colourPicker != null) colourPicker(PagePaper.argb(paper.color), { pickingColour = false }) { argb ->
         pickingColour = false
         val picked = PagePaper.fromArgb(argb)
-        onTemplate(paper.copy(color = paperMenuId(picked)).template); onRecentColour(picked)
+        onTemplate(paper.copy(color = paperMenuId(picked)).template)
     }
     SheetScaffold(
         title = stringResource(Res.string.home_new_canvas), name = name, onName = onName, onClose = onClose, onCreate = onCreate,
