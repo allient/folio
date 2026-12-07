@@ -27,14 +27,33 @@ class LiveBeautifyTest {
         assertEquals(.2f, placed.y, .001f)
     }
 
-    @Test fun newTextWithNoRoomOnTheLineGoesBelow() {
-        val placed = HandwritingLayout.clear(text(.5f, .2f), listOf(text(.3f, .2f)), shape = 1.6f, edge = .99f)
-        assertEquals(.5f, placed.x, .001f)
-        assertTrue(placed.y > .22f)
+    @Test fun newTextWithNoRoomOnTheLineStaysWhereItWasWritten() {
+        val block = text(.5f, .2f)
+        assertEquals(block, HandwritingLayout.clear(block, listOf(text(.3f, .2f)), shape = 1.6f, edge = .99f))
     }
 
     @Test fun textOnAnotherLineStaysWhereWritten() {
         val block = text(.1f, .3f)
         assertEquals(block, HandwritingLayout.clear(block, listOf(text(.1f, .2f)), shape = 1.6f, edge = .99f))
+    }
+
+    @Test fun textWrittenRightUnderEarlierTextStaysWhereWritten() {
+        // One line of 30-unit text sits at .30; the next line is written where a line break would put it, a little tight.
+        val unit = 30f / (600f * 1.6f)
+        for (gap in listOf(1.35f, 1.15f, 1.0f)) {
+            val block = text(.05f, .30f + gap * unit)
+            assertEquals("gap $gap", block, HandwritingLayout.clear(block, listOf(text(.05f, .30f, .2f)), shape = 1.6f, edge = .99f))
+        }
+    }
+
+    @Test fun textStartingFurtherRightThanEarlierTextStaysWhereWritten() {
+        val block = text(.30f, .31f, .6f)
+        assertEquals(block, HandwritingLayout.clear(block, listOf(text(.05f, .30f, .2f)), shape = 1.6f, edge = .99f))
+    }
+
+    @Test fun textCoveringEarlierTextOnTheLineMovesAside() {
+        val placed = HandwritingLayout.clear(text(.10f, .30f, .2f), listOf(text(.05f, .30f, .2f)), shape = 1.6f, edge = .99f)
+        assertTrue(placed.x >= .24f)
+        assertEquals(.30f, placed.y, .001f)
     }
 }

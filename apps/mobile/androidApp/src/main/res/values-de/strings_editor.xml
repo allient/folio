@@ -88,11 +88,7 @@
     <string name="editor_lasso_freehand">Freihand</string>
     <string name="editor_lasso_rectangle">Rechteck</string>
     <string name="editor_select_all">Alles auswählen</string>
-    <string name="editor_select_all_detail">Alle Tinte auf sichtbaren, nicht gesperrten Ebenen auswählen</string>
     <string name="editor_lasso_auto_switch">Automatisch zum Stift wechseln</string>
-    <string name="editor_lasso_auto_switch_detail">Nach dem Auswählen zum vorherigen Stift zurückkehren.</string>
-    <string name="editor_lasso_smart_help">Umkreise Inhalte, um sich überschneidende Striche auszuwählen. Ziehe im Inneren, um zu verschieben, oder an einer blauen Ecke, um die Größe zu ändern.</string>
-    <string name="editor_lasso_help">Umschließe Tinte und ziehe dann im Inneren, um sie zu verschieben, oder an einer blauen Ecke, um die Größe zu ändern. Verwende Stift oder Finger. Gesperrte und ausgeblendete Ebenen sind geschützt.</string>
     <string name="editor_paste_strokes">Striche einfügen</string>
     <string name="editor_convert_to_text">In Text umwandeln</string>
     <string name="editor_cut">Ausschneiden</string>
@@ -376,8 +372,6 @@
     <string name="editor_font_unreadable">Folio konnte die Datei nicht lesen. Versuche es erneut.</string>
     <string name="editor_beautify">Handschrift verschönern</string>
     <string name="editor_beautify_short">Schönschrift</string>
-    <string name="editor_beautify_text">Text in einer Schrift</string>
-    <string name="editor_beautify_mine">Meine Handschrift, geordnet</string>
     <string name="editor_beautify_off">Verschönern ausschalten</string>
     <string name="editor_beautify_needs_language">Öffne einmal In Text umwandeln, um die Sprache zu laden.</string>
     <string name="editor_own_template">Eigene Vorlage</string>

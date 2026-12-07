@@ -18,3 +18,5 @@ Branch `feature/live-beautify`. Delivery: ask-on-risk. Tests: `androidTest` on t
 - L2: one combined test run crashed during LocalBackupTest.retentionAloneBoundsTheNumberOfBackups; the class alone (9/9) and the rerun (36/36) passed. Cause unknown.
 - Risk: none for tidy (undoable, off by default). The merge brings the memory branch's storage and backup changes (item 1), not independently verified here.
 - L3 (2026-12-05): "el my handwriting tidie no siento haga nada no veo ninguna cambio? y wn el otro note un bug aveces se superpone". Added smoothing and per-word baseline; converted text no longer lands on earlier text.
+- L5 (2026-12-07): "el nuevo texto no aparecio en la misma posicon que habia escrito antes se movio mas abajao". Text no longer moves down when it would cover earlier text: only a right shift on the same line remains. Not reproduced with synthetic geometry.
+- L4 (2026-12-07): "quita la option de my handwriting tidied no fucniona bien no me gusta". The tidy style, its test and strings are removed; the overlap fix (`HandwritingLayout.clear`) stays.

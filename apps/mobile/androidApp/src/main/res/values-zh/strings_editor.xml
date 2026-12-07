@@ -88,11 +88,7 @@
     <string name="editor_lasso_freehand">自由形状</string>
     <string name="editor_lasso_rectangle">矩形</string>
     <string name="editor_select_all">全选</string>
-    <string name="editor_select_all_detail">选择可见且未锁定图层上的所有笔迹</string>
     <string name="editor_lasso_auto_switch">自动切换回笔</string>
-    <string name="editor_lasso_auto_switch_detail">完成选择后返回之前使用的笔。</string>
-    <string name="editor_lasso_smart_help">圈住内容即可选择相交的笔画。在选区内拖动可移动，拖动任一蓝色角点可调整大小。</string>
-    <string name="editor_lasso_help">圈住笔迹，然后在选区内拖动以移动，或拖动任一蓝色角点以调整大小。可使用笔或手指。已锁定和隐藏的图层受到保护。</string>
     <string name="editor_paste_strokes">粘贴笔画</string>
     <string name="editor_convert_to_text">转换为文本</string>
     <string name="editor_cut">剪切</string>
@@ -371,8 +367,6 @@
     <string name="editor_font_unreadable">Folio 无法读取该文件，请重试。</string>
     <string name="editor_beautify">美化手写</string>
     <string name="editor_beautify_short">美化</string>
-    <string name="editor_beautify_text">使用字体的文字</string>
-    <string name="editor_beautify_mine">整理后的手写体</string>
     <string name="editor_beautify_off">关闭美化</string>
     <string name="editor_beautify_needs_language">请先打开一次“转换为文字”以下载该语言。</string>
     <string name="editor_own_template">自定义模板</string>

@@ -88,11 +88,7 @@
     <string name="editor_lasso_freehand">A mano alzada</string>
     <string name="editor_lasso_rectangle">Rectángulo</string>
     <string name="editor_select_all">Seleccionar todo</string>
-    <string name="editor_select_all_detail">Selecciona toda la tinta de las capas visibles y desbloqueadas</string>
     <string name="editor_lasso_auto_switch">Volver a la pluma</string>
-    <string name="editor_lasso_auto_switch_detail">Vuelve a la pluma anterior al terminar una selección.</string>
-    <string name="editor_lasso_smart_help">Rodea el contenido para seleccionar los trazos que se cruzan. Arrastra dentro para mover o arrastra cualquier esquina azul para cambiar el tamaño.</string>
-    <string name="editor_lasso_help">Encierra la tinta y arrastra dentro para moverla o arrastra cualquier esquina azul para cambiar el tamaño. Usa la pluma o el dedo. Las capas bloqueadas y ocultas están protegidas.</string>
     <string name="editor_paste_strokes">Pegar trazos</string>
     <string name="editor_convert_to_text">Convertir en texto</string>
     <string name="editor_cut">Cortar</string>
@@ -381,8 +377,6 @@
     <string name="editor_font_unreadable">Folio no pudo leer ese archivo. Inténtalo de nuevo.</string>
     <string name="editor_beautify">Embellecer escritura</string>
     <string name="editor_beautify_short">Embellecer</string>
-    <string name="editor_beautify_text">Texto con fuente</string>
-    <string name="editor_beautify_mine">Mi letra, ordenada</string>
     <string name="editor_beautify_off">Desactivar Embellecer</string>
     <string name="editor_beautify_needs_language">Abre Convertir a texto una vez para descargar el idioma.</string>
     <string name="editor_own_template">Tu propia plantilla</string>

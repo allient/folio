@@ -88,11 +88,7 @@
     <string name="editor_lasso_freehand">Main levée</string>
     <string name="editor_lasso_rectangle">Rectangle</string>
     <string name="editor_select_all">Tout sélectionner</string>
-    <string name="editor_select_all_detail">Sélectionner toute l\'encre des calques visibles et déverrouillés</string>
     <string name="editor_lasso_auto_switch">Revenir au stylo</string>
-    <string name="editor_lasso_auto_switch_detail">Revenir au stylo précédent après une sélection.</string>
-    <string name="editor_lasso_smart_help">Entourez le contenu pour sélectionner les traits qu\'il croise. Faites glisser à l\'intérieur pour déplacer ou faites glisser un coin bleu pour redimensionner.</string>
-    <string name="editor_lasso_help">Entourez l\'encre, puis faites glisser à l\'intérieur pour la déplacer ou faites glisser un coin bleu pour la redimensionner. Utilisez votre stylet ou votre doigt. Les calques verrouillés et masqués sont protégés.</string>
     <string name="editor_paste_strokes">Coller les traits</string>
     <string name="editor_convert_to_text">Convertir en texte</string>
     <string name="editor_cut">Couper</string>
@@ -381,8 +377,6 @@
     <string name="editor_font_unreadable">Folio n\'a pas pu lire ce fichier. Réessayez.</string>
     <string name="editor_beautify">Embellir l\'écriture</string>
     <string name="editor_beautify_short">Embellir</string>
-    <string name="editor_beautify_text">Texte avec une police</string>
-    <string name="editor_beautify_mine">Mon écriture, ordonnée</string>
     <string name="editor_beautify_off">Désactiver l\'embellissement</string>
     <string name="editor_beautify_needs_language">Ouvrez Convertir en texte une fois pour télécharger la langue.</string>
     <string name="editor_own_template">Votre propre modèle</string>

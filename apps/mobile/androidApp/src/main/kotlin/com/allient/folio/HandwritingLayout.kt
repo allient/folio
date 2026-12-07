@@ -66,8 +66,9 @@ internal object HandwritingLayout {
     }
 
     /**
-     * [block] moved off the [others] it would be drawn over: text can be wider than the writing it came from, so the
-     * next words may be written where it already is. It goes to their right, or under them when that passes [edge].
+     * [block] moved to the right of the [others] it continues on the same line: text can be wider than the writing it
+     * came from, so the next words may be written where it already is. It never moves up or down, and stays where it
+     * was written when there is no room to its right, since that is where the writer put it.
      */
     fun clear(block: InkText, others: List<InkText>, shape: Float, edge: Float): InkText {
         // Text hangs from its baseline: most of a size above it, a quarter below, in page-height fractions.
@@ -77,11 +78,11 @@ internal object HandwritingLayout {
         var placed = block
         others.sortedWith(compareBy({ it.y }, { it.x })).forEach { other ->
             val shared = minOf(bottom(placed), bottom(other)) - maxOf(top(placed), top(other))
-            val sameLine = shared > minOf(bottom(placed) - top(placed), bottom(other) - top(other)) * .4f
+            val sameLine = shared > minOf(bottom(placed) - top(placed), bottom(other) - top(other)) * .6f
             // The box has a little padding on its right, which may be shared.
             if (!sameLine || placed.x >= other.x + other.boxWidth - .02f || other.x >= placed.x + placed.boxWidth - .02f) return@forEach
             val right = other.x + other.boxWidth
-            placed = if (right + placed.boxWidth <= edge) placed.copy(x = right) else placed.copy(y = bottom(other) + unit(placed) * .85f)
+            if (right + placed.boxWidth <= edge) placed = placed.copy(x = right)
         }
         return placed
     }

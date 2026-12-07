@@ -7,10 +7,9 @@ description: What Beautify does today, what other apps do, and the open TODO for
 
 ## Today
 
-| Style | How | Limits |
-|---|---|---|
-| Text in a font | ML Kit Digital Ink reads each line; it becomes a text block sized to the strokes (`HandwritingLayout.size`) | The ink is replaced and recognition can get words wrong |
-| My handwriting, tidied | Geometry only (`TidyHandwriting.kt`) | Letter shapes are not redrawn |
+ML Kit Digital Ink reads each line; it becomes a text block sized to the strokes (`HandwritingLayout.size`). The ink is replaced, so the eraser no longer works on it, and recognition can get words wrong.
+
+A second style that kept the writer's ink and tidied it with geometry (smoothing, levelling, words on one baseline) was built and removed on 2026-12-07: the change was too small to notice and not an improvement.
 
 ## TODO: learn the writer's style (Apple Smart Script approach)
 

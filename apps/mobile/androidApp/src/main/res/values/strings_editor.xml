@@ -88,11 +88,7 @@
     <string name="editor_lasso_freehand">Freehand</string>
     <string name="editor_lasso_rectangle">Rectangle</string>
     <string name="editor_select_all">Select all</string>
-    <string name="editor_select_all_detail">Select all ink on visible unlocked layers</string>
     <string name="editor_lasso_auto_switch">Auto-switch to pen</string>
-    <string name="editor_lasso_auto_switch_detail">Return to the previous pen after finishing a selection.</string>
-    <string name="editor_lasso_smart_help">Loop around content to select intersecting strokes. Drag inside to move or drag any blue corner to resize.</string>
-    <string name="editor_lasso_help">Enclose ink, then drag inside to move it or drag any blue corner to resize. Use your pen or finger. Locked and hidden layers are protected.</string>
     <string name="editor_paste_strokes">Paste strokes</string>
     <string name="editor_convert_to_text">Convert to text</string>
     <string name="editor_cut">Cut</string>
@@ -376,8 +372,6 @@
     <string name="editor_font_unreadable">Folio couldn\'t read that file. Try again.</string>
     <string name="editor_beautify">Beautify handwriting</string>
     <string name="editor_beautify_short">Beautify</string>
-    <string name="editor_beautify_text">Text in a font</string>
-    <string name="editor_beautify_mine">My handwriting, tidied</string>
     <string name="editor_beautify_off">Turn off Beautify</string>
     <string name="editor_beautify_needs_language">Open Convert to text once to download the language.</string>
     <string name="editor_own_template">Your own template</string>
