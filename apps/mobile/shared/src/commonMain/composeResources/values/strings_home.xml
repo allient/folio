@@ -525,9 +525,9 @@
     <string name="custom_template_delete_title">Delete this template?</string>
     <string name="custom_template_delete_detail">Notes already made from it keep their copy.</string>
     <string name="custom_template_name">Your template %1$d</string>
-    <string name="custom_template_empty">Add a photo, an image or a PDF page. New notes start on it, and you write over it.</string>
     <string name="custom_template_cancel">Cancel</string>
     <string name="custom_template_delete_named">Delete %1$s</string>
     <string name="new_canvas_caption">Infinite canvas · %1$s</string>
     <string name="new_canvas_tab_paper">Paper</string>
+    <string name="new_canvas_preview">Preview of the new canvas</string>
 </resources>

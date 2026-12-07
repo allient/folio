@@ -204,13 +204,15 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     // The user's own templates of the New note sheet.
     val ownTemplates = remember(context) { CustomTemplates(context.applicationContext, files) }
     fun ownList() = ownTemplates.list().map { com.allient.folio.home.OwnTemplateItem(it.name, ownTemplates.isLandscape(it)) }
-    var ownItems by remember { mutableStateOf(ownList()) }
+    // Reading each picture's size and EXIF turn is done off the main thread; the tiles appear when ready.
+    var ownItems by remember { mutableStateOf<List<com.allient.folio.home.OwnTemplateItem>>(emptyList()) }
     // The picture being cropped (a staged copy in the media folder), and the size and orientation the sheet had when it was added.
     var cropPath by rememberSaveable { mutableStateOf<String?>(null) }
     var addSize by rememberSaveable { mutableStateOf(NewNotePage.DEFAULT_SIZE) }
     var addLandscape by rememberSaveable { mutableStateOf(false) }
     var ownPdf by rememberSaveable { mutableStateOf<String?>(null) }
     suspend fun refreshOwn() { ownItems = withContext(Dispatchers.IO) { ownList() } }
+    LaunchedEffect(Unit) { refreshOwn() }
     fun stageForCrop(uri: Uri, discardCamera: Boolean = false) {
         scope.launch {
             try { cropPath = withContext(Dispatchers.IO) { ownTemplates.stage(uri) }.path }

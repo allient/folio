@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -55,6 +57,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.allient.folio.home.TileTint
+import com.allient.folio.home.rememberTileHighlight
+import com.allient.folio.home.tileFrame
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.CancellationException
@@ -67,6 +72,29 @@ private val Ink = Color(0xFF1E2B28)
 private val Cream = Color(0xFFF6F1E6)
 
 /**
+ * Holds the PDF session the picker opens on a worker. A session offered after the screen has gone (Close, rotation, the
+ * process being recreated while it loaded) is closed at once, so its renderer and cache copy never leak; one offered
+ * before is closed by [dispose].
+ */
+internal class PdfSessionHolder {
+    private var session: NotebookFiles.PdfSession? = null
+    private var disposed = false
+
+    /** False when the screen is gone: [opened] has been closed. */
+    @Synchronized fun offer(opened: NotebookFiles.PdfSession): Boolean {
+        if (disposed) { opened.close(); return false }
+        session = opened
+        return true
+    }
+
+    /** Closing waits for a page being drawn, so [run] defaults to a worker thread. */
+    fun dispose(run: (Runnable) -> Unit = { Thread(it).start() }) {
+        val open = synchronized(this) { disposed = true; session.also { session = null } }
+        if (open != null) run(Runnable { open.close() })
+    }
+}
+
+/**
  * Choose pages of a PDF as templates: a grid of every page (thumbnails drawn lazily on a worker, only while on screen),
  * a selection circle on each, **Import n** for the chosen ones. One page makes one template; several make several, in page
  * order. A refused file (too large, corrupt, encrypted) is reported through [onError] and the picker closes.
@@ -75,16 +103,22 @@ private val Cream = Color(0xFFF6F1E6)
 internal fun PdfTemplatePicker(uri: android.net.Uri, files: NotebookFiles, templates: CustomTemplates, onImported: () -> Unit, onError: (Throwable) -> Unit, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     var session by remember(uri) { mutableStateOf<NotebookFiles.PdfSession?>(null) }
-    val holder = remember(uri) { arrayOfNulls<NotebookFiles.PdfSession>(1) }
+    val holder = remember(uri) { PdfSessionHolder() }
+    // Room left in the library: Select all and the taps stop there, so Import never fails on the limit.
+    var room by remember { mutableIntStateOf(CustomTemplates.MAX) }
     var chosen by rememberSaveable(uri.toString()) { mutableStateOf(IntArray(0)) }
     var busy by remember { mutableStateOf(false) }
     LaunchedEffect(uri) {
-        try { session = withContext(Dispatchers.IO) { files.openPdfSession(uri) }.also { holder[0] = it } }
+        try {
+            // Handed to the holder inside the worker, so cancelling while it loads cannot leak the session.
+            val opened = withContext(Dispatchers.IO) { room = templates.room(); files.openPdfSession(uri).takeIf { holder.offer(it) } }
+            session = opened
+            if (opened == null) onClose()
+        }
         catch (error: CancellationException) { throw error }
         catch (error: Throwable) { onError(error); onClose() }
     }
-    // Closing waits for a page being drawn, so it is done off the main thread.
-    DisposableEffect(uri) { onDispose { val open = holder[0]; if (open != null) Thread { open.close() }.start() } }
+    DisposableEffect(uri) { onDispose { holder.dispose() } }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(.94f).fillMaxHeight(.9f).clip(RoundedCornerShape(24.dp)).background(Cream).testTag("template-pdf-picker")) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -105,9 +139,9 @@ internal fun PdfTemplatePicker(uri: android.net.Uri, files: NotebookFiles, templ
             if (open == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Sage) }
             else {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { chosen = IntArray(open.pageCount) { it } }, modifier = Modifier.heightIn(min = 48.dp).testTag("template-pdf-all")) { Text(stringResource(R.string.template_pdf_select_all), fontSize = 14.sp, color = Sage) }
+                    TextButton(onClick = { chosen = IntArray(minOf(open.pageCount, room)) { it } }, modifier = Modifier.heightIn(min = 48.dp).testTag("template-pdf-all")) { Text(stringResource(R.string.template_pdf_select_all), fontSize = 14.sp, color = Sage) }
                     TextButton(enabled = chosen.isNotEmpty(), onClick = { chosen = IntArray(0) }, modifier = Modifier.heightIn(min = 48.dp).testTag("template-pdf-clear")) { Text(stringResource(R.string.template_pdf_clear), fontSize = 14.sp, color = if (chosen.isNotEmpty()) Sage else Ink.copy(alpha = .4f)) }
-                    Text(stringResource(R.string.template_pdf_hint), Modifier.weight(1f).padding(start = 8.dp), fontSize = 12.sp, lineHeight = 16.sp, color = Ink.copy(alpha = .6f), textAlign = TextAlign.End)
+                    if (room < open.pageCount) Text(stringResource(R.string.template_pdf_room, room), Modifier.weight(1f).padding(start = 8.dp), fontSize = 12.sp, lineHeight = 16.sp, color = Ink.copy(alpha = .6f), textAlign = TextAlign.End)
                 }
                 LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -115,15 +149,19 @@ internal fun PdfTemplatePicker(uri: android.net.Uri, files: NotebookFiles, templ
                         val on = index in chosen
                         val thumbnail by produceState<Bitmap?>(null, open, index) { value = withContext(Dispatchers.IO) { runCatching { open.thumbnail(index, 220) }.getOrNull() } }
                         val label = stringResource(if (on) R.string.template_pdf_page_selected else R.string.template_pdf_page, index + 1)
-                        Column(Modifier.clickable(role = Role.Checkbox) { chosen = if (on) chosen.filter { it != index }.toIntArray() else (chosen + index) }
+                        val source = remember { MutableInteractionSource() }
+                        val highlight = rememberTileHighlight(source)
+                        // No ripple on the cell: the page stays white and unchanged; only a light tint over the page itself shows a touch.
+                        Column(Modifier.clickable(interactionSource = source, indication = null, role = Role.Checkbox) { chosen = if (on) chosen.filter { it != index }.toIntArray() else if (chosen.size < room) chosen + index else chosen }
                             .semantics { contentDescription = label; selected = on }.testTag("template-pdf-page-$index")) {
-                            Box(Modifier.fillMaxWidth().aspectRatio(.72f).clip(RoundedCornerShape(6.dp)).background(Color.White).border(if (on) 2.dp else 1.dp, if (on) Sage else Color(0xFFD9D3C5), RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+                            Box(Modifier.fillMaxWidth().aspectRatio(.72f).background(Color.White).tileFrame(on, highlight, Sage), contentAlignment = Alignment.Center) {
                                 thumbnail?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit) }
-                                Box(Modifier.align(Alignment.BottomCenter).padding(6.dp).size(24.dp).clip(CircleShape).background(if (on) Sage else Color.White.copy(alpha = .85f)).border(1.5.dp, Sage, CircleShape), contentAlignment = Alignment.Center) {
+                                Box(Modifier.align(Alignment.BottomCenter).padding(6.dp).size(24.dp).clip(CircleShape).background(if (on) Sage else Color.White).border(1.5.dp, Sage, CircleShape), contentAlignment = Alignment.Center) {
                                     if (on) Icon(Lucide.Check, null, Modifier.size(15.dp), tint = Color.White)
                                 }
+                                TileTint(highlight, Sage)
                             }
-                            Text("${index + 1}", Modifier.fillMaxWidth().padding(top = 4.dp), fontSize = 12.sp, lineHeight = 16.sp, color = Ink, textAlign = TextAlign.Center)
+                            Text("${index + 1}", Modifier.fillMaxWidth().padding(top = 4.dp), fontSize = 12.sp, lineHeight = 16.sp, color = if (on) Sage else Ink, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal, textAlign = TextAlign.Center)
                         }
                     }
                 }

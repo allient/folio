@@ -525,9 +525,9 @@
     <string name="custom_template_delete_title">यह टेम्पलेट हटाएँ?</string>
     <string name="custom_template_delete_detail">इससे बने नोट अपनी कॉपी रखते हैं।</string>
     <string name="custom_template_name">आपका टेम्पलेट %1$d</string>
-    <string name="custom_template_empty">फ़ोटो, इमेज या PDF का पेज जोड़ें। नए नोट उसी पर शुरू होते हैं और आप उसके ऊपर लिखते हैं।</string>
     <string name="custom_template_cancel">रद्द करें</string>
     <string name="custom_template_delete_named">%1$s हटाएँ</string>
     <string name="new_canvas_caption">अनंत कैनवास · %1$s</string>
     <string name="new_canvas_tab_paper">कागज़</string>
+    <string name="new_canvas_preview">नए कैनवास का पूर्वावलोकन</string>
 </resources>

@@ -42,4 +42,25 @@ class NewNotePageTest {
     @Test fun theOldCustomPaperIdsStillResolve() {
         listOf("custom-grid", "custom-ruled", "custom-dots").forEach { id -> assertNotNull(NotebookTemplateCatalog.all.firstOrNull { it.id == id }, id) }
     }
+
+    private val library = listOf(
+        com.allient.folio.home.OwnTemplateItem("newest-wide", true), com.allient.folio.home.OwnTemplateItem("tall-b", false),
+        com.allient.folio.home.OwnTemplateItem("wide-a", true), com.allient.folio.home.OwnTemplateItem("tall-a", false),
+    )
+
+    @Test fun theCustomShelfListsOnlyTheTemplatesOfTheChosenOrientationNewestFirst() {
+        assertEquals(listOf("tall-b", "tall-a"), com.allient.folio.home.OwnTemplates.matching(library, landscape = false).map { it.id })
+        assertEquals(listOf("newest-wide", "wide-a"), com.allient.folio.home.OwnTemplates.matching(library, landscape = true).map { it.id })
+    }
+
+    @Test fun aLibraryWithNoneOfTheChosenOrientationListsNothing() {
+        assertTrue(com.allient.folio.home.OwnTemplates.matching(library.filter { it.landscape }, landscape = false).isEmpty())
+    }
+
+    @Test fun tilesOfOneOrientationShareOneShape() {
+        NewNotePage.sizes.forEach { size ->
+            assertTrue(NewNotePage.shape(size.id, landscape = false) > 1f, size.id)
+            assertTrue(NewNotePage.shape(size.id, landscape = true) < 1f, size.id)
+        }
+    }
 }

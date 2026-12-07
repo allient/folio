@@ -525,9 +525,9 @@
     <string name="custom_template_delete_title">Diese Vorlage löschen?</string>
     <string name="custom_template_delete_detail">Notizen, die schon damit erstellt wurden, behalten ihre Kopie.</string>
     <string name="custom_template_name">Deine Vorlage %1$d</string>
-    <string name="custom_template_empty">Füge ein Foto, ein Bild oder eine PDF-Seite hinzu. Neue Notizen beginnen darauf, und du schreibst darüber.</string>
     <string name="custom_template_cancel">Abbrechen</string>
     <string name="custom_template_delete_named">%1$s löschen</string>
     <string name="new_canvas_caption">Unendliche Leinwand · %1$s</string>
     <string name="new_canvas_tab_paper">Papier</string>
+    <string name="new_canvas_preview">Vorschau der neuen Leinwand</string>
 </resources>

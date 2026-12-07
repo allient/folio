@@ -508,9 +508,9 @@
     <string name="custom_template_delete_title">删除此模板？</string>
     <string name="custom_template_delete_detail">已用它创建的笔记会保留各自的副本。</string>
     <string name="custom_template_name">你的模板 %1$d</string>
-    <string name="custom_template_empty">添加照片、图片或 PDF 的一页。新笔记会以它为底，你在上面书写。</string>
     <string name="custom_template_cancel">取消</string>
     <string name="custom_template_delete_named">删除%1$s</string>
     <string name="new_canvas_caption">无限画布 · %1$s</string>
     <string name="new_canvas_tab_paper">纸张</string>
+    <string name="new_canvas_preview">新画布预览</string>
 </resources>

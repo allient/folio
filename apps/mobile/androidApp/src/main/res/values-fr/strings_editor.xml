@@ -398,5 +398,5 @@
     <string name="template_pdf_clear">Effacer la sélection</string>
     <string name="template_pdf_page">Page %1$d</string>
     <string name="template_pdf_page_selected">Page %1$d, sélectionnée</string>
-    <string name="template_pdf_hint">Chaque page choisie devient un modèle.</string>
+    <string name="template_pdf_room">Place pour %1$d modèles de plus.</string>
 </resources>

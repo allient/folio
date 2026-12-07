@@ -393,5 +393,5 @@
     <string name="template_pdf_clear">Auswahl löschen</string>
     <string name="template_pdf_page">Seite %1$d</string>
     <string name="template_pdf_page_selected">Seite %1$d, ausgewählt</string>
-    <string name="template_pdf_hint">Jede gewählte Seite wird eine Vorlage.</string>
+    <string name="template_pdf_room">Platz für %1$d weitere Vorlagen.</string>
 </resources>

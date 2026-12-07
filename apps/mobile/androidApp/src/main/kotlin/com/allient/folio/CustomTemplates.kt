@@ -65,14 +65,17 @@ internal class CustomTemplates(private val context: Context, private val files: 
         val cropped = Bitmap.createBitmap(source, x, y, ((right.coerceIn(0f, 1f) * source.width).toInt() - x).coerceIn(1, source.width - x), ((bottom.coerceIn(0f, 1f) * source.height).toInt() - y).coerceIn(1, source.height - y))
         val width = if (landscape) 1920 else 1200
         val height = if (landscape) (1920 * NewNotePage.pageAspect(sizeId, true)).roundToInt() else 1920
-        val scaled = Bitmap.createScaledBitmap(cropped, width, height, true)
+        // JPEG has no transparency: draw on white, or a transparent PNG would become a black page.
+        val scaled = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        scaled.eraseColor(android.graphics.Color.WHITE)
+        android.graphics.Canvas(scaled).drawBitmap(cropped, null, android.graphics.Rect(0, 0, width, height), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
         val target = File(directory, "${UUID.randomUUID()}.jpg")
         try {
             check(directory.isDirectory || directory.mkdirs()) { "Cannot create the template folder." }
             target.outputStream().use { check(scaled.compress(Bitmap.CompressFormat.JPEG, 88, it)) }
             target
         } catch (error: Throwable) { target.delete(); throw error }
-        finally { if (scaled !== cropped) scaled.recycle(); if (cropped !== source) cropped.recycle() }
+        finally { scaled.recycle(); if (cropped !== source) cropped.recycle() }
     }
 
     /** One template per page of [pages] (0-based), each a page of the PDF fitted on a white page of its own orientation; page order is kept. All or none. Blocking. */
@@ -94,6 +97,9 @@ internal class CustomTemplates(private val context: Context, private val files: 
             saved.toList()
         } catch (error: Throwable) { saved.forEach(File::delete); throw error }
     }
+
+    /** How many more templates can be added before the limit. */
+    fun room(): Int = (MAX - list().size).coerceAtLeast(0)
 
     /** Whether the picture is wider than tall (a horizontal template). */
     fun isLandscape(template: File): Boolean {

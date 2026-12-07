@@ -542,9 +542,9 @@
     <string name="custom_template_delete_title">Supprimer ce modèle ?</string>
     <string name="custom_template_delete_detail">Les notes déjà créées avec lui gardent leur copie.</string>
     <string name="custom_template_name">Votre modèle %1$d</string>
-    <string name="custom_template_empty">Ajoutez une photo, une image ou une page de PDF. Les nouvelles notes commencent dessus et vous écrivez par-dessus.</string>
     <string name="custom_template_cancel">Annuler</string>
     <string name="custom_template_delete_named">Supprimer %1$s</string>
     <string name="new_canvas_caption">Canevas infini · %1$s</string>
     <string name="new_canvas_tab_paper">Papier</string>
+    <string name="new_canvas_preview">Aperçu du nouveau canevas</string>
 </resources>

@@ -388,5 +388,5 @@
     <string name="template_pdf_clear">清除选择</string>
     <string name="template_pdf_page">第 %1$d 页</string>
     <string name="template_pdf_page_selected">第 %1$d 页，已选择</string>
-    <string name="template_pdf_hint">每个选中的页面成为一个模板。</string>
+    <string name="template_pdf_room">还可再添加 %1$d 个模板。</string>
 </resources>

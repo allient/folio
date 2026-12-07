@@ -393,5 +393,5 @@
     <string name="template_pdf_clear">चयन हटाएँ</string>
     <string name="template_pdf_page">पेज %1$d</string>
     <string name="template_pdf_page_selected">पेज %1$d, चुना गया</string>
-    <string name="template_pdf_hint">चुना गया हर पेज एक टेम्पलेट बनता है।</string>
+    <string name="template_pdf_room">%1$d और टेम्पलेट की जगह है।</string>
 </resources>

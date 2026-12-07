@@ -14,7 +14,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -148,7 +147,42 @@ class CustomTemplateImportTest {
         val broken = File(sandbox, "broken.pdf").apply { writeText("%PDF-1.4 broken") }
         assertTrue(runCatching { files.openPdfSession(Uri.fromFile(broken)) }.isFailure)
         assertTrue(templates.list().isEmpty())
-        assertNotNull(context.cacheDir.listFiles().orEmpty().none { it.name.startsWith("pdf-import-") })
         assertTrue(context.cacheDir.listFiles().orEmpty().none { it.name.startsWith("pdf-import-") })
+    }
+
+    private fun png(argb: Int): Uri {
+        val bitmap = Bitmap.createBitmap(400, 640, Bitmap.Config.ARGB_8888).apply { eraseColor(argb) }
+        val file = File(sandbox, "${UUID.randomUUID()}.png")
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return Uri.fromFile(file)
+    }
+
+    @Test fun aTransparentPictureBecomesAWhitePageNotABlackOne() {
+        val saved = templates.addCropped(templates.stage(png(Color.TRANSPARENT)), 0f, 0f, 1f, 1f, landscape = false)
+        assertColour(Color.WHITE, centre(saved))
+    }
+
+    @Test fun aHalfTransparentWhitePictureStaysWhite() {
+        val saved = templates.addCropped(templates.stage(png(Color.argb(128, 255, 255, 255))), 0f, 0f, 1f, 1f, landscape = false)
+        assertColour(Color.WHITE, centre(saved))
+    }
+
+    private fun leftovers() = context.cacheDir.listFiles().orEmpty().filter { it.name.startsWith("pdf-import-") }
+
+    @Test fun aPdfOpenedAfterTheScreenWentIsClosedAtOnceAndItsCopyDeleted() {
+        val holder = PdfSessionHolder()
+        holder.dispose { it.run() }
+        val session = files.openPdfSession(pdf(300, 480, Color.RED))
+        assertFalse(holder.offer(session))
+        assertTrue(leftovers().isEmpty())
+    }
+
+    @Test fun aPdfOfferedBeforeTheScreenWentIsClosedWhenItGoes() {
+        val holder = PdfSessionHolder()
+        val session = files.openPdfSession(pdf(300, 480, Color.RED))
+        assertTrue(holder.offer(session))
+        assertEquals(1, leftovers().size)
+        holder.dispose { it.run() }
+        assertTrue(leftovers().isEmpty())
     }
 }

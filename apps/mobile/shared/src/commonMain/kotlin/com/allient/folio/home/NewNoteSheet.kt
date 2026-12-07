@@ -5,6 +5,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -74,12 +78,17 @@ typealias PagePreview = @Composable (template: String, paperColor: String, pageA
  * `custom:<id>`). [items] are newest first; [onAdd] gets "camera", "gallery" or "pdf" and the size and orientation the
  * sheet has chosen; the host reports the result by changing [items].
  */
-class OwnTemplates(val items: List<OwnTemplateItem>, val onAdd: (source: String, sizeId: String, landscape: Boolean) -> Unit, val onDelete: (String) -> Unit)
+class OwnTemplates(val items: List<OwnTemplateItem>, val onAdd: (source: String, sizeId: String, landscape: Boolean) -> Unit, val onDelete: (String) -> Unit) {
+    companion object {
+        /** What the Custom shelf lists: only the templates of the chosen orientation, in the order given (newest first). */
+        fun matching(items: List<OwnTemplateItem>, landscape: Boolean): List<OwnTemplateItem> = items.filter { it.landscape == landscape }
+    }
+}
 
 /** One saved template: its id and whether its picture is a horizontal (wide) page. */
 class OwnTemplateItem(val id: String, val landscape: Boolean)
 
-internal class Choice(val id: String, val label: String, val leading: (@Composable () -> Unit)? = null)
+internal class Choice(val id: String, val label: String, val leading: (@Composable () -> Unit)? = null, val description: String? = null)
 
 /**
  * The New note sheet for pages: a live preview and the name on top, paper colour, size and orientation in one row,
@@ -108,6 +117,11 @@ internal fun NewNoteSheet(
         items.firstOrNull { it.id !in known }?.let { onTemplate(NewNotePage.CUSTOM_PREFIX + it.id); if (it.landscape != landscape) onLandscape(it.landscape) }
         if (template.startsWith(NewNotePage.CUSTOM_PREFIX) && items.none { it.id == template.removePrefix(NewNotePage.CUSTOM_PREFIX) }) onTemplate("blank")
         known = items.map { it.id }.toSet()
+    }
+    // The shelf lists only the chosen orientation, so a chosen template of the other one is dropped when the orientation changes.
+    LaunchedEffect(landscape) {
+        val chosen = own?.items?.firstOrNull { template == NewNotePage.CUSTOM_PREFIX + it.id }
+        if (chosen != null && chosen.landscape != landscape) onTemplate("blank")
     }
     val orientation = stringResource(if (landscape) Res.string.new_note_horizontal else Res.string.new_note_vertical)
     deleting?.let { id ->
@@ -142,14 +156,14 @@ internal fun NewNoteSheet(
     ) {
                 if (activeTab == "Custom" && own != null) {
                     item(key = "custom-add") { AddOwnTemplate(shape) { source -> own.onAdd(source, sizeId, landscape) } }
-                    items(own.items, key = { "custom-${it.id}" }) { item ->
+                    items(OwnTemplates.matching(own.items, landscape), key = { "custom-${it.id}" }) { item ->
                         val id = item.id
                         val value = NewNotePage.CUSTOM_PREFIX + id
                         val on = template == value
                         val label = stringResource(Res.string.custom_template_name, own.items.size - own.items.indexOf(item))
                         val itemShape = NewNotePage.shape(sizeId, item.landscape)
                         val description = if (on) stringResource(Res.string.home_selected_suffix, label) else label
-                        SheetTile(label, on, itemShape, "select-template-$value", description, { onTemplate(value); if (item.landscape != landscape) onLandscape(item.landscape) }) {
+                        SheetTile(label, on, itemShape, "select-template-$value", description, { onTemplate(value) }) {
                             draw(value, stored, NewNotePage.pageAspect(sizeId, item.landscape), Modifier.fillMaxSize())
                             val delete = stringResource(Res.string.custom_template_delete_named, label)
                             IconButton({ deleting = id }, Modifier.align(Alignment.TopEnd).size(48.dp).testTag("delete-custom-$id").semantics { contentDescription = delete }) {
@@ -158,9 +172,6 @@ internal fun NewNoteSheet(
                                 }
                             }
                         }
-                    }
-                    if (own.items.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "custom-empty") {
-                        Text(stringResource(Res.string.custom_template_empty), Modifier.padding(top = 4.dp), fontSize = 13.sp, lineHeight = 18.sp, color = HomeMuted)
                     }
                 }
                 items(shown, key = { it.id }) { paper ->
@@ -274,12 +285,42 @@ internal fun SheetTabs(tabs: List<Pair<String, String>>, active: String, onTab: 
     }
 }
 
+/** How a grid tile is being touched: a light tint when pressed or hovered, an outline when it has keyboard focus. */
+class TileHighlight(val tinted: Boolean, val focused: Boolean)
+
+/** Reads the pressed, hovered and focused state of a tile from [source]. The tile itself uses no ripple (`indication = null`). */
+@Composable
+fun rememberTileHighlight(source: MutableInteractionSource): TileHighlight {
+    val pressed by source.collectIsPressedAsState(); val hovered by source.collectIsHoveredAsState(); val focused by source.collectIsFocusedAsState()
+    return TileHighlight(pressed || hovered, focused)
+}
+
+/**
+ * The look of a tile's picture in every state, one rule for the template, canvas, own-template and PDF page grids: the
+ * picture is never dimmed; selected has a 2 dp outline in the accent, keyboard focus a lighter 2 dp one, otherwise a
+ * hairline. Pressed or hovered adds a very light tint clipped to the picture only, never behind the name under it.
+ */
+@Composable
+fun Modifier.tileFrame(selected: Boolean, highlight: TileHighlight, accent: Color = MaterialTheme.colorScheme.primary): Modifier {
+    val shape = RoundedCornerShape(6.dp)
+    val edge = when { selected -> accent; highlight.focused -> accent.copy(alpha = .6f); else -> FolioBrand.Hairline }
+    return clip(shape).border(if (selected || highlight.focused) 2.dp else 1.dp, edge, shape)
+}
+
+/** The tint over a tile's picture while it is pressed or hovered; put it last inside the picture's box. */
+@Composable
+fun BoxScope.TileTint(highlight: TileHighlight, accent: Color = MaterialTheme.colorScheme.primary) {
+    if (highlight.tinted) Box(Modifier.matchParentSize().background(accent.copy(alpha = .08f)))
+}
+
 /** A tile of the grid: a page-shaped picture with the sage outline when [selected] and its name under it, two lines at most. [content] draws the picture. */
 @Composable
 internal fun SheetTile(label: String, selected: Boolean, shape: Float, tag: String, description: String, onClick: () -> Unit, content: @Composable BoxScope.() -> Unit) {
     val primary = MaterialTheme.colorScheme.primary
-    Column(Modifier.clickable(onClick = onClick).testTag(tag).semantics { contentDescription = description }) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f / shape).clip(RoundedCornerShape(6.dp)).border(if (selected) 2.dp else 1.dp, if (selected) primary else FolioBrand.Hairline, RoundedCornerShape(6.dp)), content = content)
+    val source = remember { MutableInteractionSource() }
+    val highlight = rememberTileHighlight(source)
+    Column(Modifier.clickable(interactionSource = source, indication = null, onClick = onClick).testTag(tag).semantics { contentDescription = description }) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f / shape).tileFrame(selected, highlight)) { content(); TileTint(highlight) }
         Text(label, Modifier.fillMaxWidth().padding(top = 4.dp), fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
             color = if (selected) primary else HomeInk, fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal)
     }
@@ -373,7 +414,7 @@ internal fun FlatSelect(tag: String, description: String, choices: List<Choice>,
         DropdownMenu(open, { open = false }, modifier = Modifier.penPressureFilter()) {
             choices.forEach { choice ->
                 val on = choice.id == current.id
-                DropdownMenuItem(text = { Text(choice.label, color = if (on) primary else HomeInk) }, modifier = Modifier.heightIn(min = 48.dp).testTag("$tag-${choice.id}"),
+                DropdownMenuItem(text = { Text(choice.label, color = if (on) primary else HomeInk) }, modifier = Modifier.heightIn(min = 48.dp).testTag("$tag-${choice.id}").semantics { choice.description?.let { contentDescription = it } },
                     leadingIcon = choice.leading, trailingIcon = { if (on) Icon(Lucide.Check, null, Modifier.size(18.dp), tint = primary) },
                     onClick = { onPick(choice.id); open = false })
             }

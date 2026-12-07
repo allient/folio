@@ -393,5 +393,5 @@
     <string name="template_pdf_clear">Clear</string>
     <string name="template_pdf_page">Page %1$d</string>
     <string name="template_pdf_page_selected">Page %1$d, selected</string>
-    <string name="template_pdf_hint">Each chosen page becomes one template.</string>
+    <string name="template_pdf_room">Room for %1$d more templates.</string>
 </resources>
