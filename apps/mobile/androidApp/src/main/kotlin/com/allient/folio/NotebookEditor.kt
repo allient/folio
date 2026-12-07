@@ -1957,6 +1957,7 @@ internal fun NotebookEditor(
                                         }
                                         view.onBlockSelectionChanged = { id -> if (id != selectedBlockId) { cellSelection = null; cellAnchor = null }; selectedBlockId = id }
                                         view.onBlocksChanged = { updatedBlocks, updatedStrokes, updatedTexts, updatedImages -> applyPage(page.copy(blocks = updatedBlocks, strokes = updatedStrokes, texts = updatedTexts, images = updatedImages)) }
+                                        view.onGroupChanged = { updatedStrokes, updatedTexts, updatedImages, updatedBlocks -> applyPage(page.copy(strokes = updatedStrokes, texts = updatedTexts, images = updatedImages, blocks = updatedBlocks)) }
                                         view.zoomWindow = zoomBox; view.zoomWindowRatio = zoomRatio; view.onZoomWindowChanged = { zoomBox = it }
                                         view.eraserWidth = eraserWidth; view.eraseActiveLayerOnly = eraseActiveLayerOnly; view.lassoKind = lassoKind
                                         view.onEraseFinished = { if (autoReturnToPen) { selectedBrush = previousPen; mode = CanvasMode.Write } }
@@ -2329,6 +2330,7 @@ private fun NotebookPageCanvas(
                 view.onObjectSelectionChanged = { id, isText -> if (isActive) onObjectSelection(id, isText) }
                 // Tables and sticky notes (issue #15: the Scroll layout never drew them).
                 view.onBlocksChanged = { blocks, strokes, texts, images -> onPageChange(model.copy(blocks = blocks, strokes = strokes, texts = texts, images = images)) }
+                view.onGroupChanged = { strokes, texts, images, blocks -> onPageChange(model.copy(strokes = strokes, texts = texts, images = images, blocks = blocks)) }
                 view.onBlockSelectionChanged = { id -> if (isActive) onBlockSelection(id) }
                 view.onBlockPastEdge = onBlockPastEdge
                 view.onCanvasAction = { if (isActive) onCanvasAction(it) }; view.canPaste = canPaste
