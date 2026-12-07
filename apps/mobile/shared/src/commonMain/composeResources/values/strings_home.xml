@@ -233,7 +233,6 @@
 
     <!-- New notebook screen -->
     <string name="home_clear_name">Clear name</string>
-    <string name="home_infinite_detail">Pan in any direction and the paper follows. Long-press blank space to add a pin and jump back later.</string>
     <string name="home_pattern">Pattern</string>
     <string name="home_spacing">Spacing %1$d</string>
     <string name="home_opens_at">Opens at %1$s</string>
@@ -529,4 +528,6 @@
     <string name="custom_template_empty">Add a photo, an image or a PDF page. New notes start on it, and you write over it.</string>
     <string name="custom_template_cancel">Cancel</string>
     <string name="custom_template_delete_named">Delete %1$s</string>
+    <string name="new_canvas_caption">Infinite canvas · %1$s</string>
+    <string name="new_canvas_tab_paper">Paper</string>
 </resources>

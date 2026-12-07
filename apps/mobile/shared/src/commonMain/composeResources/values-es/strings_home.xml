@@ -228,7 +228,6 @@
 
     <!-- New notebook screen -->
     <string name="home_clear_name">Borrar nombre</string>
-    <string name="home_infinite_detail">Desplázate en cualquier dirección y el papel te sigue. Mantén presionado un espacio vacío para agregar un marcador y volver más tarde.</string>
     <string name="home_pattern">Patrón</string>
     <string name="home_spacing">Espaciado %1$d</string>
     <string name="home_opens_at">Abre al %1$s</string>
@@ -521,4 +520,6 @@
     <string name="custom_template_empty">Añade una foto, una imagen o una página de PDF. Las notas nuevas empiezan sobre ella y escribes encima.</string>
     <string name="custom_template_cancel">Cancelar</string>
     <string name="custom_template_delete_named">Eliminar %1$s</string>
+    <string name="new_canvas_caption">Lienzo infinito · %1$s</string>
+    <string name="new_canvas_tab_paper">Papel</string>
 </resources>

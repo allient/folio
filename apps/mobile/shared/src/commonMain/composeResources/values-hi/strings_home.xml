@@ -233,7 +233,6 @@
 
     <!-- New notebook screen -->
     <string name="home_clear_name">नाम साफ़ करें</string>
-    <string name="home_infinite_detail">किसी भी दिशा में खिसकाएं, कागज़ साथ चलता है। पिन जोड़ने और बाद में वापस आने के लिए खाली जगह को देर तक दबाएं।</string>
     <string name="home_pattern">पैटर्न</string>
     <string name="home_spacing">अंतराल %1$d</string>
     <string name="home_opens_at">%1$s पर खुलता है</string>
@@ -529,4 +528,6 @@
     <string name="custom_template_empty">फ़ोटो, इमेज या PDF का पेज जोड़ें। नए नोट उसी पर शुरू होते हैं और आप उसके ऊपर लिखते हैं।</string>
     <string name="custom_template_cancel">रद्द करें</string>
     <string name="custom_template_delete_named">%1$s हटाएँ</string>
+    <string name="new_canvas_caption">अनंत कैनवास · %1$s</string>
+    <string name="new_canvas_tab_paper">कागज़</string>
 </resources>

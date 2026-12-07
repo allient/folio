@@ -249,7 +249,6 @@
 
     <!-- Écran Nouveau carnet -->
     <string name="home_clear_name">Effacer le nom</string>
-    <string name="home_infinite_detail">Déplacez-vous dans toutes les directions, le papier suit. Appuyez longuement sur un espace vide pour ajouter un repère et y revenir plus tard.</string>
     <string name="home_pattern">Motif</string>
     <string name="home_spacing">Espacement %1$d</string>
     <string name="home_opens_at">S’ouvre à %1$s</string>
@@ -546,4 +545,6 @@
     <string name="custom_template_empty">Ajoutez une photo, une image ou une page de PDF. Les nouvelles notes commencent dessus et vous écrivez par-dessus.</string>
     <string name="custom_template_cancel">Annuler</string>
     <string name="custom_template_delete_named">Supprimer %1$s</string>
+    <string name="new_canvas_caption">Canevas infini · %1$s</string>
+    <string name="new_canvas_tab_paper">Papier</string>
 </resources>
