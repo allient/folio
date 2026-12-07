@@ -173,7 +173,7 @@ With several devices connected, pass the serial (`adb -s <serial> …`).
 
 ## Testing
 
-**Choose the tests by the change.** Run `just test-affected` (`scripts/affected-tests.sh`) to see which device tests a change needs, and `just test-affected --run` to run them. A look-only change (shared UI, strings, drawing) needs the build, lint, host tests and one smoke test, a few minutes; a change in one area runs the test classes that mention its files. The whole device suite is for a change that touches stored data, backup, the reader database, ink input or the build setup (the script says so itself), more than 25 files, a new full build, and every release (`just test-affected --full`). Do not run the whole suite for a button.
+**Choose the tests by the change.** Run `just test-affected` (`scripts/affected-tests.sh`) to see which device tests a change needs, and `just test-affected --run` to run them. A look-only change (shared UI, strings, drawing) needs the build, lint, host tests and one smoke test, a few minutes; a change in one area runs the test classes that mention its files. The whole device suite is for a change that touches stored data, backup, the reader database, ink input or the build setup (the script says so itself), more than 25 files, a new full build, and every release (`just test-affected --full`). Do not run the whole suite for a button. The tablet emulator (landscape by default) must be held in portrait for the gesture tests: `adb shell settings put system accelerometer_rotation 0; settings put system user_rotation 1` (the script does it); in landscape about 14 scroll and pen tests fail without any app bug.
 
 Before you finish a change:
 1. `./gradlew :androidApp:assembleDebug :androidApp:lintDebug`. Lint must have 0 errors.
