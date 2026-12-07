@@ -78,7 +78,7 @@ class OwnTemplates(val items: List<OwnTemplateItem>, val onAdd: (source: String,
 /** One saved template: its id and whether its picture is a horizontal (wide) page. */
 class OwnTemplateItem(val id: String, val landscape: Boolean)
 
-private class Choice(val id: String, val label: String, val leading: (@Composable () -> Unit)? = null)
+internal class Choice(val id: String, val label: String, val leading: (@Composable () -> Unit)? = null)
 
 /**
  * The New note sheet for pages: a live preview and the name on top, paper colour, size and orientation in one row,
@@ -121,13 +121,7 @@ internal fun NewNoteSheet(
         // A tablet on its side is short: the preview, name and selects go in a column beside the tabs and grid.
         val sideBySide = wide && !pinned
         Column(Modifier.widthIn(max = if (sideBySide) 1000.dp else 640.dp).fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                HomeIconButton(Symbol.Close, stringResource(Res.string.new_note_close), false, onClose, tag = "back")
-                Text(stringResource(Res.string.new_note_title), Modifier.weight(1f), fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, color = HomeInk, textAlign = TextAlign.Center)
-                Button(onClick = onCreate, enabled = name.isNotBlank(), modifier = Modifier.height(48.dp).testTag("confirm-create-notebook"), shape = RoundedCornerShape(24.dp)) {
-                    Text(stringResource(Res.string.home_create), fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                }
-            }
+            SheetHeader(stringResource(Res.string.new_note_title), name.isNotBlank(), onClose, onCreate)
             val shown = if (activeTab == "Custom") emptyList() else NotebookTemplateCatalog.inCategory(activeTab)
             val controls: @Composable () -> Unit = {
                 val colours = InfinitePaper.colors.map { it.first }
@@ -197,16 +191,7 @@ internal fun NewNoteSheet(
                     }
             }
             val grid: @Composable () -> Unit = {
-            // The columns (tiles and gaps) are centred as a group, with equal side margins; a last row keeps the same columns.
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-            val gap = if (wide) 22.dp else 14.dp
-            val columns = if (wide) ((this.maxWidth - 32.dp + gap) / (110.dp + gap)).toInt().coerceAtLeast(1) else 3
-            val side = if (wide) (this.maxWidth - (110.dp * columns + gap * (columns - 1))) / 2 else 20.dp
-            LazyVerticalGrid(
-                GridCells.Fixed(columns), Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = side, end = side, bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(if (wide) 22.dp else 16.dp),
-            ) {
+            TemplateGrid(wide) {
                 if (!pinned && !sideBySide) {
                     item(span = { GridItemSpan(maxLineSpan) }, key = "top") { topBand() }
                     item(span = { GridItemSpan(maxLineSpan) }, key = "controls") { controls() }
@@ -251,7 +236,6 @@ internal fun NewNoteSheet(
                             color = if (on) primary else HomeInk, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal)
                     }
                 }
-            }
             }
             }
             if (sideBySide) {
@@ -308,24 +292,55 @@ private fun AddOwnTemplate(shape: Float, onAdd: (String) -> Unit) {
     }
 }
 
+/** The header of a New note or New canvas sheet: close, the title, and Create pinned at the right. */
+@Composable
+internal fun SheetHeader(title: String, canCreate: Boolean, onClose: () -> Unit, onCreate: () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        HomeIconButton(Symbol.Close, stringResource(Res.string.new_note_close), false, onClose, tag = "back")
+        Text(title, Modifier.weight(1f), fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, color = HomeInk, textAlign = TextAlign.Center)
+        Button(onClick = onCreate, enabled = canCreate, modifier = Modifier.height(48.dp).testTag("confirm-create-notebook"), shape = RoundedCornerShape(24.dp)) {
+            Text(stringResource(Res.string.home_create), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        }
+    }
+}
+
+/**
+ * The grid of tiles under the bar: the columns (110 dp tiles and gaps) are centred as a group with equal side margins on a
+ * tablet, three flexible columns on a phone; a last row keeps the same columns.
+ */
+@Composable
+internal fun TemplateGrid(wide: Boolean, content: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val gap = if (wide) 22.dp else 14.dp
+        val columns = if (wide) ((this.maxWidth - 32.dp + gap) / (110.dp + gap)).toInt().coerceAtLeast(1) else 3
+        val side = if (wide) (this.maxWidth - (110.dp * columns + gap * (columns - 1))) / 2 else 20.dp
+        LazyVerticalGrid(
+            GridCells.Fixed(columns), Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = side, end = side, bottom = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(if (wide) 22.dp else 16.dp),
+            content = content,
+        )
+    }
+}
+
 /**
  * A plain dropdown trigger for the flat bar: optional swatch or icon, the current choice, a small filled triangle that
  * turns over while the menu is open. One tap opens the menu (a check on the current choice); the 48 dp touch target is
  * invisible padding.
  */
 @Composable
-private fun FlatSelect(tag: String, description: String, choices: List<Choice>, selected: String, onPick: (String) -> Unit, currentIcon: (@Composable () -> Unit)?) {
+internal fun FlatSelect(tag: String, description: String, choices: List<Choice>, selected: String, onPick: (String) -> Unit, currentIcon: (@Composable () -> Unit)?, triggerLabel: ((Choice) -> String)? = null) {
     var open by rememberSaveable(tag) { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary
     val current = choices.firstOrNull { it.id == selected } ?: choices.first()
     val turn by animateFloatAsState(if (open) 180f else 0f)
     Box {
         Row(
-            Modifier.heightIn(min = 48.dp).clickable(role = Role.DropdownList) { open = true }.padding(horizontal = 8.dp).testTag(tag).semantics { contentDescription = "$description: ${current.label}" },
+            Modifier.heightIn(min = 48.dp).clickable(role = Role.DropdownList) { open = true }.padding(horizontal = 8.dp).testTag(tag).semantics { contentDescription = (triggerLabel?.invoke(current) ?: current.label).let { label -> if (description.isEmpty()) label else "$description: $label" } },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             currentIcon?.invoke()
-            Text(current.label, fontSize = 14.sp, lineHeight = 18.sp, color = HomeInk, maxLines = 1)
+            Text(triggerLabel?.invoke(current) ?: current.label, fontSize = 14.sp, lineHeight = 18.sp, color = HomeInk, maxLines = 1)
             Canvas(Modifier.size(width = 9.dp, height = 5.dp).rotate(turn)) {
                 val triangle = androidx.compose.ui.graphics.Path().apply { moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width / 2f, size.height); close() }
                 drawPath(triangle, HomeInk)

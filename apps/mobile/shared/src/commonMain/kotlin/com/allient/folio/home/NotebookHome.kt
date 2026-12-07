@@ -318,8 +318,8 @@ fun NotebookHome(
                         if (draftName.isBlank()) draftName = nextNotebookName
                         changeScreen("create")
                     })
-                    "create" -> if (infiniteCanvas) CreateCanvasScreen(draftName, { draftName = it }, infinitePattern, { infinitePattern = it }, canvasOpeningZoom, onCanvasOpeningZoom,
-                        onBack = { changeScreen("home") },
+                    "create" -> if (infiniteCanvas) NewCanvasSheet(draftName, { draftName = it }, infinitePattern, { infinitePattern = it }, canvasOpeningZoom, onCanvasOpeningZoom,
+                        onClose = { changeScreen("home") },
                         onCreate = { if (draftName.isNotBlank() && !creating) { creating = true; onCreate(draftName.trim(), infinitePattern, currentFolder?.id, true, "", 0f) { ok -> creating = false; if (ok) screen = "home" } } })
                     else NewNoteSheet(draftName, { draftName = it }, selection, { selection = it }, paperColor, { paperColor = it }, pageSize, { pageSize = it }, landscape, { landscape = it }, sheetTab, { sheetTab = it },
                         pagePreview ?: templatePreview?.let { draw -> { id, _, _, modifier -> draw(id, modifier) } }, ownTemplates,
@@ -705,7 +705,7 @@ fun NotebookHome(
     }
 }
 
-private fun DrawScope.drawInfinitePaper(paper: InfinitePaper, gapScale: Float = 1f) {
+internal fun DrawScope.drawInfinitePaper(paper: InfinitePaper, gapScale: Float = 1f) {
     drawRect(Color(paper.background))
     if (paper.pattern == "blank") return
     val gap = size.width * paper.gapFraction * gapScale
@@ -721,90 +721,6 @@ private fun DrawScope.drawInfinitePaper(paper: InfinitePaper, gapScale: Float = 
             i = 0; var x = 0f
             while (x < size.width) { drawLine(if (paper.pattern == "sheet" && i % 5 == 0) dot else rule, Offset(x, 0f), Offset(x, size.height), dpx); x += gap; i++ }
         }
-    }
-}
-
-/** Matches the editor's quick zoom levels for the infinite canvas (1 % to 500 %). */
-private val CanvasOpeningZoomLevels = listOf(.01f, .12f, .5f, 1f, 2f, 5f)
-
-@Composable
-private fun InfinitePaperSection(template: String, onTemplate: (String) -> Unit, openingZoom: Float = 1f, onOpeningZoom: ((Float) -> Unit)? = null) {
-    val paper = remember(template) { InfinitePaper.parse(template) ?: InfinitePaper() }
-    var colorMenu by remember { mutableStateOf(false) }
-    var spacingMenu by remember { mutableStateOf(false) }
-    var zoomMenu by remember { mutableStateOf(false) }
-    // Scrolls so the pattern and colour controls stay reachable on a phone in landscape.
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Canvas(Modifier.width(96.dp).aspectRatio(.75f).clip(RoundedCornerShape(10.dp)).border(2.dp, Ink, RoundedCornerShape(10.dp)).testTag("infinite-paper-preview")) { drawInfinitePaper(paper, 1.6f) }
-            Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                Text(infinitePaperPatternName(paper.pattern), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
-                Text(stringResource(Res.string.home_infinite_detail), Modifier.padding(top = 4.dp), fontSize = 12.sp, lineHeight = 17.sp, color = Muted)
-            }
-        }
-        Text(stringResource(Res.string.home_pattern), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = Muted)
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            InfinitePaper.patterns.forEach { (id, _) ->
-                val on = id == paper.pattern
-                val label = infinitePaperPatternName(id)
-                val description = if (on) stringResource(Res.string.home_selected_suffix, label) else label
-                Column(Modifier.width(96.dp).clickable { onTemplate(paper.copy(pattern = id).template) }.testTag("infinite-paper-$id").semantics { contentDescription = description }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.fillMaxWidth().aspectRatio(.75f).clip(RoundedCornerShape(8.dp)).border(if (on) 2.dp else 1.dp, if (on) Ink else Line, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                        Canvas(Modifier.fillMaxSize()) { drawInfinitePaper(paper.copy(pattern = id), 1.6f) }
-                        if (on) Box(Modifier.size(24.dp).clip(CircleShape).background(Ink), contentAlignment = Alignment.Center) { Text("✓", color = Color.White, fontSize = 13.sp) }
-                    }
-                    Text(label, Modifier.padding(top = 6.dp), fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth().background(Color(0xFFF4F4F4), RoundedCornerShape(12.dp)).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box {
-                TextButton(onClick = { colorMenu = true }, modifier = Modifier.testTag("infinite-paper-color")) {
-                    Box(Modifier.size(18.dp).clip(CircleShape).background(Color(paper.background)).border(1.5.dp, Line, CircleShape))
-                    Text(infinitePaperColorName(paper.color) + " ▾", Modifier.padding(start = 8.dp), fontSize = 13.sp, color = Ink)
-                }
-                DropdownMenu(colorMenu, { colorMenu = false }, modifier = Modifier.penPressureFilter()) {
-                    InfinitePaper.colors.forEach { (id, _) ->
-                        DropdownMenuItem(text = { Text(infinitePaperColorName(id) + if (id == paper.color) "  ✓" else "") }, onClick = { onTemplate(paper.copy(color = id).template); colorMenu = false },
-                            leadingIcon = { Box(Modifier.size(20.dp).clip(CircleShape).background(Color(InfinitePaper.colorArgb(id))).border(1.5.dp, Line, CircleShape)) })
-                    }
-                }
-            }
-            if (paper.pattern != "blank") Box {
-                TextButton(onClick = { spacingMenu = true }, modifier = Modifier.testTag("infinite-paper-spacing")) { Text(stringResource(Res.string.home_spacing, paper.spacing) + " ▾", fontSize = 13.sp, color = Ink) }
-                DropdownMenu(spacingMenu, { spacingMenu = false }, modifier = Modifier.penPressureFilter()) {
-                    Row(Modifier.width(240.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Slider(paper.spacing.toFloat(), { onTemplate(paper.copy(spacing = it.roundToInt().coerceIn(1, 8)).template) }, Modifier.weight(1f), valueRange = 1f..8f, steps = 6)
-                        Text("${paper.spacing}", Modifier.padding(start = 12.dp), fontSize = 14.sp)
-                    }
-                }
-            }
-            // Issue #14: the zoom canvases open at (one setting for every canvas, also in the editor's Zoom panel).
-            if (onOpeningZoom != null) Box {
-                TextButton(onClick = { zoomMenu = true }, modifier = Modifier.testTag("infinite-opening-zoom")) {
-                    Text(stringResource(Res.string.home_opens_at, "${(openingZoom * 100).roundToInt()}%") + " ▾", fontSize = 13.sp, color = Ink)
-                }
-                DropdownMenu(zoomMenu, { zoomMenu = false }, modifier = Modifier.penPressureFilter()) {
-                    CanvasOpeningZoomLevels.forEach { level ->
-                        DropdownMenuItem(text = { Text("${(level * 100).roundToInt()}%" + if (abs(level - openingZoom) < .001f) "  ✓" else "") },
-                            onClick = { onOpeningZoom(level); zoomMenu = false })
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CreateCanvasScreen(name: String, onName: (String) -> Unit, infinitePattern: String, onInfinitePattern: (String) -> Unit,
-    openingZoom: Float, onOpeningZoom: ((Float) -> Unit)?, onBack: () -> Unit, onCreate: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            HomeIconButton(Symbol.Back, stringResource(Res.string.home_back), false, onBack, tag = "back")
-            OutlinedTextField(name, onName, modifier = Modifier.weight(1f).padding(start = 8.dp, end = 12.dp).testTag("new-notebook-name"), singleLine = true, placeholder = { Text(stringResource(Res.string.home_notebook_name)) }, trailingIcon = { if (name.isNotEmpty()) HomeIconButton(Symbol.Close, stringResource(Res.string.home_clear_name), false, { onName("") }, tag = "clear-name") }, shape = RoundedCornerShape(12.dp))
-            Button(onClick = onCreate, enabled = name.isNotBlank(), modifier = Modifier.height(52.dp).testTag("confirm-create-notebook"), shape = RoundedCornerShape(12.dp)) { Text(stringResource(Res.string.home_create), fontSize = 13.sp) }
-        }
-        InfinitePaperSection(infinitePattern, onInfinitePattern, openingZoom, onOpeningZoom)
     }
 }
 
