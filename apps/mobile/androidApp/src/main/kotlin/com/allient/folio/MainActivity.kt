@@ -201,35 +201,9 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     var homeBack by remember { mutableStateOf<(() -> Unit)?>(null) }
     val importing = repository.importing
     var importError by remember { mutableStateOf<String?>(null) }
-    // The user's own templates of the New note sheet.
-    val ownTemplates = remember(context) { CustomTemplates(context.applicationContext, files) }
-    fun ownList() = ownTemplates.list().map { com.allient.folio.home.OwnTemplateItem(it.name, ownTemplates.isLandscape(it)) }
-    // Reading each picture's size and EXIF turn is done off the main thread; the tiles appear when ready.
-    var ownItems by remember { mutableStateOf<List<com.allient.folio.home.OwnTemplateItem>>(emptyList()) }
-    // The picture being cropped (a staged copy in the media folder), and the size and orientation the sheet had when it was added.
-    var cropPath by rememberSaveable { mutableStateOf<String?>(null) }
-    var addSize by rememberSaveable { mutableStateOf(NewNotePage.DEFAULT_SIZE) }
-    var addLandscape by rememberSaveable { mutableStateOf(false) }
-    var ownPdf by rememberSaveable { mutableStateOf<String?>(null) }
-    suspend fun refreshOwn() { ownItems = withContext(Dispatchers.IO) { ownList() } }
-    LaunchedEffect(Unit) { refreshOwn() }
-    fun stageForCrop(uri: Uri, discardCamera: Boolean = false) {
-        scope.launch {
-            try { cropPath = withContext(Dispatchers.IO) { ownTemplates.stage(uri) }.path }
-            catch (error: CancellationException) { throw error }
-            catch (error: Exception) { importError = error.userMessage(resources, R.string.error_import_file) }
-            catch (error: OutOfMemoryError) { importError = resources.getString(R.string.error_import_file) }
-            finally { if (discardCamera) withContext(NonCancellable) { CameraCapture.discard(context, uri) } }
-        }
-    }
-    val takeOwnPhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
-        if (taken) scope.launch {
-            val photo = withContext(Dispatchers.IO) { CameraCapture.compressed(context) }
-            if (photo != null) stageForCrop(photo, discardCamera = true) else importError = resources.getString(R.string.editor_error_camera)
-        }
-    }
-    val pickOwnImage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) stageForCrop(uri) }
-    val pickOwnPdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) ownPdf = uri.toString() }
+    // The user's own templates of the New note sheet, and everything that adds one.
+    val ownFlow = rememberOwnTemplatesFlow(files) { importError = it }
+    val ownTemplates = ownFlow.templates
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showPenSettings by remember { mutableStateOf(false) }
     if (showPenSettings) GlobalPenSettingsDialog { showPenSettings = false }
@@ -536,18 +510,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             }
                             NotebookPageThumbnail(page, modifier, bordered = false, pageAspect = pageAspect.takeIf { it > 0f })
                         },
-                        ownTemplates = com.allient.folio.home.OwnTemplates(ownItems,
-                            onAdd = { source, size, landscape ->
-                                addSize = size; addLandscape = landscape
-                                when (source) {
-                                    "camera" -> try { takeOwnPhoto.launch(CameraCapture.target(context)) }
-                                        catch (_: android.content.ActivityNotFoundException) { importError = resources.getString(R.string.editor_error_camera) }
-                                        catch (error: SecurityException) { AppAnalytics.recordFailure(error, "camera-refused"); importError = resources.getString(R.string.editor_error_camera) }
-                                    "gallery" -> pickOwnImage.launch(arrayOf("image/*"))
-                                    else -> pickOwnPdf.launch(arrayOf("application/pdf"))
-                                }
-                            },
-                            onDelete = { name -> scope.launch { withContext(Dispatchers.IO) { ownTemplates.delete(name) }; refreshOwn() } }),
+                        ownTemplates = ownFlow.api,
                         thumbnail = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { note ->
                             (note.pages.firstOrNull { it.id == note.lastViewedPageId } ?: note.pages.firstOrNull())?.let { NotebookPageThumbnail(it, modifier, pageAspect = note.widePageAspect) }
                         } },
@@ -581,23 +544,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
             }
             repository.officeImportPrompt?.let { OfficeImportDialog(it.landscape, repository::answerOfficeImport) }
             repository.fontDownloadPrompt?.let { prompt -> FontDownloadDialog(prompt, repository::answerFontDownload) }
-            cropPath?.let { path ->
-                fun drop() { cropPath = null; ownTemplates.discard(java.io.File(path)) }
-                TemplateCropDialog(path, addSize, addLandscape, onCancel = ::drop, onConfirm = { left, top, right, bottom, landscape ->
-                    cropPath = null
-                    scope.launch {
-                        try { withContext(Dispatchers.IO) { ownTemplates.addCropped(java.io.File(path), left, top, right, bottom, landscape, addSize) }; refreshOwn() }
-                        catch (error: CancellationException) { throw error }
-                        catch (error: Exception) { importError = error.userMessage(resources, R.string.error_import_file) }
-                        catch (error: OutOfMemoryError) { importError = resources.getString(R.string.error_import_file) }
-                        finally { withContext(NonCancellable) { ownTemplates.discard(java.io.File(path)) } }
-                    }
-                })
-            }
-            ownPdf?.let { uri ->
-                PdfTemplatePicker(Uri.parse(uri), files, ownTemplates, onImported = { scope.launch { refreshOwn() } },
-                    onError = { error -> importError = (error as? Exception)?.userMessage(resources, R.string.error_import_file) ?: resources.getString(R.string.error_import_file) }, onClose = { ownPdf = null })
-            }
+            ownFlow.Dialogs()
             (importError ?: repository.importError ?: repository.audioError)?.let { message ->
                 AlertDialog(onDismissRequest = { importError = null; repository.clearImportError(); repository.clearAudioError() }, title = { Text(stringResource(R.string.main_operation_failed)) }, text = { Text(message) }, confirmButton = { TextButton(onClick = { importError = null; repository.clearImportError(); repository.clearAudioError() }) { Text(stringResource(R.string.main_ok)) } })
             }

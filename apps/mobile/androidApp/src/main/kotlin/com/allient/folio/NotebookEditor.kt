@@ -214,6 +214,8 @@ internal fun NotebookEditor(
     var applyTemplateToAll by rememberSaveable { mutableStateOf(false) }
     var draft by rememberSaveable { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
+    // The user's own templates (the New note library) and what adds one; its dialogs are composed once, below.
+    val ownFlow = rememberOwnTemplatesFlow(files) { message = it }
     var busy by remember { mutableStateOf<String?>(null) }
     val recording = repository.recordingNotebookId == notebook.id && repository.recordingStatus != RecordingStatus.Idle
     var recordingElapsed by remember(notebook.id) { mutableStateOf(0L) }
@@ -982,7 +984,7 @@ internal fun NotebookEditor(
     val dialog = sheet
     if (dialog != null && dialog !in listOf("pressure", "image", "pdf", "attachment")) {
         ToolDialog(editorSheetTitle(dialog), { sheet = null },
-            expanded = dialog == "shapes",
+            expanded = dialog == "shapes", flush = dialog == "templates",
             footer = if (dialog == "shapes") { {
                 Button(onClick = { canvas?.flushInput(); mode = CanvasMode.Shape; if (selectedBrush.eraser) selectedBrush = previousPen; selectedIds = emptySet(); sheet = null }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.editor_draw_shape)) }
             } } else null, tag = when (dialog) { "edit text" -> "Text box"; "to text" -> "Convert to text"; "tags" -> "Tags"; "outline" -> "Page outline"; else -> dialog.replaceFirstChar { it.uppercase() } }) {
@@ -1032,59 +1034,29 @@ internal fun NotebookEditor(
                 }
                 "templates" -> {
                     var applyAll by rememberSaveable { mutableStateOf(false) }
-                    Text(stringResource(R.string.editor_select_template), fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        NotebookTemplateCatalog.categories.forEach { category ->
-                            TextButton(onClick = { templateCategory = category }) { Text(com.allient.folio.templateCategoryName(category), color = if (templateCategory == category) ChromeInk else ChromeMuted, fontWeight = if (templateCategory == category) FontWeight.Bold else FontWeight.Normal, fontSize = 11.sp) }
-                        }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.material3.RadioButton(selected = !applyAll, onClick = { applyAll = false })
-                        Text(stringResource(R.string.editor_current_page), Modifier.clickable { applyAll = false }, fontSize = 11.sp)
-                        Spacer(Modifier.width(12.dp))
-                        androidx.compose.material3.RadioButton(selected = applyAll, onClick = { applyAll = true })
-                        Text(stringResource(R.string.editor_all_pages), Modifier.clickable { applyAll = true }, fontSize = 11.sp)
-                    }
-                    Text(stringResource(R.string.editor_page_colour), fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        com.allient.folio.InfinitePaper.colors.forEach { (id, _) ->
+                    val recentTemplates = notebook.pages.asReversed().map { it.template }.distinct().take(8)
+                    TemplatesPanel(page, notebook, templateCategory, { templateCategory = it }, recentTemplates, ownFlow, applyAll, { applyAll = it },
+                        onColour = { id ->
                             val stored = PagePaper.stored(id)
-                            androidx.compose.material3.FilterChip(selected = page.paperColor == stored, modifier = Modifier.heightIn(min = 48.dp).testTag("page-colour-$id"),
-                                label = { Text(com.allient.folio.infinitePaperColorName(id), fontSize = 12.sp) },
-                                leadingIcon = { Box(Modifier.size(14.dp).clip(CircleShape).background(Color(PagePaper.argb(stored))).border(1.dp, ChromeLine, CircleShape)) },
-                                onClick = {
-                                    if (applyAll) changeAllPages { it.copy(paperColor = stored) }
-                                    else { canvas?.flushInput(); applyPage(page.copy(paperColor = stored)) }
-                                })
-                        }
-                    }
-                    Text(stringResource(R.string.editor_own_template), fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    ToolAction(InkIcon.Insert, stringResource(R.string.editor_own_template_choose), stringResource(R.string.editor_own_template_detail)) {
-                        importKind = "template"; importPageId = page.id; templateForAll = applyAll; sheet = null; insertFile.launch(arrayOf("image/*", "application/pdf"))
-                    }
-                    if (page.templatePictures().isNotEmpty() || (applyAll && notebook.pages.any { it.templatePictures().isNotEmpty() })) {
-                        TextButton(onClick = {
+                            if (applyAll) changeAllPages { it.copy(paperColor = stored) }
+                            else { canvas?.flushInput(); applyPage(page.copy(paperColor = stored)) }
+                        },
+                        onBuiltIn = { id ->
+                            if (!applyAll) applyPage(page.withoutTemplatePicture().copy(template = id))
+                            else if (latestNotebook.pages.any { it.templatePictures().isNotEmpty() }) confirmAllPages = id
+                            else changeAllPages { it.copy(template = id) }
+                            sheet = null
+                        },
+                        onOwn = { id ->
+                            // Chosen from the library: the page gets its own copy on the locked Page layer, as for any picture chosen here.
+                            if (applyAll && latestNotebook.pages.any { it.templatePictures().isNotEmpty() }) confirmAllPages = OWN_PREFIX + id
+                            else { ownFlow.templates.find(id)?.let { repository.importTemplate(Uri.fromFile(it), notebook.id, page.id, 0, applyAll) }; sheet = null }
+                        },
+                        onRemoveOwn = {
                             if (applyAll) confirmAllPages = "" else applyPage(page.withoutTemplatePicture())
                             if (page.layers.none { it.id == activeLayer }) activeLayer = startLayer(page.layers)
                             sheet = null
-                        }, modifier = Modifier.testTag("remove-own-template")) { Text(stringResource(R.string.editor_own_template_remove)) }
-                    }
-                    HorizontalDivider(color = ChromeLine)
-                    val recentTemplates = notebook.pages.asReversed().map { it.template }.distinct().take(8)
-                    val shown = NotebookTemplateCatalog.inCategory(templateCategory, recentTemplates).map { it.id to com.allient.folio.templateName(it) }
-                    LazyVerticalGrid(columns = GridCells.Adaptive(92.dp), modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        gridItems(shown, key = { it.first }) { (id, name) ->
-                            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (page.template == id) Color(0xFFE5EFEC) else Color.White).border(if (page.template == id) 2.dp else 1.dp, if (page.template == id) Color(0xFF357568) else ChromeLine, RoundedCornerShape(12.dp)).clickable {
-                                if (!applyAll) applyPage(page.withoutTemplatePicture().copy(template = id))
-                                else if (latestNotebook.pages.any { it.templatePictures().isNotEmpty() }) confirmAllPages = id
-                                else changeAllPages { it.copy(template = id) }
-                                sheet = null
-                            }.padding(8.dp)) {
-                                NotebookPageThumbnail(page.withoutTemplatePicture().copy(strokes = emptyList(), texts = emptyList(), images = emptyList(), blocks = emptyList(), template = id), Modifier.fillMaxWidth().aspectRatio(.72f).clip(RoundedCornerShape(8.dp)).background(Color.White))
-                                Text(name, Modifier.fillMaxWidth().padding(top = 6.dp), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
+                        })
                 }
                 "pens" -> BrushSettings(if (selectedBrush.eraser) previousPen else selectedBrush, brushState.options, ::updateBrush, ::addBrush, ::deleteBrush, ::pickPageColor)
                 "layers" -> LayerControls(page, activeLayer, { activeLayer = it }, ::applyPage)
@@ -1679,11 +1651,13 @@ internal fun NotebookEditor(
         AlertDialog(onDismissRequest = { confirmAllPages = null }, title = { Text(stringResource(R.string.editor_template_remove_all_title)) },
             text = { Text(stringResource(R.string.editor_template_remove_all_text)) },
             confirmButton = { TextButton(onClick = {
-                changeAllPages { target -> target.withoutTemplatePicture().let { if (template.isEmpty()) it else it.copy(template = template) } }
+                if (template.startsWith(OWN_PREFIX)) ownFlow.templates.find(template.removePrefix(OWN_PREFIX))?.let { repository.importTemplate(Uri.fromFile(it), notebook.id, page.id, 0, true); sheet = null }
+                else changeAllPages { target -> target.withoutTemplatePicture().let { if (template.isEmpty()) it else it.copy(template = template) } }
                 confirmAllPages = null
             }, modifier = Modifier.testTag("confirm-remove-templates")) { Text(stringResource(R.string.editor_template_remove_all_confirm)) } },
             dismissButton = { TextButton(onClick = { confirmAllPages = null }) { Text(stringResource(R.string.editor_cancel)) } })
     }
+    ownFlow.Dialogs()
     templatePdf?.let { uri ->
         val target = importPageId
         fun close() { templatePdf = null; importPageId = null }
@@ -2642,3 +2616,6 @@ internal fun startLayer(layers: List<InkLayer>): String {
     if (editable(first)) return first.id
     return (layers.firstOrNull { it.id == "ink" && editable(it) } ?: layers.firstOrNull(editable) ?: first).id
 }
+
+/** Marks a confirmation that applies one of the user's own templates to all pages (the rest of the text is the template's file name). */
+private const val OWN_PREFIX = "custom:"

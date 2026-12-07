@@ -393,4 +393,6 @@
     </plurals>
     <string name="template_pdf_selected">已选 %1$d 个</string>
     <string name="template_pdf_import_none">导入</string>
+    <string name="editor_applies_to">应用于</string>
+    <string name="editor_template_selected">%1$s，已选择</string>
 </resources>

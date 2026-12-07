@@ -88,7 +88,7 @@ class OwnTemplates(val items: List<OwnTemplateItem>, val onAdd: (source: String,
 /** One saved template: its id and whether its picture is a horizontal (wide) page. */
 class OwnTemplateItem(val id: String, val landscape: Boolean)
 
-internal class Choice(val id: String, val label: String, val leading: (@Composable () -> Unit)? = null, val description: String? = null)
+class Choice(val id: String, val label: String, val leading: (@Composable () -> Unit)? = null, val description: String? = null)
 
 /**
  * The New note sheet for pages: a live preview and the name on top, paper colour, size and orientation in one row,
@@ -124,12 +124,7 @@ internal fun NewNoteSheet(
         if (chosen != null && chosen.landscape != landscape) onTemplate("blank")
     }
     val orientation = stringResource(if (landscape) Res.string.new_note_horizontal else Res.string.new_note_vertical)
-    deleting?.let { id ->
-        AlertDialog(onDismissRequest = { deleting = null },
-            title = { Text(stringResource(Res.string.custom_template_delete_title)) }, text = { Text(stringResource(Res.string.custom_template_delete_detail)) },
-            confirmButton = { TextButton(onClick = { own?.onDelete(id); deleting = null }, modifier = Modifier.testTag("confirm-delete-custom-template")) { Text(stringResource(Res.string.custom_template_delete)) } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(Res.string.custom_template_cancel)) } })
-    }
+    deleting?.let { id -> DeleteOwnTemplateDialog(onConfirm = { own?.onDelete(id); deleting = null }, onDismiss = { deleting = null }) }
     val caption = NewNotePage.size(sizeId).let { stringResource(Res.string.new_note_shape_detail, it.id, if (landscape) it.heightMm else it.widthMm, if (landscape) it.widthMm else it.heightMm, orientation) }
     val shown = if (activeTab == "Custom") emptyList() else NotebookTemplateCatalog.inCategory(activeTab)
     SheetScaffold(
@@ -155,24 +150,9 @@ internal fun NewNoteSheet(
         tabs = { SheetTabs(tabs.map { it to templateCategoryName(it) }, activeTab, onTab, "new-note-tab") },
     ) {
                 if (activeTab == "Custom" && own != null) {
-                    item(key = "custom-add") { AddOwnTemplate(shape) { source -> own.onAdd(source, sizeId, landscape) } }
-                    items(OwnTemplates.matching(own.items, landscape), key = { "custom-${it.id}" }) { item ->
-                        val id = item.id
-                        val value = NewNotePage.CUSTOM_PREFIX + id
-                        val on = template == value
-                        val label = stringResource(Res.string.custom_template_name, own.items.size - own.items.indexOf(item))
-                        val itemShape = NewNotePage.shape(sizeId, item.landscape)
-                        val description = if (on) stringResource(Res.string.home_selected_suffix, label) else label
-                        SheetTile(label, on, itemShape, "select-template-$value", description, { onTemplate(value) }) {
-                            draw(value, stored, NewNotePage.pageAspect(sizeId, item.landscape), Modifier.fillMaxSize())
-                            val delete = stringResource(Res.string.custom_template_delete_named, label)
-                            IconButton({ deleting = id }, Modifier.align(Alignment.TopEnd).size(48.dp).testTag("delete-custom-$id").semantics { contentDescription = delete }) {
-                                Box(Modifier.size(32.dp).clip(CircleShape).background(Color.White.copy(alpha = .9f)).border(1.dp, FolioBrand.Hairline, CircleShape), contentAlignment = Alignment.Center) {
-                                    HomeSymbol(Symbol.Trash, Modifier.size(18.dp), tint = HomeInk)
-                                }
-                            }
-                        }
-                    }
+                    item(key = "custom-add") { AddOwnTemplateTile(shape) { source -> own.onAdd(source, sizeId, landscape) } }
+                    ownTemplateTiles(OwnTemplates.matching(own.items, landscape), own.items, { NewNotePage.shape(sizeId, it.landscape) }, { template == NewNotePage.CUSTOM_PREFIX + it.id },
+                        { onTemplate(NewNotePage.CUSTOM_PREFIX + it.id) }, { deleting = it }) { item -> draw(NewNotePage.CUSTOM_PREFIX + item.id, stored, NewNotePage.pageAspect(sizeId, item.landscape), Modifier.fillMaxSize()) }
                 }
                 items(shown, key = { it.id }) { paper ->
                     val on = template == paper.id
@@ -255,7 +235,7 @@ internal fun SheetScaffold(
 /** A slim flat bar: plain dropdown triggers on a faint band with hairlines above and below; it wraps when [flow] (a narrow column). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FlatBar(flow: Boolean, content: @Composable () -> Unit) {
+fun FlatBar(flow: Boolean, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().background(Color(0xFFEEE8D9))) {
         HorizontalDivider(color = FolioBrand.Hairline)
         if (flow) FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
@@ -266,7 +246,7 @@ internal fun FlatBar(flow: Boolean, content: @Composable () -> Unit) {
 
 /** The tab row under the bar: the chosen tab is sage with a short rounded underline, and a hairline runs below. Tags are "[tagPrefix]-id". */
 @Composable
-internal fun SheetTabs(tabs: List<Pair<String, String>>, active: String, onTab: (String) -> Unit, tagPrefix: String) {
+fun SheetTabs(tabs: List<Pair<String, String>>, active: String, onTab: (String) -> Unit, tagPrefix: String) {
     val primary = MaterialTheme.colorScheme.primary
     Column {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
@@ -315,7 +295,7 @@ fun BoxScope.TileTint(highlight: TileHighlight, accent: Color = MaterialTheme.co
 
 /** A tile of the grid: a page-shaped picture with the sage outline when [selected] and its name under it, two lines at most. [content] draws the picture. */
 @Composable
-internal fun SheetTile(label: String, selected: Boolean, shape: Float, tag: String, description: String, onClick: () -> Unit, content: @Composable BoxScope.() -> Unit) {
+fun SheetTile(label: String, selected: Boolean, shape: Float, tag: String, description: String, onClick: () -> Unit, content: @Composable BoxScope.() -> Unit) {
     val primary = MaterialTheme.colorScheme.primary
     val source = remember { MutableInteractionSource() }
     val highlight = rememberTileHighlight(source)
@@ -326,36 +306,6 @@ internal fun SheetTile(label: String, selected: Boolean, shape: Float, tag: Stri
     }
 }
 
-/** The first tile of the Custom shelf: a dashed page with a plus, which opens a sheet with the three places a template can come from. */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-@Composable
-private fun AddOwnTemplate(shape: Float, onAdd: (String) -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    val primary = MaterialTheme.colorScheme.primary
-    val add = stringResource(Res.string.custom_template_add)
-    Column {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f / shape).clip(RoundedCornerShape(6.dp)).clickable { open = true }.testTag("custom-template-add").semantics { contentDescription = add }, contentAlignment = Alignment.Center) {
-            Canvas(Modifier.matchParentSize()) {
-                drawRoundRect(HomeLine, cornerRadius = CornerRadius(6.dp.toPx()), style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f))))
-            }
-            Box(Modifier.size(40.dp).clip(CircleShape).background(primary), contentAlignment = Alignment.Center) { HomeSymbol(Symbol.Plus, Modifier.size(22.dp), tint = Color.White) }
-        }
-        Text(add, Modifier.fillMaxWidth().padding(top = 6.dp), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, color = HomeInk)
-    }
-    if (open) ModalBottomSheet(onDismissRequest = { open = false }, containerColor = FolioBrand.Cream, modifier = Modifier.testTag("custom-template-sheet")) {
-        Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 20.dp)) {
-            Text(add, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), fontSize = 14.sp, lineHeight = 18.sp, color = HomeMuted)
-            listOf(Triple("camera", Res.string.custom_template_camera, Lucide.Camera), Triple("gallery", Res.string.custom_template_gallery, Lucide.Image), Triple("pdf", Res.string.custom_template_pdf, Lucide.FileText)).forEach { (source, label, icon) ->
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp)).clickable { open = false; onAdd(source) }.padding(horizontal = 12.dp).testTag("custom-template-$source"),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Icon(icon, null, Modifier.size(22.dp), tint = primary)
-                    Text(stringResource(label), fontSize = 16.sp, lineHeight = 22.sp, color = HomeInk)
-                }
-            }
-            TextButton(onClick = { open = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("custom-template-cancel")) { Text(stringResource(Res.string.custom_template_cancel), fontSize = 16.sp) }
-        }
-    }
-}
 
 /** The header of a New note or New canvas sheet: close, the title, and Create pinned at the right. */
 @Composable
@@ -374,7 +324,7 @@ internal fun SheetHeader(title: String, canCreate: Boolean, onClose: () -> Unit,
  * tablet, three flexible columns on a phone; a last row keeps the same columns.
  */
 @Composable
-internal fun TemplateGrid(wide: Boolean, content: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit) {
+fun TemplateGrid(wide: Boolean, content: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val gap = if (wide) 22.dp else 14.dp
         val columns = if (wide) ((this.maxWidth - 32.dp + gap) / (110.dp + gap)).toInt().coerceAtLeast(1) else 3
@@ -394,7 +344,7 @@ internal fun TemplateGrid(wide: Boolean, content: androidx.compose.foundation.la
  * invisible padding.
  */
 @Composable
-internal fun FlatSelect(tag: String, description: String, choices: List<Choice>, selected: String, onPick: (String) -> Unit, currentIcon: (@Composable () -> Unit)?, triggerLabel: ((Choice) -> String)? = null) {
+fun FlatSelect(tag: String, description: String, choices: List<Choice>, selected: String, onPick: (String) -> Unit, currentIcon: (@Composable () -> Unit)?, triggerLabel: ((Choice) -> String)? = null) {
     var open by rememberSaveable(tag) { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary
     val current = choices.firstOrNull { it.id == selected } ?: choices.first()

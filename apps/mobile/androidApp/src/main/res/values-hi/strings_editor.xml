@@ -399,4 +399,6 @@
     </plurals>
     <string name="template_pdf_selected">%1$d चुने गए</string>
     <string name="template_pdf_import_none">इम्पोर्ट करें</string>
+    <string name="editor_applies_to">लागू होगा</string>
+    <string name="editor_template_selected">%1$s, चुना गया</string>
 </resources>

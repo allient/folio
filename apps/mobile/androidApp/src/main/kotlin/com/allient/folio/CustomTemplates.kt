@@ -123,13 +123,21 @@ internal class CustomTemplates(private val context: Context, private val files: 
     /** A fresh copy of [template] in the media folder, as the picture of a new note's first page. Blocking. */
     fun copyFor(template: File, pageAspect: Float): InkImage {
         media.mkdirs()
-        val copy = File(media, "${UUID.randomUUID()}.${template.extension.ifBlank { "png" }}")
+        // The name keeps which template the copy came from, so the editor can show the page's own template as chosen.
+        val copy = File(media, "${template.nameWithoutExtension}$SOURCE_MARK${UUID.randomUUID()}.${template.extension.ifBlank { "png" }}")
         try { template.copyTo(copy); return files.fitPicture(copy.path, pageAspect) }
         catch (error: Throwable) { copy.delete(); throw error }
     }
 
     companion object {
         const val MAX = 24
+        private const val SOURCE_MARK = "~"
+
+        /** Whether the picture at [path] is a note's copy of the library template called [templateName] (a new note's copy or one chosen in the editor). */
+        fun isCopyOf(path: String, templateName: String): Boolean {
+            val name = File(path).name
+            return name.startsWith(templateName.substringBeforeLast('.') + SOURCE_MARK) || name.endsWith("_$templateName")
+        }
         /** One add at a time, so the limit holds however many are started together. */
         private val LOCK = Any()
     }

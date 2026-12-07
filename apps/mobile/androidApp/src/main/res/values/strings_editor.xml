@@ -399,4 +399,6 @@
     </plurals>
     <string name="template_pdf_selected">%1$d selected</string>
     <string name="template_pdf_import_none">Import</string>
+    <string name="editor_applies_to">Applies to</string>
+    <string name="editor_template_selected">%1$s, selected</string>
 </resources>

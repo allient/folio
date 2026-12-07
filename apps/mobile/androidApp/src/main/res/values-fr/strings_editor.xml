@@ -405,4 +405,6 @@
     </plurals>
     <string name="template_pdf_selected">%1$d sélectionnées</string>
     <string name="template_pdf_import_none">Importer</string>
+    <string name="editor_applies_to">S’applique à</string>
+    <string name="editor_template_selected">%1$s, sélectionné</string>
 </resources>

@@ -399,4 +399,6 @@
     </plurals>
     <string name="template_pdf_selected">%1$d ausgewählt</string>
     <string name="template_pdf_import_none">Importieren</string>
+    <string name="editor_applies_to">Gilt für</string>
+    <string name="editor_template_selected">%1$s, ausgewählt</string>
 </resources>

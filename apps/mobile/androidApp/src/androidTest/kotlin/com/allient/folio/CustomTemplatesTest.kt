@@ -144,4 +144,14 @@ class CustomTemplatesTest {
         try { uris.map { uri -> pool.submit { runCatching { CustomTemplates(context, files).add(uri) } } }.forEach { it.get() } } finally { pool.shutdown() }
         assertEquals(CustomTemplates.MAX, templates.list().size)
     }
+
+    @Test fun aNotesCopyRemembersWhichTemplateItCameFrom() {
+        val saved = templates.add(image())
+        val copy = File(templates.copyFor(saved, 0f).path)
+        assertTrue(CustomTemplates.isCopyOf(copy.path, saved.name))
+        assertFalse(CustomTemplates.isCopyOf(copy.path, "${UUID.randomUUID()}.png"))
+        assertFalse(CustomTemplates.isCopyOf("/media/${UUID.randomUUID()}.png", saved.name))
+        // A template chosen in the editor is copied under its own name, which keeps the library name at the end.
+        assertTrue(CustomTemplates.isCopyOf("/media/${UUID.randomUUID()}_${saved.name}", saved.name))
+    }
 }
