@@ -1,6 +1,5 @@
-Folio 1.0.27
-- Embellir : votre écriture devient du texte pendant que vous écrivez, dans la police de votre choix. Activez-le dans Personnaliser la barre d’outils.
-- Ajoutez vos propres polices (TTF ou OTF).
-- Avec le lasso, sélectionnez plusieurs textes, images, notes et tracés à la fois ; déplacez, redimensionnez, tournez, copiez, coupez, collez ou supprimez-les ensemble.
-- Papier de toute couleur, avec couleurs récentes et nommées.
-- Menu du lasso simplifié.
+Folio 1.0.28
+- Xiaomi Focus Pen Pro : la pression est le bouton principal du stylet. Maintenez un bouton d’un stylet Xiaomi ou Redmi en écrivant pour effacer.
+- Maintenir pour perfectionner les formes et gribouiller pour effacer, dans Gestes (désactivés par défaut).
+- Enregistrements : pendant la lecture, l’encre écrite plus tard reste voilée.
+- Recherchez dans l’écriture manuscrite de vos carnets, dans Préférences (désactivé par défaut).

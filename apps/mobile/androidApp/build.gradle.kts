@@ -93,8 +93,8 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         // fastlane passes -PversionCode (next code on Play) and -PversionName.
-        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 27
-        versionName = (findProperty("versionName") as String?) ?: "1.0.27"
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 28
+        versionName = (findProperty("versionName") as String?) ?: "1.0.28"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     packaging {

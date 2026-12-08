@@ -1,6 +1,5 @@
-Folio 1.0.27
-- Schönschrift: Deine Handschrift wird beim Schreiben zu Text, in einer Schrift deiner Wahl. Aktivieren unter Werkzeugleiste anpassen.
-- Eigene Schriften hinzufügen (TTF oder OTF).
-- Mit dem Lasso mehrere Texte, Bilder, Notizen und Striche gleichzeitig auswählen; zusammen verschieben, skalieren, drehen, kopieren, ausschneiden, einfügen oder löschen.
-- Papier in jeder Farbe, mit zuletzt genutzten und benannten Farben.
-- Einfacheres Lasso-Menü.
+Folio 1.0.28
+- Xiaomi Focus Pen Pro: Das Drücken ist die Haupttaste des Stifts. Eine Taste eines Xiaomi- oder Redmi-Stifts beim Schreiben halten, um zu löschen.
+- Halten für perfekte Formen und Kritzeln zum Löschen, unter Gesten (beides standardmäßig aus).
+- Aufnahmen: Während der Wiedergabe bleibt später geschriebene Tinte verblasst.
+- Handschrift in deinen Notizbüchern durchsuchen, unter Einstellungen (standardmäßig aus).

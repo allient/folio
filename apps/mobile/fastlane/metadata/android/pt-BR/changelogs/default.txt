@@ -1,6 +1,5 @@
-Folio 1.0.27
-- Embelezar: sua letra vira texto enquanto você escreve, na fonte que escolher. Ative em Personalizar barra.
-- Adicione suas próprias fontes (TTF ou OTF).
-- Com o laço, selecione vários textos, imagens, notas e traços de uma vez; mova, redimensione, gire, copie, recorte, cole ou apague juntos.
-- Papel de qualquer cor, com cores recentes e nomeadas.
-- Menu do laço mais simples.
+Folio 1.0.28
+- Xiaomi Focus Pen Pro: o aperto é o botão principal da caneta. Segure um botão de uma caneta Xiaomi ou Redmi ao escrever para apagar.
+- Segurar para aperfeiçoar formas e rabiscar para apagar, em Gestos (ambos desligados por padrão).
+- Gravações: enquanto uma toca, a tinta escrita depois fica esmaecida.
+- Pesquise a escrita à mão dos seus cadernos, em Preferências (desligado por padrão).
