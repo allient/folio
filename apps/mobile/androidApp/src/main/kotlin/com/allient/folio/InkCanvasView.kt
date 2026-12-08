@@ -141,6 +141,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         pinPending = false; removeCallbacks(addPinRunnable)
         activePoints.clear(); ink.clearLive(); if (Build.VERSION.SDK_INT >= 29) frontInk?.cancelActive(); shapeStart = null; shapeEnd = null; lasso.clear(); movingSelection = false
         dragBaseline?.let { strokes = it }; dragBaseline = null
+        groupBase?.let { showGroup(it) }; groupBase = null; groupGesture = 0
         val previousObjects = objectsBaseline; objectsBaseline = null
         if (previousObjects != null) { textContent = previousObjects.first; imageContent = previousObjects.second; contentChanged() }
         val previousEdits = editBaseline; editBaseline = null
@@ -314,7 +315,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         set(value) { if (field != value) finishGesture(); field = value.coerceIn(4f, 80f) }
     var eraseActiveLayerOnly = true
     var onEraseFinished: () -> Unit = {}
-    val hasPendingEdits: Boolean get() = editBaseline != null || dragBaseline != null || objectsBaseline != null || blocksBaseline != null
+    val hasPendingEdits: Boolean get() = editBaseline != null || dragBaseline != null || objectsBaseline != null || blocksBaseline != null || groupBase != null
     var activeLayerId: String = "ink"
         set(value) { if (field != value) { finishGesture(); resetFrontInk(); field = value; contentChanged() } }
     var layers: List<InkLayer> = listOf(InkLayer(id = "ink", name = "Layer 1"))
@@ -583,6 +584,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         baseZoom = next
         constrainPan(); onZoomChanged(zoomValue)
     }
+    /** The page's height over its width, as drawn. */
+    val pageShape: Float get() = if (width > 0 && documentHeight > 0) documentHeight.toFloat() / width else 1.6f
     private val documentHeight: Int get() = if (infiniteCanvas) (width * 1.6f).toInt().coerceAtLeast(1) else if (documentAspect > 0f) (width * documentAspect).toInt().coerceAtLeast(1) else height
 
     // --- Zoom window: a draggable box on the page whose contents are written in a magnified panel (see docs/ruler-and-zoom-window.md). ---
@@ -714,8 +717,144 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         }
         return false
     }
+    // ---- Group selection: a lasso that takes several texts, images, notes and ink at once ----
+    private var group: GroupMembers? = null
+    private var groupBase: GroupContent? = null
+    /** 0 none, 1 moving, 2 scaling from a corner, 3 turning from the knob, 4 pressing the action bar. */
+    private var groupGesture = 0
+    private var groupStart = Offset.Zero
+    private var groupPivot = Offset.Zero
+    private var groupStartAngle = 0f
+    private var groupStartBounds = RectF()
+    var onGroupChanged: (List<InkStroke>, List<InkText>, List<InkImage>, List<InkBlock>) -> Unit = { _, _, _, _ -> }
+    /** Copy or Cut from the group's action bar: the editor owns the clipboard (Delete is done here). */
+    var onGroupAction: (CanvasAction) -> Unit = {}
+    private var groupActionIndex = -1
+    private val groupActions = listOf(CanvasAction.Copy, CanvasAction.Cut, CanvasAction.Delete)
+    /** The members still on the page, on editable layers: what Copy and Cut take. */
+    internal fun groupItems(): GroupContent? = group?.let { m ->
+        GroupContent(strokes.filter { it.id in m.strokes && editable(it.layerId) }, textContent.filter { it.id in m.texts && editable(it.layerId) },
+            imageContent.filter { it.id in m.images && editable(it.layerId) }, blockContent.filter { it.id in m.blocks && editable(it.layerId) })
+    }
+    internal fun groupActionRects(): List<RectF>? = groupBoundsPx?.let { selectionActionRects(it, groupActions.size) }
+    /** Selects [members] as a group, after the editor has put them on the page (a paste). */
+    fun selectGroupIds(members: GroupMembers) { if (members.count > 0) selectGroup(members) }
+    val hasGroupSelection: Boolean get() = group != null
+    fun clearGroup() { if (group != null) { group = null; postInvalidateOnAnimation() } }
+    internal val groupBoundsPx: RectF? get() = group?.let { groupBounds(it) }
+    private fun groupContent() = GroupContent(strokes, textContent, imageContent, blockContent)
+    private fun textPageBounds(text: InkText): RectF =
+        if (text.kind == "plain") GroupSelection.turnedBounds(textBounds(text), text.x * width, text.y * documentHeight, text.rotation, text.flipX, text.flipY) else textBounds(text)
+    private fun imagePageBounds(image: InkImage): RectF =
+        imageBounds(image).let { GroupSelection.turnedBounds(it, it.centerX(), it.centerY(), image.rotation, false, false) }
+    /** Page boxes of everything in [members] that is still there and visible, one per item. */
+    private fun groupBoxes(members: GroupMembers): List<RectF> {
+        fun shown(id: String) = layers.any { it.id == id && it.visible }
+        val boxes = mutableListOf<RectF>()
+        strokes.filter { it.id in members.strokes && shown(it.layerId) && it.points.isNotEmpty() }.forEach { stroke ->
+            boxes += RectF(stroke.points.minOf { it.x } * width - 8, stroke.points.minOf { it.y } * documentHeight - 8, stroke.points.maxOf { it.x } * width + 8, stroke.points.maxOf { it.y } * documentHeight + 8)
+        }
+        textContent.filter { it.id in members.texts && shown(it.layerId) }.forEach { boxes += textPageBounds(it) }
+        imageContent.filter { it.id in members.images && shown(it.layerId) }.forEach { boxes += imagePageBounds(it) }
+        blockContent.filter { it.id in members.blocks && shown(it.layerId) }.forEach { boxes += blockBounds(it) }
+        return boxes
+    }
+    private fun groupBounds(members: GroupMembers): RectF? {
+        val boxes = groupBoxes(members)
+        if (boxes.isEmpty()) return null
+        return RectF(boxes.minOf { it.left }, boxes.minOf { it.top }, boxes.maxOf { it.right }, boxes.maxOf { it.bottom })
+    }
+    /** The items on editable layers whose middle the lasso encloses, as the single-object pick does for one. */
+    private fun objectsInLasso(polygon: List<Offset>): GroupMembers {
+        fun inside(b: RectF) = InkGeometry.contains(Offset(b.centerX() / width, b.centerY() / documentHeight), polygon)
+        return GroupMembers(
+            texts = textContent.filter { editable(it.layerId) && inside(textPageBounds(it)) }.map { it.id }.toSet(),
+            images = imageContent.filter { editable(it.layerId) && inside(imagePageBounds(it)) }.map { it.id }.toSet(),
+            blocks = blockContent.filter { editable(it.layerId) && inside(blockBounds(it)) }.map { it.id }.toSet())
+    }
+    private fun selectGroup(members: GroupMembers) {
+        selectedStrokeIds = emptySet(); onSelectionChanged(emptySet())
+        deselectObject()
+        group = members; postInvalidateOnAnimation()
+    }
+    private fun showGroup(content: GroupContent) { strokes = content.strokes; textContent = content.texts; imageContent = content.images; blockContent = content.blocks; contentChanged() }
+    private fun groupMotion(point: Offset): GroupMotion {
+        val px = point.x * width; val py = point.y * documentHeight
+        return when (groupGesture) {
+            2 -> GroupMotion(groupPivot.x, groupPivot.y, scale = (hypot(px - groupPivot.x, py - groupPivot.y) / hypot(groupStart.x - groupPivot.x, groupStart.y - groupPivot.y).coerceAtLeast(1f)).coerceIn(.1f, 20f))
+            3 -> GroupMotion(groupPivot.x, groupPivot.y, radians = kotlin.math.atan2(py - groupPivot.y, px - groupPivot.x) - groupStartAngle)
+            else -> {
+                var dx = px - groupStart.x; var dy = py - groupStart.y
+                if (!infiniteCanvas) {
+                    // The whole group stays on the page, whatever its shape.
+                    val lowX = -groupStartBounds.left; val highX = width - groupStartBounds.right
+                    val lowY = -groupStartBounds.top; val highY = documentHeight - groupStartBounds.bottom
+                    dx = dx.coerceIn(minOf(lowX, highX), maxOf(lowX, highX)); dy = dy.coerceIn(minOf(lowY, highY), maxOf(lowY, highY))
+                }
+                GroupMotion(0f, 0f, dx = dx, dy = dy)
+            }
+        }
+    }
+    /** Handles a touch while a group is selected; false lets the normal tools see it (a touch away from the group lets it go). */
+    private fun groupTouch(event: MotionEvent, action: Int, index: Int): Boolean {
+        val members = group ?: return false
+        val point = position(event.getX(index), event.getY(index))
+        val px = point.x * width; val py = point.y * documentHeight
+        when (action) {
+            MotionEvent.ACTION_DOWN -> {
+                if (mode != CanvasMode.Lasso && mode != CanvasMode.MoveSelection) { group = null; return false }
+                val bounds = groupBounds(members) ?: run { group = null; return false }
+                finishGesture()
+                val reach = dp(20f) / zoomValue
+                val corners = listOf(Offset(bounds.left, bounds.top), Offset(bounds.right, bounds.top), Offset(bounds.right, bounds.bottom), Offset(bounds.left, bounds.bottom))
+                val knob = Offset(bounds.centerX(), bounds.top - dp(ROTATE_HANDLE_DP) / zoomValue)
+                groupStart = Offset(px, py); groupStartBounds = bounds
+                groupGesture = when {
+                    selectionActionRects(bounds, groupActions.size).indexOfFirst { it.contains(px, py) }.also { groupActionIndex = it } >= 0 -> 4
+                    hypot(px - knob.x, py - knob.y) <= reach -> { groupPivot = Offset(bounds.centerX(), bounds.centerY()); groupStartAngle = kotlin.math.atan2(py - groupPivot.y, px - groupPivot.x); 3 }
+                    corners.indices.any { hypot(px - corners[it].x, py - corners[it].y) <= reach } -> {
+                        val grabbed = corners.indices.first { hypot(px - corners[it].x, py - corners[it].y) <= reach }
+                        groupPivot = corners[(grabbed + 2) % 4]; 2
+                    }
+                    bounds.contains(px, py) -> 1
+                    else -> { group = null; postInvalidateOnAnimation(); return false }
+                }
+                if (groupGesture != 4) groupBase = groupContent()
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (groupGesture == 0) return false
+                val base = groupBase ?: return true
+                if (groupGesture in 1..3) showGroup(GroupSelection.apply(base, members, groupMotion(point), width.toFloat(), documentHeight.toFloat(), infiniteCanvas, ::editable))
+                return true
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                val gesture = groupGesture; val base = groupBase
+                groupGesture = 0; groupBase = null
+                if (gesture == 0) return false
+                if (gesture == 4) {
+                    val pressed = groupBounds(members)?.let { selectionActionRects(it, groupActions.size).indexOfFirst { rect -> rect.contains(px, py) } } ?: -1
+                    if (action == MotionEvent.ACTION_UP && pressed >= 0 && pressed == groupActionIndex) { if (groupActions[pressed] == CanvasAction.Delete) runGroupAction(CanvasAction.Delete) else onGroupAction(groupActions[pressed]) }
+                } else if (action == MotionEvent.ACTION_CANCEL) { if (base != null) showGroup(base) }
+                else if (base != null && groupContent() != base) { onGroupChanged(strokes, textContent, imageContent, blockContent) }
+                postInvalidateOnAnimation()
+                return true
+            }
+        }
+        return false
+    }
+    internal fun runGroupAction(action: CanvasAction) {
+        val members = group ?: return
+        if (action != CanvasAction.Delete) return
+        strokes = strokes.filterNot { it.id in members.strokes && editable(it.layerId) }
+        textContent = textContent.filterNot { it.id in members.texts && editable(it.layerId) }
+        imageContent = imageContent.filterNot { it.id in members.images && editable(it.layerId) }
+        blockContent = blockContent.filterNot { it.id in members.blocks && editable(it.layerId) }
+        contentChanged(); group = null
+        onGroupChanged(strokes, textContent, imageContent, blockContent)
+    }
     private fun frontToBack(layerId: String) = PageOrder.objects(NotebookPage(texts = texts, images = images, blocks = blockContent), layerId).asReversed()
-    fun deselectObject() { selectedObjectId = null; selectedBlockId = null; onBlockSelectionChanged(null); onObjectSelectionChanged(null, false); invalidate() }
+    fun deselectObject() { group = null; selectedObjectId = null; selectedBlockId = null; onBlockSelectionChanged(null); onObjectSelectionChanged(null, false); invalidate() }
     val zoom: Float get() = zoomValue
     /** Pages stop at 25 %; the infinite canvas zooms out far enough to see a whole large map (issue #11). */
     private val minZoom: Float get() = if (infiniteCanvas) MIN_INFINITE_ZOOM else .25f
@@ -739,6 +878,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     }
 
     fun flushInput() { finishGesture() }
+    /** A stroke is being drawn right now. */
+    val writing: Boolean get() = activePoints.isNotEmpty()
 
     fun setZoom(value: Float) {
         finishGesture(); resetFrontInk()
@@ -978,6 +1119,15 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 canvas.drawCircle(it.right, it.bottom, 7f / zoomValue, handlePaint)
             }
         }
+        group?.let { members ->
+            val bounds = groupBounds(members)
+            if (bounds == null) group = null
+            else if (mode == CanvasMode.Lasso || mode == CanvasMode.MoveSelection) {
+                groupBoxes(members).forEach { canvas.drawRect(it, selectionPaint) }
+                drawTransformFrame(canvas, bounds, sides = false)
+                drawActionBar(canvas, selectionActionRects(bounds, groupActions.size), groupActions)
+            }
+        }
         if (lasso.isNotEmpty()) {
             val polygon = lassoPolygon()
             lassoPath.rewind(); lassoPath.moveTo(polygon.first().x * width, polygon.first().y * documentHeight)
@@ -1191,6 +1341,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         val index = if (restart >= 0) restart else event.actionIndex.coerceIn(0, event.pointerCount - 1)
         val stylus = isStylus(event.getToolType(index))
         val mouse = event.getToolType(index) == MotionEvent.TOOL_TYPE_MOUSE
+        if (group != null && action != MotionEvent.ACTION_POINTER_DOWN && action != MotionEvent.ACTION_POINTER_UP && groupTouch(event, action, index)) return true
         when (action) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 cancelLongPressPicker()
@@ -1828,6 +1979,11 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (!erase && gestureMode == CanvasMode.Lasso && tiny) { selectObjectIn(emptyList(), lasso.first()); lasso.clear(); return }
         if (polygon.size >= 3) {
             val ids = strokes.filter { (if (erase) canErase(it) else editable(it.layerId)) && InkGeometry.intersects(it, polygon) }.map { it.id }.toSet()
+            // Several items of any kind are one selection; a single object or only ink keeps its own selection.
+            if (!erase && gestureMode == CanvasMode.Lasso) {
+                val objects = objectsInLasso(polygon)
+                if (objects.count > 0 && ids.size + objects.count >= 2) { selectGroup(objects.copy(strokes = ids)); lasso.clear(); return }
+            }
             if (erase && ids.isNotEmpty()) {
                 if (editBaseline == null) editBaseline = strokes
                 strokes = strokes.filterNot { it.id in ids }

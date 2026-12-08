@@ -530,4 +530,21 @@
     <string name="new_canvas_caption">Unendliche Leinwand · %1$s</string>
     <string name="new_canvas_tab_paper">Papier</string>
     <string name="new_canvas_preview">Vorschau der neuen Leinwand</string>
+    <string name="paper_light_grey">Hellgrau</string>
+    <string name="paper_cream">Cremegelb</string>
+    <string name="paper_pale_green">Blassgrün</string>
+    <string name="paper_pale_blue">Blassblau</string>
+    <string name="paper_pale_pink">Blassrosa</string>
+    <string name="paper_black">Schwarz</string>
+    <string name="paper_custom">Eigene Farbe…</string>
+    <string name="paper_colour_more">Optionen für %1$s</string>
+    <string name="paper_colour_rename">Farbe umbenennen</string>
+    <string name="paper_colour_delete">Farbe löschen</string>
+    <string name="paper_colour_save">Farbe speichern</string>
+    <string name="paper_colour_name">Name</string>
+    <string name="paper_colour_name_hint">Leer lassen, um den Farbcode zu zeigen</string>
+    <string name="paper_colour_done">Fertig</string>
+    <string name="paper_colour_cancel">Abbrechen</string>
+    <string name="paper_colour_delete_title">„%1$s“ löschen?</string>
+    <string name="paper_colour_delete_detail">Notizen, Seiten und Canvas mit dieser Farbe behalten sie. Nur die gespeicherte Farbe und ihr Name verschwinden aus der Liste.</string>
 </resources>

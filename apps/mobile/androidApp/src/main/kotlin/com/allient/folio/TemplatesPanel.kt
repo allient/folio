@@ -36,6 +36,9 @@ import com.allient.folio.home.Choice
 import com.allient.folio.home.DeleteOwnTemplateDialog
 import com.allient.folio.home.FlatBar
 import com.allient.folio.home.FlatSelect
+import com.allient.folio.home.PaperSwatch
+import com.allient.folio.home.paperColourChoices
+import com.allient.folio.home.paperMenuId
 import com.allient.folio.home.SheetTabs
 import com.allient.folio.home.SheetTile
 import com.allient.folio.home.TemplateGrid
@@ -60,11 +63,8 @@ internal fun ColumnScope.TemplatesPanel(
     val active = tab.takeIf { it in tabs } ?: "General"
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     deleting?.let { id -> DeleteOwnTemplateDialog(onConfirm = { own.api.onDelete(id); deleting = null }, onDismiss = { deleting = null }) }
-    val colours = InfinitePaper.colors.map { it.first }
-    val colour = page.paperColor.ifEmpty { "white" }
-    fun swatch(id: String): @Composable () -> Unit = { Box(Modifier.size(20.dp).clip(CircleShape).background(Color(PagePaper.argb(PagePaper.stored(id)))).border(1.dp, ChromeLine, CircleShape)) }
     FlatBar(flow = false) {
-        FlatSelect("page-colour", stringResource(R.string.editor_page_colour), colours.map { Choice(it, infinitePaperColorName(it), swatch(it)) }, colour, onColour, swatch(colour))
+        PaperColourSelect("page-colour", stringResource(R.string.editor_page_colour), page.paperColor, onColour)
         FlatSelect("applies-to", stringResource(R.string.editor_applies_to), listOf(Choice("page", stringResource(R.string.editor_current_page)), Choice("all", stringResource(R.string.editor_all_pages))),
             if (applyAll) "all" else "page", { onApplyAll(it == "all") }, null)
     }

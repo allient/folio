@@ -88,11 +88,7 @@
     <string name="editor_lasso_freehand">自由形状</string>
     <string name="editor_lasso_rectangle">矩形</string>
     <string name="editor_select_all">全选</string>
-    <string name="editor_select_all_detail">选择可见且未锁定图层上的所有笔迹</string>
     <string name="editor_lasso_auto_switch">自动切换回笔</string>
-    <string name="editor_lasso_auto_switch_detail">完成选择后返回之前使用的笔。</string>
-    <string name="editor_lasso_smart_help">圈住内容即可选择相交的笔画。在选区内拖动可移动，拖动任一蓝色角点可调整大小。</string>
-    <string name="editor_lasso_help">圈住笔迹，然后在选区内拖动以移动，或拖动任一蓝色角点以调整大小。可使用笔或手指。已锁定和隐藏的图层受到保护。</string>
     <string name="editor_paste_strokes">粘贴笔画</string>
     <string name="editor_convert_to_text">转换为文本</string>
     <string name="editor_cut">剪切</string>
@@ -359,7 +355,21 @@
     <string name="editor_reorder_done">完成</string>
     <string name="editor_toolbar_reorder_hint">拖动 ⠿ 更改顺序</string>
     <string name="editor_font_original">原始字体</string>
+    <string name="editor_font_yours">我的字体</string>
+    <string name="editor_font_handwritten">手写</string>
+    <string name="editor_font_typed">印刷体</string>
     <string name="editor_font_search">搜索字体</string>
+    <string name="editor_font_add">添加字体</string>
+    <string name="editor_font_add_hint">你有权使用的 TTF 或 OTF 文件，仅保存在本设备上。</string>
+    <string name="editor_font_remove">移除 %1$s</string>
+    <string name="editor_font_not_font">该文件不是 TrueType 或 OpenType 字体。</string>
+    <string name="editor_font_too_large">字体大于 %1$d MB。</string>
+    <string name="editor_font_unreadable">Folio 无法读取该文件，请重试。</string>
+    <string name="editor_beautify">美化手写</string>
+    <string name="editor_beautify_short">美化</string>
+    <string name="editor_beautify_ink">保留为墨迹字母</string>
+    <string name="editor_beautify_off">关闭美化</string>
+    <string name="editor_beautify_needs_language">请先打开一次“转换为文字”以下载该语言。</string>
     <string name="editor_own_template">自定义模板</string>
     <string name="editor_own_template_choose">选择图片或 PDF 页面</string>
     <string name="editor_own_template_detail">锁定在笔迹下方。之后添加的页面会沿用它。</string>
@@ -395,4 +405,6 @@
     <string name="template_pdf_import_none">导入</string>
     <string name="editor_applies_to">应用于</string>
     <string name="editor_template_selected">%1$s，已选择</string>
+    <string name="paper_colour_title">纸张颜色</string>
+    <string name="paper_colour_name_optional">名称（可选）</string>
 </resources>

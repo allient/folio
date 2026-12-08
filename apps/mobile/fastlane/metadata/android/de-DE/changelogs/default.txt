@@ -1,8 +1,6 @@
-Folio 1.0.26
-- Neue Notiz: Farbe, Größe, Ausrichtung und über 50 Vorlagen.
-- Eigene Vorlagen aus Kamera, Galerie oder PDF.
-- Beige und dunkle Seiten.
-- In PDFs beim Scrollen schreiben; seitlicher Griff zum Springen.
-- Seiten per Ziehen sortieren; überall einfügen; Seiten-Taste.
-- PowerPoint-Import im Hoch- oder Querformat.
-- Behoben: Lenovo-Stift; Änderungen bleiben nach fehlgeschlagenem Speichern erhalten.
+Folio 1.0.27
+- Schönschrift: Deine Handschrift wird beim Schreiben zu Text, in einer Schrift deiner Wahl. Aktivieren unter Werkzeugleiste anpassen.
+- Eigene Schriften hinzufügen (TTF oder OTF).
+- Mit dem Lasso mehrere Texte, Bilder, Notizen und Striche gleichzeitig auswählen; zusammen verschieben, skalieren, drehen, kopieren, ausschneiden, einfügen oder löschen.
+- Papier in jeder Farbe, mit zuletzt genutzten und benannten Farben.
+- Einfacheres Lasso-Menü.

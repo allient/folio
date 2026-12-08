@@ -530,4 +530,21 @@
     <string name="new_canvas_caption">अनंत कैनवास · %1$s</string>
     <string name="new_canvas_tab_paper">कागज़</string>
     <string name="new_canvas_preview">नए कैनवास का पूर्वावलोकन</string>
+    <string name="paper_light_grey">हल्का स्लेटी</string>
+    <string name="paper_cream">क्रीम पीला</string>
+    <string name="paper_pale_green">हल्का हरा</string>
+    <string name="paper_pale_blue">हल्का नीला</string>
+    <string name="paper_pale_pink">हल्का गुलाबी</string>
+    <string name="paper_black">काला</string>
+    <string name="paper_custom">कस्टम…</string>
+    <string name="paper_colour_more">%1$s के विकल्प</string>
+    <string name="paper_colour_rename">रंग का नाम बदलें</string>
+    <string name="paper_colour_delete">रंग हटाएँ</string>
+    <string name="paper_colour_save">रंग सहेजें</string>
+    <string name="paper_colour_name">नाम</string>
+    <string name="paper_colour_name_hint">रंग का कोड दिखाने के लिए खाली छोड़ें</string>
+    <string name="paper_colour_done">हो गया</string>
+    <string name="paper_colour_cancel">रद्द करें</string>
+    <string name="paper_colour_delete_title">“%1$s” हटाएँ?</string>
+    <string name="paper_colour_delete_detail">इस रंग वाले नोट, पन्ने और कैनवस इसे रखते हैं। सिर्फ़ सहेजा गया रंग और उसका नाम सूची से हटता है।</string>
 </resources>

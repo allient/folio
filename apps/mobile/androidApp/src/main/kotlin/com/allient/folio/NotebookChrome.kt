@@ -139,6 +139,8 @@ internal enum class InkIcon(val path: String) {
     Microphone("M8 5 A4 4 0 0 1 16 5 V11 A4 4 0 0 1 8 11 Z M5 10 V12 A7 7 0 0 0 19 12 V10 M12 19 V23 M8 23 H16"),
     Clock("M12 2 A10 10 0 1 1 12 22 A10 10 0 1 1 12 2 M12 6 V12 L16 14"),
     // Lucide square-arrow-left-exit: leave the notebook for the library (the bundled Lucide version has no such icon).
+    // Lucide pencil-sparkles (ISC), also missing from the bundled version.
+    Beautify("M10 3 H8 M15.007 5.008 L18.994 8.994 M20 15 V19 M21.174 6.813 A2.82 2.82 0 0 0 17.188 2.826 L3.842 16.175 A2 2 0 0 0 3.342 17.005 L2.021 21.357 A0.5 0.5 0 0 0 2.644 21.979 L6.997 20.659 A2 2 0 0 0 7.827 20.162 Z M22 17 H18 M4 5 V9 M6 7 H2 M9 2 V4"),
     Laser("M4 17 L14 7 L18 11 L8 21 Z M11 10 L15 14 M18 5 L20 3 M20 9 H23 M15 4 V1"),
     Camera("M3 7 H7 L9 4 H15 L17 7 H21 V20 H3 Z M12 10 A3.5 3.5 0 1 0 12 17 A3.5 3.5 0 1 0 12 10"),
     HomeBack("M13 12 H3 M3 17.67 V19 A2 2 0 0 0 5 21 H19 A2 2 0 0 0 21 19 V5 A2 2 0 0 0 19 3 H5 A2 2 0 0 0 3 5 V6.33 M7 8 L3 12 L7 16"),

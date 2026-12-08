@@ -88,11 +88,7 @@
     <string name="editor_lasso_freehand">Main levée</string>
     <string name="editor_lasso_rectangle">Rectangle</string>
     <string name="editor_select_all">Tout sélectionner</string>
-    <string name="editor_select_all_detail">Sélectionner toute l\'encre des calques visibles et déverrouillés</string>
     <string name="editor_lasso_auto_switch">Revenir au stylo</string>
-    <string name="editor_lasso_auto_switch_detail">Revenir au stylo précédent après une sélection.</string>
-    <string name="editor_lasso_smart_help">Entourez le contenu pour sélectionner les traits qu\'il croise. Faites glisser à l\'intérieur pour déplacer ou faites glisser un coin bleu pour redimensionner.</string>
-    <string name="editor_lasso_help">Entourez l\'encre, puis faites glisser à l\'intérieur pour la déplacer ou faites glisser un coin bleu pour la redimensionner. Utilisez votre stylet ou votre doigt. Les calques verrouillés et masqués sont protégés.</string>
     <string name="editor_paste_strokes">Coller les traits</string>
     <string name="editor_convert_to_text">Convertir en texte</string>
     <string name="editor_cut">Couper</string>
@@ -369,7 +365,21 @@
     <string name="editor_reorder_done">OK</string>
     <string name="editor_toolbar_reorder_hint">Faites glisser ⠿ pour changer l’ordre</string>
     <string name="editor_font_original">Originale</string>
+    <string name="editor_font_yours">Les vôtres</string>
+    <string name="editor_font_handwritten">Manuscrites</string>
+    <string name="editor_font_typed">Typographiques</string>
     <string name="editor_font_search">Rechercher une police</string>
+    <string name="editor_font_add">Ajouter une police</string>
+    <string name="editor_font_add_hint">Fichiers TTF ou OTF que vous pouvez utiliser. Ils restent sur cet appareil.</string>
+    <string name="editor_font_remove">Retirer %1$s</string>
+    <string name="editor_font_not_font">Ce fichier n\'est pas une police TrueType ou OpenType.</string>
+    <string name="editor_font_too_large">La police dépasse %1$d Mo.</string>
+    <string name="editor_font_unreadable">Folio n\'a pas pu lire ce fichier. Réessayez.</string>
+    <string name="editor_beautify">Embellir l\'écriture</string>
+    <string name="editor_beautify_short">Embellir</string>
+    <string name="editor_beautify_ink">Garder les lettres en tracé</string>
+    <string name="editor_beautify_off">Désactiver l\'embellissement</string>
+    <string name="editor_beautify_needs_language">Ouvrez Convertir en texte une fois pour télécharger la langue.</string>
     <string name="editor_own_template">Votre propre modèle</string>
     <string name="editor_own_template_choose">Choisir une image ou une page PDF</string>
     <string name="editor_own_template_detail">Verrouillé derrière votre écriture. Les pages ajoutées ensuite le reprennent.</string>
@@ -407,4 +417,6 @@
     <string name="template_pdf_import_none">Importer</string>
     <string name="editor_applies_to">S’applique à</string>
     <string name="editor_template_selected">%1$s, sélectionné</string>
+    <string name="paper_colour_title">Couleur du papier</string>
+    <string name="paper_colour_name_optional">Nom (facultatif)</string>
 </resources>

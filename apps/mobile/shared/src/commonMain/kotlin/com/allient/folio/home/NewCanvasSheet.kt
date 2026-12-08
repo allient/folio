@@ -9,7 +9,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -17,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.allient.folio.InfinitePaper
 import com.allient.folio.NewCanvas
 import com.allient.folio.NewNotePage
+import com.allient.folio.PagePaper
 import com.allient.folio.infinitePaperColorName
 import com.allient.folio.infinitePaperPatternName
 import knotes.shared.generated.resources.*
@@ -32,6 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun NewCanvasSheet(
     name: String, onName: (String) -> Unit, template: String, onTemplate: (String) -> Unit,
     openingZoom: Float, onOpeningZoom: ((Float) -> Unit)?, onClose: () -> Unit, onCreate: () -> Unit,
+    colourBook: PaperColourBook = PaperColourBook(), colourPicker: ColourPicker? = null,
 ) {
     val paper = remember(template) { InfinitePaper.parse(template) ?: InfinitePaper() }
     val spacingLabel = stringResource(Res.string.home_spacing, paper.spacing)
@@ -44,9 +50,7 @@ internal fun NewCanvasSheet(
         preview = { Canvas(Modifier.fillMaxSize()) { drawInfinitePaper(paper, 1.6f) } },
         bar = { flow ->
             FlatBar(flow) {
-                fun swatch(id: String): @Composable () -> Unit = { Box(Modifier.size(20.dp).clip(CircleShape).background(Color(InfinitePaper.colorArgb(id))).border(1.dp, HomeLine, CircleShape)) }
-                FlatSelect("infinite-paper-color", stringResource(Res.string.new_note_colour), InfinitePaper.colors.map { Choice(it.first, infinitePaperColorName(it.first), swatch(it.first)) }, paper.color,
-                    { onTemplate(paper.copy(color = it).template) }, swatch(paper.color))
+                PaperColourField("infinite-paper-color", stringResource(Res.string.new_note_colour), paper.color, colourBook, colourPicker, false) { id -> onTemplate(paper.copy(color = id).template) }
                 if (paper.pattern != "blank") FlatSelect("infinite-paper-spacing", "", NewCanvas.spacings.map { Choice("$it", "$it", description = stringResource(Res.string.home_spacing, it)) }, "${paper.spacing}",
                     { onTemplate(paper.copy(spacing = it.toInt()).template) }, null, triggerLabel = { spacingLabel })
                 // Issue #14: the zoom canvases open at (one setting for every canvas, also in the editor's Zoom panel).

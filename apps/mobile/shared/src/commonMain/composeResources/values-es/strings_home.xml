@@ -522,4 +522,21 @@
     <string name="new_canvas_caption">Lienzo infinito · %1$s</string>
     <string name="new_canvas_tab_paper">Papel</string>
     <string name="new_canvas_preview">Vista previa del lienzo nuevo</string>
+    <string name="paper_light_grey">Gris claro</string>
+    <string name="paper_cream">Crema</string>
+    <string name="paper_pale_green">Verde pálido</string>
+    <string name="paper_pale_blue">Azul pálido</string>
+    <string name="paper_pale_pink">Rosa pálido</string>
+    <string name="paper_black">Negro</string>
+    <string name="paper_custom">Personalizado…</string>
+    <string name="paper_colour_more">Opciones de %1$s</string>
+    <string name="paper_colour_rename">Renombrar color</string>
+    <string name="paper_colour_delete">Eliminar color</string>
+    <string name="paper_colour_save">Guardar color</string>
+    <string name="paper_colour_name">Nombre</string>
+    <string name="paper_colour_name_hint">Déjalo vacío para mostrar el código del color</string>
+    <string name="paper_colour_done">Listo</string>
+    <string name="paper_colour_cancel">Cancelar</string>
+    <string name="paper_colour_delete_title">¿Eliminar “%1$s”?</string>
+    <string name="paper_colour_delete_detail">Las notas, páginas y lienzos que usan este color lo conservan. Solo se quita de la lista el color guardado y su nombre.</string>
 </resources>

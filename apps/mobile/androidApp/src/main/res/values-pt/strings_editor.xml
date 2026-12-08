@@ -88,11 +88,7 @@
     <string name="editor_lasso_freehand">À mão livre</string>
     <string name="editor_lasso_rectangle">Retângulo</string>
     <string name="editor_select_all">Selecionar tudo</string>
-    <string name="editor_select_all_detail">Seleciona toda a tinta das camadas visíveis e desbloqueadas</string>
     <string name="editor_lasso_auto_switch">Voltar à caneta</string>
-    <string name="editor_lasso_auto_switch_detail">Volta à caneta anterior ao terminar uma seleção.</string>
-    <string name="editor_lasso_smart_help">Contorne o conteúdo para selecionar os traços que se cruzam. Arraste por dentro para mover ou arraste qualquer canto azul para redimensionar.</string>
-    <string name="editor_lasso_help">Envolva a tinta e arraste por dentro para movê-la ou arraste qualquer canto azul para redimensionar. Use a caneta ou o dedo. Camadas bloqueadas e ocultas ficam protegidas.</string>
     <string name="editor_paste_strokes">Colar traços</string>
     <string name="editor_convert_to_text">Converter em texto</string>
     <string name="editor_cut">Recortar</string>
@@ -369,7 +365,21 @@
     <string name="editor_reorder_done">Pronto</string>
     <string name="editor_toolbar_reorder_hint">Arraste ⠿ para mudar a ordem</string>
     <string name="editor_font_original">Original</string>
+    <string name="editor_font_yours">Suas</string>
+    <string name="editor_font_handwritten">Manuscritas</string>
+    <string name="editor_font_typed">Tipográficas</string>
     <string name="editor_font_search">Buscar fontes</string>
+    <string name="editor_font_add">Adicionar fonte</string>
+    <string name="editor_font_add_hint">Arquivos TTF ou OTF que você pode usar. Eles ficam neste dispositivo.</string>
+    <string name="editor_font_remove">Remover %1$s</string>
+    <string name="editor_font_not_font">Esse arquivo não é uma fonte TrueType ou OpenType.</string>
+    <string name="editor_font_too_large">A fonte tem mais de %1$d MB.</string>
+    <string name="editor_font_unreadable">O Folio não conseguiu ler esse arquivo. Tente novamente.</string>
+    <string name="editor_beautify">Embelezar escrita</string>
+    <string name="editor_beautify_short">Embelezar</string>
+    <string name="editor_beautify_ink">Manter letras como tinta</string>
+    <string name="editor_beautify_off">Desativar Embelezar</string>
+    <string name="editor_beautify_needs_language">Abra Converter em texto uma vez para baixar o idioma.</string>
     <string name="editor_own_template">Seu próprio modelo</string>
     <string name="editor_own_template_choose">Escolher uma imagem ou página PDF</string>
     <string name="editor_own_template_detail">Bloqueado atrás da sua escrita. As páginas adicionadas depois dele o copiam.</string>
@@ -407,4 +417,6 @@
     <string name="template_pdf_import_none">Importar</string>
     <string name="editor_applies_to">Aplica-se a</string>
     <string name="editor_template_selected">%1$s, selecionado</string>
+    <string name="paper_colour_title">Cor do papel</string>
+    <string name="paper_colour_name_optional">Nome (opcional)</string>
 </resources>

@@ -1,8 +1,6 @@
-Folio 1.0.26
-- Nouvelle note : couleur, taille, orientation et plus de 50 modèles.
-- Créez vos modèles depuis l’appareil photo, la galerie ou un PDF.
-- Pages beiges et sombres.
-- Écrivez sur les PDF en défilant ; poignée latérale pour changer de page.
-- Glissez pour réordonner les pages ; insérez où vous voulez ; bouton Pages.
-- Import PowerPoint portrait ou paysage.
-- Corrigé : stylet Lenovo ; modifications conservées si un enregistrement échoue.
+Folio 1.0.27
+- Embellir : votre écriture devient du texte pendant que vous écrivez, dans la police de votre choix. Activez-le dans Personnaliser la barre d’outils.
+- Ajoutez vos propres polices (TTF ou OTF).
+- Avec le lasso, sélectionnez plusieurs textes, images, notes et tracés à la fois ; déplacez, redimensionnez, tournez, copiez, coupez, collez ou supprimez-les ensemble.
+- Papier de toute couleur, avec couleurs récentes et nommées.
+- Menu du lasso simplifié.

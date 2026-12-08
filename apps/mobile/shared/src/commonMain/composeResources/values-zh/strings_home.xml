@@ -513,4 +513,21 @@
     <string name="new_canvas_caption">无限画布 · %1$s</string>
     <string name="new_canvas_tab_paper">纸张</string>
     <string name="new_canvas_preview">新画布预览</string>
+    <string name="paper_light_grey">浅灰</string>
+    <string name="paper_cream">奶油黄</string>
+    <string name="paper_pale_green">淡绿</string>
+    <string name="paper_pale_blue">淡蓝</string>
+    <string name="paper_pale_pink">淡粉</string>
+    <string name="paper_black">黑色</string>
+    <string name="paper_custom">自定义…</string>
+    <string name="paper_colour_more">%1$s 的选项</string>
+    <string name="paper_colour_rename">重命名颜色</string>
+    <string name="paper_colour_delete">删除颜色</string>
+    <string name="paper_colour_save">保存颜色</string>
+    <string name="paper_colour_name">名称</string>
+    <string name="paper_colour_name_hint">留空则显示颜色代码</string>
+    <string name="paper_colour_done">完成</string>
+    <string name="paper_colour_cancel">取消</string>
+    <string name="paper_colour_delete_title">删除“%1$s”？</string>
+    <string name="paper_colour_delete_detail">使用此颜色的笔记、页面和画布会保留它。只会从列表中移除已保存的颜色及其名称。</string>
 </resources>

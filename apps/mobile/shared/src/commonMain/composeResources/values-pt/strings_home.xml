@@ -522,4 +522,21 @@
     <string name="new_canvas_caption">Tela infinita · %1$s</string>
     <string name="new_canvas_tab_paper">Papel</string>
     <string name="new_canvas_preview">Prévia da nova tela</string>
+    <string name="paper_light_grey">Cinza claro</string>
+    <string name="paper_cream">Creme</string>
+    <string name="paper_pale_green">Verde claro</string>
+    <string name="paper_pale_blue">Azul claro</string>
+    <string name="paper_pale_pink">Rosa claro</string>
+    <string name="paper_black">Preto</string>
+    <string name="paper_custom">Personalizada…</string>
+    <string name="paper_colour_more">Opções de %1$s</string>
+    <string name="paper_colour_rename">Renomear cor</string>
+    <string name="paper_colour_delete">Excluir cor</string>
+    <string name="paper_colour_save">Salvar cor</string>
+    <string name="paper_colour_name">Nome</string>
+    <string name="paper_colour_name_hint">Deixe vazio para mostrar o código da cor</string>
+    <string name="paper_colour_done">Concluído</string>
+    <string name="paper_colour_cancel">Cancelar</string>
+    <string name="paper_colour_delete_title">Excluir “%1$s”?</string>
+    <string name="paper_colour_delete_detail">As notas, páginas e telas que usam esta cor a mantêm. Só a cor salva e o nome saem da lista.</string>
 </resources>

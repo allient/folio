@@ -311,6 +311,12 @@ internal fun NotebookEditor(
     var redoStack by remember(savedPage.id) { mutableStateOf(emptyList<NotebookPage>()) }
     var activeLayer by remember(savedPage.id) { mutableStateOf(startLayer(savedPage.layers)) }
     var selectedIds by remember(savedPage.id) { mutableStateOf(emptySet<String>()) }
+    var beautify by remember { mutableStateOf(preferences.getBoolean("liveBeautify", false)) }
+    // The ink that was already there when the mode was turned on, or the notebook opened, is never rewritten.
+    val beautifyHandled = remember(beautify, notebook.id) { notebook.pages.flatMapTo(HashSet()) { page -> page.strokes.map { it.id } } }
+    fun setBeautify(on: Boolean) { beautify = on; preferences.edit().putBoolean("liveBeautify", on).apply() }
+    var beautifyInk by remember { mutableStateOf(preferences.getBoolean("beautifyInk", false)) }
+    fun setBeautifyInk(on: Boolean) { beautifyInk = on; preferences.edit().putBoolean("beautifyInk", on).apply() }
     var selectedObjectId by remember(savedPage.id) { mutableStateOf<String?>(null) }
     var selectedObjectIsText by remember(savedPage.id) { mutableStateOf(false) }
     var activeAudio by remember(notebook.id) { mutableStateOf<NoteAttachment?>(null) }
@@ -927,8 +933,14 @@ internal fun NotebookEditor(
         if (layer?.locked == true || layer?.visible == false) { message = resources.getString(R.string.editor_error_choose_layer); return }
         if (!objectClipboard.isEmpty()) {
             val copies = objectClipboard.pasted(activeLayer, frontUnderInk(), notebook.infiniteCanvas)
-            applyPage(page.copy(images = page.images + copies.images, texts = page.texts + copies.texts))
-            // Select what was pasted (the last item), ready to move, resize or rotate.
+            applyPage(page.copy(images = page.images + copies.images, texts = page.texts + copies.texts, strokes = page.strokes + copies.strokes, blocks = page.blocks + copies.blocks))
+            // Several pieces stay together as a group; one is selected on its own, ready to move, resize or rotate.
+            if (copies.size > 1) {
+                selectedIds = emptySet(); mode = CanvasMode.Lasso
+                val members = GroupMembers(copies.strokes.map { it.id }.toSet(), copies.texts.map { it.id }.toSet(), copies.images.map { it.id }.toSet(), copies.blocks.map { it.id }.toSet())
+                canvas?.post { canvas?.selectGroupIds(members) }
+                return
+            }
             val last = copies.texts.lastOrNull()?.let { it.id to true } ?: copies.images.lastOrNull()?.let { it.id to false }
             last?.let { (id, isText) -> selectedIds = emptySet(); canvas?.post { canvas?.selectObject(id, isText) } }
             return
@@ -943,7 +955,12 @@ internal fun NotebookEditor(
     /** Actions from the bar next to a selection that need the editor (clipboard, text editing, the full menu). */
     fun handleCanvasAction(action: CanvasAction) {
         when (action) {
-            CanvasAction.Copy, CanvasAction.Cut -> if (selectedObjectId != null) {
+            CanvasAction.Copy, CanvasAction.Cut -> if (canvas?.hasGroupSelection == true) {
+                canvas?.groupItems()?.let { items ->
+                    objectClipboard = ObjectClipboard(items.images, items.texts, items.strokes, items.blocks); clipboard = emptyList()
+                    if (action == CanvasAction.Cut) { canvas?.flushInput(); canvas?.runGroupAction(CanvasAction.Delete) }
+                }
+            } else if (selectedObjectId != null) {
                 // A selected picture or text box.
                 val id = selectedObjectId
                 val image = page.images.firstOrNull { it.id == id && editableLayer(it.layerId) }
@@ -999,12 +1016,7 @@ internal fun NotebookEditor(
                         }
                     }
                     Text(stringResource(R.string.editor_paper_background), fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        com.allient.folio.InfinitePaper.colors.forEach { (id, label) ->
-                            androidx.compose.material3.FilterChip(selected = paper.color == id, onClick = { set(paper.copy(color = id)) }, label = { Text(com.allient.folio.infinitePaperColorName(id), fontSize = 12.sp) },
-                                leadingIcon = { Box(Modifier.size(14.dp).clip(CircleShape).background(Color(com.allient.folio.InfinitePaper.colorArgb(id))).border(1.dp, ChromeLine, CircleShape)) })
-                        }
-                    }
+                    PaperColourSelect("paper-colour", stringResource(R.string.editor_paper_background), paper.color) { set(paper.copy(color = it)) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.editor_paper_spacing, paper.spacing), fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.width(88.dp))
                         androidx.compose.material3.Slider(paper.spacing.toFloat(), { set(paper.copy(spacing = it.roundToInt().coerceIn(1, 8))) }, Modifier.weight(1f), enabled = paper.pattern != "blank", valueRange = 1f..8f, steps = 6)
@@ -1129,13 +1141,12 @@ internal fun NotebookEditor(
                                 canvas?.flushInput(); lassoKind = kind; mode = CanvasMode.Lasso; selectedIds = emptySet(); sheet = null
                             }, Modifier.weight(1f), tag = when (kind) { LassoKind.Smart -> "Smart lasso"; LassoKind.Freeform -> "Freehand"; LassoKind.Rectangle -> "Rectangle" }) { InkSymbol(if (kind == LassoKind.Rectangle) InkIcon.RectangleSelect else InkIcon.Lasso) } }
                         }
-                        ToolAction(InkIcon.Layers, stringResource(R.string.editor_select_all), stringResource(R.string.editor_select_all_detail)) {
+                        ToolAction(InkIcon.Layers, stringResource(R.string.editor_select_all)) {
                             selectedIds = page.strokes.filter { editableLayer(it.layerId) }.map { it.id }.toSet()
                             mode = CanvasMode.Lasso; sheet = null
                         }
-                        ToolToggle(stringResource(R.string.editor_lasso_auto_switch), stringResource(R.string.editor_lasso_auto_switch_detail), lassoAutoSwitch, { lassoAutoSwitch = it })
+                        ToolToggle(stringResource(R.string.editor_lasso_auto_switch), "", lassoAutoSwitch, { lassoAutoSwitch = it })
                     }
-                    Text(if (lassoKind == LassoKind.Smart) stringResource(R.string.editor_lasso_smart_help) else stringResource(R.string.editor_lasso_help), fontSize = 12.sp, color = ChromeMuted)
                     if (clipboard.isNotEmpty()) ToolAction(InkIcon.Copy, stringResource(R.string.editor_paste_strokes)) { paste(); sheet = null }
                 }
                 "selection" -> {
@@ -1193,19 +1204,8 @@ internal fun NotebookEditor(
                 "table style" -> page.blocks.firstOrNull { it.id == selectedBlockId }?.let { block -> TableStyleControls(block) { changed -> updateBlock { changed } } }
                 "to text" -> {
                     val strokes = page.strokes.filter { it.id in selectedIds && editableLayer(it.layerId) }
-                    /** A text box over the handwriting: same left edge and line breaks, size from a written line, kept on the page. */
-                    fun textBox(text: String, below: Boolean, choice: FontChoice): InkText {
-                        val points = strokes.flatMap { it.points }
-                        val left = points.minOf { it.x }
-                        val top = points.minOf { it.y }; val bottom = points.maxOf { it.y }
-                        val size = (HandwritingLayout.lineHeight(strokes) * .8f).coerceIn(12f, 96f)
-                        val baseline = (if (below) bottom + .01f else top) + size * .85f / 960f
-                        // Room up to the page's right edge; handwriting that starts near it moves left to get some.
-                        val x = if (notebook.infiniteCanvas) left else left.coerceIn(0f, .6f)
-                        val block = InkText(text = text, x = x, y = baseline, size = size, layerId = strokes.first().layerId,
-                            color = strokes.first().color, font = choice.builtIn, fontFiles = choice.storedFiles(context))
-                        return HandwritingLayout.fit(block, if (notebook.infiniteCanvas) .9f else .97f - x)
-                    }
+                    fun textBox(text: String, below: Boolean, choice: FontChoice) =
+                        handwritingTextBox(context, strokes, text, below, choice, notebook.infiniteCanvas, canvas?.pageShape ?: 1.6f)
                     ConvertToTextPanel(strokes,
                         onReplace = { text, choice ->
                             canvas?.flushInput()
@@ -1367,7 +1367,7 @@ internal fun NotebookEditor(
                         val chosenFont = FontChoice.of(font, fontFiles)
                         // An imported document's own face stays on offer after trying another one.
                         val documentFiles = remember(baseText?.id) { FontChoice.of(baseText?.font ?: "Sans", baseText?.fontFiles.orEmpty()).files }
-                        FontSelector(chosenFont, { choice -> font = choice.builtIn; fontFiles = choice.storedFiles(context) }, documentFiles)
+                        FontSelector(chosenFont, { choice -> font = choice.builtIn; fontFiles = choice.storedFiles(context) }, documentFiles, sample = draft)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             FilterChip(selected = bold, onClick = { bold = !bold }, label = { Text(stringResource(R.string.editor_bold), fontWeight = FontWeight.Bold) })
                             FilterChip(selected = italic, onClick = { italic = !italic }, label = { Text(stringResource(R.string.editor_italic), fontStyle = androidx.compose.ui.text.font.FontStyle.Italic) })
@@ -1579,11 +1579,11 @@ internal fun NotebookEditor(
                     }
                     // Listed in the bar's own order: drag a grip here, or long-press the bar, to rearrange both.
                     Text(stringResource(R.string.editor_toolbar_reorder_hint), fontSize = 12.sp, color = ChromeMuted)
-                    val tools = listOf("Template", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Pressure", "Gestures", "Table", "Stickers", "Sticky", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Pages", "Page +", "Share")
+                    val tools = listOf("Template", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Beautify", "Pressure", "Gestures", "Table", "Stickers", "Sticky", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Pages", "Page +", "Share")
                         .sortedBy { railOrder.indexOf(it) }
                     ReorderableToolList(railOrder, tools, { railOrder = it }, { saveRailOrder(preferences, railOrder) }) { tool ->
                         Text(toolbarToolLabel(tool), Modifier.weight(1f), fontSize = 14.sp)
-                        Switch(checked = tool in toolbarTools, onCheckedChange = { checked -> toolbarTools = if (checked) toolbarTools + tool else toolbarTools - tool; if (tool == "Laser" && !checked) laser.on = false })
+                        Switch(checked = tool in toolbarTools, onCheckedChange = { checked -> toolbarTools = if (checked) toolbarTools + tool else toolbarTools - tool; if (tool == "Laser" && !checked) laser.on = false; if (tool == "Beautify" && !checked) setBeautify(false) })
                     }
                 }
                 "page layout" -> {
@@ -1698,6 +1698,7 @@ internal fun NotebookEditor(
                 }, mode == CanvasMode.Lasso) })
             if ("Fill" in toolbarTools) add(RailItem("Fill") { InkRailButton(InkIcon.Fill, stringResource(R.string.editor_rail_fill), { canvas?.flushInput(); mode = CanvasMode.Fill; if (selectedIds.isNotEmpty()) sheet = "selection style" else sheet = "fill" }, mode == CanvasMode.Fill) })
             if ("Laser" in toolbarTools) add(RailItem("Laser") { LaserButton(laser, { canvas?.flushInput(); sheet = null; showBrush = false }) })
+            if ("Beautify" in toolbarTools) add(RailItem("Beautify") { BeautifyButton(beautify, ::setBeautify, beautifyInk, ::setBeautifyInk) })
             if ("Pressure" in toolbarTools) add(RailItem("Pressure") { InkRailButton(InkIcon.Pressure, stringResource(R.string.editor_rail_pressure), { openToolPanel("pressure") }) })
             if ("Gestures" in toolbarTools) add(RailItem("Gestures") { InkRailButton(InkIcon.Hand, stringResource(R.string.editor_rail_gestures), { openToolPanel("gestures") }) })
             if ("Table" in toolbarTools) add(RailItem("Table") { InkRailButton(InkIcon.Table, stringResource(R.string.editor_rail_table), { openToolPanel("table") }) })
@@ -1940,7 +1941,7 @@ internal fun NotebookEditor(
                                         view.onStrokesChanged = { updated -> applyPage(page.copy(strokes = updated.filter { stroke -> page.layers.any { it.id == stroke.layerId } })) }
                                         view.onObjectsChanged = { texts, images -> applyPage(page.copy(texts = texts, images = images)) }
                                         view.onObjectSelectionChanged = { id, text -> selectedObjectId = id; selectedObjectIsText = text }
-                                        view.onCanvasAction = { handleCanvasAction(it) }; view.canPaste = clipboard.isNotEmpty() || !objectClipboard.isEmpty()
+                                        view.onCanvasAction = { handleCanvasAction(it) }; view.onGroupAction = { handleCanvasAction(it) }; view.canPaste = clipboard.isNotEmpty() || !objectClipboard.isEmpty()
                                         view.onImageDrop = { uri, point, aspect -> dropImage(uri, page.id, point, aspect) }
                                         view.brush = selectedBrush; view.threshold = threshold
                                         view.infiniteCanvas = notebook.infiniteCanvas
@@ -1964,6 +1965,7 @@ internal fun NotebookEditor(
                                         }
                                         view.onBlockSelectionChanged = { id -> if (id != selectedBlockId) { cellSelection = null; cellAnchor = null }; selectedBlockId = id }
                                         view.onBlocksChanged = { updatedBlocks, updatedStrokes, updatedTexts, updatedImages -> applyPage(page.copy(blocks = updatedBlocks, strokes = updatedStrokes, texts = updatedTexts, images = updatedImages)) }
+                                        view.onGroupChanged = { updatedStrokes, updatedTexts, updatedImages, updatedBlocks -> applyPage(page.copy(strokes = updatedStrokes, texts = updatedTexts, images = updatedImages, blocks = updatedBlocks)) }
                                         view.zoomWindow = zoomBox; view.zoomWindowRatio = zoomRatio; view.onZoomWindowChanged = { zoomBox = it }
                                         view.eraserWidth = eraserWidth; view.eraseActiveLayerOnly = eraseActiveLayerOnly; view.lassoKind = lassoKind
                                         view.onEraseFinished = { if (autoReturnToPen) { selectedBrush = previousPen; mode = CanvasMode.Write } }
@@ -1997,6 +1999,19 @@ internal fun NotebookEditor(
                         }
                     }
                     if (effectivePageLayout == "Scroll" && !notebook.infiniteCanvas) FastScrollHandle(fastScroll, pageListState, Modifier.padding(vertical = 8.dp), onDragging = { fastScrolling = it })
+                    if (beautify && selectedIds.isEmpty() && !laser.on) LiveBeautify(page, beautifyHandled,
+                        editable = { editableLayer(it.layerId) }, writing = { canvas?.writing == true },
+                        replace = { strokes, text ->
+                            val shape = canvas?.pageShape ?: 1.6f
+                            val box = handwritingTextBox(context, strokes, text, below = false, HandFont.saved(context), notebook.infiniteCanvas, shape)
+                            val rest = page.strokes.filterNot { stroke -> strokes.any { it.id == stroke.id } }
+                            if (beautifyInk) {
+                                // The letters are new ink: they are not read again.
+                                val letters = HandwritingLayout.glyphs(box, strokes.first(), shape)
+                                beautifyHandled += letters.map { it.id }
+                                applyPage(page.copy(strokes = rest + letters))
+                            } else applyPage(page.copy(strokes = rest, texts = page.texts + box))
+                        })
                     }
                     zoomBox?.let { box ->
                         fun moveBox(next: android.graphics.RectF) { zoomBox = next }
@@ -2328,6 +2343,7 @@ private fun NotebookPageCanvas(
                 view.onObjectSelectionChanged = { id, isText -> if (isActive) onObjectSelection(id, isText) }
                 // Tables and sticky notes (issue #15: the Scroll layout never drew them).
                 view.onBlocksChanged = { blocks, strokes, texts, images -> onPageChange(model.copy(blocks = blocks, strokes = strokes, texts = texts, images = images)) }
+                view.onGroupChanged = { strokes, texts, images, blocks -> onPageChange(model.copy(strokes = strokes, texts = texts, images = images, blocks = blocks)) }
                 view.onBlockSelectionChanged = { id -> if (isActive) onBlockSelection(id) }
                 view.onBlockPastEdge = onBlockPastEdge
                 view.onCanvasAction = { if (isActive) onCanvasAction(it) }; view.canPaste = canPaste
@@ -2590,6 +2606,7 @@ private fun toolbarToolLabel(tool: String): String = when (tool) {
     "Lasso" -> stringResource(R.string.editor_rail_lasso)
     "Fill" -> stringResource(R.string.editor_fill)
     "Laser" -> stringResource(R.string.tools_laser)
+    "Beautify" -> stringResource(R.string.editor_beautify)
     "Pressure" -> stringResource(R.string.editor_rail_pressure)
     "Gestures" -> stringResource(R.string.editor_rail_gestures)
     "Table" -> stringResource(R.string.editor_rail_table)
@@ -2617,5 +2634,23 @@ internal fun startLayer(layers: List<InkLayer>): String {
     return (layers.firstOrNull { it.id == "ink" && editable(it) } ?: layers.firstOrNull(editable) ?: first).id
 }
 
+/** A text box over the handwriting: same left edge and line breaks, size from a written line, kept on the page. */
+internal fun handwritingTextBox(context: android.content.Context, strokes: List<InkStroke>, text: String, below: Boolean, choice: FontChoice, infinite: Boolean, shape: Float): InkText {
+    val points = strokes.flatMap { it.points }
+    val left = points.minOf { it.x }
+    val top = points.minOf { it.y }; val bottom = points.maxOf { it.y }
+    val files = choice.storedFiles(context)
+    val size = HandwritingLayout.size(strokes, text, InkText(text = text, x = 0f, y = 0f, font = choice.builtIn, fontFiles = files), shape)
+    // The baseline that puts the top of the first line's letters where the top of the writing was.
+    val rise = HandwritingLayout.letters(text.lineSequence().first(), InkText(text = text, x = 0f, y = 0f, size = size, font = choice.builtIn, fontFiles = files)).top
+    val baseline = (if (below) bottom + .01f else top) - rise / (600f * shape)
+    // The text starts where the writing did. Only when its longest word would pass the page's right edge does it move left, by just enough.
+    val shaped = InkText(text = text, x = 0f, y = baseline, size = size, layerId = strokes.first().layerId,
+        color = strokes.first().color, font = choice.builtIn, fontFiles = files)
+    val longestWord = text.split(' ', '\n').maxOf { HandwritingLayout.width(it, shaped) } + .02f
+    val x = if (infinite) left else left.coerceIn(0f, (.97f - longestWord).coerceAtLeast(0f))
+    val block = shaped.copy(x = x)
+    return HandwritingLayout.fit(block, if (infinite) .9f else .97f - x)
+}
 /** Marks a confirmation that applies one of the user's own templates to all pages (the rest of the text is the template's file name). */
 private const val OWN_PREFIX = "custom:"
