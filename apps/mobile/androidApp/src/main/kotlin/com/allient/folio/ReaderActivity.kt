@@ -1378,7 +1378,7 @@ class ReaderActivity : AppCompatActivity() {
         pdf?.let { model.position(JSONObject().put("page", page).toString(), if (it.pageCount <= 1) 1.0 else page.toDouble() / (it.pageCount - 1)) }
         navigator?.currentLocator?.value?.let { locator -> model.position(locator.toJSON().toString(), locator.locations.totalProgression ?: locator.locations.progression ?: 0.0) }
     }
-    override fun onPause() { saveReadingPosition(); super.onPause() }
+    override fun onPause() { releasePenKeys(); saveReadingPosition(); super.onPause() }
     override fun onDestroy() {
         val session=pdf; val book=publication
         super.onDestroy()

@@ -1160,6 +1160,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (event.pointerCount == 0) return true
         val penTouching = (0 until event.pointerCount).any { isStylus(event.getToolType(it)) }
         if (penTouching) { penProximity.touched(event.eventTime); penButtonsChanged(event) }
+        if (penTouching && event.actionMasked == MotionEvent.ACTION_DOWN) keepPenKeys()
         if (event.actionMasked == MotionEvent.ACTION_DOWN) palmGesture = !penTouching && penProximity.near(event.eventTime)
         penState?.let { if (shareGesture(it, event, penTouching)) return true }
         if (palmGesture && !penTouching) {
@@ -1512,6 +1513,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     override fun onHoverEvent(event: MotionEvent): Boolean {
         if (event.pointerCount > 0 && isStylus(event.getToolType(0))) {
             penProximity.hovered(event.eventTime) // the hand is about to rest on the screen
+            if (event.actionMasked == MotionEvent.ACTION_HOVER_ENTER) keepPenKeys()
             penButtonsChanged(event)
             if (activePointerId != MotionEvent.INVALID_POINTER_ID) return true
             eraserCursor = if (event.actionMasked == MotionEvent.ACTION_HOVER_EXIT) null else position(event.x, event.y)

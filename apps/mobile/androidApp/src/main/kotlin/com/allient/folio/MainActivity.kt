@@ -66,11 +66,14 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * The Lenovo Tab Pen Plus keys act on release, and may send nothing else. Any other key is forwarded here only when
-     * its press never reached the window (Android drops it when leaving touch mode): a press a focused view used is done.
+     * The Lenovo Tab Pen Plus keys act on release, and may send nothing else. Any other key is forwarded here when its
+     * press was a pen key's ([isPenKeyPress]) or never reached the window (Android drops it when leaving touch mode):
+     * a press a focused view used is done.
      */
     override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean =
-        (event.isVendorPenKey() || event.downTime != keyDownSeen) && handlePenAwayKey(event, PenAwayKeys.handler) || super.onKeyUp(keyCode, event)
+        (event.isVendorPenKey() || event.downTime != keyDownSeen || isPenKeyPress(event)) && handlePenAwayKey(event, PenAwayKeys.handler) || super.onKeyUp(keyCode, event)
+
+    override fun onPause() { releasePenKeys(); super.onPause() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

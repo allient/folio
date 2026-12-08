@@ -28,6 +28,26 @@ class NotebookPenKeyTest {
         }
     }
 
+    /** A pen button acts on release in a notebook too, once, through the activity's key-down and key-up. */
+    @Test
+    fun aPenButtonsPageKeyActsOnceWhenItIsLetGo() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val previous = PenAwayKeys.handler
+                val seen = mutableListOf<PenKey>()
+                PenAwayKeys.handler = { seen += it; true }
+                try {
+                    fun send(action: Int) = activity.dispatchKeyEvent(KeyEvent(300, 300, action, KeyEvent.KEYCODE_PAGE_DOWN, 0, 0, -1, 0, 0,
+                        InputDevice.SOURCE_KEYBOARD or InputDevice.SOURCE_STYLUS))
+                    send(KeyEvent.ACTION_DOWN)
+                    assertEquals(emptyList<PenKey>(), seen)
+                    send(KeyEvent.ACTION_UP)
+                } finally { PenAwayKeys.handler = previous }
+                assertEquals(listOf(PenKey.Primary), seen)
+            }
+        }
+    }
+
     /** A focused control that used a page key's press keeps it: the release must not turn the page as well. */
     @Test
     fun aPageKeyAFocusedViewConsumedDoesNotAlsoTurnThePage() {
