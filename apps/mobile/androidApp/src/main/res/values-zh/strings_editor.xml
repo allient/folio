@@ -219,6 +219,10 @@
     <string name="editor_pan_tool">平移工具</string>
     <string name="editor_pan_tool_detail">用手指或笔拖动页面</string>
     <string name="editor_write_with_finger">用手指书写</string>
+    <string name="editor_hold_for_shapes">停笔以修正形状</string>
+    <string name="editor_hold_for_shapes_detail">画完线条或形状后保持笔不动</string>
+    <string name="editor_scribble_erase">涂划擦除</string>
+    <string name="editor_scribble_erase_detail">用钢笔在字迹上来回涂划</string>
     <string name="editor_touch_zoom">触摸缩放</string>
     <string name="editor_swipe_pages">左右滑动翻页</string>
     <string name="editor_long_press_select">长按选择</string>

@@ -4,6 +4,9 @@ import android.content.SharedPreferences
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import androidx.core.view.doOnLayout
 
 /** What a short press (click) of a pen button does while the pen touches or hovers over the page. */
 internal enum class PenClickAction(val key: String) {
@@ -114,9 +117,12 @@ internal class PenButtonTracker {
 
     /** At a pen touch-down: the hold action when a button is held, which also keeps that press from counting as a click. */
     fun holdAt(event: MotionEvent, settings: PenButtonSettings): PenHoldAction {
-        if (event.buttonState and STYLUS_BUTTONS == 0 || settings.hold == PenHoldAction.None) return PenHoldAction.None
-        held = true
-        return settings.hold
+        if (settings.hold == PenHoldAction.None) return PenHoldAction.None
+        val button = event.buttonState and STYLUS_BUTTONS != 0
+        if (button) held = true
+        // Asked even then: a pen may report one press both ways.
+        val key = usePenKeyHold()
+        return if (button || key) settings.hold else PenHoldAction.None
     }
 
     private companion object { const val STYLUS_BUTTONS = MotionEvent.BUTTON_STYLUS_PRIMARY or MotionEvent.BUTTON_STYLUS_SECONDARY }
@@ -128,7 +134,8 @@ internal enum class PenKey { Primary, Secondary, LongPress, NextPage, PreviousPa
 /**
  * Pens reach apps in two ways: Android 14+ sends `KEYCODE_STYLUS_BUTTON_*`; many Bluetooth pens (Redmi Smart Pen, page-turn
  * remotes, S Pen remote) act as a separate input device that sends Page Down and Page Up. Those two are the primary and
- * secondary button when the device is not a full keyboard; from a real keyboard they stay plain page keys. Null for any other key.
+ * secondary button when the device is not a full keyboard; from a real keyboard they stay plain page keys. The Xiaomi Focus Pen
+ * Pro's squeeze arrives as Button 7, the primary button unless a game controller sent it. Null for any other key.
  */
 internal fun penKey(event: KeyEvent): PenKey? = when (event.keyCode) {
     KeyEvent.KEYCODE_STYLUS_BUTTON_PRIMARY -> PenKey.Primary
@@ -139,6 +146,8 @@ internal fun penKey(event: KeyEvent): PenKey? = when (event.keyCode) {
     LENOVO_PEN_CLICK -> if (isPenDevice(event)) PenKey.Primary else null
     LENOVO_PEN_DOUBLE_CLICK -> if (isPenDevice(event)) PenKey.Secondary else null
     LENOVO_PEN_LONG_PRESS -> if (isPenDevice(event)) PenKey.LongPress else null
+    // Not isPenDevice: what device HyperOS reports for the squeeze is unknown, so only game controllers are ruled out.
+    KeyEvent.KEYCODE_BUTTON_7 -> if (isGameController(event)) null else PenKey.Primary
     else -> null
 }
 
@@ -148,6 +157,9 @@ private const val LENOVO_PEN_LONG_PRESS = 603
 
 /** Those vendor keys arrive as a key-up only, so they act on release; every other pen key acts on press. */
 internal fun KeyEvent.isVendorPenKey() = keyCode == LENOVO_PEN_CLICK || keyCode == LENOVO_PEN_DOUBLE_CLICK || keyCode == LENOVO_PEN_LONG_PRESS
+
+private fun isGameController(event: KeyEvent) =
+    event.isFromSource(InputDevice.SOURCE_GAMEPAD) || event.isFromSource(InputDevice.SOURCE_JOYSTICK)
 
 private fun isPenDevice(event: KeyEvent): Boolean {
     if (event.isFromSource(InputDevice.SOURCE_STYLUS) || event.isFromSource(InputDevice.SOURCE_BLUETOOTH_STYLUS)) return true
@@ -165,18 +177,97 @@ internal object PenAwayKeys {
 /** The press ([KeyEvent.getDownTime]) of the last pen key whose key-down arrived. */
 private var penKeyPress = -1L
 
+/** The pen button sent as a key that is still down (Xiaomi and Redmi Smart Pens), and the press a stroke has used. */
+private var heldPenKey = KeyEvent.KEYCODE_UNKNOWN
+private var heldPenKeyAt = 0L
+private var strokePenKeyPress = -1L
+
+/** Longest a button counts as held: a release that never reached the app must not leave every later stroke erasing. */
+internal const val PEN_KEY_HOLD_MAX_MS = 20_000L
+/** The clock held buttons are timed by; tests set it. */
+internal var penKeyClock: () -> Long = { android.os.SystemClock.uptimeMillis() }
+
+/** At a pen touch-down: whether a button sent as a key is held, which also keeps that press from counting as a click. */
+private fun usePenKeyHold(): Boolean {
+    if (heldPenKey == KeyEvent.KEYCODE_UNKNOWN) return false
+    if (penKeyClock() - heldPenKeyAt > PEN_KEY_HOLD_MAX_MS) { releasePenKeys(); return false }
+    strokePenKeyPress = penKeyPress
+    return true
+}
+
+/**
+ * Whether [event]'s button belongs to a pen, so it can be held to erase. A page-turn remote or any other device that is
+ * not a pen keeps acting on press, as it always did; only pen keys act on release.
+ */
+private fun isHoldablePenKey(event: KeyEvent): Boolean =
+    event.keyCode == KeyEvent.KEYCODE_BUTTON_7 || event.keyCode == KeyEvent.KEYCODE_STYLUS_BUTTON_PRIMARY || event.keyCode == KeyEvent.KEYCODE_STYLUS_BUTTON_SECONDARY ||
+        event.isFromSource(InputDevice.SOURCE_STYLUS) || event.isFromSource(InputDevice.SOURCE_BLUETOOTH_STYLUS) || (event.device?.isPenNamed() == true)
+
+private fun InputDevice.isPenNamed() = name.orEmpty().lowercase().let { "pen" in it || "stylus" in it }
+
+/** A pen's button has arrived as a key since the app started: this pen sends keys, so its presses are worth protecting. */
+private var penKeySeen = false
+
+/** This pen sends keys: one has arrived, or a keyboard-like device named as a pen is connected. */
+private fun penSendsKeys() = penKeySeen || penKeyDeviceConnected()
+
+private fun penKeyDeviceConnected() = InputDevice.getDeviceIds().any { id ->
+    InputDevice.getDevice(id)?.let { !it.isVirtual && it.supportsSource(InputDevice.SOURCE_KEYBOARD) && it.isPenNamed() } == true
+}
+
+/** For an activity that stops getting keys: a button whose release it will never see must not stay held. */
+internal fun releasePenKeys() { heldPenKey = KeyEvent.KEYCODE_UNKNOWN }
+
+/** Whether [handlePenAwayKey] took the key-down of this press, so it also gets the release. */
+internal fun isPenKeyPress(event: KeyEvent) = event.downTime == penKeyPress
+
+private const val PEN_KEY_FOCUS = "folio-pen-key-focus"
+
+/**
+ * Call when a pen comes over or onto a page. Android swallows the press of a page key that takes a window out of touch
+ * mode (every press after writing) unless a view already has focus, and a swallowed press cannot be held. So a 1 px view
+ * takes focus; it is outside Compose, so no list scrolls to show it.
+ */
+internal fun View.keepPenKeys() {
+    // Pens that send no keys (every ordinary pen) never get this: the page is left exactly as it is.
+    if (!penSendsKeys()) return
+    val content = rootView.findViewById<ViewGroup>(android.R.id.content) ?: return
+    // Posted: this is called while the view tree is dispatching the pen's event.
+    content.post {
+        // A text field being edited keeps its focus: the pen passing over the page must not close the keyboard.
+        if (rootView.findFocus()?.let { it.tag != PEN_KEY_FOCUS && it.onCheckIsTextEditor() } == true) return@post
+        val target = content.findViewWithTag<View>(PEN_KEY_FOCUS) ?: View(content.context).also {
+            it.tag = PEN_KEY_FOCUS
+            it.isFocusableInTouchMode = true
+            it.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            if (android.os.Build.VERSION.SDK_INT >= 26) it.defaultFocusHighlightEnabled = false
+            content.addView(it, ViewGroup.LayoutParams(1, 1))
+        }
+        if (!target.isFocused) target.doOnLayout { if (rootView.findFocus()?.onCheckIsTextEditor() != true) it.requestFocus() }
+    }
+}
+
 /**
  * For an activity's dispatchKeyEvent: sends pen buttons and page keys to [handler] (once per press) and reports them as used.
+ * A pen button can be held to erase, so it acts on release, and only after a short press that no stroke used.
  * Page Up and Page Down are navigation keys: when one makes Android leave touch mode (right after a tap), its key-down is
  * swallowed and only the key-up arrives, so a key-up without its key-down acts too.
  */
 internal fun handlePenAwayKey(event: KeyEvent, handler: ((PenKey) -> Boolean)?): Boolean {
     val key = penKey(event) ?: return false
+    if (event.action == KeyEvent.ACTION_UP && event.keyCode == heldPenKey) releasePenKeys()
     if (handler == null) return false
+    val holdable = (key == PenKey.Primary || key == PenKey.Secondary) && !event.isVendorPenKey() && isHoldablePenKey(event)
+    val released = event.action == KeyEvent.ACTION_UP && !event.isCanceled
+    if (event.action == KeyEvent.ACTION_DOWN) {
+        penKeyPress = event.downTime
+        if (holdable) { heldPenKey = event.keyCode; heldPenKeyAt = penKeyClock(); penKeySeen = true }
+    }
     val fires = when {
         event.isVendorPenKey() -> event.action == KeyEvent.ACTION_UP
-        event.action == KeyEvent.ACTION_DOWN -> { penKeyPress = event.downTime; event.repeatCount == 0 }
-        else -> event.action == KeyEvent.ACTION_UP && !event.isCanceled && event.downTime != penKeyPress
+        holdable -> released && event.downTime != strokePenKeyPress && event.eventTime - event.downTime < PenButtonSettings.CLICK_MS
+        event.action == KeyEvent.ACTION_DOWN -> event.repeatCount == 0
+        else -> released && event.downTime != penKeyPress
     }
     if (fires) handler(key)
     return true

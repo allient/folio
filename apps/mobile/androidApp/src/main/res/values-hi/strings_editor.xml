@@ -219,6 +219,10 @@
     <string name="editor_pan_tool">खिसकाने का टूल</string>
     <string name="editor_pan_tool_detail">उंगली या पेन से पेज खींचें</string>
     <string name="editor_write_with_finger">उंगली से लिखें</string>
+    <string name="editor_hold_for_shapes">आकार सुधारने के लिए रोके रखें</string>
+    <string name="editor_hold_for_shapes_detail">रेखा या आकार के अंत में पेन को स्थिर रखें</string>
+    <string name="editor_scribble_erase">घसीटकर मिटाएँ</string>
+    <string name="editor_scribble_erase_detail">पेन से लिखावट पर आगे-पीछे घसीटें</string>
     <string name="editor_touch_zoom">छूकर ज़ूम करें</string>
     <string name="editor_swipe_pages">पेज बदलने के लिए बाएं/दाएं स्वाइप करें</string>
     <string name="editor_long_press_select">चुनने के लिए देर तक दबाएं</string>

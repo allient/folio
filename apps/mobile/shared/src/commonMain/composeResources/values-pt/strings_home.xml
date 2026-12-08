@@ -359,6 +359,8 @@
     <string name="prefs_usage_detail">Dados de uso e relatórios de erros anônimos pelo Google Analytics e Crashlytics. Nunca o conteúdo, os títulos ou os nomes das suas notas e livros.</string>
     <string name="prefs_trash_title">Lixeira</string>
     <string name="prefs_trash_detail">Os itens excluídos ficam na lixeira por esse tempo e depois são apagados quando o Folio é aberto.</string>
+    <string name="prefs_ink_search_title">Pesquisar escrita à mão</string>
+    <string name="prefs_ink_search_detail">Encontre palavras em páginas manuscritas. Lidas neste dispositivo; baixa seu idioma de escrita uma vez</string>
     <plurals name="prefs_retention_days">
         <item quantity="one">%1$d dia</item>
         <item quantity="other">%1$d dias</item>

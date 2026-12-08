@@ -219,6 +219,10 @@
     <string name="editor_pan_tool">Outil Déplacer</string>
     <string name="editor_pan_tool_detail">Faites glisser la page avec un doigt ou le stylet</string>
     <string name="editor_write_with_finger">Écrire avec le doigt</string>
+    <string name="editor_hold_for_shapes">Maintenir pour parfaire les formes</string>
+    <string name="editor_hold_for_shapes_detail">Gardez le stylet immobile à la fin d’un trait ou d’une forme</string>
+    <string name="editor_scribble_erase">Gribouiller pour effacer</string>
+    <string name="editor_scribble_erase_detail">Raturez l’écriture par des allers-retours au stylo</string>
     <string name="editor_touch_zoom">Toucher pour zoomer</string>
     <string name="editor_swipe_pages">Balayer à gauche/droite pour changer de page</string>
     <string name="editor_long_press_select">Appui long pour sélectionner</string>

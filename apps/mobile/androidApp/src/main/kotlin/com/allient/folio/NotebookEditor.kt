@@ -290,6 +290,10 @@ internal fun NotebookEditor(
     var eraserMode by remember { mutableStateOf(runCatching { EraserMode.valueOf(preferences.getString("eraserMode", "Stroke")!!) }.getOrDefault(EraserMode.Stroke)) }
     var eraserWidth by remember { mutableFloatStateOf(preferences.getFloat("eraserWidth", 22f).coerceIn(4f, 80f)) }
     var eraseActiveLayerOnly by remember { mutableStateOf(preferences.getBoolean("eraseActiveLayerOnly", true)) }
+    var unwritten by remember { mutableStateOf(emptySet<String>()) }
+    var holdForShapes by remember { mutableStateOf(preferences.getBoolean("holdForShapes", false)) }
+    var scribbleErases by remember { mutableStateOf(preferences.getBoolean("scribbleErases", false)) }
+    LaunchedEffect(holdForShapes, scribbleErases) { preferences.edit().putBoolean("holdForShapes", holdForShapes).putBoolean("scribbleErases", scribbleErases).apply() }
     var autoReturnToPen by remember { mutableStateOf(preferences.getBoolean("autoReturnToPen", false)) }
     var lassoKind by remember { mutableStateOf(LassoKind.Freeform) }
     var lassoAutoSwitch by remember { mutableStateOf(false) }
@@ -1569,6 +1573,8 @@ internal fun NotebookEditor(
                     ToolToggle(stringResource(R.string.editor_touch_zoom), "", pinchToZoom, { pinchToZoom = it })
                     ToolToggle(stringResource(R.string.editor_swipe_pages), "", horizontalPageSwipe, { horizontalPageSwipe = it })
                     ToolToggle(stringResource(R.string.editor_long_press_select), "", longPressSelectEnabled, { longPressSelectEnabled = it })
+                    ToolToggle(stringResource(R.string.editor_hold_for_shapes), stringResource(R.string.editor_hold_for_shapes_detail), holdForShapes, { holdForShapes = it })
+                    ToolToggle(stringResource(R.string.editor_scribble_erase), stringResource(R.string.editor_scribble_erase_detail), scribbleErases, { scribbleErases = it })
                     PenButtonsSettings(penButtons, { penButtons = it }, Modifier.padding(vertical = 8.dp))
                 }
                 "customize toolbar" -> {
@@ -1860,6 +1866,7 @@ internal fun NotebookEditor(
                                             shapeLineStyle = shapeLineStyle, fillColor = fillColor, eraserMode = eraserMode, eraserWidth = eraserWidth,
                                             eraseActiveLayerOnly = eraseActiveLayerOnly, lassoKind = lassoKind, fingerDrawing = fingerDrawing, pinchToZoom = pinchToZoom,
                                             penButtons = penButtons, onPenButton = { penButton(it) },
+                                            holdForShapes = holdForShapes, scribbleErases = scribbleErases, unwritten = unwritten,
                                             activeLayerId = if (model.id == page.id) activeLayer else model.layers.takeIf { it.isNotEmpty() }?.let(::startLayer) ?: "ink",
                                             selectedIds = if (model.id == page.id) selectedIds else emptySet(),
                                             onVerticalFingerScroll = ::scrollPages, onVerticalFingerScrollEnd = ::releaseScrollPull,
@@ -1972,6 +1979,8 @@ internal fun NotebookEditor(
                                         view.layers = page.layers; view.activeLayerId = activeLayer; view.template = page.template; view.paperColor = page.paperColor
                                         view.fingerDrawing = fingerDrawing; view.pinchToZoomEnabled = pinchToZoom
                                         view.penButtons = penButtons; view.onPenButton = { penButton(it) }
+                                        view.holdForShapes = holdForShapes; view.scribbleErases = scribbleErases
+                                        view.unwritten = unwritten
                                         view.onPenDown = { if (FingerDrawing.penUsed(preferences)) { fingerDrawing = false; android.widget.Toast.makeText(context, R.string.pen_detected_finger_writing_off, android.widget.Toast.LENGTH_LONG).show() } }
                                         view.singlePageFingerSwipeEnabled = effectivePageLayout == "Single Page" && !notebook.infiniteCanvas && horizontalPageSwipe
                                         view.longPressSelectEnabled = longPressSelectEnabled && fingerDrawing
@@ -2243,7 +2252,8 @@ internal fun NotebookEditor(
                         }
                     }
                     activeAudio?.let { attachment ->
-                        RecordingMiniPlayer(attachment, onClose = { activeAudio = null }, Modifier.align(Alignment.BottomCenter).padding(12.dp))
+                        RecordingMiniPlayer(attachment, onClose = { activeAudio = null }, Modifier.align(Alignment.BottomCenter).padding(12.dp),
+                            onUnwritten = { unwritten = it })
                     }
                 }
                 if (!focusMode && railOnRight) { Box(Modifier.width(1.dp).fillMaxHeight().background(ChromeLine)); Rail() }
@@ -2304,6 +2314,9 @@ private fun NotebookPageCanvas(
     fingerDrawing: Boolean,
     penButtons: PenButtonSettings,
     onPenButton: (PenClickAction) -> Unit,
+    holdForShapes: Boolean,
+    scribbleErases: Boolean,
+    unwritten: Set<String>,
     pinchToZoom: Boolean,
     pageSwipeEnabled: Boolean,
     longPressSelectEnabled: Boolean,
@@ -2359,6 +2372,7 @@ private fun NotebookPageCanvas(
                 view.layers = model.layers; view.activeLayerId = activeLayerId; view.template = model.template; view.paperColor = model.paperColor
                 view.fingerDrawing = fingerDrawing; view.pinchToZoomEnabled = pinchToZoom; view.singleFingerVerticalSwipe = swipeEnabled
                 view.penButtons = penButtons; view.onPenButton = onPenButton
+                view.holdForShapes = holdForShapes; view.scribbleErases = scribbleErases; view.unwritten = unwritten
                 view.twoFingerVerticalScroll = stackedCanvas
                 view.singlePageFingerSwipeEnabled = pageSwipeEnabled; view.onHorizontalFingerSwipe = onHorizontalFingerSwipe
                 view.longPressSelectEnabled = longPressSelectEnabled
@@ -2377,7 +2391,7 @@ private fun NotebookPageCanvas(
 }
 
 @Composable
-private fun RecordingMiniPlayer(attachment: NoteAttachment, onClose: () -> Unit, modifier: Modifier = Modifier) {
+private fun RecordingMiniPlayer(attachment: NoteAttachment, onClose: () -> Unit, modifier: Modifier = Modifier, onUnwritten: (Set<String>) -> Unit = {}) {
     val english = rememberEnglishResources()
     var ready by remember(attachment.id) { mutableStateOf(false) }
     var playing by remember(attachment.id) { mutableStateOf(false) }
@@ -2397,6 +2411,11 @@ private fun RecordingMiniPlayer(attachment: NoteAttachment, onClose: () -> Unit,
         } catch (_: Exception) { error = true }
         onDispose { runCatching { player.release() } }
     }
+    // Ink written later in the recording than the moment playing. Nothing fades before playback starts or once it ends.
+    val unwritten = if (!ready || (!playing && (position <= 0 || position >= duration))) emptySet()
+        else attachment.inkTimes.filterValues { it > position }.keys
+    LaunchedEffect(unwritten) { onUnwritten(unwritten) }
+    DisposableEffect(attachment.id) { onDispose { onUnwritten(emptySet()) } }
     LaunchedEffect(player, playing) {
         while (playing) {
             position = runCatching { player.currentPosition }.getOrDefault(position)

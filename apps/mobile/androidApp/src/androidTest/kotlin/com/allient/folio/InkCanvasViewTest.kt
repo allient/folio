@@ -47,6 +47,45 @@ class InkCanvasViewTest {
         assertTrue(canvas.strokes.map { it.id }.distinct().size == 2)
     }
 
+    @Test fun holdingForShapesIsOffUntilTheUserTurnsItOn() = onCanvas { canvas ->
+        assertFalse(canvas.holdForShapes)
+        assertFalse(canvas.scribbleErases)
+    }
+
+    @Test fun aHeldStrokeBecomesAStraightLineAndTheLiftAddsNothing() = onCanvas { canvas ->
+        canvas.holdForShapes = true
+        canvas.send(MotionEvent.ACTION_DOWN, 100f, 500f, .5f)
+        for (step in 1..10) canvas.send(MotionEvent.ACTION_MOVE, 100f + step * 80f, 500f + step % 2 * 6f, .5f)
+        canvas.snapHeldShape()
+        canvas.send(MotionEvent.ACTION_MOVE, 950f, 900f, .5f)
+        canvas.send(MotionEvent.ACTION_UP, 950f, 900f, 0f)
+        val line = canvas.strokes.single()
+        assertEquals("shape-v1", line.engine)
+        assertEquals(2, line.points.size)
+        assertEquals(line.points.first().y, line.points.last().y, 0f)
+    }
+
+    @Test fun aScribbleOverInkErasesItOnlyWhenTurnedOn() = onCanvas { canvas ->
+        fun write() {
+            canvas.send(MotionEvent.ACTION_DOWN, 300f, 480f, .5f)
+            canvas.send(MotionEvent.ACTION_MOVE, 320f, 540f, .5f)
+            canvas.send(MotionEvent.ACTION_UP, 320f, 540f, 0f)
+        }
+        fun scribble() {
+            canvas.send(MotionEvent.ACTION_DOWN, 200f, 495f, .5f)
+            for (pass in 1..7) canvas.send(MotionEvent.ACTION_MOVE, if (pass % 2 == 0) 200f else 450f, 495f + pass * 6f, .5f)
+            canvas.send(MotionEvent.ACTION_UP, 450f, 540f, 0f)
+        }
+        write(); scribble()
+        assertEquals("Off by default: the scribble is ink", 2, canvas.strokes.size)
+        canvas.strokes = emptyList()
+        canvas.scribbleErases = true
+        write(); scribble()
+        assertEquals("Both the writing and the scribble are gone", 0, canvas.strokes.size)
+        scribble()
+        assertEquals("Over bare paper a scribble is ink", 1, canvas.strokes.size)
+    }
+
     @Test fun flushWithoutUpCommitsExactlyOnce() = onCanvas { canvas ->
         var commits = 0
         canvas.onStrokesChanged = { commits++ }

@@ -90,10 +90,69 @@ class PenButtonsTest {
         assertEquals("It acts once, on release", listOf(PenKey.Primary), seen)
     }
 
+    @Test fun xiaomiFocusPenProSqueezeIsThePrimaryButtonButAGamepadsButtonIsNot() {
+        fun key(source: Int) = KeyEvent(0L, 0L, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_7, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, source)
+        assertEquals(PenKey.Primary, penKey(key(InputDevice.SOURCE_KEYBOARD)))
+        assertNull(penKey(key(InputDevice.SOURCE_GAMEPAD)))
+        assertNull(penKey(key(InputDevice.SOURCE_JOYSTICK)))
+    }
+
+    @Test fun aPenKeyHeldAsThePenTouchesErasesAndDoesNotAlsoClick() {
+        fun key(action: Int, downTime: Long, eventTime: Long = downTime) = KeyEvent(downTime, eventTime, action, KeyEvent.KEYCODE_PAGE_DOWN, 0, 0,
+            KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD or InputDevice.SOURCE_STYLUS)
+        val clicks = mutableListOf<PenKey>()
+        fun send(event: KeyEvent) = handlePenAwayKey(event) { clicks += it; true }
+        val tracker = PenButtonTracker(); val settings = PenButtonSettings()
+        val touch = pen(MotionEvent.ACTION_DOWN, 0, 5000)
+        releasePenKeys()
+
+        send(key(KeyEvent.ACTION_DOWN, 1000))
+        assertEquals(PenHoldAction.Erase, tracker.holdAt(touch, settings))
+        assertEquals("Every stroke while it stays down erases", PenHoldAction.Erase, tracker.holdAt(touch, settings))
+        send(key(KeyEvent.ACTION_UP, 1000, 1100))
+        assertEquals("A press a stroke used is not a click", emptyList<PenKey>(), clicks)
+        assertEquals("Let go, the pen writes again", PenHoldAction.None, tracker.holdAt(touch, settings))
+
+        send(key(KeyEvent.ACTION_DOWN, 2000))
+        assertEquals("Nothing happens until the button is let go", emptyList<PenKey>(), clicks)
+        send(key(KeyEvent.ACTION_UP, 2000, 2100))
+        assertEquals(listOf(PenKey.Primary), clicks)
+
+        send(key(KeyEvent.ACTION_DOWN, 3000))
+        send(key(KeyEvent.ACTION_UP, 3000, 3000 + PenButtonSettings.CLICK_MS + 100))
+        assertEquals("A long press that touched nothing is not a click", listOf(PenKey.Primary), clicks)
+
+        send(key(KeyEvent.ACTION_DOWN, 4000))
+        releasePenKeys()
+        assertEquals("A paused screen forgets the button", PenHoldAction.None, tracker.holdAt(touch, settings))
+    }
+
     @Test fun longPressSettingIsSavedAndDefaultsToNothing() {
         val preferences = InstrumentationRegistry.getInstrumentation().targetContext.getSharedPreferences("pen-test-${UUID.randomUUID()}", Context.MODE_PRIVATE)
         assertEquals(PenAwayAction.None, PenButtonSettings.read(preferences).awayLong)
         PenButtonSettings(awayLong = PenAwayAction.Lasso).save(preferences)
         assertEquals(PenAwayAction.Lasso, PenButtonSettings.read(preferences).awayLong)
+    }
+
+    @Test fun aPenKeyThatNeverCameUpIsLetGoByItselfSoStrokesDoNotKeepErasing() {
+        val tracker = PenButtonTracker(); val settings = PenButtonSettings()
+        val touch = pen(MotionEvent.ACTION_DOWN, 0, 5000)
+        releasePenKeys()
+        try {
+            penKeyClock = { 1000L }
+            handlePenAwayKey(KeyEvent(1000, 1000, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_PAGE_DOWN, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0,
+                InputDevice.SOURCE_KEYBOARD or InputDevice.SOURCE_STYLUS)) { true }
+            penKeyClock = { 1500L }
+            assertEquals("Still held a moment later", PenHoldAction.Erase, tracker.holdAt(touch, settings))
+            penKeyClock = { 1000L + PEN_KEY_HOLD_MAX_MS + 1 }
+            assertEquals("Its release never came: ordinary writing", PenHoldAction.None, tracker.holdAt(touch, settings))
+        } finally { penKeyClock = { android.os.SystemClock.uptimeMillis() }; releasePenKeys() }
+    }
+
+    @Test fun aPenWithoutKeysKeepsItsButtonsExactlyAsBefore() {
+        val tracker = PenButtonTracker(); val settings = PenButtonSettings()
+        releasePenKeys()
+        assertEquals(PenHoldAction.None, tracker.holdAt(pen(MotionEvent.ACTION_DOWN, 0, 1000), settings))
+        assertEquals(PenHoldAction.Erase, tracker.holdAt(pen(MotionEvent.ACTION_DOWN, MotionEvent.BUTTON_STYLUS_PRIMARY, 2000), settings))
     }
 }

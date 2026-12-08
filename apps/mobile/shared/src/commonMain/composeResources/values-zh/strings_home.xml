@@ -350,6 +350,8 @@
     <string name="prefs_usage_detail">通过 Google Analytics 和 Crashlytics 发送匿名使用统计和崩溃报告。绝不包含笔记和书籍的内容、标题或名称。</string>
     <string name="prefs_trash_title">回收站</string>
     <string name="prefs_trash_detail">已删除的项目会在回收站中保留这么长时间，之后在 Folio 启动时删除。</string>
+    <string name="prefs_ink_search_title">搜索手写内容</string>
+    <string name="prefs_ink_search_detail">在手写页面中查找文字。在本设备上识别；首次需下载手写语言</string>
     <plurals name="prefs_retention_days">
         <item quantity="other">%1$d 天</item>
     </plurals>

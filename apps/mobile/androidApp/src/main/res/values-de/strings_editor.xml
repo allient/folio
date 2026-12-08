@@ -219,6 +219,10 @@
     <string name="editor_pan_tool">Hand-Werkzeug</string>
     <string name="editor_pan_tool_detail">Seite mit Finger oder Stift verschieben</string>
     <string name="editor_write_with_finger">Mit dem Finger schreiben</string>
+    <string name="editor_hold_for_shapes">Halten für saubere Formen</string>
+    <string name="editor_hold_for_shapes_detail">Den Stift am Ende einer Linie oder Form ruhig halten</string>
+    <string name="editor_scribble_erase">Kritzeln zum Löschen</string>
+    <string name="editor_scribble_erase_detail">Mit einem Stift hin und her über die Schrift streichen</string>
     <string name="editor_touch_zoom">Zoomen per Berührung</string>
     <string name="editor_swipe_pages">Nach links/rechts wischen zum Blättern</string>
     <string name="editor_long_press_select">Gedrückt halten zum Auswählen</string>

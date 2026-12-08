@@ -382,6 +382,8 @@
     <string name="prefs_usage_detail">Statistiques d'utilisation anonymes et rapports de plantage via Google Analytics et Crashlytics. Jamais le contenu, les titres ou les noms de vos notes et livres.</string>
     <string name="prefs_trash_title">Corbeille</string>
     <string name="prefs_trash_detail">Les éléments supprimés restent dans la corbeille pendant cette durée, puis sont effacés au démarrage de Folio.</string>
+    <string name="prefs_ink_search_title">Rechercher dans l’écriture manuscrite</string>
+    <string name="prefs_ink_search_detail">Trouvez des mots dans les pages manuscrites. Lues sur cet appareil ; télécharge une fois votre langue d’écriture</string>
     <plurals name="prefs_retention_days">
         <item quantity="one">%1$d jour</item>
         <item quantity="many">%1$d jours</item>
