@@ -1,6 +1,5 @@
-Folio 1.0.27
-- Embellecer: tu letra se convierte en texto mientras escribes, con la fuente que elijas. Actívalo en Personalizar barra.
-- Añade tus propias fuentes (TTF u OTF).
-- Con el lazo, selecciona varios textos, imágenes, notas y trazos a la vez; muévelos, cámbialos de tamaño, gíralos, cópialos, córtalos, pégalos o bórralos juntos.
-- Papel de cualquier color, con colores recientes y con nombre.
-- Menú del lazo más simple.
+Folio 1.0.28
+- Xiaomi Focus Pen Pro: el apretón es el botón principal del lápiz. Mantén un botón de un lápiz Xiaomi o Redmi mientras escribes para borrar.
+- Mantener para perfeccionar formas y garabatear para borrar, en Gestos (ambos apagados por defecto).
+- Grabaciones: mientras suena una, la tinta escrita después queda velada.
+- Busca en la escritura a mano de tus libretas, en Preferencias (apagado por defecto).

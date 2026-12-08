@@ -1,6 +1,5 @@
-Folio 1.0.27
-- Beautify: your handwriting becomes text as you write, in a font you pick. Turn it on in Customize Toolbar.
-- Add your own fonts (TTF or OTF).
-- Lasso several texts, images, notes and ink at once, then move, resize, turn, copy, cut, paste or delete them together.
-- Paper in any colour, with recent and named colours.
-- Simpler Lasso menu.
+Folio 1.0.28
+- Xiaomi Focus Pen Pro: the squeeze is the pen's main button. Hold a Xiaomi or Redmi pen button while writing to erase.
+- Hold to perfect shapes and scribble to erase, in Gestures (both off by default).
+- Recordings: while one plays, ink written later stays veiled.
+- Search the handwriting of your notebooks, in Preferences (off by default).
