@@ -118,7 +118,13 @@ internal data class NoteAttachment(
     val name: String,
     val path: String,
     val mimeType: String,
+    /** A recording's ink: stroke id to the milliseconds into the recording at which it was begun. Written only when set. */
+    val inkTimes: Map<String, Long> = emptyMap(),
 )
+
+/** The stroke the pen just added: [after] is [before] with one stroke on the end. Erasing, moving and pasting are not writing. */
+internal fun appendedStroke(before: List<InkStroke>, after: List<InkStroke>): InkStroke? =
+    after.lastOrNull()?.takeIf { after.size == before.size + 1 && after.getOrNull(after.size - 2) === before.lastOrNull() }
 
 internal data class NotebookPage(
     val id: String = UUID.randomUUID().toString(),
@@ -1072,7 +1078,10 @@ internal class NotebookStorage(context: Context) {
         pins = note.objects("pins").map { CanvasPin(it.id(), it.optString("name", "Pin"), it.number("x", .5f, -100000f, 100000f), it.number("y", .5f, -100000f, 100000f), it.number("zoom", 1f, .1f, 5f)) },
         tags = note.strings("tags"),
         attachments = note.objects("attachments").map {
-            NoteAttachment(it.id(), it.optString("name", "Attachment"), it.optString("path", ""), it.optString("mimeType", "application/octet-stream"))
+            NoteAttachment(it.id(), it.optString("name", "Attachment"), it.optString("path", ""), it.optString("mimeType", "application/octet-stream"),
+                inkTimes = it.optJSONObject("inkTimes")?.let { times ->
+                    times.keys().asSequence().associateWith { id -> times.optLong(id).coerceAtLeast(0) }
+                }.orEmpty())
         },
     ).let { if (it.infiniteCanvas && it.canvasVersion == 0) migrateInfiniteCanvas(it) else it }
 
@@ -1087,6 +1096,7 @@ internal class NotebookStorage(context: Context) {
         .put("folderId", note.folderId ?: "").put("favorite", note.favorite).put("openedAt", note.openedAt)
         .put("tags", array(note.tags)).put("attachments", array(note.attachments.map {
             JSONObject().put("id", it.id).put("name", it.name).put("path", it.path).put("mimeType", it.mimeType)
+                .apply { if (it.inkTimes.isNotEmpty()) put("inkTimes", JSONObject().also { times -> it.inkTimes.forEach { (id, at) -> times.put(id, at) } }) }
         })).put("pages", array(note.pages.map { page ->
             JSONObject().put("id", page.id).put("template", page.template).put("outline", page.outline)
                 .put("layers", array(page.layers.map { layer ->

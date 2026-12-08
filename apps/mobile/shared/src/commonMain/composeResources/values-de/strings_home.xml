@@ -366,6 +366,8 @@
     <string name="prefs_usage_detail">Anonyme Nutzungs- und Absturzberichte über Google Analytics und Crashlytics. Niemals Inhalte, Titel oder Namen deiner Notizen und Bücher.</string>
     <string name="prefs_trash_title">Papierkorb</string>
     <string name="prefs_trash_detail">Gelöschte Elemente bleiben so lange im Papierkorb und werden dann beim Start von Folio gelöscht.</string>
+    <string name="prefs_ink_search_title">Handschrift durchsuchen</string>
+    <string name="prefs_ink_search_detail">Wörter auf handschriftlichen Seiten finden. Gelesen auf diesem Gerät; lädt deine Schreibsprache einmal herunter</string>
     <plurals name="prefs_retention_days">
         <item quantity="one">%1$d Tag</item>
         <item quantity="other">%1$d Tage</item>

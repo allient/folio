@@ -129,7 +129,8 @@
         "id": { "type": "string", "minLength": 1 },
         "name": { "type": "string" },
         "path": { "type": "string", "pattern": "^assets/[^/].*$" },
-        "mimeType": { "type": "string" }
+        "mimeType": { "type": "string" },
+        "inkTimes": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 }, "description": "Recordings only: stroke id to the milliseconds into the recording at which the stroke was begun, so playback can follow the writing. Missing when nothing was written." }
       },
       "additionalProperties": true
     }

@@ -359,6 +359,8 @@
     <string name="prefs_usage_detail">Datos de uso e informes de fallos anónimos mediante Google Analytics y Crashlytics. Nunca el contenido, los títulos ni los nombres de tus notas y libros.</string>
     <string name="prefs_trash_title">Papelera</string>
     <string name="prefs_trash_detail">Los elementos eliminados se guardan en la papelera durante este tiempo y luego se borran cuando Folio se inicia.</string>
+    <string name="prefs_ink_search_title">Buscar en la escritura a mano</string>
+    <string name="prefs_ink_search_detail">Encuentra palabras en páginas escritas a mano. Se leen en este dispositivo; descarga tu idioma de escritura una vez</string>
     <plurals name="prefs_retention_days">
         <item quantity="one">%1$d día</item>
         <item quantity="other">%1$d días</item>

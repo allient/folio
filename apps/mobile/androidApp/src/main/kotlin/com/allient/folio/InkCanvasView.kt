@@ -56,6 +56,12 @@ internal enum class ShapeLineStyle(val label: String) { Solid("Solid"), Dotted("
 internal enum class LassoKind { Smart, Freeform, Rectangle }
 internal enum class EraserMode(val label: String) { Pixel("Pixel Eraser"), Stroke("Stroke Eraser"), Lasso("Lasso Eraser") }
 
+private const val SHAPE_HOLD_MS = 600L
+private const val SHAPE_MIN_DP = 48f
+private const val SCRIBBLE_MIN_DP = 24f
+/** Scribbling out is for writing pens: pencil, brush or highlighter strokes going back and forth are shading. */
+private val SCRIBBLE_PENS = setOf("Pen", "Gel pen", "Fineliner", "Fountain pen")
+
 internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> Unit) : FrameLayout(context), PenPage {
     init {
         setWillNotDraw(false); contentDescription = "Handwriting canvas"; importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -467,6 +473,16 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     var onPenDown: (() -> Unit)? = null
     /** What the pen's buttons do (see [PenButtonSettings]): holds are applied to the stroke here, clicks go to [onPenButton]. */
     var penButtons = PenButtonSettings()
+    /** The pen held still at the end of a stroke draws the line or shape neatly ([recognizeShape]). */
+    var holdForShapes = true
+    /** A back-and-forth stroke of a writing pen over ink erases it ([crossesOut]). */
+    var scribbleErases = false
+    /** During playback of a recording, the strokes not written yet at that moment: drawn faded, never changed. */
+    var unwritten: Set<String> = emptySet()
+        set(value) { if (field != value) { field = value; invalidate() } }
+    private val fadePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+    private var holdAnchor = Offset.Zero
+    private val shapeHold = Runnable { snapHeldShape() }
     var onPenButton: ((PenClickAction) -> Unit)? = null
     private val penButtonTracker = PenButtonTracker()
     private fun penButtonsChanged(event: MotionEvent) { penButtonTracker.update(event, penButtons)?.let { onPenButton?.invoke(it) } }
@@ -1086,6 +1102,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 blocks = blocks.filter { it.layerId != activeLayerId || it.z >= PageOrder.INK }),
                 width, documentHeight, context.filesDir, allowImageDecode = false, ink = ink, viewportZoom = zoomValue, imageBitmaps = imageBitmaps, drawBackground = false)
         }
+        if (unwritten.isNotEmpty()) fadeUnwritten(canvas)
         selectionBounds()?.let { drawTransformBox(canvas, it) }
         blockContent.firstOrNull { it.id == selectedBlockId }?.let { block ->
             val bounds = blockBounds(block)
@@ -1585,6 +1602,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                     val elapsed = maxOf((eventTime - segmentStartedAt).coerceAtLeast(0), (activePoints.lastOrNull()?.elapsedMillis ?: -1L) + 1)
                     val accepted = InkPoint(point.x, point.y, pressure, elapsed)
                     activePoints += accepted
+                    if (holdForShapes) watchHold(point)
                     if (Build.VERSION.SDK_INT >= 29 && (frontInk?.hasActive == true || (activePoints.size == 1 && canUseFrontInk()))) {
                         frontInk?.append(accepted, activeBrush, width, documentHeight, zoomValue, panX, panY)
                     } else ink.append(accepted, activeBrush, width.toFloat(), documentHeight.toFloat())
@@ -1908,9 +1926,66 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     }
     private fun makeStroke(points: List<InkPoint>) = InkStroke(activeBrush.name, activeBrush.color, activeBrush.width, points, layerId = activeLayerId, engine = JetpackInkEngine.FORMAT,
         texture = activeBrush.texture, grain = activeBrush.grain, angle = activeBrush.angle, variant = activeBrush.variant)
+    /** Veils each unwritten stroke with the paper's colour: drawing it again, wider and nearly opaque. */
+    private fun fadeUnwritten(canvas: Canvas) {
+        val paper = if (infiniteCanvas) com.allient.folio.InfinitePaper.parse(template)?.background ?: Color.WHITE
+            else if (paperColor.isEmpty()) Color.WHITE else com.allient.folio.PagePaper.argb(paperColor)
+        fadePaint.color = (paper and 0xFFFFFF) or (0xC4 shl 24)
+        val hidden = layers.filterNot { it.visible }.map { it.id }.toSet()
+        for (stroke in strokes) {
+            if (stroke.id !in unwritten || stroke.layerId in hidden || stroke.points.isEmpty()) continue
+            fadePaint.strokeWidth = stroke.width * width / 600f * 1.5f + dp(1.5f) / zoomValue
+            val path = Path()
+            stroke.points.forEachIndexed { index, point ->
+                if (index == 0) path.moveTo(point.x * width, point.y * documentHeight)
+                else path.lineTo(point.x * width, point.y * documentHeight)
+            }
+            if (stroke.points.size == 1) path.lineTo(stroke.points[0].x * width + .1f, stroke.points[0].y * documentHeight)
+            canvas.drawPath(path, fadePaint)
+        }
+    }
+    /** Restarts the hold wait whenever the pen moves more than the touch slop on screen. */
+    private fun watchHold(point: Offset) {
+        val moved = hypot((point.x - holdAnchor.x) * width, (point.y - holdAnchor.y) * documentHeight) * zoomValue
+        if (activePoints.size > 1 && moved <= ViewConfiguration.get(context).scaledTouchSlop) return
+        holdAnchor = point
+        removeCallbacks(shapeHold); postDelayed(shapeHold, SHAPE_HOLD_MS)
+    }
+    private fun pagePixels(points: List<InkPoint>) = FloatArray(points.size * 2) {
+        val point = points[it / 2]
+        if (it % 2 == 0) point.x * width else point.y * documentHeight
+    }
+    /** Internal for tests: a detached view runs no delayed work. */
+    internal fun snapHeldShape() {
+        if (activePointerId == MotionEvent.INVALID_POINTER_ID || gestureMode != CanvasMode.Write || activeBrush.eraser || activePoints.isEmpty()) return
+        val outline = recognizeShape(pagePixels(activePoints), dp(SHAPE_MIN_DP) / zoomValue) ?: return
+        discardLiveStroke()
+        val points = List(outline.size / 2) { InkPoint(outline[it * 2] / width, outline[it * 2 + 1] / documentHeight, SolidPen.EDGE) }
+        val shape = makeStroke(points).copy(engine = "shape-v1", brush = "Fineliner")
+        strokes = strokes + shape; onStrokesChanged(strokes)
+        if (fingerStroke) rememberFingerStroke(shape)
+        // The gesture is over: further movement before the pen lifts draws nothing.
+        finishGesture()
+    }
+    private fun discardLiveStroke() {
+        activePoints.clear(); ink.clearLive()
+        if (Build.VERSION.SDK_INT >= 29) frontInk?.cancelActive()
+    }
+    /** Erases the ink a scribble crosses out; false when [stroke] is not a scribble over anything, so it is ink. */
+    private fun scribbleOut(stroke: InkStroke): Boolean {
+        if (!scribbleErases || stroke.brush !in SCRIBBLE_PENS) return false
+        val scribble = pagePixels(stroke.points)
+        if (!isScribble(scribble, dp(SCRIBBLE_MIN_DP) / zoomValue)) return false
+        val crossed = strokes.filter { canErase(it) && crossesOut(scribble, pagePixels(it.points), dp(6f) / zoomValue) }.map { it.id }.toSet()
+        if (crossed.isEmpty()) return false
+        discardLiveStroke()
+        strokes = strokes.filterNot { it.id in crossed }; onStrokesChanged(strokes)
+        return true
+    }
     private fun commitSegment() {
         if (activePoints.isNotEmpty()) {
             val committed = makeStroke(activePoints.toList())
+            if (scribbleOut(committed)) return
             if (Build.VERSION.SDK_INT >= 29 && frontInk?.hasActive == true) frontInk?.finish(committed)
             else ink.finish(committed)
             activePoints.clear()

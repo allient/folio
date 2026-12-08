@@ -1,0 +1,81 @@
+package com.allient.folio
+
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class InkGesturesTest {
+    /** A hand-drawn path through [corners]: 20 samples a side, each a few units off. */
+    private fun drawn(vararg corners: Pair<Float, Float>): FloatArray {
+        val result = mutableListOf<Float>()
+        for (side in 0 until corners.size - 1) for (step in 0..20) {
+            val t = step / 20f
+            val wobble = if (step % 2 == 0) 2f else -2f
+            result += corners[side].first + (corners[side + 1].first - corners[side].first) * t + wobble
+            result += corners[side].second + (corners[side + 1].second - corners[side].second) * t - wobble
+        }
+        return result.toFloatArray()
+    }
+
+    private fun oval(rx: Float, ry: Float): FloatArray = FloatArray(122) { i ->
+        val angle = (i / 2) * 2.0 * PI / 60
+        val wobble = if (i / 2 % 2 == 0) 3f else -3f
+        if (i % 2 == 0) 300f + (rx + wobble) * cos(angle).toFloat() else 300f + (ry + wobble) * sin(angle).toFloat()
+    }
+
+    private fun cornerCount(shape: FloatArray?) = assertNotNull(shape).size / 2 - 1
+
+    @Test fun aRoughLineIsStraightenedAndLevelled() {
+        val line = assertNotNull(recognizeShape(drawn(100f to 100f, 500f to 108f), 40f))
+        assertEquals(4, line.size)
+        assertEquals(line[1], line[3])
+        val slanted = assertNotNull(recognizeShape(drawn(100f to 100f, 500f to 300f), 40f))
+        assertTrue(slanted[3] - slanted[1] > 150f)
+    }
+
+    @Test fun closedShapesAreRecognized() {
+        val rectangle = recognizeShape(drawn(100f to 100f, 400f to 105f, 396f to 300f, 103f to 296f, 100f to 100f), 40f)
+        assertEquals(4, cornerCount(rectangle))
+        assertEquals(rectangle!![1], rectangle[3], "A nearly level rectangle is squared up")
+        assertEquals(3, cornerCount(recognizeShape(drawn(250f to 100f, 400f to 350f, 90f to 330f, 250f to 100f), 40f)))
+        assertEquals(4, cornerCount(recognizeShape(drawn(250f to 100f, 400f to 250f, 250f to 400f, 100f to 250f, 250f to 100f), 40f)))
+        assertEquals(96, cornerCount(recognizeShape(oval(150f, 150f), 40f)))
+        assertEquals(96, cornerCount(recognizeShape(oval(220f, 90f), 40f)))
+        // Starting in the middle of a side must not add a corner there.
+        assertEquals(4, cornerCount(recognizeShape(drawn(250f to 100f, 400f to 100f, 400f to 300f, 100f to 300f, 100f to 100f, 250f to 100f), 40f)))
+    }
+
+    @Test fun writingAndSmallMarksAreLeftAsInk() {
+        assertNull(recognizeShape(drawn(100f to 100f, 140f to 200f, 180f to 110f, 220f to 200f, 260f to 100f), 40f), "A W is not a shape")
+        assertNull(recognizeShape(drawn(100f to 100f, 110f to 105f), 40f), "Too small")
+        assertNull(recognizeShape(floatArrayOf(1f, 1f), 40f))
+    }
+
+    private fun zigzag(left: Float, right: Float, top: Float, passes: Int): FloatArray {
+        val corners = (0..passes).map { (if (it % 2 == 0) left else right) to top + it * 6f }
+        return drawn(*corners.toTypedArray())
+    }
+
+    @Test fun backAndForthIsAScribbleAndALineOrALoopIsNot() {
+        assertTrue(isScribble(zigzag(100f, 300f, 100f, 7), 30f))
+        assertFalse(isScribble(drawn(100f to 100f, 300f to 105f), 30f))
+        assertFalse(isScribble(oval(100f, 100f), 30f))
+        assertFalse(isScribble(zigzag(100f, 300f, 100f, 2), 30f), "A Z is not a scribble")
+    }
+
+    @Test fun aScribbleCrossesOutTheWritingUnderItOnly() {
+        val scribble = zigzag(100f, 300f, 100f, 7)
+        assertTrue(crossesOut(scribble, drawn(150f to 90f, 200f to 150f), 8f))
+        assertTrue(crossesOut(scribble, floatArrayOf(200f, 120f, 201f, 121f), 8f), "A dot")
+        assertFalse(crossesOut(scribble, drawn(0f to 120f, 900f to 122f), 8f), "A long line mostly outside stays")
+        assertFalse(crossesOut(scribble, drawn(600f to 600f, 700f to 700f), 8f))
+        assertTrue(crossesOut(scribble, floatArrayOf(200f, 85f, 215f, 145f), 8f), "Two points, one just outside, most of the line inside")
+        assertFalse(crossesOut(scribble, floatArrayOf(200f, 0f, 200f, 600f), 8f), "A long straight shape")
+    }
+}

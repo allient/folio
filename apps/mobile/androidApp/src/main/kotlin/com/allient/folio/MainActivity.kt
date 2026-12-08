@@ -381,12 +381,26 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             },
                             doc.progress.toFloat(), doc.pageCount, !java.io.File(doc.path).isFile, doc.deletedAt)
                     } }
+                    // Handwriting is read only while the library shows, so it never competes with the pen.
+                    var inkText by remember { mutableStateOf(emptyMap<String, String>()) }
+                    val inkIndex = remember { InkSearchIndex(java.io.File(context.noBackupFilesDir, "ink-index")) }
+                    val searchHandwriting = homePreferences.searchHandwriting
+                    LaunchedEffect(searchHandwriting, notebooks, repository.loading) {
+                        if (!searchHandwriting) { inkText = emptyMap(); withContext(Dispatchers.IO) { inkIndex.clear() } }
+                        else if (!repository.loading && repository.loadError == null) {
+                            val language = HandwritingRecognizer.language(context)
+                            inkIndex.update(notebooks, language,
+                                read = { HandwritingRecognizer.recognizeLines(it, language).firstOrNull().orEmpty() },
+                                onFailure = { AppAnalytics.recordError(it, "ink_search") },
+                            ) { texts -> withContext(Dispatchers.Main) { inkText = texts } }
+                        }
+                    }
                     com.allient.folio.home.NotebookHome(
                         notebooks = notebooks.map { note -> com.allient.folio.home.HomeNotebook(
                             note.id, note.title, note.pages.size, note.folderId, note.favorite, note.openedAt, note.updatedAt,
                             dateFormat.format(java.util.Date(note.updatedAt)),
                             (note.tags + note.pages.flatMap { page -> page.strokes.flatMap { it.tags } }).distinct(),
-                            note.pages.joinToString(" ") { page -> page.outline + " " + page.texts.joinToString(" ") { it.text } },
+                            note.pages.joinToString(" ") { page -> page.outline + " " + page.texts.joinToString(" ") { it.text } } + " " + inkText[note.id].orEmpty(),
                             currentPage = note.pages.indexOfFirst { it.id == note.lastViewedPageId }.coerceAtLeast(0) + 1,
                             infinite = note.infiniteCanvas, createdAt = note.createdAt, deletedAt = note.deletedAt,
                         ) },
