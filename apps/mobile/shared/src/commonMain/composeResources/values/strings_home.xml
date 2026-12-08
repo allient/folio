@@ -366,6 +366,8 @@
     <string name="prefs_usage_detail">Anonymous usage and crash reports through Google Analytics and Crashlytics. Never the content, titles or names of your notes and books.</string>
     <string name="prefs_trash_title">Trash</string>
     <string name="prefs_trash_detail">Deleted items are kept in Trash for this long, then deleted when Folio starts.</string>
+    <string name="prefs_ink_search_title">Search handwriting</string>
+    <string name="prefs_ink_search_detail">Find words in handwritten pages. Read on this device; downloads your handwriting language once</string>
     <plurals name="prefs_retention_days">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>

@@ -93,6 +93,8 @@ data class HomePreferences(
     val language: String = "",
     /** Anonymous usage statistics (Google Analytics). Stored by the platform analytics layer, not in home preferences. */
     val shareUsageStats: Boolean = true,
+    /** Read handwritten pages on the device so the library search finds them. Off until asked: it downloads a language model. */
+    val searchHandwriting: Boolean = false,
 )
 
 /** [id] is stored; [name] is the English fallback, the UI shows [accentName]. */

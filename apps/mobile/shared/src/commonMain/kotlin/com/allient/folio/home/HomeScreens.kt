@@ -250,6 +250,11 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
                             onChange(value.copy(trashRetentionDays = it))
                         }
                     }
+                    PreferenceDivider()
+                    PreferenceRow(stringResource(Res.string.prefs_ink_search_title), stringResource(Res.string.prefs_ink_search_detail),
+                        Modifier.toggleable(value.searchHandwriting, role = Role.Switch) { onChange(value.copy(searchHandwriting = it)) }.testTag("pref-ink-search")) {
+                        PreferenceSwitch(value.searchHandwriting) { onChange(value.copy(searchHandwriting = it)) }
+                    }
                 }
                 PreferenceGroup(stringResource(Res.string.prefs_group_appearance)) {
                     PreferenceRow(stringResource(Res.string.prefs_accent_title), stringResource(Res.string.prefs_accent_detail),

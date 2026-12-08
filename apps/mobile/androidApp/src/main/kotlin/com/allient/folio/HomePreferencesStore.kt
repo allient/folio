@@ -18,6 +18,7 @@ internal class HomePreferencesStore(private val context: Context) {
             viewMode = preferences.getString(VIEW, null)?.takeIf { it in setOf("grid", "list") } ?: defaults.viewMode,
             sort = preferences.getString(SORT, null)?.takeIf { id -> HomeSort.all.any { it.first == id } } ?: defaults.sort,
             startFullscreen = preferences.getBoolean(FULLSCREEN, defaults.startFullscreen),
+            searchHandwriting = preferences.getBoolean(INK_SEARCH, defaults.searchHandwriting),
             trashRetentionDays = preferences.getInt(RETENTION, defaults.trashRetentionDays).takeIf { it in setOf(0, 7, 30) } ?: defaults.trashRetentionDays,
             // The language lives with the platform (AppLocales), so Android 13's per-app setting and this one stay the same.
             language = AppLocales.choice(context),
@@ -26,7 +27,7 @@ internal class HomePreferencesStore(private val context: Context) {
 
     fun write(value: HomePreferences) {
         preferences.edit().putString(ACCENT, value.accent).putString(CORNERS, value.corners).putString(VIEW, value.viewMode)
-            .putString(SORT, value.sort).putBoolean(FULLSCREEN, value.startFullscreen).putInt(RETENTION, value.trashRetentionDays).apply()
+            .putString(SORT, value.sort).putBoolean(FULLSCREEN, value.startFullscreen).putBoolean(INK_SEARCH, value.searchHandwriting).putInt(RETENTION, value.trashRetentionDays).apply()
     }
 
     companion object {
@@ -36,6 +37,7 @@ internal class HomePreferencesStore(private val context: Context) {
         const val VIEW = "view_mode"
         const val SORT = "sort"
         const val FULLSCREEN = "start_fullscreen"
+        private const val INK_SEARCH = "search-handwriting"
         const val RETENTION = "trash_retention_days"
     }
 }

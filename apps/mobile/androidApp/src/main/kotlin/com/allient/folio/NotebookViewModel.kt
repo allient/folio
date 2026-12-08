@@ -106,6 +106,8 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     private val completedRecordings = linkedMapOf<String, CompletedRecording>()
     private var activeRecordingPlacement: RecordingPlacement? = null
     private val recorder = NotebookAudioRecorder(application, ::recordingCompleted)
+    /** Stroke id to recording time for the recording underway; guarded by [lock]. */
+    private val recordingInk = LinkedHashMap<String, Long>()
 
     private val saveQueued = java.util.concurrent.atomic.AtomicBoolean()
     /** Counts changes, so a read that overlaps one is not shown over it. */
@@ -176,6 +178,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                 saveError = text(R.string.error_notebooks_not_loaded)
                 return@onMain
             }
+            noteInkWritten(updated)
             // Models and nested lists are immutable snapshots from the editor.
             notebooks = updated.toList()
             changedNotes = true
@@ -185,6 +188,24 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
             if (saveQueued.compareAndSet(false, true)) worker.execute(::saveUnsaved)
             // Every library change goes through here, so backups learn about it in one place.
             LocalBackupScheduler.changed(getApplication())
+        }
+    }
+
+    /** While recording, remembers when each new stroke of that notebook was begun, so playback can follow the writing. */
+    private fun noteInkWritten(updated: List<Notebook>) {
+        val id = recordingNotebookId ?: return
+        if (recordingStatus != RecordingStatus.Recording) return
+        val before = notebooks.firstOrNull { it.id == id } ?: return
+        val after = updated.firstOrNull { it.id == id } ?: return
+        if (before === after) return
+        val now = recorder.currentRecordingElapsedMillis()
+        val old = before.pages.associateBy { it.id }
+        after.pages.forEach { page ->
+            val previous = old[page.id]?.takeIf { it !== page } ?: return@forEach
+            val stroke = appendedStroke(previous.strokes, page.strokes) ?: return@forEach
+            val begun = (now - (stroke.points.lastOrNull()?.elapsedMillis ?: 0L)).coerceAtLeast(0L)
+            // Redo puts a stroke back: it keeps the time it was first written.
+            synchronized(lock) { recordingInk.putIfAbsent(stroke.id, begun) }
         }
     }
 
@@ -306,7 +327,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
             audioError = null
             recordingNotebookId = notebookId
             recordingStatus = RecordingStatus.Starting
-            synchronized(lock) { activeRecordingPlacement = RecordingPlacement(notebookId, pageId, layerId) }
+            synchronized(lock) { activeRecordingPlacement = RecordingPlacement(notebookId, pageId, layerId); recordingInk.clear() }
             recorder.start(notebookId) { result ->
                 if (cleared) return@start
                 if (result.isFailure) {
@@ -366,7 +387,8 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     fun currentRecordingElapsedMillis(): Long = recorder.currentRecordingElapsedMillis()
 
     /** Called on the audio worker before its UI callback, retaining ownership through disposal. */
-    private fun recordingCompleted(notebookId: String, attachment: NoteAttachment) {
+    private fun recordingCompleted(notebookId: String, recorded: NoteAttachment) {
+        val attachment = synchronized(lock) { recorded.copy(inkTimes = recordingInk.toMap()).also { recordingInk.clear() } }
         val placement = synchronized(lock) {
             (activeRecordingPlacement?.takeIf { it.notebookId == notebookId }
                 ?: RecordingPlacement(notebookId, null, "ink")).also { activeRecordingPlacement = null }

@@ -53,6 +53,25 @@ class NotebookStorageTest {
         return Notebook(title = "Huge ✍️", pages = if (infinite) listOf(big) else listOf(small, big, NotebookPage()), infiniteCanvas = infinite, canvasVersion = 1)
     }
 
+    @Test fun aRecordingsInkTimesSurviveSavingAndExport() {
+        val stroke = InkStroke("Pen", -1, 2f, listOf(InkPoint(.1f, .2f, .5f, 0L)))
+        val recording = NoteAttachment(name = "Lecture", path = "x.m4a", mimeType = "audio/mp4", inkTimes = mapOf(stroke.id to 4_200L))
+        val note = Notebook(title = "Recorded", pages = listOf(NotebookPage(strokes = listOf(stroke))), attachments = listOf(recording))
+        storage().save(listOf(note))
+        assertEquals(recording.inkTimes, storage().load().single { it.id == note.id }.attachments.single().inkTimes)
+        assertTrue(NotebookStorage.serializeNotebook(note).contains("\"inkTimes\""))
+        assertFalse("Left out when empty", NotebookStorage.serializeNotebook(note.copy(attachments = listOf(recording.copy(inkTimes = emptyMap())))).contains("inkTimes"))
+    }
+
+    @Test fun onlyAStrokeThePenJustAddedCountsAsWritten() {
+        val a = InkStroke("Pen", -1, 2f, emptyList()); val b = a.copy(id = "b"); val c = a.copy(id = "c")
+        assertEquals(a, appendedStroke(emptyList(), listOf(a)))
+        assertEquals(b, appendedStroke(listOf(a), listOf(a, b)))
+        assertNull("Erasing", appendedStroke(listOf(a, b), listOf(a)))
+        assertNull("An eraser splitting a stroke", appendedStroke(listOf(a), listOf(b, c)))
+        assertNull("A paste of two", appendedStroke(listOf(a), listOf(a, b, c)))
+    }
+
     /** Issue #17: reordering and inserting pages never loses or duplicates one, also after a reload. */
     @Test fun reorderedAndInsertedPagesAreAllThereAfterReload() {
         val pages = List(5) { i -> NotebookPage(outline = "page $i", strokes = listOf(InkStroke("Pen", -1 - i, 2f, listOf(InkPoint(i / 10f, .5f, .5f, 0L))))) }

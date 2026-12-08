@@ -810,6 +810,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         if (event.pointerCount > 0 && FingerDrawing.isPen(event, 0)) {
             penState.proximity.hovered(event.eventTime) // the hand is about to rest on the glass
+            if (event.actionMasked == MotionEvent.ACTION_HOVER_ENTER) keepPenKeys()
             penButtonTracker.update(event, penButtons)?.let(onPenButton)
         }
         return super.dispatchGenericMotionEvent(event)
@@ -889,6 +890,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
             if (!fingerDrawing && (tool == "Pen" || tool == "Eraser") && !FingerDrawing.isPen(event, 0)) "Pan" else null
         // Pen buttons: a click runs its action; a button held as the pen touches down erases with this stroke (pen tool only).
         if (FingerDrawing.isPen(event, 0)) {
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) keepPenKeys()
             penButtonTracker.update(event, penButtons)?.let(onPenButton)
             if (event.actionMasked == MotionEvent.ACTION_DOWN && penButtonTracker.holdAt(event, penButtons) == PenHoldAction.Erase && tool == "Pen") gestureToolOverride = "Eraser"
         }

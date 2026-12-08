@@ -366,6 +366,8 @@
     <string name="prefs_usage_detail">Google Analytics और Crashlytics के ज़रिए अनाम इस्तेमाल और क्रैश रिपोर्ट। आपके नोट और किताबों का कॉन्टेंट, शीर्षक या नाम कभी नहीं।</string>
     <string name="prefs_trash_title">ट्रैश</string>
     <string name="prefs_trash_detail">मिटाए गए आइटम इतने समय तक ट्रैश में रहते हैं, फिर Folio शुरू होने पर मिट जाते हैं।</string>
+    <string name="prefs_ink_search_title">हस्तलेख में खोजें</string>
+    <string name="prefs_ink_search_detail">हाथ से लिखे पन्नों में शब्द खोजें। इसी डिवाइस पर पढ़े जाते हैं; आपकी लेखन भाषा एक बार डाउनलोड होती है</string>
     <plurals name="prefs_retention_days">
         <item quantity="one">%1$d दिन</item>
         <item quantity="other">%1$d दिन</item>

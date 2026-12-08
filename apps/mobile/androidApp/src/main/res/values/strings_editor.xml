@@ -219,6 +219,10 @@
     <string name="editor_pan_tool">Pan tool</string>
     <string name="editor_pan_tool_detail">Drag the page with a finger or pen</string>
     <string name="editor_write_with_finger">Write with finger</string>
+    <string name="editor_hold_for_shapes">Hold to perfect shapes</string>
+    <string name="editor_hold_for_shapes_detail">Keep the pen still at the end of a line or shape</string>
+    <string name="editor_scribble_erase">Scribble to erase</string>
+    <string name="editor_scribble_erase_detail">Scratch back and forth over writing with a pen</string>
     <string name="editor_touch_zoom">Touch to zoom</string>
     <string name="editor_swipe_pages">Swipe left/right to change page</string>
     <string name="editor_long_press_select">Long press to select</string>
