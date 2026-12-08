@@ -48,13 +48,13 @@ private val RailIds = listOf("Template", "Paper", "Pins", "Pan", "Layers", "Shap
     "Table", "Stickers", "Sticky", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Pages", "Page +", "Share")
 
 /** The tools the bar shows: a new bar has them all; a bar saved before a tool existed gets it once, then follows the user's choice. */
-internal fun initialToolbarTools(saved: Set<String>?, blocksAdded: Boolean, laserAdded: Boolean, pagesAdded: Boolean, beautifyAdded: Boolean = true): Set<String> {
+internal fun initialToolbarTools(saved: Set<String>?, blocksAdded: Boolean, laserAdded: Boolean, pagesAdded: Boolean): Set<String> {
     val newTools = setOf("Table", "Stickers", "Sticky", "Ruler")
     return when {
-        saved == null -> setOf("Template", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Beautify", "Pressure", "Gestures", "Zoom", "Page layout", "Text", "Insert", "Pages", "Page +", "Share") + newTools
+        saved == null -> setOf("Template", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Pressure", "Gestures", "Zoom", "Page layout", "Text", "Insert", "Pages", "Page +", "Share") + newTools
         !blocksAdded -> saved + newTools
         else -> saved
-    }.let { if (laserAdded) it else it + "Laser" }.let { if (pagesAdded) it else it + "Pages" }.let { if (beautifyAdded) it else it + "Beautify" }
+    }.let { if (laserAdded) it else it + "Laser" }.let { if (pagesAdded) it else it + "Pages" }
 }
 
 internal fun readRailOrder(preferences: SharedPreferences): List<String> = mergedOrder(preferences.getString(OrderKey, null)?.split('|').orEmpty(), RailIds)

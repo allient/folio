@@ -269,7 +269,7 @@ internal fun NotebookEditor(
     var railOrder by remember { mutableStateOf(readRailOrder(preferences)) }
     var toolbarTools by remember {
         mutableStateOf(initialToolbarTools(preferences.getStringSet("toolbarTools", null)?.toSet(), preferences.getBoolean("toolbarBlockToolsAdded", false),
-            preferences.getBoolean("toolbarLaserAdded", false), preferences.getBoolean("toolbarPagesAdded", false), preferences.getBoolean("toolbarBeautifyAdded", false)))
+            preferences.getBoolean("toolbarLaserAdded", false), preferences.getBoolean("toolbarPagesAdded", false)))
     }
     var mode by remember { mutableStateOf(CanvasMode.Write) }
     var shape by remember { mutableStateOf(ShapeKind.Rectangle) }
@@ -386,7 +386,7 @@ internal fun NotebookEditor(
     LaunchedEffect(horizontalPageSwipe, longPressSelectEnabled) {
         preferences.edit().putBoolean("horizontalPageSwipe", horizontalPageSwipe).putBoolean("longPressSelectEnabled", longPressSelectEnabled).apply()
     }
-    LaunchedEffect(toolbarTools) { preferences.edit().putStringSet("toolbarTools", toolbarTools).putBoolean("toolbarBlockToolsAdded", true).putBoolean("toolbarLaserAdded", true).putBoolean("toolbarPagesAdded", true).putBoolean("toolbarBeautifyAdded", true).apply() }
+    LaunchedEffect(toolbarTools) { preferences.edit().putStringSet("toolbarTools", toolbarTools).putBoolean("toolbarBlockToolsAdded", true).putBoolean("toolbarLaserAdded", true).putBoolean("toolbarPagesAdded", true).apply() }
     LaunchedEffect(eraserMode, eraserWidth, eraseActiveLayerOnly, autoReturnToPen) {
         preferences.edit().putString("eraserMode", eraserMode.name).putFloat("eraserWidth", eraserWidth)
             .putBoolean("eraseActiveLayerOnly", eraseActiveLayerOnly).putBoolean("autoReturnToPen", autoReturnToPen).apply()

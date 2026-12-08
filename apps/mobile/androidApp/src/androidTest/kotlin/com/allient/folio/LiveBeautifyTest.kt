@@ -1,6 +1,7 @@
 package com.allient.folio
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -48,5 +49,15 @@ class LiveBeautifyTest {
         val read = readBeautifyLines(listOf(listOf(bits), listOf(word)), { 0 }) { strokes -> if (strokes.size == 2) "será xy" else if (strokes.single().id == "word") "será" else null }
         assertEquals("será", read!!.text)
         assertEquals(listOf("word"), read.strokes.map { it.id })
+    }
+
+    @Test fun beautifyIsOnTheToolbarOnlyWhenTheUserTurnsItOn() {
+        // A new bar, and bars saved before the tool existed, never get it by themselves.
+        assertFalse("Beautify" in initialToolbarTools(null, blocksAdded = false, laserAdded = false, pagesAdded = false))
+        val saved = setOf("Template", "Lasso", "Laser", "Pages")
+        assertFalse("Beautify" in initialToolbarTools(saved, blocksAdded = true, laserAdded = true, pagesAdded = true))
+        assertFalse("Beautify" in initialToolbarTools(saved, blocksAdded = false, laserAdded = false, pagesAdded = false))
+        // Turned on in Customize Toolbar, it is kept.
+        assertTrue("Beautify" in initialToolbarTools(saved + "Beautify", blocksAdded = true, laserAdded = true, pagesAdded = true))
     }
 }
