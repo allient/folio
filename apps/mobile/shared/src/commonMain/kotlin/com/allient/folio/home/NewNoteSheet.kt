@@ -88,7 +88,10 @@ class OwnTemplates(val items: List<OwnTemplateItem>, val onAdd: (source: String,
 /** One saved template: its id and whether its picture is a horizontal (wide) page. */
 class OwnTemplateItem(val id: String, val landscape: Boolean)
 
-class Choice(val id: String, val label: String, val leading: (@Composable () -> Unit)? = null, val description: String? = null)
+class Choice(val id: String, val label: String, val leading: (@Composable () -> Unit)? = null, val description: String? = null, val actions: List<ChoiceAction> = emptyList(), val actionsLabel: String = "")
+
+/** One entry of a menu row's ⋯ menu; [id] makes its test tag `paper-colour-<id>`-style (see [FlatSelect]). */
+class ChoiceAction(val id: String, val label: String, val onClick: () -> Unit)
 
 /**
  * The New note sheet for pages: a live preview and the name on top, paper colour, size and orientation in one row,
@@ -100,10 +103,9 @@ internal fun NewNoteSheet(
     paperColor: String, onPaperColor: (String) -> Unit, sizeId: String, onSize: (String) -> Unit,
     landscape: Boolean, onLandscape: (Boolean) -> Unit, tab: String, onTab: (String) -> Unit,
     preview: PagePreview?, own: OwnTemplates?, onClose: () -> Unit, onCreate: () -> Unit,
-    /** Custom paper colours used lately (newest first) and what to do when one is picked; [colourPicker] is the host's picker, without it the menu has no "Custom…". */
-    recentColours: List<String> = emptyList(), colourPicker: ColourPicker? = null,
+    /** The saved custom paper colours with their names, and how to change them; [colourPicker] is the host's picker, without it the menu has no "Custom…". */
+    colourBook: PaperColourBook = PaperColourBook(), colourPicker: ColourPicker? = null,
 ) {
-    var pickingColour by rememberSaveable { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary
     val shape = NewNotePage.shape(sizeId, landscape)
     val aspect = NewNotePage.pageAspect(sizeId, landscape)
@@ -130,11 +132,6 @@ internal fun NewNoteSheet(
     deleting?.let { id -> DeleteOwnTemplateDialog(onConfirm = { own?.onDelete(id); deleting = null }, onDismiss = { deleting = null }) }
     val caption = NewNotePage.size(sizeId).let { stringResource(Res.string.new_note_shape_detail, it.id, if (landscape) it.heightMm else it.widthMm, if (landscape) it.widthMm else it.heightMm, orientation) }
     val shown = if (activeTab == "Custom") emptyList() else NotebookTemplateCatalog.inCategory(activeTab)
-    if (pickingColour && colourPicker != null) colourPicker(PagePaper.argb(stored), { pickingColour = false }) { argb ->
-        pickingColour = false
-        val picked = PagePaper.fromArgb(argb)
-        onPaperColor(paperMenuId(picked))
-    }
     SheetScaffold(
         title = stringResource(Res.string.new_note_title), name = name, onName = onName, onClose = onClose, onCreate = onCreate,
         previewShape = shape, previewTag = "new-note-preview", previewDescription = stringResource(Res.string.new_note_preview),
@@ -146,8 +143,7 @@ internal fun NewNoteSheet(
                 val vertical = stringResource(Res.string.new_note_vertical); val horizontal = stringResource(Res.string.new_note_horizontal)
                 fun page(id: String): @Composable () -> Unit = { Icon(if (id == "horizontal") Lucide.RectangleHorizontal else Lucide.RectangleVertical, null, Modifier.size(18.dp), tint = HomeMuted) }
 
-                FlatSelect("new-note-colour", stringResource(Res.string.new_note_colour), paperColourChoices(recentColours, colour).filter { colourPicker != null || it.id != "custom" }, colour,
-                    { id -> if (id == "custom") pickingColour = true else onPaperColor(id) }, { PaperSwatch(colour) })
+                PaperColourField("new-note-colour", stringResource(Res.string.new_note_colour), colour, colourBook, colourPicker, false, onPaperColor)
                 FlatSelect("new-note-size", stringResource(Res.string.new_note_size), NewNotePage.sizes.map { Choice(it.id, it.id) }, sizeId, onSize, null)
                 FlatSelect("new-note-orientation", stringResource(Res.string.new_note_orientation), listOf(Choice("vertical", vertical, page("vertical")), Choice("horizontal", horizontal, page("horizontal"))),
                             if (landscape) "horizontal" else "vertical", { onLandscape(it == "horizontal") }, page(if (landscape) "horizontal" else "vertical"))
@@ -372,8 +368,31 @@ fun FlatSelect(tag: String, description: String, choices: List<Choice>, selected
             choices.forEach { choice ->
                 val on = choice.id == current.id
                 DropdownMenuItem(text = { Text(choice.label, color = if (on) primary else HomeInk) }, modifier = Modifier.heightIn(min = 48.dp).testTag("$tag-${choice.id}").semantics { choice.description?.let { contentDescription = it } },
-                    leadingIcon = choice.leading, trailingIcon = { if (on) Icon(Lucide.Check, null, Modifier.size(18.dp), tint = primary) },
+                    leadingIcon = choice.leading,
+                    trailingIcon = if (!on && choice.actions.isEmpty()) null else ({
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (on) Icon(Lucide.Check, null, Modifier.size(18.dp), tint = primary)
+                            if (choice.actions.isNotEmpty()) RowActions(tag, choice) { open = false }
+                        }
+                    }),
                     onClick = { onPick(choice.id); open = false })
+            }
+        }
+    }
+}
+
+/** The ⋯ button at the end of a menu row (48 dp) and its small menu; [onChosen] closes the parent menu once an entry ran. */
+@Composable
+private fun RowActions(tag: String, choice: Choice, onChosen: () -> Unit) {
+    var open by rememberSaveable("$tag-${choice.id}-actions") { mutableStateOf(false) }
+    Box {
+        IconButton({ open = true }, Modifier.size(48.dp).testTag("$tag-${choice.id}-more").semantics { contentDescription = choice.actionsLabel }) {
+            Icon(Lucide.Ellipsis, null, Modifier.size(20.dp), tint = HomeMuted)
+        }
+        DropdownMenu(open, { open = false }, modifier = Modifier.penPressureFilter()) {
+            choice.actions.forEach { action ->
+                DropdownMenuItem(text = { Text(action.label, color = HomeInk) }, modifier = Modifier.heightIn(min = 48.dp).testTag(action.id),
+                    onClick = { open = false; onChosen(); action.onClick() })
             }
         }
     }

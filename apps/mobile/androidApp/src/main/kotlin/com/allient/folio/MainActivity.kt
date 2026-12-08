@@ -514,7 +514,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         },
                         ownTemplates = ownFlow.api,
                         newNoteMemory = paperStore.read(), onNewNoteMemory = { change -> paperStore.update(change) },
-                        colourPicker = { initial, onDismiss, onApply -> BrushColorPicker(initial, onDismiss, onApply, paper = true) },
+                        colourPicker = { initial, onDismiss, onApply -> BrushColorPicker(initial, onDismiss, {}, paper = true, onNamedApply = onApply) },
                         thumbnail = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { note ->
                             (note.pages.firstOrNull { it.id == note.lastViewedPageId } ?: note.pages.firstOrNull())?.let { NotebookPageThumbnail(it, modifier, pageAspect = note.widePageAspect) }
                         } },

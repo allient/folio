@@ -192,4 +192,23 @@ class PageColourTest {
             assertEquals("A5", PaperColourStore(context).read().sizeId)
         } finally { home.write(before) }
     }
+
+    @Test fun namesAreSharedByEveryPlaceAndDeletingNeverTouchesANote() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val home = PaperColourStore(context); val editor = PaperColourStore(context)
+        val before = home.read()
+        try {
+            home.write(NewNoteMemory())
+            editor.update { it.withRecent("#C22323").withRecent("#0A7B83") }
+            home.update { it.rename("#C22323", "Brick") }
+            assertEquals("Brick", editor.read().nameOf("#C22323"))
+            assertEquals(listOf("#C22323", "#0A7B83"), editor.read().saved)
+            // Survives a restart of the preferences read.
+            assertEquals("Brick", NewNoteMemory.decode(NewNoteMemory.encode(home.read())).nameOf("#C22323"))
+            val page = NotebookPage(id = "p", paperColor = "#C22323")
+            editor.update { it.delete("#C22323") }
+            assertEquals(listOf("#0A7B83"), home.read().saved); assertEquals("#C22323", page.paperColor)
+            assertEquals("#C22323", home.read().nameOf("#C22323"))
+        } finally { home.write(before) }
+    }
 }
