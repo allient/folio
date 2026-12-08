@@ -1,8 +1,6 @@
-Folio 1.0.26
-- Nova nota: escolha cor, tamanho, orientação e mais de 50 modelos.
-- Crie modelos próprios pela câmera, galeria ou PDF.
-- Páginas bege e escuras.
-- Escreva em PDFs enquanto rola; alça lateral para pular de página.
-- Arraste para reordenar páginas; insira onde quiser; botão Páginas.
-- Importar PowerPoint vertical ou horizontal.
-- Corrigido: caneta Lenovo; alterações mantidas se um salvamento falhar.
+Folio 1.0.27
+- Embelezar: sua letra vira texto enquanto você escreve, na fonte que escolher. Ative em Personalizar barra.
+- Adicione suas próprias fontes (TTF ou OTF).
+- Com o laço, selecione vários textos, imagens, notas e traços de uma vez; mova, redimensione, gire, copie, recorte, cole ou apague juntos.
+- Papel de qualquer cor, com cores recentes e nomeadas.
+- Menu do laço mais simples.

@@ -60,6 +60,9 @@ internal object FilledInkEraser {
         else strokePaint(radius * 2).getFillPath(Path().apply { moveTo(from.x, from.y); lineTo(to.x, to.y) }, eraser)
     }
 
+    /** [path], drawn on a page [width] × [height] pixels, as the polygon a stroke stores. */
+    internal fun polygon(path: Path, width: Float, height: Float): List<InkPoint>? = points(path, width, height)
+
     /** [path] as the polygon a stroke stores, or null when nothing is left of it. */
     private fun points(path: Path, width: Float, height: Float): List<InkPoint>? {
         if (path.isEmpty) return null

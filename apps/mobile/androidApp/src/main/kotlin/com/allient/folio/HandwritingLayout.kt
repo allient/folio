@@ -1,7 +1,9 @@
 package com.allient.folio
 
 import android.graphics.Paint
+import android.graphics.Rect
 import kotlin.math.abs
+import kotlin.math.sqrt
 
 /** Turning handwriting into a text block that keeps its lines and stays on the page. */
 internal object HandwritingLayout {
@@ -38,6 +40,56 @@ internal object HandwritingLayout {
     fun lineHeight(strokes: List<InkStroke>): Float {
         val heights = lines(strokes).map { line -> (line.maxOf { s -> s.points.maxOf { it.y } } - line.minOf { s -> s.points.minOf { it.y } }) * 960f }.sorted()
         return heights.getOrElse(heights.size / 2) { 0f }
+    }
+
+    /** The box of [line]'s letters in page units, from its baseline, in [block]'s font and size. */
+    fun letters(line: String, block: InkText): Rect {
+        val bounds = Rect()
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = block.size; typeface = InkTextTypefaces.typeface(block) }.getTextBounds(line, 0, line.length, bounds)
+        return bounds
+    }
+
+    /**
+     * The font size at which [text] takes up about the room the writing in [strokes] did. A font size is not the height
+     * of its letters, and faces are narrower or wider than a hand, so the words are measured: the size follows the
+     * line's height, then leans halfway to what its length asks for, since both can't match without stretching letters,
+     * and never makes the text longer than the writing.
+     * [shape] is the page's height over its width, which turns the strokes' 0–1 heights into the text's units.
+     */
+    fun size(strokes: List<InkStroke>, text: String, face: InkText, shape: Float): Float {
+        val measured = letters(text.lineSequence().maxBy { it.length }, face.copy(size = 100f))
+        // Marks with next to no height ("-") say nothing about size: assume a usual share.
+        val tall = lineHeight(strokes) * 600f * shape / 960f * 100f / measured.height().coerceAtLeast(35)
+        val written = lines(strokes).maxOf { line -> line.maxOf { s -> s.points.maxOf { it.x } } - line.minOf { s -> s.points.minOf { it.x } } } * 600f
+        val long = written * 100f / measured.width().coerceAtLeast(35)
+        // Limited, so widely spaced or crammed letters don't blow the text up or shrink it away.
+        // The text never ends past where the writing did: what is written right after it would be covered, and it would
+        // not be where the writer put it.
+        return minOf(tall * sqrt((long / tall).coerceIn(.6f, 1.8f)), long * 1.03f).coerceIn(12f, 200f)
+    }
+
+    /**
+     * The letters of [block] as ink: one filled shape per letter, cut from the font's outlines where the text would be
+     * drawn, in the colour and layer of [like]. They erase, select and move like any other ink.
+     */
+    fun glyphs(block: InkText, like: InkStroke, shape: Float): List<InkStroke> {
+        val pageWidth = 1200f; val pageHeight = pageWidth * shape
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = block.size * pageWidth / 600f; typeface = InkTextTypefaces.typeface(block) }
+        val lineHeight = paint.fontSpacing * block.lineSpacing.coerceIn(.6f, 2.5f)
+        val strokes = mutableListOf<InkStroke>()
+        block.text.lines().forEachIndexed { row, line ->
+            val baseline = block.y * pageHeight + row * lineHeight
+            line.forEachIndexed { index, letter ->
+                if (letter.isWhitespace()) return@forEachIndexed
+                // Offsets come from the text before the letter, so kerning between letters is kept.
+                val path = android.graphics.Path()
+                paint.getTextPath(letter.toString(), 0, 1, block.x * pageWidth + paint.measureText(line, 0, index), baseline, path)
+                FilledInkEraser.polygon(path, pageWidth, pageHeight)?.let { points ->
+                    strokes += like.copy(id = java.util.UUID.randomUUID().toString(), points = points, engine = FilledInkEraser.FORMAT, filled = true, fillColor = like.color)
+                }
+            }
+        }
+        return strokes
     }
 
     /** Width of [line] as a fraction of the page, drawn with [block]'s font and size. */

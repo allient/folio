@@ -255,7 +255,7 @@ internal fun ConvertToTextPanel(strokes: List<InkStroke>, onReplace: (String, Fo
             }
         }
         // Beautify: the converted text can take any font, handwritten ones included.
-        FontSelector(font, ::pick)
+        FontSelector(font, ::pick, sample = text)
         if (text.isNotBlank()) Text(text.trim(), Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).padding(12.dp),
             fontFamily = remember(font) { font.family(context) }, fontSize = 26.sp, color = ChromeInk, maxLines = 4)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

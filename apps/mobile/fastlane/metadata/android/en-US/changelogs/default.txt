@@ -1,9 +1,6 @@
-Folio 1.0.26
-- New note sheet: pick colour, size and orientation, and choose from 50+ templates.
-- Add your own templates from the camera, gallery or a PDF page.
-- Beige and dark pages.
-- Write on PDFs while scrolling, with a side handle to jump through pages.
-- Drag pages to reorder, insert a page anywhere, new Pages button.
-- Clearer reader bookmarks.
-- PowerPoint import: portrait or landscape, and a crash fixed.
-- Fixed: Lenovo pen buttons in notebooks; edits kept after a failed save.
+Folio 1.0.27
+- Beautify: your handwriting becomes text as you write, in a font you pick. Turn it on in Customize Toolbar.
+- Add your own fonts (TTF or OTF).
+- Lasso several texts, images, notes and ink at once, then move, resize, turn, copy, cut, paste or delete them together.
+- Paper in any colour, with recent and named colours.
+- Simpler Lasso menu.

@@ -38,4 +38,15 @@ class ObjectClipboardTest {
         assertTrue(ObjectClipboard().isEmpty())
         assertEquals(2, ObjectClipboard(listOf(image), listOf(text)).size)
     }
+
+    @Test fun pastedInkAndNotesGetNewIdsOnTheActiveLayerAndMoveTogether() {
+        val stroke = InkStroke("Pen", 0, 2f, listOf(InkPoint(.1f, .1f, .5f), InkPoint(.4f, .2f, .5f)), id = "stroke", layerId = "ink")
+        val note = InkBlock(id = "note", kind = InkBlock.Sticky, x = .5f, y = .5f, width = .2f, height = .1f, layerId = "ink", z = 1f)
+        val pasted = ObjectClipboard(strokes = listOf(stroke), blocks = listOf(note)).pasted("layer-2", 9f, infiniteCanvas = false)
+        assertNotEquals("stroke", pasted.strokes.single().id); assertNotEquals("note", pasted.blocks.single().id)
+        assertEquals("layer-2", pasted.strokes.single().layerId); assertEquals("layer-2", pasted.blocks.single().layerId)
+        assertEquals(.13f, pasted.strokes.single().points.first().x, 1e-4f); assertEquals(.53f, pasted.blocks.single().x, 1e-4f)
+        assertEquals(9f, pasted.blocks.single().z)
+        assertEquals(2, ObjectClipboard(strokes = listOf(stroke), blocks = listOf(note)).size)
+    }
 }

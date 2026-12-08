@@ -21,3 +21,15 @@ Lasso handwriting and tap **Convert to text**, the first button of the selection
 **Font** (the same row in Convert to text and in the Text box editor, with a name search) offers Sans, Serif, Mono and ten handwritten faces: Excalifont, Caveat, Patrick Hand, Kalam, Architects Daughter, Indie Flower, Shadows Into Light, Gochi Hand, Handlee and Dancing Script. All are under the SIL Open Font License; the licence texts are in `androidApp/src/main/assets/fonts/hand`. Excalifont is Excalidraw's web font unpacked to TTF.
 
 A chosen handwritten font is copied to `files/media/hand-fonts` and stored in the text block's `fontFiles`, like the fonts of imported documents, so the notebook format is unchanged and backups carry it. Kalam also covers Devanagari; other missing scripts use Android's fallback fonts.
+
+## Your own fonts
+
+Open **Font** in Convert to text or the text box editor and tap **Add font** to use a TrueType (`.ttf`) or OpenType (`.otf`) file you may use, up to 20 MB. The font stays on your device. Removing it from the list does not change notes already written with it. Backups include the fonts your notes use; keep your original files, because fonts you have not used are not backed up.
+
+## Beautify while writing
+
+Tap **Beautify** on the left toolbar of a notebook, and tap it again to pick a style or turn it off. **Undo** brings your ink back.
+
+Rest the pen and after about half a second the line becomes text. The font picker has a search and **Add font** for your own files. Download the language first by using Convert to text once.
+
+The text starts where you wrote and is never longer than your writing, so what you write next to it is never covered; it stays where it was written. Turn on **Keep letters as ink** in the Beautify menu to get each letter as a shape of ink in the chosen font instead of a text box: you can erase, select and move the letters like ink. You can hide the button in **Customize Toolbar**.
