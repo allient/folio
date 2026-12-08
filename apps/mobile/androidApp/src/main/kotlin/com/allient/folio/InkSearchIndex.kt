@@ -33,7 +33,8 @@ internal class InkSearchIndex(private val directory: File) {
         directory.mkdirs()
         val ids = notebooks.mapTo(HashSet()) { it.id }
         // A notebook deleted for good takes its text with it.
-        directory.listFiles()?.forEach { if (it.name.removeSuffix(".json") !in ids) it.delete() }
+        val keys = ids.mapTo(HashSet(), ::fileKey)
+        directory.listFiles()?.forEach { if (it.name.removeSuffix(".json") !in keys) it.delete() }
         val known = notebooks.associate { it.id to load(it.id) }
         val texts = known.mapValues { (_, pages) -> join(pages) }.toMutableMap()
         onText(texts.toMap())
@@ -79,22 +80,31 @@ internal class InkSearchIndex(private val directory: File) {
 
     private fun signature(strokes: List<InkStroke>, language: String): String {
         var hash = 1
-        for (stroke in strokes) hash = 31 * hash + stroke.id.hashCode()
+        // Ids alone would miss ink changed in place (pixel erasing, moving): its size and ends count too.
+        for (stroke in strokes) {
+            hash = 31 * hash + stroke.id.hashCode()
+            hash = 31 * hash + stroke.points.size
+            stroke.points.firstOrNull()?.let { hash = 31 * hash + it.x.hashCode(); hash = 31 * hash + it.y.hashCode() }
+            stroke.points.lastOrNull()?.let { hash = 31 * hash + it.x.hashCode(); hash = 31 * hash + it.y.hashCode() }
+        }
         return "$language:${strokes.size}:$hash"
     }
 
     private fun join(pages: Map<String, Pair<String, String>>) = pages.values.joinToString(" ") { it.second }
 
+    /** A notebook id as a file name: whatever it holds, it stays inside [directory]. */
+    private fun fileKey(id: String) = id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.ifEmpty { "notebook" }
+
     private fun load(id: String): Map<String, Pair<String, String>> = runCatching {
-        val json = JSONObject(File(directory, "$id.json").readText())
+        val json = JSONObject(File(directory, "${fileKey(id)}.json").readText())
         json.keys().asSequence().associateWith { page -> json.getJSONObject(page).let { it.getString("signature") to it.getString("text") } }
     }.getOrDefault(emptyMap())
 
     private fun save(id: String, pages: Map<String, Pair<String, String>>) {
         val json = JSONObject()
         pages.forEach { (page, value) -> json.put(page, JSONObject().put("signature", value.first).put("text", value.second)) }
-        val temporary = File(directory, "$id.tmp")
+        val temporary = File(directory, "${fileKey(id)}.tmp")
         temporary.writeText(json.toString())
-        temporary.renameTo(File(directory, "$id.json"))
+        temporary.renameTo(File(directory, "${fileKey(id)}.json"))
     }
 }

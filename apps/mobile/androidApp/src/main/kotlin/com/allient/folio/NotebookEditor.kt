@@ -291,7 +291,7 @@ internal fun NotebookEditor(
     var eraserWidth by remember { mutableFloatStateOf(preferences.getFloat("eraserWidth", 22f).coerceIn(4f, 80f)) }
     var eraseActiveLayerOnly by remember { mutableStateOf(preferences.getBoolean("eraseActiveLayerOnly", true)) }
     var unwritten by remember { mutableStateOf(emptySet<String>()) }
-    var holdForShapes by remember { mutableStateOf(preferences.getBoolean("holdForShapes", true)) }
+    var holdForShapes by remember { mutableStateOf(preferences.getBoolean("holdForShapes", false)) }
     var scribbleErases by remember { mutableStateOf(preferences.getBoolean("scribbleErases", false)) }
     LaunchedEffect(holdForShapes, scribbleErases) { preferences.edit().putBoolean("holdForShapes", holdForShapes).putBoolean("scribbleErases", scribbleErases).apply() }
     var autoReturnToPen by remember { mutableStateOf(preferences.getBoolean("autoReturnToPen", false)) }

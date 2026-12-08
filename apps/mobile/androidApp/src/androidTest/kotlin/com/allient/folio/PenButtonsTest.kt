@@ -133,4 +133,26 @@ class PenButtonsTest {
         PenButtonSettings(awayLong = PenAwayAction.Lasso).save(preferences)
         assertEquals(PenAwayAction.Lasso, PenButtonSettings.read(preferences).awayLong)
     }
+
+    @Test fun aPenKeyThatNeverCameUpIsLetGoByItselfSoStrokesDoNotKeepErasing() {
+        val tracker = PenButtonTracker(); val settings = PenButtonSettings()
+        val touch = pen(MotionEvent.ACTION_DOWN, 0, 5000)
+        releasePenKeys()
+        try {
+            penKeyClock = { 1000L }
+            handlePenAwayKey(KeyEvent(1000, 1000, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_PAGE_DOWN, 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0,
+                InputDevice.SOURCE_KEYBOARD or InputDevice.SOURCE_STYLUS)) { true }
+            penKeyClock = { 1500L }
+            assertEquals("Still held a moment later", PenHoldAction.Erase, tracker.holdAt(touch, settings))
+            penKeyClock = { 1000L + PEN_KEY_HOLD_MAX_MS + 1 }
+            assertEquals("Its release never came: ordinary writing", PenHoldAction.None, tracker.holdAt(touch, settings))
+        } finally { penKeyClock = { android.os.SystemClock.uptimeMillis() }; releasePenKeys() }
+    }
+
+    @Test fun aPenWithoutKeysKeepsItsButtonsExactlyAsBefore() {
+        val tracker = PenButtonTracker(); val settings = PenButtonSettings()
+        releasePenKeys()
+        assertEquals(PenHoldAction.None, tracker.holdAt(pen(MotionEvent.ACTION_DOWN, 0, 1000), settings))
+        assertEquals(PenHoldAction.Erase, tracker.holdAt(pen(MotionEvent.ACTION_DOWN, MotionEvent.BUTTON_STYLUS_PRIMARY, 2000), settings))
+    }
 }

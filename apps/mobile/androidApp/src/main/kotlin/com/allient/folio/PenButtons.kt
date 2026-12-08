@@ -179,13 +179,40 @@ private var penKeyPress = -1L
 
 /** The pen button sent as a key that is still down (Xiaomi and Redmi Smart Pens), and the press a stroke has used. */
 private var heldPenKey = KeyEvent.KEYCODE_UNKNOWN
+private var heldPenKeyAt = 0L
 private var strokePenKeyPress = -1L
+
+/** Longest a button counts as held: a release that never reached the app must not leave every later stroke erasing. */
+internal const val PEN_KEY_HOLD_MAX_MS = 20_000L
+/** The clock held buttons are timed by; tests set it. */
+internal var penKeyClock: () -> Long = { android.os.SystemClock.uptimeMillis() }
 
 /** At a pen touch-down: whether a button sent as a key is held, which also keeps that press from counting as a click. */
 private fun usePenKeyHold(): Boolean {
     if (heldPenKey == KeyEvent.KEYCODE_UNKNOWN) return false
+    if (penKeyClock() - heldPenKeyAt > PEN_KEY_HOLD_MAX_MS) { releasePenKeys(); return false }
     strokePenKeyPress = penKeyPress
     return true
+}
+
+/**
+ * Whether [event]'s button belongs to a pen, so it can be held to erase. A page-turn remote or any other device that is
+ * not a pen keeps acting on press, as it always did; only pen keys act on release.
+ */
+private fun isHoldablePenKey(event: KeyEvent): Boolean =
+    event.keyCode == KeyEvent.KEYCODE_BUTTON_7 || event.keyCode == KeyEvent.KEYCODE_STYLUS_BUTTON_PRIMARY || event.keyCode == KeyEvent.KEYCODE_STYLUS_BUTTON_SECONDARY ||
+        event.isFromSource(InputDevice.SOURCE_STYLUS) || event.isFromSource(InputDevice.SOURCE_BLUETOOTH_STYLUS) || (event.device?.isPenNamed() == true)
+
+private fun InputDevice.isPenNamed() = name.orEmpty().lowercase().let { "pen" in it || "stylus" in it }
+
+/** A pen's button has arrived as a key since the app started: this pen sends keys, so its presses are worth protecting. */
+private var penKeySeen = false
+
+/** This pen sends keys: one has arrived, or a keyboard-like device named as a pen is connected. */
+private fun penSendsKeys() = penKeySeen || penKeyDeviceConnected()
+
+private fun penKeyDeviceConnected() = InputDevice.getDeviceIds().any { id ->
+    InputDevice.getDevice(id)?.let { !it.isVirtual && it.supportsSource(InputDevice.SOURCE_KEYBOARD) && it.isPenNamed() } == true
 }
 
 /** For an activity that stops getting keys: a button whose release it will never see must not stay held. */
@@ -202,9 +229,13 @@ private const val PEN_KEY_FOCUS = "folio-pen-key-focus"
  * takes focus; it is outside Compose, so no list scrolls to show it.
  */
 internal fun View.keepPenKeys() {
+    // Pens that send no keys (every ordinary pen) never get this: the page is left exactly as it is.
+    if (!penSendsKeys()) return
     val content = rootView.findViewById<ViewGroup>(android.R.id.content) ?: return
     // Posted: this is called while the view tree is dispatching the pen's event.
     content.post {
+        // A text field being edited keeps its focus: the pen passing over the page must not close the keyboard.
+        if (rootView.findFocus()?.let { it.tag != PEN_KEY_FOCUS && it.onCheckIsTextEditor() } == true) return@post
         val target = content.findViewWithTag<View>(PEN_KEY_FOCUS) ?: View(content.context).also {
             it.tag = PEN_KEY_FOCUS
             it.isFocusableInTouchMode = true
@@ -212,7 +243,7 @@ internal fun View.keepPenKeys() {
             if (android.os.Build.VERSION.SDK_INT >= 26) it.defaultFocusHighlightEnabled = false
             content.addView(it, ViewGroup.LayoutParams(1, 1))
         }
-        if (!target.isFocused) target.doOnLayout { it.requestFocus() }
+        if (!target.isFocused) target.doOnLayout { if (rootView.findFocus()?.onCheckIsTextEditor() != true) it.requestFocus() }
     }
 }
 
@@ -226,11 +257,11 @@ internal fun handlePenAwayKey(event: KeyEvent, handler: ((PenKey) -> Boolean)?):
     val key = penKey(event) ?: return false
     if (event.action == KeyEvent.ACTION_UP && event.keyCode == heldPenKey) releasePenKeys()
     if (handler == null) return false
-    val holdable = (key == PenKey.Primary || key == PenKey.Secondary) && !event.isVendorPenKey()
+    val holdable = (key == PenKey.Primary || key == PenKey.Secondary) && !event.isVendorPenKey() && isHoldablePenKey(event)
     val released = event.action == KeyEvent.ACTION_UP && !event.isCanceled
     if (event.action == KeyEvent.ACTION_DOWN) {
         penKeyPress = event.downTime
-        if (holdable) heldPenKey = event.keyCode
+        if (holdable) { heldPenKey = event.keyCode; heldPenKeyAt = penKeyClock(); penKeySeen = true }
     }
     val fires = when {
         event.isVendorPenKey() -> event.action == KeyEvent.ACTION_UP

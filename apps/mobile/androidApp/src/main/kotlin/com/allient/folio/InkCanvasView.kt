@@ -474,7 +474,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     /** What the pen's buttons do (see [PenButtonSettings]): holds are applied to the stroke here, clicks go to [onPenButton]. */
     var penButtons = PenButtonSettings()
     /** The pen held still at the end of a stroke draws the line or shape neatly ([recognizeShape]). */
-    var holdForShapes = true
+    var holdForShapes = false
     /** A back-and-forth stroke of a writing pen over ink erases it ([crossesOut]). */
     var scribbleErases = false
     /** During playback of a recording, the strokes not written yet at that moment: drawn faded, never changed. */

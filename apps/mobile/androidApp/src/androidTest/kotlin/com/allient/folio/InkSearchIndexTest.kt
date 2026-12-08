@@ -13,7 +13,7 @@ class InkSearchIndexTest {
     private val directory = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "ink-index-${UUID.randomUUID()}")
     private val index = InkSearchIndex(directory)
 
-    @After fun remove() { directory.deleteRecursively() }
+    @After fun remove() { directory.deleteRecursively(); File(directory.parentFile, "escape.json").delete() }
 
     private fun stroke(brush: String = "Pen") = InkStroke(brush, -1, 2f, listOf(InkPoint(.1f, .1f, .5f)))
 
@@ -46,5 +46,21 @@ class InkSearchIndexTest {
         assertEquals("", run(listOf(note.copy(pages = listOf(NotebookPage(id = page.id))))) { "x" }.first[note.id])
         run(emptyList()) { "x" }
         assertEquals(0, directory.listFiles()?.size)
+    }
+
+    @Test fun aNotebookIdCannotLeaveTheCacheFolder() {
+        val outside = File(directory.parentFile, "escape.json").also { it.delete() }
+        val note = Notebook(id = "../escape", title = "A", pages = listOf(NotebookPage(strokes = listOf(stroke()))))
+        run(listOf(note)) { "text" }
+        assertEquals(false, outside.exists())
+        assertEquals(1, directory.listFiles()?.size)
+    }
+
+    @Test fun inkThatChangesWithoutChangingItsIdsIsReadAgain() {
+        val page = NotebookPage(strokes = listOf(stroke().copy(id = "same")))
+        val note = Notebook(title = "A", pages = listOf(page))
+        assertEquals(1, run(listOf(note)) { "before" }.second)
+        val edited = note.copy(pages = listOf(page.copy(strokes = listOf(stroke().copy(id = "same", points = listOf(InkPoint(.1f, .1f, .5f), InkPoint(.4f, .3f, .5f)))))))
+        assertEquals("after", run(listOf(edited)) { "after" }.first[note.id])
     }
 }

@@ -47,7 +47,13 @@ class InkCanvasViewTest {
         assertTrue(canvas.strokes.map { it.id }.distinct().size == 2)
     }
 
+    @Test fun holdingForShapesIsOffUntilTheUserTurnsItOn() = onCanvas { canvas ->
+        assertFalse(canvas.holdForShapes)
+        assertFalse(canvas.scribbleErases)
+    }
+
     @Test fun aHeldStrokeBecomesAStraightLineAndTheLiftAddsNothing() = onCanvas { canvas ->
+        canvas.holdForShapes = true
         canvas.send(MotionEvent.ACTION_DOWN, 100f, 500f, .5f)
         for (step in 1..10) canvas.send(MotionEvent.ACTION_MOVE, 100f + step * 80f, 500f + step % 2 * 6f, .5f)
         canvas.snapHeldShape()
