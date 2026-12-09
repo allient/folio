@@ -44,6 +44,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.roundToInt
 
+/** How long the handle stays after the pages moved or the edge was touched: long enough to reach for it. */
+private const val HANDLE_VISIBLE_MS = 4000L
+/** A finger this close to the right edge brings the handle back. */
+private val HANDLE_EDGE = 36.dp
+private val HANDLE_WIDTH = 64.dp
+private val HANDLE_HEIGHT = 72.dp
+
 /** First item on screen, how far into it, and how many items fit. */
 private data class ScrollPlace(val first: Int, val within: Float, val visible: Float, val total: Int, val scrollable: Boolean)
 
@@ -61,6 +68,10 @@ internal class FastScrollState {
     var scrollTo: (Int) -> Unit = {}
     var dragged by mutableStateOf<Float?>(null)
     var dragging: (Boolean) -> Unit = {}
+    /** Counts the touches of the right edge, so the handle shows again each time. */
+    var revealed by mutableIntStateOf(0)
+        private set
+    fun reveal() { revealed++ }
     /** The pen seen over this container, hovering or touching. */
     val pen = PenProximity()
 }
@@ -97,6 +108,10 @@ internal fun Modifier.fastScrollDrag(
             }
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                // Looking for the handle: a finger at the right edge shows it, wherever the book is. Nothing is taken.
+                state.container?.takeIf { it.isAttached }?.let { container ->
+                    if (down.type == PointerType.Touch && down.position.x > container.size.width - HANDLE_EDGE.toPx()) state.reveal()
+                }
                 fun palm(time: Long) = penDown || state.pen.near(time) || currentBlocked(time)
                 fun local(of: LayoutCoordinates?, at: Offset): Offset? {
                     val from = state.container?.takeIf { it.isAttached } ?: return null
@@ -176,12 +191,12 @@ private fun FastScrollHandle(
     SideEffect { state.scrollTo = scrollTo; state.dragging = onDragging; state.total = place.total }
     LaunchedEffect(key) {
         // Position, not "is scrolling": pages are also moved by the pen canvas and by page jumps.
-        snapshotFlow { currentRead().let { it.first to it.within } }.collectLatest { recent = true; delay(1500); recent = false }
+        snapshotFlow { Triple(currentRead().first, currentRead().within, state.revealed) }.collectLatest { recent = true; delay(HANDLE_VISIBLE_MS); recent = false }
     }
     DisposableEffect(key) { onDispose { state.dragged = null; onDragging(false) } }
     val label = stringResource(R.string.tools_fast_scroll)
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val travel = (constraints.maxHeight - with(LocalDensity.current) { 48.dp.roundToPx() }).coerceAtLeast(1)
+        val travel = (constraints.maxHeight - with(LocalDensity.current) { HANDLE_HEIGHT.roundToPx() }).coerceAtLeast(1)
         SideEffect { state.travel = travel }
         Box(Modifier.fillMaxSize().onGloballyPositioned { state.track = it })
         val fraction = drag ?: fastScrollFraction(place.first, place.within, place.visible, place.total)
@@ -193,10 +208,10 @@ private fun FastScrollHandle(
                     Text("${fastScrollIndex(fraction, place.total) + 1} / ${place.total}", Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = Color.White, fontSize = 14.sp, maxLines = 1)
                 }
                 DisposableEffect(Unit) { onDispose { state.thumb = null } }
-                Box(Modifier.size(48.dp).testTag("fast-scroll").semantics { contentDescription = label }.systemGestureExclusion()
+                Box(Modifier.size(HANDLE_WIDTH, HANDLE_HEIGHT).testTag("fast-scroll").semantics { contentDescription = label }.systemGestureExclusion()
                     .onGloballyPositioned { state.thumb = it }, contentAlignment = Alignment.CenterEnd) {
-                    Column(Modifier.padding(end = 4.dp).size(22.dp, 44.dp).clip(RoundedCornerShape(11.dp)).background(Color.White)
-                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .55f), RoundedCornerShape(11.dp)),
+                    Column(Modifier.padding(end = 4.dp).size(26.dp, 56.dp).clip(RoundedCornerShape(13.dp)).background(Color.White)
+                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .55f), RoundedCornerShape(13.dp)),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
                         repeat(3) { Box(Modifier.size(10.dp, 2.dp).background(MaterialTheme.colorScheme.primary)) }
                     }
