@@ -26,4 +26,9 @@ class PageManagerColourTest {
     @Test fun noSelectionChangesNothing() {
         assertEquals(pages, pagesWithPaperColour(pages, emptySet(), "dark"))
     }
+
+    @Test fun aSinglePageFromItsMenuChangesAlone() {
+        val changed = pagesWithPaperColour(pages, setOf("c"), "beige")
+        assertEquals(listOf("", "beige", "beige", "#102030"), changed.map { it.paperColor })
+    }
 }

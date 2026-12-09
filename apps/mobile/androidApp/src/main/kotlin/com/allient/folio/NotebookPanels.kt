@@ -115,7 +115,10 @@ internal fun NotebookPageManager(
     val pageIds = notebook.pages.map { it.id }.toSet()
     val selectedIds = selectedIdList.filter { it in pageIds }.toSet()
     var confirmDelete by remember { mutableStateOf(false) }
-    var colouring by remember { mutableStateOf(false) }
+    // The pages whose paper colour is being chosen: one from its ⋯ menu, or every page selected.
+    var colouringIds by remember { mutableStateOf<Set<String>?>(null) }
+    // Colour is the manager's own action; the rest go to the editor.
+    val pageAction: (String, String) -> Unit = { id, action -> if (action == "colour") colouringIds = setOf(id) else onPageAction(id, action) }
     fun toggle(id: String) { selectedIdList = if (id in selectedIds) selectedIds.minus(id).toList() else selectedIds.plus(id).toList() }
     fun startSelecting(id: String? = null) { selecting = true; selectedIdList = listOfNotNull(id) }
     fun stopSelecting() { selecting = false; selectedIdList = emptyList() }
@@ -130,15 +133,15 @@ internal fun NotebookPageManager(
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.tools_cancel)) } },
     )
     // The colour the chosen pages share (none when they differ), as the menu's current value.
-    if (colouring) AlertDialog(
-        onDismissRequest = { colouring = false },
+    colouringIds?.let { chosen -> AlertDialog(
+        onDismissRequest = { colouringIds = null },
         title = { Text(stringResource(R.string.editor_page_colour)) },
         text = {
             PaperColourSelect("pages-colour", stringResource(R.string.editor_page_colour),
-                notebook.pages.filter { it.id in selectedIds }.map { it.paperColor }.distinct().singleOrNull().orEmpty()) { id -> colouring = false; onPagesColour(selectedIds, id) }
+                notebook.pages.filter { it.id in chosen }.map { it.paperColor }.distinct().singleOrNull().orEmpty()) { id -> colouringIds = null; onPagesColour(chosen, id) }
         },
-        confirmButton = { TextButton(onClick = { colouring = false }) { Text(stringResource(R.string.tools_cancel)) } },
-    )
+        confirmButton = { TextButton(onClick = { colouringIds = null }) { Text(stringResource(R.string.tools_cancel)) } },
+    ) }
     Column(Modifier.fillMaxSize().background(Color(0xFFF7F8F7))) {
         if (selecting && tab == 0) Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             InkToolButton(InkIcon.Close, stringResource(R.string.panel_cancel_selection), ::stopSelecting, tag = "Cancel selection")
@@ -147,7 +150,7 @@ internal fun NotebookPageManager(
             TextButton(onClick = { selectedIdList = if (selectedIds.size == notebook.pages.size) emptyList() else notebook.pages.map { it.id } }) {
                 Text(stringResource(if (selectedIds.size == notebook.pages.size) R.string.panel_clear else R.string.panel_select_all), color = Color(0xFF245B50))
             }
-            if (selectedIds.isNotEmpty()) InkToolButton(InkIcon.Fill, stringResource(R.string.editor_page_colour), { colouring = true }, tag = "Page colour")
+            if (selectedIds.isNotEmpty()) InkToolButton(InkIcon.Fill, stringResource(R.string.editor_page_colour), { colouringIds = selectedIds }, tag = "Page colour")
             Button(onClick = { confirmDelete = true }, enabled = canDelete, modifier = Modifier.testTag("pages-delete-selected"), shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E)), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
                 InkSymbol(InkIcon.Trash, Modifier.size(17.dp), color = if (canDelete) Color.White else ChromeMuted); Text(stringResource(R.string.tools_delete), Modifier.padding(start = 6.dp))
@@ -194,7 +197,7 @@ internal fun NotebookPageManager(
                 gridItems(shownPages, key = { it.id }) { page ->
                     val index = shownPages.indexOfFirst { it.id == page.id }
                     ReorderablePage(reorder, page.id) {
-                        PageManagerCard(page, index, page.id == currentPageId, { open(page.id) }, onPageAction, notebook.widePageAspect,
+                        PageManagerCard(page, index, page.id == currentPageId, { open(page.id) }, pageAction, notebook.widePageAspect,
                             checked = if (selecting) page.id in selectedIds else null, onLongPress = { if (!selecting) startSelecting(page.id) },
                             pageCount = shownPages.size,
                             grip = { modifier -> if (canReorder) PageGrip(reorder, page.id, stringResource(R.string.panel_drag_page, index + 1), "page-grip-${index + 1}", modifier) })
@@ -218,7 +221,7 @@ internal fun NotebookPageManager(
                                 if (page.outline.isNotBlank()) Text(page.outline, fontSize = 12.sp, color = ChromeMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(pluralStringResource(R.plurals.panel_strokes, page.strokes.size, page.strokes.size), fontSize = 11.sp, color = ChromeMuted)
                             }
-                            if (!selecting) PageActions(index, notebook.pages.size) { action -> onPageAction(page.id, action) }
+                            if (!selecting) PageActions(index, notebook.pages.size) { action -> pageAction(page.id, action) }
                         }
                     }
                     }
@@ -292,7 +295,7 @@ private fun PageManagerCard(page: NotebookPage, index: Int, selected: Boolean, o
 
 /** Page menu entries: the action ids go to the editor, the labels are resources. */
 private val pageActions = listOf("outline" to R.string.panel_edit_outline, "insert-before" to R.string.panel_insert_before,
-    "insert-after" to R.string.panel_insert_after, "duplicate" to R.string.panel_duplicate,
+    "insert-after" to R.string.panel_insert_after, "duplicate" to R.string.panel_duplicate, "colour" to R.string.editor_page_colour,
     "move-up" to R.string.panel_move_earlier, "move-down" to R.string.panel_move_later, "delete" to R.string.tools_delete)
 
 private fun pageActionEnabled(action: String, index: Int, pageCount: Int): Boolean = when (action) {
