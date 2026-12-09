@@ -381,6 +381,8 @@
     <string name="editor_font_unreadable">O Folio não conseguiu ler esse arquivo. Tente novamente.</string>
     <string name="editor_beautify">Embelezar escrita</string>
     <string name="editor_beautify_short">Embelezar</string>
+    <string name="editor_beautify_size">Tamanho do texto</string>
+    <string name="editor_beautify_size_auto">Auto</string>
     <string name="editor_beautify_ink">Manter letras como tinta</string>
     <string name="editor_beautify_off">Desativar Embelezar</string>
     <string name="editor_beautify_needs_language">Abra Converter em texto uma vez para baixar o idioma.</string>

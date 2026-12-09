@@ -320,6 +320,11 @@ internal fun NotebookEditor(
     val beautifyHandled = remember(beautify, notebook.id) { notebook.pages.flatMapTo(HashSet()) { page -> page.strokes.map { it.id } } }
     fun setBeautify(on: Boolean) { beautify = on; preferences.edit().putBoolean("liveBeautify", on).apply() }
     var beautifyInk by remember { mutableStateOf(preferences.getBoolean("beautifyInk", false)) }
+    // 0 is automatic: each piece is sized to its writing; any other number is one size for all of them.
+    var beautifySize by remember { mutableFloatStateOf(preferences.getFloat("beautifySize", 0f)) }
+    fun setBeautifySize(size: Float) { beautifySize = size; preferences.edit().putFloat("beautifySize", size).apply() }
+    // The size the last piece got, so automatic sizes stay put while the writing is about as big.
+    val beautifyLastSize = remember(beautify) { floatArrayOf(0f) }
     fun setBeautifyInk(on: Boolean) { beautifyInk = on; preferences.edit().putBoolean("beautifyInk", on).apply() }
     var selectedObjectId by remember(savedPage.id) { mutableStateOf<String?>(null) }
     var selectedObjectIsText by remember(savedPage.id) { mutableStateOf(false) }
@@ -1704,7 +1709,7 @@ internal fun NotebookEditor(
                 }, mode == CanvasMode.Lasso) })
             if ("Fill" in toolbarTools) add(RailItem("Fill") { InkRailButton(InkIcon.Fill, stringResource(R.string.editor_rail_fill), { canvas?.flushInput(); mode = CanvasMode.Fill; if (selectedIds.isNotEmpty()) sheet = "selection style" else sheet = "fill" }, mode == CanvasMode.Fill) })
             if ("Laser" in toolbarTools) add(RailItem("Laser") { LaserButton(laser, { canvas?.flushInput(); sheet = null; showBrush = false }) })
-            if ("Beautify" in toolbarTools) add(RailItem("Beautify") { BeautifyButton(beautify, ::setBeautify, beautifyInk, ::setBeautifyInk) })
+            if ("Beautify" in toolbarTools) add(RailItem("Beautify") { BeautifyButton(beautify, ::setBeautify, beautifyInk, ::setBeautifyInk, beautifySize, ::setBeautifySize) })
             if ("Pressure" in toolbarTools) add(RailItem("Pressure") { InkRailButton(InkIcon.Pressure, stringResource(R.string.editor_rail_pressure), { openToolPanel("pressure") }) })
             if ("Gestures" in toolbarTools) add(RailItem("Gestures") { InkRailButton(InkIcon.Hand, stringResource(R.string.editor_rail_gestures), { openToolPanel("gestures") }) })
             if ("Table" in toolbarTools) add(RailItem("Table") { InkRailButton(InkIcon.Table, stringResource(R.string.editor_rail_table), { openToolPanel("table") }) })
@@ -2012,7 +2017,12 @@ internal fun NotebookEditor(
                         editable = { editableLayer(it.layerId) }, writing = { canvas?.writing == true },
                         replace = { strokes, text ->
                             val shape = canvas?.pageShape ?: 1.6f
-                            val box = handwritingTextBox(context, strokes, text, below = false, HandFont.saved(context), notebook.infiniteCanvas, shape)
+                            val sizeOf = { auto: Float ->
+                                if (beautifySize > 0f) beautifySize else HandwritingLayout.steady(auto, beautifyLastSize[0].takeIf { it > 0f }).also { beautifyLastSize[0] = it }
+                            }
+                            val typed = handwritingTextBox(context, strokes, text, below = false, fontCovering(context, text, HandFont.saved(context)), notebook.infiniteCanvas, shape, sizeOf)
+                            // With one size for everything, lines also line up on the left edge of the one above.
+                            val box = if (beautifySize > 0f) HandwritingLayout.alignLeft(typed, page.texts, shape) else typed
                             val rest = page.strokes.filterNot { stroke -> strokes.any { it.id == stroke.id } }
                             if (beautifyInk) {
                                 // The letters are new ink: they are not read again.
@@ -2263,6 +2273,14 @@ internal fun NotebookEditor(
             NotebookPageManager(notebook, page.id,
                 onSelect = { id -> canvas?.flushInput(); pageIndex = notebook.pages.indexOfFirst { it.id == id }.coerceAtLeast(0); showPages = false },
                 onClose = { showPages = false }, onAdd = ::addPage, onPageAction = ::pageAction, onMovePage = ::movePage,
+                onPagesColour = { ids, colour ->
+                    // Several pages change at once, so (as for every page at once) the undo steps start over.
+                    canvas?.flushInput()
+                    undoStack = emptyList(); redoStack = emptyList()
+                    val pages = pagesWithPaperColour(latestNotebook.pages.map { if (it.id == page.id) page else it }, ids, colour)
+                    pages.firstOrNull { it.id == page.id }?.let { page = it }
+                    onNotebookChange(latestNotebook.copy(pages = pages, updatedAt = System.currentTimeMillis()))
+                },
                 onDeletePages = { ids ->
                     canvas?.flushInput()
                     val current = latestNotebook.pages.map { if (it.id == page.id) page else it }
@@ -2654,12 +2672,12 @@ internal fun startLayer(layers: List<InkLayer>): String {
 }
 
 /** A text box over the handwriting: same left edge and line breaks, size from a written line, kept on the page. */
-internal fun handwritingTextBox(context: android.content.Context, strokes: List<InkStroke>, text: String, below: Boolean, choice: FontChoice, infinite: Boolean, shape: Float): InkText {
+internal fun handwritingTextBox(context: android.content.Context, strokes: List<InkStroke>, text: String, below: Boolean, choice: FontChoice, infinite: Boolean, shape: Float, sizeOf: (Float) -> Float = { it }): InkText {
     val points = strokes.flatMap { it.points }
     val left = points.minOf { it.x }
     val top = points.minOf { it.y }; val bottom = points.maxOf { it.y }
     val files = choice.storedFiles(context)
-    val size = HandwritingLayout.size(strokes, text, InkText(text = text, x = 0f, y = 0f, font = choice.builtIn, fontFiles = files), shape)
+    val size = sizeOf(HandwritingLayout.size(strokes, text, InkText(text = text, x = 0f, y = 0f, font = choice.builtIn, fontFiles = files), shape))
     // The baseline that puts the top of the first line's letters where the top of the writing was.
     val rise = HandwritingLayout.letters(text.lineSequence().first(), InkText(text = text, x = 0f, y = 0f, size = size, font = choice.builtIn, fontFiles = files)).top
     val baseline = (if (below) bottom + .01f else top) - rise / (600f * shape)

@@ -269,7 +269,7 @@ internal fun ConvertToTextPanel(strokes: List<InkStroke>, onReplace: (String, Fo
 
 /** The full language list: search by native name, name in the app language or tag; recent languages first. */
 @Composable
-private fun LanguagePickerDialog(selected: String, recent: List<String>, onChoose: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun LanguagePickerDialog(selected: String, recent: List<String>, onChoose: (String) -> Unit, onDismiss: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val all = HandwritingRecognizer.languages
     val matches = remember(query) { all.filter { (tag, name) -> matchesSearch(query, name, localName(tag), tag) } }
@@ -333,5 +333,5 @@ internal fun SelectorRow(label: String, value: String, tag: String, valueFont: F
 private fun localName(tag: String): String =
     Locale.forLanguageTag(tag).let { it.getDisplayName(Locale.getDefault()) }.replaceFirstChar { it.titlecase(Locale.getDefault()) }
 
-private fun displayName(tag: String): String =
+internal fun displayName(tag: String): String =
     HandwritingRecognizer.languages.firstOrNull { it.first == tag }?.second ?: Locale.forLanguageTag(tag).displayName

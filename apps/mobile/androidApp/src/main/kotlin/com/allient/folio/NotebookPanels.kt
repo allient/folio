@@ -105,6 +105,7 @@ internal fun NotebookPageManager(
     onAdd: () -> Unit,
     onPageAction: (pageId: String, action: String) -> Unit,
     onDeletePages: (Set<String>) -> Unit = {},
+    onPagesColour: (Set<String>, String) -> Unit = { _, _ -> },
     onMovePage: (pageId: String, to: Int) -> Unit = { _, _ -> },
 ) {
     var tab by remember { mutableIntStateOf(0) }
@@ -114,6 +115,7 @@ internal fun NotebookPageManager(
     val pageIds = notebook.pages.map { it.id }.toSet()
     val selectedIds = selectedIdList.filter { it in pageIds }.toSet()
     var confirmDelete by remember { mutableStateOf(false) }
+    var colouring by remember { mutableStateOf(false) }
     fun toggle(id: String) { selectedIdList = if (id in selectedIds) selectedIds.minus(id).toList() else selectedIds.plus(id).toList() }
     fun startSelecting(id: String? = null) { selecting = true; selectedIdList = listOfNotNull(id) }
     fun stopSelecting() { selecting = false; selectedIdList = emptyList() }
@@ -127,6 +129,16 @@ internal fun NotebookPageManager(
         confirmButton = { TextButton(onClick = { confirmDelete = false; onDeletePages(selectedIds); stopSelecting() }, Modifier.testTag("pages-delete-confirm")) { Text(stringResource(R.string.tools_delete), color = Color(0xFFB3261E)) } },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.tools_cancel)) } },
     )
+    // The colour the chosen pages share (none when they differ), as the menu's current value.
+    if (colouring) AlertDialog(
+        onDismissRequest = { colouring = false },
+        title = { Text(stringResource(R.string.editor_page_colour)) },
+        text = {
+            PaperColourSelect("pages-colour", stringResource(R.string.editor_page_colour),
+                notebook.pages.filter { it.id in selectedIds }.map { it.paperColor }.distinct().singleOrNull().orEmpty()) { id -> colouring = false; onPagesColour(selectedIds, id) }
+        },
+        confirmButton = { TextButton(onClick = { colouring = false }) { Text(stringResource(R.string.tools_cancel)) } },
+    )
     Column(Modifier.fillMaxSize().background(Color(0xFFF7F8F7))) {
         if (selecting && tab == 0) Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             InkToolButton(InkIcon.Close, stringResource(R.string.panel_cancel_selection), ::stopSelecting, tag = "Cancel selection")
@@ -135,6 +147,7 @@ internal fun NotebookPageManager(
             TextButton(onClick = { selectedIdList = if (selectedIds.size == notebook.pages.size) emptyList() else notebook.pages.map { it.id } }) {
                 Text(stringResource(if (selectedIds.size == notebook.pages.size) R.string.panel_clear else R.string.panel_select_all), color = Color(0xFF245B50))
             }
+            if (selectedIds.isNotEmpty()) InkToolButton(InkIcon.Fill, stringResource(R.string.editor_page_colour), { colouring = true }, tag = "Page colour")
             Button(onClick = { confirmDelete = true }, enabled = canDelete, modifier = Modifier.testTag("pages-delete-selected"), shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E)), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
                 InkSymbol(InkIcon.Trash, Modifier.size(17.dp), color = if (canDelete) Color.White else ChromeMuted); Text(stringResource(R.string.tools_delete), Modifier.padding(start = 6.dp))
@@ -459,4 +472,10 @@ private fun LayerGrip(label: String, active: Boolean) {
         val cx = size.width / 2f; val cy = size.height / 2f
         for (col in listOf(-.5f, .5f)) for (row in -1..1) drawCircle(dot, r, androidx.compose.ui.geometry.Offset(cx + col * gapX, cy + row * gapY))
     }
+}
+
+/** [pages] with the paper colour [id] ("white", "beige", "dark" or "#RRGGBB") on those whose ids are in [chosen]. */
+internal fun pagesWithPaperColour(pages: List<NotebookPage>, chosen: Set<String>, id: String): List<NotebookPage> {
+    val stored = PagePaper.stored(id)
+    return pages.map { if (it.id in chosen) it.copy(paperColor = stored) else it }
 }

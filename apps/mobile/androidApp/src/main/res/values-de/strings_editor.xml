@@ -376,6 +376,8 @@
     <string name="editor_font_unreadable">Folio konnte die Datei nicht lesen. Versuche es erneut.</string>
     <string name="editor_beautify">Handschrift verschönern</string>
     <string name="editor_beautify_short">Schönschrift</string>
+    <string name="editor_beautify_size">Textgröße</string>
+    <string name="editor_beautify_size_auto">Auto</string>
     <string name="editor_beautify_ink">Buchstaben als Tinte behalten</string>
     <string name="editor_beautify_off">Verschönern ausschalten</string>
     <string name="editor_beautify_needs_language">Öffne einmal In Text umwandeln, um die Sprache zu laden.</string>
