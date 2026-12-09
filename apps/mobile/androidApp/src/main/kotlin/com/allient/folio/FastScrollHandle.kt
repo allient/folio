@@ -29,6 +29,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
@@ -139,6 +140,8 @@ internal fun Modifier.fastScrollDrag(
                 val onThumb = local(thumb, down.position) ?: return@awaitEachGesture
                 if (onThumb.x !in 0f..thumb.size.width.toFloat() || onThumb.y !in 0f..thumb.size.height.toFloat()) return@awaitEachGesture
                 if (pen && !currentStylus) return@awaitEachGesture
+                // The wide grab area is for fingers: a pen only takes hold of the thumb that is drawn.
+                if (pen && onThumb.x < thumb.size.width - (FastScrollMetrics.thumbWidth + 6.dp).toPx()) return@awaitEachGesture
                 if (down.type == PointerType.Touch && palm(down.uptimeMillis)) return@awaitEachGesture
                 dragThumb(state, down, onThumb, { local(state.track, it)?.y }, { down.type == PointerType.Touch && palm(it) }, ::isPen) { change -> currentTake?.invoke() ?: change.consume() }
             }
@@ -246,9 +249,11 @@ private fun FastScrollHandle(
                 // What is grabbed is wider and taller than what is seen, and reaches inward from the edge.
                 Box(Modifier.size(FastScrollMetrics.touchWidth, FastScrollMetrics.touchHeight).testTag("fast-scroll").semantics { contentDescription = label }.systemGestureExclusion()
                     .onGloballyPositioned { state.thumb = it }, contentAlignment = Alignment.CenterEnd) {
-                    Surface(Modifier.padding(end = 6.dp).size(FastScrollMetrics.thumbWidth, FastScrollMetrics.thumbHeight), shape = RoundedCornerShape(14.dp), color = Color.White,
-                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = .75f)), shadowElevation = 6.dp) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
+                    // Not a Surface: it takes the touches that land on it, and a pen on the handle must reach the page.
+                    val thumbShape = RoundedCornerShape(14.dp)
+                    Box(Modifier.padding(end = 6.dp).size(FastScrollMetrics.thumbWidth, FastScrollMetrics.thumbHeight).shadow(6.dp, thumbShape).clip(thumbShape)
+                        .background(Color.White).border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = .75f), thumbShape)) {
+                        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
                             repeat(3) { Box(Modifier.size(14.dp, 2.5.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp))) }
                         }
                     }

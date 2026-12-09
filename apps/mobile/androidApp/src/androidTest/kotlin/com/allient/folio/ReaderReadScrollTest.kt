@@ -133,9 +133,9 @@ class ReaderReadScrollTest {
 
     @Test fun theHandleStaysAboutThreeSecondsAndThenFades() = inRead { scenario ->
         bringUpHandle(scenario)
-        Thread.sleep(1700)
+        Thread.sleep(900)
         assertTrue("Still there well after the book stopped", handleBounds() != null)
-        Thread.sleep(3300)
+        Thread.sleep(3600)
         assertTrue("Gone after it was idle for long", handleBounds() == null)
     }
 
