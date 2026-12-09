@@ -1,5 +1,6 @@
-Folio 1.0.28
-- Xiaomi Focus Pen Pro: el apretón es el botón principal del lápiz. Mantén un botón de un lápiz Xiaomi o Redmi mientras escribes para borrar.
-- Mantener para perfeccionar formas y garabatear para borrar, en Gestos (ambos apagados por defecto).
-- Grabaciones: mientras suena una, la tinta escrita después queda velada.
-- Busca en la escritura a mano de tus libretas, en Preferencias (apagado por defecto).
+Folio 1.0.29
+- Color de página: cambia el papel de una página desde su menú ⋯ en el administrador de páginas, o de varias seleccionadas.
+- Embellecer: tamaño de texto fijo, selector de idioma y hindi con Kalam; el tamaño ya no varía en cada línea.
+- El asa lateral es más fácil de agarrar, dura más y aparece al tocar el borde derecho.
+- Los PDF siguen desplazándose con fluidez en modo lectura.
+- Pizarras en vivo: barra de carga y botón Reintentar si no cargan.
