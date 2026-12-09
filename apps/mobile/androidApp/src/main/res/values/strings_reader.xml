@@ -289,4 +289,14 @@
     <string name="board_smoothing">Smoothing</string>
     <string name="board_reset_defaults">Reset to defaults</string>
     <string name="board_pen_settings">Pen settings…</string>
+    <string name="board_loading">Loading Excalidraw…</string>
+    <string name="board_load_failed_title">Could not load Excalidraw</string>
+    <string name="board_load_failed_detail">The board did not load. Your saved board is safe. Check your connection and try again.</string>
+    <string name="board_no_connection_title">No connection</string>
+    <string name="board_no_connection_detail">Live boards need the internet to load Excalidraw. Connect and try again. Your saved board is safe.</string>
+    <string name="board_crashed_detail">The page stopped working (the device may be low on memory or the System WebView was updated). Your saved board is safe. Try again.</string>
+    <string name="board_retry">Retry</string>
+    <string name="board_webview_missing_title">System WebView is missing</string>
+    <string name="board_webview_missing_detail">Live boards need the Android System WebView, which is missing or turned off on this device. Install or enable it, then open the board again.</string>
+    <string name="board_update_webview">Open WebView update page</string>
 </resources>

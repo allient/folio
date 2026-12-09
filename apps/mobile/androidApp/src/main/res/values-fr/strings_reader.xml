@@ -292,4 +292,14 @@
     <string name="board_smoothing">Lissage</string>
     <string name="board_reset_defaults">Rétablir les valeurs par défaut</string>
     <string name="board_pen_settings">Réglages du stylo…</string>
+    <string name="board_loading">Chargement d’Excalidraw…</string>
+    <string name="board_load_failed_title">Impossible de charger Excalidraw</string>
+    <string name="board_load_failed_detail">Le tableau ne s’est pas chargé. Votre tableau enregistré est en sécurité. Vérifiez votre connexion et réessayez.</string>
+    <string name="board_no_connection_title">Pas de connexion</string>
+    <string name="board_no_connection_detail">Les tableaux en direct ont besoin d’internet pour charger Excalidraw. Connectez-vous et réessayez. Votre tableau enregistré est en sécurité.</string>
+    <string name="board_crashed_detail">La page a cessé de fonctionner (l’appareil manque peut-être de mémoire ou le WebView système a été mis à jour). Votre tableau enregistré est en sécurité. Réessayez.</string>
+    <string name="board_retry">Réessayer</string>
+    <string name="board_webview_missing_title">Le WebView système est absent</string>
+    <string name="board_webview_missing_detail">Les tableaux en direct ont besoin du WebView système d’Android, absent ou désactivé sur cet appareil. Installez-le ou activez-le, puis rouvrez le tableau.</string>
+    <string name="board_update_webview">Ouvrir la page du WebView</string>
 </resources>

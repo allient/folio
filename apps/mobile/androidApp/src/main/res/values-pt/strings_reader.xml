@@ -291,4 +291,14 @@
     <string name="board_smoothing">Suavização</string>
     <string name="board_reset_defaults">Restaurar padrões</string>
     <string name="board_pen_settings">Configurações da caneta…</string>
+    <string name="board_loading">Carregando o Excalidraw…</string>
+    <string name="board_load_failed_title">Não foi possível carregar o Excalidraw</string>
+    <string name="board_load_failed_detail">O quadro não carregou. Seu quadro salvo está seguro. Verifique a conexão e tente de novo.</string>
+    <string name="board_no_connection_title">Sem conexão</string>
+    <string name="board_no_connection_detail">Os quadros ao vivo precisam de internet para carregar o Excalidraw. Conecte-se e tente de novo. Seu quadro salvo está seguro.</string>
+    <string name="board_crashed_detail">A página parou de funcionar (o aparelho pode estar com pouca memória ou o WebView do sistema foi atualizado). Seu quadro salvo está seguro. Tente de novo.</string>
+    <string name="board_retry">Tentar de novo</string>
+    <string name="board_webview_missing_title">Falta o WebView do sistema</string>
+    <string name="board_webview_missing_detail">Os quadros ao vivo precisam do WebView do sistema Android, que está ausente ou desativado neste aparelho. Instale-o ou ative-o e abra o quadro de novo.</string>
+    <string name="board_update_webview">Abrir a página do WebView</string>
 </resources>

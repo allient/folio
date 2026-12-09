@@ -186,9 +186,11 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
         LocalBackupScheduler.soon(context)
     }
     val boardStore = remember(context) { LiveBoardStore(context.applicationContext) }
-    fun boardList() = boardStore.list().map { com.allient.folio.home.HomeBoard(it.id, it.title, it.updatedAt) }
-    var homeBoards by remember { mutableStateOf(boardList()) }
-    fun refreshBoards() { homeBoards = boardList() }
+    // index.json is read off the main thread: the Live tab is empty for a moment, then fills.
+    val boardScope = rememberCoroutineScope()
+    var homeBoards by remember { mutableStateOf(emptyList<com.allient.folio.home.HomeBoard>()) }
+    fun refreshBoards() { boardScope.launch { homeBoards = boardStore.listOffMain().map { com.allient.folio.home.HomeBoard(it.id, it.title, it.updatedAt) } } }
+    LaunchedEffect(boardStore) { refreshBoards() }
     val boardScreen = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { refreshBoards() }
     fun openBoard(id: String) = boardScreen.launch(android.content.Intent(context, LiveBoardActivity::class.java).putExtra(LiveBoardActivity.EXTRA_BOARD_ID, id))
     fun openReader(id: String) {
@@ -410,9 +412,9 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         boards = homeBoards,
                         boardPreview = { id, modifier -> LiveBoardPreview(boardStore, id, homeBoards.firstOrNull { it.id == id }?.updatedAt ?: 0L, modifier) },
                         onOpenBoard = ::openBoard,
-                        onNewBoard = { title -> val board = boardStore.create(title); refreshBoards(); openBoard(board.id) },
-                        onRenameBoard = { id, title -> boardStore.rename(id, title); refreshBoards() },
-                        onDeleteBoard = { id -> boardStore.delete(id); refreshBoards() },
+                        onNewBoard = { title -> boardScope.launch { val board = withContext(kotlinx.coroutines.Dispatchers.IO) { boardStore.create(title) }; refreshBoards(); openBoard(board.id) } },
+                        onRenameBoard = { id, title -> boardScope.launch { withContext(kotlinx.coroutines.Dispatchers.IO) { boardStore.rename(id, title) }; refreshBoards() } },
+                        onDeleteBoard = { id -> boardScope.launch { withContext(kotlinx.coroutines.Dispatchers.IO) { boardStore.delete(id) }; refreshBoards() } },
                         canvasOpeningZoom = canvasOpeningZoom,
                         onCanvasOpeningZoom = { canvasOpeningZoom = it; editorPreferences.edit().putFloat("canvas-opening-zoom", it).apply() },
                         onImportPdfNotebook = { folderId -> pendingNotebookFolderId = folderId; importPdfNotebook.launch(arrayOf("application/pdf", "application/epub+zip") + NOTEBOOK_ONLY_IMPORTS.values) },

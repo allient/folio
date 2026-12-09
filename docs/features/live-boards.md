@@ -24,7 +24,8 @@ Status: proof of concept on the `development` branch (commit `9c50cd1`), tested 
 | `LiveBoardActivity.kt` | Board screen: WebView setup, header, Share and pressure dialogs, loading and saving boards |
 | `PressureFilteringWebView.kt` | Pen filter between Android and the page |
 | `PenPressureMapper.kt` | Raw pressure → board pressure; `penPressure()` is shared with the notebook canvas |
-| `LiveBoardStore.kt` | Boards on disk, plus `LiveBoardPreview` for library cards |
+| `LiveBoardStore.kt` | Boards on disk (blocking reads and `…OffMain` versions), plus `LiveBoardPreview` for library cards |
+| `shared/.../BoardLoad.kt` | Loading, failure, timeout and save rules (pure, tested) |
 | `shared/.../home/HomeBoards.kt` | The Live tab (cards, rename, delete, new board dialog) |
 | `DrawingProfiles.kt` | `sensitivityCurve()`, shared by brushes and the board |
 
@@ -49,6 +50,18 @@ Status: proof of concept on the `development` branch (commit `9c50cd1`), tested 
 - **Save:** every 15 s and on back, `localStorage` is read with `evaluateJavascript` and written atomically (temp file and rename). Back waits for the save, so the preview is taken while the board is still on screen.
 - **Preview:** `PixelCopy` of the WebView's area (API 26+). `View.draw` can't see Excalidraw's GPU canvas and gives a blank image.
 
+### Loading, failing and closing (issue 22)
+
+A board must never leave the app looking frozen, whatever the network or the System WebView does. The rules are pure code in `shared/.../BoardLoad.kt` (`BoardLoading.reduce`, tested in `BoardLoadTest`); `LiveBoardActivity` feeds them what the WebView reports.
+
+- **Loading:** a progress bar (`WebChromeClient.onProgressChanged`) and "Loading Excalidraw…" cover the board until `onPageFinished`. A view is always drawn above Compose, so the WebView is `INVISIBLE` (same size, still loading) while an overlay shows.
+- **Failing:** a main-frame `onReceivedError`, an HTTP status of 400 or more, an SSL error (the load is cancelled, never carried on) or no `onPageFinished` within **15 s** (`LOAD_TIMEOUT_MS`) shows **Could not load Excalidraw** with **Retry** and **Back to boards**. An error that says the device is offline (host lookup, connect, IO or timeout codes) shows the **No connection** variant instead. The saved board is never touched by any of this.
+- **Renderer gone:** `onRenderProcessGone` returns true (the app stays alive) and shows the overlay; **Retry** destroys the WebView and makes a new one.
+- **No System WebView:** creating the WebView is wrapped in try/catch; when it throws (the package is missing or disabled) the screen explains it and offers **Open WebView update page** (Play Store, then the browser) and Back.
+- **Closing:** back saves, but never waits more than **3 s** (`SAVE_TIMEOUT_MS`) for the page or `evaluateJavascript`, then leaves; the last saved file stays. A scene is only read from a loaded Excalidraw page (`BoardLoading.canSave`): an error page would read as an empty board and replace the real one, which the autosave used to be able to do.
+- **Off the main thread:** the scene JSON and the open script are built on `Dispatchers.IO`, and `index.json` is read through `LiveBoardStore.listOffMain`/`boardOffMain`/`sceneOffMain` (the library's Live tab and the board screen), never in composition.
+- **Testing offline:** `adb shell svc wifi disable; adb shell svc data disable` (and `enable` after) shows **No connection**; `adb shell settings put global http_proxy 127.0.0.1:9` shows **Could not load**; `adb shell pm disable-user --user 0 com.google.android.webview` shows the WebView screen (`pm enable` after).
+
 ## Pitfalls found while building it
 
 | Symptom | Cause | Fix |
@@ -59,6 +72,7 @@ Status: proof of concept on the `development` branch (commit `9c50cd1`), tested 
 | Toolbar tool or zoom changes by itself | Palm taps and two-finger touches reach the page | Fingers off by default; palm rejection window |
 | Pressure "does nothing" | Excalidraw's `constant` stroke variability | Force `variable` on load |
 | Widths barely change | Excalidraw's width range is small (~3×) and pens rarely pass 0.6–0.7 raw | Board *Sensitivity*, same curve as notebook brushes |
+| Board overlay invisible, Excalidraw error page on top | A WebView (a View) is drawn above Compose content | Make the WebView `INVISIBLE` while an overlay shows |
 | Settings edited with `run-as` don't apply | SharedPreferences are cached in the running process | Restart the app, or change them in the app |
 
 ## Testing

@@ -291,4 +291,14 @@
     <string name="board_smoothing">Suavizado</string>
     <string name="board_reset_defaults">Restablecer valores predeterminados</string>
     <string name="board_pen_settings">Ajustes de la pluma…</string>
+    <string name="board_loading">Cargando Excalidraw…</string>
+    <string name="board_load_failed_title">No se pudo cargar Excalidraw</string>
+    <string name="board_load_failed_detail">La pizarra no cargó. Tu pizarra guardada está a salvo. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="board_no_connection_title">Sin conexión</string>
+    <string name="board_no_connection_detail">Las pizarras en vivo necesitan internet para cargar Excalidraw. Conéctate e inténtalo de nuevo. Tu pizarra guardada está a salvo.</string>
+    <string name="board_crashed_detail">La página dejó de funcionar (puede que falte memoria o que se haya actualizado el WebView del sistema). Tu pizarra guardada está a salvo. Inténtalo de nuevo.</string>
+    <string name="board_retry">Reintentar</string>
+    <string name="board_webview_missing_title">Falta el WebView del sistema</string>
+    <string name="board_webview_missing_detail">Las pizarras en vivo necesitan el WebView del sistema de Android, que falta o está desactivado en este dispositivo. Instálalo o actívalo y abre la pizarra de nuevo.</string>
+    <string name="board_update_webview">Abrir la página de WebView</string>
 </resources>
