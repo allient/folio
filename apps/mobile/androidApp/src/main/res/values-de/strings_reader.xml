@@ -289,4 +289,14 @@
     <string name="board_smoothing">Glättung</string>
     <string name="board_reset_defaults">Auf Standard zurücksetzen</string>
     <string name="board_pen_settings">Stifteinstellungen…</string>
+    <string name="board_loading">Excalidraw wird geladen …</string>
+    <string name="board_load_failed_title">Excalidraw konnte nicht geladen werden</string>
+    <string name="board_load_failed_detail">Das Board wurde nicht geladen. Dein gespeichertes Board ist sicher. Prüfe die Verbindung und versuche es erneut.</string>
+    <string name="board_no_connection_title">Keine Verbindung</string>
+    <string name="board_no_connection_detail">Live-Boards brauchen das Internet, um Excalidraw zu laden. Verbinde dich und versuche es erneut. Dein gespeichertes Board ist sicher.</string>
+    <string name="board_crashed_detail">Die Seite funktioniert nicht mehr (vielleicht ist der Speicher knapp oder das System-WebView wurde aktualisiert). Dein gespeichertes Board ist sicher. Versuche es erneut.</string>
+    <string name="board_retry">Erneut versuchen</string>
+    <string name="board_webview_missing_title">System-WebView fehlt</string>
+    <string name="board_webview_missing_detail">Live-Boards brauchen das Android-System-WebView, das auf diesem Gerät fehlt oder deaktiviert ist. Installiere oder aktiviere es und öffne das Board erneut.</string>
+    <string name="board_update_webview">WebView-Seite öffnen</string>
 </resources>

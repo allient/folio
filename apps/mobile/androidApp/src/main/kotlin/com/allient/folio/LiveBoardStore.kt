@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -28,9 +29,14 @@ internal data class LiveBoard(val id: String, val title: String, val updatedAt: 
  * optional `<id>.jpg` preview. Images inserted on the board live in the page's IndexedDB and are
  * not part of a board yet.
  */
-internal class LiveBoardStore(context: Context) {
+internal class LiveBoardStore(context: Context, private val io: CoroutineDispatcher = Dispatchers.IO) {
     private val dir = File(context.filesDir, "liveboards").apply { mkdirs() }
     private val index = File(dir, "index.json")
+
+    // The same reads, off the main thread: a screen asks for these, never for the blocking versions below.
+    suspend fun listOffMain(): List<LiveBoard> = withContext(io) { list() }
+    suspend fun boardOffMain(id: String): LiveBoard? = withContext(io) { board(id) }
+    suspend fun sceneOffMain(id: String): Pair<String, String> = withContext(io) { scene(id) }
 
     @Synchronized fun list(): List<LiveBoard> = readIndex().sortedByDescending { it.updatedAt }
 

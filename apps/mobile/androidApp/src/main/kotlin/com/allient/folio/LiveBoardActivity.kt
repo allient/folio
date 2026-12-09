@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -80,12 +81,20 @@ class LiveBoardActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(AppLocales.wrap(newBase))
     private lateinit var store: LiveBoardStore
     private lateinit var mapper: PenPressureMapper
-    private lateinit var web: PressureFilteringWebView
+    /** Null when the System WebView is missing or disabled: the screen then explains it (see [WebViewMissingScreen]). */
+    private var web by mutableStateOf<PressureFilteringWebView?>(null)
     private var boardScript: ScriptHandler? = null
     /** The same script, for WebViews without document-start scripts (applied after load, then reload). */
     private var fallbackScript: String? = null
     /** The URL to load once the WebView has a size (a 0×0 viewport collapses Excalidraw's layout). */
     private var pendingUrl: String? = null
+    /** What the page is doing: loading (progress bar), ready, or failed (overlay with Retry). */
+    private var loadState by mutableStateOf(BoardLoadState())
+    /** Counts loads, so each one has its own 15 s timer. */
+    private var loadAttempt by mutableIntStateOf(0)
+    /** The last board and address asked for, to load again on Retry. */
+    private var lastOpen: Pair<LiveBoard, String>? = null
+    private var rendererLost = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,10 +106,27 @@ class LiveBoardActivity : ComponentActivity() {
         hideSystemBars()
         store = LiveBoardStore(this)
         mapper = PenPressureMapper(this)
-        web = PressureFilteringWebView(this, mapper).apply {
+        web = createWebView()
+        setContent {
+            FolioTheme(HomePreferencesStore(this).read()) {
+                val view = web
+                if (view == null) WebViewMissingScreen(onUpdate = ::openWebViewUpdate, onClose = ::finish)
+                else LiveBoards(store, view, mapper, intent.getStringExtra(EXTRA_BOARD_ID), loadState, loadAttempt, onLoadEvent = ::onLoadEvent,
+                    onOpen = ::openBoard, onSave = ::saveBoard, onBack = ::saveAndClose, onClose = ::finish, onRetry = ::retry,
+                    onShareImage = ::shareImage, onShareFile = ::shareFile, onSession = ::openSessionDialog)
+            }
+        }
+    }
+
+    /** A WebView with Folio's pen filters, or null when this device has no usable System WebView (it throws while it is created). */
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun createWebView(): PressureFilteringWebView? = try {
+        PressureFilteringWebView(this, mapper).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true // Excalidraw keeps the scene in localStorage/IndexedDB
-            webChromeClient = WebChromeClient()
+            webChromeClient = object : WebChromeClient() {
+                override fun onProgressChanged(view: WebView, newProgress: Int) = onLoadEvent(BoardLoadEvent.Progress(newProgress))
+            }
             webViewClient = object : WebViewClient() {
                 // Excalidraw pages stay in the board; anything else opens in the browser.
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -110,36 +136,94 @@ class LiveBoardActivity : ComponentActivity() {
                 }
 
                 override fun onPageFinished(view: WebView, url: String) {
+                    if (loadState.phase == BoardPhase.Failed) return
+                    onLoadEvent(BoardLoadEvent.PageFinished)
                     fallbackScript?.let { script -> view.evaluateJavascript(script) { if (it.contains("applied")) view.reload() } }
+                }
+
+                override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+                    if (request.isForMainFrame) onLoadEvent(BoardLoadEvent.MainFrameError(BoardLoading.isOfflineError(error.errorCode)))
+                }
+
+                override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: android.webkit.WebResourceResponse) {
+                    if (request.isForMainFrame) onLoadEvent(BoardLoadEvent.HttpError(errorResponse.statusCode))
+                }
+
+                @SuppressLint("WebViewClientOnReceivedSslError")
+                override fun onReceivedSslError(view: WebView, handler: android.webkit.SslErrorHandler, error: android.net.http.SslError) {
+                    handler.cancel() // never carry on past a bad certificate
+                    onLoadEvent(BoardLoadEvent.SslError)
+                }
+
+                // The renderer died (out of memory, or the WebView updated): returning true keeps the app alive, and Retry makes a new WebView.
+                @android.annotation.TargetApi(26)
+                override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                    rendererLost = true
+                    onLoadEvent(BoardLoadEvent.RendererGone)
+                    return true
                 }
             }
         }
-        setContent {
-            FolioTheme(HomePreferencesStore(this).read()) {
-                LiveBoards(store, web, mapper, intent.getStringExtra(EXTRA_BOARD_ID), onOpen = ::openBoard, onSave = ::saveBoard, onClose = ::finish,
-                    onShareImage = ::shareImage, onShareFile = ::shareFile, onSession = ::openSessionDialog)
+    } catch (error: Exception) {
+        AppAnalytics.recordError(error, "LiveBoardActivity.createWebView")
+        null
+    }
+
+    private fun onLoadEvent(event: BoardLoadEvent) { loadState = BoardLoading.reduce(loadState, event) }
+
+    /** The overlay's Retry: loads the board again, in a new WebView when the old one lost its renderer. */
+    private fun retry() {
+        val (board, url) = lastOpen ?: return
+        if (rendererLost) {
+            val old = web
+            boardScript?.remove(); boardScript = null
+            (old?.parent as? android.view.ViewGroup)?.removeView(old)
+            old?.destroy()
+            rendererLost = false
+            web = createWebView()
+        }
+        openBoard(board, url)
+    }
+
+    /** The WebView update page, for a device whose System WebView is missing or disabled. */
+    private fun openWebViewUpdate() {
+        val market = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=com.google.android.webview"))
+        val browser = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.webview"))
+        runCatching { startActivity(market) }.recoverCatching { startActivity(browser) }
+    }
+
+    /** Loads [board] (or a room [url]) into the page. The saved scene is read, and the script built, off the main thread, then written to localStorage before Excalidraw starts. */
+    private fun openBoard(board: LiveBoard, url: String) {
+        lastOpen = board to url
+        onLoadEvent(BoardLoadEvent.Retry)
+        loadAttempt++
+        lifecycleScope.launch {
+            val script = withContext(Dispatchers.IO) {
+                val (elements, appState) = store.scene(board.id)
+                boardScript(board.id, elements, appState)
             }
+            val view = web ?: return@launch
+            boardScript?.remove()
+            boardScript = if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT))
+                runCatching { WebViewCompat.addDocumentStartJavaScript(view, script, setOf("https://$HOST")) }.getOrNull() else null
+            fallbackScript = if (boardScript == null) script else null
+            pendingUrl = url
+            if (view.isLaidOut && view.width > 0) loadPending()
         }
     }
 
-    /** Loads [board] (or a room [url]) into the page. The saved scene is written to localStorage before Excalidraw starts. */
-    private fun openBoard(board: LiveBoard, url: String) {
-        val (elements, appState) = store.scene(board.id)
-        val script = boardScript(board.id, elements, appState)
-        boardScript?.remove()
-        boardScript = if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT))
-            WebViewCompat.addDocumentStartJavaScript(web, script, setOf("https://$HOST")) else null
-        fallbackScript = if (boardScript == null) script else null
-        pendingUrl = url
-        if (web.isLaidOut && web.width > 0) loadPending()
-    }
-
     /** Loads the waiting URL; the board's AndroidView calls this once the WebView is laid out. */
-    fun loadPending() { pendingUrl?.let { web.loadUrl(it); pendingUrl = null } }
+    fun loadPending() { val view = web ?: return; pendingUrl?.let { view.loadUrl(it); pendingUrl = null } }
 
-    /** Reads the scene from the page and stores it with a preview. Safe to call often. */
+    /**
+     * Reads the scene from the page and stores it with a preview. Safe to call often. Nothing is read from a page that has not
+     * loaded Excalidraw (an error page would read as an empty board and replace the saved one): [onDone] then comes at once.
+     */
     private fun saveBoard(board: LiveBoard, onDone: () -> Unit) {
-        web.evaluateJavascript(READ_SCENE) { result ->
+        val view = web
+        val onExcalidraw = view?.url?.let { runCatching { isExcalidraw(android.net.Uri.parse(it).host.orEmpty()) }.getOrDefault(false) } == true
+        if (view == null || !BoardLoading.canSave(loadState, onExcalidraw)) { onDone(); return }
+        view.evaluateJavascript(READ_SCENE) { result ->
             val scene = parseScene(result)
             if (scene == null || isDestroyed) { onDone(); return@evaluateJavascript }
             capture(.35f) { preview ->
@@ -152,11 +236,20 @@ class LiveBoardActivity : ComponentActivity() {
         }
     }
 
+    /** Back: saves, then leaves, but never waits for the page longer than [BoardLoading.SAVE_TIMEOUT_MS]: the last saved file stays. */
+    private fun saveAndClose(board: LiveBoard) {
+        var closed = false
+        fun close() { if (!closed) { closed = true; finish() } }
+        lifecycleScope.launch { delay(BoardLoading.SAVE_TIMEOUT_MS); close() }
+        saveBoard(board, ::close)
+    }
+
     /**
      * What the board shows on screen. Excalidraw draws on a GPU canvas that View.draw can't see, so
      * this copies the window's pixels (PixelCopy, API 26+) and falls back to View.draw on API 25.
      */
     private fun capture(scale: Float, onResult: (Bitmap?) -> Unit) {
+        val web = web ?: return onResult(null)
         if (web.width <= 0 || web.height <= 0 || !web.isAttachedToWindow) return onResult(null)
         val full = Bitmap.createBitmap(web.width, web.height, Bitmap.Config.ARGB_8888)
         fun finish(ok: Boolean) {
@@ -191,7 +284,7 @@ class LiveBoardActivity : ComponentActivity() {
 
     /** Shares the board as an `.excalidraw` file, which excalidraw.com and the Excalidraw apps open. */
     private fun shareFile(board: LiveBoard) {
-        web.evaluateJavascript(READ_SCENE) { result ->
+        web?.evaluateJavascript(READ_SCENE) { result ->
             val (elements, appState) = parseScene(result) ?: return@evaluateJavascript
             lifecycleScope.launch {
                 val file = withContext(Dispatchers.IO) {
@@ -208,7 +301,7 @@ class LiveBoardActivity : ComponentActivity() {
     private fun exportFile(name: String) = File(File(cacheDir, "exports").apply { mkdirs() }, name)
 
     /** Opens Excalidraw's own "Live collaboration" dialog, where a session starts or stops. */
-    private fun openSessionDialog() = web.evaluateJavascript("document.querySelector('.collab-button')?.click()", null)
+    private fun openSessionDialog() = web?.evaluateJavascript("document.querySelector('.collab-button')?.click()", null)
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
@@ -226,18 +319,17 @@ class LiveBoardActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         mapper.refresh()
-        web.onResume()
+        web?.onResume()
     }
 
     override fun onPause() {
-        web.onPause()
+        web?.onPause()
         super.onPause()
     }
 
     override fun onDestroy() {
         boardScript?.remove()
-        (web.parent as? android.view.ViewGroup)?.removeView(web)
-        web.destroy()
+        web?.let { view -> (view.parent as? android.view.ViewGroup)?.removeView(view); view.destroy() }
         super.onDestroy()
     }
 
@@ -281,29 +373,68 @@ class LiveBoardActivity : ComponentActivity() {
     }
 }
 
-/** The board from the intent; back saves it and returns to the library. */
+/** The board from the intent; back saves it (for at most 3 s) and returns to the library. */
 @Composable
 private fun LiveBoards(
-    store: LiveBoardStore, web: PressureFilteringWebView, mapper: PenPressureMapper, boardId: String?,
-    onOpen: (LiveBoard, String) -> Unit, onSave: (LiveBoard, () -> Unit) -> Unit, onClose: () -> Unit,
-    onShareImage: (LiveBoard) -> Unit, onShareFile: (LiveBoard) -> Unit, onSession: () -> Unit,
+    store: LiveBoardStore, web: PressureFilteringWebView, mapper: PenPressureMapper, boardId: String?, load: BoardLoadState, attempt: Int,
+    onLoadEvent: (BoardLoadEvent) -> Unit, onOpen: (LiveBoard, String) -> Unit, onSave: (LiveBoard, () -> Unit) -> Unit, onBack: (LiveBoard) -> Unit,
+    onClose: () -> Unit, onRetry: () -> Unit, onShareImage: (LiveBoard) -> Unit, onShareFile: (LiveBoard) -> Unit, onSession: () -> Unit,
 ) {
-    var board by remember { mutableStateOf(boardId?.let(store::board)) }
-    val open = board ?: run { LaunchedEffect(Unit) { onClose() }; return }
+    // The index is read off the main thread: until it is, the screen is blank paper.
+    var board by remember { mutableStateOf<LiveBoard?>(null) }
+    var looked by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(boardId) { board = boardId?.let { store.boardOffMain(it) }; looked = true }
+    val open = board
+    if (open == null) {
+        Box(Modifier.fillMaxSize().background(FolioBrand.Paper))
+        if (looked) LaunchedEffect(Unit) { onClose() }
+        return
+    }
     LaunchedEffect(open.id) { onOpen(open, LiveBoardActivity.START_URL) }
-    BoardScreen(open, web, mapper,
+    // A load that has not finished in 15 s is a failure, whatever the WebView says (or does not).
+    LaunchedEffect(attempt) { delay(BoardLoading.LOAD_TIMEOUT_MS); onLoadEvent(BoardLoadEvent.TimedOut) }
+    BoardScreen(open, web, mapper, load,
         // Leave only after the save: the preview is copied from the screen while the board still shows.
-        onBack = { onSave(open, onClose) },
-        onRename = { title -> store.rename(open.id, title); board = store.board(open.id) },
+        onBack = { onBack(open) },
+        onRename = { title -> scope.launch { board = withContext(Dispatchers.IO) { store.rename(open.id, title); store.board(open.id) } ?: board } },
         onAutosave = { onSave(open) {} },
         onJoin = { url -> onOpen(open, url) },
+        onRetry = onRetry,
         onShareImage = { onShareImage(open) }, onShareFile = { onShareFile(open) }, onSession = onSession)
+}
+
+/** Shown instead of a board when this device has no usable System WebView (missing, disabled or being updated). */
+@Composable
+private fun WebViewMissingScreen(onUpdate: () -> Unit, onClose: () -> Unit) {
+    BackHandler(onBack = onClose)
+    Column(Modifier.fillMaxSize().background(FolioBrand.Paper).windowInsetsPadding(WindowInsets.systemBars).windowInsetsPadding(WindowInsets.displayCutout)) {
+        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            InkToolButton(InkIcon.Back, stringResource(R.string.board_back_to_boards), onClose, Modifier.actionTag("Back to boards"), buttonSize = 48.dp)
+        }
+        BoardMessage(stringResource(R.string.board_webview_missing_title), stringResource(R.string.board_webview_missing_detail),
+            primary = stringResource(R.string.board_update_webview) to onUpdate, secondary = stringResource(R.string.board_back_to_boards) to onClose, tag = "board-webview-missing")
+    }
+}
+
+/** A centred message with one or two buttons, for what a board cannot show. */
+@Composable
+private fun BoardMessage(title: String, detail: String, primary: Pair<String, () -> Unit>, secondary: Pair<String, () -> Unit>, tag: String) {
+    Box(Modifier.fillMaxSize().background(FolioBrand.Paper).testTag(tag), contentAlignment = Alignment.Center) {
+        Column(Modifier.widthIn(max = 420.dp).padding(24.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = FolioBrand.Ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(detail, fontSize = 14.sp, color = FolioBrand.Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Spacer(Modifier.height(4.dp))
+            Button(onClick = primary.second, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary), modifier = Modifier.heightIn(min = 48.dp).testTag("$tag-primary")) { Text(primary.first) }
+            OutlinedButton(onClick = secondary.second, modifier = Modifier.heightIn(min = 48.dp).testTag("$tag-secondary")) { Text(secondary.first, color = FolioBrand.Ink) }
+        }
+    }
 }
 
 @Composable
 private fun BoardScreen(
-    board: LiveBoard, web: PressureFilteringWebView, mapper: PenPressureMapper, onBack: () -> Unit, onRename: (String) -> Unit,
-    onAutosave: () -> Unit, onJoin: (String) -> Unit, onShareImage: () -> Unit, onShareFile: () -> Unit, onSession: () -> Unit,
+    board: LiveBoard, web: PressureFilteringWebView, mapper: PenPressureMapper, load: BoardLoadState, onBack: () -> Unit, onRename: (String) -> Unit,
+    onAutosave: () -> Unit, onJoin: (String) -> Unit, onRetry: () -> Unit, onShareImage: () -> Unit, onShareFile: () -> Unit, onSession: () -> Unit,
 ) {
     var pressure by remember { mutableStateOf(false) }
     var penSettings by remember { mutableStateOf(false) }
@@ -346,6 +477,7 @@ private fun BoardScreen(
             }
         }
         HorizontalDivider(color = FolioBrand.Hairline)
+        Box(Modifier.fillMaxSize()) {
         // MATCH_PARENT matters: with AndroidView's default WRAP_CONTENT the WebView sizes its viewport to the
         // page, and Excalidraw's full-height layout collapses to zero.
         AndroidView(factory = { context ->
@@ -354,7 +486,26 @@ private fun BoardScreen(
                 layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
                 doOnLayout { (context as? LiveBoardActivity)?.loadPending() }
             }
-        }, modifier = Modifier.fillMaxSize())
+        // A view is always drawn above Compose content, so while the overlay shows the WebView is invisible (it keeps its size, and keeps loading).
+        }, update = { it.visibility = if (load.phase == BoardPhase.Ready) android.view.View.VISIBLE else android.view.View.INVISIBLE }, modifier = Modifier.fillMaxSize())
+        when (load.phase) {
+            BoardPhase.Loading -> Column(Modifier.fillMaxSize().background(FolioBrand.Paper).testTag("board-loading"), horizontalAlignment = Alignment.CenterHorizontally) {
+                LinearProgressIndicator(progress = { load.progress / 100f }, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.weight(1f))
+                Text(stringResource(R.string.board_loading), fontSize = 14.sp, color = FolioBrand.Muted)
+                Spacer(Modifier.weight(1f))
+            }
+            BoardPhase.Failed -> {
+                val offline = load.failure == BoardFailure.NoConnection
+                BoardMessage(
+                    stringResource(if (offline) R.string.board_no_connection_title else R.string.board_load_failed_title),
+                    stringResource(when (load.failure) { BoardFailure.NoConnection -> R.string.board_no_connection_detail; BoardFailure.PageCrashed -> R.string.board_crashed_detail; else -> R.string.board_load_failed_detail }),
+                    primary = stringResource(R.string.board_retry) to onRetry, secondary = stringResource(R.string.board_back_to_boards) to onBack,
+                    tag = if (offline) "board-no-connection" else "board-load-failed")
+            }
+            BoardPhase.Ready -> {}
+        }
+        }
     }
 
     if (renaming) TitleDialog(stringResource(R.string.board_rename_title), board.title, stringResource(R.string.board_rename), onDismiss = { renaming = false }) { renaming = false; onRename(it) }

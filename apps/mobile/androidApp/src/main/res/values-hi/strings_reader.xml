@@ -289,4 +289,14 @@
     <string name="board_smoothing">स्मूदिंग</string>
     <string name="board_reset_defaults">डिफ़ॉल्ट पर रीसेट करें</string>
     <string name="board_pen_settings">पेन सेटिंग…</string>
+    <string name="board_loading">Excalidraw लोड हो रहा है…</string>
+    <string name="board_load_failed_title">Excalidraw लोड नहीं हो सका</string>
+    <string name="board_load_failed_detail">बोर्ड लोड नहीं हुआ। आपका सहेजा हुआ बोर्ड सुरक्षित है। कनेक्शन जाँचें और फिर कोशिश करें।</string>
+    <string name="board_no_connection_title">कनेक्शन नहीं है</string>
+    <string name="board_no_connection_detail">लाइव बोर्ड को Excalidraw लोड करने के लिए इंटरनेट चाहिए। कनेक्ट करें और फिर कोशिश करें। आपका सहेजा हुआ बोर्ड सुरक्षित है।</string>
+    <string name="board_crashed_detail">पेज काम करना बंद कर गया (डिवाइस की मेमोरी कम हो सकती है या सिस्टम WebView अपडेट हुआ हो)। आपका सहेजा हुआ बोर्ड सुरक्षित है। फिर कोशिश करें।</string>
+    <string name="board_retry">फिर कोशिश करें</string>
+    <string name="board_webview_missing_title">सिस्टम WebView नहीं मिला</string>
+    <string name="board_webview_missing_detail">लाइव बोर्ड को Android सिस्टम WebView चाहिए, जो इस डिवाइस पर नहीं है या बंद है। उसे इंस्टॉल या चालू करें और बोर्ड फिर खोलें।</string>
+    <string name="board_update_webview">WebView पेज खोलें</string>
 </resources>
