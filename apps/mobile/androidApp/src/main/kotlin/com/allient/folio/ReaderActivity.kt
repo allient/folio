@@ -22,6 +22,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.animation.core.animateDecay
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -311,6 +313,9 @@ class ReaderActivity : AppCompatActivity() {
         // Continuous scroll stays while a pen or the eraser is picked; the pages on screen share what they know of the pen.
         val pdfList = pdfScroll && !pdfSpread && tool in listOf("Read", "Pen", "Eraser")
         val penState = remember { DocumentPenState() }
+        // The book's list, for the controls window: while it shows it covers the page, so it hands vertical drags on to the list.
+        val pdfListHolder = remember { arrayOfNulls<androidx.compose.foundation.lazy.LazyListState>(1) }
+        val pdfHandleHolder = remember { arrayOfNulls<FastScrollState>(1) }
         var pagesOnScreen by remember { mutableStateOf(emptyList<Int>()) }
         var editingMark by remember { mutableStateOf<ReaderAnnotation?>(null) }
         var markKind by remember { mutableStateOf(AnnotationKind.HIGHLIGHT) }
@@ -549,6 +554,7 @@ class ReaderActivity : AppCompatActivity() {
                             }
                         } else if (pdfList) {
                             val listState = rememberLazyListState(initialFirstVisibleItemIndex = page)
+                            pdfListHolder[0] = listState
                             var fastScrolling by remember { mutableStateOf(false) }
                             fun mostVisiblePage(): Int {
                                 val layout = listState.layoutInfo
@@ -579,6 +585,7 @@ class ReaderActivity : AppCompatActivity() {
                             }
                             val paneWidthPx = with(density) { paneWidth.toPx() }
                             val fastScroll = remember { FastScrollState() }
+                            pdfHandleHolder[0] = fastScroll
                             Box(Modifier.fillMaxSize().fastScrollDrag(fastScroll, stylusDrags = tool == "Read", blocked = { tool != "Read" && penState.blocks(it) },
                                 take = if (tool == "Read") null else ({ penState.pinched = true; penState.takeFingers() }))) {
                             LazyColumn(Modifier.fillMaxSize().documentPinch(gestures.pinch, { factor -> (pdfLiveZoom * factor).coerceIn(1f, 4f) / pdfLiveZoom },
@@ -916,14 +923,52 @@ class ReaderActivity : AppCompatActivity() {
                     }
                     onDispose { if (original != null) dialogWindow.callback = original }
                 }
+                val flingScope = rememberCoroutineScope()
+                val controlsView = androidx.compose.ui.platform.LocalView.current
+                var controlsRoot by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
                 Box(
-                    Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.background(Color.Transparent).pointerInput(chromeVisible, panel, readerTab) {
+                    Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.onGloballyPositioned { controlsRoot = it }.background(Color.Transparent).pointerInput(chromeVisible, panel, readerTab) {
                         if (chromeVisible) awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             var finished = false
+                            // This window covers the page, so a drag along a continuously scrolling book is handed to its list here:
+                            // without it the book stood still, in Read mode, for as long as the controls showed (issue #13).
+                            val list = if (pdf != null && pdfList && tool == "Read" && gestures.slide) pdfListHolder[0] else null
+                            val inPage = down.position.y >= topChromeHeight && down.position.y <= size.height - bottomChromeHeight && selected == null && readerTab != "Contents"
+                            val velocity = androidx.compose.ui.input.pointer.util.VelocityTracker()
+                            var scrolling = false
+                            // The handle lives in the window below: a touch on it, or at the edge that brings it up, is worked out in screen coordinates.
+                            val handle = if (pdf != null && pdfList && tool == "Read") pdfHandleHolder[0] else null
+                            val here = controlsRoot?.takeIf { it.isAttached }?.onScreen(controlsView)
+                            if (handle != null && here != null && down.type == androidx.compose.ui.input.pointer.PointerType.Touch) {
+                                val screenDown = here + down.position
+                                val host = handle.view
+                                val container = handle.container?.takeIf { it.isAttached }
+                                if (host != null && container != null && screenDown.x >= container.onScreen(host).x + container.size.width - FastScrollMetrics.edgeStrip.toPx()) handle.reveal()
+                                val thumb = handle.thumb?.takeIf { it.isAttached }
+                                val track = handle.track?.takeIf { it.isAttached }
+                                if (host != null && thumb != null && track != null) {
+                                    val onThumb = screenDown - thumb.onScreen(host)
+                                    if (onThumb.x in 0f..thumb.size.width.toFloat() && onThumb.y in 0f..thumb.size.height.toFloat()) {
+                                        dragThumb(handle, down, onThumb, { position -> (here + position).y - track.onScreen(host).y }, { false }, { false }) { it.consume() }
+                                        return@awaitEachGesture
+                                    }
+                                }
+                            }
                             while (!finished) {
                                 val event = awaitPointerEvent(PointerEventPass.Initial)
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (list != null && inPage && change.pressed && event.changes.size == 1) {
+                                    velocity.addPosition(change.uptimeMillis, change.position)
+                                    val travel = change.position - down.position
+                                    if (!scrolling && kotlin.math.abs(travel.y) > viewConfiguration.touchSlop && kotlin.math.abs(travel.y) > kotlin.math.abs(travel.x)) scrolling = true
+                                    if (scrolling) { list.dispatchRawDelta(-(change.position.y - change.previousPosition.y)); change.consume() }
+                                }
+                                if (list != null && scrolling && !change.pressed) {
+                                    val speed = velocity.calculateVelocity().y
+                                    flingScope.launch { list.scroll { var last = 0f; androidx.compose.animation.core.AnimationState(0f, -speed).animateDecay(androidx.compose.animation.core.exponentialDecay<Float>()) { scrollBy(value - last); last = value } } }
+                                    change.consume(); break
+                                }
                                 if (!change.pressed) {
                                     val dx = change.position.x - down.position.x
                                     val dy = change.position.y - down.position.y

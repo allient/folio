@@ -3,10 +3,14 @@ package com.allient.folio
 import android.widget.Toast
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Switch
+import kotlinx.coroutines.launch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -117,10 +121,15 @@ internal fun LiveBeautify(
 
 /** The rail button, like the laser's: one tap turns Beautify on, another offers the font and the way off. */
 @Composable
-internal fun BeautifyButton(on: Boolean, onChange: (Boolean) -> Unit, ink: Boolean, onInk: (Boolean) -> Unit) {
+internal fun BeautifyButton(on: Boolean, onChange: (Boolean) -> Unit, ink: Boolean, onInk: (Boolean) -> Unit, size: Float, onSize: (Float) -> Unit) {
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
+    var sizing by remember { mutableStateOf(false) }
+    var languages by remember { mutableStateOf(false) }
+    var language by remember { mutableStateOf(HandwritingRecognizer.language(context)) }
+    val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
     var face by remember { mutableStateOf(HandFont.saved(context)) }
     Box {
         InkRailButton(InkIcon.Beautify, stringResource(R.string.editor_beautify_short), {
@@ -134,6 +143,20 @@ internal fun BeautifyButton(on: Boolean, onChange: (Boolean) -> Unit, ink: Boole
                     Text(fontName(face), fontFamily = remember(face) { face.family(context) }, fontSize = 20.sp, color = ChromeInk)
                 }
             }, { menu = false; picking = true }, Modifier.testTag("beautify-font"))
+            // One size for everything written: otherwise each piece is sized to the writing, which changes every time the pen lifts.
+            DropdownMenuItem({
+                Column {
+                    Text(stringResource(R.string.editor_beautify_size), style = MaterialTheme.typography.labelMedium, color = ChromeMuted)
+                    Text(if (size > 0f) size.toInt().toString() else stringResource(R.string.editor_beautify_size_auto), fontSize = 16.sp, color = ChromeInk)
+                }
+            }, { menu = false; sizing = true }, Modifier.testTag("beautify-size"))
+            // The language the writing is read in; another one than the phone's, Hindi for example, is chosen here.
+            DropdownMenuItem({
+                Column {
+                    Text(stringResource(R.string.tools_hw_language), style = MaterialTheme.typography.labelMedium, color = ChromeMuted)
+                    Text(displayName(language), fontSize = 16.sp, color = ChromeInk)
+                }
+            }, { language = HandwritingRecognizer.language(context); menu = false; languages = true }, Modifier.testTag("beautify-language"))
             // Letters as ink: each letter becomes a shape of ink in the font, not a text box, so it erases and moves like ink.
             DropdownMenuItem({ Text(stringResource(R.string.editor_beautify_ink), color = ChromeInk) }, { onInk(!ink) }, Modifier.testTag("beautify-ink"),
                 trailingIcon = { Switch(ink, null) })
@@ -143,4 +166,35 @@ internal fun BeautifyButton(on: Boolean, onChange: (Boolean) -> Unit, ink: Boole
     }
     // Outside the menu, which closes when this opens.
     if (picking) FontPicker(face, { face = it; HandFont.save(context, it) }, { picking = false })
+    if (sizing) androidx.compose.material3.AlertDialog({ sizing = false }, title = { Text(stringResource(R.string.editor_beautify_size)) },
+        text = {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0f, 14f, 18f, 24f, 32f, 44f).forEach { choice ->
+                    androidx.compose.material3.FilterChip(size == choice, { onSize(choice); sizing = false },
+                        { Text(if (choice > 0f) choice.toInt().toString() else stringResource(R.string.editor_beautify_size_auto)) }, Modifier.testTag("beautify-size-${choice.toInt()}"))
+                }
+            }
+        }, confirmButton = { androidx.compose.material3.TextButton({ sizing = false }) { Text(stringResource(R.string.tools_close)) } })
+    if (languages) LanguagePickerDialog(language, HandwritingRecognizer.recentLanguages(context), { tag ->
+        languages = false; language = tag; HandwritingRecognizer.setLanguage(context, tag)
+        // Picking it is asking for it: the model comes down now, so the writing is read at once.
+        scope.launch {
+            try {
+                if (!HandwritingRecognizer.isDownloaded(tag)) {
+                    android.widget.Toast.makeText(context, resources.getString(R.string.tools_hw_downloading, displayName(tag)), android.widget.Toast.LENGTH_LONG).show()
+                    HandwritingRecognizer.recognize(listOf(InkStroke("Pen", 0, 2f, listOf(InkPoint(.1f, .1f, .5f), InkPoint(.12f, .12f, .5f)))), tag)
+                }
+            } catch (error: CancellationException) { throw error
+            } catch (error: Exception) { AppAnalytics.recordError(error, "live_beautify_language"); android.widget.Toast.makeText(context, resources.getString(R.string.tools_hw_download_failed), android.widget.Toast.LENGTH_LONG).show() }
+        }
+    }) { languages = false }
+}
+
+/**
+ * [choice], or Kalam when [choice] is one of the bundled handwritten fonts and [text] is Devanagari: Kalam is the only one
+ * that draws it, so Hindi is not left to a mix of fallback fonts. Fonts the user added, and the phone's own, are kept.
+ */
+internal fun fontCovering(@Suppress("UNUSED_PARAMETER") context: android.content.Context, text: String, choice: FontChoice): FontChoice {
+    val devanagari = text.any { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.DEVANAGARI }
+    return if (devanagari && choice.hand != null && choice.hand != HandFont.Kalam && !choice.isUserFont) FontChoice(hand = HandFont.Kalam) else choice
 }

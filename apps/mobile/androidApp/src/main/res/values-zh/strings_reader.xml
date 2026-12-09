@@ -286,4 +286,14 @@
     <string name="board_smoothing">平滑</string>
     <string name="board_reset_defaults">恢复默认设置</string>
     <string name="board_pen_settings">笔设置…</string>
+    <string name="board_loading">正在加载 Excalidraw…</string>
+    <string name="board_load_failed_title">无法加载 Excalidraw</string>
+    <string name="board_load_failed_detail">白板未能加载。已保存的白板是安全的。请检查网络后重试。</string>
+    <string name="board_no_connection_title">无网络连接</string>
+    <string name="board_no_connection_detail">实时白板需要联网才能加载 Excalidraw。请联网后重试。已保存的白板是安全的。</string>
+    <string name="board_crashed_detail">页面已停止工作（可能是设备内存不足，或系统 WebView 已更新）。已保存的白板是安全的。请重试。</string>
+    <string name="board_retry">重试</string>
+    <string name="board_webview_missing_title">缺少系统 WebView</string>
+    <string name="board_webview_missing_detail">实时白板需要 Android 系统 WebView，但此设备上缺失或已停用。请安装或启用后再打开白板。</string>
+    <string name="board_update_webview">打开 WebView 页面</string>
 </resources>

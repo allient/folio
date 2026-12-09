@@ -1,5 +1,6 @@
-Folio 1.0.28
-- Xiaomi Focus Pen Pro : la pression est le bouton principal du stylet. Maintenez un bouton d’un stylet Xiaomi ou Redmi en écrivant pour effacer.
-- Maintenir pour perfectionner les formes et gribouiller pour effacer, dans Gestes (désactivés par défaut).
-- Enregistrements : pendant la lecture, l’encre écrite plus tard reste voilée.
-- Recherchez dans l’écriture manuscrite de vos carnets, dans Préférences (désactivé par défaut).
+Folio 1.0.29
+- Couleur de page : changez le papier d’une page depuis son menu ⋯ dans le gestionnaire de pages, ou de plusieurs pages sélectionnées.
+- Embellir : taille de texte fixe, choix de la langue et hindi en Kalam ; la taille ne change plus à chaque ligne.
+- La poignée latérale se saisit mieux, reste plus longtemps et apparaît au toucher du bord droit.
+- Les PDF défilent avec fluidité en mode lecture.
+- Tableaux live : barre de chargement et bouton Réessayer s’ils ne chargent pas.

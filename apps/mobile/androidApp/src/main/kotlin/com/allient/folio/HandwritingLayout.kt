@@ -92,6 +92,20 @@ internal object HandwritingLayout {
         return strokes
     }
 
+    /**
+     * The size for the next piece of writing: [previous] again when the writing is about as big (within a quarter), so
+     * pieces written one after another keep one size instead of changing every time the pen lifts.
+     */
+    fun steady(size: Float, previous: Float?): Float = if (previous != null && size in previous * .75f..previous * 1.33f) previous else size
+
+    /** [block] moved to the left edge of the line of text just above it, when it starts about there (within 6 % of the page). */
+    fun alignLeft(block: InkText, others: List<InkText>, shape: Float): InkText {
+        val line = block.size / (600f * shape)
+        val above = others.filter { it.layerId == block.layerId && it.kind == "plain" && it.y <= block.y + line * .2f && block.y - it.y < line * 3.2f && abs(it.x - block.x) < .06f }
+            .maxByOrNull { it.y } ?: return block
+        return block.copy(x = above.x)
+    }
+
     /** Width of [line] as a fraction of the page, drawn with [block]'s font and size. */
     fun width(line: String, block: InkText): Float {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = block.size * 2f; typeface = InkTextTypefaces.typeface(block) } // a 1200 px page

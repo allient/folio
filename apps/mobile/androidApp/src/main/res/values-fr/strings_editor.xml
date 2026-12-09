@@ -381,6 +381,8 @@
     <string name="editor_font_unreadable">Folio n\'a pas pu lire ce fichier. Réessayez.</string>
     <string name="editor_beautify">Embellir l\'écriture</string>
     <string name="editor_beautify_short">Embellir</string>
+    <string name="editor_beautify_size">Taille du texte</string>
+    <string name="editor_beautify_size_auto">Auto</string>
     <string name="editor_beautify_ink">Garder les lettres en tracé</string>
     <string name="editor_beautify_off">Désactiver l\'embellissement</string>
     <string name="editor_beautify_needs_language">Ouvrez Convertir en texte une fois pour télécharger la langue.</string>
