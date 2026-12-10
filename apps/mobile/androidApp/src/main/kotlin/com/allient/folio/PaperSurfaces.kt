@@ -18,7 +18,8 @@ internal fun NotebookPage.barePaperAt(x: Float, y: Float, aspect: Float): Boolea
             kotlin.math.abs(dx * kotlin.math.sin(angle) + dy * kotlin.math.cos(angle)) <= image.height * aspect / 2f
     }
     if (onPicture) return false
-    if (blocks.any { it.layerId in visible && inside(it.x, it.y, it.width, it.height) }) return false
+    // A study cover is laid over the page, not written on: what is under it decides.
+    if (blocks.any { it.kind != InkBlock.Cover && it.layerId in visible && inside(it.x, it.y, it.width, it.height) }) return false
     // Link, recording and date cards are white.
     if (texts.any { it.layerId in visible && it.kind != "plain" && inside(it.x, it.y, it.boxWidth, (.055f * it.size / 22f).coerceIn(.035f, .16f)) }) return false
     return strokes.none { stroke ->

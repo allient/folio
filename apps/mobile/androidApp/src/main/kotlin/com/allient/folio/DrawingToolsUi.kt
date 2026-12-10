@@ -168,9 +168,9 @@ internal fun EraserControls(mode: EraserMode, widthMm: Float, minWidthMm: Float,
         val diameter = stringResource(R.string.tools_eraser_diameter)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(diameter, Modifier.weight(1f), fontSize = 13.sp)
-            InkToolButton(InkIcon.Previous, stringResource(R.string.tools_eraser_decrease), { onWidth((widthMm - .1f).coerceAtLeast(minWidthMm)) }, buttonSize = 30.dp, tag = "Decrease eraser diameter")
+            InkToolButton(InkIcon.Previous, stringResource(R.string.tools_eraser_decrease), { onWidth((widthMm - .1f).coerceAtLeast(minWidthMm)) }, buttonSize = 44.dp, tag = "Decrease eraser diameter")
             Text(stringResource(R.string.tools_millimetres, widthMm), fontSize = 12.sp)
-            InkToolButton(InkIcon.Next, stringResource(R.string.tools_eraser_increase), { onWidth((widthMm + .1f).coerceAtMost(maxWidthMm)) }, buttonSize = 30.dp, tag = "Increase eraser diameter")
+            InkToolButton(InkIcon.Next, stringResource(R.string.tools_eraser_increase), { onWidth((widthMm + .1f).coerceAtMost(maxWidthMm)) }, buttonSize = 44.dp, tag = "Increase eraser diameter")
         }
         VariableWidthSlider(widthMm, minWidthMm, maxWidthMm, Modifier.fillMaxWidth().height(34.dp), diameter, onWidth)
     }
@@ -268,6 +268,8 @@ internal val ShapeKind.labelRes: Int @StringRes get() = when (this) {
     ShapeKind.Inheritance -> R.string.tools_shape_inheritance
     ShapeKind.Aggregation -> R.string.tools_shape_aggregation
     ShapeKind.Composition -> R.string.tools_shape_composition
+    ShapeKind.Dimension -> R.string.tools_shape_dimension
+    ShapeKind.Leader -> R.string.tools_shape_leader
 }
 
 internal val EraserMode.labelRes: Int @StringRes get() = when (this) {
@@ -290,6 +292,7 @@ internal val ShapeLineStyle.labelRes: Int @StringRes get() = when (this) {
     "Arrows & callouts" -> R.string.tools_shape_group_arrows
     "3D & math" -> R.string.tools_shape_group_math
     "Connectors" -> R.string.tools_shape_group_connectors
+    "Measure" -> R.string.tools_shape_group_measure
     else -> R.string.tools_shape_group_uml
 }
 

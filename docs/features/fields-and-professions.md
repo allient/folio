@@ -1,0 +1,146 @@
+---
+title: "Tools for fields of study and work"
+description: "How Folio adapts to what people do: the field question, stamps, symbol sets, flashcards, code blocks, the timer, drawing scale, dimension and label lines, and shapes that snap and stay connected."
+---
+
+Folio asks once what it is used for and puts that field's tools first. Nothing is hidden from anyone. Everything here is built from existing page parts (shape strokes, text, notes, covers), so older versions open these notes. The plan behind it is in `plan.md` at the repository root.
+
+## The field question
+
+`Professions` (shared) lists the fields: student, medicine and nursing, UI/UX and product design, software engineering, architecture, engineering, maths and science, teaching, business and law, music, plus "Something else" (`general`). Each names:
+- a template shelf, which comes right after Recommended;
+- templates, which lead Recommended;
+- stamp groups and symbol sets, which open first.
+
+The choice is `profession` in `home-preferences`. `""` means not asked yet, and then the library shows `ProfessionCard`; Skip stores `general`. Preferences → General → **Your field** changes it, and Reset keeps it. Test tags: `profession-card`, `profession-<id>`, `profession-skip`, `pref-profession`.
+
+## The side bar
+
+A new install starts with a short bar: Template, Shapes, Lasso, Text, Insert, Zoom, Pages and Share, plus two or three tools for the field (`Professions.toolbar`). A bar someone already has is not changed, and picking a field later does not change it. Every other tool is a button under **More**, and **More → Customize Toolbar** puts any of them back.
+
+## Template shelves
+
+Shelves per field, all drawn without printed words in `PaperTemplates.kt` and named in seven languages:
+- **Medical:** see `medical-study.md`.
+- **Design:** `wireframe-phone`, `wireframe-tablet`, `wireframe-desktop`, `wireframe-watch`, `crazy-8s`, `journey-map`, `persona`, `user-flow`, `usability-test`, `design-critique`.
+- **Code:** `system-design`, `database-tables`, `api-sheet`, `bug-report`, `standup`, `retrospective`.
+- **Architecture:** `perspective-one`, `perspective-two`, `scale-grid` (mm units of `min(w,h)/210`), `title-block`, `elevation-sheet`, `site-analysis`.
+- **Teaching:** `lesson-plan`, `seating-chart`, `grading-grid`.
+- **Science:** `engineering-paper`, `log-graph`, `polar-graph`, `coordinate-plane`.
+- **Music:** `chord-boxes`, `drum-staff`, plus `music` and `guitar-tab` moved from Art.
+- **Work** (business and law) gained `case-notes`, `client-intake`, `action-items`.
+
+Headings are small line icons, bold single letters or digits. The only glyphs besides digits are:
+- the zone letters A–F on `title-block`;
+- N on `site-analysis`;
+- § on `case-notes`;
+- a quote mark on `persona`.
+
+New templates rule their sections at `min(w/24, h/36)` so wide pages still get lines.
+
+## Stamps
+
+`Stamps` (shared `Stamps.kt`) holds about 200 original line drawings in nine groups:
+
+| Group | Contents |
+|---|---|
+| Medical | anatomy, lab fishbones, ECG, pedigree, fractures, equipment |
+| Flowchart | the standard flowchart symbols |
+| Software | UML and architecture icons |
+| Interface | wireframe parts, icons and gestures |
+| Architecture | plan symbols |
+| Circuits | components and logic gates |
+| Science | chemistry, lab glassware and physics |
+| Teaching | reward stamps |
+| Music | notation |
+
+The data lives in `StudyStamps*.kt` and `WorkStamps*.kt`. A stamp is drawn in a 100 × 100 box with `StampBuilder` (`line`, `shape`, `curve`, `blob`, `rect`, `roundRect`, `circle`, `arc`, `arrow`, dashed variants).
+
+`Stamps.outline` turns a stamp into one polyline whose points carry the `SolidPen` codes:
+- 0: a pen lift
+- 1: a visible edge
+- 0.5: a dashed hidden edge
+
+The editor (`addStamp`) inserts it as **one `shape-v1` stroke**, so it can be moved, resized, turned, recoloured, erased and lassoed like any shape.
+- It goes in the middle of the view, a third of the visible width across.
+- It takes the pen's colour, made light on dark paper.
+- It is selected in Lasso mode when placed.
+
+**The picker.** The panel is `StampPicker.kt`: the **Stamps** rail button (added once with `toolbarStampsAdded`), or Insert or More when the button is off the rail.
+- It has group chips, ordered by field, and a Recent group.
+- Saved state: `stampGroup` and `recentStamps` (8 at most) in `editor`.
+- Names: `strings_stamps_study.xml` and `strings_stamps_work.xml` through `studyStampLabels` and `workStampLabels`.
+- Test tags: `stamp-group-<group>`, `stamp-<id>`.
+
+**Checking drawings.** `StampPreviewTest` (host test) writes contact sheets to `shared/build/stamp-previews/<group>.png`. `StampsTest` checks that ids are unique, every group has stamps, and every stamp stays in its box.
+
+## Symbols by field
+
+The Text box editor's **Symbols** row has sets (`SymbolSets`): arrows and marks, clinical, maths, code, design, architecture, electrical and music. They are ordered by field, and the last set used is `symbolSet` in `editor`. Single characters the device's fonts cannot draw are left out (`Paint.hasGlyph`); some phones lack the musical symbols. Test tags: `symbol-set-<id>`, `symbol-N`.
+
+## Flashcards (spaced repetition)
+
+Every study cover is a card. The question is the page with that part hidden, and the answer is the part itself. Two ways to make cards:
+- draw covers with **Study → Draw covers**;
+- lasso some ink and choose **More → Make a flashcard** (`InkCanvasView.coverSelection`).
+
+**Reviewing.** Study → **Review flashcards** shows how many cards are due today.
+- It asks each due card in page order, overdue cards first and new ones after.
+- It turns to the card's page and marks the asked cover in the warm accent (`CoverAsked`).
+- After **Show answer** (or a tap on the cover), the reader rates the card Again, Hard, Good or Easy. Each button shows the days until the card comes back.
+- Again asks the card once more at the end of the session.
+- Ratings are saved without an undo step (`setCoverReview`).
+
+**Scheduling.** `SpacedRepetition` (shared) is SM-2-like:
+- intervals for Good answers: 1, 3, then the previous interval × ease;
+- ease starts at 2.5 and has a floor of 1.3;
+- Hard lowers the ease by 0.15, Easy raises it by 0.15;
+- Again resets the card and counts a lapse.
+
+Days are counted from 1970-01-01 in local time (`studyToday`).
+
+**Storage.** The schedule is stored on the cover as `review` (JSON, written only when set), for example `d=20123;i=3;e=2500;r=2;l=0`. Older versions drop the field when they save the page, and the card then starts again as new.
+
+Test tags: `review-bar`, `review-show`, `review-again|hard|good|easy`, `review-done`.
+
+## Code blocks
+
+A code block is a sticky note with `code = true` (JSON `code`, written only when set). Older versions show it as a plain note with the same text.
+
+Two ways to make one:
+- **Insert → Code block** (`addCodeBlock`);
+- **Convert to text → As a code block**, which replaces the lassoed writing in place.
+
+**Drawing.** `NotebookRenderer.drawCode` draws:
+- a light panel (`CodeFill`);
+- line numbers in a gutter;
+- the code in monospace, never wrapped, so the numbers stay true;
+- colours from `CodeHighlight` (shared): keywords, strings, comments and numbers for the common languages.
+
+**Editing.** The note panel uses a monospace field with no autocorrect. It adds **Copy code** and **Show as a note**.
+
+## Timer
+
+**Timer** is a rail tool, off by default; it is also in More. It offers Crazy 8s (eight one-minute rounds), Focus (25 minutes), and 5, 10 or 15 minutes (`FocusTimer`, shared).
+- The chip at the top right shows the round and the time left, with Pause, Resume and Stop.
+- A new round and the end give a buzz and a short tone (`ToneGenerator`, no permission).
+- State is three saved longs (plan, start, pause, from `elapsedRealtime`), so rotation keeps it.
+
+## Drawing scale, dimension and label lines
+
+**Drawing scale** (More → Drawing scale) is 1:1 to 1:1000 per notebook (`drawing-scale-<notebook id>` in `editor`, not in backups). The page's short side counts as 210 mm (A4, as the scale-grid template draws it), so lengths agree on every screen (`DrawingScale`, shared).
+
+**Dimension lines.** Shapes → **Measure → Dimension line** draws the line with 45° ticks and end marks. Its length is added as text, centred above it: millimetres below a metre ("450 mm"), metres from a metre on ("3.45 m"), with the locale's decimal sign.
+
+**Label lines.** A **numbered label line** puts a small ring on the spot it names and writes the next number at its far end. The number is one more than the highest number standing alone in a text on the page, which is how anatomy and plan drawings are labelled.
+
+## Lines that stay attached, and snapping
+
+While lassoed shapes are dragged:
+- **Attached lines:** a straight line, arrow or double arrow from the Shapes tool whose end touches one of them (within 14 dp of its box) moves that end along and is redrawn, head included (`StickyConnectors`). The link is found from the drawing each time, never stored.
+- **Snapping:** the dragged shapes snap their edges and centres to other shapes within 8 dp, and dashed guide lines show the alignment (`ShapeSnap`).
+
+## Tests
+
+- Shared: `ProfessionsTest`, `StampsTest`, `SpacedRepetitionTest`, `CodeHighlightTest`, `FocusTimerTest`, `DrawingScaleTest`.
+- Device: `ProfessionToolsDeviceTest` (dimension and label lines, attached arrows, snapping, flashcard from a selection, stamps as strokes, code block drawing and storage, the review field), plus `StudyCoversDeviceTest` and `PageJsonTest`.

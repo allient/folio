@@ -70,6 +70,8 @@ internal object PageJson {
             for (merge in block.merges) { json.beginArray(); merge.forEach { json.number(it) }; json.endArray() }
             json.endArray()
             if (block.textColor != 0) json.field("textColor", block.textColor)
+            if (block.review.isNotEmpty()) json.field("review", block.review)
+            if (block.code) json.field("code", true)
             json.endObject()
         }
         json.endArray()

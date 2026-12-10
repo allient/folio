@@ -95,6 +95,8 @@ data class HomePreferences(
     val shareUsageStats: Boolean = true,
     /** Read handwritten pages on the device so the library search finds them. Off until asked: it downloads a language model. */
     val searchHandwriting: Boolean = false,
+    /** What the person uses Folio for ([com.allient.folio.Professions]); "" until asked. */
+    val profession: String = "",
 )
 
 /** [id] is stored; [name] is the English fallback, the UI shows [accentName]. */

@@ -178,7 +178,9 @@ private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { conti
  * replaces the handwriting with a text box ([onReplace]) or adds the text next to it ([onAdd]).
  */
 @Composable
-internal fun ConvertToTextPanel(strokes: List<InkStroke>, onReplace: (String, FontChoice) -> Unit, onAdd: (String, FontChoice) -> Unit) {
+internal fun ConvertToTextPanel(strokes: List<InkStroke>, onReplace: (String, FontChoice) -> Unit, onAdd: (String, FontChoice) -> Unit,
+                                /** Replaces the writing with a code block of the text, when the host offers it. */
+                                onCode: ((String) -> Unit)? = null) {
     val context = LocalContext.current
     var font by remember { mutableStateOf(HandFont.saved(context)) }
     fun pick(choice: FontChoice) { font = choice; HandFont.save(context, choice) }
@@ -261,6 +263,9 @@ internal fun ConvertToTextPanel(strokes: List<InkStroke>, onReplace: (String, Fo
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = { onReplace(text.trim(), font) }, enabled = text.isNotBlank(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.tools_hw_replace), maxLines = 1) }
             OutlinedButton(onClick = { onAdd(text.trim(), font) }, enabled = text.isNotBlank(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.tools_hw_add_as_text), maxLines = 1) }
+        }
+        if (onCode != null) TextButton(onClick = { onCode(text.trimEnd()) }, enabled = text.isNotBlank(), modifier = Modifier.heightIn(min = 48.dp).testTag("convert-code")) {
+            Text(stringResource(R.string.editor_convert_as_code), maxLines = 1)
         }
     }
 

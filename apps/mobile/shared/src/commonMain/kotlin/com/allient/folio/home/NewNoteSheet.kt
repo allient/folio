@@ -63,6 +63,7 @@ import com.allient.folio.InfinitePaper
 import com.allient.folio.NewNotePage
 import com.allient.folio.NotebookTemplateCatalog
 import com.allient.folio.PagePaper
+import com.allient.folio.Professions
 import com.allient.folio.infinitePaperColorName
 import com.allient.folio.penPressureFilter
 import com.allient.folio.templateCategoryName
@@ -105,13 +106,15 @@ internal fun NewNoteSheet(
     preview: PagePreview?, own: OwnTemplates?, onClose: () -> Unit, onCreate: () -> Unit,
     /** The saved custom paper colours with their names, and how to change them; [colourPicker] is the host's picker, without it the menu has no "Custom…". */
     colourBook: PaperColourBook = PaperColourBook(), colourPicker: ColourPicker? = null,
+    /** What the person uses Folio for ([Professions]): its shelf comes first and its templates lead Recommended. */
+    profession: String = "",
 ) {
     val primary = MaterialTheme.colorScheme.primary
     val shape = NewNotePage.shape(sizeId, landscape)
     val aspect = NewNotePage.pageAspect(sizeId, landscape)
     val stored = PagePaper.stored(paperColor)
     val draw: PagePreview = preview ?: { id, _, _, modifier -> PaperPreview(id, modifier) }
-    val tabs = if (own != null) NewNotePage.tabs else NewNotePage.tabs.filter { it != "Custom" }
+    val tabs = Professions.shelves(if (own != null) NewNotePage.tabs else NewNotePage.tabs.filter { it != "Custom" }, profession)
     val activeTab = tab.takeIf { it in tabs } ?: "Recommended"
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     // A template just added is picked at once; a deleted one is not kept as the choice.
@@ -131,7 +134,12 @@ internal fun NewNoteSheet(
     val orientation = stringResource(if (landscape) Res.string.new_note_horizontal else Res.string.new_note_vertical)
     deleting?.let { id -> DeleteOwnTemplateDialog(onConfirm = { own?.onDelete(id); deleting = null }, onDismiss = { deleting = null }) }
     val caption = NewNotePage.size(sizeId).let { stringResource(Res.string.new_note_shape_detail, it.id, if (landscape) it.heightMm else it.widthMm, if (landscape) it.widthMm else it.heightMm, orientation) }
-    val shown = if (activeTab == "Custom") emptyList() else NotebookTemplateCatalog.inCategory(activeTab)
+    val shown = when (activeTab) {
+        "Custom" -> emptyList()
+        "Recommended" -> Professions.recommended(NotebookTemplateCatalog.inCategory("Recommended").map { it.id }, profession) { id -> NotebookTemplateCatalog.all.any { it.id == id } }
+            .mapNotNull { id -> NotebookTemplateCatalog.all.firstOrNull { it.id == id } }
+        else -> NotebookTemplateCatalog.inCategory(activeTab)
+    }
     SheetScaffold(
         title = stringResource(Res.string.new_note_title), name = name, onName = onName, onClose = onClose, onCreate = onCreate,
         previewShape = shape, previewTag = "new-note-preview", previewDescription = stringResource(Res.string.new_note_preview),

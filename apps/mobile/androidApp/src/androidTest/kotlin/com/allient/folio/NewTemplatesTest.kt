@@ -16,6 +16,15 @@ class NewTemplatesTest {
         "cornell-square", "reading-journal", "error-book", "class-schedule", "yearly", "task-planner", "time-matrix",
         "legal-ruled", "essay", "field-grid", "four-line", "meeting-minutes", "swot", "guitar-tab",
         "court-football", "court-basketball", "court-tennis",
+        "ecg", "soap", "history-physical", "drug-cards", "differential", "anatomy-labels", "lab-fishbones", "rotation-log",
+        "wireframe-phone", "wireframe-tablet", "wireframe-desktop", "wireframe-watch", "crazy-8s", "journey-map", "persona",
+        "user-flow", "usability-test", "design-critique",
+        "system-design", "database-tables", "api-sheet", "bug-report", "standup", "retrospective",
+        "perspective-one", "perspective-two", "scale-grid", "title-block", "elevation-sheet", "site-analysis",
+        "lesson-plan", "seating-chart", "grading-grid",
+        "engineering-paper", "log-graph", "polar-graph", "coordinate-plane",
+        "chord-boxes", "drum-staff",
+        "case-notes", "client-intake", "action-items",
     )
 
     private fun render(template: String, paper: String, width: Int, height: Int): Bitmap {

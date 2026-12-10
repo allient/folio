@@ -70,6 +70,10 @@ internal enum class InkIcon(val path: String) {
     FitWidth("M3 3 H21 V21 H3 Z M9 9 L6 12 L9 15 M15 9 L18 12 L15 15"),
     Crop("M6 2 V18 H22 M2 6 H18 V22"),
     Back("M15 5 L8 12 L15 19 M8 12 H22"),
+    Stamp("M9 3 H15 V8 Q15 10.5 13 11 V13 H19 Q21 13 21 15 V17 H3 V15 Q3 13 5 13 H11 V11 Q9 10.5 9 8 Z M5 20.5 H19"),
+    Timer("M20 13 A8 8 0 1 1 4 13 A8 8 0 1 1 20 13 M12 9 V13 L14.5 15 M9.5 2.5 H14.5 M12 2.5 V5"),
+    Dimension("M3 7 V17 M21 7 V17 M3 12 H21 M6 9 L3 12 L6 15 M18 9 L21 12 L18 15"),
+    Code("M8 7 L3 12 L8 17 M16 7 L21 12 L16 17 M13.5 5 L10.5 19"),
     Pen("M8 19 V12 L12 3 L16 12 V19 Z M8 12 H16 M12 3 V13 M7 22 H17"),
     Pencil("M8 20 L7 15 L16 3 L21 7 L12 20 Z M7 15 L12 20 M14 6 L19 10 M7 20 L6 22 L10 21"),
     Marker("M5 21 L7 15 L16 3 L22 8 L13 19 L5 21 M7 15 L13 19 M14 6 L20 11 M4 23 H14"),
@@ -233,7 +237,7 @@ internal fun InkToolButton(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     enabled: Boolean = true,
-    buttonSize: Dp = 36.dp,
+    buttonSize: Dp = 44.dp,
     iconSize: Dp = 22.dp,
     tint: Color = ChromeInk,
     // Test tags stay English: pass the English label here when [label] is translated.
@@ -248,12 +252,16 @@ internal fun InkToolButton(
     ) { InkSymbol(icon, Modifier.size(iconSize), color = if (enabled) tint else Color(0xFFCCCCCC)) }
 }
 
+/** Runs after a rail tool is tapped: the More panel, which shows the tools not on the bar, uses it to close itself. */
+internal val LocalAfterRailTool = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
+
 @Composable
 internal fun InkRailButton(icon: InkIcon, label: String, onClick: () -> Unit, selected: Boolean = false) {
+    val after = LocalAfterRailTool.current
     Column(
         Modifier.testTag("rail-${icon.name.lowercase(Locale.ROOT)}").width(48.dp).height(51.dp)
             .background(if (selected) Color(0xFFECECEC) else Color.Transparent)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button) { onClick(); after() }
             .semantics(mergeDescendants = true) { contentDescription = label; this.selected = selected },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
