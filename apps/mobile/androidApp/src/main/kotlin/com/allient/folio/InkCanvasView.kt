@@ -1087,7 +1087,9 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         }
         if (Build.VERSION.SDK_INT >= 29 && canvas.isHardwareAccelerated) {
             val commands = pageCommands ?: CompletedInkPageCache().also { pageCommands = it }
-            commands.draw(canvas, page, contentRevision, width, documentHeight, pinchZoom ?: zoomValue, imageBitmaps, context.filesDir, ink, activeLayerId, ::drawLive, infiniteCanvas)
+            // What the screen shows, in page pixels; not given during a pinch, which only scales the picture it started from.
+            val visible = if (pinchZoom != null) null else RectF(-panX / zoomValue, -panY / zoomValue, (width - panX) / zoomValue, (height - panY) / zoomValue)
+            commands.draw(canvas, page, contentRevision, width, documentHeight, pinchZoom ?: zoomValue, imageBitmaps, context.filesDir, ink, activeLayerId, ::drawLive, infiniteCanvas, visible)
         } else {
             // Software/API 25–28 fallback preserves the same layer order and vector data.
             val index = layers.indexOfFirst { it.id == activeLayerId }.coerceAtLeast(0)

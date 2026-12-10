@@ -30,8 +30,9 @@ internal fun worldContentBounds(page: NotebookPage): android.graphics.RectF {
     val visible = page.layers.filter { it.visible }.map { it.id }.toSet()
     page.strokes.filter { it.layerId in visible && it.points.isNotEmpty() }.forEach { stroke ->
         val pad = stroke.width * 3f
-        include(stroke.points.minOf { it.x } - pad/600f, stroke.points.minOf { it.y } - pad/960f,
-            stroke.points.maxOf { it.x } + pad/600f, stroke.points.maxOf { it.y } + pad/960f)
+        // The box each stroke keeps (worked out once) instead of four passes over its points on every change.
+        val box = stroke.bounds
+        include(box.left - pad/600f, box.top - pad/960f, box.right + pad/600f, box.bottom + pad/960f)
     }
     page.images.filter { it.layerId in visible }.forEach { include(it.x,it.y,it.x+it.width,it.y+it.height) }
     page.blocks.filter { it.layerId in visible }.forEach { include(it.x,it.y,it.x+it.width,it.y+it.height) }

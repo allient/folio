@@ -71,7 +71,9 @@ internal object NotebookRenderer {
             // Images, notes and text are stacked by their z; ink sits at a fixed level between them.
             val objects = PageOrder.objects(page, layer.id)
             for (item in objects) if (PageOrder.z(item) < PageOrder.INK) drawObject(canvas, item, w, h, scratch, filesDir, allowImageDecode, imageBitmaps)
-            for (stroke in page.strokes) if (stroke.layerId == layer.id) drawStroke(canvas, stroke, w, h, ink, viewportZoom)
+            // A big canvas skips the ink that is not in the clip (the view, when this draws to the screen).
+            val clip = if (page.strokes.size >= CULL_MIN_STROKES) canvas.clipBounds else null
+            for (stroke in page.strokes) if (stroke.layerId == layer.id && (clip == null || strokeInView(stroke, clip, w, h))) drawStroke(canvas, stroke, w, h, ink, viewportZoom)
             for (item in objects) if (PageOrder.z(item) >= PageOrder.INK) drawObject(canvas, item, w, h, scratch, filesDir, allowImageDecode, imageBitmaps)
         }
     }
@@ -240,6 +242,20 @@ internal object NotebookRenderer {
         canvas.drawPath(edges, paint)
         paint.pathEffect = DashPathEffect(floatArrayOf(unit * 3f, unit * 3f), 0f)
         canvas.drawPath(hidden, paint); paint.pathEffect = null
+    }
+
+    private val simplePaint = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND } }
+
+    /** Ink too small to see its shape (zoomed far out): a line through its start, middle and end in its colour. */
+    fun drawStrokeSimply(canvas: Canvas, stroke: InkStroke, width: Float, height: Float, scale: Float) {
+        val points = stroke.points
+        if (points.isEmpty()) return
+        val paint = simplePaint.get()!!
+        paint.color = stroke.color
+        paint.strokeWidth = maxOf(stroke.width * width / 600f, 1f / scale.coerceAtLeast(.001f))
+        val first = points.first(); val middle = points[points.size / 2]; val last = points.last()
+        canvas.drawLine(first.x * width, first.y * height, middle.x * width, middle.y * height, paint)
+        canvas.drawLine(middle.x * width, middle.y * height, last.x * width, last.y * height, paint)
     }
 
     fun drawStroke(canvas: Canvas, stroke: InkStroke, width: Float, height: Float, ink: JetpackInkEngine? = null, viewportZoom: Float = 1f) {

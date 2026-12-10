@@ -31,7 +31,22 @@ internal data class InkStroke(
     val grain: Float = 1f,
     val angle: Float = 0f,
     val variant: String = "",
-)
+) {
+    /** Where the stroke is on the page, worked out once and kept with the stroke: drawing skips what is out of view. */
+    val bounds: StrokeBounds by lazy(LazyThreadSafetyMode.PUBLICATION) { StrokeBounds.of(points) }
+}
+
+/** The smallest box around a stroke's points, in page fractions. */
+internal class StrokeBounds(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+    companion object {
+        fun of(points: List<InkPoint>): StrokeBounds {
+            if (points.isEmpty()) return StrokeBounds(0f, 0f, 0f, 0f)
+            var left = Float.MAX_VALUE; var top = Float.MAX_VALUE; var right = -Float.MAX_VALUE; var bottom = -Float.MAX_VALUE
+            for (p in points) { if (p.x < left) left = p.x; if (p.x > right) right = p.x; if (p.y < top) top = p.y; if (p.y > bottom) bottom = p.y }
+            return StrokeBounds(left, top, right, bottom)
+        }
+    }
+}
 
 internal data class InkLayer(
     val id: String = UUID.randomUUID().toString(),
@@ -318,18 +333,31 @@ internal class NotebookStorage(context: Context) {
         private var chunk = ""
         private var index = 0
         private var offset = 1L
+        // Big pages are read in big chunks (see BIG_CHUNK), unless the phone cannot give a window that large.
+        private var big = android.os.Build.VERSION.SDK_INT >= 28 && characterCount > CHUNK * 2
         init { require(characterCount in 1..Int.MAX_VALUE.toLong()) { "Invalid notebook page size" } }
         override fun read(buffer: CharArray, start: Int, length: Int): Int {
             if (length == 0) return 0
             if (index >= chunk.length) {
                 if (offset > characterCount) return -1
-                db.rawQuery("SELECT substr(payload, ?, ?) FROM $table WHERE $key = ?", arrayOf(offset.toString(), CHUNK.toString(), pageId)).use { row ->
-                    check(row.moveToFirst()) { "Notebook page disappeared while reading" }
-                    val next = row.getString(0)
+                val size = if (big) BIG_CHUNK else CHUNK
+                val sql = "SELECT substr(payload, ?, ?) FROM $table WHERE $key = ?"
+                val args = arrayOf(offset.toString(), size.toString(), pageId)
+                val row = if (!big || android.os.Build.VERSION.SDK_INT < 28) db.rawQuery(sql, args) else try {
+                    bigWindowQuery(sql, args)
+                } catch (error: Exception) {
+                    // No room for such a window: the small chunks always fit.
+                    big = false
+                    db.rawQuery(sql, arrayOf(offset.toString(), CHUNK.toString(), pageId))
+                }
+                val used = if (big) BIG_CHUNK else CHUNK
+                row.use { cursor ->
+                    check(cursor.moveToFirst()) { "Notebook page disappeared while reading" }
+                    val next = cursor.getString(0)
                     check(!next.isNullOrEmpty()) { "Notebook page could not be read completely" }
                     chunk = next
                 }
-                index = 0; offset += CHUNK
+                index = 0; offset += used
             }
             val count = minOf(length, chunk.length - index)
             chunk.toCharArray(buffer, start, index, index + count)
@@ -337,9 +365,18 @@ internal class NotebookStorage(context: Context) {
             return count
         }
         override fun close() { chunk = "" }
+
+        /** The query on a window of its own that holds a whole chunk even at 4 bytes a character. */
+        @androidx.annotation.RequiresApi(28)
+        private fun bigWindowQuery(sql: String, args: Array<String>): android.database.Cursor {
+            val window = android.database.CursorWindow("page", BIG_CHUNK * 4 + 65_536)
+            return db.rawQueryWithFactory({ _, driver, editTable, query -> android.database.sqlite.SQLiteCursor(driver, editTable, query).also { it.window = window } }, sql, args, table)
+        }
         // SQLite finds a substr offset by walking the row from its start, so small chunks made large pages quadratic
         // (minutes for a heavy library). 256K characters stay well inside the 2 MB CursorWindow even as 3-byte UTF-8.
-        companion object { const val CHUNK = 262_144L }
+        // A page of tens of millions of characters (a canvas of ten thousand strokes) took seconds in 150 queries that each
+        // walked the row; 2 million characters at a time take a fifth of that (measured: 3.8 s against 0.7 s).
+        companion object { const val CHUNK = 262_144L; const val BIG_CHUNK = 2_000_000L }
     }
 
     /**
