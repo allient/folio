@@ -1,4 +1,5 @@
-Folio 1.0.30
-- Les grands canevas infinis s’ouvrent sans bloquer l’appli et zooment avec fluidité, même avec des milliers de traits.
-- Les carnets très chargés en encre se chargent plus vite.
-- Corrigé : « Folio ne répond pas » à l’ouverture d’un ancien canevas infini.
+Folio 1.0.31
+- Le Beautify en direct attend désormais le mot entier en hindi, marathi, népalais, bengali et pendjabi : la ligne du haut est convertie avec les lettres.
+- La poignée de défilement est plus visible sur les pages blanches.
+- Faire glisser la poignée dans un carnet défile maintenant en douceur, sans sauter de page en page.
+- Écrire sur une page seulement en partie à l’écran ne fait plus sauter le carnet vers elle.

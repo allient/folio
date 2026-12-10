@@ -1,4 +1,5 @@
-Folio 1.0.30
-- Große unendliche Leinwände öffnen sich ohne Einfrieren der App und zoomen flüssig, auch mit Tausenden Strichen.
-- Notizbücher mit viel Tinte laden schneller.
-- Behoben: „Folio reagiert nicht“ beim Öffnen einer alten unendlichen Leinwand.
+Folio 1.0.31
+- Live-Beautify wartet bei Hindi, Marathi, Nepalesisch, Bengalisch und Pandschabi jetzt auf das ganze Wort, sodass die Linie oben zusammen mit den Buchstaben umgewandelt wird.
+- Der Scroll-Griff ist auf weißen Seiten besser zu sehen.
+- Wer den Griff in einem Notizbuch zieht, scrollt jetzt gleichmäßig statt von Seite zu Seite zu springen.
+- Schreiben auf einer nur teilweise sichtbaren Seite lässt das Notizbuch nicht mehr zu ihr springen.

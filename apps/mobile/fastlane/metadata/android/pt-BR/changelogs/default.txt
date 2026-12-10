@@ -1,4 +1,5 @@
-Folio 1.0.30
-- Telas infinitas grandes abrem sem travar o app e fazem zoom com fluidez, mesmo com milhares de traços.
-- Cadernos com muita tinta carregam mais rápido.
-- Corrigido: "Folio não está respondendo" ao abrir uma tela infinita antiga.
+Folio 1.0.31
+- O Beautify ao vivo agora espera a palavra inteira em hindi, marata, nepalês, bengali e punjabi, então a linha superior é convertida junto com as letras.
+- A alça de rolagem fica mais visível em páginas brancas.
+- Ao arrastar a alça em um caderno, a rolagem é suave e não pula mais de página em página.
+- Escrever em uma página que aparece só em parte na tela não faz mais o caderno pular para ela.
