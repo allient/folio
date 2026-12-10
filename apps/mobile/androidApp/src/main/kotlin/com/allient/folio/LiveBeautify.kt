@@ -23,6 +23,14 @@ import kotlinx.coroutines.delay
 
 /** How long the pen has to rest before what was written is read. */
 private const val PAUSE_MS = 600L
+/** The same for scripts written under a headline, which is drawn after the word: reading earlier gets half a word. */
+private const val HEADLINE_PAUSE_MS = 1600L
+
+/** Devanagari (Hindi, Marathi, Nepali, Sanskrit), Bengali and Assamese, and Gurmukhi hang their letters from a line drawn last. */
+internal fun beautifyPauseMs(language: String): Long {
+    val tag = language.lowercase()
+    return if (tag.substringBefore('-') in setOf("hi", "mr", "ne", "sa", "bn", "as", "pa") && "latn" !in tag) HEADLINE_PAUSE_MS else PAUSE_MS
+}
 /** A stroke taller than this (of 960 page units) is a drawing or a long line, not handwriting. */
 private const val TALLEST_LETTER = 96f
 
@@ -96,8 +104,9 @@ internal fun LiveBeautify(
         val next = more[0].also { more[0] = false }
         val fresh = page.strokes.filter { it.id !in handled && editable(it) }
         if (fresh.isEmpty()) return@LaunchedEffect
-        if (!next || writing()) do delay(PAUSE_MS) while (writing())
         val language = HandwritingRecognizer.language(context)
+        val pause = beautifyPauseMs(language)
+        if (!next || writing()) do delay(pause) while (writing())
         try {
             if (!HandwritingRecognizer.isDownloaded(language)) { tell(R.string.editor_beautify_needs_language); return@LaunchedEffect }
             val lines = beautifyLines(fresh)
