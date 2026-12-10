@@ -1,6 +1,4 @@
-Folio 1.0.29
-- Seitenfarbe: Papier einer Seite über ihr ⋯-Menü in der Seitenverwaltung ändern, oder das mehrerer ausgewählter Seiten.
-- Schönschrift: feste Textgröße, Sprachauswahl und Hindi in Kalam; die Größe ändert sich nicht mehr mit jeder Zeile.
-- Der seitliche Griff lässt sich leichter fassen, bleibt länger und erscheint beim Tippen auf den rechten Rand.
-- PDFs scrollen im Lesemodus flüssig.
-- Live-Boards: Ladeleiste und Taste Erneut versuchen, wenn sie nicht laden.
+Folio 1.0.30
+- Große unendliche Leinwände öffnen sich ohne Einfrieren der App und zoomen flüssig, auch mit Tausenden Strichen.
+- Notizbücher mit viel Tinte laden schneller.
+- Behoben: „Folio reagiert nicht“ beim Öffnen einer alten unendlichen Leinwand.
