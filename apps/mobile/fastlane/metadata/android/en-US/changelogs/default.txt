@@ -1,4 +1,5 @@
-Folio 1.0.30
-- Big infinite canvases open without freezing the app and zoom smoothly, even with thousands of strokes.
-- Notebooks with a lot of ink load faster.
-- Fixed: "Folio isn't responding" when opening an old infinite canvas.
+Folio 1.0.31
+- Live Beautify now waits for the whole word in Hindi, Marathi, Nepali, Bengali and Punjabi, so the line on top is converted together with the letters.
+- The scroll handle is easier to see on white pages.
+- Dragging the scroll handle in a notebook now scrolls smoothly instead of jumping from page to page.
+- Writing on a page that is only partly on screen no longer makes the notebook jump to it.

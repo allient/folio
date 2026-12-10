@@ -60,4 +60,9 @@ class LiveBeautifyTest {
         // Turned on in Customize Toolbar, it is kept.
         assertTrue("Beautify" in initialToolbarTools(saved + "Beautify", blocksAdded = true, laserAdded = true, pagesAdded = true))
     }
+
+    @Test fun scriptsWrittenUnderAHeadlineWaitLongerBeforeBeingRead() {
+        for (tag in listOf("hi", "mr", "ne", "bn", "pa", "hi-IN")) assertTrue(tag, beautifyPauseMs(tag) > beautifyPauseMs("en"))
+        for (tag in listOf("en", "es", "ta", "hi-Latn", "zh-Hans", "ja")) assertEquals(tag, beautifyPauseMs("en"), beautifyPauseMs(tag))
+    }
 }

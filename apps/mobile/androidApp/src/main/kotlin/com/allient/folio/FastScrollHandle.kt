@@ -80,7 +80,9 @@ internal class FastScrollState {
     var thumb: LayoutCoordinates? = null
     var travel = 1
     var total = 0
-    var scrollTo: (Int) -> Unit = {}
+    var scrollTo: (Int, Float) -> Unit = { _, _ -> }
+    /** How many items fit on screen, to map the handle to a position. */
+    var visible = 1f
     var dragged by mutableStateOf<Float?>(null)
     var dragging: (Boolean) -> Unit = {}
     /** A finger is on the handle (even before it moves): the handle stays then. */
@@ -176,8 +178,10 @@ internal suspend fun AwaitPointerEventScope.dragThumb(
             // [onThumb] is where on the handle it was taken: that point stays under the finger.
             val next = ((y - onThumb.y) / state.travel).coerceIn(0f, 1f)
             state.dragged = next
-            val index = fastScrollIndex(next, state.total)
-            if (index != target) { target = index; state.scrollTo(index) }
+            val position = fastScrollPosition(next, state.visible, state.total)
+            // Many small steps, not whole items: the list follows the finger by a fraction of a page.
+            val step = (position.index * 1000 + (position.within * 1000).toInt())
+            if (step != target) { target = step; state.scrollTo(position.index, position.within) }
         }
     } finally {
         state.held = false
@@ -195,7 +199,11 @@ internal fun FastScrollHandle(state: FastScrollState, list: LazyListState, modif
         val size = shown.map { it.size + info.mainAxisItemSpacing }.average().toFloat()
         ScrollPlace(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset / (shown.firstOrNull()?.size?.coerceAtLeast(1) ?: 1).toFloat(),
             if (size > 0f) viewport / size else 1f, info.totalItemsCount, list.canScrollForward || list.canScrollBackward, list.isScrollInProgress)
-    }, { list.requestScrollToItem(it) }, modifier, onDragging)
+    }, { index, within ->
+        // The offset is in pixels: a part of the size of an item on screen (pages share one size).
+        val itemSize = list.layoutInfo.visibleItemsInfo.firstOrNull()?.size ?: 0
+        list.requestScrollToItem(index, (within * itemSize).toInt())
+    }, modifier, onDragging)
 }
 
 /** The same handle for the page manager's grid, where several pages share a row. */
@@ -209,13 +217,16 @@ internal fun FastScrollHandle(state: FastScrollState, grid: LazyGridState, modif
         val viewport = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
         ScrollPlace(grid.firstVisibleItemIndex, grid.firstVisibleItemScrollOffset / height.coerceAtLeast(1).toFloat() * columns,
             if (height > 0) viewport / height * columns else 1f, info.totalItemsCount, grid.canScrollForward || grid.canScrollBackward, grid.isScrollInProgress)
-    }, { grid.requestScrollToItem(it) }, modifier, {})
+    }, { index, within ->
+        val itemSize = grid.layoutInfo.visibleItemsInfo.firstOrNull()?.size?.height ?: 0
+        grid.requestScrollToItem(index, (within * itemSize).toInt())
+    }, modifier, {})
 }
 
 /** Shows when the list moves or the edge is touched, stays while a finger is on it or the list still moves, and fades when idle; while faded it is not there at all. */
 @Composable
 private fun FastScrollHandle(
-    state: FastScrollState, key: Any, read: () -> ScrollPlace, scrollTo: (Int) -> Unit, modifier: Modifier, onDragging: (Boolean) -> Unit,
+    state: FastScrollState, key: Any, read: () -> ScrollPlace, scrollTo: (Int, Float) -> Unit, modifier: Modifier, onDragging: (Boolean) -> Unit,
 ) {
     val currentRead by rememberUpdatedState(read)
     val place by remember(key) { derivedStateOf { currentRead() } }
@@ -223,7 +234,7 @@ private fun FastScrollHandle(
     // Bumped by a touch at the edge: the timer starts over even though the list did not move.
     var revealed by remember(key) { mutableIntStateOf(0) }
     val drag = state.dragged
-    SideEffect { state.scrollTo = scrollTo; state.dragging = onDragging; state.total = place.total; state.reveal = { revealed++ } }
+    SideEffect { state.scrollTo = scrollTo; state.dragging = onDragging; state.total = place.total; state.visible = place.visible; state.reveal = { revealed++ } }
     LaunchedEffect(key) {
         // Position, not "is scrolling": pages are also moved by the pen canvas and by page jumps. A touch at the edge counts too,
         // and while a fling or a finger still moves the list the position keeps changing, so the timer keeps starting over.
@@ -251,10 +262,11 @@ private fun FastScrollHandle(
                     .onGloballyPositioned { state.thumb = it }, contentAlignment = Alignment.CenterEnd) {
                     // Not a Surface: it takes the touches that land on it, and a pen on the handle must reach the page.
                     val thumbShape = RoundedCornerShape(14.dp)
-                    Box(Modifier.padding(end = 6.dp).size(FastScrollMetrics.thumbWidth, FastScrollMetrics.thumbHeight).shadow(6.dp, thumbShape).clip(thumbShape)
-                        .background(Color.White).border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = .75f), thumbShape)) {
+                    Box(Modifier.padding(end = 6.dp).size(FastScrollMetrics.thumbWidth, FastScrollMetrics.thumbHeight).shadow(8.dp, thumbShape).clip(thumbShape)
+                        // The accent as a fill with a white edge: a white handle vanished on a white PDF page.
+                        .background(MaterialTheme.colorScheme.primary).border(2.dp, Color.White, thumbShape)) {
                         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
-                            repeat(3) { Box(Modifier.size(14.dp, 2.5.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp))) }
+                            repeat(3) { Box(Modifier.size(14.dp, 2.5.dp).background(Color.White, RoundedCornerShape(2.dp))) }
                         }
                     }
                 }
