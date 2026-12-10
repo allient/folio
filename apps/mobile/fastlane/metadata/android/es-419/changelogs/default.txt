@@ -1,6 +1,4 @@
-Folio 1.0.29
-- Color de página: cambia el papel de una página desde su menú ⋯ en el administrador de páginas, o de varias seleccionadas.
-- Embellecer: tamaño de texto fijo, selector de idioma y hindi con Kalam; el tamaño ya no varía en cada línea.
-- El asa lateral es más fácil de agarrar, dura más y aparece al tocar el borde derecho.
-- Los PDF siguen desplazándose con fluidez en modo lectura.
-- Pizarras en vivo: barra de carga y botón Reintentar si no cargan.
+Folio 1.0.30
+- Los lienzos infinitos grandes se abren sin congelar la app y hacen zoom con fluidez, incluso con miles de trazos.
+- Las libretas con mucha tinta cargan más rápido.
+- Corregido: "Folio no responde" al abrir un lienzo infinito antiguo.

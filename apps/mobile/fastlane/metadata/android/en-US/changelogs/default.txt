@@ -1,6 +1,4 @@
-Folio 1.0.29
-- Page colour: change the paper colour of one page from its ⋯ menu in the page manager, or of several selected pages at once.
-- Beautify: a fixed text size, a language picker and Hindi text in Kalam; the size no longer changes with every line.
-- The side handle is easier to grab, stays longer and appears when you touch the right edge.
-- PDFs keep scrolling smoothly in Read mode.
-- Live boards show a loading bar and a Retry button when they don't load.
+Folio 1.0.30
+- Big infinite canvases open without freezing the app and zoom smoothly, even with thousands of strokes.
+- Notebooks with a lot of ink load faster.
+- Fixed: "Folio isn't responding" when opening an old infinite canvas.

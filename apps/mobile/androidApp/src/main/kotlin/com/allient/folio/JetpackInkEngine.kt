@@ -34,9 +34,8 @@ internal class JetpackInkEngine {
     private val brushes = object : LruCache<BrushKey, Brush>(32) {}
     // Bound native geometry by input count as well as the number of stroke objects.
     private data class Cached(val source: InkStroke, val ink: Stroke, val units: Float)
-    private val completed = object : LruCache<String, Cached>(40_000) {
-        override fun sizeOf(key: String, value: Cached) = value.source.points.size.coerceAtLeast(256)
-    }
+    // Shared by every page view: a stroke's native geometry is built once, however many views draw it.
+    private val completed = sharedMeshes
     private val batch = MutableStrokeInputBatch()
     private val empty = MutableStrokeInputBatch()
     private var live = InProgressStroke()
@@ -299,9 +298,19 @@ internal class JetpackInkEngine {
         return strokes.also { passCache.put(source.id, Passes(source, it, heightUnits)) }
     }
 
-    fun release() { clearLive(); live = InProgressStroke(); completed.evictAll(); passCache.evictAll(); brushes.evictAll() }
+    // The shared meshes stay for other views; they are bounded by the budget and leave oldest first.
+    fun release() { clearLive(); live = InProgressStroke(); passCache.evictAll(); brushes.evictAll() }
 
     companion object {
+        /**
+         * Built stroke geometry, counted in input points (a stroke of 60 points holds about 10 KB natively, and building it
+         * takes about 0.4 ms). It was 40,000 with every stroke counted as at least 256, so only ~150 strokes were kept and a
+         * canvas of thousands rebuilt them all on every redraw (issue 22). Now about 600 points per MB of the app's heap limit.
+         */
+        private val sharedMeshes = object : LruCache<String, Cached>((Runtime.getRuntime().maxMemory() / 1_000_000L * 600L).toInt().coerceIn(80_000, 400_000)) {
+            override fun sizeOf(key: String, value: Cached) = value.source.points.size.coerceAtLeast(16)
+        }
+
         const val LEGACY_FORMAT = "jetpack-ink-v1"
         const val V2_FORMAT = "jetpack-ink-v2"
         const val V3_FORMAT = "jetpack-ink-v3"

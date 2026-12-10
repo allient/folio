@@ -23,18 +23,30 @@ internal class CompletedInkPageCache {
     private var height = 0
     private var zoom = -1f
     private var extent = android.graphics.Rect()
+    // On a big infinite canvas only this window around the view is recorded, so a zoom or a pan costs what is near the view.
+    private var window: android.graphics.RectF? = null
 
     fun draw(canvas: Canvas, page: NotebookPage, contentRevision: Long, w: Int, h: Int, scale: Float,
              images: Map<String, Bitmap>, filesDir: File, ink: JetpackInkEngine, activeLayerId: String,
-             live: (Canvas) -> Unit, unbounded: Boolean = false) {
-        if (revision != contentRevision || width != w || height != h || zoom != scale || blocks.values.any { !it.node.hasDisplayList() } ||
+             live: (Canvas) -> Unit, unbounded: Boolean = false, visible: android.graphics.RectF? = null) {
+        // While a pinch is on, the view is not given: the window stays and the picture is only scaled.
+        val culling = unbounded && page.strokes.size >= CULL_MIN_STROKES && (visible != null || window != null)
+        val nextWindow = if (!culling) null else if (visible != null) recordingWindow(visible, window) else window
+        if (nextWindow != window || revision != contentRevision || width != w || height != h || zoom != scale || blocks.values.any { !it.node.hasDisplayList() } ||
             layers.any { it != null && !it.hasDisplayList() }) {
             // A render node clips to its bounds, so on the infinite canvas they cover all content, not just the first sheet.
             val nextExtent = if (!unbounded) android.graphics.Rect(0, 0, w, h) else worldContentBounds(page).let { b ->
                 val pad = w * .05f
                 android.graphics.Rect(minOf(0f, b.left * w - pad).toInt(), minOf(0f, b.top * h - pad).toInt(),
                     maxOf(w.toFloat(), b.right * w + pad).toInt() + 1, maxOf(h.toFloat(), b.bottom * h + pad).toInt() + 1)
+            }.let { whole ->
+                // With a window, only that part of the content is recorded (never an empty box: a render node needs some size).
+                if (nextWindow == null) whole else android.graphics.Rect(Math.floor(nextWindow.left.toDouble()).toInt(), Math.floor(nextWindow.top.toDouble()).toInt(),
+                    Math.ceil(nextWindow.right.toDouble()).toInt(), Math.ceil(nextWindow.bottom.toDouble()).toInt()).let { box ->
+                    if (box.intersect(whole)) box else android.graphics.Rect(box.left, box.top, box.left + 1, box.top + 1)
+                }
             }
+            window = nextWindow
             val dimensionsChanged = width != w || height != h || zoom != scale || nextExtent != extent
             extent = nextExtent
             val next = mutableListOf<RenderNode?>()
@@ -64,9 +76,24 @@ internal class CompletedInkPageCache {
                         blocks = below.filterIsInstance<InkBlock>(), texts = below.filterIsInstance<InkText>()), w, h, filesDir,
                         allowImageDecode = false, imageBitmaps = images, drawBackground = false)
                 }
-                page.strokes.filter { it.layerId == layer.id }.chunked(32).forEachIndexed { index, strokes ->
-                    record("${layer.id}/ink/$index", strokes) { target ->
-                        for (stroke in strokes) NotebookRenderer.drawStroke(target, stroke, w.toFloat(), h.toFloat(), ink, scale)
+                val layerStrokes = page.strokes.filter { it.layerId == layer.id }
+                // With a window: how big a stroke has to look to get its full shape (see detailCutoff).
+                val cutoff = if (window == null) 0f else detailCutoff(layerStrokes.filter { strokeInView(it, extent, w.toFloat(), h.toFloat()) }
+                    .map { strokeScreenSize(it, w.toFloat(), h.toFloat(), scale) }, FULL_DETAIL_MAX)
+                layerStrokes.chunked(32).forEachIndexed { index, strokes ->
+                    if (window == null) {
+                        record("${layer.id}/ink/$index", strokes) { target ->
+                            for (stroke in strokes) NotebookRenderer.drawStroke(target, stroke, w.toFloat(), h.toFloat(), ink, scale)
+                        }
+                    } else {
+                        // Only the ink in the window, and ink too small to see is left out or drawn simply: nothing else is worth the time.
+                        val near = strokes.filter { strokeInView(it, extent, w.toFloat(), h.toFloat()) && strokeScreenSize(it, w.toFloat(), h.toFloat(), scale) >= INVISIBLE_PIXELS }
+                        if (near.isNotEmpty()) record("${layer.id}/ink/$index", Triple(near, extent, cutoff)) { target ->
+                            for (stroke in near) {
+                                if (strokeScreenSize(stroke, w.toFloat(), h.toFloat(), scale) < cutoff) NotebookRenderer.drawStrokeSimply(target, stroke, w.toFloat(), h.toFloat(), scale)
+                                else NotebookRenderer.drawStroke(target, stroke, w.toFloat(), h.toFloat(), ink, scale)
+                            }
+                        }
                     }
                 }
                 if (layer.id == activeLayerId) next += null // live ink below this layer's text
@@ -84,7 +111,7 @@ internal class CompletedInkPageCache {
             layerScale = if (unbounded) scale else 1f
             val layerWidth = kotlin.math.ceil(extent.width() * layerScale).toInt(); val layerHeight = kotlin.math.ceil(extent.height() * layerScale).toInt()
             layers = if (scale > 1.01f || (unbounded && (layerWidth > MAX_LAYER_SIDE || layerHeight > MAX_LAYER_SIDE ||
-                    layerWidth.toLong() * layerHeight > 2L * w * h))) emptyList()
+                    layerWidth.toLong() * layerHeight > (if (window != null) 5L else 2L) * w * h))) emptyList()
                 else flatten(next, layerWidth, layerHeight)
         }
         if (layers.isEmpty()) { for (node in commands) if (node == null) live(canvas) else canvas.drawRenderNode(node); return }
