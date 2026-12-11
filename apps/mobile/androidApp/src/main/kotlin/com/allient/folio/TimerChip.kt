@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -64,13 +65,22 @@ internal fun TimerChip(run: TimerRun, onChange: (TimerRun) -> Unit, onStop: () -
     LaunchedEffect(run) { while (true) { now = SystemClock.elapsedRealtime(); if (run.paused) break; delay(250) } }
     val state = FocusTimer.state(plan, run.elapsed(now))
     val haptics = LocalHapticFeedback.current
-    val tone = remember { runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 70) }.getOrNull() }
+    // The alarm stream: a timer should be heard in silent mode too, and it is louder than a notification beep.
+    val tone = remember { runCatching { ToneGenerator(AudioManager.STREAM_ALARM, 100) }.getOrNull() }
+    var flashing by remember { mutableStateOf(false) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { tone?.release() } }
     // A buzz and a beep when a round starts (not the first) and when time is up.
     val mark = if (state.finished) -1 else state.round
     val seen = remember { mutableListOf(mark) }
     LaunchedEffect(mark) {
-        if (mark !in seen) { seen += mark; haptics.performHapticFeedback(HapticFeedbackType.LongPress); tone?.startTone(if (mark == -1) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_PROP_BEEP, 300) }
+        if (mark !in seen) {
+            seen += mark
+            // Many tablets have no vibration motor, so the chip also flashes and the beeps are repeated: two for a round, three at the end.
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            flashing = true
+            repeat(if (mark == -1) 3 else 2) { tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 350); delay(550) }
+            delay(700); flashing = false
+        }
     }
     val context = LocalContext.current
     val preferences = remember { context.getSharedPreferences("editor", android.content.Context.MODE_PRIVATE) }
@@ -85,7 +95,7 @@ internal fun TimerChip(run: TimerRun, onChange: (TimerRun) -> Unit, onStop: () -
     val reachY = (with(density) { configuration.screenHeightDp.dp.toPx() } - chipHeight - with(density) { 24.dp.toPx() }).coerceAtLeast(0f)
     val x = offsetX.coerceIn(-reachX, 0f); val y = offsetY.coerceIn(-reachY, 0f)
     val moveLabel = stringResource(R.string.timer_move)
-    Surface(modifier.offset { IntOffset(x.toInt(), y.toInt()) }.onSizeChanged { chipWidth = it.width.toFloat(); chipHeight = it.height.toFloat() }.testTag("timer-chip"), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, ChromeLine), shadowElevation = 4.dp) {
+    Surface(modifier.offset { IntOffset(x.toInt(), y.toInt()) }.onSizeChanged { chipWidth = it.width.toFloat(); chipHeight = it.height.toFloat() }.testTag("timer-chip"), shape = RoundedCornerShape(24.dp), color = if (flashing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, ChromeLine), shadowElevation = 4.dp) {
         Row(Modifier.padding(start = 6.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             // The clock and the time are the handle: dragging them moves the timer, the buttons keep their taps.
             Row(Modifier.heightIn(min = 48.dp).semantics { contentDescription = moveLabel }.testTag("timer-handle")

@@ -131,7 +131,7 @@ Two ways to make one:
 
 **Timer** is a rail tool, off by default; it is also in More. It offers Crazy 8s (eight one-minute rounds), Focus (25 minutes), and 5, 10 or 15 minutes (`FocusTimer`, shared).
 - The chip at the top right shows the round and the time left, with Pause, Resume and Stop.
-- A new round and the end give a buzz and a short tone (`ToneGenerator`, no permission).
+- A new round gives two beeps and the end three, on the alarm stream (`ToneGenerator`, no permission; heard in silent mode), a buzz where the device has a vibration motor (many tablets do not), and the chip flashes in the accent colour for about a second.
 - State is three saved longs (plan, start, pause, from `elapsedRealtime`), so rotation keeps it.
 
 ## Drawing scale, dimension and label lines
