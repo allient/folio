@@ -317,13 +317,15 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     BackHandler(enabled = current != null && !importing) { openNotebookId = null }
     BackHandler(enabled = showSettings && !importing) { showSettings = false }
 
+    // The opening animation plays only on a fresh start: when Android brings the app back (the activity is restored, or a new one is
+    // made in a process that already showed it) the screen is the finished mark with no sequence.
+    var loadingPlayed by rememberSaveable { mutableStateOf(false) }
+    val animateLoading = remember { !loadingPlayed && !openingAnimationShown }
+    LaunchedEffect(Unit) { loadingPlayed = true; openingAnimationShown = true }
     FolioTheme(homePreferences) {
         Surface(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout).semantics { testTagsAsResourceId = true }, color = Color.White) {
             when {
-                repository.loading -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    CircularProgressIndicator(color = FolioBrand.Sage)
-                    Text(stringResource(R.string.main_opening), Modifier.padding(top = 18.dp))
-                }
+                repository.loading -> FolioLoading(stringResource(R.string.main_opening), animated = animateLoading)
                 repository.loadError != null -> Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Text(stringResource(R.string.main_open_failed_title), fontSize = 22.sp, fontWeight = FontWeight.Medium)
                     Text(stringResource(R.string.main_open_failed_message), Modifier.padding(top = 14.dp))
@@ -639,3 +641,6 @@ private fun backupStatus(resources: Resources, lastBackup: Long, versions: List<
     return if (versions.isEmpty()) resources.getString(R.string.main_last_backup, time)
     else resources.getQuantityString(R.plurals.main_last_backup_versions, versions.size, time, versions.size, formatBackupSize(resources, versions.sumOf { it.size }))
 }
+
+/** True once this process has shown the opening animation. */
+private var openingAnimationShown = false

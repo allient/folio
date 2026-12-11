@@ -1,5 +1,3 @@
-Folio 1.0.34
-- Werkzeuge für dein Fach: Folio fragt einmal, wofür du es nutzt, und zeigt passende Vorlagen, Stempel, Sticker und Symbole zuerst.
-- Lernen: Wörter verdecken, üben und Karteikarten wiederholen. Dazu Codeblöcke, ein Timer, Zeichenmaßstab und Bemaßungen.
-- Sticker und Stempel nach Name oder Bedeutung suchen, in deiner Sprache.
-- Der Timer piept jetzt deutlich und blinkt.
+Folio 1.0.35
+- Neue Startanimation: Ein Stift schreibt das Folio-Zeichen.
+- Weniger Hänger auf Seiten mit viel Spray-Tinte.
