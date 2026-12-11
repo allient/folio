@@ -86,6 +86,31 @@ class InkCanvasViewTest {
         assertEquals("Over bare paper a scribble is ink", 1, canvas.strokes.size)
     }
 
+    @Test fun aScribbleOverALineOfTextStrikesItOutAndLeavesTheRest() = onCanvas { canvas ->
+        canvas.scribbleErases = true
+        val struck = InkText(id = "struck", text = "hola mundo", x = .2f, y = .25f, size = 24f)
+        val kept = InkText(id = "kept", text = "stays here", x = .2f, y = .6f, size = 24f)
+        canvas.texts = listOf(struck, kept)
+        var reported: List<String>? = null
+        canvas.onGroupChanged = { _, texts, _, _ -> reported = texts.map { it.id } }
+        // Back and forth over the first line: its y is the baseline, so the letters sit just above it.
+        canvas.send(MotionEvent.ACTION_DOWN, 230f, 445f, .5f)
+        for (pass in 1..7) canvas.send(MotionEvent.ACTION_MOVE, if (pass % 2 == 0) 230f else 520f, 445f + pass * 6f, .5f)
+        canvas.send(MotionEvent.ACTION_UP, 520f, 487f, 0f)
+        assertEquals(listOf("kept"), canvas.texts.map { it.id })
+        assertEquals("Reported as one change", listOf("kept"), reported)
+        assertEquals("The scribble that struck it out is not ink", 0, canvas.strokes.size)
+    }
+
+    @Test fun aScribbleOverTextDoesNothingWhenTurnedOff() = onCanvas { canvas ->
+        canvas.texts = listOf(InkText(id = "text", text = "hola mundo", x = .2f, y = .25f, size = 24f))
+        canvas.send(MotionEvent.ACTION_DOWN, 230f, 445f, .5f)
+        for (pass in 1..7) canvas.send(MotionEvent.ACTION_MOVE, if (pass % 2 == 0) 230f else 520f, 445f + pass * 6f, .5f)
+        canvas.send(MotionEvent.ACTION_UP, 520f, 487f, 0f)
+        assertEquals(listOf("text"), canvas.texts.map { it.id })
+        assertEquals("Off by default: the scribble is ink", 1, canvas.strokes.size)
+    }
+
     @Test fun flushWithoutUpCommitsExactlyOnce() = onCanvas { canvas ->
         var commits = 0
         canvas.onStrokesChanged = { commits++ }

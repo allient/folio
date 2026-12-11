@@ -24,7 +24,7 @@ import kotlinx.coroutines.delay
 /** How long the pen has to rest before what was written is read. */
 private const val PAUSE_MS = 600L
 /** The same for scripts written under a headline, which is drawn after the word: reading earlier gets half a word. */
-private const val HEADLINE_PAUSE_MS = 1600L
+private const val HEADLINE_PAUSE_MS = 1300L
 
 /** Devanagari (Hindi, Marathi, Nepali, Sanskrit), Bengali and Assamese, and Gurmukhi hang their letters from a line drawn last. */
 internal fun beautifyPauseMs(language: String): Long {

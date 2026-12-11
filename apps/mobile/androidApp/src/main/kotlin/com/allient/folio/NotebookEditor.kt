@@ -645,6 +645,7 @@ internal fun NotebookEditor(
         }
     }
     fun openToolPanel(name: String) {
+        laser.endFor(name)
         if (notebook.infiniteCanvas && name in listOf("templates", "page layout", "page+", "pages")) { sheet = "pins"; return }
         if (mode == CanvasMode.Shape || mode == CanvasMode.Fill || mode == CanvasMode.Pan) {
             canvas?.flushInput(); mode = CanvasMode.Write; selectedIds = emptySet()
@@ -865,6 +866,7 @@ internal fun NotebookEditor(
         addBlock(newTable(tableDraft, box.left, box.top, box.width(), box.height(), activeLayer))
     }
     fun addStickyNote() {
+        laser.endFor("sticky")
         if (!requireEditableLayer()) return
         val box = placeBlock(.3f, .85f)
         val note = newSticky(box.left, box.top, box.width(), box.height(), activeLayer)
@@ -1705,12 +1707,12 @@ internal fun NotebookEditor(
             if (notebook.infiniteCanvas) add(RailItem("Pins") { InkRailButton(InkIcon.Tag, stringResource(R.string.editor_rail_pins), { sheet = "pins" }) })
             if (notebook.infiniteCanvas) add(RailItem("Pan") { InkRailButton(InkIcon.Hand, stringResource(R.string.editor_rail_pan), { canvas?.flushInput(); mode = if (mode == CanvasMode.Pan) CanvasMode.Write else CanvasMode.Pan }, mode == CanvasMode.Pan) })
             if ("Layers" in toolbarTools) add(RailItem("Layers") { InkRailButton(InkIcon.Layers, stringResource(R.string.editor_rail_layers), { openToolPanel("layers") }) })
-            if ("Shapes" in toolbarTools) add(RailItem("Shapes") { InkRailButton(InkIcon.Shapes, stringResource(R.string.editor_rail_shapes), { canvas?.flushInput(); mode = CanvasMode.Shape; if (selectedBrush.eraser) selectedBrush = previousPen; selectedIds = emptySet(); sheet = "shapes" }, mode == CanvasMode.Shape) })
+            if ("Shapes" in toolbarTools) add(RailItem("Shapes") { InkRailButton(InkIcon.Shapes, stringResource(R.string.editor_rail_shapes), { canvas?.flushInput(); laser.endFor("shapes"); mode = CanvasMode.Shape; if (selectedBrush.eraser) selectedBrush = previousPen; selectedIds = emptySet(); sheet = "shapes" }, mode == CanvasMode.Shape) })
             if ("Lasso" in toolbarTools) add(RailItem("Lasso") { InkRailButton(InkIcon.Lasso, stringResource(R.string.editor_rail_lasso), {
-                    canvas?.flushInput()
+                    canvas?.flushInput(); laser.endFor("lasso")
                     if (mode == CanvasMode.Lasso) sheet = "lasso" else { mode = CanvasMode.Lasso; selectedIds = emptySet() }
                 }, mode == CanvasMode.Lasso) })
-            if ("Fill" in toolbarTools) add(RailItem("Fill") { InkRailButton(InkIcon.Fill, stringResource(R.string.editor_rail_fill), { canvas?.flushInput(); mode = CanvasMode.Fill; if (selectedIds.isNotEmpty()) sheet = "selection style" else sheet = "fill" }, mode == CanvasMode.Fill) })
+            if ("Fill" in toolbarTools) add(RailItem("Fill") { InkRailButton(InkIcon.Fill, stringResource(R.string.editor_rail_fill), { canvas?.flushInput(); laser.endFor("fill"); mode = CanvasMode.Fill; if (selectedIds.isNotEmpty()) sheet = "selection style" else sheet = "fill" }, mode == CanvasMode.Fill) })
             if ("Laser" in toolbarTools) add(RailItem("Laser") { LaserButton(laser, { canvas?.flushInput(); sheet = null; showBrush = false }) })
             if ("Beautify" in toolbarTools) add(RailItem("Beautify") { BeautifyButton(beautify, ::setBeautify, beautifyInk, ::setBeautifyInk, beautifySize, ::setBeautifySize) })
             if ("Pressure" in toolbarTools) add(RailItem("Pressure") { InkRailButton(InkIcon.Pressure, stringResource(R.string.editor_rail_pressure), { openToolPanel("pressure") }) })

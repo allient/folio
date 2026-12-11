@@ -64,6 +64,18 @@ internal class LaserState(private val preferences: SharedPreferences) {
 }
 
 /**
+ * Tools that put something on the page or select what is there. Choosing one puts the laser away: it would otherwise
+ * keep the pen and the fingers for itself and the new tool would seem not to work. Lower case, as panels are named.
+ */
+private val LaserEndingTools = setOf("lasso", "shapes", "fill", "text", "table", "stickers", "sticky", "insert")
+
+/** Puts the laser away and closes its menu. */
+internal fun LaserState.end() { on = false; menu = false }
+
+/** Puts the laser away when [tool] (a rail tool or a panel name, in any case) is one that adds or selects something. */
+internal fun LaserState.endFor(tool: String) { if (tool.lowercase(java.util.Locale.ROOT) in LaserEndingTools) end() }
+
+/**
  * Draws the laser over [this] and, while it is on, takes the pen from the canvas below (the finger too when it writes),
  * before the canvas sees it. Fingers that don't write still scroll and zoom.
  */

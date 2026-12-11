@@ -178,6 +178,30 @@ private fun reversals(path: Path, axis: Int, extent: Float): Int {
 }
 
 /**
+ * Whether [scribble] crosses out a box (a line of text): most of it lies on the box, and it spans most of the box both
+ * ways, like a line struck through. A scribble beside the box, or a short one on a corner of it, leaves it alone.
+ */
+fun scribbleCoversBox(scribble: FloatArray, left: Float, top: Float, right: Float, bottom: Float, slack: Float): Boolean {
+    val count = scribble.size / 2
+    if (count < 2 || right <= left || bottom <= top) return false
+    // A scribble overshoots the ends of what it strikes out, and wanders a little above and below it.
+    val sideSlack = slack + (right - left) * .15f
+    val verticalSlack = slack + (bottom - top) * .35f
+    var inside = 0
+    var minX = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE; var minY = Float.MAX_VALUE; var maxY = -Float.MAX_VALUE
+    for (i in 0 until count) {
+        val x = scribble[i * 2]; val y = scribble[i * 2 + 1]
+        if (x < left - sideSlack || x > right + sideSlack || y < top - verticalSlack || y > bottom + verticalSlack) continue
+        inside++
+        minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
+    }
+    if (inside < count * .7f) return false
+    val across = min(maxX, right) - max(minX, left)
+    val down = min(maxY, bottom) - max(minY, top)
+    return across >= (right - left) * .6f && down >= (bottom - top) * .5f
+}
+
+/**
  * Whether [scribble] crosses out [stroke]: it cuts through it (or covers a dot) and most of the stroke lies under the
  * scribble, so shading over a long line, a frame or a ruled margin leaves it alone.
  */
