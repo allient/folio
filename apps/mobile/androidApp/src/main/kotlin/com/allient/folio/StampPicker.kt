@@ -21,11 +21,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Alignment
@@ -57,12 +59,16 @@ internal fun StampPicker(groups: List<String>, group: String, onGroup: (String) 
     var query by rememberSaveable { mutableStateOf("") }
     val resources = LocalResources.current
     val searching = query.isNotBlank()
-    // A search covers every stamp: its translated name, its group's name and the English words of its id.
-    val found = remember(query) {
-        if (!searching) emptyList() else Stamps.all.filter { stamp ->
-            val name = stampNameRes(stamp.id)?.let { resources.getString(it) }.orEmpty()
-            matchesAll(query, listOf(name, resources.getString(stampGroupRes(stamp.group)), stamp.id.replace('-', ' ')))
-        }
+    // The CLDR keywords of the emoji stamps are linked to, in the app language and in English; loaded once, off the main thread.
+    val context = LocalContext.current
+    var tables by remember { mutableStateOf<List<Map<String, String>>>(emptyList()) }
+    LaunchedEffect(Unit) { tables = EmojiKeywords.forApp(context) }
+    // A search covers every stamp: its translated name, its group's name and the words of its id, then its tags and the
+    // keywords of its linked emoji. Matches by name come first.
+    val found = remember(query, tables) {
+        if (!searching) emptyList() else rankStampMatches(query, Stamps.all,
+            { stamp -> listOf(stampNameRes(stamp.id)?.let { resources.getString(it) }.orEmpty(), resources.getString(stampGroupRes(stamp.group)), stamp.id.replace('-', ' ')) },
+            { stamp -> StampTags.tagsOf(stamp.id) + StampTags.emojiOf(stamp.id).flatMap { e -> tables.mapNotNull { it[EmojiKeywords.key(e)] } } })
     }
     // The search and the groups stay pinned; only the stamps below them scroll.
     Column(Modifier.fillMaxSize()) {
