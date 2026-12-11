@@ -129,6 +129,11 @@ internal enum class InkIcon(val path: String) {
     Eyedropper("M14 3 L21 10 M16 2 L22 8 L18 12 L12 6 Z M13 7 L3 17 V21 H7 L17 11 M5 17 L7 19"),
     Visibility("M2 12 C5 5 19 5 22 12 C19 19 5 19 2 12 Z M12 9 A3 3 0 1 0 12 15 A3 3 0 1 0 12 9"),
     VisibilityOff("M3 3 L21 21 M10 6 C14 5 19 7 22 12 C21 14 20 15 18 16 M6 7 C4 8 3 10 2 12 C5 18 12 20 17 18 M10 10 A3 3 0 0 0 14 14"),
+    // Study: a mortarboard; covers: a dashed box with a pointer; practice: a tap; cards: a stack. Lucide draws them (see [lucide]).
+    Study("M2 9 L12 4 L22 9 L12 14 Z M6 11 V16 C8 18 16 18 18 16 V11 M22 9 V15"),
+    CoverBox("M4 4 H20 V20 H4 Z"),
+    Practice("M9 9 L19 13 L14 14 L12 19 Z"),
+    Cards("M7 7 H19 V19 H7 Z M5 17 V5 H17"),
     Lock("M5 10 H19 V21 H5 Z M8 10 V7 A4 4 0 0 1 16 7 V10 M12 14 V17"),
     LockOpen("M5 10 H19 V21 H5 Z M8 10 V7 A4 4 0 0 1 16 7 M12 14 V17"),
     Text("M3 4 H21 M12 4 V21 M8 21 H16"),
@@ -209,6 +214,10 @@ internal val InkIcon.lucide: ImageVector?
         InkIcon.LockOpen -> Lucide.LockOpen
         InkIcon.Visibility -> Lucide.Eye
         InkIcon.VisibilityOff -> Lucide.EyeOff
+        InkIcon.Study -> Lucide.GraduationCap
+        InkIcon.CoverBox -> Lucide.SquareDashedMousePointer
+        InkIcon.Practice -> Lucide.MousePointerClick
+        InkIcon.Cards -> Lucide.SquareStack
         InkIcon.ReaderBookmark -> Lucide.Bookmark
         InkIcon.ReaderHighlight -> Lucide.Highlighter
         InkIcon.ReaderTabList -> Lucide.List
@@ -258,15 +267,18 @@ internal val LocalAfterRailTool = androidx.compose.runtime.staticCompositionLoca
 /** True where rail buttons are listed in a panel (More): each is drawn as a full-width row like the panel's other actions, not as the narrow bar button. */
 internal val LocalRailAsRow = androidx.compose.runtime.staticCompositionLocalOf { false }
 
+/** The test tag of a rail button. Study keeps the tag it had with the old eye icon, because saved flows and tests use it. */
+private fun InkIcon.railTag() = "rail-" + if (this == InkIcon.Study) "visibilityoff" else name.lowercase(Locale.ROOT)
+
 @Composable
 internal fun InkRailButton(icon: InkIcon, label: String, onClick: () -> Unit, selected: Boolean = false) {
     val after = LocalAfterRailTool.current
     if (LocalRailAsRow.current) {
-        Box(Modifier.fillMaxWidth().testTag("rail-${icon.name.lowercase(Locale.ROOT)}")) { ToolAction(icon, label) { onClick(); after() } }
+        Box(Modifier.fillMaxWidth().testTag(icon.railTag())) { ToolAction(icon, label) { onClick(); after() } }
         return
     }
     Column(
-        Modifier.testTag("rail-${icon.name.lowercase(Locale.ROOT)}").width(48.dp).height(51.dp)
+        Modifier.testTag(icon.railTag()).width(48.dp).height(51.dp)
             .background(if (selected) Color(0xFFECECEC) else Color.Transparent)
             .clickable(role = Role.Button) { onClick(); after() }
             .semantics(mergeDescendants = true) { contentDescription = label; this.selected = selected },

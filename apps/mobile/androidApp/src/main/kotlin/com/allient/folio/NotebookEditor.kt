@@ -1132,7 +1132,7 @@ internal fun NotebookEditor(
             if (has("Sticky")) add(RailItem("Sticky") { InkRailButton(InkIcon.Sticky, stringResource(R.string.editor_rail_sticky), { addStickyNote() }) })
             if (has("Timer")) add(RailItem("Timer") { InkRailButton(InkIcon.Timer, stringResource(R.string.timer_title), { openToolPanel("timer") }, timerPlan.isNotEmpty()) })
             if (has("Stamps")) add(RailItem("Stamps") { InkRailButton(InkIcon.Stamp, stringResource(R.string.editor_rail_stamps), { openToolPanel("stamps") }, sheet == "stamps") })
-            if (has("Study")) add(RailItem("Study") { InkRailButton(InkIcon.VisibilityOff, stringResource(R.string.editor_rail_study), { openToolPanel("study") }, studying || mode == CanvasMode.Cover) })
+            if (has("Study")) add(RailItem("Study") { InkRailButton(InkIcon.Study, stringResource(R.string.editor_rail_study), { openToolPanel("study") }, studying || mode == CanvasMode.Cover) })
             if (has("Ruler")) add(RailItem("Ruler") { InkRailButton(InkIcon.Ruler, stringResource(R.string.editor_rail_ruler), { canvas?.flushInput(); rulerOn = !rulerOn }, rulerOn) })
             if (has("Zoom")) add(RailItem("Zoom") { InkRailButton(InkIcon.Zoom, "${(zoom * 100).toInt()}%", { openToolPanel("zoom") }, mode == CanvasMode.Pan) })
             if (has("Page layout") && !notebook.infiniteCanvas) add(RailItem("Page layout") { InkRailButton(InkIcon.Pages, stringResource(R.string.editor_rail_page), { openToolPanel("page layout") }) })
@@ -1316,7 +1316,7 @@ internal fun NotebookEditor(
                     Column {
                         ToolAction(InkIcon.Layers, stringResource(R.string.editor_move_to_layer)) { sheet = "selection layer" }
                         ToolAction(InkIcon.Tag, stringResource(R.string.editor_tag_selection)) { draft = ""; sheet = "tags" }
-                        ToolAction(InkIcon.VisibilityOff, stringResource(R.string.editor_make_flashcard), stringResource(R.string.editor_make_flashcard_detail)) {
+                        ToolAction(InkIcon.Cards, stringResource(R.string.editor_make_flashcard), stringResource(R.string.editor_make_flashcard_detail)) {
                             canvas?.flushInput(); if (canvas?.coverSelection() == true) selectedIds = emptySet(); sheet = null
                         }
                         ToolAction(InkIcon.Close, stringResource(R.string.editor_deselect)) { selectedIds = emptySet(); if (mode == CanvasMode.MoveSelection) mode = CanvasMode.Lasso; sheet = null }
@@ -1331,7 +1331,7 @@ internal fun NotebookEditor(
                     ToolAction(InkIcon.SendBack, stringResource(R.string.editor_send_backward), stringResource(R.string.editor_one_step_down)) { move(PageOrder.Move.Backward) }
                     ToolAction(InkIcon.SendBack, stringResource(R.string.editor_send_to_back)) { move(PageOrder.Move.Back); sheet = null }
                     // A text box or picture can be a flashcard too: the cover hides it, to be asked later.
-                    if (selectedObjectId != null) ToolAction(InkIcon.VisibilityOff, stringResource(R.string.editor_make_flashcard), stringResource(R.string.editor_make_flashcard_detail)) {
+                    if (selectedObjectId != null) ToolAction(InkIcon.Cards, stringResource(R.string.editor_make_flashcard), stringResource(R.string.editor_make_flashcard_detail)) {
                         canvas?.flushInput(); canvas?.coverSelection(); sheet = null
                     }
                 }
@@ -1614,8 +1614,7 @@ internal fun NotebookEditor(
                     if (focusMode || "Table" !in toolbarTools) ToolAction(InkIcon.Table, stringResource(R.string.editor_rail_table), stringResource(R.string.editor_insert_table_detail)) { sheet = "table" }
                     if (focusMode || "Stickers" !in toolbarTools) ToolAction(InkIcon.Sticker, stringResource(R.string.editor_rail_stickers), stringResource(R.string.editor_stickers_detail)) { sheet = "stickers" }
                     if (focusMode || "Sticky" !in toolbarTools) ToolAction(InkIcon.Sticky, stringResource(R.string.editor_sticky_note), stringResource(R.string.editor_sticky_note_detail)) { addStickyNote() }
-                    ToolAction(InkIcon.Code, stringResource(R.string.editor_code_block), stringResource(R.string.editor_code_block_detail)) { addCodeBlock() }
-                    if (focusMode || "Study" !in toolbarTools) ToolAction(InkIcon.VisibilityOff, stringResource(R.string.editor_cover), stringResource(R.string.editor_cover_detail)) { startCovering() }
+                    if (focusMode || "Study" !in toolbarTools) ToolAction(InkIcon.CoverBox, stringResource(R.string.editor_cover), stringResource(R.string.editor_cover_detail)) { startCovering() }
                     if (focusMode || "Stamps" !in toolbarTools) ToolAction(InkIcon.Stamp, stringResource(R.string.editor_rail_stamps), stringResource(R.string.editor_stamps_detail)) { sheet = "stamps" }
                     ToolAction(InkIcon.Paper, stringResource(R.string.editor_image), stringResource(R.string.editor_image_detail)) { if (requireEditableLayer()) { importKind = "image"; importPageId = page.id; importLayerId = activeLayer; sheet = null; insertFile.launch(arrayOf("image/*")) } }
                     ToolAction(InkIcon.Camera, stringResource(R.string.editor_take_photo), stringResource(R.string.editor_take_photo_detail)) { if (requireEditableLayer()) { importKind = "photo"; importPageId = page.id; importLayerId = activeLayer; sheet = null; try { takePhoto.launch(CameraCapture.target(context)) } catch (_: android.content.ActivityNotFoundException) { importKind = null; message = resources.getString(R.string.editor_error_camera) } catch (error: SecurityException) { AppAnalytics.recordFailure(error, "camera-refused"); importKind = null; message = resources.getString(R.string.editor_error_camera) /* refused, e.g. inside an app cloner whose camera permission is off */ } } }
@@ -1623,6 +1622,7 @@ internal fun NotebookEditor(
                     ToolAction(InkIcon.Pages, stringResource(R.string.editor_link_file), stringResource(R.string.editor_link_file_detail)) { importKind = "link-file"; importPageId = page.id; importLayerId = activeLayer; sheet = null; insertFile.launch(arrayOf("*/*")) }
                     ToolAction(InkIcon.Search, stringResource(R.string.editor_link_website), stringResource(R.string.editor_link_website_detail)) { draft = "https://"; sheet = "website link" }
                     ToolAction(InkIcon.Insert, stringResource(R.string.editor_attachment), stringResource(R.string.editor_attachment_detail)) { importKind = "attachment"; importPageId = page.id; importLayerId = activeLayer; sheet = null; insertFile.launch(arrayOf("*/*")) }
+                    ToolAction(InkIcon.Code, stringResource(R.string.editor_code_block), stringResource(R.string.editor_code_block_detail)) { addCodeBlock() }
                     ToolAction(InkIcon.Clock, stringResource(R.string.editor_date_time)) { if (requireEditableLayer()) { editingTextId = null; sheet = "timestamp" } }
                     ToolAction(InkIcon.Microphone, if (recording) stringResource(R.string.editor_stop_recording) else stringResource(R.string.editor_record_audio)) {
                         if (recording) stopRecording()
@@ -1773,13 +1773,13 @@ internal fun NotebookEditor(
                     // In the order they are used: hide something, practice with it, then the scheduled review.
                     val covers = page.blocks.count { it.kind == InkBlock.Cover }
                     val due = remember(notebook) { dueFlashcards(notebook) }
-                    ToolAction(InkIcon.VisibilityOff, stringResource(R.string.editor_study_draw), stringResource(R.string.editor_study_draw_detail)) { startCovering() }
-                    ToolAction(InkIcon.Visibility, stringResource(R.string.editor_study_mode),
+                    ToolAction(InkIcon.CoverBox, stringResource(R.string.editor_study_draw), stringResource(R.string.editor_study_draw_detail)) { startCovering() }
+                    ToolAction(InkIcon.Practice, stringResource(R.string.editor_study_mode),
                         if (covers == 0) stringResource(R.string.editor_study_mode_empty) else pluralStringResource(R.plurals.editor_study_count, covers, covers) + " · " + stringResource(R.string.editor_study_mode_detail)) {
                         if (covers == 0) startCovering()
                         else { canvas?.flushInput(); studying = true; revealedCovers = emptyList(); reviewing = false; reviewQueue = emptyList(); if (mode == CanvasMode.Cover) mode = CanvasMode.Write; sheet = null }
                     }
-                    ToolAction(InkIcon.Pages, stringResource(R.string.editor_study_review),
+                    ToolAction(InkIcon.Cards, stringResource(R.string.editor_study_review),
                         if (due.isEmpty()) stringResource(R.string.editor_study_review_none) else pluralStringResource(R.plurals.editor_study_review_detail, due.size, due.size)) {
                         if (due.isNotEmpty()) startReview(due)
                     }
