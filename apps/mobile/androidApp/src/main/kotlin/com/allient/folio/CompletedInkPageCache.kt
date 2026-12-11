@@ -63,6 +63,9 @@ internal class CompletedInkPageCache {
                 }
                 next += node
             }
+            // The whole recording runs on the main thread: a page of very dense spray is drawn lighter past a dab budget.
+            ink.sprayDabBudget = SPRAY_DAB_BUDGET
+            try {
             record("paper", page.template to page.paperColor) { target ->
                 NotebookRenderer.drawPage(target, page.copy(layers = emptyList(), strokes = emptyList(), texts = emptyList(), images = emptyList(), blocks = emptyList()), w, h, filesDir, allowImageDecode = false)
             }
@@ -104,6 +107,7 @@ internal class CompletedInkPageCache {
                         allowImageDecode = false, imageBitmaps = images, drawBackground = false, covers = false)
                 }
             }
+            } finally { ink.sprayDabBudget = NaturalMediaRenderer.UNLIMITED }
             val iterator = blocks.iterator()
             while (iterator.hasNext()) { val entry = iterator.next(); if (entry.key !in used) { entry.value.node.discardDisplayList(); iterator.remove() } }
             commands = next; revision = contentRevision; width = w; height = h; zoom = scale
@@ -142,7 +146,11 @@ internal class CompletedInkPageCache {
         return out
     }
 
-    private companion object { const val MAX_LAYER_SIDE = 4096 }
+    private companion object {
+        const val MAX_LAYER_SIDE = 4096
+        /** Spray dabs (12 circles each) one page recording may draw before the rest is laid down sparser: about 0.2 s on a fast machine. */
+        const val SPRAY_DAB_BUDGET = 100_000
+    }
 
     fun release() {
         layers.forEach { it?.discardDisplayList() }; layers = emptyList()

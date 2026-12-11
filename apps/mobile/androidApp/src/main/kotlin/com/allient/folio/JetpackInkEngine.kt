@@ -42,6 +42,10 @@ internal class JetpackInkEngine {
     private var liveStyle: BrushStyle? = null
     private var elapsed = -1L
     private val natural = NaturalMediaRenderer()
+    /** Spray dabs the next drawing may use (see [NaturalMediaRenderer.sprayDabBudget]); unlimited unless a page recording sets it. */
+    var sprayDabBudget: Int
+        get() = natural.sprayDabBudget
+        set(value) { natural.sprayDabBudget = value }
     /**
      * Height of the page in ink units (its width is [DOCUMENT_WIDTH]). Pages are [DOCUMENT_HEIGHT] high, scaled to
      * the page's real shape; a wide page ([Notebook.pageAspect]) is as high as its shape, so pen tips stay round.

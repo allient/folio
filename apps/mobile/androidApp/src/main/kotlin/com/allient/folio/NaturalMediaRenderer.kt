@@ -38,6 +38,14 @@ internal class NaturalMediaRenderer {
     }
     private val matrix = Matrix()
 
+    /**
+     * Spray dabs this renderer may still draw ([UNLIMITED] = no limit, the default). The page cache sets it while it records a
+     * whole page on the main thread: once spent, the remaining spray is laid down at [OVER_BUDGET_STRIDE] times the spacing
+     * (lighter, same colour and dab shape) so a page of very dense spray cannot hold the main thread for seconds (ANR).
+     * Dabs outside the clip are not counted.
+     */
+    var sprayDabBudget = UNLIMITED
+
     fun draw(canvas: Canvas, points: List<InkPoint>, style: BrushStyle) {
         if (points.isEmpty()) return
         val pencil = style.name == "Pencil"
@@ -65,13 +73,28 @@ internal class NaturalMediaRenderer {
             // Resample by distance, not event count, so fast and slow input have consistent density.
             var distance = 0f; var next = 0f; var dab = 0
             val spacing = max(.7f, style.width * .08f)
+            val dot = max(.7f, style.width * .03f) * style.grain.coerceIn(.4f, 4f)
+            val half = style.width * .5f
+            // One generator reseeded per dab gives the sequence `Random(seed)` did, without an allocation per dab.
+            val random = java.util.Random()
+            // Dabs whose dots all fall outside the clip draw nothing, so they are skipped; they still count, so the
+            // dabs that stay keep their seeds. The reach is the spray radius plus the biggest dot, with a pixel for the edge.
+            val clip = Rect()
+            val culled = canvas.getClipBounds(clip) && !clip.isEmpty
+            val reach = half + dot * 1.4f + 1f
+            val left = clip.left - reach; val right = clip.right + reach; val top = clip.top - reach; val bottom = clip.bottom + reach
             fun spray(x: Float, y: Float, pressure: Float) {
-                val random = java.util.Random(81281L + dab++ * 8191L)
-                val dot = max(.7f, style.width * .03f) * style.grain.coerceIn(.4f, 4f)
+                val seed = 81281L + dab++ * 8191L
+                if (culled && (x < left || x > right || y < top || y > bottom)) return
+                if (sprayDabBudget != UNLIMITED) sprayDabBudget--
+                random.setSeed(seed)
                 repeat(12) {
-                    val angle = random.nextFloat() * PI * 2; val radius = sqrt(random.nextFloat()) * style.width * .5f
-                    paint.alpha = (baseAlpha * (.5f + pressure * .5f) * (1f - radius / style.width)).toInt().coerceIn(0, 255)
-                    canvas.drawCircle(x + cos(angle).toFloat() * radius, y + sin(angle).toFloat() * radius, dot * (.6f + random.nextFloat() * .8f), paint)
+                    val angle = random.nextFloat() * PI * 2; val radius = sqrt(random.nextFloat()) * half
+                    val size = dot * (.6f + random.nextFloat() * .8f)
+                    val alpha = (baseAlpha * (.5f + pressure * .5f) * (1f - radius / style.width)).toInt().coerceIn(0, 255)
+                    if (alpha == 0) return@repeat // paints nothing, the random numbers were still drawn
+                    paint.alpha = alpha
+                    canvas.drawCircle(x + cos(angle).toFloat() * radius, y + sin(angle).toFloat() * radius, size, paint)
                 }
             }
             if (points.size == 1) spray(points[0].x * 600f, points[0].y * heightUnits, points[0].pressure)
@@ -80,7 +103,8 @@ internal class NaturalMediaRenderer {
                 val length = hypot(dx, dy).coerceIn(.0001f, 10000f)
                 while (next <= distance + length && length > .0001f && distance < 10000f) {
                     val t = ((next-distance)/length).coerceIn(0f,1f)
-                    spray(ax+dx*t, ay+dy*t, a.pressure+(b.pressure-a.pressure)*t); next += spacing
+                    spray(ax+dx*t, ay+dy*t, a.pressure+(b.pressure-a.pressure)*t)
+                    next += if (sprayDabBudget <= 0) spacing * OVER_BUDGET_STRIDE else spacing
                 }
                 distance = (distance + length).coerceIn(0f, 10000f); next = next.coerceIn(0f, 10000f)
             }
@@ -148,5 +172,9 @@ internal class NaturalMediaRenderer {
         }
         paint.strokeCap = Paint.Cap.ROUND
     }
-    companion object { fun supports(name: String) = name in setOf("Pencil", "Chalk", "Spray", "Paint brush") }
+    companion object {
+        const val UNLIMITED = Int.MAX_VALUE
+        const val OVER_BUDGET_STRIDE = 4f
+        fun supports(name: String) = name in setOf("Pencil", "Chalk", "Spray", "Paint brush")
+    }
 }
