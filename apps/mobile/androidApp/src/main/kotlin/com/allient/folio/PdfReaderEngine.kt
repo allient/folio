@@ -138,7 +138,34 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
             PdfSelection(JSONObject().put("page",page).put("rects",rects).put("ocr",true).toString(),selected.joinToString(" ") { it.text })
         }
     }
-    @Synchronized fun aspect(page: Int): Float { check(!closed); return document.openPage(page)!!.use { it.getPageWidthPoint().toFloat() / it.getPageHeightPoint().coerceAtLeast(1) } }
+    private val aspects = java.util.concurrent.ConcurrentHashMap<Int, Float>()
+    /** A page's aspect if it was read before; lets a view that scrolled back in look the page up without leaving the main thread. */
+    fun knownAspect(page: Int): Float? = aspects[page]
+    @Synchronized fun aspect(page: Int): Float { check(!closed); return aspects.getOrPut(page) { document.openPage(page)!!.use { it.getPageWidthPoint().toFloat() / it.getPageHeightPoint().coerceAtLeast(1) } } }
+    /** Cache identity: entries of this session in the shared page caches. */
+    private val cacheOwner = nextCacheOwner.incrementAndGet()
+    private fun sharpKey(page: Int, width: Int, adjustments: ReaderImageAdjustments) = PdfPageCache.Key(cacheOwner, page, width, adjustments.pixelSignature())
+    fun cachedSharp(page: Int, width: Int, adjustments: ReaderImageAdjustments): Bitmap? = PdfPageCache.sharp.get(sharpKey(page, width, adjustments))
+    fun retainAdjustments(adjustments: ReaderImageAdjustments) = PdfPageCache.sharp.retainSignature(cacheOwner, adjustments.pixelSignature())
+    /** A page at [width] with the image adjustments applied: from the cache, or rendered and cached. The caller must not recycle it. */
+    suspend fun renderAdjusted(page: Int, width: Int, adjustments: ReaderImageAdjustments): Bitmap {
+        cachedSharp(page, width, adjustments)?.let { return it }
+        val image = render(page, width)
+        try { adjustReaderImage(image, adjustments) } catch (error: Throwable) { image.recycle(); throw error }
+        PdfPageCache.sharp.put(sharpKey(page, width, adjustments), image)
+        return image
+    }
+    private fun thumbKey(page: Int) = PdfPageCache.Key(cacheOwner, page, THUMB_SIDE, 0)
+    fun cachedThumb(page: Int): Bitmap? = PdfPageCache.thumbs.get(thumbKey(page))
+    /** The placeholder shown until the sharp page arrives: longest side [THUMB_SIDE], no image adjustments, 16-bit colour when Pdfium takes it. */
+    fun renderThumb(page: Int): Bitmap {
+        cachedThumb(page)?.let { return it }
+        val ratio = aspect(page)
+        val width = (if (ratio >= 1f) THUMB_SIDE.toFloat() else THUMB_SIDE * ratio).roundToInt().coerceAtLeast(16)
+        val image = render(page, width, Bitmap.Config.RGB_565)
+        PdfPageCache.thumbs.put(thumbKey(page), image)
+        return image
+    }
     private val contentBoxes = linkedMapOf<Int, RectF>()
     /** Low-resolution raster analysis also handles scanned pages and illustrations. */
     @Synchronized fun contentBounds(page: Int): RectF {
@@ -164,13 +191,13 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
         while (contentBoxes.size > 16) contentBoxes.remove(contentBoxes.keys.first())
         return RectF(result)
     }
-    @Synchronized fun render(page: Int, width: Int): Bitmap {
+    @Synchronized fun render(page: Int, width: Int, config: Bitmap.Config = Bitmap.Config.ARGB_8888): Bitmap {
         check(!closed)
         return document.openPage(page)!!.use { p ->
             val aspect = p.getPageWidthPoint().toDouble() / p.getPageHeightPoint().coerceAtLeast(1)
-            val w = min(width.coerceIn(64, 2560), (4096 * aspect).toInt().coerceAtLeast(64))
+            val w = min(width.coerceIn(if (config == Bitmap.Config.ARGB_8888) 64 else 16, 2560), (4096 * aspect).toInt().coerceAtLeast(64))
             val h = (w / aspect).toInt().coerceIn(1, 4096)
-            val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val bitmap = Bitmap.createBitmap(w, h, config)
             try { p.renderPageBitmap(bitmap, 0, 0, w, h, renderAnnot = true); bitmap } catch (error: Throwable) { bitmap.recycle(); throw error }
         }
     }
@@ -263,7 +290,8 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
             results
         } }
     }
-    @Synchronized override fun close() { if (!closed) { closed = true; try { document.close() } finally { descriptor.close() } } }
+    @Synchronized override fun close() { if (!closed) { closed = true; PdfPageCache.sharp.clearOwner(cacheOwner); PdfPageCache.thumbs.clearOwner(cacheOwner); try { document.close() } finally { descriptor.close() } } }
+    companion object { const val THUMB_SIDE = 320; private val nextCacheOwner = java.util.concurrent.atomic.AtomicLong() }
 }
 
 /** Bounded bitmap rendering off the main thread, with page-space selection and stylus strokes. */
@@ -348,6 +376,8 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     private var renderJob: Job? = null
     private var projectionJob: Job? = null
     private var bitmap: Bitmap? = null
+    /** Low-resolution stand-in drawn only while there is no sharp [bitmap]; never recycled here (it belongs to the shared cache). */
+    private var thumbnail: Bitmap? = null
     private var aspect = .707f
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private var zoom = 1f
@@ -569,7 +599,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         val pageChanged = this.session !== session || this.page != page
         if (pageChanged) {
             removeCallbacks(longPress); selectionJob?.cancel(); selecting = false; draggingHandle = -1; preview = null; previewGroups = emptyList()
-            this.session = session; this.page = page; bitmap = null; projections = emptyList(); projectionCache = emptyMap(); pendingInk.clear(); textLines = emptyList(); accessibility.invalidateRoot(); clearStroke(); zoom = displayZoom; panX = 0f; panY = 0f
+            this.session = session; this.page = page; bitmap = null; thumbnail = null; projections = emptyList(); projectionCache = emptyMap(); pendingInk.clear(); textLines = emptyList(); accessibility.invalidateRoot(); clearStroke(); zoom = displayZoom; panX = 0f; panY = 0f
             // Where the marks and ink go is worked out at the same time as the page renders, not after it, so they
             // appear together with the page instead of a moment later.
             this.annotations = annotations; updateProjections(); scheduleRender()
@@ -577,10 +607,10 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     }
     private fun bounds(): RectF {
         val inset = 24f + dp(displayMargin)
-        val croppedAspect = aspect * crop.width() / crop.height()
         val fitHeight = if (documentZoom && documentBaseHeight > 0f) documentBaseHeight else height.toFloat()
-        val visibleWidth = (if (fitWidth) width.toFloat() - inset else min(width.toFloat() - inset, (fitHeight - inset) * croppedAspect)).coerceAtLeast(1f) * zoom
-        val w = visibleWidth / crop.width()
+        // The same function sizes the pages the list preloads (PdfRenderSize.kt), so they are rendered at the width asked for here.
+        val visibleWidth = pdfVisibleWidth(width.toFloat(), fitHeight, inset, aspect, crop.width(), crop.height(), fitWidth, zoom)
+        val w = pdfPageWidth(visibleWidth, crop.width())
         val h = w / aspect
         val left = (width - visibleWidth) / 2 + panX - crop.left * w
         // In document zoom the page sits where it will once the list has resized this view, so a pinch frame never jumps.
@@ -609,24 +639,32 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         val index = page
         val adjustments = imageAdjustments
         renderJob?.cancel()
+        // The scope is Main.immediate: everything up to the first real suspension runs now, so a page the caches already hold is set before this returns.
         renderJob = scope.launch {
             try {
                 if (debounceMillis > 0) delay(debounceMillis)
-                val ratio = withContext(Dispatchers.IO) { current.aspect(index) }
+                val ratio = current.knownAspect(index) ?: withContext(Dispatchers.IO) { current.aspect(index) }
                 aspect = ratio
                 if (resetToTop && !documentZoom) {
                     panY = ((bounds().height() * crop.height() - height) / 2f).coerceAtLeast(0f)
                     resetToTop = false
                 }
-                val target = bounds().width().toInt()
-                val rendered = withContext(Dispatchers.IO) {
-                    val image = current.render(index, target)
-                    try { adjustReaderImage(image, adjustments); image }
-                    catch (error: Throwable) { image.recycle(); throw error }
-                }
+                val target = pdfRenderKeyWidth(bounds().width())
+                var rendered = current.cachedSharp(index, target, adjustments)
+                if (rendered == null) {
+                    // Nothing sharp yet: show the low-resolution placeholder (instantly when cached) until the page arrives.
+                    if (bitmap == null && thumbnail == null && PdfPageCache.thumbnailsAllowed(context)) {
+                        thumbnail = current.cachedThumb(index)
+                        if (thumbnail == null) thumbnail = try { withContext(Dispatchers.IO) { current.renderThumb(index) } } catch (error: Exception) { if (error is CancellationException) throw error; null } catch (error: OutOfMemoryError) { PdfPageCache.clearAll(); null }
+                        invalidate()
+                    }
+                    (if (bitmap != null) PdfPageStats.sharp else if (thumbnail != null) PdfPageStats.placeholder else PdfPageStats.blank).incrementAndGet()
+                    rendered = withContext(Dispatchers.IO) { current.renderAdjusted(index, target, adjustments) }
+                } else if (bitmap == null) PdfPageStats.sharp.incrementAndGet()
                 // The page and its marks appear together: wait for this page's marks (usually ready by now) before showing it.
-                projectionJob?.join()
-                ensureActive(); bitmap = rendered; invalidate()
+                // Only a page with marks waits for them; one without shows the moment its bitmap is known.
+                if (annotations.any { it.page == index }) projectionJob?.join()
+                ensureActive(); bitmap = rendered; thumbnail = null; invalidate()
                 textLines = withContext(Dispatchers.IO) { current.textLines(index) }
                 contentDescription = "PDF page ${index+1}. ${if(textLines.isEmpty()) "Scanned page. Use Recognize text to enable highlighting." else "${textLines.size} text passages. Select a passage to annotate."}"
                 accessibility.invalidateRoot()
@@ -634,7 +672,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
             catch (error: Exception) { onError(error.userMessage(resources, R.string.error_reader_render_page)) }
             catch (error: OutOfMemoryError) {
                 // A page too big for this device's memory must not close the reader (and, with a saved zoom, every reopen).
-                bitmap = null; invalidate()
+                bitmap = null; thumbnail = null; invalidate(); PdfPageCache.clearAll()
                 AppAnalytics.recordError(error, "reader-page")
                 onError(resources.getString(R.string.error_reader_page_memory))
             }
@@ -739,10 +777,10 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         val b = bounds(); paint.color = Color.WHITE; paint.style = Paint.Style.FILL; canvas.drawRect(b, paint)
         val pageClip = canvas.save()
         clipPage(canvas, b)
-        bitmap?.let { paint.alpha = 255; paint.colorFilter = pageFilter; canvas.drawBitmap(it, null, b, paint); paint.colorFilter = null }
+        (bitmap ?: thumbnail)?.let { paint.alpha = 255; paint.colorFilter = pageFilter; canvas.drawBitmap(it, null, b, paint); paint.colorFilter = null }
         // Marks wait for the page image, so they never show on a blank page ahead of it. While a stroke is written they
         // come from one cached image, so each pen move costs the same however many marks the page holds.
-        if (bitmap != null) {
+        if (bitmap != null || thumbnail != null) {
             val layer = if (stroke.isNotEmpty()) marksLayer(b) else null
             if (layer != null) canvas.drawBitmap(layer, marksLayerArea.left.toFloat(), marksLayerArea.top.toFloat(), null) else projections.forEach { drawMark(canvas, it, b) }
         }
@@ -1081,6 +1119,6 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         // Compose can detach and re-attach the same view; a cancelled scope would leave the page blank.
         if (!scope.isActive) { scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate); scheduleRender(); updateProjections() }
     }
-    override fun onDetachedFromWindow() { removeCallbacks(longPress); fingerGesture?.recycle(); fingerGesture = null; penInContact = false; penState.fingers -= this; if (penState.contact === this) penState.contact = null; fingerBlocked = false; scope.cancel(); bitmap = null; clearStroke(); ink.release()
+    override fun onDetachedFromWindow() { removeCallbacks(longPress); fingerGesture?.recycle(); fingerGesture = null; penInContact = false; penState.fingers -= this; if (penState.contact === this) penState.contact = null; fingerBlocked = false; scope.cancel(); bitmap = null; thumbnail = null; clearStroke(); ink.release()
         projectionCache = emptyMap(); marksLayer?.recycle(); marksLayer = null; marksLayerFor = null; super.onDetachedFromWindow() }
 }

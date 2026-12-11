@@ -12,7 +12,10 @@ internal data class ReaderImageAdjustments(
     val bleach: Int = 0,
     val darken: Int = 0,
     val smoothing: Boolean = true,
-)
+) {
+    /** What [adjustReaderImage] changes in the pixels: smoothing only filters the drawing, so it is not part of a cached page's identity. */
+    fun pixelSignature(): Int = ((embolden * 31 + sharpen) * 31 + bleach) * 31 + darken
+}
 
 /** Three source rows keep spatial filtering bounded without a second full-page bitmap. */
 internal suspend fun adjustReaderImage(bitmap: Bitmap, settings: ReaderImageAdjustments) {
