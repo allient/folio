@@ -313,7 +313,7 @@ internal fun AboutScreen(version: String, onBack: () -> Unit) {
     val libraries = listOf("Jetpack Ink" to stringResource(Res.string.about_lib_ink), "PDFium" to stringResource(Res.string.about_lib_pdfium), "PdfBox-Android" to stringResource(Res.string.about_lib_pdfbox),
         "Readium" to stringResource(Res.string.about_lib_readium), "ML Kit Text Recognition" to stringResource(Res.string.about_lib_mlkit), "ML Kit Digital Ink and Language ID" to stringResource(Res.string.about_lib_mlkit_ink), "Zstandard (zstd-jni)" to stringResource(Res.string.about_lib_zstd),
         "Lucide" to stringResource(Res.string.about_lib_lucide), "Geist" to stringResource(Res.string.about_lib_geist),
-        "Excalifont, Caveat, Kalam…" to stringResource(Res.string.about_lib_hand_fonts))
+        "Excalifont, Caveat, Kalam…" to stringResource(Res.string.about_lib_hand_fonts), "Unicode CLDR" to stringResource(Res.string.about_lib_cldr))
     @Composable fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
         Text(title, Modifier.padding(top = 28.dp, bottom = 10.dp), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = HomeInk)
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(style.card)).background(Color.White).border(1.dp, HomeHairline, RoundedCornerShape(style.card)), content = content)

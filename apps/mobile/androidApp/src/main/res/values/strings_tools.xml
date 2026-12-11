@@ -517,4 +517,8 @@
     <string name="tools_shape_group_measure">Measure</string>
     <string name="tools_shape_dimension">Dimension line</string>
     <string name="tools_shape_leader">Numbered label line</string>
+    <string name="search_stickers_hint">Search stickers</string>
+    <string name="search_stamps_hint">Search stamps</string>
+    <string name="search_no_results">No results for “%1$s”</string>
+    <string name="search_clear">Clear search</string>
 </resources>

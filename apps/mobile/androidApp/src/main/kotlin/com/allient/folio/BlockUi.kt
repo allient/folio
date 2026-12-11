@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -182,17 +183,19 @@ private fun StickerGlyph(item: String, size: androidx.compose.ui.unit.Dp) {
 private inline fun androidx.compose.ui.graphics.drawscope.DrawScope.drawIntoCanvasNative(block: (android.graphics.Canvas) -> Unit) =
     drawContext.canvas.nativeCanvas.let(block)
 
-@Composable
-private fun stickerDescription(item: String): String = when (item.removePrefix(AnatomyDiagrams.PREFIX).takeIf { item.startsWith(AnatomyDiagrams.PREFIX) }) {
-    null -> stringResource(R.string.block_sticker, item)
-    "body-front" -> stringResource(R.string.block_diagram_body_front)
-    "body-back" -> stringResource(R.string.block_diagram_body_back)
-    "lungs" -> stringResource(R.string.block_diagram_lungs)
-    "heart" -> stringResource(R.string.block_diagram_heart)
-    "kidney" -> stringResource(R.string.block_diagram_kidney)
-    "tooth" -> stringResource(R.string.block_diagram_tooth)
-    else -> stringResource(R.string.block_sticker, item)
+/** The string of a body diagram sticker's name, or null for an emoji. */
+internal fun diagramNameRes(item: String): Int? = if (!item.startsWith(AnatomyDiagrams.PREFIX)) null else when (item.removePrefix(AnatomyDiagrams.PREFIX)) {
+    "body-front" -> R.string.block_diagram_body_front
+    "body-back" -> R.string.block_diagram_body_back
+    "lungs" -> R.string.block_diagram_lungs
+    "heart" -> R.string.block_diagram_heart
+    "kidney" -> R.string.block_diagram_kidney
+    "tooth" -> R.string.block_diagram_tooth
+    else -> null
 }
+
+@Composable
+private fun stickerDescription(item: String): String = diagramNameRes(item)?.let { stringResource(it) } ?: stringResource(R.string.block_sticker, item)
 
 /** Splits a string of emoji into grapheme-ish units (a base character plus any variation selectors). */
 private fun String.chunkedEmoji(): List<String> {
@@ -328,10 +331,19 @@ internal fun TableSheet(draft: TableDraft, onDraft: (TableDraft) -> Unit, onInse
 @Composable
 internal fun StickerSheet(profession: String, onPick: (String) -> Unit) {
     var category by remember { mutableIntStateOf(0) }
+    var query by rememberSaveable { mutableStateOf("") }
     val categories = remember(profession) { stickerCategories(profession) }
-    // The categories stay pinned; only the stickers below them scroll.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
+    // The keyword files load in the background the first time; until they are in, only the diagram names match.
+    val tables by produceState(emptyList<Map<String, String>>()) { value = EmojiKeywords.forApp(context) }
+    val search = remember(tables, resources) { StickerSearch(tables) { item -> diagramNameRes(item)?.let { resources.getString(it) } } }
+    val searching = query.isNotBlank()
+    val shown = remember(query, categories, category, search) { if (searching) search.filter(query, categories) else categories[category].second }
+    // The search and the categories stay pinned; only the stickers below them scroll.
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SearchField(query, { query = it }, stringResource(R.string.search_stickers_hint), "sticker-search")
+        if (!searching) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             categories.forEachIndexed { index, (icon, _) ->
                 val categoryDescription = stringResource(R.string.block_sticker_category, index + 1)
                 Surface(onClick = { category = index }, shape = RoundedCornerShape(20.dp), color = if (category == index) Color(0xFFE5EFEC) else Color.White,
@@ -339,8 +351,9 @@ internal fun StickerSheet(profession: String, onPick: (String) -> Unit) {
                     modifier = Modifier.testTag("sticker-category-$index").semantics { contentDescription = categoryDescription }) { Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { StickerGlyph(icon, 30.dp) } }
             }
         }
+        if (searching && shown.isEmpty()) Text(stringResource(R.string.search_no_results, query.trim()), Modifier.fillMaxWidth().padding(top = 16.dp).testTag("sticker-no-results"), color = ChromeMuted, fontSize = 14.sp)
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        categories[category].second.chunked(6).forEach { row ->
+        shown.chunked(6).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.forEach { emoji -> val stickerDescription = stickerDescription(emoji)
                     Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(10.dp)).clickable { onPick(emoji) }.semantics { contentDescription = stickerDescription }

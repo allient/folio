@@ -527,4 +527,8 @@
     <string name="tools_shape_group_measure">Medir</string>
     <string name="tools_shape_dimension">Cota</string>
     <string name="tools_shape_leader">Línea de etiqueta numerada</string>
+    <string name="search_stickers_hint">Buscar stickers</string>
+    <string name="search_stamps_hint">Buscar sellos</string>
+    <string name="search_no_results">Sin resultados para “%1$s”</string>
+    <string name="search_clear">Borrar búsqueda</string>
 </resources>

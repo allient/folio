@@ -501,6 +501,7 @@
     <string name="prefs_group_appearance">Apparence</string>
     <string name="backup_group_file">Fichier de sauvegarde</string>
     <string name="about_lib_mlkit_ink">Écriture manuscrite en texte</string>
+    <string name="about_lib_cldr">Mots-clés pour rechercher des emojis (licence Unicode)</string>
     <string name="about_lib_hand_fonts">Polices manuscrites (SIL OFL)</string>
     <string name="backup_keep_count">Sauvegardes à conserver</string>
     <string name="backup_delete_title">Supprimer cette sauvegarde ?</string>

@@ -507,4 +507,8 @@
     <string name="tools_shape_group_measure">测量</string>
     <string name="tools_shape_dimension">尺寸线</string>
     <string name="tools_shape_leader">编号标注线</string>
+    <string name="search_stickers_hint">搜索贴纸</string>
+    <string name="search_stamps_hint">搜索图章</string>
+    <string name="search_no_results">未找到“%1$s”的结果</string>
+    <string name="search_clear">清除搜索</string>
 </resources>

@@ -467,6 +467,7 @@
     <string name="prefs_group_appearance">外观</string>
     <string name="backup_group_file">备份文件</string>
     <string name="about_lib_mlkit_ink">手写转文字</string>
+    <string name="about_lib_cldr">表情符号搜索关键词（Unicode 许可）</string>
     <string name="about_lib_hand_fonts">手写风格字体（SIL OFL）</string>
     <string name="backup_keep_count">保留的备份数</string>
     <string name="backup_delete_title">删除此备份？</string>

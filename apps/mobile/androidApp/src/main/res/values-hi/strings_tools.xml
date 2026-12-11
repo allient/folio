@@ -517,4 +517,8 @@
     <string name="tools_shape_group_measure">माप</string>
     <string name="tools_shape_dimension">आयाम रेखा</string>
     <string name="tools_shape_leader">क्रमांकित लेबल रेखा</string>
+    <string name="search_stickers_hint">स्टिकर खोजें</string>
+    <string name="search_stamps_hint">स्टैम्प खोजें</string>
+    <string name="search_no_results">“%1$s” के लिए कोई परिणाम नहीं</string>
+    <string name="search_clear">खोज साफ़ करें</string>
 </resources>

@@ -484,6 +484,7 @@
     <string name="prefs_group_appearance">दिखावट</string>
     <string name="backup_group_file">बैकअप फ़ाइल</string>
     <string name="about_lib_mlkit_ink">हस्तलेख से टेक्स्ट</string>
+    <string name="about_lib_cldr">इमोजी खोज के कीवर्ड (यूनिकोड लाइसेंस)</string>
     <string name="about_lib_hand_fonts">हस्तलिखित फ़ॉन्ट (SIL OFL)</string>
     <string name="backup_keep_count">रखे जाने वाले बैकअप</string>
     <string name="backup_delete_title">यह बैकअप हटाएँ?</string>

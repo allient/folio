@@ -21,7 +21,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,15 +54,27 @@ internal const val RECENT_STAMPS = "recent"
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StampPicker(groups: List<String>, group: String, onGroup: (String) -> Unit, recent: List<String>, onPick: (Stamps.Stamp) -> Unit) {
-    // The groups stay pinned; only the stamps below them scroll.
+    var query by rememberSaveable { mutableStateOf("") }
+    val resources = LocalResources.current
+    val searching = query.isNotBlank()
+    // A search covers every stamp: its translated name, its group's name and the English words of its id.
+    val found = remember(query) {
+        if (!searching) emptyList() else Stamps.all.filter { stamp ->
+            val name = stampNameRes(stamp.id)?.let { resources.getString(it) }.orEmpty()
+            matchesAll(query, listOf(name, resources.getString(stampGroupRes(stamp.group)), stamp.id.replace('-', ' ')))
+        }
+    }
+    // The search and the groups stay pinned; only the stamps below them scroll.
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        SearchField(query, { query = it }, stringResource(R.string.search_stamps_hint), "stamp-search", Modifier.padding(bottom = 8.dp))
+        if (!searching) Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             groups.forEach { id ->
                 FilterChip(selected = id == group, onClick = { onGroup(id) }, label = { Text(stampGroupName(id), maxLines = 1) },
                     modifier = Modifier.heightIn(min = 48.dp).testTag("stamp-group-$id"))
             }
         }
-        val stamps = remember(group, recent) { if (group == RECENT_STAMPS) recent.mapNotNull { Stamps.byId(it) } else Stamps.inGroup(group) }
+        val stamps = if (searching) found else remember(group, recent) { if (group == RECENT_STAMPS) recent.mapNotNull { Stamps.byId(it) } else Stamps.inGroup(group) }
+        if (searching && stamps.isEmpty()) Text(stringResource(R.string.search_no_results, query.trim()), Modifier.fillMaxWidth().padding(top = 8.dp).testTag("stamp-no-results"), color = ChromeMuted, fontSize = 14.sp)
         FlowRow(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             stamps.forEach { stamp ->
                 val name = stampName(stamp.id)
@@ -94,23 +112,22 @@ internal fun StampGlyph(stamp: Stamps.Stamp, modifier: Modifier = Modifier, colo
     }
 }
 
-/** The translated name of a stamp, from the study and work label tables and the sticker diagram names. */
-@Composable
-internal fun stampName(id: String): String {
-    val res = studyStampLabels[id] ?: workStampLabels[id] ?: when (id) {
-        "body-front" -> R.string.block_diagram_body_front
-        "body-back" -> R.string.block_diagram_body_back
-        "lungs" -> R.string.block_diagram_lungs
-        "heart" -> R.string.block_diagram_heart
-        "kidney" -> R.string.block_diagram_kidney
-        "tooth" -> R.string.block_diagram_tooth
-        else -> null
-    }
-    return if (res != null) stringResource(res) else id.replace('-', ' ')
+/** The string resource holding a stamp's translated name, from the study and work label tables and the sticker diagram names. */
+internal fun stampNameRes(id: String): Int? = studyStampLabels[id] ?: workStampLabels[id] ?: when (id) {
+    "body-front" -> R.string.block_diagram_body_front
+    "body-back" -> R.string.block_diagram_body_back
+    "lungs" -> R.string.block_diagram_lungs
+    "heart" -> R.string.block_diagram_heart
+    "kidney" -> R.string.block_diagram_kidney
+    "tooth" -> R.string.block_diagram_tooth
+    else -> null
 }
 
+/** The translated name of a stamp, or its id's words when it has none. */
 @Composable
-private fun stampGroupName(id: String): String = stringResource(when (id) {
+internal fun stampName(id: String): String = stampNameRes(id)?.let { stringResource(it) } ?: id.replace('-', ' ')
+
+private fun stampGroupRes(id: String): Int = when (id) {
     RECENT_STAMPS -> R.string.stamps_recent
     Stamps.MEDICAL -> R.string.stamps_medical
     Stamps.FLOWCHART -> R.string.stamps_flowchart
@@ -121,4 +138,7 @@ private fun stampGroupName(id: String): String = stringResource(when (id) {
     Stamps.SCIENCE -> R.string.stamps_science
     Stamps.TEACHING -> R.string.stamps_teaching
     else -> R.string.stamps_music
-})
+}
+
+@Composable
+private fun stampGroupName(id: String): String = stringResource(stampGroupRes(id))

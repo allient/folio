@@ -527,4 +527,8 @@
     <string name="tools_shape_group_measure">Medir</string>
     <string name="tools_shape_dimension">Cota</string>
     <string name="tools_shape_leader">Linha de rótulo numerada</string>
+    <string name="search_stickers_hint">Pesquisar figurinhas</string>
+    <string name="search_stamps_hint">Pesquisar carimbos</string>
+    <string name="search_no_results">Nenhum resultado para “%1$s”</string>
+    <string name="search_clear">Limpar pesquisa</string>
 </resources>

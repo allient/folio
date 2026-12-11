@@ -18,6 +18,10 @@ The choice is `profession` in `home-preferences`. `""` means not asked yet, and 
 
 The sticker picker lists five general emoji categories, then one emoji category per field (design, software, architecture, engineering, science, teaching, business and law, music; about 30 each, only the emoji the device's font can draw) and the medical set (emoji and body outlines). The person's own field comes right after the general categories; the medical set follows it, then the other fields, so nothing is hidden. With no field chosen, or "medical", the original order stays and the new categories come after it. Emoji stickers use the emoji itself as their accessible name, so there is nothing to translate (`stickerCategories` in `BlockUi.kt`).
 
+## Search in stickers and stamps
+
+Both dialogs start with a search field. A query hides the category chips and shows matches from every category, without duplicates. Each word of the query must start a word of the name (accent- and case-insensitive; Chinese matches any part). Sticker emoji are found by their Unicode CLDR keywords in the app language plus English (`assets/emoji-keywords/<lang>.tsv`, made by `scripts/emoji-keywords.py`, licence in `NOTICE.txt`); body outlines by their translated names. Stamps are found by their translated name, group name and English id words. Matching is shared code in `SearchMatch.kt`.
+
 ## The side bar
 
 A new install starts with a short bar: Template, Shapes, Lasso, Text, Insert, Zoom, Pages and Share, plus two or three tools for the field (`Professions.toolbar`). A bar someone already has is not changed, and picking a field later does not change it. Every other tool is a button under **More**, and **More → Customize Toolbar** puts any of them back.

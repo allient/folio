@@ -517,4 +517,8 @@
     <string name="tools_shape_group_measure">Messen</string>
     <string name="tools_shape_dimension">Maßlinie</string>
     <string name="tools_shape_leader">Nummerierte Beschriftungslinie</string>
+    <string name="search_stickers_hint">Sticker suchen</string>
+    <string name="search_stamps_hint">Stempel suchen</string>
+    <string name="search_no_results">Keine Ergebnisse für „%1$s“</string>
+    <string name="search_clear">Suche löschen</string>
 </resources>
