@@ -93,8 +93,8 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         // fastlane passes -PversionCode (next code on Play) and -PversionName.
-        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 31
-        versionName = (findProperty("versionName") as String?) ?: "1.0.31"
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 32
+        versionName = (findProperty("versionName") as String?) ?: "1.0.32"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     packaging {
@@ -110,6 +110,17 @@ android {
                 storePassword = uploadSetting("storePassword", "FOLIO_UPLOAD_KEYSTORE_PASSWORD")
                 keyAlias = uploadSetting("keyAlias", "FOLIO_UPLOAD_KEY_ALIAS")
                 keyPassword = uploadSetting("keyPassword", "FOLIO_UPLOAD_KEY_PASSWORD")
+            }
+        }
+        // DEV ONLY, NOT A SECRET: the committed dev-debug.keystore (password "android") gives the CI "Folio Dev"
+        // APKs one stable signature so testers can update in place. It is used only when FOLIO_DEV_KEYSTORE is set
+        // (the dev-apk workflow does); local debug builds keep Android's default debug key. Never use it for release.
+        System.getenv("FOLIO_DEV_KEYSTORE")?.takeIf { it.isNotBlank() }?.let { devKeystore ->
+            getByName("debug") {
+                this.storeFile = file(devKeystore)
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
             }
         }
     }

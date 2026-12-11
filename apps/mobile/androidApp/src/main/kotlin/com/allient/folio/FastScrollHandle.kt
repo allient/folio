@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -45,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlin.math.roundToInt
 
 /** Where this element is on the screen, given a view of its window (windows can start below the status bar). */
@@ -62,8 +62,12 @@ internal object FastScrollMetrics {
     val thumbHeight = 56.dp
     /** A touch this close to the right edge brings the handle up even if the list is still. */
     val edgeStrip = 36.dp
-    /** How long it stays after the list stopped. */
-    const val IDLE_MILLIS = 3500L
+    /** How long it stays after the list stopped: long enough to grab it, short enough that it is not on screen while reading. */
+    const val DEFAULT_IDLE_MILLIS = 1500L
+    /** Tests lengthen it so the handle stays while they look for it. */
+    var idleMillis = DEFAULT_IDLE_MILLIS
+    /** The brand ink: it stands out on white and on dark pages alike, which a theme colour cannot promise. */
+    val thumbColor = Color(0xFF1E2B28)
 }
 
 /** First item on screen, how far into it, and how many items fit. */
@@ -238,7 +242,8 @@ private fun FastScrollHandle(
     LaunchedEffect(key) {
         // Position, not "is scrolling": pages are also moved by the pen canvas and by page jumps. A touch at the edge counts too,
         // and while a fling or a finger still moves the list the position keeps changing, so the timer keeps starting over.
-        snapshotFlow { currentRead().let { Triple(it.first, it.within, it.moving) } to revealed }.collectLatest { recent = true; delay(FastScrollMetrics.IDLE_MILLIS); recent = false }
+        // The first value is only where the list is when it opens: the handle shows when something moves, not on arrival.
+        snapshotFlow { currentRead().let { Triple(it.first, it.within, it.moving) } to revealed }.drop(1).collectLatest { recent = true; delay(FastScrollMetrics.idleMillis); recent = false }
     }
     DisposableEffect(key) { onDispose { state.dragged = null; state.held = false; onDragging(false) } }
     val label = stringResource(R.string.tools_fast_scroll)
@@ -263,8 +268,9 @@ private fun FastScrollHandle(
                     // Not a Surface: it takes the touches that land on it, and a pen on the handle must reach the page.
                     val thumbShape = RoundedCornerShape(14.dp)
                     Box(Modifier.padding(end = 6.dp).size(FastScrollMetrics.thumbWidth, FastScrollMetrics.thumbHeight).shadow(8.dp, thumbShape).clip(thumbShape)
-                        // The accent as a fill with a white edge: a white handle vanished on a white PDF page.
-                        .background(MaterialTheme.colorScheme.primary).border(2.dp, Color.White, thumbShape)) {
+                        // A fixed dark fill with a white edge, whatever the accent colour: a white handle vanished on a white PDF
+                        // page, and a pale accent did the same.
+                        .background(FastScrollMetrics.thumbColor).border(2.dp, Color.White, thumbShape)) {
                         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
                             repeat(3) { Box(Modifier.size(14.dp, 2.5.dp).background(Color.White, RoundedCornerShape(2.dp))) }
                         }

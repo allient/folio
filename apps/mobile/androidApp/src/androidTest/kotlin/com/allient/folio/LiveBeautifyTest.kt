@@ -65,4 +65,20 @@ class LiveBeautifyTest {
         for (tag in listOf("hi", "mr", "ne", "bn", "pa", "hi-IN")) assertTrue(tag, beautifyPauseMs(tag) > beautifyPauseMs("en"))
         for (tag in listOf("en", "es", "ta", "hi-Latn", "zh-Hans", "ja")) assertEquals(tag, beautifyPauseMs("en"), beautifyPauseMs(tag))
     }
+
+    private fun letters(text: String) = HandwritingLayout.glyphs(InkText(text = text, x = .1f, y = .2f, size = 24f), InkStroke("Pen", 0, 2f, listOf(InkPoint(.1f, .1f, .5f))), 1.6f)
+
+    @Test fun aLetterWithItsSignIsOneShapeNotOnePerCodePoint() {
+        // Devanagari "हि" is two code points (ह + ि) and one letter: cut apart, the sign came out as a dotted circle.
+        assertEquals(1, letters("\u0939\u093F").size)
+        assertEquals("one shape per letter in Latin text", 2, letters("ab").size)
+        assertEquals("spaces make no shape", 2, letters("a b").size)
+    }
+
+    @Test fun clustersCoverTheWholeLineWithoutGaps() {
+        val line = "\u0939\u093F\u0928\u094D\u0926\u0940 ab"
+        val ranges = HandwritingLayout.letterClusters(line)
+        assertEquals(0, ranges.first().first); assertEquals(line.length, ranges.last().second)
+        ranges.zipWithNext().forEach { (a, b) -> assertEquals(a.second, b.first) }
+    }
 }

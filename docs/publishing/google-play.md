@@ -198,7 +198,7 @@ In Play Console → Closed testing, add a tester list, share the link, and wait 
 
    fastlane sets the version code to one above the highest code on any track. You never edit it by hand.
 
-   Builds made without fastlane (plain Gradle, `just release`) use the defaults in `androidApp/build.gradle.kts` (currently `1.0.31`, code 31). Raise them when you release by hand.
+   Builds made without fastlane (plain Gradle, `just release`) use the defaults in `androidApp/build.gradle.kts` (currently `1.0.32`, code 32). Raise them when you release by hand.
 3. Test the internal build on a phone and a tablet.
 4. Ship it: `just play-promote`, or `FOLIO_VERSION_NAME=1.1.0 just play-production` for a staged rollout.
 5. If the store text or screenshots changed: `just play-metadata`.
@@ -224,6 +224,64 @@ In Play Console → Closed testing, add a tester list, share the link, and wait 
 | `UPDATE_PRIORITY` | `0` | In-app update priority, 0–5 (see below) |
 | `PLAY_JSON_KEY` | `play-service-account.json` | Path to the service account key |
 | `FOLIO_UPLOAD_KEYSTORE`, `…_PASSWORD`, `…_KEY_ALIAS`, `…_KEY_PASSWORD` | – | Alternative to `keystore.properties` |
+| `FOLIO_DRY_RUN` | – | `true` makes the `ci_release` lane build and verify without uploading |
+
+## Release from a tag (GitHub Actions)
+
+Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`: it builds the signed production AAB and APK with fastlane (`ci_release` lane), uploads the AAB to **Internal testing**, and publishes a stable GitHub Release with the signed APK, `SHA256SUMS.txt` and a build provenance attestation. Promotion to Production stays manual (`just play-promote`). The workflow refuses tags that are not `vX.Y.Z` or whose commit is not on `main`.
+
+The APK is left at `apps/mobile/androidApp/build/outputs/apk/release/androidApp-release.apk` and the version at `apps/mobile/androidApp/build/outputs/release-info.env`.
+
+### One-time setup (the maintainer does this, nobody else)
+
+1. **Environment.** Settings → Environments → New environment `production`. Add yourself as **Required reviewer**, and under *Deployment branches and tags* choose *Selected branches and tags* and add the tag rule `v*`. Or with the CLI (replace `<your-user-id>` with your numeric GitHub user id, `gh api user --jq .id`):
+
+   ```bash
+   gh api -X PUT repos/allient/folio/environments/production \
+     --input - <<'JSON'
+   {"reviewers":[{"type":"User","id":<your-user-id>}],
+    "deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}
+   JSON
+   gh api -X POST repos/allient/folio/environments/production/deployment-branch-policies \
+     -f name='v*' -f type=tag
+   ```
+
+2. **Secrets, stored in the `production` environment only** (not repository secrets). Run these yourself in your terminal; the passwords are asked at a prompt, so they never appear in the command line or the shell history:
+
+   ```bash
+   base64 < apps/mobile/folio-upload.jks | gh secret set FOLIO_UPLOAD_KEYSTORE_BASE64 --env production --repo allient/folio
+   gh secret set FOLIO_UPLOAD_KEYSTORE_PASSWORD --env production --repo allient/folio
+   gh secret set FOLIO_UPLOAD_KEY_ALIAS --env production --repo allient/folio
+   gh secret set FOLIO_UPLOAD_KEY_PASSWORD --env production --repo allient/folio
+   gh secret set PLAY_SERVICE_ACCOUNT_JSON --env production --repo allient/folio < play-service-account.json
+   gh secret set GOOGLE_SERVICES_JSON --env production --repo allient/folio < apps/mobile/androidApp/google-services.json
+   ```
+
+   `google-services.json` is git-ignored, so without that last secret a CI release would ship with Analytics and Crashlytics inactive (and no Crashlytics mapping upload). The workflow refuses to build a release without it.
+
+3. **Play Console.** The service account from Step 7 must be invited with *Release to testing tracks* (and *View app information*), and the first upload (Step 8) must already have been made by hand.
+4. **Immutable releases (recommended).** Settings → General → *Releases* → enable *Immutable releases*. The workflow creates the Release as a draft, attaches the files and only then publishes it, so it works with this setting.
+
+### Releasing
+
+1. Update the changelogs (`changelogs/default.txt`, 500 characters at most) and merge to `main`.
+2. Tag and push:
+
+   ```bash
+   git tag -a vX.Y.Z -m "Folio X.Y.Z" && git push origin vX.Y.Z
+   ```
+
+3. Open the run in the **Actions** tab and approve the `production` deployment. When it ends, the build is in Internal testing; test it and run `just play-promote`.
+
+Manual runs are always dry runs: the workflow refuses a manual run that is not, so a Google Play upload and a GitHub Release only come from a version tag. To try the whole build without publishing, run the workflow by hand (Actions → Release → Run workflow, branch `main`, `dry_run` on). It builds, signs and verifies, prints the APK SHA-256 and the certificate fingerprint, and uploads nothing, creates no Release and no artifact. It still waits for the `production` approval, because it uses the signing secrets.
+
+### Signing: Play versus GitHub
+
+The AAB goes to Play, which re-signs the app with Play's own app signing key. The APK on GitHub is signed with the **upload key**, so it has a different signature: it can be installed on its own, but it will not update over an installation from Play (and the Play version will not update over it). Uninstalling first deletes the app's local data. Recommend Play to everyone; keep the GitHub APK for people without Play.
+
+### Not verified yet
+
+The workflow has not been run on GitHub: the environment approval, the secret handling, the Play upload and the Release creation are untested until the first tag (do a `dry_run` first). Locally, the `ci_release` lane was run with `FOLIO_DRY_RUN=true`.
 
 ## In-app updates
 

@@ -144,6 +144,7 @@
     <string name="reader_theme_dark">गहरी</string>
     <string name="reader_reading_theme">पढ़ने की थीम</string>
     <string name="reader_embolden">गाढ़ा करें</string>
+    <string name="reader_brightness">चमक</string>
     <string name="reader_sharpen">इमेज शार्प करें</string>
     <string name="reader_watermark_bleaching">वॉटरमार्क हल्का करें</string>
     <string name="reader_dark_color_enhancement">गहरे रंग का सुधार</string>
@@ -232,6 +233,10 @@
     <string name="reader_export_annotated_pdf">एनोटेशन वाली PDF एक्सपोर्ट करें</string>
     <string name="reader_original_unchanged">आपकी मूल फ़ाइल नहीं बदलती। हाइलाइट, नोट और बुकमार्क अपने-आप सेव होते हैं।</string>
     <string name="reader_preparing_export">एक्सपोर्ट तैयार हो रहा है…</string>
+    <string name="reader_export_adjusted_pdf">समायोजित PDF एक्सपोर्ट करें (चित्रों के रूप में)</string>
+    <string name="reader_export_adjusted_pdf_note">आपके कंट्रास्ट और ब्राइटनेस के साथ पेज, चित्रों के रूप में सहेजे गए। चुनने योग्य टेक्स्ट नहीं होगा और फ़ाइल बड़ी होगी।</string>
+    <string name="reader_preparing_export_page">एक्सपोर्ट तैयार हो रहा है… पेज %1$d / %2$d</string>
+    <string name="reader_cancel_export">एक्सपोर्ट रद्द करें</string>
 
     <!-- Search -->
     <string name="reader_search_min_chars">कम से कम दो अक्षर डालें</string>

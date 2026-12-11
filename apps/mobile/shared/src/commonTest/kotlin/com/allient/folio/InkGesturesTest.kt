@@ -78,4 +78,23 @@ class InkGesturesTest {
         assertTrue(crossesOut(scribble, floatArrayOf(200f, 85f, 215f, 145f), 8f), "Two points, one just outside, most of the line inside")
         assertFalse(crossesOut(scribble, floatArrayOf(200f, 0f, 200f, 600f), 8f), "A long straight shape")
     }
+
+    private fun zigzag(left: Float, right: Float, top: Float, bottom: Float, turns: Int = 6): FloatArray {
+        val points = mutableListOf<Float>()
+        for (turn in 0..turns) { points += if (turn % 2 == 0) left else right; points += if (turn % 2 == 0) top else bottom }
+        return points.toFloatArray()
+    }
+
+    @Test fun aScribbleOverALineOfTextCrossesItOut() {
+        assertTrue(scribbleCoversBox(zigzag(10f, 190f, 20f, 60f), 12f, 22f, 188f, 58f, slack = 6f))
+        // A little wider or taller than the text still counts, within the slack.
+        assertTrue(scribbleCoversBox(zigzag(8f, 192f, 18f, 62f), 12f, 22f, 188f, 58f, slack = 6f))
+    }
+
+    @Test fun aScribbleBesideOrOnACornerLeavesTheTextAlone() {
+        assertFalse(scribbleCoversBox(zigzag(300f, 380f, 20f, 60f), 12f, 22f, 188f, 58f, slack = 6f), "Beside it")
+        assertFalse(scribbleCoversBox(zigzag(150f, 190f, 20f, 60f), 12f, 22f, 188f, 58f, slack = 6f), "Only a corner")
+        assertFalse(scribbleCoversBox(zigzag(10f, 190f, 90f, 130f), 12f, 22f, 188f, 58f, slack = 6f), "Below, on another line")
+        assertFalse(scribbleCoversBox(zigzag(10f, 190f, 40f, 42f), 12f, 22f, 188f, 58f, slack = 2f), "Too thin to strike it out")
+    }
 }

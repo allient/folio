@@ -144,6 +144,7 @@
     <string name="reader_theme_dark">Dark</string>
     <string name="reader_reading_theme">Reading theme</string>
     <string name="reader_embolden">Embolden</string>
+    <string name="reader_brightness">Brightness</string>
     <string name="reader_sharpen">Sharpen Img</string>
     <string name="reader_watermark_bleaching">Watermark Bleaching</string>
     <string name="reader_dark_color_enhancement">Dark Color Enhancement</string>
@@ -232,6 +233,10 @@
     <string name="reader_export_annotated_pdf">Export annotated PDF</string>
     <string name="reader_original_unchanged">Your original file stays unchanged. Highlights, notes and bookmarks save automatically.</string>
     <string name="reader_preparing_export">Preparing export…</string>
+    <string name="reader_export_adjusted_pdf">Export adjusted PDF (as pictures)</string>
+    <string name="reader_export_adjusted_pdf_note">Pages with your contrast and brightness settings, saved as pictures. No selectable text and a larger file.</string>
+    <string name="reader_preparing_export_page">Preparing export… page %1$d of %2$d</string>
+    <string name="reader_cancel_export">Cancel export</string>
 
     <!-- Search -->
     <string name="reader_search_min_chars">Enter at least two characters</string>

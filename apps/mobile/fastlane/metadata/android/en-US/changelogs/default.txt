@@ -1,5 +1,6 @@
-Folio 1.0.31
-- Live Beautify now waits for the whole word in Hindi, Marathi, Nepali, Bengali and Punjabi, so the line on top is converted together with the letters.
-- The scroll handle is easier to see on white pages.
-- Dragging the scroll handle in a notebook now scrolls smoothly instead of jumping from page to page.
-- Writing on a page that is only partly on screen no longer makes the notebook jump to it.
+Folio 1.0.32
+- PDF: new Brightness slider, and "Export adjusted PDF (as pictures)" saves the pages with your contrast and brightness.
+- The scroll handle shows only while you scroll, and is easier to see.
+- Scribble to erase also strikes out lines of text, like those Live Beautify makes.
+- The laser turns off when you pick Lasso, Shapes, Text and other tools.
+- Hindi with "Keep letters as ink" keeps each letter whole.

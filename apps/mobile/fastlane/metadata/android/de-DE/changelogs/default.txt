@@ -1,5 +1,6 @@
-Folio 1.0.31
-- Live-Beautify wartet bei Hindi, Marathi, Nepalesisch, Bengalisch und Pandschabi jetzt auf das ganze Wort, sodass die Linie oben zusammen mit den Buchstaben umgewandelt wird.
-- Der Scroll-Griff ist auf weißen Seiten besser zu sehen.
-- Wer den Griff in einem Notizbuch zieht, scrollt jetzt gleichmäßig statt von Seite zu Seite zu springen.
-- Schreiben auf einer nur teilweise sichtbaren Seite lässt das Notizbuch nicht mehr zu ihr springen.
+Folio 1.0.32
+- PDF: neuer Helligkeitsregler, und „Angepasstes PDF exportieren (als Bilder)“ speichert die Seiten mit Ihrem Kontrast und Ihrer Helligkeit.
+- Der Scroll-Griff erscheint nur beim Scrollen und ist besser zu sehen.
+- Kritzeln zum Löschen streicht auch Textzeilen durch, etwa die von Live-Beautify.
+- Der Laserpointer schaltet sich bei Lasso, Formen, Text und anderen Werkzeugen aus.
+- Bei Hindi mit „Buchstaben als Tinte behalten“ bleibt jeder Buchstabe ganz.

@@ -58,3 +58,10 @@ internal suspend fun adjustReaderImage(bitmap: Bitmap, settings: ReaderImageAdju
         if (y + 2 < height) bitmap.getPixels(next, 0, width, 0, y + 2, width, 1) else current.copyInto(next)
     }
 }
+
+/** The colour filter the reader draws pages through; the adjusted export applies the same one. */
+internal fun readerPageColorFilter(displayContrast: Float, displayBrightness: Float, enhancement: Float): android.graphics.ColorMatrixColorFilter {
+    val contrast = displayContrast * (1f + enhancement * .045f)
+    val shift = 128f * (1f - contrast) + displayBrightness - enhancement * 1.5f
+    return android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix(floatArrayOf(contrast,0f,0f,0f,shift, 0f,contrast,0f,0f,shift, 0f,0f,contrast,0f,shift, 0f,0f,0f,1f,0f)))
+}

@@ -1,5 +1,6 @@
-Folio 1.0.31
-- O Beautify ao vivo agora espera a palavra inteira em hindi, marata, nepalês, bengali e punjabi, então a linha superior é convertida junto com as letras.
-- A alça de rolagem fica mais visível em páginas brancas.
-- Ao arrastar a alça em um caderno, a rolagem é suave e não pula mais de página em página.
-- Escrever em uma página que aparece só em parte na tela não faz mais o caderno pular para ela.
+Folio 1.0.32
+- PDF: novo controle de Brilho, e "Exportar PDF com ajustes (como imagens)" salva as páginas com seu contraste e brilho.
+- A alça de rolagem aparece só ao rolar e fica mais fácil de ver.
+- Apagar rabiscando também risca linhas de texto, como as do Beautify ao vivo.
+- O laser desliga ao escolher Lasso, Formas, Texto e outras ferramentas.
+- Em hindi com "Manter letras como tinta", cada letra fica inteira.

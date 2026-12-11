@@ -1979,9 +1979,20 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         val scribble = pagePixels(stroke.points)
         if (!isScribble(scribble, dp(SCRIBBLE_MIN_DP) / zoomValue)) return false
         val crossed = strokes.filter { canErase(it) && crossesOut(scribble, pagePixels(it.points), dp(6f) / zoomValue) }.map { it.id }.toSet()
-        if (crossed.isEmpty()) return false
+        // Text too, such as the lines Live Beautify makes from handwriting: a scribble over a line of it strikes it out.
+        val crossedTexts = textContent.filter { text ->
+            editable(text.layerId) && (!eraseActiveLayerOnly || text.layerId == activeLayerId) &&
+                textPageBounds(text).let { box -> scribbleCoversBox(scribble, box.left, box.top, box.right, box.bottom, dp(6f) / zoomValue) }
+        }.map { it.id }.toSet()
+        if (crossed.isEmpty() && crossedTexts.isEmpty()) return false
         discardLiveStroke()
-        strokes = strokes.filterNot { it.id in crossed }; onStrokesChanged(strokes)
+        strokes = strokes.filterNot { it.id in crossed }
+        if (crossedTexts.isEmpty()) onStrokesChanged(strokes)
+        else {
+            // One change for ink and text together, so it is one undo step.
+            textContent = textContent.filterNot { it.id in crossedTexts }; contentChanged()
+            onGroupChanged(strokes, textContent, imageContent, blockContent)
+        }
         return true
     }
     private fun commitSegment() {

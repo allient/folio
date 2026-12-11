@@ -144,6 +144,7 @@
     <string name="reader_theme_dark">Sombre</string>
     <string name="reader_reading_theme">Thème de lecture</string>
     <string name="reader_embolden">Gras</string>
+    <string name="reader_brightness">Luminosité</string>
     <string name="reader_sharpen">Netteté img</string>
     <string name="reader_watermark_bleaching">Effacer filigrane</string>
     <string name="reader_dark_color_enhancement">Renforcer couleurs sombres</string>
@@ -234,6 +235,10 @@
     <string name="reader_export_annotated_pdf">Exporter le PDF annoté</string>
     <string name="reader_original_unchanged">Votre fichier d\'origine reste inchangé. Les surlignages, notes et signets sont enregistrés automatiquement.</string>
     <string name="reader_preparing_export">Préparation de l\'exportation…</string>
+    <string name="reader_export_adjusted_pdf">Exporter le PDF ajusté (en images)</string>
+    <string name="reader_export_adjusted_pdf_note">Pages avec vos réglages de contraste et de luminosité, enregistrées en images. Pas de texte sélectionnable et un fichier plus volumineux.</string>
+    <string name="reader_preparing_export_page">Préparation de l\'exportation… page %1$d sur %2$d</string>
+    <string name="reader_cancel_export">Annuler l\'exportation</string>
 
     <!-- Recherche -->
     <string name="reader_search_min_chars">Saisissez au moins deux caractères</string>

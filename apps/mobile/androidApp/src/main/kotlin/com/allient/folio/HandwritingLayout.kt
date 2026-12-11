@@ -68,6 +68,16 @@ internal object HandwritingLayout {
         return minOf(tall * sqrt((long / tall).coerceIn(.6f, 1.8f)), long * 1.03f).coerceIn(12f, 200f)
     }
 
+    /** The ranges of [line] that are one visible letter each: grapheme clusters, so signs stay with their base letter. */
+    fun letterClusters(line: String): List<Pair<Int, Int>> {
+        val breaks = java.text.BreakIterator.getCharacterInstance(java.util.Locale.ROOT).apply { setText(line) }
+        val ranges = mutableListOf<Pair<Int, Int>>()
+        var start = breaks.first()
+        var end = breaks.next()
+        while (end != java.text.BreakIterator.DONE) { ranges += start to end; start = end; end = breaks.next() }
+        return ranges
+    }
+
     /**
      * The letters of [block] as ink: one filled shape per letter, cut from the font's outlines where the text would be
      * drawn, in the colour and layer of [like]. They erase, select and move like any other ink.
@@ -79,11 +89,13 @@ internal object HandwritingLayout {
         val strokes = mutableListOf<InkStroke>()
         block.text.lines().forEachIndexed { row, line ->
             val baseline = block.y * pageHeight + row * lineHeight
-            line.forEachIndexed { index, letter ->
-                if (letter.isWhitespace()) return@forEachIndexed
+            // A letter is what is seen as one: a consonant with its vowel sign or a conjunct is one shape, not one per code point
+            // (cut apart, Devanagari signs come out as dotted circles and the letters are not joined).
+            letterClusters(line).forEach { (start, end) ->
+                if (line.substring(start, end).isBlank()) return@forEach
                 // Offsets come from the text before the letter, so kerning between letters is kept.
                 val path = android.graphics.Path()
-                paint.getTextPath(letter.toString(), 0, 1, block.x * pageWidth + paint.measureText(line, 0, index), baseline, path)
+                paint.getTextPath(line, start, end, block.x * pageWidth + paint.measureText(line, 0, start), baseline, path)
                 FilledInkEraser.polygon(path, pageWidth, pageHeight)?.let { points ->
                     strokes += like.copy(id = java.util.UUID.randomUUID().toString(), points = points, engine = FilledInkEraser.FORMAT, filled = true, fillColor = like.color)
                 }

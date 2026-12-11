@@ -331,6 +331,8 @@ class ReaderActivity : AppCompatActivity() {
         var pageDraft by rememberSaveable { mutableStateOf("") }
         var scrubPage by remember { mutableFloatStateOf(page.toFloat()) }
         var exporting by remember { mutableStateOf(false) }
+        var exportProgress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+        var exportJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
         var recognizing by remember { mutableStateOf(false) }
         var splitContent by rememberSaveable { mutableStateOf(settings.getString("splitContent", "Handwritten Notes") ?: "Handwritten Notes") }
         var splitDocumentId by rememberSaveable { mutableStateOf(settings.getString("splitDocumentId", null)) }
@@ -451,20 +453,29 @@ class ReaderActivity : AppCompatActivity() {
             AppAnalytics.event("book_exported", "format" to kind)
             if (doc == null || exporting) return
             exporting = true
+            exportProgress = null
             val notes = model.annotations.toList(); val markdown = model.exportNotes()
-            scope.launch {
+            exportJob = scope.launch {
                 try {
                     val file = withContext(Dispatchers.IO) {
                         val dir = File(cacheDir,"exports").apply { mkdirs() }
                         val name = doc.title.toSafeFileName("Book")
-                        if (kind == "pdf") ReaderExport.annotatedPdf(this@ReaderActivity, doc, notes, File(dir,"$name (annotated).pdf"))
-                        else File(dir,"$name (notes).md").apply { writeText(markdown) }
+                        when (kind) {
+                            "pdf" -> ReaderExport.annotatedPdf(this@ReaderActivity, doc, notes, File(dir,"$name (annotated).pdf"))
+                            "adjusted" -> {
+                                // Marks first (the annotated copy), then every page drawn through the reader's adjustments.
+                                val marked = if (notes.any { it.kind != AnnotationKind.BOOKMARK }) ReaderExport.annotatedPdf(this@ReaderActivity, doc, notes, File(dir,"$name (marked).pdf")) else File(doc.path)
+                                try { ReaderAdjustedExport.render(marked, imageAdjustments, pdfContrast, pdfBrightness, pdfEnhancement, File(dir,"$name (adjusted).pdf")) { done, total -> exportProgress = done to total } }
+                                finally { if (marked.path != doc.path) marked.delete() }
+                            }
+                            else -> File(dir,"$name (notes).md").apply { writeText(markdown) }
+                        }
                     }
-                    NotebookFiles(this@ReaderActivity).shareFile(file, if (kind == "pdf") "application/pdf" else "text/markdown")
+                    NotebookFiles(this@ReaderActivity).shareFile(file, if (kind == "notes") "text/markdown" else "application/pdf")
                 } catch (error: Exception) { if (error is CancellationException) throw error; model.error = error.userMessage(resources, R.string.reader_error_export) }
                 // An Error, not an Exception: without this a book with huge amounts of ink took the whole app down.
                 catch (error: OutOfMemoryError) { AppAnalytics.recordError(error, "reader-export"); model.error = getString(R.string.reader_error_export_memory) }
-                finally { exporting = false }
+                finally { exporting = false; exportProgress = null; exportJob = null }
             }
         }
         fun recognizeScannedPage() {
@@ -1069,6 +1080,7 @@ class ReaderActivity : AppCompatActivity() {
                         ReaderContrastRow(stringResource(R.string.reader_sharpen), pdfSharpen, 5, "sharpen", tag = "Sharpen Img") { pdfSharpen = it }
                         ReaderContrastRow(stringResource(R.string.reader_watermark_bleaching), pdfBleach, 100, "bleach", tag = "Watermark Bleaching") { pdfBleach = it }
                         ReaderContrastRow(stringResource(R.string.reader_dark_color_enhancement), pdfDarken, 100, "dark", tag = "Dark Color Enhancement") { pdfDarken = it }
+                        ReaderBrightnessRow(stringResource(R.string.reader_brightness), pdfBrightness) { pdfBrightness = it }
                         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
                             val smoothing = stringResource(R.string.reader_image_smoothing)
                             Text(smoothing, Modifier.weight(1f), fontSize = 14.sp)
@@ -1326,6 +1338,10 @@ class ReaderActivity : AppCompatActivity() {
                         TextButton(onClick={currentAnchor()?.let { editNote(it) };panel=null}) { Text(stringResource(R.string.reader_add_note_here)) }
                         TextButton(onClick={export("notes");panel=null},enabled=!exporting&&model.pendingWrites==0) { Text(stringResource(R.string.reader_export_reading_notes)) }
                         if(pdf!=null) TextButton(onClick={export("pdf");panel=null},enabled=!exporting&&model.pendingWrites==0) { Text(stringResource(R.string.reader_export_annotated_pdf)) }
+                        if(pdf!=null&&ReaderAdjustedExport.isActive(imageAdjustments,pdfContrast,pdfBrightness,pdfEnhancement)) {
+                            TextButton(onClick={export("adjusted");panel=null},enabled=!exporting&&model.pendingWrites==0,modifier=Modifier.testTag("export-adjusted-pdf")) { Text(stringResource(R.string.reader_export_adjusted_pdf)) }
+                            Text(stringResource(R.string.reader_export_adjusted_pdf_note),style=MaterialTheme.typography.bodySmall)
+                        }
                         Text(stringResource(R.string.reader_original_unchanged),style=MaterialTheme.typography.bodySmall,modifier=Modifier.padding(top=16.dp))
                     }
                     "Appearance" -> {
@@ -1412,7 +1428,8 @@ class ReaderActivity : AppCompatActivity() {
             onDelete = { model.remove(mark); editingMark = null }, onCancel = { editingMark = null }) }
         if(jumpDialog)AlertDialog(onDismissRequest={jumpDialog=false},title={Text(stringResource(R.string.reader_go_to_page))},text={OutlinedTextField(value=pageDraft,onValueChange={pageDraft=it.filter(Char::isDigit)},label={Text(stringResource(R.string.reader_page_range, pdf?.pageCount ?: 0))},singleLine=true)},confirmButton={TextButton(onClick={page=pageDraft.toInt()-1;selected=null;jumpDialog=false},enabled=pageDraft.toIntOrNull()?.let { it in 1..(pdf?.pageCount?:0) }==true){Text(stringResource(R.string.reader_go))}},dismissButton={TextButton(onClick={jumpDialog=false}){Text(stringResource(R.string.reader_cancel))}})
         model.error?.let { message -> AlertDialog(onDismissRequest={model.error=null},title={Text(stringResource(R.string.reader_title))},text={Text(message)},confirmButton={TextButton(onClick={model.error=null}){Text(stringResource(R.string.reader_ok))}}) }
-        if(exporting)BasicAlertDialog(onDismissRequest={}) { Surface { Row(Modifier.padding(24.dp),verticalAlignment=Alignment.CenterVertically) { CircularProgressIndicator();Text(stringResource(R.string.reader_preparing_export),Modifier.padding(start=16.dp)) } } }
+        if(exporting)BasicAlertDialog(onDismissRequest={}) { Surface { Column(Modifier.padding(24.dp)) { Row(verticalAlignment=Alignment.CenterVertically) { CircularProgressIndicator();Text(exportProgress?.let { stringResource(R.string.reader_preparing_export_page,it.first,it.second) } ?: stringResource(R.string.reader_preparing_export),Modifier.padding(start=16.dp)) }
+            if(exportProgress!=null) TextButton(onClick={exportJob?.cancel()},modifier=Modifier.align(Alignment.End).testTag("export-cancel")) { Text(stringResource(R.string.reader_cancel_export)) } } } }
     }
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)

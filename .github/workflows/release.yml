@@ -1,0 +1,151 @@
+name: Release
+
+# A version tag (vX.Y.Z) builds the signed PRODUCTION release, uploads the AAB to Google Play (Internal testing)
+# with fastlane and publishes a stable GitHub Release with the signed APK. Promotion to Production stays manual
+# (`just play-promote`). Secrets live only in the `production` environment (required reviewer, tags v* only).
+# Manual run (workflow_dispatch, branch main): dry_run=true builds, signs and verifies only. It uploads nothing,
+# creates no Release and no artifact (an artifact with the signed APK would be downloadable from a public repo).
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only build, sign and verify (no Google Play upload, no GitHub Release)'
+        type: boolean
+        default: true
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the tag and its branch
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          DRY_RUN_INPUT: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            [ "$REF" = "refs/heads/main" ] || { echo "Manual runs are only allowed on main"; exit 1; }
+            # A real release (Google Play upload and GitHub Release) only comes from a version tag.
+            [ "$DRY_RUN_INPUT" = "true" ] || { echo "Manual runs must be dry runs; push a vX.Y.Z tag to release"; exit 1; }
+          else
+            [[ "$REF" == refs/tags/* ]] || { echo "Not a tag"; exit 1; }
+            [[ "$REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Tag must look like v1.2.3"; exit 1; }
+          fi
+          git merge-base --is-ancestor "$SHA" origin/main || { echo "The commit is not on main"; exit 1; }
+
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: production
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Ruby and fastlane
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+          working-directory: apps/mobile
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # A signed release never writes to the shared build cache.
+          cache-read-only: true
+      - name: Write signing files
+        env:
+          KEYSTORE_BASE64: ${{ secrets.FOLIO_UPLOAD_KEYSTORE_BASE64 }}
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          printf '%s' "$PLAY_JSON" > "$RUNNER_TEMP/play.json"
+          # The Firebase config is git-ignored. Without it Analytics and Crashlytics would be inactive in the release,
+          # so a release without it must not be built.
+          [ -n "$GOOGLE_SERVICES" ] || { echo "Missing the GOOGLE_SERVICES_JSON secret: refusing to build a release without Firebase"; exit 1; }
+          printf '%s' "$GOOGLE_SERVICES" > apps/mobile/androidApp/google-services.json
+          # Only the paths go to later steps; the passwords come from secrets in the fastlane step.
+          echo "FOLIO_UPLOAD_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          echo "PLAY_JSON_KEY=$RUNNER_TEMP/play.json" >> "$GITHUB_ENV"
+      - name: Build, sign and upload to Google Play (Internal testing)
+        working-directory: apps/mobile
+        env:
+          FOLIO_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.FOLIO_UPLOAD_KEYSTORE_PASSWORD }}
+          FOLIO_UPLOAD_KEY_ALIAS: ${{ secrets.FOLIO_UPLOAD_KEY_ALIAS }}
+          FOLIO_UPLOAD_KEY_PASSWORD: ${{ secrets.FOLIO_UPLOAD_KEY_PASSWORD }}
+          FOLIO_VERSION_NAME: ${{ github.ref_type == 'tag' && github.ref_name || format('0.0.0-dryrun.{0}', github.run_number) }}
+          FOLIO_DRY_RUN: ${{ env.DRY_RUN }}
+        run: bundle exec fastlane ci_release
+      - name: Collect the signed APK
+        id: apk
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC1091
+          source apps/mobile/androidApp/build/outputs/release-info.env
+          out=release-out
+          mkdir "$out"
+          name="Folio-${FOLIO_VERSION_NAME}.apk"
+          cp apps/mobile/androidApp/build/outputs/apk/release/androidApp-release.apk "$out/$name"
+          (cd "$out" && sha256sum "$name" | tee SHA256SUMS.txt)
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "version=$FOLIO_VERSION_NAME" >> "$GITHUB_OUTPUT"
+      - name: Attest build provenance
+        if: env.DRY_RUN != 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: release-out/${{ steps.apk.outputs.name }}
+      - name: Publish the GitHub Release
+        if: env.DRY_RUN != 'true'
+        env:
+          TAG: ${{ github.ref_name }}
+          APK: ${{ steps.apk.outputs.name }}
+          VERSION: ${{ steps.apk.outputs.version }}
+        run: |
+          set -euo pipefail
+          {
+            cat apps/mobile/fastlane/metadata/android/en-US/changelogs/default.txt
+            printf '\n\n---\n\n'
+            printf '%s\n' "This APK is signed with Folio's upload key. Installing from Google Play is recommended: Play re-signs the app with its own key, so this APK may not update over a Play installation (uninstall first, which deletes local data). The SHA-256 of the APK is in SHA256SUMS.txt and its build provenance is attested."
+          } > release-notes.md
+          gh release create "$TAG" "release-out/$APK" release-out/SHA256SUMS.txt \
+            --draft --verify-tag --title "Folio $VERSION" --notes-file release-notes.md
+          gh release edit "$TAG" --draft=false --latest
+      - name: Remove signing files
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/play.json" apps/mobile/androidApp/google-services.json
