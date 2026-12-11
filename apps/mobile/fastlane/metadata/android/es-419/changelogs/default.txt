@@ -1,4 +1,4 @@
 Folio 1.0.33
 - PDF: las páginas ya no se ven cortadas en las uniones en la vista de desplazamiento con Ajustar al ancho.
-- Las páginas del PDF muestran una vista previa rápida de baja resolución mientras carga la nítida, y las siguientes se preparan por adelantado: menos páginas en blanco al desplazarte.
+- Las siguientes páginas del PDF se preparan por adelantado: menos páginas en blanco al desplazarte.
 - La caché de páginas es pequeña y se vacía cuando al dispositivo le falta memoria.

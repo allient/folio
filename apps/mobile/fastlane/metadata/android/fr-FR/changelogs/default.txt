@@ -1,4 +1,4 @@
 Folio 1.0.33
 - PDF : les pages ne semblent plus coupées aux jonctions en défilement continu avec Ajuster à la largeur.
-- Les pages PDF affichent un aperçu rapide en basse résolution pendant le chargement de la page nette, et les suivantes sont préparées à l’avance : moins de pages blanches au défilement.
+- Les pages PDF suivantes sont préparées à l’avance : moins de pages blanches au défilement.
 - Le cache de pages est petit et se vide quand l’appareil manque de mémoire.

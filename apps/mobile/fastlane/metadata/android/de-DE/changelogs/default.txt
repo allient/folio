@@ -1,4 +1,4 @@
 Folio 1.0.33
 - PDF: Seiten wirken in der Scroll-Ansicht mit „Breite anpassen“ an den Übergängen nicht mehr abgeschnitten.
-- PDF-Seiten zeigen zuerst eine schnelle Vorschau in niedriger Auflösung, bis die scharfe Seite geladen ist, und die nächsten Seiten werden vorbereitet: weniger leere Seiten beim Scrollen.
+- Die nächsten PDF-Seiten werden vorab vorbereitet: weniger leere Seiten beim Scrollen.
 - Der Seitenspeicher ist klein und wird geleert, wenn dem Gerät der Speicher knapp wird.

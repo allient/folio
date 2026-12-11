@@ -1,4 +1,4 @@
 Folio 1.0.33
 - PDF: pages no longer look cut at the joins in Scrolling View with Fit Width.
-- PDF pages now show a quick low-resolution preview while the sharp page loads, and the next pages are prepared ahead, so scrolling shows fewer blank pages.
+- The next PDF pages are prepared ahead of time, so scrolling shows fewer blank pages.
 - The page cache is small and is emptied when the device is short on memory.

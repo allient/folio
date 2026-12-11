@@ -1,4 +1,4 @@
 Folio 1.0.33
 - PDF: as páginas não aparecem mais cortadas nas junções na rolagem contínua com Ajustar à largura.
-- As páginas do PDF mostram uma prévia rápida de baixa resolução enquanto a nítida carrega, e as próximas são preparadas antes: menos páginas em branco ao rolar.
+- As próximas páginas do PDF são preparadas antes: menos páginas em branco ao rolar.
 - O cache de páginas é pequeno e é esvaziado quando falta memória no aparelho.
