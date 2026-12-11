@@ -113,6 +113,8 @@ platform :android do
     upload_to_play_store(
       track: "internal",
       aab: aab,
+      # The lane also builds the APK (for the GitHub Release), so fastlane would find it too and refuse "both apk and aab".
+      skip_upload_apk: true,
       release_status: ENV.fetch("RELEASE_STATUS", "completed"),
       in_app_update_priority: ENV.fetch("UPDATE_PRIORITY", "0").to_i,
       skip_upload_metadata: true,
