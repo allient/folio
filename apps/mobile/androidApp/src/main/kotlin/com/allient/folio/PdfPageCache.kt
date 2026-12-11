@@ -40,14 +40,9 @@ internal class PdfPageCache(val maxBytes: Int) {
 
     companion object {
         const val SHARP_CAP_BYTES = 24 * 1024 * 1024
-        const val THUMB_CAP_BYTES = 8 * 1024 * 1024
         /** Pages at reading size: at most 24 MB (about the three pages of the preload window on a tablet) and 1/20 of the heap limit. */
         val sharp: PdfPageCache by lazy { PdfPageCache(minOf(SHARP_CAP_BYTES.toLong(), Runtime.getRuntime().maxMemory() / 20).toInt()) }
-        /** Low-resolution placeholders: at most 8 MB and 1/64 of the heap limit. */
-        val thumbs: PdfPageCache by lazy { PdfPageCache(minOf(THUMB_CAP_BYTES.toLong(), Runtime.getRuntime().maxMemory() / 64).toInt()) }
-        fun clearAll() { sharp.clear(); thumbs.clear() }
-        /** Switches for measuring what the placeholders add; always on in the app. */
-        @Volatile var thumbnailsEnabled = true
+        fun clearAll() { sharp.clear() }
 
         /** Every cached bitmap is dropped at once: used when memory is low, a page failed for lack of it, or a book closes. */
         const val MIN_FREE_HEAP_BYTES = 48L * 1024 * 1024
@@ -63,22 +58,19 @@ internal class PdfPageCache(val maxBytes: Int) {
             val runtime = Runtime.getRuntime()
             return runtime.maxMemory() - (runtime.totalMemory() - runtime.freeMemory()) >= MIN_FREE_HEAP_BYTES
         }
-        /** Placeholders are small and made on demand, so only a low-RAM device skips them. */
-        fun thumbnailsAllowed(context: Context): Boolean = thumbnailsEnabled && (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == false
     }
 }
 
 /** What a page that came into view had to show (measuring aid; costs three counters). */
 internal object PdfPageStats {
-    val sharp = AtomicInteger(); val placeholder = AtomicInteger(); val blank = AtomicInteger()
-    fun reset() { sharp.set(0); placeholder.set(0); blank.set(0) }
+    val sharp = AtomicInteger(); val blank = AtomicInteger()
+    fun reset() { sharp.set(0); blank.set(0) }
 }
 
 /** Pages preloaded around the visible ones, one at a time, so a newer request can cancel the rest between pages. */
 internal object PdfPagePreloader {
     const val AHEAD = 2
     const val BEHIND = 1
-    const val THUMB_RADIUS = 8
     /** Switch for measuring what preloading adds; always on in the app. */
     @Volatile var enabled = true
 
@@ -89,9 +81,6 @@ internal object PdfPagePreloader {
         val behind = if (direction >= 0) back else (1..BEHIND).map { last + it }
         return (ahead + behind).filter { it in 0 until count }
     }
-    /** Pages within [THUMB_RADIUS] of the visible ones, nearest first. */
-    fun thumbTargets(first: Int, last: Int, count: Int): List<Int> =
-        (1..THUMB_RADIUS).flatMap { listOf(last + it, first - it) }.filter { it in 0 until count }
 
     /** [widthFor] gives the exact width the page's view will ask for, or null when that is not known: then the page is skipped. */
     suspend fun run(
@@ -106,13 +95,6 @@ internal object PdfPagePreloader {
             val width = widthFor(page) ?: continue
             if (session.cachedSharp(page, width, adjustments) != null) continue
             if (!guarded { withContext(Dispatchers.IO) { session.renderAdjusted(page, width, adjustments) } }) return
-        }
-        if (!PdfPageCache.thumbnailsAllowed(context)) return
-        for (page in thumbTargets(first, last, session.pageCount)) {
-            currentCoroutineContext().ensureActive()
-            if (!PdfPageCache.memoryAllows(context)) return
-            if (session.cachedThumb(page) != null) continue
-            if (!guarded { withContext(Dispatchers.IO) { session.renderThumb(page) } }) return
         }
     }
 

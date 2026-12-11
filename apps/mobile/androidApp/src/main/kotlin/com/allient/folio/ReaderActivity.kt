@@ -600,8 +600,8 @@ class ReaderActivity : AppCompatActivity() {
                             pdfHandleHolder[0] = fastScroll
                             // What the caches hold was rendered for one zoom, margin, crop and width: after a change it can never hit again.
                             LaunchedEffect(pdfLiveZoom, pdfMargin, pdfContentFit, pdfFitWidth, cropRect, paneWidthPx) { PdfPageCache.sharp.clear() }
-                            // Preload: pages just beyond the screen (2 ahead, 1 behind) at the width their views will ask for, one at a time,
-                            // plus low-resolution placeholders around them. A scroll, a pinch or the fast-scroll handle restarts it, which
+                            // Preload: pages just beyond the screen (2 ahead, 1 behind) at the width their views will ask for, one at a time.
+                            // A scroll, a pinch or the fast-scroll handle restarts it, which
                             // cancels the page in flight between pages; the 120 ms wait keeps it off while the list is moving.
                             val preloadState = remember { intArrayOf(-1, 1) }
                             LaunchedEffect(listState, session, pdfLiveZoom, pdfMargin, pdfContentFit, pdfFitWidth, cropRect, imageAdjustments, paneWidthPx, fastScrolling) {
