@@ -493,6 +493,7 @@
     <string name="timer_done">Zeit ist um</string>
     <string name="timer_pause">Pause</string>
     <string name="timer_resume">Weiter</string>
+    <string name="timer_move">Timer verschieben</string>
     <string name="timer_stop">Stopp</string>
     <string name="editor_drawing_scale">Zeichnungsmaßstab</string>
     <string name="editor_drawing_scale_detail">%1$s · Maßlinien zeigen echte Längen</string>

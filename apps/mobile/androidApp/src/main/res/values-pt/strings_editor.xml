@@ -502,6 +502,7 @@
     <string name="timer_done">Tempo esgotado</string>
     <string name="timer_pause">Pausar</string>
     <string name="timer_resume">Retomar</string>
+    <string name="timer_move">Mover o cronômetro</string>
     <string name="timer_stop">Parar</string>
     <string name="editor_drawing_scale">Escala do desenho</string>
     <string name="editor_drawing_scale_detail">%1$s · as cotas mostram comprimentos reais</string>

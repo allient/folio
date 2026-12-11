@@ -1328,6 +1328,10 @@ internal fun NotebookEditor(
                     ToolAction(InkIcon.BringFront, stringResource(R.string.editor_bring_forward), stringResource(R.string.editor_one_step_up)) { move(PageOrder.Move.Forward) }
                     ToolAction(InkIcon.SendBack, stringResource(R.string.editor_send_backward), stringResource(R.string.editor_one_step_down)) { move(PageOrder.Move.Backward) }
                     ToolAction(InkIcon.SendBack, stringResource(R.string.editor_send_to_back)) { move(PageOrder.Move.Back); sheet = null }
+                    // A text box or picture can be a flashcard too: the cover hides it, to be asked later.
+                    if (selectedObjectId != null) ToolAction(InkIcon.VisibilityOff, stringResource(R.string.editor_make_flashcard), stringResource(R.string.editor_make_flashcard_detail)) {
+                        canvas?.flushInput(); canvas?.coverSelection(); sheet = null
+                    }
                 }
                 "note" -> page.blocks.firstOrNull { it.id == selectedBlockId }?.let { block ->
                     StickyNoteEditor(block, { changed -> updateBlock { changed } }, onDone = { sheet = null },

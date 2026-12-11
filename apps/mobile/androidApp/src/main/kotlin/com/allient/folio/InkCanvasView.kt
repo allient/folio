@@ -1253,16 +1253,18 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     }
 
     /**
-     * Covers the lassoed ink with a study cover (a flashcard), with a small margin, and lets the selection go.
-     * Returns false when nothing is selected or the layer cannot take it.
+     * Covers the lassoed ink, or the selected text or picture, with a study cover (a flashcard), with a small margin, and
+     * lets the selection go. Returns false when nothing is selected or the layer cannot take it.
      */
     fun coverSelection(): Boolean {
-        val bounds = selectionBounds() ?: return false
+        val inkBounds = selectionBounds()
+        val bounds = inkBounds ?: selectedObjectBounds()?.let { RectF(it).apply { inset(-8f, -8f) } } ?: return false
         if (width <= 0 || documentHeight <= 0 || !editable(activeLayerId)) { onCoverRefused(); return false }
         finishGesture()
         val x = bounds.left / width; val y = bounds.top / documentHeight
         addCover(floatArrayOf(x, y, (bounds.right / width - x).coerceAtLeast(StudyCovers.MIN_SIDE), (bounds.bottom / documentHeight - y).coerceAtLeast(StudyCovers.MIN_SIDE)))
         selectedStrokeIds = emptySet(); onSelectionChanged(emptySet())
+        if (inkBounds == null) deselectObject()
         return true
     }
 

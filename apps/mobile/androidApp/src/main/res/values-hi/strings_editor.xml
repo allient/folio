@@ -493,6 +493,7 @@
     <string name="timer_done">समय पूरा हुआ</string>
     <string name="timer_pause">रोकें</string>
     <string name="timer_resume">जारी रखें</string>
+    <string name="timer_move">टाइमर खिसकाएँ</string>
     <string name="timer_stop">बंद करें</string>
     <string name="editor_drawing_scale">ड्रॉइंग स्केल</string>
     <string name="editor_drawing_scale_detail">%1$s · आयाम रेखाएँ असली लंबाई दिखाती हैं</string>

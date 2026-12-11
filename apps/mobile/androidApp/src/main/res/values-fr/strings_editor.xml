@@ -502,6 +502,7 @@
     <string name="timer_done">Temps écoulé</string>
     <string name="timer_pause">Pause</string>
     <string name="timer_resume">Reprendre</string>
+    <string name="timer_move">Déplacer le minuteur</string>
     <string name="timer_stop">Arrêter</string>
     <string name="editor_drawing_scale">Échelle du dessin</string>
     <string name="editor_drawing_scale_detail">%1$s · les cotes affichent les longueurs réelles</string>

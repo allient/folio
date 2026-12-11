@@ -502,6 +502,7 @@
     <string name="timer_done">Se acabó el tiempo</string>
     <string name="timer_pause">Pausa</string>
     <string name="timer_resume">Reanudar</string>
+    <string name="timer_move">Mover el temporizador</string>
     <string name="timer_stop">Detener</string>
     <string name="editor_drawing_scale">Escala del dibujo</string>
     <string name="editor_drawing_scale_detail">%1$s · las cotas muestran longitudes reales</string>

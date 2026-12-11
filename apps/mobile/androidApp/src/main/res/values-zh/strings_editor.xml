@@ -484,6 +484,7 @@
     <string name="timer_done">时间到</string>
     <string name="timer_pause">暂停</string>
     <string name="timer_resume">继续</string>
+    <string name="timer_move">移动计时器</string>
     <string name="timer_stop">停止</string>
     <string name="editor_drawing_scale">绘图比例</string>
     <string name="editor_drawing_scale_detail">%1$s · 尺寸线显示实际长度</string>

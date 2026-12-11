@@ -493,6 +493,7 @@
     <string name="timer_done">Time is up</string>
     <string name="timer_pause">Pause</string>
     <string name="timer_resume">Resume</string>
+    <string name="timer_move">Move timer</string>
     <string name="timer_stop">Stop</string>
     <string name="editor_drawing_scale">Drawing scale</string>
     <string name="editor_drawing_scale_detail">%1$s · dimension lines show real lengths</string>
