@@ -2,7 +2,7 @@
 <!-- What a person uses Folio for (Professions): the library question and Preferences. Stored ids stay English. -->
 <resources>
     <string name="profession_title">आप Folio का उपयोग किसलिए करते हैं?</string>
-    <string name="profession_detail">आपके क्षेत्र के टेम्पलेट, आकृतियाँ और चिह्न पहले दिखेंगे। बाकी सब भी मिलेगा।</string>
+    <string name="profession_detail">Folio पहले आपके क्षेत्र के टेम्पलेट, स्टैम्प और चिह्न दिखाएगा। कुछ भी छिपता या बंद नहीं होता, और आप इसे बाद में प्राथमिकताओं में बदल सकते हैं।</string>
     <string name="profession_skip">छोड़ें</string>
     <string name="profession_pref_title">आपका क्षेत्र</string>
     <string name="profession_pref_detail">आपके टेम्पलेट, आकृतियाँ और चिह्न पहले दिखाता है</string>

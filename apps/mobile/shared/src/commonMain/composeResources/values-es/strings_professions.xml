@@ -2,7 +2,7 @@
 <!-- What a person uses Folio for (Professions): the library question and Preferences. Stored ids stay English. -->
 <resources>
     <string name="profession_title">¿Para qué usas Folio?</string>
-    <string name="profession_detail">Las plantillas, formas y símbolos de tu campo aparecen primero. Sigues teniendo todo.</string>
+    <string name="profession_detail">Folio mostrará primero las plantillas, sellos y símbolos de tu campo. No se oculta ni se bloquea nada, y puedes cambiarlo después en Preferencias.</string>
     <string name="profession_skip">Omitir</string>
     <string name="profession_pref_title">Tu campo</string>
     <string name="profession_pref_detail">Pone primero tus plantillas, formas y símbolos</string>

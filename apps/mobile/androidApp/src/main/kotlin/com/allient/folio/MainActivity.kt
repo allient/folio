@@ -459,8 +459,12 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         },
                         // The usage-statistics choice lives in AppAnalytics (the first-run prompt can change it).
                         preferences = homePreferences.copy(shareUsageStats = AppAnalytics.collecting),
+                        professionPromptReady = !AppAnalytics.choicePending,
                         onPreferencesChange = {
                             if (it.shareUsageStats != AppAnalytics.collecting) AppAnalytics.setEnabled(it.shareUsageStats)
+                            // Which field people pick (a fixed id such as "medical"; "general" is Skip, closing the dialog or Something else).
+                            if (it.profession != homePreferences.profession && it.profession != Professions.UNSET)
+                                AppAnalytics.event("profession_selected", "field" to it.profession, "source" to if (homePreferences.profession == Professions.UNSET) "first_run" else "preferences")
                             homePreferences = it; homeStore.write(it)
                             // Applying a language restarts the activity in it (the choice itself is stored by AppLocales).
                             if (it.language != AppLocales.choice(context)) (context as? android.app.Activity)?.let { activity -> AppLocales.choose(activity, it.language) }

@@ -2,7 +2,7 @@
 <!-- What a person uses Folio for (Professions): the library question and Preferences. Stored ids stay English. -->
 <resources>
     <string name="profession_title">What do you use Folio for?</string>
-    <string name="profession_detail">Your field's templates, shapes and symbols come first. You still get everything.</string>
+    <string name="profession_detail">Folio will show the templates, stamps and symbols for your field first. Nothing is hidden or locked, and you can change this later in Preferences.</string>
     <string name="profession_skip">Skip</string>
     <string name="profession_pref_title">Your field</string>
     <string name="profession_pref_detail">Puts your templates, shapes and symbols first</string>

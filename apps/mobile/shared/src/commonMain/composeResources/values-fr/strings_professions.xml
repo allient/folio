@@ -2,7 +2,7 @@
 <!-- What a person uses Folio for (Professions): the library question and Preferences. Stored ids stay English. -->
 <resources>
     <string name="profession_title">À quoi vous sert Folio ?</string>
-    <string name="profession_detail">Les modèles, formes et symboles de votre domaine passent en premier. Vous gardez tout le reste.</string>
+    <string name="profession_detail">Folio affichera d’abord les modèles, tampons et symboles de votre domaine. Rien n’est masqué ni verrouillé, et vous pourrez le changer plus tard dans les Préférences.</string>
     <string name="profession_skip">Passer</string>
     <string name="profession_pref_title">Votre domaine</string>
     <string name="profession_pref_detail">Place vos modèles, formes et symboles en premier</string>

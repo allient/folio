@@ -12,7 +12,7 @@ Folio asks once what it is used for and puts that field's tools first. Nothing i
 - templates, which lead Recommended;
 - stamp groups and symbol sets, which open first.
 
-The choice is `profession` in `home-preferences`. `""` means not asked yet, and then the library shows `ProfessionCard`; Skip stores `general`. Preferences → General → **Your field** changes it, and Reset keeps it. Test tags: `profession-card`, `profession-<id>`, `profession-skip`, `pref-profession`.
+The choice is `profession` in `home-preferences`. `""` means not asked yet, and then the library opens `ProfessionDialog`, a modal asked once (never together with the usage-statistics prompt: `professionPromptReady`); Skip, closing the dialog and "Something else" store `general`. Each pick logs the `profession_selected` event (`field` = the id, `source` = `first_run` or `preferences`) through `AppAnalytics`, so it follows the same consent as every other statistic. Preferences → General → **Your field** changes it, and Reset keeps it. Test tags: `profession-dialog`, `profession-<id>`, `profession-skip`, `pref-profession`.
 
 ## The side bar
 
