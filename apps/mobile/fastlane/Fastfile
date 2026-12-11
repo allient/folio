@@ -6,6 +6,7 @@
 #   promote     move the latest Internal build to Production without rebuilding
 #   metadata    upload store listing text and images only (fastlane/metadata/android)
 #   aab         build the signed AAB locally, no upload
+#   ci_release  CI only (release.yml, on a v* tag): signed AAB + APK, AAB to Internal testing; FOLIO_DRY_RUN=true skips the upload
 #
 # Signing comes from apps/mobile/keystore.properties or the FOLIO_UPLOAD_* environment variables.
 # While the app has never been published, Play only accepts draft releases: set RELEASE_STATUS=draft.
@@ -59,6 +60,65 @@ platform :android do
       skip_upload_images: true,
       skip_upload_screenshots: true,
     }.merge(extra))
+  end
+
+  # Locate apksigner in the Android SDK (ANDROID_HOME, ANDROID_SDK_ROOT, local.properties or the macOS default).
+  def apksigner_path
+    sdk = [ENV["ANDROID_HOME"], ENV["ANDROID_SDK_ROOT"]].compact.reject(&:empty?).first
+    props = File.expand_path("../local.properties", __dir__)
+    sdk ||= File.read(props)[/^sdk\.dir=(.+)$/, 1]&.strip if File.exist?(props)
+    sdk ||= File.expand_path("~/Library/Android/sdk")
+    tool = Dir.glob(File.join(sdk, "build-tools", "*", "apksigner"))
+              .reject { |f| File.basename(File.dirname(f)).include?("-rc") }
+              .max_by { |f| Gem::Version.new(File.basename(File.dirname(f))) }
+    UI.user_error!("apksigner not found under #{sdk}/build-tools") unless tool
+    tool
+  end
+
+  # Release from a tag, called by .github/workflows/release.yml. Builds the signed AAB and APK with the SAME
+  # version code and name, checks both carry the same signing certificate, then uploads the AAB to Internal testing.
+  # The APK stays at apps/mobile/androidApp/build/outputs/apk/release/androidApp-release.apk (the workflow attaches
+  # it to the GitHub Release) and the version is written to androidApp/build/outputs/release-info.env.
+  # FOLIO_DRY_RUN=true builds and verifies only: nothing is uploaded. Promotion to Production stays manual (`promote`).
+  desc "CI release: signed AAB + APK, AAB to Internal testing (FOLIO_DRY_RUN=true skips the upload)"
+  lane :ci_release do
+    code = (ENV["FOLIO_VERSION_CODE"].to_s.empty? ? next_version_code : ENV["FOLIO_VERSION_CODE"]).to_i
+    name = ENV["FOLIO_VERSION_NAME"].to_s.delete_prefix("v")
+    UI.user_error!("FOLIO_VERSION_NAME is required (for example 1.2.3 or v1.2.3)") if name.empty?
+    props = { "versionCode" => code.to_s, "versionName" => name }
+    UI.message("Building Folio #{name} (#{code})")
+    gradle(task: ":androidApp:bundleRelease", project_dir: ".", properties: props)
+    gradle(task: ":androidApp:assembleRelease", project_dir: ".", properties: props)
+
+    outputs = File.expand_path("../androidApp/build/outputs", __dir__)
+    aab = File.join(outputs, "bundle/release/androidApp-release.aab")
+    apk = File.join(outputs, "apk/release/androidApp-release.apk")
+    UI.user_error!("Missing #{aab}") unless File.exist?(aab)
+    UI.user_error!("Missing #{apk} (is the APK unsigned? it would be named androidApp-release-unsigned.apk)") unless File.exist?(apk)
+
+    UI.user_error!("The AAB is not signed") unless sh("jarsigner -verify '#{aab}' 2>&1 || true", log: false).include?("jar verified")
+    apk_certs = sh("'#{apksigner_path}' verify --print-certs '#{apk}' 2>&1", log: false)
+    apk_sha = apk_certs[/Signer(?: #\d+)?:? certificate SHA-256 digest: (\h+)/, 1]
+    UI.user_error!("The APK is not signed") unless apk_sha
+    aab_sha = sh("keytool -printcert -jarfile '#{aab}' 2>&1", log: false)[/SHA256: ([\h:]+)/, 1].to_s.delete(":").downcase
+    UI.user_error!("AAB and APK have different signing certificates") unless aab_sha == apk_sha.downcase
+
+    File.write(File.join(outputs, "release-info.env"), "FOLIO_VERSION_NAME=#{name}\nFOLIO_VERSION_CODE=#{code}\n")
+    UI.success("Folio #{name} (#{code}) signed; certificate SHA-256 #{apk_sha}")
+
+    if ENV["FOLIO_DRY_RUN"] == "true"
+      UI.important("Dry run: nothing uploaded to Google Play")
+      next
+    end
+    upload_to_play_store(
+      track: "internal",
+      aab: aab,
+      release_status: ENV.fetch("RELEASE_STATUS", "completed"),
+      in_app_update_priority: ENV.fetch("UPDATE_PRIORITY", "0").to_i,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+    )
   end
 
   desc "Upload to Internal testing"
