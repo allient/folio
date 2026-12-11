@@ -138,6 +138,39 @@ internal val StickerCategories: List<Pair<String, List<String>>> = listOf(
     AnatomyDiagrams.PREFIX + "body-front" to AnatomyDiagrams.ids.map { AnatomyDiagrams.PREFIX + it },
 )
 
+/**
+ * One emoji category per field ([Professions] ids), each limited to the emoji this device's font can draw. The picker puts
+ * the person's own field right after the general categories and keeps the others after it, so nothing is hidden.
+ */
+private val FieldStickers: List<Pair<String, Pair<String, List<String>>>> by lazy {
+    val paint = Paint()
+    fun field(id: String, icon: String, emoji: String) = id to (icon to emoji.chunkedEmoji().filter { paint.hasGlyph(it) })
+    listOf(
+        field("design", "🎨", "🎨🖌️🖍️✏️📐📏🧩🖼️🔍💡🧠🎯📱💻🖥️⌨️🖱️✂️📌🧵🔲🔳🔶🔷🌈👁️🗂️✨🪄"),
+        field("software", "💻", "💻🖥️⌨️🖱️🐛🐞⚙️🔧🔨🔒🔓🔑☁️🌐📡🔌🔋💾📀📁📂🗄️📊📈📉🧪🚀🛠️✅❌⚠️🔥"),
+        field("architecture", "🏗️", "🏗️🏛️🏠🏡🏢🏬🏭🏘️🏚️🧱🪟🚪📐📏🪜🛠️🔨🧰🚧🌳🌲🪴🛋️🛏️🚿🛁🚽🔑🗺️🧭"),
+        field("engineering", "⚙️", "⚙️🔧🔩🛠️🔨🧰🔌🔋💡🔦⚡🧲🧮📐📏🏗️🚧🛢️🏭🚂✈️🚗🚀🛰️🔭🌡️📡🔬💻🧪"),
+        field("science", "🔭", "🔭🔬🧪🧫🧬🦠⚗️🧲⚛️🌍🌎🌌🪐🌙☀️⭐☄️🌡️💧🔥⚡🧮📐📏🌱🍃🦴🐜🐛🧊"),
+        field("teaching", "🍎", "🍎📚📖✏️🖍️📝📋✅❌⭐🏆🥇🎓🎒🧮🔢🔤🗣️💬🔔⏰📅🖼️🎨🎵🏫🙋👏💯"),
+        field("business", "⚖️", "⚖️💼📈📉📊💰💵💳🏦🤝📝📄📑🗂️📁📌📎🖋️🔒🔑📞📧🗓️⏰🎯🏢📣💡✅❌⚠️"),
+        field("music", "🎵", "🎵🎶🎼🎹🎸🎻🎺🎷🥁🪕🪗🎤🎧📻🔔🎙️🎚️🎛️🎬🎭💃🕺🪘📯🔊🔉🔈🔇"),
+    ).filter { it.second.second.isNotEmpty() }
+}
+
+/**
+ * The categories in the order the picker lists them for [profession]: the five general ones, then the person's own field
+ * (the medical emoji and body outlines are the medical field's), then every other field. Unknown or unset keeps the
+ * original order, with the new categories after it.
+ */
+internal fun stickerCategories(profession: String): List<Pair<String, List<String>>> {
+    val general = StickerCategories.take(5)
+    val medical = StickerCategories.drop(5)
+    val fields = FieldStickers.map { it.first to it.second }
+    val own = fields.firstOrNull { it.first == profession }?.second
+    val others = fields.filter { it.first != profession }.map { it.second }
+    return if (profession == "medical" || own == null) general + medical + others else general + own + medical + others
+}
+
 /** A sticker as the picker shows it: the emoji itself, or the diagram's lines in the editor's ink. */
 @Composable
 private fun StickerGlyph(item: String, size: androidx.compose.ui.unit.Dp) {
@@ -293,12 +326,13 @@ internal fun TableSheet(draft: TableDraft, onDraft: (TableDraft) -> Unit, onInse
 }
 
 @Composable
-internal fun StickerSheet(onPick: (String) -> Unit) {
+internal fun StickerSheet(profession: String, onPick: (String) -> Unit) {
     var category by remember { mutableIntStateOf(0) }
+    val categories = remember(profession) { stickerCategories(profession) }
     // The categories stay pinned; only the stickers below them scroll.
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StickerCategories.forEachIndexed { index, (icon, _) ->
+            categories.forEachIndexed { index, (icon, _) ->
                 val categoryDescription = stringResource(R.string.block_sticker_category, index + 1)
                 Surface(onClick = { category = index }, shape = RoundedCornerShape(20.dp), color = if (category == index) Color(0xFFE5EFEC) else Color.White,
                     border = BorderStroke(if (category == index) 2.dp else 1.dp, if (category == index) Color(0xFF357568) else Color(0xFFCCCCCC)),
@@ -306,7 +340,7 @@ internal fun StickerSheet(onPick: (String) -> Unit) {
             }
         }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        StickerCategories[category].second.chunked(6).forEach { row ->
+        categories[category].second.chunked(6).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.forEach { emoji -> val stickerDescription = stickerDescription(emoji)
                     Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(10.dp)).clickable { onPick(emoji) }.semantics { contentDescription = stickerDescription }

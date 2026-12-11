@@ -1167,7 +1167,7 @@ internal fun NotebookEditor(
                     }
                 }
                 "table" -> TableSheet(tableDraft, { tableDraft = it }, ::addTable)
-                "stickers" -> StickerSheet(::addSticker)
+                "stickers" -> StickerSheet(HomePreferencesStore.profession(context), ::addSticker)
                 "pins" -> {
                     Text(stringResource(R.string.editor_pins_intro), fontSize = 12.sp, color = ChromeMuted)
                     Text(stringResource(R.string.editor_pins_help), fontSize = 12.sp)

@@ -14,6 +14,10 @@ Folio asks once what it is used for and puts that field's tools first. Nothing i
 
 The choice is `profession` in `home-preferences`. `""` means not asked yet, and then the library opens `ProfessionDialog`, a modal asked once (never together with the usage-statistics prompt: `professionPromptReady`); Skip, closing the dialog and "Something else" store `general`. Each pick logs the `profession_selected` event (`field` = the id, `source` = `first_run` or `preferences`) through `AppAnalytics`, so it follows the same consent as every other statistic. Preferences → General → **Your field** changes it, and Reset keeps it. Test tags: `profession-dialog`, `profession-<id>`, `profession-skip`, `pref-profession`.
 
+## Stickers by field
+
+The sticker picker lists five general emoji categories, then one emoji category per field (design, software, architecture, engineering, science, teaching, business and law, music; about 30 each, only the emoji the device's font can draw) and the medical set (emoji and body outlines). The person's own field comes right after the general categories; the medical set follows it, then the other fields, so nothing is hidden. With no field chosen, or "medical", the original order stays and the new categories come after it. Emoji stickers use the emoji itself as their accessible name, so there is nothing to translate (`stickerCategories` in `BlockUi.kt`).
+
 ## The side bar
 
 A new install starts with a short bar: Template, Shapes, Lasso, Text, Insert, Zoom, Pages and Share, plus two or three tools for the field (`Professions.toolbar`). A bar someone already has is not changed, and picking a field later does not change it. Every other tool is a button under **More**, and **More → Customize Toolbar** puts any of them back.
