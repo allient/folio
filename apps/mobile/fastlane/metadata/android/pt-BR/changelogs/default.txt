@@ -1,5 +1,3 @@
-Folio 1.0.34
-- Ferramentas para a sua área: o Folio pergunta uma vez para que você o usa e coloca primeiro os modelos, carimbos, stickers e símbolos certos.
-- Estudo: oculte palavras, pratique e revise cartões. Também blocos de código, cronômetro, escala de desenho e medidas.
-- Busque stickers e carimbos por nome ou significado, no seu idioma.
-- O cronômetro agora apita com clareza e pisca.
+Folio 1.0.35
+- Nova animação de abertura: um lápis escreve a marca do Folio.
+- Menos travamentos em páginas com muita tinta Spray.

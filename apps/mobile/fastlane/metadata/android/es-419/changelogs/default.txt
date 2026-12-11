@@ -1,5 +1,3 @@
-Folio 1.0.34
-- Herramientas para tu campo: Folio pregunta una vez para qué lo usas y pone primero las plantillas, sellos, stickers y símbolos adecuados.
-- Estudio: oculta palabras, practica y repasa tarjetas. También bloques de código, temporizador, escala de dibujo y medidas.
-- Busca stickers y sellos por nombre o significado, en tu idioma.
-- El temporizador ahora suena claro y parpadea.
+Folio 1.0.35
+- Nueva animación de apertura: un lápiz escribe la marca de Folio.
+- Menos bloqueos en páginas con mucha tinta de Spray.

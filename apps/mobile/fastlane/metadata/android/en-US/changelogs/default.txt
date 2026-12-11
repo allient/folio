@@ -1,5 +1,3 @@
-Folio 1.0.34
-- Tools for your field: Folio asks once what you use it for and puts the right templates, stamps, stickers and symbols first.
-- Study: hide words, practise and review flashcards. Also code blocks, a timer, drawing scale and measures.
-- Search stickers and stamps by name or meaning, in your language.
-- The timer now beeps clearly and flashes.
+Folio 1.0.35
+- A new opening animation: a pen writes the Folio mark.
+- Fewer freezes on pages with lots of Spray ink.

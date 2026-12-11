@@ -1,5 +1,3 @@
-Folio 1.0.34
-- Des outils pour votre domaine : Folio demande une fois à quoi vous servez l’app et place d’abord les bons modèles, tampons, stickers et symboles.
-- Révision : masquez des mots, entraînez-vous et révisez des cartes. Aussi des blocs de code, un minuteur, l’échelle de dessin et les cotes.
-- Cherchez stickers et tampons par nom ou sens, dans votre langue.
-- Le minuteur sonne mieux et clignote.
+Folio 1.0.35
+- Nouvelle animation d’ouverture : un stylo écrit la marque Folio.
+- Moins de blocages sur les pages avec beaucoup d’encre Spray.

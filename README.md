@@ -48,6 +48,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
   - **Design and software:** phone, tablet, desktop and watch wireframes, Crazy 8s, journey maps, system design, API and bug-report sheets; code blocks with line numbers and coloured keywords.
   - **Architecture:** perspective grids, scale paper and title blocks; a drawing scale with dimension lines that write their real length.
   - **Teaching, science and music:** lesson plans, seating charts and grading grids; engineering, log and polar graph paper; chord boxes and drum staves.
+- Search stickers and stamps by name or meaning, in your language (for example "happy" or "bone").
 - About 200 stamps: ready-made drawings (anatomy, flowcharts, UI parts, floor-plan symbols, circuits, lab glassware, notation) placed in one tap as ink you can recolour, resize and erase.
 - Study with flashcards: hide part of a page under a cover, or lasso it and make a flashcard, then review what is due with spaced repetition.
 - Numbered label lines, lines and arrows that stay attached to the boxes you move, shapes that snap into line, and a Crazy 8s or focus timer.
