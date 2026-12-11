@@ -1836,11 +1836,8 @@ internal fun NotebookEditor(
                     ToolAction(InkIcon.Search, stringResource(R.string.editor_search)) { draft = ""; sheet = "search" }
                     // Every tool that is not on the bar, one tap away.
                     val hidden = railItems(all = true).filter { it.id !in toolbarTools && it.id !in setOf("Paper", "Pins", "Pan", "Beautify") }
-                    if (hidden.isNotEmpty()) androidx.compose.runtime.CompositionLocalProvider(LocalAfterRailTool provides { if (sheet == "more") sheet = null }) {
-                        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().testTag("more-tools"), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            hidden.forEach { it.content() }
-                        }
+                    if (hidden.isNotEmpty()) androidx.compose.runtime.CompositionLocalProvider(LocalAfterRailTool provides { if (sheet == "more") sheet = null }, LocalRailAsRow provides true) {
+                        Column(Modifier.fillMaxWidth().testTag("more-tools"), verticalArrangement = Arrangement.spacedBy(12.dp)) { hidden.forEach { it.content() } }
                     }
                     ToolAction(InkIcon.Dimension, stringResource(R.string.editor_drawing_scale), stringResource(R.string.editor_drawing_scale_detail, DrawingScale.name(drawingScale))) { sheet = "drawing scale" }
                     ToolAction(InkIcon.Tag, stringResource(R.string.editor_notebook_tags)) { selectedIds = emptySet(); draft = ""; sheet = "tags" }

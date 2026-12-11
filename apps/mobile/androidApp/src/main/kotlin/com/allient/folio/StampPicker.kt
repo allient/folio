@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -47,7 +48,8 @@ internal const val RECENT_STAMPS = "recent"
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StampPicker(groups: List<String>, group: String, onGroup: (String) -> Unit, recent: List<String>, onPick: (Stamps.Stamp) -> Unit) {
-    Column {
+    // The groups stay pinned; only the stamps below them scroll.
+    Column(Modifier.fillMaxSize()) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             groups.forEach { id ->
                 FilterChip(selected = id == group, onClick = { onGroup(id) }, label = { Text(stampGroupName(id), maxLines = 1) },
@@ -55,7 +57,7 @@ internal fun StampPicker(groups: List<String>, group: String, onGroup: (String) 
             }
         }
         val stamps = remember(group, recent) { if (group == RECENT_STAMPS) recent.mapNotNull { Stamps.byId(it) } else Stamps.inGroup(group) }
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             stamps.forEach { stamp ->
                 val name = stampName(stamp.id)
                 Box(

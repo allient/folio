@@ -255,9 +255,16 @@ internal fun InkToolButton(
 /** Runs after a rail tool is tapped: the More panel, which shows the tools not on the bar, uses it to close itself. */
 internal val LocalAfterRailTool = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
 
+/** True where rail buttons are listed in a panel (More): each is drawn as a full-width row like the panel's other actions, not as the narrow bar button. */
+internal val LocalRailAsRow = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 @Composable
 internal fun InkRailButton(icon: InkIcon, label: String, onClick: () -> Unit, selected: Boolean = false) {
     val after = LocalAfterRailTool.current
+    if (LocalRailAsRow.current) {
+        Box(Modifier.fillMaxWidth().testTag("rail-${icon.name.lowercase(Locale.ROOT)}")) { ToolAction(icon, label) { onClick(); after() } }
+        return
+    }
     Column(
         Modifier.testTag("rail-${icon.name.lowercase(Locale.ROOT)}").width(48.dp).height(51.dp)
             .background(if (selected) Color(0xFFECECEC) else Color.Transparent)

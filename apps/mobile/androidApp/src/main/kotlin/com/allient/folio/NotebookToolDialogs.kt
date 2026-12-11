@@ -35,7 +35,7 @@ internal fun ToolDialog(title: String, onDismiss: () -> Unit, expanded: Boolean 
                         footer: (@Composable () -> Unit)? = null,
                         /** The content is laid out edge to edge and does its own scrolling (a pinned bar and tabs over a grid), in a wider dialog. */
                         flush: Boolean = false,
-                        /** A dialog that keeps one height (capped to the screen) whatever it shows, so switching tabs does not resize it. */
+                        /** A dialog that keeps one height (capped to the screen) whatever it shows, so switching tabs does not resize it. Its content does its own scrolling, so a header in it stays pinned. */
                         fixedHeight: Dp? = null,
                         // The close button's test tag ("action-close-pens") stays English: pass the English title when [title] is translated.
                         tag: String = title,
@@ -52,7 +52,7 @@ internal fun ToolDialog(title: String, onDismiss: () -> Unit, expanded: Boolean 
                     InkToolButton(InkIcon.Close, stringResource(R.string.tools_close_named, title), onDismiss, tag = "Close $tag")
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(ChromeLine))
-                Column(Modifier.weight(1f, fill = expanded || flush || fixedHeight != null).fillMaxWidth().then(if (flush) Modifier else Modifier.verticalScroll(rememberScrollState()).padding(18.dp)), verticalArrangement = Arrangement.spacedBy(if (flush) 0.dp else 12.dp), content = content)
+                Column(Modifier.weight(1f, fill = expanded || flush || fixedHeight != null).fillMaxWidth().then(if (flush) Modifier else if (fixedHeight != null) Modifier.padding(18.dp) else Modifier.verticalScroll(rememberScrollState()).padding(18.dp)), verticalArrangement = Arrangement.spacedBy(if (flush) 0.dp else 12.dp), content = content)
                 footer?.let {
                     Box(Modifier.fillMaxWidth().height(1.dp).background(ChromeLine))
                     Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) { it() }

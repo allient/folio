@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -294,7 +295,8 @@ internal fun TableSheet(draft: TableDraft, onDraft: (TableDraft) -> Unit, onInse
 @Composable
 internal fun StickerSheet(onPick: (String) -> Unit) {
     var category by remember { mutableIntStateOf(0) }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    // The categories stay pinned; only the stickers below them scroll.
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StickerCategories.forEachIndexed { index, (icon, _) ->
                 val categoryDescription = stringResource(R.string.block_sticker_category, index + 1)
@@ -303,6 +305,7 @@ internal fun StickerSheet(onPick: (String) -> Unit) {
                     modifier = Modifier.testTag("sticker-category-$index").semantics { contentDescription = categoryDescription }) { Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { StickerGlyph(icon, 30.dp) } }
             }
         }
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         StickerCategories[category].second.chunked(6).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.forEach { emoji -> val stickerDescription = stickerDescription(emoji)
@@ -310,6 +313,7 @@ internal fun StickerSheet(onPick: (String) -> Unit) {
                         .then(if (emoji.startsWith(AnatomyDiagrams.PREFIX)) Modifier.testTag("sticker-$emoji") else Modifier), contentAlignment = Alignment.Center) { StickerGlyph(emoji, 38.dp) } }
                 repeat(6 - row.size) { Spacer(Modifier.weight(1f)) }
             }
+        }
         }
     }
 }
