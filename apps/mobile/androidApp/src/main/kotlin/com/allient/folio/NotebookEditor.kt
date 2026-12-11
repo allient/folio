@@ -961,6 +961,8 @@ internal fun NotebookEditor(
         applyPage(page.copy(strokes = page.strokes + stroke))
         recentStamps = Stamps.withRecent(recentStamps, stamp.id)
         preferences.edit().putString("recentStamps", recentStamps.joinToString(",")).apply()
+        // The canvas keeps its own object selection (a sticker just placed): let it go, or two selections show at once.
+        canvas?.deselectObject()
         sheet = null; selectedBlockId = null; selectedObjectId = null
         mode = CanvasMode.Lasso; selectedIds = setOf(stroke.id)
     }

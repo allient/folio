@@ -15,7 +15,15 @@ class StudyCoversTest {
 
     @Test fun aTapIsNotACover() {
         assertNull(StudyCovers.dragged(.2f, .2f, .205f, .4f))
-        assertNull(StudyCovers.dragged(.2f, .2f, .4f, .21f))
+        assertNull(StudyCovers.dragged(.2f, .2f, .22f, .21f))
+    }
+
+    @Test fun aFlatSidewaysDragCoversOneLineOfText() {
+        val box = StudyCovers.dragged(.2f, .5f, .5f, .505f)!!
+        assertEquals(.2f, box[0], 1e-6f); assertEquals(.3f, box[2], 1e-6f)
+        assertEquals(StudyCovers.LINE_HEIGHT, box[3], 1e-6f); assertEquals(.5025f, box[1] + box[3] / 2, 1e-6f)
+        val top = StudyCovers.dragged(.2f, .001f, .5f, .001f)!!
+        assertEquals(0f, top[1], 1e-6f)
     }
 
     @Test fun coversStayOnThePageExceptBelowAnInfiniteCanvas() {

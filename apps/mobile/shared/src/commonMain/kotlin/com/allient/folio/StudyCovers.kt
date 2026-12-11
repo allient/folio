@@ -11,6 +11,9 @@ object StudyCovers {
     /** Smaller drags than this (on either side, as a fraction of the page) are taps, not covers. */
     const val MIN_SIDE = .015f
 
+    /** A straight sideways drag over a word is a line of text: its box is this tall (a page fraction), centred on the drag. */
+    const val LINE_HEIGHT = .03f
+
     /** A cover's place on the page. */
     data class Box(val id: String, val x: Float, val y: Float, val width: Float, val height: Float) {
         fun contains(px: Float, py: Float) = px >= x && px <= x + width && py >= y && py <= y + height
@@ -24,8 +27,15 @@ object StudyCovers {
         fun cx(v: Float) = v.coerceIn(0f, 1f)
         fun cy(v: Float) = if (clampY) v.coerceIn(0f, 1f) else v
         val left = minOf(cx(x0), cx(x1)); val right = maxOf(cx(x0), cx(x1))
-        val top = minOf(cy(y0), cy(y1)); val bottom = maxOf(cy(y0), cy(y1))
-        if (right - left < MIN_SIDE || bottom - top < MIN_SIDE) return null
+        var top = minOf(cy(y0), cy(y1)); var bottom = maxOf(cy(y0), cy(y1))
+        if (right - left < MIN_SIDE) return null
+        if (bottom - top < MIN_SIDE) {
+            // A drag along a line of writing barely moves up or down: a long, flat drag covers one line, a tap covers nothing.
+            if (right - left < 4 * MIN_SIDE) return null
+            val middle = (top + bottom) / 2
+            top = if (clampY) (middle - LINE_HEIGHT / 2).coerceIn(0f, 1f - LINE_HEIGHT) else middle - LINE_HEIGHT / 2
+            bottom = top + LINE_HEIGHT
+        }
         return floatArrayOf(left, top, right - left, bottom - top)
     }
 

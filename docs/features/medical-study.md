@@ -36,7 +36,7 @@ The Text box editor has a **Symbols** button that opens a row of clinical shorth
 
 The **Study** rail button (added once for existing toolbars with `toolbarStudyAdded`; also under Insert → Cover and in More when it is off the rail) opens a panel with **Draw covers** and **Study mode**.
 
-- **Draw covers** (`CanvasMode.Cover`): drag a box over what should be hidden. A box smaller than 1.5 % of the page on a side is ignored (`StudyCovers.dragged`); a hidden or locked layer refuses it. A cover is an `InkBlock` with `kind = "cover"` on the active layer, above its ink. Select it like a note to move, resize or delete it.
+- **Draw covers** (`CanvasMode.Cover`): drag a box over what should be hidden. A box smaller than 1.5 % of the page on a side is ignored (`StudyCovers.dragged`), except a long, flat sideways drag, which covers one line of text (3 % of the page tall, centred on the drag); a hidden or locked layer refuses it. A cover is an `InkBlock` with `kind = "cover"` on the active layer, above its ink. Select it like a note to move, resize or delete it.
 - **Study mode**: each cover is a solid box with a "?" until it is tapped (pen or finger); tapping again hides it. Taps on a cover never write. The bar at the top shows "N of M revealed", **Reveal all** / **Hide all** and **Done**. Revealed covers are kept by the editor (`rememberSaveable`) for the session, so rotation keeps them, and every page view gets the same set; nothing is saved.
 - Outside study mode covers are a light tint with a dashed edge, so the content stays readable while editing.
 
