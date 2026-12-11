@@ -320,10 +320,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     FolioTheme(homePreferences) {
         Surface(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout).semantics { testTagsAsResourceId = true }, color = Color.White) {
             when {
-                repository.loading -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    CircularProgressIndicator(color = FolioBrand.Sage)
-                    Text(stringResource(R.string.main_opening), Modifier.padding(top = 18.dp))
-                }
+                repository.loading -> FolioLoading(stringResource(R.string.main_opening))
                 repository.loadError != null -> Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Text(stringResource(R.string.main_open_failed_title), fontSize = 22.sp, fontWeight = FontWeight.Medium)
                     Text(stringResource(R.string.main_open_failed_message), Modifier.padding(top = 14.dp))
