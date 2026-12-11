@@ -1768,19 +1768,19 @@ internal fun NotebookEditor(
                     StampPicker(groups, group, { stampGroup = it; preferences.edit().putString("stampGroup", it).apply() }, recentStamps, ::addStamp)
                 }
                 "study" -> {
+                    // In the order they are used: hide something, practice with it, then the scheduled review.
                     val covers = page.blocks.count { it.kind == InkBlock.Cover }
                     val due = remember(notebook) { dueFlashcards(notebook) }
+                    ToolAction(InkIcon.VisibilityOff, stringResource(R.string.editor_study_draw), stringResource(R.string.editor_study_draw_detail)) { startCovering() }
+                    ToolAction(InkIcon.Visibility, stringResource(R.string.editor_study_mode),
+                        if (covers == 0) stringResource(R.string.editor_study_mode_empty) else pluralStringResource(R.plurals.editor_study_count, covers, covers) + " · " + stringResource(R.string.editor_study_mode_detail)) {
+                        if (covers == 0) startCovering()
+                        else { canvas?.flushInput(); studying = true; revealedCovers = emptyList(); reviewing = false; reviewQueue = emptyList(); if (mode == CanvasMode.Cover) mode = CanvasMode.Write; sheet = null }
+                    }
                     ToolAction(InkIcon.Pages, stringResource(R.string.editor_study_review),
                         if (due.isEmpty()) stringResource(R.string.editor_study_review_none) else pluralStringResource(R.plurals.editor_study_review_detail, due.size, due.size)) {
                         if (due.isNotEmpty()) startReview(due)
                     }
-                    ToolAction(InkIcon.VisibilityOff, stringResource(R.string.editor_study_draw), stringResource(R.string.editor_study_draw_detail)) { startCovering() }
-                    ToolToggle(stringResource(R.string.editor_study_mode), stringResource(R.string.editor_study_mode_detail), studying, { on ->
-                        canvas?.flushInput(); studying = on; revealedCovers = emptyList(); reviewing = false; reviewQueue = emptyList()
-                        if (on && mode == CanvasMode.Cover) mode = CanvasMode.Write
-                        if (on) sheet = null
-                    })
-                    Text(pluralStringResource(R.plurals.editor_study_count, covers, covers), Modifier.padding(horizontal = 4.dp), fontSize = 12.sp, color = ChromeMuted)
                 }
                 "gestures" -> {
                     ToolToggle(stringResource(R.string.editor_write_with_finger), "", fingerDrawing, { fingerDrawing = it })

@@ -40,7 +40,11 @@ internal fun StudyBar(
         border = BorderStroke(1.dp, ChromeLine), shadowElevation = 4.dp) {
         Row(Modifier.padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                if (covering) stringResource(R.string.editor_study_drag_hint) else stringResource(R.string.editor_study_progress, revealed, total),
+                when {
+                    covering -> stringResource(R.string.editor_study_drag_hint)
+                    revealed == 0 -> stringResource(R.string.editor_study_tap_hint)
+                    else -> stringResource(R.string.editor_study_progress, revealed, total)
+                },
                 Modifier.weight(1f, fill = false).padding(end = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
