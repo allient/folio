@@ -35,9 +35,10 @@ internal object ShapeLibrary {
         ),
         "Connectors" to listOf(
             ShapeKind.Line, ShapeKind.Arrow, ShapeKind.DoubleArrow, ShapeKind.ElbowLine, ShapeKind.ElbowArrow, ShapeKind.ElbowDouble,
-            ShapeKind.SCurve, ShapeKind.SCurveArrow, ShapeKind.SCurveDouble,
+            ShapeKind.SCurve, ShapeKind.SCurveArrow, ShapeKind.SCurveDouble, ShapeKind.Leader,
         ),
         "UML" to listOf(ShapeKind.Arrow, ShapeKind.Inheritance, ShapeKind.Aggregation, ShapeKind.Composition),
+        "Measure" to listOf(ShapeKind.Dimension, ShapeKind.Leader, ShapeKind.Line, ShapeKind.DoubleArrow, ShapeKind.Angle, ShapeKind.RightAngle, ShapeKind.Axes2D),
     )
 
     fun points(kind: ShapeKind, a: Offset, b: Offset, start: Offset, finish: Offset, width: Float, height: Float, headSize: Float, unbounded: Boolean): List<Offset> {
@@ -174,6 +175,21 @@ internal object ShapeLibrary {
                 val s1 = along(diamond / 2f, diamond * .3f); val s2 = along(diamond / 2f, -diamond * .3f)
                 if (kind == ShapeKind.Aggregation) listOf(start, far, s1, finish, s2, far)
                 else listOf(start, far, s1, finish, s2, far, finish, s1, s2)
+            }
+            // A label line: a small ring on the spot it names, then the line to where the number goes.
+            ShapeKind.Leader -> {
+                val r = (headSize * .22f).coerceAtMost(len * .2f)
+                // The ring starts and ends where the line leaves it, so the polyline has no stray chord.
+                val from = kotlin.math.atan2(uy.toDouble(), ux.toDouble())
+                val ring = (0..16).map { i -> val t = from + i / 16.0 * 2 * PI; Offset(start.x + (r * cos(t)).toFloat() / width, start.y + (r * sin(t)).toFloat() / height) }
+                (ring + finish).map { clamp(it) }
+            }
+            // A dimension line: the line with a 45° tick and a short extension mark across each end (its label is text).
+            ShapeKind.Dimension -> {
+                val t = (headSize * .55f).coerceAtMost(len * .3f)
+                fun mark(at: Offset, along: Float, across: Float) = Offset(at.x + (ux * along - uy * across) / width, at.y + (uy * along + ux * across) / height)
+                listOf(mark(start, -t, -t), mark(start, t, t), start, mark(start, 0f, t * 1.6f), mark(start, 0f, -t * 1.6f), start, finish,
+                    mark(finish, 0f, t * 1.6f), mark(finish, 0f, -t * 1.6f), finish, mark(finish, -t, -t), mark(finish, t, t)).map { clamp(it) }
             }
             else -> listOf(start, finish)
         }

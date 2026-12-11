@@ -39,6 +39,48 @@ internal fun templateNameRes(id: String): StringResource? = when (id) {
     "court-football" -> Res.string.template_court_football
     "court-basketball" -> Res.string.template_court_basketball
     "court-tennis" -> Res.string.template_court_tennis
+    "ecg" -> Res.string.template_ecg
+    "soap" -> Res.string.template_soap
+    "history-physical" -> Res.string.template_history_physical
+    "drug-cards" -> Res.string.template_drug_cards
+    "differential" -> Res.string.template_differential
+    "anatomy-labels" -> Res.string.template_anatomy_labels
+    "lab-fishbones" -> Res.string.template_lab_fishbones
+    "rotation-log" -> Res.string.template_rotation_log
+    "wireframe-phone" -> Res.string.template_wireframe_phone
+    "wireframe-tablet" -> Res.string.template_wireframe_tablet
+    "wireframe-desktop" -> Res.string.template_wireframe_desktop
+    "wireframe-watch" -> Res.string.template_wireframe_watch
+    "crazy-8s" -> Res.string.template_crazy_eights
+    "journey-map" -> Res.string.template_journey_map
+    "persona" -> Res.string.template_persona
+    "user-flow" -> Res.string.template_user_flow
+    "usability-test" -> Res.string.template_usability_test
+    "design-critique" -> Res.string.template_design_critique
+    "system-design" -> Res.string.template_system_design
+    "database-tables" -> Res.string.template_database_tables
+    "api-sheet" -> Res.string.template_api_sheet
+    "bug-report" -> Res.string.template_bug_report
+    "standup" -> Res.string.template_standup
+    "retrospective" -> Res.string.template_retrospective
+    "perspective-one" -> Res.string.template_perspective_one
+    "perspective-two" -> Res.string.template_perspective_two
+    "scale-grid" -> Res.string.template_scale_grid
+    "title-block" -> Res.string.template_title_block
+    "elevation-sheet" -> Res.string.template_elevation_sheet
+    "site-analysis" -> Res.string.template_site_analysis
+    "lesson-plan" -> Res.string.template_lesson_plan
+    "seating-chart" -> Res.string.template_seating_chart
+    "grading-grid" -> Res.string.template_grading_grid
+    "engineering-paper" -> Res.string.template_engineering_paper
+    "log-graph" -> Res.string.template_log_graph
+    "polar-graph" -> Res.string.template_polar_graph
+    "coordinate-plane" -> Res.string.template_coordinate_plane
+    "chord-boxes" -> Res.string.template_chord_boxes
+    "drum-staff" -> Res.string.template_drum_staff
+    "case-notes" -> Res.string.template_case_notes
+    "client-intake" -> Res.string.template_client_intake
+    "action-items" -> Res.string.template_action_items
     else -> null
 }
 
@@ -46,7 +88,9 @@ internal fun templateCategoryRes(category: String): StringResource? = when (cate
     "All" -> Res.string.template_category_all; "Recent" -> Res.string.template_category_recent; "General" -> Res.string.template_category_general
     "Planner" -> Res.string.template_category_planner; "Work" -> Res.string.template_category_work; "Learn" -> Res.string.template_category_learn
     "Art" -> Res.string.template_category_art; "Custom" -> Res.string.template_category_custom; "Recommended" -> Res.string.template_category_recommended
-    "Write" -> Res.string.template_category_write
+    "Write" -> Res.string.template_category_write; "Medical" -> Res.string.template_category_medical
+    "Design" -> Res.string.template_category_design; "Code" -> Res.string.template_category_code; "Architecture" -> Res.string.template_category_architecture
+    "Teaching" -> Res.string.template_category_teaching; "Science" -> Res.string.template_category_science; "Music" -> Res.string.template_category_music
     else -> null
 }
 

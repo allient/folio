@@ -246,6 +246,12 @@
     <string name="block_insert_table">Tabelle einfügen</string>
     <string name="block_sticker_category">Sticker-Kategorie %1$d</string>
     <string name="block_sticker">Sticker %1$s</string>
+    <string name="block_diagram_body_front">Körperumriss, vorne</string>
+    <string name="block_diagram_body_back">Körperumriss, hinten</string>
+    <string name="block_diagram_lungs">Umriss der Lunge</string>
+    <string name="block_diagram_heart">Umriss des Herzens</string>
+    <string name="block_diagram_kidney">Umriss der Niere</string>
+    <string name="block_diagram_tooth">Umriss eines Zahns</string>
     <string name="block_selected_cells">Ausgewählte Zellen</string>
     <string name="block_row_above">Zeile darüber</string>
     <string name="block_row_below">Zeile darunter</string>
@@ -505,4 +511,10 @@
     <string name="panel_insert_after">Seite danach einfügen</string>
     <string name="panel_drag_page">Seite %1$d zum Neuanordnen ziehen</string>
     <string name="tools_fast_scroll">Zu einer Seite scrollen</string>
+    <string name="block_write_code">Code schreiben</string>
+    <string name="block_copy_code">Code kopieren</string>
+    <string name="block_code_to_note">Als Notiz zeigen</string>
+    <string name="tools_shape_group_measure">Messen</string>
+    <string name="tools_shape_dimension">Maßlinie</string>
+    <string name="tools_shape_leader">Nummerierte Beschriftungslinie</string>
 </resources>

@@ -69,6 +69,7 @@ class PageJsonTest {
         blocks = listOf(
             InkBlock(id = "b1", kind = InkBlock.Table, rows = listOf(.25f, .75f), columns = listOf(.5f, .5f), merges = listOf(listOf(0, 0, 1, 1), listOf(1, 0, 1, 1)), textColor = 0xFF112233.toInt(), fill = 0x11223344),
             InkBlock(id = "b2", kind = InkBlock.Sticky, text = "sticky \"note\"", textColor = 0),
+            InkBlock(id = "b3", kind = InkBlock.Cover, headerRow = false, headerColumn = false, review = "d=20123;i=3;e=2500;r=2;l=0"),
         ),
     )
 

@@ -59,7 +59,7 @@ internal fun ColumnScope.TemplatesPanel(
     val wide = LocalConfiguration.current.screenWidthDp >= 600
     val aspect = notebook.widePageAspect ?: 0f
     val shape = pageHeightRatio(aspect)
-    val tabs = listOf("Custom", "Recent", "General", "Learn", "Planner", "Write", "Work", "Art")
+    val tabs = listOf("Custom", "Recent", "General", "Learn", "Planner", "Write", "Work", "Art", "Medical", "Design", "Code", "Architecture", "Teaching", "Science", "Music")
     val active = tab.takeIf { it in tabs } ?: "General"
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     deleting?.let { id -> DeleteOwnTemplateDialog(onConfirm = { own.api.onDelete(id); deleting = null }, onDismiss = { deleting = null }) }

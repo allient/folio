@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a person uses Folio for (Professions): the library question and Preferences. Stored ids stay English. -->
+<resources>
+    <string name="profession_title">你用 Folio 做什么？</string>
+    <string name="profession_detail">你所在领域的模板、图形和符号会排在前面，其他内容照样都有。</string>
+    <string name="profession_skip">跳过</string>
+    <string name="profession_pref_title">你的领域</string>
+    <string name="profession_pref_detail">优先显示你的模板、图形和符号</string>
+    <string name="profession_not_set">未选择</string>
+    <string name="profession_student">学生</string>
+    <string name="profession_medical">医学与护理</string>
+    <string name="profession_design">UI/UX 与产品设计</string>
+    <string name="profession_software">软件工程</string>
+    <string name="profession_architecture">建筑</string>
+    <string name="profession_engineering">工程</string>
+    <string name="profession_science">数学与科学</string>
+    <string name="profession_teaching">教学</string>
+    <string name="profession_business">商务与法律</string>
+    <string name="profession_music">音乐</string>
+    <string name="profession_general">其他</string>
+</resources>

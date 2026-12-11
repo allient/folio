@@ -22,12 +22,14 @@ internal class HomePreferencesStore(private val context: Context) {
             trashRetentionDays = preferences.getInt(RETENTION, defaults.trashRetentionDays).takeIf { it in setOf(0, 7, 30) } ?: defaults.trashRetentionDays,
             // The language lives with the platform (AppLocales), so Android 13's per-app setting and this one stay the same.
             language = AppLocales.choice(context),
+            profession = Professions.stored(preferences.getString(PROFESSION, null)),
         )
     }
 
     fun write(value: HomePreferences) {
         preferences.edit().putString(ACCENT, value.accent).putString(CORNERS, value.corners).putString(VIEW, value.viewMode)
-            .putString(SORT, value.sort).putBoolean(FULLSCREEN, value.startFullscreen).putBoolean(INK_SEARCH, value.searchHandwriting).putInt(RETENTION, value.trashRetentionDays).apply()
+            .putString(SORT, value.sort).putBoolean(FULLSCREEN, value.startFullscreen).putBoolean(INK_SEARCH, value.searchHandwriting).putInt(RETENTION, value.trashRetentionDays)
+            .putString(PROFESSION, value.profession).apply()
     }
 
     companion object {
@@ -39,5 +41,10 @@ internal class HomePreferencesStore(private val context: Context) {
         const val FULLSCREEN = "start_fullscreen"
         private const val INK_SEARCH = "search-handwriting"
         const val RETENTION = "trash_retention_days"
+        const val PROFESSION = "profession"
+
+        /** What the person uses Folio for, for the editor's stamps and symbols. */
+        fun profession(context: Context): String =
+            Professions.stored(context.getSharedPreferences(NAME, Context.MODE_PRIVATE).getString(PROFESSION, null))
     }
 }

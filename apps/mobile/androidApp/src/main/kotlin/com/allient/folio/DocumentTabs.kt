@@ -26,6 +26,8 @@ internal fun DocumentTabs(
     tabs: List<DocumentTab>, currentId: String?, listTitle: String, tagPrefix: String,
     listButtonTag: String = "$tagPrefix-list", closeTagPrefix: String = "$tagPrefix-close-tab",
     onSelect: (String) -> Unit, onClose: (String) -> Unit, onHideTabs: () -> Unit, onCloseOthers: () -> Unit,
+    /** The reader keeps 32 dp (its layout bands depend on it); notebooks use 40 dp for an easier close button. */
+    height: androidx.compose.ui.unit.Dp = 32.dp,
 ) {
     if (tabs.isEmpty()) return
     var showList by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -40,7 +42,7 @@ internal fun DocumentTabs(
     val tabShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
     // Unfocused tabs: a clear grey between the bar and the white active tab, in any theme.
     val inactiveTab = androidx.compose.ui.graphics.lerp(colors.surface, colors.onSurface, 0.16f)
-    Row(Modifier.fillMaxWidth().height(32.dp).background(colors.surfaceVariant).padding(start = 6.dp, end = 6.dp, top = 3.dp), verticalAlignment = Alignment.Bottom) {
+    Row(Modifier.fillMaxWidth().height(height).background(colors.surfaceVariant).padding(start = 6.dp, end = 6.dp, top = 3.dp), verticalAlignment = Alignment.Bottom) {
         androidx.compose.foundation.lazy.LazyRow(Modifier.weight(1f).fillMaxHeight().testTag("$tagPrefix-tabs"), state = listState,
             horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
             items(tabs.size, key = { tabs[it].id }) { index ->
@@ -55,7 +57,7 @@ internal fun DocumentTabs(
                         Text(book.title, fontSize = 12.sp, color = if (active) colors.onSurface else colors.onSurfaceVariant,
                             fontWeight = if (active) FontWeight.Medium else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    IconButton(onClick = { onClose(book.id) }, modifier = Modifier.size(24.dp).testTag("$closeTagPrefix-${book.id}").semantics { contentDescription = closeDescription }) {
+                    IconButton(onClick = { onClose(book.id) }, modifier = Modifier.size(if (height > 32.dp) 36.dp else 24.dp).testTag("$closeTagPrefix-${book.id}").semantics { contentDescription = closeDescription }) {
                         InkSymbol(InkIcon.Close, Modifier.size(10.dp), if (active) colors.onSurface else colors.onSurfaceVariant)
                     }
                 }

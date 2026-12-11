@@ -25,7 +25,7 @@ class NewNotePageTest {
     }
 
     @Test fun theTabsFollowTheAskedOrderAndEveryOneHasTemplates() {
-        assertEquals(listOf("Recommended", "General", "Learn", "Planner", "Write", "Work", "Art"), NewNotePage.tabs.filter { it != "Custom" })
+        assertEquals(listOf("Recommended", "General", "Learn", "Planner", "Write", "Work", "Art", "Medical", "Design", "Code", "Architecture", "Teaching", "Science", "Music"), NewNotePage.tabs.filter { it != "Custom" })
         NewNotePage.tabs.filter { it != "Custom" }.forEach { assertTrue(NotebookTemplateCatalog.inCategory(it).isNotEmpty(), it) }
     }
 

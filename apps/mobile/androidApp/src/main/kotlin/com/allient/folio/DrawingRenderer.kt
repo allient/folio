@@ -61,7 +61,7 @@ internal object NotebookRenderer {
 
     fun drawPage(canvas: Canvas, page: NotebookPage, width: Int, height: Int, filesDir: File? = null,
                  allowImageDecode: Boolean = true, ink: JetpackInkEngine? = null, viewportZoom: Float = 1f,
-                 imageBitmaps: Map<String, android.graphics.Bitmap>? = null, drawBackground: Boolean = true) {
+                 imageBitmaps: Map<String, android.graphics.Bitmap>? = null, drawBackground: Boolean = true, covers: Boolean = true) {
         val w = width.toFloat()
         val h = height.toFloat()
         if (drawBackground && !page.template.startsWith("inf-")) { canvas.drawColor(PagePaper.argb(page.paperColor)); drawTemplate(canvas, page.template, w, h, page.paperColor) }
@@ -75,6 +75,41 @@ internal object NotebookRenderer {
             val clip = if (page.strokes.size >= CULL_MIN_STROKES) canvas.clipBounds else null
             for (stroke in page.strokes) if (stroke.layerId == layer.id && (clip == null || strokeInView(stroke, clip, w, h))) drawStroke(canvas, stroke, w, h, ink, viewportZoom)
             for (item in objects) if (PageOrder.z(item) >= PageOrder.INK) drawObject(canvas, item, w, h, scratch, filesDir, allowImageDecode, imageBitmaps)
+        }
+        if (covers) drawCovers(canvas, page, w, h)
+    }
+
+    /**
+     * Study covers, over everything else on the page. Outside study mode (and in thumbnails and exports) a cover is a faint
+     * tint with a dashed edge, so what it covers still shows; while [studying] it is solid with a question mark until it is
+     * [revealed], and then only its dashed edge stays.
+     */
+    /** [current] is the card a flashcard review asks now: drawn in [CoverAsked] with a heavier edge so it stands out. */
+    fun drawCovers(canvas: Canvas, page: NotebookPage, w: Float, h: Float, studying: Boolean = false, revealed: Set<String> = emptySet(), current: String? = null) {
+        val hiddenLayers = page.layers.filterNot { it.visible }.map { it.id }.toSet()
+        val covers = page.blocks.filter { it.kind == InkBlock.Cover && it.layerId !in hiddenLayers }.sortedBy { it.z }
+        if (covers.isEmpty()) return
+        val paint = local.get()!!.paint.apply { reset(); isAntiAlias = true }
+        val dash = android.graphics.DashPathEffect(floatArrayOf(w * .012f, w * .008f), 0f)
+        covers.forEach { cover ->
+            val left = cover.x * w; val top = cover.y * h; val right = (cover.x + cover.width) * w; val bottom = (cover.y + cover.height) * h
+            val colour = if (cover.id == current) CoverAsked else if (cover.fill == 0) CoverFill else cover.fill
+            val radius = minOf(right - left, bottom - top) * .12f
+            if (studying && cover.id !in revealed) {
+                paint.style = Paint.Style.FILL; paint.pathEffect = null; paint.color = colour
+                canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint)
+                paint.color = Color.argb(170, 255, 255, 255); paint.textAlign = Paint.Align.CENTER; paint.isFakeBoldText = true
+                paint.textSize = minOf(bottom - top, right - left) * .55f
+                canvas.drawText("?", (left + right) / 2f, (top + bottom) / 2f - (paint.ascent() + paint.descent()) / 2f, paint)
+                paint.isFakeBoldText = false; paint.textAlign = Paint.Align.LEFT
+            } else if (!studying) {
+                paint.style = Paint.Style.FILL; paint.pathEffect = null; paint.color = Color.argb(56, Color.red(colour), Color.green(colour), Color.blue(colour))
+                canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint)
+            }
+            paint.style = Paint.Style.STROKE; paint.strokeWidth = (w * if (cover.id == current) .006f else .003f).coerceAtLeast(1f); paint.color = colour
+            paint.pathEffect = if (cover.id == current) null else dash
+            if (!studying || cover.id in revealed || cover.id == current) canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint)
+            paint.pathEffect = null
         }
     }
 
@@ -381,6 +416,7 @@ internal object NotebookRenderer {
         val left = block.x * w; val top = block.y * h; val right = (block.x + block.width) * w; val bottom = (block.y + block.height) * h
         val paint = local.get()!!.paint.apply { reset(); isAntiAlias = true }
         if (block.kind == InkBlock.Sticky) { drawSticky(canvas, block, left, top, right, bottom, w, paint); return }
+        if (block.kind == InkBlock.Cover) return // drawn over everything by drawCovers
         val columns = block.columns.ifEmpty { listOf(1f) }.let { c -> val sum = c.sum().coerceAtLeast(.001f); c.map { it / sum } }
         val rows = block.rows.ifEmpty { listOf(1f) }.let { r -> val sum = r.sum().coerceAtLeast(.001f); r.map { it / sum } }
         val xs = FloatArray(columns.size + 1).also { var a = left; it[0] = a; columns.forEachIndexed { i, f -> a += f * (right - left); it[i + 1] = a } }
@@ -401,6 +437,7 @@ internal object NotebookRenderer {
     }
 
     private fun drawSticky(canvas: Canvas, block: InkBlock, left: Float, top: Float, right: Float, bottom: Float, w: Float, paint: Paint) {
+        if (block.code) { drawCode(canvas, block, left, top, right, bottom, w, paint); return }
         val fold = minOf(right - left, bottom - top) * .16f
         val path = local.get()!!.path.apply { rewind(); moveTo(left, top); lineTo(right, top); lineTo(right, bottom - fold); lineTo(right - fold, bottom); lineTo(left, bottom); close() }
         paint.style = Paint.Style.FILL; paint.setShadowLayer(w * .006f, 0f, w * .003f, 0x33000000)
@@ -415,6 +452,63 @@ internal object NotebookRenderer {
             val layout = android.text.StaticLayout.Builder.obtain(block.text, 0, block.text.length, textPaint, (right - left - pad * 2).toInt().coerceAtLeast(1)).build()
             canvas.save(); canvas.clipRect(left, top, right, bottom); canvas.translate(left + pad, top + pad); layout.draw(canvas); canvas.restore()
         }
+    }
+
+    /**
+     * A code block: a light panel with line numbers in a gutter and the code in monospace, coloured by [CodeHighlight].
+     * Lines are never wrapped, so the numbers stay true; what does not fit is clipped.
+     */
+    private fun drawCode(canvas: Canvas, block: InkBlock, left: Float, top: Float, right: Float, bottom: Float, w: Float, paint: Paint) {
+        val radius = w * .01f
+        paint.style = Paint.Style.FILL; paint.color = if (block.fill == 0) CodeFill else block.fill
+        canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint)
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = (w * .0015f).coerceAtLeast(1f); paint.color = Color.argb(40, 0, 0, 0)
+        canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint)
+        val code = CodeHighlight.expandTabs(block.text)
+        val text = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = android.graphics.Typeface.MONOSPACE; textSize = block.textSize * w / 600f }
+        val lines = code.split('\n')
+        val digits = lines.size.toString().length.coerceAtLeast(2)
+        val pad = w * .014f
+        val gutter = pad + text.measureText("0".repeat(digits)) + pad
+        val lineHeight = text.fontSpacing
+        paint.style = Paint.Style.STROKE; paint.color = Color.argb(30, 0, 0, 0)
+        canvas.drawLine(left + gutter, top + pad * .5f, left + gutter, bottom - pad * .5f, paint)
+        canvas.save(); canvas.clipRect(left, top, right, bottom)
+        val ink = if (block.textColor == 0) StickyInk else block.textColor
+        val spans = CodeHighlight.spans(code)
+        var offset = 0; var spanIndex = 0
+        lines.forEachIndexed { index, line ->
+            val baseline = top + pad + lineHeight * (index + 1) - text.descent()
+            if (baseline - lineHeight > bottom) return@forEachIndexed
+            text.color = CodeGutter; text.textAlign = Paint.Align.RIGHT
+            canvas.drawText((index + 1).toString(), left + gutter - pad, baseline, text)
+            text.textAlign = Paint.Align.LEFT
+            var x = left + gutter + pad; var at = 0
+            fun run(until: Int, colour: Int) {
+                if (until <= at) return
+                text.color = colour; val part = line.substring(at, until)
+                canvas.drawText(part, x, baseline, text); x += text.measureText(part); at = until
+            }
+            while (spanIndex < spans.size && spans[spanIndex].end <= offset) spanIndex++
+            var k = spanIndex
+            while (k < spans.size && spans[k].start < offset + line.length) {
+                val span = spans[k]
+                run((span.start - offset).coerceIn(0, line.length), ink)
+                run((span.end - offset).coerceIn(0, line.length), codeColour(span.kind, ink))
+                if (span.end > offset + line.length) break
+                k++
+            }
+            run(line.length, ink)
+            offset += line.length + 1
+        }
+        canvas.restore()
+    }
+
+    private fun codeColour(kind: CodeHighlight.Kind, ink: Int) = when (kind) {
+        CodeHighlight.Kind.Keyword -> CodeKeyword
+        CodeHighlight.Kind.Text -> CodeString
+        CodeHighlight.Kind.Comment -> CodeGutter
+        CodeHighlight.Kind.Number -> CodeNumber
     }
 
     private fun drawTemplate(canvas: Canvas, template: String, w: Float, h: Float, paper: String) {

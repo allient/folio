@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a person uses Folio for (Professions): the library question and Preferences. Stored ids stay English. -->
+<resources>
+    <string name="profession_title">¿Para qué usas Folio?</string>
+    <string name="profession_detail">Las plantillas, formas y símbolos de tu campo aparecen primero. Sigues teniendo todo.</string>
+    <string name="profession_skip">Omitir</string>
+    <string name="profession_pref_title">Tu campo</string>
+    <string name="profession_pref_detail">Pone primero tus plantillas, formas y símbolos</string>
+    <string name="profession_not_set">Sin elegir</string>
+    <string name="profession_student">Estudiante</string>
+    <string name="profession_medical">Medicina y enfermería</string>
+    <string name="profession_design">Diseño UI/UX y de producto</string>
+    <string name="profession_software">Ingeniería de software</string>
+    <string name="profession_architecture">Arquitectura</string>
+    <string name="profession_engineering">Ingeniería</string>
+    <string name="profession_science">Matemáticas y ciencias</string>
+    <string name="profession_teaching">Docencia</string>
+    <string name="profession_business">Negocios y derecho</string>
+    <string name="profession_music">Música</string>
+    <string name="profession_general">Otra cosa</string>
+</resources>

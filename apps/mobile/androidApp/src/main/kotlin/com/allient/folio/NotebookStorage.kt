@@ -100,7 +100,11 @@ internal data class InkImage(
     val z: Float = 0f,
 )
 
-/** Tables and sticky notes. Geometry is page-normalised like images; a table's rows and columns are fractions of its height and width. */
+/**
+ * Tables, sticky notes and study covers ([StudyCovers]). Geometry is page-normalised like images; a table's rows and columns
+ * are fractions of its height and width. A cover is stored with no header row or column and a border, so a version that
+ * does not know covers draws it as a plain filled box.
+ */
 internal data class InkBlock(
     val id: String = UUID.randomUUID().toString(),
     val kind: String,
@@ -126,7 +130,11 @@ internal data class InkBlock(
     val z: Float = 1f,
     /** A sticky note's text colour; 0 = the default dark ink. JSON `textColor`, written only when set. */
     val textColor: Int = 0,
-) { companion object { const val Table = "table"; const val Sticky = "sticky" } }
+    /** A study cover's flashcard schedule (SpacedRepetition.encode); JSON `review`, written only when set. */
+    val review: String = "",
+    /** A sticky note shown as a code block (monospace, line numbers, coloured keywords); JSON `code`, written only when set. Older versions show a plain note. */
+    val code: Boolean = false,
+) { companion object { const val Table = "table"; const val Sticky = "sticky"; const val Cover = StudyCovers.KIND } }
 
 internal data class NoteAttachment(
     val id: String = UUID.randomUUID().toString(),
@@ -1089,7 +1097,7 @@ internal class NotebookStorage(context: Context) {
                 block.optBoolean("headerRow", true), block.optBoolean("headerColumn", true), block.number("borderWidth", 3f, 0f, 16f),
                 block.optInt("borderColor", 0xFF8E8E93.toInt()), block.optInt("headerFill", 0xFFC0C0C3.toInt()),
                 block.optJSONArray("merges")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optJSONArray(i)?.takeIf { it.length() == 4 }?.let { m -> List(4) { k -> m.optInt(k) } } } }.orEmpty(),
-                block.number("z", 1f, -1e6f, 1e6f), block.optInt("textColor", 0))
+                block.number("z", 1f, -1e6f, 1e6f), block.optInt("textColor", 0), block.optString("review", "").take(200), block.optBoolean("code", false))
         }
         val referencedLayers = (strokes.map { it.layerId } + texts.map { it.layerId } + images.map { it.layerId } + blocks.map { it.layerId }).distinct()
         val recoveredLayers = referencedLayers.filter { id -> layers.none { it.id == id } }.map { InkLayer(id = it, name = "Recovered layer") }
@@ -1167,6 +1175,8 @@ internal class NotebookStorage(context: Context) {
                         .put("borderColor", block.borderColor).put("headerFill", block.headerFill).put("z", finite(block.z, 1f).toDouble())
                         .put("merges", array(block.merges.map { array(it) }))
                         .apply { if (block.textColor != 0) put("textColor", block.textColor) }
+                        .apply { if (block.review.isNotEmpty()) put("review", block.review) }
+                        .apply { if (block.code) put("code", true) }
                 })).apply { PagePaper.stored(page.paperColor).let { if (it.isNotEmpty()) put("paperColor", it) } }
         }))
 

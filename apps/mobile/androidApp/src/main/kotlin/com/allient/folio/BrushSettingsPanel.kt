@@ -113,9 +113,9 @@ internal fun BrushSettings(brush: BrushStyle, presets: List<BrushStyle>, onChang
         fun setWidth(value: Float) = onChange(brush.copy(width = ((value / step).roundToInt() * step).coerceIn(range)))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.tools_size), fontSize = 12.sp, modifier = Modifier.weight(1f))
-            InkToolButton(InkIcon.Previous, stringResource(R.string.brush_decrease_width), { setWidth(widthPx - step) }, buttonSize = 28.dp, enabled = widthPx > range.start, tag = "Decrease brush width")
+            InkToolButton(InkIcon.Previous, stringResource(R.string.brush_decrease_width), { setWidth(widthPx - step) }, buttonSize = 44.dp, enabled = widthPx > range.start, tag = "Decrease brush width")
             Text(stringResource(R.string.brush_px, widthPx), fontSize = 12.sp)
-            InkToolButton(InkIcon.Next, stringResource(R.string.brush_increase_width), { setWidth(widthPx + step) }, buttonSize = 28.dp, enabled = widthPx < range.endInclusive, tag = "Increase brush width")
+            InkToolButton(InkIcon.Next, stringResource(R.string.brush_increase_width), { setWidth(widthPx + step) }, buttonSize = 44.dp, enabled = widthPx < range.endInclusive, tag = "Increase brush width")
         }
         VariableWidthSlider(widthPx.coerceIn(range), range.start, range.endInclusive, Modifier.fillMaxWidth().height(34.dp)) { setWidth(it) }
         Row { Text(stringResource(R.string.brush_opacity), fontSize = 12.sp, modifier = Modifier.weight(1f)); Text(stringResource(R.string.tools_percent, android.graphics.Color.alpha(brush.color) * 100 / 255), fontSize = 12.sp) }

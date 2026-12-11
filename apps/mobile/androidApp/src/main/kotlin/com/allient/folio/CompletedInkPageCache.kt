@@ -74,7 +74,7 @@ internal class CompletedInkPageCache {
                 if (below.isNotEmpty()) record("${layer.id}/below", below to images) { target ->
                     NotebookRenderer.drawPage(target, page.copy(layers = listOf(layer), strokes = emptyList(), images = below.filterIsInstance<InkImage>(),
                         blocks = below.filterIsInstance<InkBlock>(), texts = below.filterIsInstance<InkText>()), w, h, filesDir,
-                        allowImageDecode = false, imageBitmaps = images, drawBackground = false)
+                        allowImageDecode = false, imageBitmaps = images, drawBackground = false, covers = false)
                 }
                 val layerStrokes = page.strokes.filter { it.layerId == layer.id }
                 // With a window: how big a stroke has to look to get its full shape (see detailCutoff).
@@ -101,7 +101,7 @@ internal class CompletedInkPageCache {
                 if (above.isNotEmpty()) record("${layer.id}/above", above to images) { target ->
                     NotebookRenderer.drawPage(target, page.copy(layers = listOf(layer), strokes = emptyList(), images = above.filterIsInstance<InkImage>(),
                         blocks = above.filterIsInstance<InkBlock>(), texts = above.filterIsInstance<InkText>()), w, h, filesDir,
-                        allowImageDecode = false, imageBitmaps = images, drawBackground = false)
+                        allowImageDecode = false, imageBitmaps = images, drawBackground = false, covers = false)
                 }
             }
             val iterator = blocks.iterator()
