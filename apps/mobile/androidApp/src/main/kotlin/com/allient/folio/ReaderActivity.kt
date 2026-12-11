@@ -65,6 +65,7 @@ import com.allient.folio.reader.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.collectLatest
 import org.json.JSONObject
 import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.epub.*
@@ -597,6 +598,39 @@ class ReaderActivity : AppCompatActivity() {
                             val paneWidthPx = with(density) { paneWidth.toPx() }
                             val fastScroll = remember { FastScrollState() }
                             pdfHandleHolder[0] = fastScroll
+                            // What the caches hold was rendered for one zoom, margin, crop and width: after a change it can never hit again.
+                            LaunchedEffect(pdfLiveZoom, pdfMargin, pdfContentFit, pdfFitWidth, cropRect, paneWidthPx) { PdfPageCache.sharp.clear() }
+                            // Preload: pages just beyond the screen (2 ahead, 1 behind) at the width their views will ask for, one at a time.
+                            // A scroll, a pinch or the fast-scroll handle restarts it, which
+                            // cancels the page in flight between pages; the 120 ms wait keeps it off while the list is moving.
+                            val preloadState = remember { intArrayOf(-1, 1) }
+                            LaunchedEffect(listState, session, pdfLiveZoom, pdfMargin, pdfContentFit, pdfFitWidth, cropRect, imageAdjustments, paneWidthPx, fastScrolling) {
+                                if (fastScrolling) return@LaunchedEffect
+                                val inset = 24f + pdfMargin * density.density
+                                val fitWidthOn = pdfContentFit && pdfFitWidth
+                                val viewWidth = paneWidthPx.roundToInt().toFloat()
+                                suspend fun widthFor(index: Int): Int? {
+                                    val ratio = withContext(Dispatchers.IO) { session.aspect(index) }
+                                    val box = cropRect ?: if (pdfContentFit) {
+                                        try { withContext(Dispatchers.IO) { session.contentBounds(index) } }
+                                        catch (cancelled: CancellationException) { throw cancelled }
+                                        catch (error: Exception) { return null }
+                                    } else null
+                                    val crop = box ?: android.graphics.RectF(0f, 0f, 1f, 1f)
+                                    val slot = if (cropRect == null && fitWidthOn && box != null) fitWidthSlotHeight(paneWidthPx, inset, ratio, box.width(), box.height()) else paneWidthPx / ratio
+                                    val visible = pdfVisibleWidth(viewWidth, slot, inset, ratio, crop.width(), crop.height(), fitWidthOn, pdfLiveZoom)
+                                    return pdfRenderKeyWidth(pdfPageWidth(visible, crop.width()))
+                                }
+                                snapshotFlow { listState.layoutInfo.visibleItemsInfo.let { v -> if (v.isEmpty()) null else v.first().index to v.last().index } }
+                                    .collectLatest { range ->
+                                        if (range == null) return@collectLatest
+                                        val (first, last) = range
+                                        if (preloadState[0] >= 0 && first != preloadState[0]) preloadState[1] = if (first > preloadState[0]) 1 else -1
+                                        preloadState[0] = first
+                                        delay(120)
+                                        PdfPagePreloader.run(session, this@ReaderActivity, first, last, preloadState[1], imageAdjustments, ::widthFor)
+                                    }
+                            }
                             Box(Modifier.fillMaxSize().fastScrollDrag(fastScroll, stylusDrags = tool == "Read", blocked = { tool != "Read" && penState.blocks(it) },
                                 take = if (tool == "Read") null else ({ penState.pinched = true; penState.takeFingers() }))) {
                             LazyColumn(Modifier.fillMaxSize().documentPinch(gestures.pinch, { factor -> (pdfLiveZoom * factor).coerceIn(1f, 4f) / pdfLiveZoom },
@@ -620,9 +654,20 @@ class ReaderActivity : AppCompatActivity() {
                             )), state = listState, userScrollEnabled = gestures.slide && tool == "Read") {
                                 items(session.pageCount) { index ->
                                     var ratio by remember(session, index) { mutableFloatStateOf(.707f) }
-                                    LaunchedEffect(session, index) { ratio = withContext(Dispatchers.IO) { session.aspect(index) } }
+                                    // With Fit Width the page is trimmed to its content and scaled up to the width: the slot must be as tall as that.
+                                    var fitted by remember(session, index, pdfContentFit, pdfFitWidth) { mutableStateOf<android.graphics.RectF?>(null) }
+                                    LaunchedEffect(session, index, pdfContentFit, pdfFitWidth) {
+                                        ratio = withContext(Dispatchers.IO) { session.aspect(index) }
+                                        fitted = if (pdfContentFit && pdfFitWidth && cropRect == null) {
+                                            try { withContext(Dispatchers.IO) { session.contentBounds(index) } }
+                                            catch (cancelled: CancellationException) { throw cancelled }
+                                            catch (error: Exception) { null }
+                                        } else null
+                                    }
                                     // Every page is drawn at the book's zoom, so a pinch zooms the whole book and the list scrolls through it.
-                                    val baseHeight = paneWidth / ratio
+                                    val baseHeight = fitted?.let { box ->
+                                        with(density) { fitWidthSlotHeight(paneWidth.toPx(), 24f + pdfMargin * density.density, ratio, box.width(), box.height()).toDp() }
+                                    } ?: (paneWidth / ratio)
                                     // A sideways drag on a zoomed page pans every page.
                                     PdfPage(index, Modifier.fillMaxWidth().height(baseHeight * pdfLiveZoom), with(density) { baseHeight.toPx() }) { _, x, _ -> pdfPanX = x }
                                 }
@@ -1441,6 +1486,9 @@ class ReaderActivity : AppCompatActivity() {
         navigator?.currentLocator?.value?.let { locator -> model.position(locator.toJSON().toString(), locator.locations.totalProgression ?: locator.locations.progression ?: 0.0) }
     }
     override fun onPause() { releasePenKeys(); saveReadingPosition(); super.onPause() }
+    // Low memory: the page caches are the first thing to give back (they refill by themselves when the reader needs pages).
+    override fun onTrimMemory(level: Int) { super.onTrimMemory(level); if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) PdfPageCache.clearAll() }
+    override fun onLowMemory() { super.onLowMemory(); PdfPageCache.clearAll() }
     override fun onDestroy() {
         val session=pdf; val book=publication
         super.onDestroy()

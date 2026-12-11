@@ -1,0 +1,139 @@
+package com.allient.folio
+
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.pdf.PdfDocument
+import android.view.View
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.File
+
+/** Page cache and preloading of the PDF reader (continuous scroll without blank pages). */
+class PdfPageCacheTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+
+    private fun book(pages: Int): File {
+        val file = File.createTempFile("page-cache-", ".pdf", context.cacheDir)
+        val pdf = PdfDocument()
+        try {
+            repeat(pages) { n ->
+                val page = pdf.startPage(PdfDocument.PageInfo.Builder(600, 900, n + 1).create())
+                val paint = Paint().apply { textSize = 24f; isAntiAlias = true }
+                for (line in 0 until 30) page.canvas.drawText("Folio page cache test page ${n + 1} line $line words words", 30f, 60f + line * 28f, paint)
+                pdf.finishPage(page)
+            }
+            file.outputStream().use(pdf::writeTo)
+        } finally { pdf.close() }
+        return file
+    }
+    private fun bitmap(side: Int) = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+    private fun key(page: Int, width: Int = 100, signature: Int = 0, owner: Long = 1) = PdfPageCache.Key(owner, page, width, signature)
+
+    @Test fun aCachedPageIsFoundAndAnotherIsNot() {
+        val cache = PdfPageCache(4 * 1024 * 1024); val image = bitmap(100)
+        assertNull(cache.get(key(1))); assertTrue(cache.put(key(1), image))
+        assertSame(image, cache.get(key(1))); assertNull(cache.get(key(2))); assertNull(cache.get(key(1, width = 112)))
+    }
+
+    @Test fun theCacheNeverHoldsMoreBytesThanItsBudget() {
+        val cache = PdfPageCache(2 * 1024 * 1024)  // a 400 x 400 page is 640 KB
+        repeat(12) { assertTrue(cache.put(key(it), bitmap(400)) ); assertTrue("bytes ${cache.bytes()}", cache.bytes() <= cache.maxBytes) }
+        assertEquals(3, cache.count()); assertNotNull(cache.get(key(11))); assertNull(cache.get(key(0)))
+    }
+
+    @Test fun aPageThatWouldTakeMoreThanHalfTheBudgetIsNotKept() {
+        val cache = PdfPageCache(1024 * 1024)
+        assertFalse(cache.put(key(1), bitmap(600))); assertEquals(0, cache.count())
+    }
+
+    @Test fun evictionNeverRecyclesABitmapAViewMayStillDraw() {
+        val cache = PdfPageCache(1024 * 1024); val shown = bitmap(300)
+        cache.put(key(1), shown); repeat(6) { cache.put(key(10 + it), bitmap(300)) }
+        assertNull(cache.get(key(1))); assertFalse("evicted but still drawable", shown.isRecycled)
+        cache.clear(); assertFalse(shown.isRecycled)
+    }
+
+    @Test fun changingTheImageAdjustmentsDropsTheOldPagesButOtherBooksStay() {
+        val cache = PdfPageCache(8 * 1024 * 1024)
+        cache.put(key(1, signature = 5), bitmap(100)); cache.put(key(2, signature = 6), bitmap(100)); cache.put(key(1, signature = 5, owner = 2), bitmap(100))
+        cache.retainSignature(1, 6)
+        assertNull(cache.get(key(1, signature = 5))); assertNotNull(cache.get(key(2, signature = 6))); assertNotNull(cache.get(key(1, signature = 5, owner = 2)))
+    }
+
+    @Test fun smoothingDoesNotChangeTheSignatureButThePixelSettingsDo() {
+        assertEquals(ReaderImageAdjustments().pixelSignature(), ReaderImageAdjustments(smoothing = false).pixelSignature())
+        assertNotEquals(ReaderImageAdjustments().pixelSignature(), ReaderImageAdjustments(embolden = 1).pixelSignature())
+        assertNotEquals(ReaderImageAdjustments(sharpen = 1).pixelSignature(), ReaderImageAdjustments(bleach = 1).pixelSignature())
+    }
+
+    @Test fun preloadTargetsAreAtMostTwoAheadAndOneBehind() {
+        assertEquals(listOf(7, 8, 4), PdfPagePreloader.sharpTargets(5, 6, 1, 100))
+        assertEquals(listOf(4, 3, 7), PdfPagePreloader.sharpTargets(5, 6, -1, 100))
+        assertEquals(listOf(1, 2), PdfPagePreloader.sharpTargets(0, 0, 1, 3).let { listOf(it[0], it[1]) })
+    }
+
+    @Test fun aSessionRendersEachPageOnceAndRendersAgainWhenAdjustmentsChange() {
+        PdfPageCache.clearAll(); val file = book(3); val session = PdfReaderSession(file)
+        try {
+            val plain = ReaderImageAdjustments()
+            val first = runBlocking { session.renderAdjusted(1, 400, plain) }
+            assertSame(first, runBlocking { session.renderAdjusted(1, 400, plain) })
+            assertSame(first, session.cachedSharp(1, 400, plain))
+            assertSame("smoothing only filters the drawing", first, session.cachedSharp(1, 400, ReaderImageAdjustments(smoothing = false)))
+            assertNull(session.cachedSharp(1, 400, ReaderImageAdjustments(embolden = 2)))
+            assertNull(session.cachedSharp(1, 416, plain))
+            session.close()
+            assertNull("closing the book empties its pages", PdfPageCache.sharp.get(PdfPageCache.Key(0, 1, 400, 0)))
+            assertEquals(0, PdfPageCache.sharp.count())
+        } finally { session.close(); file.delete(); PdfPageCache.clearAll() }
+    }
+
+    private fun onMain(block: () -> Unit) = instrumentation.runOnMainSync(block)
+    private fun field(view: PdfPageReaderView, name: String): Any? = PdfPageReaderView::class.java.getDeclaredField(name).apply { isAccessible = true }.get(view)
+
+    private fun withView(pages: Int, check: (PdfPageReaderView, PdfReaderSession) -> Unit) {
+        PdfPageCache.clearAll(); val file = book(pages); val session = PdfReaderSession(file)
+        lateinit var view: PdfPageReaderView
+        try {
+            onMain {
+                view = PdfPageReaderView(context)
+                view.measure(View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1400, View.MeasureSpec.EXACTLY))
+                view.layout(0, 0, 1000, 1400)
+            }
+            check(view, session)
+        } finally {
+            onMain { PdfPageReaderView::class.java.getDeclaredMethod("onDetachedFromWindow").apply { isAccessible = true }.invoke(view) }
+            session.close(); file.delete(); PdfPageCache.clearAll()
+        }
+    }
+    private fun until(timeout: Long = 8000, condition: () -> Boolean): Boolean {
+        val deadline = System.currentTimeMillis() + timeout; var ok = false
+        while (!ok && System.currentTimeMillis() < deadline) { onMain { ok = condition() }; if (!ok) Thread.sleep(20) }
+        return ok
+    }
+
+    @Test fun theSharpPageShowsAndStaysAfterZoomAndCropChanges() = withView(3) { view, session ->
+        onMain { view.show(session, 0, emptyList()) }
+        assertTrue("sharp page arrives", until { field(view, "bitmap") != null })
+        // Zoom and crop changes render again and the page is never left blank.
+        onMain { view.setDisplay(2f, 0f, 1f, 0f) }
+        Thread.sleep(300); assertTrue(until { field(view, "bitmap") != null })
+        onMain { view.setLayout(true, android.graphics.RectF(.1f, .1f, .9f, .9f), 0f, true, false) }
+        Thread.sleep(300); assertTrue(until { field(view, "bitmap") != null })
+    }
+
+    @Test fun aPageScrolledBackIsDrawnAtOnceFromTheCache() = withView(4) { view, session ->
+        onMain { view.show(session, 0, emptyList()) }
+        assertTrue(until { field(view, "bitmap") != null })
+        val first = field(view, "bitmap")
+        onMain { view.show(session, 1, emptyList()) }
+        assertTrue(until { field(view, "bitmap") != null && field(view, "bitmap") !== first })
+        onMain { view.show(session, 0, emptyList()) }
+        // Same call: the scope runs on the main thread immediately, so a cached page needs no waiting.
+        onMain { assertSame("page 0 is the cached bitmap, not a new render", first, field(view, "bitmap")) }
+    }
+}

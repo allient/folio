@@ -138,7 +138,23 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
             PdfSelection(JSONObject().put("page",page).put("rects",rects).put("ocr",true).toString(),selected.joinToString(" ") { it.text })
         }
     }
-    @Synchronized fun aspect(page: Int): Float { check(!closed); return document.openPage(page)!!.use { it.getPageWidthPoint().toFloat() / it.getPageHeightPoint().coerceAtLeast(1) } }
+    private val aspects = java.util.concurrent.ConcurrentHashMap<Int, Float>()
+    /** A page's aspect if it was read before; lets a view that scrolled back in look the page up without leaving the main thread. */
+    fun knownAspect(page: Int): Float? = aspects[page]
+    @Synchronized fun aspect(page: Int): Float { check(!closed); return aspects.getOrPut(page) { document.openPage(page)!!.use { it.getPageWidthPoint().toFloat() / it.getPageHeightPoint().coerceAtLeast(1) } } }
+    /** Cache identity: entries of this session in the shared page caches. */
+    private val cacheOwner = nextCacheOwner.incrementAndGet()
+    private fun sharpKey(page: Int, width: Int, adjustments: ReaderImageAdjustments) = PdfPageCache.Key(cacheOwner, page, width, adjustments.pixelSignature())
+    fun cachedSharp(page: Int, width: Int, adjustments: ReaderImageAdjustments): Bitmap? = PdfPageCache.sharp.get(sharpKey(page, width, adjustments))
+    fun retainAdjustments(adjustments: ReaderImageAdjustments) = PdfPageCache.sharp.retainSignature(cacheOwner, adjustments.pixelSignature())
+    /** A page at [width] with the image adjustments applied: from the cache, or rendered and cached. The caller must not recycle it. */
+    suspend fun renderAdjusted(page: Int, width: Int, adjustments: ReaderImageAdjustments): Bitmap {
+        cachedSharp(page, width, adjustments)?.let { return it }
+        val image = render(page, width)
+        try { adjustReaderImage(image, adjustments) } catch (error: Throwable) { image.recycle(); throw error }
+        PdfPageCache.sharp.put(sharpKey(page, width, adjustments), image)
+        return image
+    }
     private val contentBoxes = linkedMapOf<Int, RectF>()
     /** Low-resolution raster analysis also handles scanned pages and illustrations. */
     @Synchronized fun contentBounds(page: Int): RectF {
@@ -164,13 +180,13 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
         while (contentBoxes.size > 16) contentBoxes.remove(contentBoxes.keys.first())
         return RectF(result)
     }
-    @Synchronized fun render(page: Int, width: Int): Bitmap {
+    @Synchronized fun render(page: Int, width: Int, config: Bitmap.Config = Bitmap.Config.ARGB_8888): Bitmap {
         check(!closed)
         return document.openPage(page)!!.use { p ->
             val aspect = p.getPageWidthPoint().toDouble() / p.getPageHeightPoint().coerceAtLeast(1)
-            val w = min(width.coerceIn(64, 2560), (4096 * aspect).toInt().coerceAtLeast(64))
+            val w = min(width.coerceIn(if (config == Bitmap.Config.ARGB_8888) 64 else 16, 2560), (4096 * aspect).toInt().coerceAtLeast(64))
             val h = (w / aspect).toInt().coerceIn(1, 4096)
-            val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val bitmap = Bitmap.createBitmap(w, h, config)
             try { p.renderPageBitmap(bitmap, 0, 0, w, h, renderAnnot = true); bitmap } catch (error: Throwable) { bitmap.recycle(); throw error }
         }
     }
@@ -263,7 +279,8 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
             results
         } }
     }
-    @Synchronized override fun close() { if (!closed) { closed = true; try { document.close() } finally { descriptor.close() } } }
+    @Synchronized override fun close() { if (!closed) { closed = true; PdfPageCache.sharp.clearOwner(cacheOwner); try { document.close() } finally { descriptor.close() } } }
+    companion object { private val nextCacheOwner = java.util.concurrent.atomic.AtomicLong() }
 }
 
 /** Bounded bitmap rendering off the main thread, with page-space selection and stylus strokes. */
@@ -577,10 +594,10 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     }
     private fun bounds(): RectF {
         val inset = 24f + dp(displayMargin)
-        val croppedAspect = aspect * crop.width() / crop.height()
         val fitHeight = if (documentZoom && documentBaseHeight > 0f) documentBaseHeight else height.toFloat()
-        val visibleWidth = (if (fitWidth) width.toFloat() - inset else min(width.toFloat() - inset, (fitHeight - inset) * croppedAspect)).coerceAtLeast(1f) * zoom
-        val w = visibleWidth / crop.width()
+        // The same function sizes the pages the list preloads (PdfRenderSize.kt), so they are rendered at the width asked for here.
+        val visibleWidth = pdfVisibleWidth(width.toFloat(), fitHeight, inset, aspect, crop.width(), crop.height(), fitWidth, zoom)
+        val w = pdfPageWidth(visibleWidth, crop.width())
         val h = w / aspect
         val left = (width - visibleWidth) / 2 + panX - crop.left * w
         // In document zoom the page sits where it will once the list has resized this view, so a pinch frame never jumps.
@@ -609,23 +626,25 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         val index = page
         val adjustments = imageAdjustments
         renderJob?.cancel()
+        // The scope is Main.immediate: everything up to the first real suspension runs now, so a page the caches already hold is set before this returns.
         renderJob = scope.launch {
             try {
                 if (debounceMillis > 0) delay(debounceMillis)
-                val ratio = withContext(Dispatchers.IO) { current.aspect(index) }
+                val ratio = current.knownAspect(index) ?: withContext(Dispatchers.IO) { current.aspect(index) }
                 aspect = ratio
                 if (resetToTop && !documentZoom) {
                     panY = ((bounds().height() * crop.height() - height) / 2f).coerceAtLeast(0f)
                     resetToTop = false
                 }
-                val target = bounds().width().toInt()
-                val rendered = withContext(Dispatchers.IO) {
-                    val image = current.render(index, target)
-                    try { adjustReaderImage(image, adjustments); image }
-                    catch (error: Throwable) { image.recycle(); throw error }
-                }
+                val target = pdfRenderKeyWidth(bounds().width())
+                var rendered = current.cachedSharp(index, target, adjustments)
+                if (rendered == null) {
+                    (if (bitmap != null) PdfPageStats.sharp else PdfPageStats.blank).incrementAndGet()
+                    rendered = withContext(Dispatchers.IO) { current.renderAdjusted(index, target, adjustments) }
+                } else if (bitmap == null) PdfPageStats.sharp.incrementAndGet()
                 // The page and its marks appear together: wait for this page's marks (usually ready by now) before showing it.
-                projectionJob?.join()
+                // Only a page with marks waits for them; one without shows the moment its bitmap is known.
+                if (annotations.any { it.page == index }) projectionJob?.join()
                 ensureActive(); bitmap = rendered; invalidate()
                 textLines = withContext(Dispatchers.IO) { current.textLines(index) }
                 contentDescription = "PDF page ${index+1}. ${if(textLines.isEmpty()) "Scanned page. Use Recognize text to enable highlighting." else "${textLines.size} text passages. Select a passage to annotate."}"
@@ -634,7 +653,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
             catch (error: Exception) { onError(error.userMessage(resources, R.string.error_reader_render_page)) }
             catch (error: OutOfMemoryError) {
                 // A page too big for this device's memory must not close the reader (and, with a saved zoom, every reopen).
-                bitmap = null; invalidate()
+                bitmap = null; invalidate(); PdfPageCache.clearAll()
                 AppAnalytics.recordError(error, "reader-page")
                 onError(resources.getString(R.string.error_reader_page_memory))
             }

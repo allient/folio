@@ -1,6 +1,4 @@
-Folio 1.0.32
-- PDF : nouveau réglage de Luminosité, et « Exporter le PDF ajusté (en images) » enregistre les pages avec votre contraste et luminosité.
-- La poignée de défilement n’apparaît qu’au défilement et se voit mieux.
-- Effacer en griffonnant raye aussi les lignes de texte, comme celles du Beautify en direct.
-- Le laser s’éteint avec Lasso, Formes, Texte et d’autres outils.
-- En hindi avec « Garder les lettres en tracé », chaque lettre reste entière.
+Folio 1.0.33
+- PDF : les pages ne semblent plus coupées aux jonctions en défilement continu avec Ajuster à la largeur.
+- Les pages PDF suivantes sont préparées à l’avance : moins de pages blanches au défilement.
+- Le cache de pages est petit et se vide quand l’appareil manque de mémoire.

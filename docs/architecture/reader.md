@@ -154,3 +154,16 @@ type name), `engine`, `variant`, `texture`, `grain`, `angle`, `sensitivity`, `pr
 point, so the saved stroke replays exactly like the live one). The annotation colour is the pen colour. Anchors without `brush` are legacy ink and render
 as a plain polyline, unchanged; no database migration is needed. Annotated PDF export flattens brush ink to
 plain PDF Ink annotations (colour and width only). Each stroke is thinned to the points that shape it (0.25 pt tolerance), and each stroke's appearance is drawn into the document's shared stream (PDFBox gives every annotation it draws its own 400 KB buffer), because PDFBox keeps an object for every number and a book with a lot of ink could run the app out of memory; if memory still runs out, the export shows a message instead of crashing.
+
+## Page cache and preloading
+
+Scrolling used to show each new page blank until Pdfium finished rendering it, and a page that left the screen was rendered again on return. `PdfPageCache` (androidApp) keeps finished pages, and `PdfPagePreloader` prepares the pages ahead of the reading position.
+
+- **Cache:** one `LruCache` of at most 24 MB and a twentieth of the heap limit. The key is session, page, render width rounded to a multiple of 16 px, and a signature of the image adjustments that change the pixels (embolden, sharpen, watermark bleaching, dark colour enhancement). Contrast, brightness and smoothing are drawing filters and stay out of the key. A page larger than half the cap is shown but not cached. A cache hit is shown before `scheduleRender` returns.
+- **Preload:** after 120 ms without scrolling, up to 2 pages ahead and 1 behind are rendered one at a time (Pdfium is serialized, so a visible render waits at most one page). Scrolling, a pinch or dragging the fast-scroll handle cancels it. Widths come from `PdfRenderSize.kt`, the same functions `bounds()` uses.
+- **Memory rules:** no preload on low-RAM devices, when the system reports low memory, or with less than 48 MB of free heap. `onTrimMemory`, `onLowMemory` and closing the document empty the cache. An `OutOfMemoryError` while preloading clears it silently.
+- **Ownership:** a bitmap from the cache is never recycled by a view; the garbage collector frees it after eviction.
+- **Fit Width in the continuous list:** each page's slot height follows its trimmed content (`fitWidthSlotHeight`), so pages are no longer cut at the joins.
+- **No placeholder:** a low-resolution preview shown until the sharp page arrives was tried and removed, because the two renders differ in size and the words jumped when the real page replaced it. A page that is not ready stays blank.
+
+Measured in the emulator (150-page book, steady scroll): with preload 66 of 85 pages were already drawn when they appeared, against none before. On a tablet with a 342-page book the total memory grew by about the same amount with and without the cache (126 MB against 141 MB after 40 scrolls), most of it Pdfium and graphics memory that exists without the cache.
