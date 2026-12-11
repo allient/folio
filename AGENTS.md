@@ -267,3 +267,8 @@ Reader Normal mode has neither fit control selected. Fit Screen and Fit Width de
 visible PDF content on a worker and trim blank margins (including scanned pages). Fit Screen
 fits that content within the viewport; Fit Width fills its width. Reset clears fitting and
 manual crop and returns to Normal. Reset Zoom clears zoom while retaining crop/fit settings.
+
+
+In the continuous PDF list, each page slot is as tall as the page is drawn: with Fit Width it follows the trimmed content (`fitWidthSlotHeight`, shared `PdfFit.kt`), never the uncropped page, or the page is cut at the joins. The list item computes it from `session.contentBounds`.
+
+PDF pages are cached and preloaded (`PdfPageCache.kt`, `PdfPagePreloader`; widths from the shared `PdfRenderSize.kt`, which `bounds()` and the preload both use, so they cannot disagree). Two process-wide `LruCache`s sized in bytes: sharp pages (at most 24 MB and 1/20 of the heap limit; key = session, page, width rounded to 16 px, and the signature of the adjustments that change pixels) and low-resolution placeholders (RGB_565, long side 320 px, at most 8 MB). Nobody recycles a bitmap that came from or went into a cache; eviction leaves it to the garbage collector. The preload renders at most 2 pages ahead and 1 behind, one page at a time, cancelled by scroll, pinch or handle drag; it does nothing on low-RAM devices, with `lowMemory` set or under 48 MB of free heap, and caches are emptied by `onTrimMemory`, `onLowMemory` and closing the session. Keep the caps: memory is the cost of this feature.
