@@ -1142,7 +1142,7 @@ internal fun NotebookEditor(
         }
     }
     if (dialog != null && dialog !in listOf("pressure", "image", "pdf", "attachment")) {
-        ToolDialog(editorSheetTitle(dialog), { sheet = null },
+        ToolDialog(if (dialog == "note" && page.blocks.firstOrNull { it.id == selectedBlockId }?.code == true) stringResource(R.string.editor_code_block) else editorSheetTitle(dialog), { sheet = null },
             expanded = dialog == "shapes", flush = dialog == "templates",
             // Stickers and stamps keep one size whichever tab is open (a short tab no longer shrinks the dialog).
             fixedHeight = if (dialog == "stickers" || dialog == "stamps") 520.dp else null,
