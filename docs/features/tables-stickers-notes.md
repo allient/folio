@@ -14,7 +14,8 @@ Files: `NotebookStorage.kt` (`InkBlock`, JSON), `DrawingRenderer.kt` (`drawBlock
   - Table: `rows` and `columns` are fractions summing to 1, `headerRow`, `headerColumn`, `borderWidth` (0..8), `borderColor`, `fill` (0 = none), `headerFill`.
   - Sticky note: `fill` is the note colour, `text`, `textSize`.
 - **Stickers** are ordinary `InkImage`s. The emoji is rendered to a 512 px transparent PNG in `filesDir/media` (`renderStickerFile`), so import, export, backup and
-  the image selection/resize code all work unchanged.
+  the image selection/resize code all work unchanged. The medical category also offers outline diagrams (`diagram:<id>`), drawn into the same PNG (see `medical-study.md`).
+- **Study covers** are `InkBlock`s with `kind = "cover"`, drawn over everything rather than before ink (see `medical-study.md`).
 - Blocks are drawn per layer after images and **before** ink, so pen strokes write over tables and notes. The retained-command cache has a `${layer}/blocks` record.
 
 ## Ink moves with a table

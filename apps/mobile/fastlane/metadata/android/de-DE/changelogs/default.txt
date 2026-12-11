@@ -1,4 +1,5 @@
-Folio 1.0.33
-- PDF: Seiten wirken in der Scroll-Ansicht mit „Breite anpassen“ an den Übergängen nicht mehr abgeschnitten.
-- Die nächsten PDF-Seiten werden vorab vorbereitet: weniger leere Seiten beim Scrollen.
-- Der Seitenspeicher ist klein und wird geleert, wenn dem Gerät der Speicher knapp wird.
+Folio 1.0.34
+- Werkzeuge für dein Fach: Folio fragt einmal, wofür du es nutzt, und zeigt passende Vorlagen, Stempel, Sticker und Symbole zuerst.
+- Lernen: Wörter verdecken, üben und Karteikarten wiederholen. Dazu Codeblöcke, ein Timer, Zeichenmaßstab und Bemaßungen.
+- Sticker und Stempel nach Name oder Bedeutung suchen, in deiner Sprache.
+- Der Timer piept jetzt deutlich und blinkt.

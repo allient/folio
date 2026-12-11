@@ -230,6 +230,11 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
                         PreferenceSelect(languages, value.language, "pref-language", "language", leading = { tag -> LanguageMark(tag) }) { onChange(value.copy(language = it)) }
                     }
                     PreferenceDivider()
+                    PreferenceRow(stringResource(Res.string.profession_pref_title), stringResource(Res.string.profession_pref_detail)) {
+                        val choices = (if (value.profession == com.allient.folio.Professions.UNSET) listOf(com.allient.folio.Professions.UNSET) else emptyList()) + com.allient.folio.Professions.ids
+                        PreferenceSelect(choices.map { it to professionName(it) }, value.profession, "pref-profession", "profession") { onChange(value.copy(profession = it)) }
+                    }
+                    PreferenceDivider()
                     PreferenceRow(stringResource(Res.string.prefs_fullscreen_title), stringResource(Res.string.prefs_fullscreen_detail),
                         Modifier.toggleable(value.startFullscreen, role = Role.Switch) { onChange(value.copy(startFullscreen = it)) }.testTag("pref-start-fullscreen")) {
                         PreferenceSwitch(value.startFullscreen) { onChange(value.copy(startFullscreen = it)) }
@@ -285,7 +290,7 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
     }
     if (confirmReset) AlertDialog(onDismissRequest = { confirmReset = false }, title = { Text(stringResource(Res.string.prefs_reset_title)) },
         text = { Text(stringResource(Res.string.prefs_reset_text)) },
-        confirmButton = { TextButton(onClick = { onChange(HomePreferences(shareUsageStats = value.shareUsageStats, language = value.language)); confirmReset = false }, modifier = Modifier.testTag("pref-confirm-reset")) { Text(stringResource(Res.string.prefs_reset_confirm)) } },
+        confirmButton = { TextButton(onClick = { onChange(HomePreferences(shareUsageStats = value.shareUsageStats, language = value.language, profession = value.profession)); confirmReset = false }, modifier = Modifier.testTag("pref-confirm-reset")) { Text(stringResource(Res.string.prefs_reset_confirm)) } },
         dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(stringResource(Res.string.home_cancel)) } })
 }
 
@@ -308,7 +313,7 @@ internal fun AboutScreen(version: String, onBack: () -> Unit) {
     val libraries = listOf("Jetpack Ink" to stringResource(Res.string.about_lib_ink), "PDFium" to stringResource(Res.string.about_lib_pdfium), "PdfBox-Android" to stringResource(Res.string.about_lib_pdfbox),
         "Readium" to stringResource(Res.string.about_lib_readium), "ML Kit Text Recognition" to stringResource(Res.string.about_lib_mlkit), "ML Kit Digital Ink and Language ID" to stringResource(Res.string.about_lib_mlkit_ink), "Zstandard (zstd-jni)" to stringResource(Res.string.about_lib_zstd),
         "Lucide" to stringResource(Res.string.about_lib_lucide), "Geist" to stringResource(Res.string.about_lib_geist),
-        "Excalifont, Caveat, Kalam…" to stringResource(Res.string.about_lib_hand_fonts))
+        "Excalifont, Caveat, Kalam…" to stringResource(Res.string.about_lib_hand_fonts), "Unicode CLDR" to stringResource(Res.string.about_lib_cldr))
     @Composable fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
         Text(title, Modifier.padding(top = 28.dp, bottom = 10.dp), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = HomeInk)
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(style.card)).background(Color.White).border(1.dp, HomeHairline, RoundedCornerShape(style.card)), content = content)

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a person uses Folio for (Professions): the library question and Preferences. Stored ids stay English. -->
+<resources>
+    <string name="profession_title">Para que você usa o Folio?</string>
+    <string name="profession_detail">O Folio mostrará primeiro os modelos, carimbos e símbolos da sua área. Nada fica oculto ou bloqueado, e você pode mudar isso depois em Preferências.</string>
+    <string name="profession_skip">Pular</string>
+    <string name="profession_pref_title">Sua área</string>
+    <string name="profession_pref_detail">Coloca seus modelos, formas e símbolos primeiro</string>
+    <string name="profession_not_set">Não escolhida</string>
+    <string name="profession_student">Estudante</string>
+    <string name="profession_medical">Medicina e enfermagem</string>
+    <string name="profession_design">Design de UI/UX e de produto</string>
+    <string name="profession_software">Engenharia de software</string>
+    <string name="profession_architecture">Arquitetura</string>
+    <string name="profession_engineering">Engenharia</string>
+    <string name="profession_science">Matemática e ciências</string>
+    <string name="profession_teaching">Ensino</string>
+    <string name="profession_business">Negócios e direito</string>
+    <string name="profession_music">Música</string>
+    <string name="profession_general">Outra coisa</string>
+</resources>

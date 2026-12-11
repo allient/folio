@@ -103,6 +103,8 @@ private fun <T> List<T>.sortedFor(sort: String, recent: Boolean, name: (T) -> St
 fun NotebookHome(
     notebooks: List<HomeNotebook>, settings: LibrarySettings, isSaving: Boolean,
     onSettingsChange: (LibrarySettings) -> Unit, onImport: () -> Unit,
+    /** False while another first-run prompt (the usage-statistics choice) is on screen, so the two dialogs never stack. */
+    professionPromptReady: Boolean = true,
     onOpen: (String) -> Unit,
     /** Name, template (an infinite paper for canvases), folder, infinite, then for pages the paper colour ("" white) and page shape (0 = portrait), and a callback the host calls with true once the note exists (the sheet closes) or false after showing an error (the sheet stays, draft kept). */
     onCreate: (String, String, String?, Boolean, String, Float, (Boolean) -> Unit) -> Unit,
@@ -335,7 +337,7 @@ fun NotebookHome(
                             creating = false
                             // The choices are kept once the note exists, with a custom colour among the recent ones.
                             if (ok) { screen = "home"; onNewNoteMemory { it.copy(colour = paperMenuId(paperColor), sizeId = pageSize, landscape = landscape).withRecent(PagePaper.stored(paperColor)) } } } } },
-                        colourBook = PaperColourBook(newNoteMemory, onNewNoteMemory), colourPicker = colourPicker)
+                        colourBook = PaperColourBook(newNoteMemory, onNewNoteMemory), colourPicker = colourPicker, profession = preferences.profession)
                     "trash" -> TrashScreen(trashItems, preferences.trashRetentionDays, now(), formatDate, preview = { item, modifier ->
                         when (item.kind) {
                             "note" -> thumbnail(item.id, modifier.padding(3.dp))
@@ -415,6 +417,8 @@ fun NotebookHome(
                             if (allTags.isEmpty()) Text(stringResource(Res.string.home_tags_hint), Modifier.padding(12.dp), fontSize = 12.sp, lineHeight = 16.sp, color = Muted)
                             Spacer(Modifier.width(8.dp)); HomeIconButton(Symbol.Close, stringResource(Res.string.home_close_tag_search), false, { searchMode = ""; tag = null }, tag = "close-tag-search")
                         }
+                        // Asked once, the first time the library opens, until a field is picked or skipped.
+                        if (professionPromptReady && preferences.profession == com.allient.folio.Professions.UNSET) ProfessionDialog { onPreferencesChange(preferences.copy(profession = it)) }
                         val heading = when { currentFolder != null -> currentFolder.name; tag != null -> "#$tag"; query.isNotEmpty() -> null; view == HomeView.Recent -> stringResource(Res.string.sidebar_recent); view == HomeView.Favorites -> stringResource(Res.string.sidebar_favorites); else -> null }
                         if (heading != null || notice != null) Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (currentFolder != null || (view != HomeView.Home && !global)) HomeIconButton(Symbol.Back, stringResource(Res.string.home_back_to_library), false, { folderId = parentFolderId; viewName = HomeView.Home.name; dragArmedId = null; notice = null }, tag = "back-to-library")

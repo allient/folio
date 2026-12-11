@@ -246,6 +246,12 @@
     <string name="block_insert_table">Inserir tabela</string>
     <string name="block_sticker_category">Categoria de figurinhas %1$d</string>
     <string name="block_sticker">Figurinha %1$s</string>
+    <string name="block_diagram_body_front">Contorno do corpo, frente</string>
+    <string name="block_diagram_body_back">Contorno do corpo, costas</string>
+    <string name="block_diagram_lungs">Contorno dos pulmões</string>
+    <string name="block_diagram_heart">Contorno do coração</string>
+    <string name="block_diagram_kidney">Contorno do rim</string>
+    <string name="block_diagram_tooth">Contorno de um dente</string>
     <string name="block_selected_cells">Células selecionadas</string>
     <string name="block_row_above">Linha acima</string>
     <string name="block_row_below">Linha abaixo</string>
@@ -515,4 +521,14 @@
     <string name="panel_insert_after">Inserir página depois</string>
     <string name="panel_drag_page">Arraste para reordenar a página %1$d</string>
     <string name="tools_fast_scroll">Rolar até a página</string>
+    <string name="block_write_code">Escreva código</string>
+    <string name="block_copy_code">Copiar código</string>
+    <string name="block_code_to_note">Mostrar como nota</string>
+    <string name="tools_shape_group_measure">Medir</string>
+    <string name="tools_shape_dimension">Cota</string>
+    <string name="tools_shape_leader">Linha de rótulo numerada</string>
+    <string name="search_stickers_hint">Pesquisar figurinhas</string>
+    <string name="search_stamps_hint">Pesquisar carimbos</string>
+    <string name="search_no_results">Nenhum resultado para “%1$s”</string>
+    <string name="search_clear">Limpar pesquisa</string>
 </resources>

@@ -10,11 +10,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -69,17 +72,61 @@ internal fun newTable(draft: TableDraft, x: Float, y: Float, width: Float, heigh
 internal fun newSticky(x: Float, y: Float, width: Float, height: Float, layerId: String, color: Int = StickyColors.first()) =
     InkBlock(kind = InkBlock.Sticky, x = x, y = y, width = width, height = height, layerId = layerId, fill = color, textSize = 12f)
 
-/** Render an emoji to a transparent PNG inside the notebook media folder so it behaves like any inserted image. */
-internal fun renderStickerFile(context: Context, emoji: String): File {
+/**
+ * Render an emoji, or an anatomy diagram (an id with [AnatomyDiagrams.PREFIX]) in [ink], to a transparent PNG inside the
+ * notebook media folder so it behaves like any inserted image.
+ */
+internal fun renderStickerFile(context: Context, emoji: String, ink: Int = DiagramInk): File {
     val size = 512
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val canvas = android.graphics.Canvas(bitmap)
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = size * .78f; textAlign = Paint.Align.CENTER }
-    canvas.drawText(emoji, size / 2f, size / 2f - (paint.ascent() + paint.descent()) / 2f, paint)
+    val diagram = AnatomyDiagrams.byId(emoji)
+    if (diagram != null) drawDiagram(canvas, diagram, size.toFloat(), ink)
+    else {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = size * .78f; textAlign = Paint.Align.CENTER }
+        canvas.drawText(emoji, size / 2f, size / 2f - (paint.ascent() + paint.descent()) / 2f, paint)
+    }
     val media = File(context.filesDir, "media").apply { mkdirs() }
     return File(media, "sticker-${UUID.randomUUID()}.png").also { file ->
         try { file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) } } catch (error: Throwable) { file.delete(); throw error } finally { bitmap.recycle() }
     }
+}
+
+/** The default ink of a diagram sticker, the editor's dark pen colour; on dark paper it is drawn light instead. */
+internal const val DiagramInk = 0xFF232927.toInt()
+internal const val DiagramInkOnDark = 0xFFE9EAE6.toInt()
+
+/** Draws [diagram] in a [size] square: round-ended lines about 1.6 % of the size thick, hidden lines dashed. */
+internal fun drawDiagram(canvas: android.graphics.Canvas, diagram: AnatomyDiagrams.Diagram, size: Float, color: Int) {
+    val scale = size / 100f
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeWidth = size * .016f; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; this.color = color
+    }
+    diagram.strokes.forEach { stroke ->
+        val path = android.graphics.Path()
+        AnatomyDiagrams.smoothed(stroke).forEach { c ->
+            when (c[0]) {
+                AnatomyDiagrams.MOVE -> path.moveTo(c[1] * scale, c[2] * scale)
+                AnatomyDiagrams.LINE -> path.lineTo(c[1] * scale, c[2] * scale)
+                AnatomyDiagrams.QUAD -> path.quadTo(c[1] * scale, c[2] * scale, c[3] * scale, c[4] * scale)
+                else -> path.close()
+            }
+        }
+        paint.pathEffect = if (stroke.dashed) android.graphics.DashPathEffect(floatArrayOf(size * .025f, size * .025f), 0f) else null
+        canvas.drawPath(path, paint)
+    }
+    paint.pathEffect = null
+    diagram.dots.forEach { (x, y, r) ->
+        // A tiny dot (a navel) is filled; anything larger (a head) is an outline like the rest.
+        paint.style = if (r < 2f) Paint.Style.FILL else Paint.Style.STROKE
+        canvas.drawCircle(x * scale, y * scale, r * scale, paint)
+    }
+}
+
+/** Medical emoji that this device's font can draw (newer ones such as the anatomical heart are missing before Android 11). */
+private val MedicalEmoji: List<String> = run {
+    val paint = Paint()
+    "🩺💊💉🩸🧬🦠🫀🫁🧠🦷🦴👁️👂👃🩻🩹🩼🧫🧪🔬🌡️⚕️🏥🚑😷🤒🤕🤧🥼🧴⏱️📋".chunkedEmoji().filter { paint.hasGlyph(it) }
 }
 
 internal val StickerCategories: List<Pair<String, List<String>>> = listOf(
@@ -88,7 +135,67 @@ internal val StickerCategories: List<Pair<String, List<String>>> = listOf(
     "🍎" to "🍎🍊🍋🍌🍉🍇🍓🍒🥑🍕🍔🍟🌮🍣🍦🍩🍪🎂☕🍵🥤🍷".chunkedEmoji(),
     "📚" to "📚📖✏️🖊️📝📎📌✂️📏🧮💡🔬🔭🧪🎒🎓🏆🥇⏰📅💻📱🎧🎨🎸🎯".chunkedEmoji(),
     "⭐" to "⭐🌟✨💫🔥💥💯✅❌❗❓💬💭🚀🌈☀️🌙⚡❄️🌸🌻🍀❤️🧡💛💚💙💜🖤👍👏🙌".chunkedEmoji(),
+    "🩺" to MedicalEmoji,
+    AnatomyDiagrams.PREFIX + "body-front" to AnatomyDiagrams.ids.map { AnatomyDiagrams.PREFIX + it },
 )
+
+/**
+ * One emoji category per field ([Professions] ids), each limited to the emoji this device's font can draw. The picker puts
+ * the person's own field right after the general categories and keeps the others after it, so nothing is hidden.
+ */
+private val FieldStickers: List<Pair<String, Pair<String, List<String>>>> by lazy {
+    val paint = Paint()
+    fun field(id: String, icon: String, emoji: String) = id to (icon to emoji.chunkedEmoji().filter { paint.hasGlyph(it) })
+    listOf(
+        field("design", "🎨", "🎨🖌️🖍️✏️📐📏🧩🖼️🔍💡🧠🎯📱💻🖥️⌨️🖱️✂️📌🧵🔲🔳🔶🔷🌈👁️🗂️✨🪄"),
+        field("software", "💻", "💻🖥️⌨️🖱️🐛🐞⚙️🔧🔨🔒🔓🔑☁️🌐📡🔌🔋💾📀📁📂🗄️📊📈📉🧪🚀🛠️✅❌⚠️🔥"),
+        field("architecture", "🏗️", "🏗️🏛️🏠🏡🏢🏬🏭🏘️🏚️🧱🪟🚪📐📏🪜🛠️🔨🧰🚧🌳🌲🪴🛋️🛏️🚿🛁🚽🔑🗺️🧭"),
+        field("engineering", "⚙️", "⚙️🔧🔩🛠️🔨🧰🔌🔋💡🔦⚡🧲🧮📐📏🏗️🚧🛢️🏭🚂✈️🚗🚀🛰️🔭🌡️📡🔬💻🧪"),
+        field("science", "🔭", "🔭🔬🧪🧫🧬🦠⚗️🧲⚛️🌍🌎🌌🪐🌙☀️⭐☄️🌡️💧🔥⚡🧮📐📏🌱🍃🦴🐜🐛🧊"),
+        field("teaching", "🍎", "🍎📚📖✏️🖍️📝📋✅❌⭐🏆🥇🎓🎒🧮🔢🔤🗣️💬🔔⏰📅🖼️🎨🎵🏫🙋👏💯"),
+        field("business", "⚖️", "⚖️💼📈📉📊💰💵💳🏦🤝📝📄📑🗂️📁📌📎🖋️🔒🔑📞📧🗓️⏰🎯🏢📣💡✅❌⚠️"),
+        field("music", "🎵", "🎵🎶🎼🎹🎸🎻🎺🎷🥁🪕🪗🎤🎧📻🔔🎙️🎚️🎛️🎬🎭💃🕺🪘📯🔊🔉🔈🔇"),
+    ).filter { it.second.second.isNotEmpty() }
+}
+
+/**
+ * The categories in the order the picker lists them for [profession]: the five general ones, then the person's own field
+ * (the medical emoji and body outlines are the medical field's), then every other field. Unknown or unset keeps the
+ * original order, with the new categories after it.
+ */
+internal fun stickerCategories(profession: String): List<Pair<String, List<String>>> {
+    val general = StickerCategories.take(5)
+    val medical = StickerCategories.drop(5)
+    val fields = FieldStickers.map { it.first to it.second }
+    val own = fields.firstOrNull { it.first == profession }?.second
+    val others = fields.filter { it.first != profession }.map { it.second }
+    return if (profession == "medical" || own == null) general + medical + others else general + own + medical + others
+}
+
+/** A sticker as the picker shows it: the emoji itself, or the diagram's lines in the editor's ink. */
+@Composable
+private fun StickerGlyph(item: String, size: androidx.compose.ui.unit.Dp) {
+    val diagram = AnatomyDiagrams.byId(item)
+    if (diagram == null) Text(item, fontSize = (size.value * .8f).sp)
+    else Canvas(Modifier.size(size)) { drawIntoCanvasNative { drawDiagram(it, diagram, this.size.minDimension, DiagramInk) } }
+}
+
+private inline fun androidx.compose.ui.graphics.drawscope.DrawScope.drawIntoCanvasNative(block: (android.graphics.Canvas) -> Unit) =
+    drawContext.canvas.nativeCanvas.let(block)
+
+/** The string of a body diagram sticker's name, or null for an emoji. */
+internal fun diagramNameRes(item: String): Int? = if (!item.startsWith(AnatomyDiagrams.PREFIX)) null else when (item.removePrefix(AnatomyDiagrams.PREFIX)) {
+    "body-front" -> R.string.block_diagram_body_front
+    "body-back" -> R.string.block_diagram_body_back
+    "lungs" -> R.string.block_diagram_lungs
+    "heart" -> R.string.block_diagram_heart
+    "kidney" -> R.string.block_diagram_kidney
+    "tooth" -> R.string.block_diagram_tooth
+    else -> null
+}
+
+@Composable
+private fun stickerDescription(item: String): String = diagramNameRes(item)?.let { stringResource(it) } ?: stringResource(R.string.block_sticker, item)
 
 /** Splits a string of emoji into grapheme-ish units (a base character plus any variation selectors). */
 private fun String.chunkedEmoji(): List<String> {
@@ -222,23 +329,38 @@ internal fun TableSheet(draft: TableDraft, onDraft: (TableDraft) -> Unit, onInse
 }
 
 @Composable
-internal fun StickerSheet(onPick: (String) -> Unit) {
+internal fun StickerSheet(profession: String, onPick: (String) -> Unit) {
     var category by remember { mutableIntStateOf(0) }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StickerCategories.forEachIndexed { index, (icon, _) ->
+    var query by rememberSaveable { mutableStateOf("") }
+    val categories = remember(profession) { stickerCategories(profession) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
+    // The keyword files load in the background the first time; until they are in, only the diagram names match.
+    val tables by produceState(emptyList<Map<String, String>>()) { value = EmojiKeywords.forApp(context) }
+    val search = remember(tables, resources) { StickerSearch(tables) { item -> diagramNameRes(item)?.let { resources.getString(it) } } }
+    val searching = query.isNotBlank()
+    val shown = remember(query, categories, category, search) { if (searching) search.filter(query, categories) else categories[category].second }
+    // The search and the categories stay pinned; only the stickers below them scroll.
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SearchField(query, { query = it }, stringResource(R.string.search_stickers_hint), "sticker-search")
+        if (!searching) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            categories.forEachIndexed { index, (icon, _) ->
                 val categoryDescription = stringResource(R.string.block_sticker_category, index + 1)
                 Surface(onClick = { category = index }, shape = RoundedCornerShape(20.dp), color = if (category == index) Color(0xFFE5EFEC) else Color.White,
                     border = BorderStroke(if (category == index) 2.dp else 1.dp, if (category == index) Color(0xFF357568) else Color(0xFFCCCCCC)),
-                    modifier = Modifier.semantics { contentDescription = categoryDescription }) { Text(icon, Modifier.padding(horizontal = 16.dp, vertical = 6.dp), fontSize = 24.sp) }
+                    modifier = Modifier.testTag("sticker-category-$index").semantics { contentDescription = categoryDescription }) { Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { StickerGlyph(icon, 30.dp) } }
             }
         }
-        StickerCategories[category].second.chunked(6).forEach { row ->
+        if (searching && shown.isEmpty()) Text(stringResource(R.string.search_no_results, query.trim()), Modifier.fillMaxWidth().padding(top = 16.dp).testTag("sticker-no-results"), color = ChromeMuted, fontSize = 14.sp)
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        shown.chunked(6).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                row.forEach { emoji -> val stickerDescription = stringResource(R.string.block_sticker, emoji)
-                    Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(10.dp)).clickable { onPick(emoji) }.semantics { contentDescription = stickerDescription }, contentAlignment = Alignment.Center) { Text(emoji, fontSize = 30.sp) } }
+                row.forEach { emoji -> val stickerDescription = stickerDescription(emoji)
+                    Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(10.dp)).clickable { onPick(emoji) }.semantics { contentDescription = stickerDescription }
+                        .then(if (emoji.startsWith(AnatomyDiagrams.PREFIX)) Modifier.testTag("sticker-$emoji") else Modifier), contentAlignment = Alignment.Center) { StickerGlyph(emoji, 38.dp) } }
                 repeat(6 - row.size) { Spacer(Modifier.weight(1f)) }
             }
+        }
         }
     }
 }
@@ -336,20 +458,33 @@ internal fun StickyNoteEditor(block: InkBlock, onChange: (InkBlock) -> Unit, onD
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(block.id) { if (block.text.isEmpty()) focus.requestFocus() }
     val ink = Color(if (block.textColor == 0) StickyInk else block.textColor)
-    val paper = Color(if (block.fill == 0) StickyColors.first() else block.fill)
+    val paper = Color(if (block.fill == 0) if (block.code) CodeFill else StickyColors.first() else block.fill)
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         androidx.compose.foundation.text.BasicTextField(text, { text = it },
-            Modifier.fillMaxWidth().heightIn(min = 110.dp, max = 220.dp).focusRequester(focus).testTag("sticky-text"),
+            Modifier.fillMaxWidth().heightIn(min = 110.dp, max = if (block.code) 320.dp else 220.dp).focusRequester(focus).testTag("sticky-text"),
             textStyle = androidx.compose.ui.text.TextStyle(color = ink, fontSize = (block.textSize * .9f).coerceIn(8f, 34f).sp,
-                lineHeight = (block.textSize * 1.15f).coerceIn(10f, 40f).sp),
+                lineHeight = (block.textSize * 1.15f).coerceIn(10f, 40f).sp,
+                fontFamily = if (block.code) androidx.compose.ui.text.font.FontFamily.Monospace else null),
+            keyboardOptions = if (block.code) androidx.compose.foundation.text.KeyboardOptions(autoCorrectEnabled = false,
+                capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.None, keyboardType = androidx.compose.ui.text.input.KeyboardType.Ascii)
+                else androidx.compose.foundation.text.KeyboardOptions.Default,
             cursorBrush = androidx.compose.ui.graphics.SolidColor(ink),
             decorationBox = { field ->
                 Box(Modifier.fillMaxWidth().heightIn(min = 110.dp).clip(RoundedCornerShape(4.dp, 4.dp, 20.dp, 4.dp)).background(paper)
                     .padding(horizontal = 16.dp, vertical = 14.dp)) {
-                    if (text.isEmpty()) Text(stringResource(R.string.block_write_note), color = ink.copy(alpha = .45f), fontSize = 16.sp)
+                    if (text.isEmpty()) Text(stringResource(if (block.code) R.string.block_write_code else R.string.block_write_note), color = ink.copy(alpha = .45f), fontSize = 16.sp)
                     field()
                 }
             })
+        if (block.code) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.OutlinedButton({ clipboard.setText(androidx.compose.ui.text.AnnotatedString(text)) }, Modifier.heightIn(min = 48.dp).testTag("code-copy")) {
+                Text(stringResource(R.string.block_copy_code))
+            }
+            androidx.compose.material3.OutlinedButton({ onChange(block.copy(code = false, fill = 0)) }, Modifier.heightIn(min = 48.dp).testTag("code-to-note")) {
+                Text(stringResource(R.string.block_code_to_note))
+            }
+        }
         Text(stringResource(R.string.block_note_paper), fontSize = 13.sp, color = ChromeMuted)
         // Both colour rows hold eight swatches spread edge to edge, so neither ends in a gap.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -436,5 +571,15 @@ private fun SizeStep(symbol: String, label: String, enabled: Boolean, onClick: (
 }
 /** The default dark ink of note text, and the inks a note can use; all stay readable on every note colour. */
 internal val StickyInk = 0xFF3A3326.toInt()
+/** A study cover's colour: a muted sage that reads as "hidden" on white, beige and dark paper. */
+internal val CoverFill = 0xFF6F9F92.toInt()
+/** Code blocks: a light panel, muted line numbers and comments, and colours for keywords, strings and numbers. */
+internal val CodeFill = 0xFFF3F4F1.toInt()
+internal val CodeGutter = 0xFF8A918E.toInt()
+internal val CodeKeyword = 0xFF2F7A68.toInt()
+internal val CodeString = 0xFFAE6140.toInt()
+internal val CodeNumber = 0xFF5A5A9C.toInt()
+/** The cover a flashcard review is asking: Folio's warm accent, so it stands apart from the others. */
+internal val CoverAsked = 0xFFC9803A.toInt()
 private val StickyInks = listOf(StickyInk, 0xFF000000.toInt(), 0xFF6B6B6B.toInt(), 0xFF1F4E8C.toInt(), 0xFF287463.toInt(), 0xFFA6392B.toInt(), 0xFF6A3E8E.toInt())
 

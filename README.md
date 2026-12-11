@@ -42,7 +42,15 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - A pressure threshold that ignores a hovering or worn pen tip.
 
 **Pages, or no edges at all**
-- 51 page templates, from lined, ruled with margin and Cornell to planners, SWOT, Kanban, guitar tab and sports courts, and your own picture or PDF page.
+- 93 page templates, from lined, ruled with margin and Cornell to planners, SWOT, Kanban, guitar tab and sports courts, and your own picture or PDF page.
+- Tools for what you do. Tell Folio once (students, medicine, design, software, architecture, engineering, science, teaching, business, music) and your field's templates, stamps and symbols come first:
+  - **Medicine:** ECG paper, SOAP and history-and-physical notes, drug cards and lab fishbones; anatomy stickers; clinical symbols (↑ ↓ Δ ℞ c̄ s̄).
+  - **Design and software:** phone, tablet, desktop and watch wireframes, Crazy 8s, journey maps, system design, API and bug-report sheets; code blocks with line numbers and coloured keywords.
+  - **Architecture:** perspective grids, scale paper and title blocks; a drawing scale with dimension lines that write their real length.
+  - **Teaching, science and music:** lesson plans, seating charts and grading grids; engineering, log and polar graph paper; chord boxes and drum staves.
+- About 200 stamps: ready-made drawings (anatomy, flowcharts, UI parts, floor-plan symbols, circuits, lab glassware, notation) placed in one tap as ink you can recolour, resize and erase.
+- Study with flashcards: hide part of a page under a cover, or lasso it and make a flashcard, then review what is due with spaced repetition.
+- Numbered label lines, lines and arrows that stay attached to the boxes you move, shapes that snap into line, and a Crazy 8s or focus timer.
 - Swipe the page left or right to turn it, with a smooth slide and a visible page edge. On the last page, swipe left and release to add a page (or tap **+** in the top bar). Page+ shows each paper as a card. Nothing is added by accident.
 - In the page manager, tap **Select** (or long-press a page) to delete several pages at once.
 - Open a PDF or EPUB as a notebook (**+ → Import as notebook** (PDF, EPUB, Word, PowerPoint)) to write on its pages. A PDF page becomes a picture; an EPUB becomes pages of typed text (images and styling are left out), each chapter starting on a new page.

@@ -1,4 +1,5 @@
-Folio 1.0.33
-- PDF: as páginas não aparecem mais cortadas nas junções na rolagem contínua com Ajustar à largura.
-- As próximas páginas do PDF são preparadas antes: menos páginas em branco ao rolar.
-- O cache de páginas é pequeno e é esvaziado quando falta memória no aparelho.
+Folio 1.0.34
+- Ferramentas para a sua área: o Folio pergunta uma vez para que você o usa e coloca primeiro os modelos, carimbos, stickers e símbolos certos.
+- Estudo: oculte palavras, pratique e revise cartões. Também blocos de código, cronômetro, escala de desenho e medidas.
+- Busque stickers e carimbos por nome ou significado, no seu idioma.
+- O cronômetro agora apita com clareza e pisca.

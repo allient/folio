@@ -1,4 +1,5 @@
-Folio 1.0.33
-- PDF : les pages ne semblent plus coupées aux jonctions en défilement continu avec Ajuster à la largeur.
-- Les pages PDF suivantes sont préparées à l’avance : moins de pages blanches au défilement.
-- Le cache de pages est petit et se vide quand l’appareil manque de mémoire.
+Folio 1.0.34
+- Des outils pour votre domaine : Folio demande une fois à quoi vous servez l’app et place d’abord les bons modèles, tampons, stickers et symboles.
+- Révision : masquez des mots, entraînez-vous et révisez des cartes. Aussi des blocs de code, un minuteur, l’échelle de dessin et les cotes.
+- Cherchez stickers et tampons par nom ou sens, dans votre langue.
+- Le minuteur sonne mieux et clignote.

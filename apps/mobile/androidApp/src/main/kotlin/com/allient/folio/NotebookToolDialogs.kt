@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -34,6 +35,8 @@ internal fun ToolDialog(title: String, onDismiss: () -> Unit, expanded: Boolean 
                         footer: (@Composable () -> Unit)? = null,
                         /** The content is laid out edge to edge and does its own scrolling (a pinned bar and tabs over a grid), in a wider dialog. */
                         flush: Boolean = false,
+                        /** A dialog that keeps one height (capped to the screen) whatever it shows, so switching tabs does not resize it. Its content does its own scrolling, so a header in it stays pinned. */
+                        fixedHeight: Dp? = null,
                         // The close button's test tag ("action-close-pens") stays English: pass the English title when [title] is translated.
                         tag: String = title,
                         content: @Composable ColumnScope.() -> Unit) {
@@ -41,13 +44,15 @@ internal fun ToolDialog(title: String, onDismiss: () -> Unit, expanded: Boolean 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = !(expanded || flush))) {
         FolioDialogSurface(modifier = Modifier.semantics { testTagsAsResourceId = true }) {
             Column(Modifier.widthIn(max = if (flush) 580.dp else if (expanded) 500.dp else 440.dp)
-                .then(if (expanded || flush) Modifier.fillMaxWidth(.94f).height(availableHeight) else Modifier.heightIn(max = minOf(720.dp, availableHeight)))) {
+                .then(if (expanded || flush) Modifier.fillMaxWidth(.94f).height(availableHeight)
+                    else if (fixedHeight != null) Modifier.height(minOf(fixedHeight, availableHeight))
+                    else Modifier.heightIn(max = minOf(720.dp, availableHeight)))) {
                 Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(title, fontSize = 17.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                     InkToolButton(InkIcon.Close, stringResource(R.string.tools_close_named, title), onDismiss, tag = "Close $tag")
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(ChromeLine))
-                Column(Modifier.weight(1f, fill = expanded || flush).fillMaxWidth().then(if (flush) Modifier else Modifier.verticalScroll(rememberScrollState()).padding(18.dp)), verticalArrangement = Arrangement.spacedBy(if (flush) 0.dp else 12.dp), content = content)
+                Column(Modifier.weight(1f, fill = expanded || flush || fixedHeight != null).fillMaxWidth().then(if (flush) Modifier else if (fixedHeight != null) Modifier.padding(18.dp) else Modifier.verticalScroll(rememberScrollState()).padding(18.dp)), verticalArrangement = Arrangement.spacedBy(if (flush) 0.dp else 12.dp), content = content)
                 footer?.let {
                     Box(Modifier.fillMaxWidth().height(1.dp).background(ChromeLine))
                     Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) { it() }

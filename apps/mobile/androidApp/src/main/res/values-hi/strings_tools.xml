@@ -246,6 +246,12 @@
     <string name="block_insert_table">टेबल जोड़ें</string>
     <string name="block_sticker_category">स्टिकर श्रेणी %1$d</string>
     <string name="block_sticker">स्टिकर %1$s</string>
+    <string name="block_diagram_body_front">शरीर की रूपरेखा, सामने से</string>
+    <string name="block_diagram_body_back">शरीर की रूपरेखा, पीछे से</string>
+    <string name="block_diagram_lungs">फेफड़ों की रूपरेखा</string>
+    <string name="block_diagram_heart">हृदय की रूपरेखा</string>
+    <string name="block_diagram_kidney">गुर्दे की रूपरेखा</string>
+    <string name="block_diagram_tooth">दाँत की रूपरेखा</string>
     <string name="block_selected_cells">चुने गए सेल</string>
     <string name="block_row_above">ऊपर पंक्ति</string>
     <string name="block_row_below">नीचे पंक्ति</string>
@@ -505,4 +511,14 @@
     <string name="panel_insert_after">बाद में पेज जोड़ें</string>
     <string name="panel_drag_page">पेज %1$d का क्रम बदलने के लिए खींचें</string>
     <string name="tools_fast_scroll">पेज तक स्क्रॉल करें</string>
+    <string name="block_write_code">कोड लिखें</string>
+    <string name="block_copy_code">कोड कॉपी करें</string>
+    <string name="block_code_to_note">नोट के रूप में दिखाएँ</string>
+    <string name="tools_shape_group_measure">माप</string>
+    <string name="tools_shape_dimension">आयाम रेखा</string>
+    <string name="tools_shape_leader">क्रमांकित लेबल रेखा</string>
+    <string name="search_stickers_hint">स्टिकर खोजें</string>
+    <string name="search_stamps_hint">स्टैम्प खोजें</string>
+    <string name="search_no_results">“%1$s” के लिए कोई परिणाम नहीं</string>
+    <string name="search_clear">खोज साफ़ करें</string>
 </resources>

@@ -246,6 +246,12 @@
     <string name="block_insert_table">Insertar tabla</string>
     <string name="block_sticker_category">Categoría de stickers %1$d</string>
     <string name="block_sticker">Sticker %1$s</string>
+    <string name="block_diagram_body_front">Silueta del cuerpo, vista anterior</string>
+    <string name="block_diagram_body_back">Silueta del cuerpo, vista posterior</string>
+    <string name="block_diagram_lungs">Silueta de los pulmones</string>
+    <string name="block_diagram_heart">Silueta del corazón</string>
+    <string name="block_diagram_kidney">Silueta del riñón</string>
+    <string name="block_diagram_tooth">Silueta de un diente</string>
     <string name="block_selected_cells">Celdas seleccionadas</string>
     <string name="block_row_above">Fila arriba</string>
     <string name="block_row_below">Fila abajo</string>
@@ -515,4 +521,14 @@
     <string name="panel_insert_after">Insertar página después</string>
     <string name="panel_drag_page">Arrastra para reordenar la página %1$d</string>
     <string name="tools_fast_scroll">Desplazarse a una página</string>
+    <string name="block_write_code">Escribe código</string>
+    <string name="block_copy_code">Copiar código</string>
+    <string name="block_code_to_note">Mostrar como nota</string>
+    <string name="tools_shape_group_measure">Medir</string>
+    <string name="tools_shape_dimension">Cota</string>
+    <string name="tools_shape_leader">Línea de etiqueta numerada</string>
+    <string name="search_stickers_hint">Buscar stickers</string>
+    <string name="search_stamps_hint">Buscar sellos</string>
+    <string name="search_no_results">Sin resultados para “%1$s”</string>
+    <string name="search_clear">Borrar búsqueda</string>
 </resources>

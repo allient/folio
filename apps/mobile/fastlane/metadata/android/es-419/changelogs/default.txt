@@ -1,4 +1,5 @@
-Folio 1.0.33
-- PDF: las páginas ya no se ven cortadas en las uniones en la vista de desplazamiento con Ajustar al ancho.
-- Las siguientes páginas del PDF se preparan por adelantado: menos páginas en blanco al desplazarte.
-- La caché de páginas es pequeña y se vacía cuando al dispositivo le falta memoria.
+Folio 1.0.34
+- Herramientas para tu campo: Folio pregunta una vez para qué lo usas y pone primero las plantillas, sellos, stickers y símbolos adecuados.
+- Estudio: oculta palabras, practica y repasa tarjetas. También bloques de código, temporizador, escala de dibujo y medidas.
+- Busca stickers y sellos por nombre o significado, en tu idioma.
+- El temporizador ahora suena claro y parpadea.

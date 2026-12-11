@@ -246,6 +246,12 @@
     <string name="block_insert_table">Insérer un tableau</string>
     <string name="block_sticker_category">Catégorie d\'autocollants %1$d</string>
     <string name="block_sticker">Autocollant %1$s</string>
+    <string name="block_diagram_body_front">Silhouette du corps, face</string>
+    <string name="block_diagram_body_back">Silhouette du corps, dos</string>
+    <string name="block_diagram_lungs">Contour des poumons</string>
+    <string name="block_diagram_heart">Contour du cœur</string>
+    <string name="block_diagram_kidney">Contour du rein</string>
+    <string name="block_diagram_tooth">Contour d’une dent</string>
     <string name="block_selected_cells">Cellules sélectionnées</string>
     <string name="block_row_above">Ligne au-dessus</string>
     <string name="block_row_below">Ligne en dessous</string>
@@ -515,4 +521,14 @@
     <string name="panel_insert_after">Insérer une page après</string>
     <string name="panel_drag_page">Faites glisser pour déplacer la page %1$d</string>
     <string name="tools_fast_scroll">Faire défiler jusqu’à une page</string>
+    <string name="block_write_code">Écrivez du code</string>
+    <string name="block_copy_code">Copier le code</string>
+    <string name="block_code_to_note">Afficher en note</string>
+    <string name="tools_shape_group_measure">Mesure</string>
+    <string name="tools_shape_dimension">Cote</string>
+    <string name="tools_shape_leader">Ligne de légende numérotée</string>
+    <string name="search_stickers_hint">Rechercher des stickers</string>
+    <string name="search_stamps_hint">Rechercher des tampons</string>
+    <string name="search_no_results">Aucun résultat pour « %1$s »</string>
+    <string name="search_clear">Effacer la recherche</string>
 </resources>

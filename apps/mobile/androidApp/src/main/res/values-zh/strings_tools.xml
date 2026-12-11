@@ -246,6 +246,12 @@
     <string name="block_insert_table">插入表格</string>
     <string name="block_sticker_category">贴纸类别 %1$d</string>
     <string name="block_sticker">贴纸 %1$s</string>
+    <string name="block_diagram_body_front">人体轮廓（正面）</string>
+    <string name="block_diagram_body_back">人体轮廓（背面）</string>
+    <string name="block_diagram_lungs">肺部轮廓</string>
+    <string name="block_diagram_heart">心脏轮廓</string>
+    <string name="block_diagram_kidney">肾脏轮廓</string>
+    <string name="block_diagram_tooth">牙齿轮廓</string>
     <string name="block_selected_cells">所选单元格</string>
     <string name="block_row_above">在上方插入行</string>
     <string name="block_row_below">在下方插入行</string>
@@ -495,4 +501,14 @@
     <string name="panel_insert_after">在后面插入页面</string>
     <string name="panel_drag_page">拖动以调整第 %1$d 页的顺序</string>
     <string name="tools_fast_scroll">滚动到页面</string>
+    <string name="block_write_code">编写代码</string>
+    <string name="block_copy_code">复制代码</string>
+    <string name="block_code_to_note">显示为便签</string>
+    <string name="tools_shape_group_measure">测量</string>
+    <string name="tools_shape_dimension">尺寸线</string>
+    <string name="tools_shape_leader">编号标注线</string>
+    <string name="search_stickers_hint">搜索贴纸</string>
+    <string name="search_stamps_hint">搜索图章</string>
+    <string name="search_no_results">未找到“%1$s”的结果</string>
+    <string name="search_clear">清除搜索</string>
 </resources>

@@ -246,6 +246,12 @@
     <string name="block_insert_table">Insert table</string>
     <string name="block_sticker_category">Sticker category %1$d</string>
     <string name="block_sticker">Sticker %1$s</string>
+    <string name="block_diagram_body_front">Body outline, front</string>
+    <string name="block_diagram_body_back">Body outline, back</string>
+    <string name="block_diagram_lungs">Lungs outline</string>
+    <string name="block_diagram_heart">Heart outline</string>
+    <string name="block_diagram_kidney">Kidney outline</string>
+    <string name="block_diagram_tooth">Tooth outline</string>
     <string name="block_selected_cells">Selected cells</string>
     <string name="block_row_above">Row above</string>
     <string name="block_row_below">Row below</string>
@@ -505,4 +511,14 @@
     <string name="panel_insert_after">Insert page after</string>
     <string name="panel_drag_page">Drag to reorder page %1$d</string>
     <string name="tools_fast_scroll">Scroll to page</string>
+    <string name="block_write_code">Write code</string>
+    <string name="block_copy_code">Copy code</string>
+    <string name="block_code_to_note">Show as a note</string>
+    <string name="tools_shape_group_measure">Measure</string>
+    <string name="tools_shape_dimension">Dimension line</string>
+    <string name="tools_shape_leader">Numbered label line</string>
+    <string name="search_stickers_hint">Search stickers</string>
+    <string name="search_stamps_hint">Search stamps</string>
+    <string name="search_no_results">No results for “%1$s”</string>
+    <string name="search_clear">Clear search</string>
 </resources>

@@ -70,6 +70,10 @@ internal enum class InkIcon(val path: String) {
     FitWidth("M3 3 H21 V21 H3 Z M9 9 L6 12 L9 15 M15 9 L18 12 L15 15"),
     Crop("M6 2 V18 H22 M2 6 H18 V22"),
     Back("M15 5 L8 12 L15 19 M8 12 H22"),
+    Stamp("M9 3 H15 V8 Q15 10.5 13 11 V13 H19 Q21 13 21 15 V17 H3 V15 Q3 13 5 13 H11 V11 Q9 10.5 9 8 Z M5 20.5 H19"),
+    Timer("M20 13 A8 8 0 1 1 4 13 A8 8 0 1 1 20 13 M12 9 V13 L14.5 15 M9.5 2.5 H14.5 M12 2.5 V5"),
+    Dimension("M3 7 V17 M21 7 V17 M3 12 H21 M6 9 L3 12 L6 15 M18 9 L21 12 L18 15"),
+    Code("M8 7 L3 12 L8 17 M16 7 L21 12 L16 17 M13.5 5 L10.5 19"),
     Pen("M8 19 V12 L12 3 L16 12 V19 Z M8 12 H16 M12 3 V13 M7 22 H17"),
     Pencil("M8 20 L7 15 L16 3 L21 7 L12 20 Z M7 15 L12 20 M14 6 L19 10 M7 20 L6 22 L10 21"),
     Marker("M5 21 L7 15 L16 3 L22 8 L13 19 L5 21 M7 15 L13 19 M14 6 L20 11 M4 23 H14"),
@@ -125,6 +129,11 @@ internal enum class InkIcon(val path: String) {
     Eyedropper("M14 3 L21 10 M16 2 L22 8 L18 12 L12 6 Z M13 7 L3 17 V21 H7 L17 11 M5 17 L7 19"),
     Visibility("M2 12 C5 5 19 5 22 12 C19 19 5 19 2 12 Z M12 9 A3 3 0 1 0 12 15 A3 3 0 1 0 12 9"),
     VisibilityOff("M3 3 L21 21 M10 6 C14 5 19 7 22 12 C21 14 20 15 18 16 M6 7 C4 8 3 10 2 12 C5 18 12 20 17 18 M10 10 A3 3 0 0 0 14 14"),
+    // Study: a mortarboard; covers: a dashed box with a pointer; practice: a tap; cards: a stack. Lucide draws them (see [lucide]).
+    Study("M2 9 L12 4 L22 9 L12 14 Z M6 11 V16 C8 18 16 18 18 16 V11 M22 9 V15"),
+    CoverBox("M4 4 H20 V20 H4 Z"),
+    Practice("M9 9 L19 13 L14 14 L12 19 Z"),
+    Cards("M7 7 H19 V19 H7 Z M5 17 V5 H17"),
     Lock("M5 10 H19 V21 H5 Z M8 10 V7 A4 4 0 0 1 16 7 V10 M12 14 V17"),
     LockOpen("M5 10 H19 V21 H5 Z M8 10 V7 A4 4 0 0 1 16 7 M12 14 V17"),
     Text("M3 4 H21 M12 4 V21 M8 21 H16"),
@@ -205,6 +214,10 @@ internal val InkIcon.lucide: ImageVector?
         InkIcon.LockOpen -> Lucide.LockOpen
         InkIcon.Visibility -> Lucide.Eye
         InkIcon.VisibilityOff -> Lucide.EyeOff
+        InkIcon.Study -> Lucide.GraduationCap
+        InkIcon.CoverBox -> Lucide.SquareDashedMousePointer
+        InkIcon.Practice -> Lucide.MousePointerClick
+        InkIcon.Cards -> Lucide.SquareStack
         InkIcon.ReaderBookmark -> Lucide.Bookmark
         InkIcon.ReaderHighlight -> Lucide.Highlighter
         InkIcon.ReaderTabList -> Lucide.List
@@ -233,7 +246,7 @@ internal fun InkToolButton(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     enabled: Boolean = true,
-    buttonSize: Dp = 36.dp,
+    buttonSize: Dp = 44.dp,
     iconSize: Dp = 22.dp,
     tint: Color = ChromeInk,
     // Test tags stay English: pass the English label here when [label] is translated.
@@ -248,12 +261,26 @@ internal fun InkToolButton(
     ) { InkSymbol(icon, Modifier.size(iconSize), color = if (enabled) tint else Color(0xFFCCCCCC)) }
 }
 
+/** Runs after a rail tool is tapped: the More panel, which shows the tools not on the bar, uses it to close itself. */
+internal val LocalAfterRailTool = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
+
+/** True where rail buttons are listed in a panel (More): each is drawn as a full-width row like the panel's other actions, not as the narrow bar button. */
+internal val LocalRailAsRow = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** The test tag of a rail button. Study keeps the tag it had with the old eye icon, because saved flows and tests use it. */
+private fun InkIcon.railTag() = "rail-" + if (this == InkIcon.Study) "visibilityoff" else name.lowercase(Locale.ROOT)
+
 @Composable
 internal fun InkRailButton(icon: InkIcon, label: String, onClick: () -> Unit, selected: Boolean = false) {
+    val after = LocalAfterRailTool.current
+    if (LocalRailAsRow.current) {
+        Box(Modifier.fillMaxWidth().testTag(icon.railTag())) { ToolAction(icon, label) { onClick(); after() } }
+        return
+    }
     Column(
-        Modifier.testTag("rail-${icon.name.lowercase(Locale.ROOT)}").width(48.dp).height(51.dp)
+        Modifier.testTag(icon.railTag()).width(48.dp).height(51.dp)
             .background(if (selected) Color(0xFFECECEC) else Color.Transparent)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button) { onClick(); after() }
             .semantics(mergeDescendants = true) { contentDescription = label; this.selected = selected },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
