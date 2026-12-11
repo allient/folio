@@ -1,6 +1,4 @@
-Folio 1.0.32
-- PDF: new Brightness slider, and "Export adjusted PDF (as pictures)" saves the pages with your contrast and brightness.
-- The scroll handle shows only while you scroll, and is easier to see.
-- Scribble to erase also strikes out lines of text, like those Live Beautify makes.
-- The laser turns off when you pick Lasso, Shapes, Text and other tools.
-- Hindi with "Keep letters as ink" keeps each letter whole.
+Folio 1.0.33
+- PDF: pages no longer look cut at the joins in Scrolling View with Fit Width.
+- PDF pages now show a quick low-resolution preview while the sharp page loads, and the next pages are prepared ahead, so scrolling shows fewer blank pages.
+- The page cache is small and is emptied when the device is short on memory.

@@ -1,6 +1,4 @@
-Folio 1.0.32
-- PDF: nuevo control de Brillo, y "Exportar PDF con ajustes (como imágenes)" guarda las páginas con tu contraste y brillo.
-- El tirador de desplazamiento aparece solo al desplazarte y se ve mejor.
-- Borrar garabateando también tacha líneas de texto, como las de Beautify en vivo.
-- El láser se apaga al elegir Lasso, Formas, Texto y otras herramientas.
-- En hindi con "Mantener letras como tinta", cada letra queda completa.
+Folio 1.0.33
+- PDF: las páginas ya no se ven cortadas en las uniones en la vista de desplazamiento con Ajustar al ancho.
+- Las páginas del PDF muestran una vista previa rápida de baja resolución mientras carga la nítida, y las siguientes se preparan por adelantado: menos páginas en blanco al desplazarte.
+- La caché de páginas es pequeña y se vacía cuando al dispositivo le falta memoria.

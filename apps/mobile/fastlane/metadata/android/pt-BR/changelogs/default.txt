@@ -1,6 +1,4 @@
-Folio 1.0.32
-- PDF: novo controle de Brilho, e "Exportar PDF com ajustes (como imagens)" salva as páginas com seu contraste e brilho.
-- A alça de rolagem aparece só ao rolar e fica mais fácil de ver.
-- Apagar rabiscando também risca linhas de texto, como as do Beautify ao vivo.
-- O laser desliga ao escolher Lasso, Formas, Texto e outras ferramentas.
-- Em hindi com "Manter letras como tinta", cada letra fica inteira.
+Folio 1.0.33
+- PDF: as páginas não aparecem mais cortadas nas junções na rolagem contínua com Ajustar à largura.
+- As páginas do PDF mostram uma prévia rápida de baixa resolução enquanto a nítida carrega, e as próximas são preparadas antes: menos páginas em branco ao rolar.
+- O cache de páginas é pequeno e é esvaziado quando falta memória no aparelho.
