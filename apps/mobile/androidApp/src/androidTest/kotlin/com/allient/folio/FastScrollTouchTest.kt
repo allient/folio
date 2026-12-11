@@ -29,7 +29,9 @@ class FastScrollTouchTest {
     @Test fun aWritingPenAndAHandBesideThePenLeaveTheHandleAlone() {
         val list = LazyListState(firstVisibleItemIndex = 20)
         var palm = false
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        // The handle shows when the list moves: long enough for each attempt below to find it.
+        FastScrollMetrics.idleMillis = 8_000
+        try { ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 activity.setContent {
                     val state = androidx.compose.runtime.remember { FastScrollState() }
@@ -39,6 +41,9 @@ class FastScrollTouchTest {
                     }
                 }
             }
+            // The handle watches the list once it is composed; a nudge of a few pixels then brings it up without changing the first row.
+            Thread.sleep(800)
+            scenario.onActivity { list.requestScrollToItem(20, 5) }
             drag(MotionEvent.TOOL_TYPE_STYLUS)
             assertEquals("The pen never takes the handle while writing", 20, first(scenario, list))
             palm = true
@@ -51,7 +56,7 @@ class FastScrollTouchTest {
             scenario.onActivity { list.requestScrollToItem(21) }
             drag(MotionEvent.TOOL_TYPE_FINGER)
             assertTrue("A finger drags it", first(scenario, list) > 40)
-        }
+        } } finally { FastScrollMetrics.idleMillis = FastScrollMetrics.DEFAULT_IDLE_MILLIS }
     }
 
     private fun first(scenario: ActivityScenario<MainActivity>, list: LazyListState): Int {

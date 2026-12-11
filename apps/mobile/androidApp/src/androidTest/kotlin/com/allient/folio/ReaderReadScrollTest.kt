@@ -22,6 +22,9 @@ import java.util.UUID
 
 /** Continuous PDF scroll in Read mode: one finger always scrolls the book, whatever happened before (GitHub issue 13). */
 class ReaderReadScrollTest {
+    @org.junit.Before fun longIdle() { FastScrollMetrics.idleMillis = 6_000 }
+    @org.junit.After fun defaultIdle() { FastScrollMetrics.idleMillis = FastScrollMetrics.DEFAULT_IDLE_MILLIS }
+
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val metrics get() = instrumentation.targetContext.resources.displayMetrics
 
@@ -122,7 +125,16 @@ class ReaderReadScrollTest {
     private fun dp(value: Float) = value * metrics.density
 
     /** Moves the book so the handle shows. */
-    private fun bringUpHandle(scenario: ActivityScenario<ReaderActivity>) { drag(.5f, .55f, .45f); await { handleBounds() != null } }
+    /** True when it was found: it is there only for a moment after the book moves, so a try that finds it gone moves the book again. */
+    private fun bringUpHandle(scenario: ActivityScenario<ReaderActivity>): Boolean {
+        repeat(3) {
+            drag(.5f, .55f, .45f)
+            var found = false
+            await(3_000) { found = handleBounds() != null; found }
+            if (found) return true
+        }
+        return false
+    }
 
     @Test fun theHandleIsAWideTallTarget() = inRead { scenario ->
         bringUpHandle(scenario)
@@ -131,15 +143,23 @@ class ReaderReadScrollTest {
         assertTrue("Tall enough to grip: ${b.height() / metrics.density} dp", b.height() >= dp(72f))
     }
 
-    @Test fun theHandleStaysAboutThreeSecondsAndThenFades() = inRead { scenario ->
-        bringUpHandle(scenario)
-        Thread.sleep(900)
-        assertTrue("Still there well after the book stopped", handleBounds() != null)
-        Thread.sleep(3600)
-        assertTrue("Gone after it was idle for long", handleBounds() == null)
+    @Test fun theHandleShowsOnlyWhileTheBookMovesAndFadesSoonAfter() = inRead { scenario ->
+        // The real time is 1.5 s; this leaves room for the test to look in between.
+        FastScrollMetrics.idleMillis = 3_000
+        assertTrue("There while the book was moving", bringUpHandle(scenario))
+        await(6000) { handleBounds() == null }
+        assertTrue("Gone soon after the book stopped", handleBounds() == null)
+    }
+
+    @Test fun theHandleIsNotOnScreenWhenTheBookOpens() = inRead { scenario ->
+        FastScrollMetrics.idleMillis = FastScrollMetrics.DEFAULT_IDLE_MILLIS
+        // Nothing has moved yet: the handle is for scrolling, so it is not shown just because a book is open.
+        Thread.sleep(2500)
+        assertTrue("The handle showed with nothing moving", handleBounds() == null)
     }
 
     @Test fun aTouchAtTheRightEdgeBringsTheHandleUp() = inRead { scenario ->
+        FastScrollMetrics.idleMillis = 2_000
         bringUpHandle(scenario)
         await(8000) { handleBounds() == null }
         hold(.985f, .5f, 80)
@@ -147,12 +167,14 @@ class ReaderReadScrollTest {
     }
 
     @Test fun theHandleStaysWhileAFingerRestsOnIt() = inRead { scenario ->
+        FastScrollMetrics.idleMillis = 4_000
         bringUpHandle(scenario)
         val b = requireNotNull(handleBounds())
         val x = b.exactCenterX() / metrics.widthPixels; val y = b.exactCenterY() / metrics.heightPixels
         val down = SystemClock.uptimeMillis()
         send(down, MotionEvent.ACTION_DOWN, listOf(x to y))
-        Thread.sleep(5000)
+        // Longer than the time it stays after the book stops.
+        Thread.sleep(6_000)
         val still = handleBounds() != null
         send(down, MotionEvent.ACTION_UP, listOf(x to y))
         assertTrue("A finger on the handle keeps it", still)

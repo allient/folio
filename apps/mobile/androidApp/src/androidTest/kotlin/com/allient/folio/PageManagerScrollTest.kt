@@ -18,6 +18,8 @@ import org.junit.Test
 
 /** A long notebook in the page manager: the side handle jumps to its end without touching the pages. */
 class PageManagerScrollTest {
+    @org.junit.After fun defaultIdle() { FastScrollMetrics.idleMillis = FastScrollMetrics.DEFAULT_IDLE_MILLIS }
+
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
     @Test fun theHandleJumpsThroughTheGridAndTheList() {
@@ -43,6 +45,20 @@ class PageManagerScrollTest {
     }
 
     private fun jumpToEnd() {
+        // The handle shows when the list moves or the edge is touched: touch the right edge, with time to find it.
+        FastScrollMetrics.idleMillis = 8_000
+        val width = instrumentation.targetContext.resources.displayMetrics.widthPixels
+        val middle = instrumentation.targetContext.resources.displayMetrics.heightPixels / 2f
+        val edge = SystemClock.uptimeMillis()
+        Thread.sleep(800)
+        listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
+            // A finger: the edge strip only answers to touch.
+            val touch = MotionEvent.obtain(edge, SystemClock.uptimeMillis(), action, 1,
+                arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_FINGER }),
+                arrayOf(MotionEvent.PointerCoords().apply { x = width - 6f; y = middle; pressure = 1f; size = 1f }), 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0)
+            instrumentation.uiAutomation.injectInputEvent(touch, true)
+            touch.recycle()
+        }
         val handle = Rect().also { requireNotNull(await("fast-scroll")) { "No fast-scroll handle" }.getBoundsInScreen(it) }
         val height = instrumentation.targetContext.resources.displayMetrics.heightPixels
         val down = SystemClock.uptimeMillis()
