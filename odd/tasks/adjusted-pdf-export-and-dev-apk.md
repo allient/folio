@@ -15,3 +15,4 @@ Objective: (1) export a PDF with the reader's display adjustments applied; (2) p
 
 ## Log
 - L1 (2026-12-10): "ok implemtna 1 y dos puede ssua sub agents y luego me guias como configurar secretos en github actions o tienes permiso de ocnfiguralos tu para folio"
+- L2 (2026-12-11): "pro no quiero publicar dev apk mejro solo los release dejalo quita el ci cd de dev" -> T2 (Dev APK workflow, dev keystore, dev docs) removed; S4-S6 dropped. Only the tag release workflow remains.
