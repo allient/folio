@@ -1144,6 +1144,8 @@ internal fun NotebookEditor(
     if (dialog != null && dialog !in listOf("pressure", "image", "pdf", "attachment")) {
         ToolDialog(editorSheetTitle(dialog), { sheet = null },
             expanded = dialog == "shapes", flush = dialog == "templates",
+            // Stickers and stamps keep one size whichever tab is open (a short tab no longer shrinks the dialog).
+            fixedHeight = if (dialog == "stickers" || dialog == "stamps") 520.dp else null,
             footer = if (dialog == "shapes") { {
                 Button(onClick = { canvas?.flushInput(); mode = CanvasMode.Shape; if (selectedBrush.eraser) selectedBrush = previousPen; selectedIds = emptySet(); sheet = null }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.editor_draw_shape)) }
             } } else null, tag = when (dialog) { "edit text" -> "Text box"; "to text" -> "Convert to text"; "tags" -> "Tags"; "outline" -> "Page outline"; else -> dialog.replaceFirstChar { it.uppercase() } }) {
