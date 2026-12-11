@@ -1,5 +1,6 @@
-Folio 1.0.31
-- Beautify en vivo ahora espera la palabra completa en hindi, maratí, nepalí, bengalí y panyabí, así que la línea superior se convierte junto con las letras.
-- El tirador de desplazamiento se ve mejor sobre páginas blancas.
-- Al arrastrar el tirador en un cuaderno, el desplazamiento es suave y ya no salta de página en página.
-- Escribir en una página que está solo en parte en pantalla ya no hace que el cuaderno salte a ella.
+Folio 1.0.32
+- PDF: nuevo control de Brillo, y "Exportar PDF con ajustes (como imágenes)" guarda las páginas con tu contraste y brillo.
+- El tirador de desplazamiento aparece solo al desplazarte y se ve mejor.
+- Borrar garabateando también tacha líneas de texto, como las de Beautify en vivo.
+- El láser se apaga al elegir Lasso, Formas, Texto y otras herramientas.
+- En hindi con "Mantener letras como tinta", cada letra queda completa.

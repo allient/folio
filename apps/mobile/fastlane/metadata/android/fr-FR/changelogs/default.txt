@@ -1,5 +1,6 @@
-Folio 1.0.31
-- Le Beautify en direct attend désormais le mot entier en hindi, marathi, népalais, bengali et pendjabi : la ligne du haut est convertie avec les lettres.
-- La poignée de défilement est plus visible sur les pages blanches.
-- Faire glisser la poignée dans un carnet défile maintenant en douceur, sans sauter de page en page.
-- Écrire sur une page seulement en partie à l’écran ne fait plus sauter le carnet vers elle.
+Folio 1.0.32
+- PDF : nouveau réglage de Luminosité, et « Exporter le PDF ajusté (en images) » enregistre les pages avec votre contraste et luminosité.
+- La poignée de défilement n’apparaît qu’au défilement et se voit mieux.
+- Effacer en griffonnant raye aussi les lignes de texte, comme celles du Beautify en direct.
+- Le laser s’éteint avec Lasso, Formes, Texte et d’autres outils.
+- En hindi avec « Garder les lettres en tracé », chaque lettre reste entière.
