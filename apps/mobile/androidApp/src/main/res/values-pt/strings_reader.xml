@@ -143,6 +143,7 @@
     <string name="reader_theme_dark">Escuro</string>
     <string name="reader_reading_theme">Tema de leitura</string>
     <string name="reader_embolden">Engrossar</string>
+    <string name="reader_brightness">Brilho</string>
     <string name="reader_sharpen">Nitidez</string>
     <string name="reader_watermark_bleaching">Clarear marcas d\'água</string>
     <string name="reader_dark_color_enhancement">Realce de cores escuras</string>
@@ -233,6 +234,10 @@
     <string name="reader_export_annotated_pdf">Exportar PDF anotado</string>
     <string name="reader_original_unchanged">Seu arquivo original não é alterado. Destaques, notas e marcadores são salvos automaticamente.</string>
     <string name="reader_preparing_export">Preparando a exportação…</string>
+    <string name="reader_export_adjusted_pdf">Exportar PDF com ajustes (como imagens)</string>
+    <string name="reader_export_adjusted_pdf_note">Páginas com seu contraste e brilho, salvas como imagens. Sem texto selecionável e com um arquivo maior.</string>
+    <string name="reader_preparing_export_page">Preparando a exportação… página %1$d de %2$d</string>
+    <string name="reader_cancel_export">Cancelar exportação</string>
 
     <!-- Search -->
     <string name="reader_search_min_chars">Digite pelo menos dois caracteres</string>

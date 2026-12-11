@@ -402,9 +402,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         if (changed) { resetToTop = widthFit; panX = 0f; panY = 0f; scheduleRender(); invalidate() }
     }
     private fun updateFilter() {
-        val contrast = displayContrast * (1f + enhancement * .045f)
-        val shift = 128f * (1f - contrast) + displayBrightness - enhancement * 1.5f
-        pageFilter = ColorMatrixColorFilter(ColorMatrix(floatArrayOf(contrast,0f,0f,0f,shift, 0f,contrast,0f,0f,shift, 0f,0f,contrast,0f,shift, 0f,0f,0f,1f,0f)))
+        pageFilter = readerPageColorFilter(displayContrast, displayBrightness, enhancement)
         invalidate()
     }
     private var pageFilter: ColorMatrixColorFilter? = null

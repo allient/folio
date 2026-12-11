@@ -85,6 +85,18 @@ internal fun ReaderStatusLine(position: String, chapter: String, modifier: Modif
     }
 }
 
+/** A brightness slider for the PDF: darker to the left, lighter to the right, the middle is the page as it is. */
+@Composable
+internal fun ReaderBrightnessRow(label: String, value: Float, onChange: (Float) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.width(112.dp), fontSize = 14.sp)
+        Slider(value, onChange, Modifier.weight(1f).testTag("reader-brightness").semantics { contentDescription = label }, valueRange = -PDF_BRIGHTNESS_RANGE..PDF_BRIGHTNESS_RANGE)
+    }
+}
+
+/** How far the PDF brightness slider goes each way, in the colour offset the page is drawn with (0 to 255). */
+internal const val PDF_BRIGHTNESS_RANGE = 80f
+
 /** Compact endpoint symbols and a numeric slider, stacked on phone widths. */
 @Composable
 internal fun ReaderContrastRow(label: String, value: Int, maximum: Int, kind: String, tag: String = label, onChange: (Int) -> Unit) {

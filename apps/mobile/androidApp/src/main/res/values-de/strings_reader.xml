@@ -144,6 +144,7 @@
     <string name="reader_theme_dark">Dunkel</string>
     <string name="reader_reading_theme">Lesedesign</string>
     <string name="reader_embolden">Fetter</string>
+    <string name="reader_brightness">Helligkeit</string>
     <string name="reader_sharpen">Bild schärfen</string>
     <string name="reader_watermark_bleaching">Wasserzeichen aufhellen</string>
     <string name="reader_dark_color_enhancement">Dunkle Farben verstärken</string>
@@ -232,6 +233,10 @@
     <string name="reader_export_annotated_pdf">PDF mit Anmerkungen exportieren</string>
     <string name="reader_original_unchanged">Deine Originaldatei bleibt unverändert. Markierungen, Notizen und Lesezeichen werden automatisch gespeichert.</string>
     <string name="reader_preparing_export">Export wird vorbereitet…</string>
+    <string name="reader_export_adjusted_pdf">Angepasstes PDF exportieren (als Bilder)</string>
+    <string name="reader_export_adjusted_pdf_note">Seiten mit Ihren Kontrast- und Helligkeitseinstellungen, als Bilder gespeichert. Kein markierbarer Text und eine größere Datei.</string>
+    <string name="reader_preparing_export_page">Export wird vorbereitet… Seite %1$d von %2$d</string>
+    <string name="reader_cancel_export">Export abbrechen</string>
 
     <!-- Search -->
     <string name="reader_search_min_chars">Gib mindestens zwei Zeichen ein</string>
