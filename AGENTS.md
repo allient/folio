@@ -32,7 +32,6 @@ apps/docs/                   Astro + Starlight site: landing, /privacy/, develop
 packages/brand/              Brand kit v1.0 (logo, icons, Android launcher resources, guide)
 .argent/flows/               Recorded UI automation flows
 .github/workflows/docs.yml   Docs deploy
-.github/workflows/dev-apk.yml Dev APK for testers (GitHub pre-release `dev-latest`)
 .github/workflows/release.yml Tag `vX.Y.Z`: signed AAB to Play (Internal) and stable GitHub Release
 justfile                     Common tasks (`just` lists them)
 ```
@@ -195,7 +194,7 @@ Known: 5 `InkCanvasViewTest` cases (selection drag, sparse shape erase, fill-cut
 
 ## Releases (Google Play)
 
-Builds and uploads run on the maintainer's machine with fastlane. Builds and uploads run with fastlane, on the maintainer's machine or from the tag workflow `.github/workflows/release.yml` (tag `vX.Y.Z` on `main`, `production` environment secrets, approval by the maintainer, AAB to Internal testing, stable GitHub Release with the signed APK, lane `ci_release`; manual runs are dry runs only). Promotion to Production stays manual. `.github/workflows/dev-apk.yml` publishes the Dev APK as the `dev-latest` pre-release, with no secrets. Don't add other app build or release workflows without the maintainer's decision.
+Builds and uploads run with fastlane, on the maintainer's machine or from the tag workflow `.github/workflows/release.yml` (tag `vX.Y.Z` on `main`, `production` environment secrets, approval by the maintainer, AAB to Internal testing, stable GitHub Release with the signed APK, lane `ci_release`; manual runs are dry runs only). Promotion to Production stays manual. Don't add other app build or release workflows, and no Dev APK is published: only versions released from a tag.
 
 - Store listing (`en-US`, `es-419`), icon, feature graphic and screenshots: `apps/mobile/fastlane/metadata/android/`.
 - Signing: `apps/mobile/keystore.properties` (git-ignored) or the `FOLIO_UPLOAD_*` environment variables. Never commit keystores, passwords or `play-service-account.json`.
@@ -208,7 +207,7 @@ Builds and uploads run on the maintainer's machine with fastlane. Builds and upl
 
 - `apps/docs` is deployed to Cloudflare Workers Static Assets (`apps/docs/wrangler.jsonc`, one environment, observability on) by `.github/workflows/docs.yml` on pushes to `main`. Pull requests only build. Each run posts to Slack `#eventos`.
 - Repository secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SLACK_WEBHOOK_URL`. Secrets of the `production` environment (release workflow only, loaded by the maintainer, never by an agent): `FOLIO_UPLOAD_KEYSTORE_BASE64`, `FOLIO_UPLOAD_KEYSTORE_PASSWORD`, `FOLIO_UPLOAD_KEY_ALIAS`, `FOLIO_UPLOAD_KEY_PASSWORD`, `PLAY_SERVICE_ACCOUNT_JSON`, `GOOGLE_SERVICES_JSON`.
-- `apps/mobile/androidApp/dev-debug.keystore` is **public on purpose** (password `android`): it only gives the CI Dev APKs one stable signature (used when `FOLIO_DEV_KEYSTORE` is set, see `build.gradle.kts`), has a `.gitignore` exception, and must never sign a Play build. Actions in workflows are pinned to a full commit SHA.
+- Actions in workflows are pinned to a full commit SHA.
 - **SEO and agent discovery:** shared facts (keywords, FAQ, crawler policy) live in `apps/docs/src/site.ts`. The build writes `robots.txt` (with Content Signals and AI crawler groups), `sitemap.xml`, `/.well-known/ai-catalog.json`, and, in `scripts/agent-files.mjs`, a Markdown copy of every page, `llms.txt`, `llms-full.txt` and the agent skills index (with SHA-256 digests). `worker/index.ts` runs in front of the assets: it returns the Markdown for `Accept: text/markdown`, adds Link headers and allows cross-origin reads of the agent files. `public/webmcp.js` registers WebMCP tools. Give every doc a `description` in its frontmatter (it becomes the meta description and the llms.txt line). Agent skills go in `public/.well-known/agent-skills/<name>/SKILL.md`.
 - The privacy policy at `/privacy/` (`src/pages/privacy.astro`) is linked from the Play listing. Update it whenever permissions or data handling change.
 - Landing page layout primitives live in `apps/docs/src/components/ui` (`Box`, `Stack`, `Grid`, `Container`, `Tablet`); design tokens in `src/styles/tokens.css`.
@@ -236,7 +235,6 @@ Sources: [`docs/`](docs). Each file needs a `title` in its frontmatter; the webs
 | `features/*.md` | Feature reviews (BOOX coverage, canvas tools, ruler and zoom window, tables and stickers) |
 | `roadmap/*.md` | Planned preferences (themes, languages), responsive improvements |
 | `testing/validation.md`, `testing/mirroring.md` | Test results, UI flow replays, device mirroring |
-| `testing/dev-builds.md` | Dev APKs on GitHub for testers: where to get them, signing, updating |
 | `publishing/google-play.md` | Play Store setup and release process |
 | `publishing/play-console-answers.md` | Copy-ready listing text and every Play Console form answer |
 | `brand.md` | Brand kit and where the app uses it |

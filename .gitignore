@@ -79,6 +79,3 @@ apps/mobile/androidApp/google-services.json
 
 # Local agent skill registry (regenerated on every session)
 .atl/
-
-# DEV-ONLY debug keystore for CI test APKs (public on purpose, password "android", never signs a Play build)
-!apps/mobile/androidApp/dev-debug.keystore
