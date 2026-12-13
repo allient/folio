@@ -54,6 +54,8 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
+    // Native crashes (the render thread, Pdfium, Ink) reach Crashlytics with the screen and window keys.
+    implementation(libs.firebase.crashlytics.ndk)
     // Already on the classpath through WorkManager/Compose; declared because backups observe app background.
     implementation("androidx.lifecycle:lifecycle-process:2.11.1")
 
