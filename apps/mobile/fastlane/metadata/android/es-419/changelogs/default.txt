@@ -1,2 +1,3 @@
-Folio 1.0.37
-- Los informes de fallos ahora indican qué pantalla estaba abierta, para corregir un fallo poco común en algunas tablets.
+Folio 1.0.38
+- Con zoom, deslizar de lado ahora mueve la página; en su borde, el siguiente deslizamiento cambia de página.
+- Los informes de fallos indican qué pantalla estaba abierta, para corregir un fallo poco común en algunas tablets.

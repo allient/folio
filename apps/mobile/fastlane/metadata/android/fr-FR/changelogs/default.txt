@@ -1,2 +1,3 @@
-Folio 1.0.37
-- Les rapports de plantage indiquent désormais l’écran ouvert, pour corriger un plantage rare sur certaines tablettes.
+Folio 1.0.38
+- Avec le zoom, un balayage latéral déplace maintenant la page ; arrivé au bord, le balayage suivant tourne la page.
+- Les rapports de plantage indiquent l’écran ouvert, pour corriger un plantage rare sur certaines tablettes.
