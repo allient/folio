@@ -49,7 +49,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: bunx wrangler deploy
       # Posts the result of every run (success, failure or cancelled) to Slack.
-      - uses: act10ns/slack@v2.1.0
+      - uses: act10ns/slack@d96404edccc6d6467fc7f8134a420c851b1e9054 # v2.2.0 (Node 24)
         with:
           status: ${{ job.status }}
           steps: ${{ toJson(steps) }}
