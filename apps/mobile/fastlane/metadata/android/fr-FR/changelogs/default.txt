@@ -1,3 +1,4 @@
-Folio 1.0.35
-- Nouvelle animation d’ouverture : un stylo écrit la marque Folio.
-- Moins de blocages sur les pages avec beaucoup d’encre Spray.
+Folio 1.0.36
+- Embellir : une deuxième langue pour l’écriture qui en mélange deux, comme l’hindi et l’anglais.
+- Les signes vocaliques de l’hindi restent avec leur mot, même ajoutés après.
+- L’animation d’ouverture est maintenant jouée jusqu’au bout.

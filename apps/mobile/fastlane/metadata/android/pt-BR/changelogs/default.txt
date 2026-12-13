@@ -1,3 +1,4 @@
-Folio 1.0.35
-- Nova animação de abertura: um lápis escreve a marca do Folio.
-- Menos travamentos em páginas com muita tinta Spray.
+Folio 1.0.36
+- Embelezar: um segundo idioma para escrita que mistura dois, como hindi e inglês.
+- Os sinais vocálicos do hindi ficam com a palavra, mesmo quando adicionados depois.
+- A animação de abertura agora toca até o fim.
