@@ -1,4 +1,2 @@
-Folio 1.0.36
-- Beautify: a second language for writing that mixes two, such as Hindi and English.
-- Hindi vowel signs stay with their word, even when added later.
-- The opening animation now plays to the end.
+Folio 1.0.37
+- Crash reports now say which screen was open, to fix a rare crash on some tablets.

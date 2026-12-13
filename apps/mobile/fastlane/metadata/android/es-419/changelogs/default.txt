@@ -1,4 +1,2 @@
-Folio 1.0.36
-- Embellecer: un segundo idioma para escritura que mezcla dos, como hindi e inglés.
-- Los signos vocálicos del hindi quedan con su palabra, aunque se agreguen después.
-- La animación de apertura ahora se reproduce completa.
+Folio 1.0.37
+- Los informes de fallos ahora indican qué pantalla estaba abierta, para corregir un fallo poco común en algunas tablets.
