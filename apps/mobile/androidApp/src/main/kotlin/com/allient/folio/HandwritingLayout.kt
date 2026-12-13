@@ -7,7 +7,7 @@ import kotlin.math.sqrt
 
 /** Turning handwriting into a text block that keeps its lines and stays on the page. */
 internal object HandwritingLayout {
-    private class Box(val stroke: InkStroke, val top: Float, val bottom: Float) {
+    private class Box(val stroke: InkStroke, val top: Float, val bottom: Float, val left: Float = 0f, val right: Float = 0f) {
         val center = (top + bottom) / 2f
         val height = bottom - top
     }
@@ -15,11 +15,11 @@ internal object HandwritingLayout {
     /**
      * [strokes] grouped into written lines, top to bottom, each keeping the writing order. Heights are in page units
      * (600 × 960). A stroke belongs to the line whose middle is close to its own; dots, accents and dashes are too small
-     * to start a line and join the nearest one.
+     * to start a line and join the nearest one; a sign or a tail touching a taller line and reaching over its words joins that line.
      */
     fun lines(strokes: List<InkStroke>): List<List<InkStroke>> {
         val boxes = strokes.filter { it.points.isNotEmpty() }.map { stroke ->
-            Box(stroke, stroke.points.minOf { it.y } * 960f, stroke.points.maxOf { it.y } * 960f)
+            Box(stroke, stroke.points.minOf { it.y } * 960f, stroke.points.maxOf { it.y } * 960f, stroke.points.minOf { it.x } * 600f, stroke.points.maxOf { it.x } * 600f)
         }
         if (boxes.isEmpty()) return emptyList()
         // A tall letter's height: most strokes are shorter, so look high in the distribution.
@@ -32,8 +32,68 @@ internal object HandwritingLayout {
             if (line != null) line += box else lines += mutableListOf(box)
         }
         if (letters.isNotEmpty()) marks.forEach { mark -> lines.minBy { abs(mark.center - middle(it)) } += mark }
+        // A sign written above a headline (Devanagari े and ै, the hook of ि or ी, a chandrabindu) or a tail hanging under it
+        // can be taller than a dot and further from its word's middle than a letter, so it starts a line (issue #16). Two
+        // neighbouring lines are one when they touch, the smaller is clearly shorter and reaches over the other sideways (a
+        // sign may stick out past the word's end, as ै after म does): real lines of writing have a gap between them and
+        // are about as tall as each other.
+        fun top(line: List<Box>) = line.minOf { it.top }
+        fun bottom(line: List<Box>) = line.maxOf { it.bottom }
+        fun height(line: List<Box>) = bottom(line) - top(line)
+        val sorted = lines.sortedBy(::middle).toMutableList()
+        var index = 0
+        while (index < sorted.size - 1) {
+            val above = sorted[index]
+            val below = sorted[index + 1]
+            val (small, large) = if (height(above) <= height(below)) above to below else below to above
+            val left = small.minOf { it.left }
+            val right = small.maxOf { it.right }
+            val shared = minOf(right, large.maxOf { it.right }) - maxOf(left, large.minOf { it.left })
+            val touch = top(below) - bottom(above) <= letter * .2f
+            if (touch && height(small) < height(large) * .8f && shared > -letter * .25f) {
+                large += small; sorted.removeAt(sorted.indexOfFirst { it === small }); index = maxOf(0, index - 1)
+            } else index++
+        }
         val order = strokes.withIndex().associate { it.value.id to it.index }
-        return lines.sortedBy(::middle).map { line -> line.map { it.stroke }.sortedBy { order[it.id] } }
+        return sorted.map { line -> line.map { it.stroke }.sortedBy { order[it.id] } }
+    }
+
+    /**
+     * [line]'s words, left to right, each keeping the writing order: strokes split where the gap between them is wider
+     * than 0.4 of the line's height. Letters of a word sit closer, and a Devanagari word hangs from one headline.
+     */
+    fun words(line: List<InkStroke>): List<List<InkStroke>> {
+        val drawn = line.filter { it.points.isNotEmpty() }
+        if (drawn.isEmpty()) return emptyList()
+        val height = (drawn.maxOf { s -> s.points.maxOf { it.y } } - drawn.minOf { s -> s.points.minOf { it.y } }) * 960f
+        val order = line.withIndex().associate { it.value.id to it.index }
+        val words = mutableListOf<MutableList<InkStroke>>()
+        var right = Float.NEGATIVE_INFINITY
+        drawn.sortedBy { s -> s.points.minOf { it.x } }.forEach { stroke ->
+            val left = stroke.points.minOf { it.x } * 600f
+            if (words.isEmpty() || left - right > height * .4f) words += mutableListOf(stroke) else words.last() += stroke
+            right = maxOf(right, stroke.points.maxOf { it.x } * 600f)
+        }
+        return words.map { word -> word.sortedBy { order[it.id] } }
+    }
+
+    /**
+     * Whether [mark], written after [word], is part of it: a sign added above or under a word (a Devanagari े written once
+     * the word was already turned into text, issue #16) or a stroke added inside it. It touches the word, is clearly
+     * shorter and reaches over it sideways (it may stick out past the word's end); the next word, written beside it
+     * after a gap, does not.
+     */
+    fun belongsTo(mark: List<InkStroke>, word: List<InkStroke>): Boolean {
+        if (mark.isEmpty() || word.isEmpty()) return false
+        fun box(strokes: List<InkStroke>) = strokes.flatMap { it.points }.let { points ->
+            floatArrayOf(points.minOf { it.x } * 600f, points.minOf { it.y } * 960f, points.maxOf { it.x } * 600f, points.maxOf { it.y } * 960f)
+        }
+        val (left, top, right, bottom) = box(mark)
+        val (wordLeft, wordTop, wordRight, wordBottom) = box(word)
+        val wordHeight = wordBottom - wordTop
+        val gap = maxOf(top - wordBottom, wordTop - bottom)
+        val shared = minOf(right, wordRight) - maxOf(left, wordLeft)
+        return gap <= wordHeight * .15f && bottom - top < wordHeight * .8f && shared > -wordHeight * .1f
     }
 
     /** The usual height of a written line, in page units: what the text size follows. */

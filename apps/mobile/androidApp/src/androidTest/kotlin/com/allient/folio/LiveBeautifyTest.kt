@@ -81,4 +81,46 @@ class LiveBeautifyTest {
         assertEquals(0, ranges.first().first); assertEquals(line.length, ranges.last().second)
         ranges.zipWithNext().forEach { (a, b) -> assertEquals(a.second, b.first) }
     }
+
+    // Writing that mixes two languages (issue #16). The fake readings copy what ML Kit gave on the tablet: the Hindi
+    // model reads Latin writing as Latin, the English model turns Devanagari into Latin letters.
+    private fun readings(vararg pairs: Pair<String, String?>): Pair<suspend (String) -> String?, MutableList<String>> {
+        val asked = mutableListOf<String>()
+        return Pair({ language: String -> asked += language; pairs.toMap()[language] }, asked)
+    }
+
+    @Test fun withoutASecondLanguageOnlyTheFirstIsRead() = runBlocking {
+        val (read, asked) = readings("hi" to "lol", "en-US" to "lol")
+        assertEquals("lol", readMixed("hi", "", read)); assertEquals(listOf("hi"), asked)
+    }
+
+    @Test fun englishWrittenWithHindiFirstIsReadInEnglish() = runBlocking {
+        val (read, _) = readings("hi" to "Folio", "en-US" to "folio")
+        assertEquals("folio", readMixed("hi", "en-US", read))
+    }
+
+    @Test fun hindiWrittenWithHindiFirstIsKeptWithoutASecondReading() = runBlocking {
+        val (read, asked) = readings("hi" to "नमस्ते", "en-US" to "t")
+        assertEquals("नमस्ते", readMixed("hi", "en-US", read)); assertEquals(listOf("hi"), asked)
+    }
+
+    @Test fun hindiWrittenWithEnglishFirstIsReadInHindi() = runBlocking {
+        val (read, _) = readings("en-US" to "t", "hi" to "नमस्ते")
+        assertEquals("नमस्ते", readMixed("en-US", "hi", read))
+    }
+
+    @Test fun englishWrittenWithEnglishFirstStaysEnglish() = runBlocking {
+        val (read, _) = readings("en-US" to "hello", "hi" to "hello")
+        assertEquals("hello", readMixed("en-US", "hi", read))
+    }
+
+    @Test fun anUnreadableFirstReadingFallsBackToTheSecond() = runBlocking {
+        val (read, _) = readings("hi" to null, "en-US" to "ok")
+        assertEquals("ok", readMixed("hi", "en-US", read))
+    }
+
+    @Test fun twoLanguagesOfOneScriptKeepTheFirstReading() = runBlocking {
+        val (read, asked) = readings("es" to "sera", "en-US" to "sea")
+        assertEquals("sera", readMixed("es", "en-US", read)); assertEquals(listOf("es"), asked)
+    }
 }

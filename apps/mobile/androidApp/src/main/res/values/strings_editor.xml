@@ -401,6 +401,8 @@
     <string name="editor_beautify_size">Text size</string>
     <string name="editor_beautify_size_auto">Auto</string>
     <string name="editor_beautify_ink">Keep letters as ink</string>
+    <string name="editor_beautify_second_language">Second language</string>
+    <string name="editor_beautify_second_none">None</string>
     <string name="editor_beautify_off">Turn off Beautify</string>
     <string name="editor_beautify_needs_language">Open Convert to text once to download the language.</string>
     <string name="editor_own_template">Your own template</string>
