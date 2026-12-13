@@ -2233,21 +2233,27 @@ internal fun NotebookEditor(
                     if (effectivePageLayout == "Scroll" && !notebook.infiniteCanvas) FastScrollHandle(fastScroll, pageListState, Modifier.padding(vertical = 8.dp), onDragging = { fastScrolling = it })
                     if (beautify && selectedIds.isEmpty() && !laser.on) LiveBeautify(page, beautifyHandled,
                         editable = { editableLayer(it.layerId) }, writing = { canvas?.writing == true },
-                        replace = { strokes, text ->
+                        replace = { strokes, text, replacing ->
                             val shape = canvas?.pageShape ?: 1.6f
                             val sizeOf = { auto: Float ->
                                 if (beautifySize > 0f) beautifySize else HandwritingLayout.steady(auto, beautifyLastSize[0].takeIf { it > 0f }).also { beautifyLastSize[0] = it }
                             }
                             val typed = handwritingTextBox(context, strokes, text, below = false, fontCovering(context, text, HandFont.saved(context)), notebook.infiniteCanvas, shape, sizeOf)
                             // With one size for everything, lines also line up on the left edge of the one above.
-                            val box = if (beautifySize > 0f) HandwritingLayout.alignLeft(typed, page.texts, shape) else typed
-                            val rest = page.strokes.filterNot { stroke -> strokes.any { it.id == stroke.id } }
+                            // A word read again with a sign added later takes the place of what it became before ([replacing]).
+                            val texts = page.texts.filterNot { it.id in replacing }
+                            val box = if (beautifySize > 0f) HandwritingLayout.alignLeft(typed, texts, shape) else typed
+                            val rest = page.strokes.filterNot { stroke -> stroke.id in replacing || strokes.any { it.id == stroke.id } }
                             if (beautifyInk) {
                                 // The letters are new ink: they are not read again.
                                 val letters = HandwritingLayout.glyphs(box, strokes.first(), shape)
                                 beautifyHandled += letters.map { it.id }
-                                applyPage(page.copy(strokes = rest + letters))
-                            } else applyPage(page.copy(strokes = rest, texts = page.texts + box))
+                                applyPage(page.copy(strokes = rest + letters, texts = texts))
+                                letters.map { it.id }
+                            } else {
+                                applyPage(page.copy(strokes = rest, texts = texts + box))
+                                listOf(box.id)
+                            }
                         })
                     }
                     zoomBox?.let { box ->

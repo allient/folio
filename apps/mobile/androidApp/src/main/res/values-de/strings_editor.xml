@@ -401,6 +401,8 @@
     <string name="editor_beautify_size">Textgröße</string>
     <string name="editor_beautify_size_auto">Auto</string>
     <string name="editor_beautify_ink">Buchstaben als Tinte behalten</string>
+    <string name="editor_beautify_second_language">Zweite Sprache</string>
+    <string name="editor_beautify_second_none">Keine</string>
     <string name="editor_beautify_off">Verschönern ausschalten</string>
     <string name="editor_beautify_needs_language">Öffne einmal In Text umwandeln, um die Sprache zu laden.</string>
     <string name="editor_own_template">Eigene Vorlage</string>

@@ -407,6 +407,8 @@
     <string name="editor_beautify_size">Taille du texte</string>
     <string name="editor_beautify_size_auto">Auto</string>
     <string name="editor_beautify_ink">Garder les lettres en tracé</string>
+    <string name="editor_beautify_second_language">Deuxième langue</string>
+    <string name="editor_beautify_second_none">Aucune</string>
     <string name="editor_beautify_off">Désactiver l\'embellissement</string>
     <string name="editor_beautify_needs_language">Ouvrez Convertir en texte une fois pour télécharger la langue.</string>
     <string name="editor_own_template">Votre propre modèle</string>

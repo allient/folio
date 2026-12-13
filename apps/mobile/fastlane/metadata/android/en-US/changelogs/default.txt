@@ -1,3 +1,4 @@
-Folio 1.0.35
-- A new opening animation: a pen writes the Folio mark.
-- Fewer freezes on pages with lots of Spray ink.
+Folio 1.0.36
+- Beautify: a second language for writing that mixes two, such as Hindi and English.
+- Hindi vowel signs stay with their word, even when added later.
+- The opening animation now plays to the end.

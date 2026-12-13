@@ -62,6 +62,7 @@ internal object HandwritingRecognizer {
     private const val PREFS = "handwriting"
     private const val LANGUAGE = "language"
     private const val RECENT = "recent"
+    private const val SECOND = "second-language"
     private const val GESTURE = "-x-gesture"
 
     /**
@@ -96,6 +97,14 @@ internal object HandwritingRecognizer {
     fun setLanguage(context: Context, tag: String) {
         val recent = withRecentChoice(recentLanguages(context), tag)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(LANGUAGE, tag).putString(RECENT, recent.joinToString(",")).apply()
+    }
+
+    /** Beautify's second language, for writing that mixes two (issue #16); "" when there is none or it is the first one. */
+    fun secondLanguage(context: Context): String =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(SECOND, null)?.takeIf { it in supported && it != language(context) }.orEmpty()
+
+    fun setSecondLanguage(context: Context, tag: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(SECOND, tag).apply()
     }
 
     /**
@@ -269,12 +278,13 @@ internal fun ConvertToTextPanel(strokes: List<InkStroke>, onReplace: (String, Fo
         }
     }
 
-    if (choosing) LanguagePickerDialog(language, recent, ::choose) { choosing = false }
+    if (choosing) LanguagePickerDialog(language, recent, ::choose, { choosing = false })
 }
 
 /** The full language list: search by native name, name in the app language or tag; recent languages first. */
 @Composable
-internal fun LanguagePickerDialog(selected: String, recent: List<String>, onChoose: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun LanguagePickerDialog(selected: String, recent: List<String>, onChoose: (String) -> Unit, onDismiss: () -> Unit,
+    noneLabel: String? = null, onNone: () -> Unit = {}) {
     var query by rememberSaveable { mutableStateOf("") }
     val all = HandwritingRecognizer.languages
     val matches = remember(query) { all.filter { (tag, name) -> matchesSearch(query, name, localName(tag), tag) } }
@@ -287,6 +297,14 @@ internal fun LanguagePickerDialog(selected: String, recent: List<String>, onChoo
                     leadingIcon = { LucideGlyph(Lucide.Search, Modifier.size(18.dp), ChromeMuted) })
                 LazyColumn(Modifier.heightIn(max = 400.dp)) {
                     if (query.isBlank()) {
+                        // An optional choice of no language at all, for the second language.
+                        if (noneLabel != null) item(key = "none") {
+                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onNone).padding(vertical = 6.dp).testTag("hw-language-none"), verticalAlignment = Alignment.CenterVertically) {
+                                Text(noneLabel, Modifier.weight(1f), fontSize = 15.sp, color = if (selected.isEmpty()) Sage else ChromeInk,
+                                    fontWeight = if (selected.isEmpty()) FontWeight.SemiBold else FontWeight.Normal)
+                                if (selected.isEmpty()) LucideGlyph(Lucide.Check, Modifier.size(20.dp), Sage)
+                            }
+                        }
                         item { LanguageHeader(stringResource(R.string.tools_hw_recent)) }
                         items(recent, key = { "recent-$it" }) { tag -> LanguageRow(tag, tag == selected) { onChoose(tag) } }
                         item { LanguageHeader(stringResource(R.string.tools_hw_all_languages)) }
