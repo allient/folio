@@ -1,2 +1,3 @@
-Folio 1.0.37
-- Crash reports now say which screen was open, to fix a rare crash on some tablets.
+Folio 1.0.38
+- Zoomed in, a sideways swipe now moves the page; at its edge, the next swipe turns the page.
+- Crash reports say which screen was open, to fix a rare crash on some tablets.

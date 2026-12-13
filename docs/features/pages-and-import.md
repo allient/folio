@@ -12,6 +12,8 @@ In **Single Page** layout the page follows your finger.
 - **Swipe left or right** to turn the page. The next or previous page slides in beside it with a grey gutter and a thin edge line, so the page limits are easy to see. A short fast flick also turns the page.
 - **On the last page**, swipe left. The new blank page slides in from the right with a **Swipe to add page** hint; past about a quarter of the screen it changes to **Release to add page** with a vibration. Let go and the same page finishes sliding in. Let go early and the page springs back.
 - **With "Write with finger" on**, one finger writes, so use **two fingers** to swipe. With it off, one finger swipes.
+- **Zoomed in**, a sideways swipe moves the page instead of turning it, until the page's edge is on screen; the next swipe from that edge turns the page (issue #24). Two fingers never turn a zoomed page: they pan and pinch.
+- **To go through pages vertically**, choose **Page layout → Scroll**: the pages follow each other in one vertical flow.
 - **The `+` button** in the top bar replaces the `›` arrow on the last page and adds a page at the end.
 - **Page+** shows each paper (Blank, Ruled, Grid, Daily planner) as a card with a preview.
 

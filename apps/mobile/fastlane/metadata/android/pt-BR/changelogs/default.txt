@@ -1,2 +1,3 @@
-Folio 1.0.37
-- Os relatórios de falha agora informam qual tela estava aberta, para corrigir uma falha rara em alguns tablets.
+Folio 1.0.38
+- Com zoom, deslizar para o lado agora move a página; na borda, o próximo deslize vira a página.
+- Os relatórios de falha informam qual tela estava aberta, para corrigir uma falha rara em alguns tablets.
