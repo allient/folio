@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.semantics.semantics
@@ -322,10 +324,12 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     var loadingPlayed by rememberSaveable { mutableStateOf(false) }
     val animateLoading = remember { !loadingPlayed && !openingAnimationShown }
     LaunchedEffect(Unit) { loadingPlayed = true; openingAnimationShown = true }
+    // The mark finishes writing itself even when the library is ready sooner (issue #16), then fades out over it; a touch skips it.
+    var openingDone by remember { mutableStateOf(!animateLoading) }
     FolioTheme(homePreferences) {
         Surface(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout).semantics { testTagsAsResourceId = true }, color = Color.White) {
             when {
-                repository.loading -> FolioLoading(stringResource(R.string.main_opening), animated = animateLoading)
+                repository.loading -> Unit
                 repository.loadError != null -> Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Text(stringResource(R.string.main_open_failed_title), fontSize = 22.sp, fontWeight = FontWeight.Medium)
                     Text(stringResource(R.string.main_open_failed_message), Modifier.padding(top = 14.dp))
@@ -559,6 +563,12 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     saveError = repository.saveError,
                     startInFocusMode = homePreferences.startFullscreen,
                 )
+            }
+            androidx.compose.animation.AnimatedVisibility(repository.loading || !openingDone, enter = androidx.compose.animation.EnterTransition.None,
+                exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(300))) {
+                FolioLoading(stringResource(R.string.main_opening),
+                    Modifier.pointerInput(Unit) { awaitPointerEventScope { awaitFirstDown(requireUnconsumed = false); openingDone = true } },
+                    animated = animateLoading, onFinished = { openingDone = true })
             }
             if (importing) {
                 Dialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {

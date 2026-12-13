@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -49,12 +50,13 @@ import kotlin.math.sin
 /**
  * The Folio mark written by a pen while the library opens: an ink trail follows the stem, the bar and the page fold with
  * a glowing nib, the real shapes fade in under it, the dot lands with a ripple and a few drops, a glint sweeps over the
- * mark, and then the dot breathes until the library is ready. About 2.3 s end to end; the screen is replaced as soon as
- * loading finishes. With [animated] false (the app coming back after being in the background) the finished mark is shown at once, with no
+ * mark, and then the dot breathes until the library is ready. About 2.3 s end to end; [onFinished] runs when the sequence
+ * has played (at once when not [animated]), so the host can keep it on screen until then. With [animated] false (the app coming back after being in the background) the finished mark is shown at once, with no
  * sequence. The shapes are the three paths of `folio_symbol.xml`, the pen follows hand-made centre lines.
  */
 @Composable
-fun FolioLoading(message: String, modifier: Modifier = Modifier, animated: Boolean = true) {
+fun FolioLoading(message: String, modifier: Modifier = Modifier, animated: Boolean = true, onFinished: () -> Unit = {}) {
+    val finished by rememberUpdatedState(onFinished)
     val stem = remember { PathParser().parsePathString(STEM).toPath() }
     val fold = remember { PathParser().parsePathString(FOLD).toPath() }
     val dot = remember { PathParser().parsePathString(DOT).toPath() }
@@ -62,7 +64,10 @@ fun FolioLoading(message: String, modifier: Modifier = Modifier, animated: Boole
         listOf(Pen(PEN_STEM, 40f), Pen(PEN_BAR, 30f), Pen(PEN_FOLD, 32f)).onEach { it.prepare() }
     }
     val clock = remember { Animatable(if (animated) 0f else 1f) }
-    LaunchedEffect(animated) { if (animated) clock.animateTo(1f, tween(DURATION_MS, easing = LinearEasing)) }
+    LaunchedEffect(animated) {
+        if (animated) clock.animateTo(1f, tween(DURATION_MS, easing = LinearEasing))
+        finished()
+    }
     val breathe by rememberInfiniteTransition().animateFloat(
         1f, 1.16f, infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
     )
