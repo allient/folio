@@ -550,6 +550,13 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private var fingerSwipeActive = false
     private var horizontalSwipeStart = Offset.Zero
     private var horizontalSwipeTracking = false
+    /**
+     * Which ways a sideways finger swipe may turn the page, decided when the finger lands (issue #24): both while the whole
+     * page width is on screen; zoomed in, only towards an edge that is already showing (left edge: back, right edge: forward),
+     * so a swipe pans the page until its edge and the next swipe from there turns it.
+     */
+    private var swipeTurnsBack = true
+    private var swipeTurnsForward = true
     private var horizontalSwipeConsumed = false
     private var longPressPickerPending = false
     private var longPressPickerStart = Offset.Zero
@@ -1547,6 +1554,10 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 horizontalSwipeConsumed = false
                 horizontalSwipeStart = Offset(event.getX(index), event.getY(index))
                 pageDragStartRawX = rawX(event, index)
+                val pageWidth = width * zoomValue
+                val widerThanView = !documentZoom && pageWidth > width + 1f
+                swipeTurnsBack = !widerThanView || panX >= -1f
+                swipeTurnsForward = !widerThanView || panX <= width - pageWidth + 1f
                 // A hardware eraser must erase even if a shape or lasso was selected.
                 val hold = if (stylus && gestureMode == CanvasMode.Write) penButtonTracker.holdAt(event, penButtons) else PenHoldAction.None
                 if (event.getToolType(index) == MotionEvent.TOOL_TYPE_ERASER || hold == PenHoldAction.Erase) {
@@ -1589,6 +1600,12 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                     val dx = event.getX(pointer) - horizontalSwipeStart.x
                     val dy = event.getY(pointer) - horizontalSwipeStart.y
                     val threshold = dp(56f)
+                    val sideways = kotlin.math.abs(dx) > ViewConfiguration.get(context).scaledTouchSlop && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.35f
+                    if (!pageDragging && sideways && !(if (dx > 0f) swipeTurnsBack else swipeTurnsForward)) {
+                        // Zoomed in with page left on that side: the swipe pans instead of turning the page.
+                        horizontalSwipeTracking = false; gestureMode = CanvasMode.Pan
+                        lastPosition = Offset(event.getX(pointer), event.getY(pointer)); return true
+                    }
                     if (onPageDrag != null && (pageDragging || (kotlin.math.abs(dx) > ViewConfiguration.get(context).scaledTouchSlop &&
                             kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.35f))) {
                         pageDragging = true

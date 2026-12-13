@@ -175,6 +175,45 @@ class InkCanvasViewTest {
         assertEquals(1, canvas.strokes.size)
     }
 
+    @Test fun zoomedPageSwipePansUntilTheEdgeThenTurnsThePage() = onCanvas { canvas ->
+        // Issue #24: zoomed in, a sideways finger swipe pans; only at the page's edge does it turn the page.
+        canvas.fingerDrawing = false
+        canvas.singlePageFingerSwipeEnabled = true
+        var swipes = mutableListOf<Int>()
+        canvas.onHorizontalFingerSwipe = { swipes += it }
+        canvas.jumpTo(.5f, .5f, 2f)
+        val centre = canvas.viewportCenterX
+        canvas.send(MotionEvent.ACTION_DOWN, 900f, 900f, 1f, finger = true)
+        canvas.send(MotionEvent.ACTION_MOVE, 600f, 905f, 1f, finger = true)
+        canvas.send(MotionEvent.ACTION_MOVE, 300f, 910f, 1f, finger = true)
+        canvas.send(MotionEvent.ACTION_UP, 300f, 910f, 0f, finger = true)
+        assertTrue(swipes.isEmpty())
+        assertTrue("the page should have moved left, centre $centre -> ${canvas.viewportCenterX}", canvas.viewportCenterX > centre + .1f)
+        assertTrue(canvas.strokes.isEmpty())
+        // At the right edge a swipe to the left turns to the next page, and one to the right pans back.
+        canvas.jumpTo(1f, .5f, 2f)
+        canvas.send(MotionEvent.ACTION_DOWN, 900f, 900f, 1f, finger = true)
+        canvas.send(MotionEvent.ACTION_MOVE, 600f, 905f, 1f, finger = true)
+        canvas.send(MotionEvent.ACTION_MOVE, 300f, 910f, 1f, finger = true)
+        canvas.send(MotionEvent.ACTION_UP, 300f, 910f, 0f, finger = true)
+        assertEquals(listOf(1), swipes)
+        canvas.jumpTo(1f, .5f, 2f)
+        val edge = canvas.viewportCenterX
+        canvas.send(MotionEvent.ACTION_DOWN, 300f, 900f, 1f, finger = true)
+        canvas.send(MotionEvent.ACTION_MOVE, 600f, 905f, 1f, finger = true)
+        canvas.send(MotionEvent.ACTION_MOVE, 900f, 910f, 1f, finger = true)
+        canvas.send(MotionEvent.ACTION_UP, 900f, 910f, 0f, finger = true)
+        assertEquals(listOf(1), swipes)
+        assertTrue(canvas.viewportCenterX < edge - .1f)
+        // At the left edge a swipe to the right turns back.
+        canvas.jumpTo(0f, .5f, 2f)
+        canvas.send(MotionEvent.ACTION_DOWN, 300f, 900f, 1f, finger = true)
+        canvas.send(MotionEvent.ACTION_MOVE, 600f, 905f, 1f, finger = true)
+        canvas.send(MotionEvent.ACTION_MOVE, 900f, 910f, 1f, finger = true)
+        canvas.send(MotionEvent.ACTION_UP, 900f, 910f, 0f, finger = true)
+        assertEquals(listOf(1, -1), swipes)
+    }
+
     @Test fun enabledFingerDrawingWritesHorizontalInkInsteadOfChangingPage() = onCanvas { canvas ->
         canvas.fingerDrawing = true
         canvas.singlePageFingerSwipeEnabled = true
