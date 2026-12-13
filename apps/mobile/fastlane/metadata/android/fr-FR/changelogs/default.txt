@@ -1,4 +1,2 @@
-Folio 1.0.36
-- Embellir : une deuxième langue pour l’écriture qui en mélange deux, comme l’hindi et l’anglais.
-- Les signes vocaliques de l’hindi restent avec leur mot, même ajoutés après.
-- L’animation d’ouverture est maintenant jouée jusqu’au bout.
+Folio 1.0.37
+- Les rapports de plantage indiquent désormais l’écran ouvert, pour corriger un plantage rare sur certaines tablettes.

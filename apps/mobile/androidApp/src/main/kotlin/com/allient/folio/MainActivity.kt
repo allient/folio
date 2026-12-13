@@ -282,7 +282,11 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     // Leaving a notebook (back to home, or to another notebook) schedules a backup two minutes later when something changed.
     var previousNotebookId by remember { mutableStateOf(openNotebookId) }
     LaunchedEffect(openNotebookId) {
-        AppAnalytics.screen(if (openNotebookId == null) "library" else "notebook")
+        AppAnalytics.screen(when {
+            openNotebookId == null -> "library"
+            repository.notebooks.firstOrNull { it.id == openNotebookId }?.infiniteCanvas == true -> "canvas"
+            else -> "notebook"
+        })
         if (previousNotebookId != null && previousNotebookId != openNotebookId) LocalBackupScheduler.soon(context)
         previousNotebookId = openNotebookId
     }

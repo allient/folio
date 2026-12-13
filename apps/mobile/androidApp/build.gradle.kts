@@ -54,6 +54,8 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
+    // Native crashes (the render thread, Pdfium, Ink) reach Crashlytics with the screen and window keys.
+    implementation(libs.firebase.crashlytics.ndk)
     // Already on the classpath through WorkManager/Compose; declared because backups observe app background.
     implementation("androidx.lifecycle:lifecycle-process:2.11.1")
 
@@ -93,8 +95,8 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         // fastlane passes -PversionCode (next code on Play) and -PversionName.
-        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 36
-        versionName = (findProperty("versionName") as String?) ?: "1.0.36"
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 37
+        versionName = (findProperty("versionName") as String?) ?: "1.0.37"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     packaging {

@@ -96,6 +96,12 @@ class LiveBoardActivity : ComponentActivity() {
     private var lastOpen: Pair<LiveBoard, String>? = null
     private var rendererLost = false
 
+    // This activity handles window changes itself, so a change of window mode does not resume it again.
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        AppAnalytics.windowMode(this)
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

@@ -1,4 +1,2 @@
-Folio 1.0.36
-- Verschönern: eine zweite Sprache für Schrift, die zwei mischt, etwa Hindi und Englisch.
-- Hindi-Vokalzeichen bleiben bei ihrem Wort, auch wenn sie später hinzukommen.
-- Die Startanimation wird jetzt bis zum Ende abgespielt.
+Folio 1.0.37
+- Absturzberichte nennen jetzt den geöffneten Bildschirm, um einen seltenen Absturz auf einigen Tablets zu beheben.

@@ -1,5 +1,7 @@
 package com.allient.folio
 
+import android.app.Activity
+import android.app.Application
 import android.content.Context
 import android.os.Bundle
 import android.telephony.TelephonyManager
@@ -13,7 +15,8 @@ import java.util.TimeZone
 
 /**
  * Google Analytics for Firebase (anonymous usage statistics: screens and feature usage) and
- * Firebase Crashlytics (crash reports). One user choice controls both.
+ * Firebase Crashlytics (crash reports, native crashes included, with the current screen and window
+ * mode as keys). One user choice controls both.
  *
  * - Never logs note or book content, titles, file names or search text. Parameters are short
  *   enums (for example `kind=pdf`), never user text.
@@ -40,6 +43,7 @@ object AppAnalytics {
     fun init(context: Context) {
         if (analytics != null) return
         val app = context.applicationContext
+        (app as? Application)?.registerActivityLifecycleCallbacks(WindowModeTracker)
         prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         consentRegion = isConsentRegion(app)
         analytics = runCatching { FirebaseAnalytics.getInstance(app) }.getOrNull()
@@ -66,7 +70,45 @@ object AppAnalytics {
     /** [recordError] for failures whose message may hold a file name or other user text: only the type and the code location are sent. */
     fun recordFailure(error: Throwable, where: String) = recordError(HandledFailure(error), where)
 
-    fun screen(name: String) = event(FirebaseAnalytics.Event.SCREEN_VIEW, FirebaseAnalytics.Param.SCREEN_NAME to name)
+    /** Logs a screen view and keeps [name] as the `screen` key of crash reports, so a crash says where it happened. */
+    fun screen(name: String) {
+        WindowModeTracker.front?.let { screens[it] = name }
+        crashKey("screen", name)
+        event(FirebaseAnalytics.Event.SCREEN_VIEW, FirebaseAnalytics.Param.SCREEN_NAME to name)
+    }
+
+    /** Whether [activity] shares the screen (split screen, freeform window), as the `window` key of crash reports. */
+    fun windowMode(activity: Activity) = crashKey("window", if (activity.isInMultiWindowMode) "multi" else "full")
+
+    /** A key attached to the next crash report (native ones too). [value] is a short identifier, never user text. */
+    private fun crashKey(key: String, value: String) {
+        if (!isEnabled()) return
+        crashlytics?.setCustomKey(key, value)
+    }
+
+    /** The last screen each activity reported, put back as the `screen` key when that activity returns to the front. */
+    private val screens = mutableMapOf<String, String>()
+
+    /**
+     * Keeps the crash keys in step with the activity in front: its window mode (a change of mode recreates or resumes it)
+     * and the screen it last reported, so going back from the reader to the library does not leave `screen=reader`.
+     */
+    private object WindowModeTracker : Application.ActivityLifecycleCallbacks {
+        /** The activity being created or in front, which [screen] calls belong to. */
+        var front: String? = null
+        override fun onActivityResumed(activity: Activity) {
+            val name = activity.javaClass.name
+            front = name
+            screens[name]?.let { crashKey("screen", it) }
+            windowMode(activity)
+        }
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) { front = activity.javaClass.name }
+        override fun onActivityStarted(activity: Activity) {}
+        override fun onActivityPaused(activity: Activity) {}
+        override fun onActivityStopped(activity: Activity) {}
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+        override fun onActivityDestroyed(activity: Activity) {}
+    }
 
     /** [params] values must be short identifiers, never user text. */
     fun event(name: String, vararg params: Pair<String, Any>) {
