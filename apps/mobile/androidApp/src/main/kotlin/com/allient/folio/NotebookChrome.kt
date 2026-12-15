@@ -40,9 +40,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 
-internal val ChromeInk = FolioBrand.Ink
-internal val ChromeMuted = Color(0xFF7D8582)
-internal val ChromeLine = Color(0xFFE2E2E2)
+// Getters, not values: they follow the theme (FolioColors) every time they are read.
+internal val ChromeInk: Color get() = FolioColors.Ink
+internal val ChromeMuted: Color get() = FolioColors.ChromeMuted
+internal val ChromeLine: Color get() = FolioColors.ChromeLine
 
 internal enum class InkIcon(val path: String) {
     ReaderTabList("M3 6 H5 M8 6 H21 M3 12 H5 M8 12 H21 M3 18 H5 M8 18 H21"),
@@ -254,7 +255,7 @@ internal fun InkToolButton(
 ) {
     Box(
         modifier.testTag("action-${stableControlSlug(tag)}").size(buttonSize).clip(RoundedCornerShape(4.dp))
-            .background(if (selected) Color(0xFFEAEAEA) else Color.Transparent)
+            .background(if (selected) FolioColors.ChromeLine else Color.Transparent)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label; this.selected = selected },
         contentAlignment = Alignment.Center,
@@ -279,7 +280,7 @@ internal fun InkRailButton(icon: InkIcon, label: String, onClick: () -> Unit, se
     }
     Column(
         Modifier.testTag(icon.railTag()).width(48.dp).height(51.dp)
-            .background(if (selected) Color(0xFFECECEC) else Color.Transparent)
+            .background(if (selected) FolioColors.ChromeLine else Color.Transparent)
             .clickable(role = Role.Button) { onClick(); after() }
             .semantics(mergeDescendants = true) { contentDescription = label; this.selected = selected },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -321,9 +322,9 @@ internal fun BrushPreset(name: String, width: Float, color: Int, selected: Boole
                 onDragCancel = { dragging = false; currentEnd(); if (moved < viewConfiguration.touchSlop) currentLongPress?.invoke() },
             ) { change, drag -> change.consume(); moved += drag.getDistance(); currentDrag(draggedId, if (verticalDrag) drag.y else drag.x) } })
             .graphicsLayer { scaleX = lift; scaleY = lift }
-            .background(if (raised) Color(0xFFCCE8DD) else if (selected) Color(0xFFE8ECEA) else Color.Transparent)
+            .background(if (raised) FolioColors.AccentSoft else if (selected) FolioColors.ChromeLine else Color.Transparent)
             // No shadow: drawn after the clip it stayed inside the button and showed as a dark square around the pen.
-            .then(if (raised) Modifier.border(1.5.dp, Color(0xFF287463), RoundedCornerShape(8.dp)) else Modifier)
+            .then(if (raised) Modifier.border(1.5.dp, FolioColors.SageStrong, RoundedCornerShape(8.dp)) else Modifier)
             .then(modifier)
             // No press/hover/focus overlay: it could stay on a pen and look like a second selection.
             .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = { if (!raised) currentClick() })
@@ -334,7 +335,7 @@ internal fun BrushPreset(name: String, width: Float, color: Int, selected: Boole
             Text(widthText, fontSize = 7.sp, lineHeight = 8.sp, color = ChromeMuted)
             BrushGlyph(glyph, color, Modifier.width((17 * scale).dp).height((19 * scale).dp))
         }
-        if (raised) Text(if (verticalDrag) "⇅" else "⇆", Modifier.align(Alignment.TopEnd).padding(end = 1.dp), color = Color(0xFF155D4B), fontSize = 9.sp)
+        if (raised) Text(if (verticalDrag) "⇅" else "⇆", Modifier.align(Alignment.TopEnd).padding(end = 1.dp), color = FolioColors.SageStrong, fontSize = 9.sp)
     }
 }
 

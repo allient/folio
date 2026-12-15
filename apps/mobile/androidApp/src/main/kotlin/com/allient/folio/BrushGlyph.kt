@@ -43,9 +43,9 @@ internal fun BrushGlyph(name: String, color: Int, modifier: Modifier = Modifier)
     val slit = remember { Path().apply { moveTo(14f, 18f); lineTo(18f, 18f) } }
     Canvas(modifier) {
         scale(size.width / 32f, size.height / 36f, pivot = Offset.Zero) {
-            val edge = Color(0xFF303432)
+            val edge = if (FolioColors.dark) FolioColors.Ink else Color(0xFF303432)
             val stroke = Stroke(1.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawPath(outline, Color(0xFFF8F9F7))
+            drawPath(outline, FolioColors.SurfaceRaised)
             drawPath(outline, edge, style = stroke)
             when (name) {
                 "Fountain pen" -> { drawCircle(edge, 1.4f, Offset(16f, 18f)); drawPath(slit, edge, style = stroke) }

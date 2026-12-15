@@ -148,6 +148,8 @@
     <string name="reader_sharpen">Sharpen Img</string>
     <string name="reader_watermark_bleaching">Watermark Bleaching</string>
     <string name="reader_dark_color_enhancement">Dark Color Enhancement</string>
+    <string name="reader_page_theme">Page theme</string>
+    <string name="reader_page_theme_auto">Same as the app</string>
     <string name="reader_image_smoothing">Image Smoothing</string>
 
     <!-- Split view -->

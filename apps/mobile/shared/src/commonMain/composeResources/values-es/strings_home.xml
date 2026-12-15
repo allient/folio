@@ -342,6 +342,11 @@
     <string name="prefs_title">Preferencias</string>
     <string name="prefs_accent_title">Color de acento</string>
     <string name="prefs_accent_detail">Se usa en la biblioteca: la pestaña seleccionada, el botón +, la barra lateral, las marcas de selección y los enlaces.</string>
+    <string name="prefs_theme_title">Tema</string>
+    <string name="prefs_theme_detail">Claro, oscuro o igual que el dispositivo.</string>
+    <string name="theme_system">Ajuste del dispositivo</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
     <string name="prefs_corners_title">Esquinas</string>
     <string name="prefs_corners_detail">Se aplica a las tarjetas de la biblioteca, al selector de pestañas y a la barra lateral.</string>
     <string name="prefs_corners_sharp">Rectas</string>

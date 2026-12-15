@@ -29,7 +29,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun SegmentPill(options: List<Pair<String, String>>, selected: String, compact: Boolean, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
     val style = LocalHomeStyle.current
-    Surface(modifier, shape = RoundedCornerShape(style.pill), color = Color.White, shadowElevation = 3.dp, border = BorderStroke(1.dp, HomeHairline)) {
+    Surface(modifier, shape = RoundedCornerShape(style.pill), color = com.allient.folio.FolioColors.Surface, shadowElevation = 3.dp, border = BorderStroke(1.dp, HomeHairline)) {
         Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             options.forEach { (id, label) ->
                 val on = id == selected
@@ -68,7 +68,7 @@ internal fun MenuCaret(label: String, onClick: () -> Unit, modifier: Modifier = 
 @Composable
 internal fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
     val style = LocalHomeStyle.current
-    Box(modifier.size(24.dp).clip(CircleShape).background(if (selected) style.accent else Color.White).border(1.5.dp, if (selected) style.accent else HomeLine, CircleShape),
+    Box(modifier.size(24.dp).clip(CircleShape).background(if (selected) style.accent else com.allient.folio.FolioColors.Surface).border(1.5.dp, if (selected) style.accent else HomeLine, CircleShape),
         contentAlignment = Alignment.Center) { if (selected) HomeSymbol(Symbol.Check, Modifier.size(14.dp), tint = Color.White) }
 }
 
@@ -76,7 +76,7 @@ internal fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
 @Composable
 internal fun LibraryTile(
     grid: Boolean, title: String, subtitle: String, menuLabel: String, onMenu: () -> Unit, modifier: Modifier,
-    selected: Boolean?, highlighted: Boolean = false, subtitleColor: Color = HomeMuted, previewBackground: Color = Color.White,
+    selected: Boolean?, highlighted: Boolean = false, subtitleColor: Color = HomeMuted, previewBackground: Color = com.allient.folio.FolioColors.Surface,
     preview: @Composable BoxScope.() -> Unit,
 ) {
     val style = LocalHomeStyle.current
@@ -95,7 +95,7 @@ internal fun LibraryTile(
         Text(subtitle, fontSize = 10.sp, lineHeight = 13.sp, color = subtitleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
     } else {
         val shape = RoundedCornerShape(style.item)
-        Row(Modifier.fillMaxWidth().clip(shape).background(if (marked) style.soft else Color(0xFFF8F8F8)).then(modifier).padding(horizontal = 10.dp, vertical = 8.dp),
+        Row(Modifier.fillMaxWidth().clip(shape).background(if (marked) style.soft else com.allient.folio.FolioColors.SurfaceRaised).then(modifier).padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             if (selected != null) SelectionMark(selected, Modifier.padding(end = 10.dp))
             Box(Modifier.width(44.dp).aspectRatio(.75f).clip(RoundedCornerShape(style.item / 2)).border(1.dp, HomeLine, RoundedCornerShape(style.item / 2)).background(previewBackground),
@@ -129,7 +129,7 @@ internal fun <T> FolderMosaic(items: List<T>, preview: @Composable (T, Modifier)
 @Composable
 internal fun TileBadge(text: String, modifier: Modifier, filled: Boolean = false, tag: String? = null) {
     val style = LocalHomeStyle.current
-    Box(modifier.padding(6.dp).clip(RoundedCornerShape(10.dp)).background(if (filled) style.accent else Color.White).border(1.dp, if (filled) style.accent else HomeHairline, RoundedCornerShape(10.dp))
+    Box(modifier.padding(6.dp).clip(RoundedCornerShape(10.dp)).background(if (filled) style.accent else com.allient.folio.FolioColors.Surface).border(1.dp, if (filled) style.accent else HomeHairline, RoundedCornerShape(10.dp))
         .padding(horizontal = 7.dp, vertical = 2.dp).then(if (tag != null) Modifier.testTag(tag) else Modifier)) {
         Text(text, fontSize = 9.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium, color = if (filled) Color.White else HomeInk)
     }

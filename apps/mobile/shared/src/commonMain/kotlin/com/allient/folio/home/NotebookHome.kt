@@ -68,9 +68,9 @@ import knotes.shared.generated.resources.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-private val Ink = HomeInk
-private val Muted = HomeMuted
-private val Line = HomeLine
+private val Ink: Color get() = HomeInk
+private val Muted: Color get() = HomeMuted
+private val Line: Color get() = HomeLine
 private enum class HomeView { Home, Recent, Favorites }
 internal enum class Symbol(val icon: ImageVector) {
     Trash(Lucide.Trash2), Copy(Lucide.Copy), Rename(Lucide.PencilLine), Share(Lucide.Share2), Folder(Lucide.Folder),
@@ -206,7 +206,7 @@ fun NotebookHome(
         })
         onDispose { onBackAction(null) }
     }
-    val style = homeStyle(preferences)
+    val style = homeStyle(preferences, com.allient.folio.FolioColors.dark)
     val liveNotes = notebooks.filter { it.deletedAt == 0L }
     val liveBooks = books.filter { it.deletedAt == 0L }
     val folders = settings.activeFolders
@@ -221,7 +221,8 @@ fun NotebookHome(
     val nextCanvasName = stringResource(Res.string.home_default_canvas_name, liveNotes.size + 1)
     val newNote = { infinite: Boolean ->
         draftName = if (infinite) nextCanvasName else nextNotebookName; selection = "blank"; infiniteCanvas = infinite; infinitePattern = InfinitePaper().template
-        paperColor = newNoteMemory.colour; pageSize = newNoteMemory.sizeId; landscape = newNoteMemory.landscape; sheetTab = "General"; screen = "create"
+        // In the dark theme a first-time notebook starts on Folio's ink-green paper (#1E2B28, a custom colour, so no format change); any colour picked before is kept.
+        paperColor = if (com.allient.folio.FolioColors.dark && newNoteMemory.colour == "white") "#1E2B28" else newNoteMemory.colour; pageSize = newNoteMemory.sizeId; landscape = newNoteMemory.landscape; sheetTab = "General"; screen = "create"
     }
     val bounds = remember { mutableStateMapOf<String, Rect>() }
     var dragId by remember { mutableStateOf<String?>(null) }
@@ -411,7 +412,7 @@ fun NotebookHome(
                             label = { Text(stringResource(Res.string.home_search_label)) }, shape = RoundedCornerShape(style.item),
                             trailingIcon = { HomeIconButton(Symbol.Close, stringResource(Res.string.home_close_search), false, { searchMode = ""; search = "" }, tag = "close-search") })
                         if (searchMode == "tags") Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                            val chipColors = FilterChipDefaults.filterChipColors(selectedContainerColor = style.accent, selectedLabelColor = Color.White, containerColor = Color.White, labelColor = Ink)
+                            val chipColors = FilterChipDefaults.filterChipColors(selectedContainerColor = style.accent, selectedLabelColor = Color.White, containerColor = com.allient.folio.FolioColors.Surface, labelColor = Ink)
                             FilterChip(colors = chipColors, selected = tag == null, onClick = { tag = null }, label = { Text(stringResource(Res.string.home_all_tags)) })
                             allTags.forEach { value -> Spacer(Modifier.width(8.dp)); FilterChip(colors = chipColors, selected = tag == value, onClick = { tag = if (tag == value) null else value }, label = { Text(value) }) }
                             if (allTags.isEmpty()) Text(stringResource(Res.string.home_tags_hint), Modifier.padding(12.dp), fontSize = 12.sp, lineHeight = 16.sp, color = Muted)
@@ -465,7 +466,7 @@ fun NotebookHome(
                                                         .combinedClickable(onClick = { if (selecting && folder != null) toggle(entry.key) else folderId = folder?.id ?: parentFolderId }, onLongClickLabel = stringResource(Res.string.home_folder_options),
                                                             onLongClick = { if (folder != null) detailsFolderId = folder.id })
                                                         .testTag("folder-$target").semantics { contentDescription = openFolderLabel },
-                                                    mark, highlighted = dragId != null && bounds[target]?.contains(dragPoint) == true, previewBackground = Color(0xFFFAFAFA)) {
+                                                    mark, highlighted = dragId != null && bounds[target]?.contains(dragPoint) == true, previewBackground = com.allient.folio.FolioColors.Tile) {
                                                     val covers = if (folder?.style == "mosaic") folderPreviews[folder.id].orEmpty() else emptyList()
                                                     if (covers.isNotEmpty()) FolderMosaic(covers, itemPreview, Modifier.fillMaxSize().testTag("folder-cover-preview-$target"))
                                                     else FolderArtwork(folder?.color ?: "sage", folder?.style ?: "classic", if (grid) Modifier.fillMaxWidth(.85f).aspectRatio(1.35f) else Modifier.fillMaxWidth(.9f).aspectRatio(1.35f))
@@ -510,7 +511,7 @@ fun NotebookHome(
                                                     Modifier.combinedClickable(onClick = { if (selecting) toggle(entry.key) else onOpenBook(book.id) }, onLongClickLabel = stringResource(Res.string.home_book_options),
                                                         onLongClick = { if (selecting) toggle(entry.key) else detailsBookId = book.id })
                                                         .testTag("book-${book.id}").semantics { contentDescription = openLabel },
-                                                    mark, subtitleColor = if (book.missing) HomeDanger else Muted, previewBackground = Color(0xFFF4F4F2)) {
+                                                    mark, subtitleColor = if (book.missing) HomeDanger else Muted, previewBackground = com.allient.folio.FolioColors.Tile) {
                                                     bookCover(book.id, Modifier.fillMaxSize())
                                                     if (grid) {
                                                         TileBadge(book.format.uppercase(), Modifier.align(Alignment.BottomStart).padding(bottom = 4.dp))
@@ -757,7 +758,7 @@ private fun TemplateHub(settings: LibrarySettings, onSettingsChange: (LibrarySet
         val shown = if (category == "Recent") NotebookTemplateCatalog.inCategory("Recent", settings.downloaded.toList()) else NotebookTemplateCatalog.inCategory(category).filter { it.id != "blank" }
         LazyVerticalGrid(GridCells.Adaptive(166.dp), contentPadding = PaddingValues(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(shown, key = { it.id }) { paper -> Column(Modifier.border(1.dp, Ink, RoundedCornerShape(20.dp)).padding(10.dp)) {
-                TemplatePreview(paper.id, templatePreview, Modifier.fillMaxWidth().aspectRatio(.75f).background(Color(0xFFFAFAFA)).padding(8.dp))
+                TemplatePreview(paper.id, templatePreview, Modifier.fillMaxWidth().aspectRatio(.75f).background(com.allient.folio.FolioColors.Tile).padding(8.dp))
                 Text(templateName(paper), Modifier.padding(top = 10.dp), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium)
                 Text(stringResource(Res.string.template_ready), Modifier.padding(top = 8.dp).border(1.dp, Line, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 2.dp), fontSize = 9.sp, lineHeight = 13.sp, color = Muted)
                 Spacer(Modifier.height(38.dp))
@@ -781,7 +782,7 @@ private fun TemplatePreview(template: String, override: (@Composable (String, Mo
 fun PaperPreview(template: String, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
     val headingText = templateHeading(template)
-    Canvas(modifier.background(Color.White)) {
+    Canvas(modifier.background(Color.White)) { // a page: stays white in every theme
         val ink = Color(0xFFB6BDBA)
         val spacing = size.width / when (template) { "wide-ruled", "english", "custom-ruled" -> 15f; else -> 24f }
         val left = size.width * .07f; val right = size.width * .93f

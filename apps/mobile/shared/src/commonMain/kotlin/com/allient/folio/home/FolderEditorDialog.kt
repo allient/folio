@@ -38,8 +38,8 @@ import androidx.compose.ui.window.DialogProperties
 import knotes.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-private val FolderInk = Color(0xFF263C35)
-private val FolderMuted = Color(0xFF6C7C75)
+private val FolderInk: Color get() = com.allient.folio.FolioColors.Ink
+private val FolderMuted: Color get() = com.allient.folio.FolioColors.Muted
 private val FolderColors = listOf(
     "sage" to Color(0xFFADCDBD), "blue" to Color(0xFFAECFF4),
     "lavender" to Color(0xFFC5BCEC), "rose" to Color(0xFFEDB7C7),
@@ -91,7 +91,7 @@ fun FolderEditorDialog(
                     HorizontalDivider(color = Color(0xFFE9EDE8))
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(28.dp)) {
                         val preview: @Composable (Modifier) -> Unit = { modifier ->
-                            Column(modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xFFF1F5F0)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(modifier.clip(RoundedCornerShape(20.dp)).background(com.allient.folio.FolioColors.SurfaceRaised).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(stringResource(Res.string.folder_live_preview), fontSize = 9.sp, letterSpacing = 1.6.sp, color = FolderMuted)
                                 Box(Modifier.padding(top = 18.dp, bottom = 12.dp).size(160.dp, 116.dp), contentAlignment = Alignment.Center) {
                                     artwork(style, if (style == "mosaic") Modifier.size(87.dp, 116.dp) else Modifier.fillMaxSize())
@@ -151,7 +151,7 @@ fun FolderEditorDialog(
                                         val styleLabel = stringResource(Res.string.folder_style_description, label)
                                         val chosen = style == id
                                         Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
-                                            .background(if (chosen) Color(0xFFEBF2EB) else Color(0xFFF8F9F6))
+                                            .background(if (chosen) com.allient.folio.FolioColors.AccentSoft else com.allient.folio.FolioColors.SurfaceRaised)
                                             .border(if (chosen) 1.5.dp else 1.dp, if (chosen) Color(0xFF628873) else Color(0xFFE3E8E0), RoundedCornerShape(14.dp))
                                             .selectable(chosen, role = Role.RadioButton, onClick = { style = id }).testTag("folder-style-$id")
                                             .semantics { contentDescription = styleLabel }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -172,7 +172,7 @@ fun FolderEditorDialog(
                         TextButton(onClick = onDismiss) { Text(stringResource(Res.string.home_cancel), color = FolderMuted) }
                         Spacer(Modifier.width(12.dp))
                         Button(onClick = submit, enabled = valid, modifier = Modifier.height(48.dp).testTag("folder-save"), shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = FolderInk, contentColor = Color.White), contentPadding = PaddingValues(horizontal = 24.dp)) {
+                            colors = ButtonDefaults.buttonColors(containerColor = FolderInk, contentColor = com.allient.folio.FolioColors.Background), contentPadding = PaddingValues(horizontal = 24.dp)) {
                             Text(stringResource(if (existing == null) Res.string.folder_create else Res.string.folder_save_changes), fontWeight = FontWeight.SemiBold)
                         }
                     }

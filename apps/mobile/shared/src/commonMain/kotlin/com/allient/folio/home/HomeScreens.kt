@@ -87,10 +87,10 @@ internal fun TrashScreen(
                     TextButton(onClick = { onRestore(item) }, modifier = Modifier.testTag("trash-restore-${item.id}")) { Text(stringResource(Res.string.home_restore), color = style.accent) }
                     TextButton(onClick = { confirmDelete = item }, modifier = Modifier.testTag("trash-delete-${item.id}")) { Text(stringResource(Res.string.home_delete_permanently), color = HomeDanger, maxLines = 2, fontSize = 13.sp) }
                 }
-                Column(Modifier.fillMaxWidth().widthIn(max = 900.dp).clip(RoundedCornerShape(style.item)).background(Color(0xFFF8F8F8)).padding(horizontal = 12.dp, vertical = 10.dp)
+                Column(Modifier.fillMaxWidth().widthIn(max = 900.dp).clip(RoundedCornerShape(style.item)).background(com.allient.folio.FolioColors.SurfaceRaised).padding(horizontal = 12.dp, vertical = 10.dp)
                     .testTag("trash-item-${item.id}")) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.width(44.dp).aspectRatio(.75f).clip(RoundedCornerShape(style.item / 2)).border(1.dp, HomeLine, RoundedCornerShape(style.item / 2)).background(Color.White),
+                    Box(Modifier.width(44.dp).aspectRatio(.75f).clip(RoundedCornerShape(style.item / 2)).border(1.dp, HomeLine, RoundedCornerShape(style.item / 2)).background(com.allient.folio.FolioColors.Surface),
                         contentAlignment = Alignment.Center) { preview(item, Modifier.fillMaxSize()) }
                     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                         Text(item.title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = HomeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -125,7 +125,7 @@ internal fun TrashScreen(
 internal fun PreferenceGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     val style = LocalHomeStyle.current
     Text(title, Modifier.padding(start = 4.dp, top = 28.dp, bottom = 8.dp), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = HomeMuted)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(style.card)).background(Color.White).border(1.dp, HomeHairline, RoundedCornerShape(style.card)), content = content)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(style.card)).background(com.allient.folio.FolioColors.Surface).border(1.dp, HomeHairline, RoundedCornerShape(style.card)), content = content)
 }
 
 @Composable
@@ -169,7 +169,7 @@ internal fun <T> PreferenceSelect(options: List<Pair<T, String>>, selected: T, t
             Text(current, Modifier.weight(1f, fill = false), fontSize = 14.sp, color = HomeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
             HomeSymbol(Symbol.ChevronDown, Modifier.size(16.dp))
         }
-        DropdownMenu(open, { open = false }, containerColor = Color.White) {
+        DropdownMenu(open, { open = false }, containerColor = com.allient.folio.FolioColors.Surface) {
             options.forEach { (id, label) ->
                 val chosen = id == selected
                 DropdownMenuItem(text = { Text(label, fontSize = 14.sp, fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal, color = HomeInk) },
@@ -262,6 +262,10 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
                     }
                 }
                 PreferenceGroup(stringResource(Res.string.prefs_group_appearance)) {
+                    PreferenceRow(stringResource(Res.string.prefs_theme_title), stringResource(Res.string.prefs_theme_detail)) {
+                        PreferenceSelect(ThemeModes.map { it to themeName(it) }, value.theme, "pref-theme", "theme") { onChange(value.copy(theme = it)) }
+                    }
+                    PreferenceDivider()
                     PreferenceRow(stringResource(Res.string.prefs_accent_title), stringResource(Res.string.prefs_accent_detail),
                         below = { AccentSwatches(value.accent) { onChange(value.copy(accent = it)) } })
                     PreferenceDivider()
@@ -317,7 +321,7 @@ internal fun AboutScreen(version: String, onBack: () -> Unit) {
         "Excalifont, Caveat, Kalam…" to stringResource(Res.string.about_lib_hand_fonts), "Unicode CLDR" to stringResource(Res.string.about_lib_cldr))
     @Composable fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
         Text(title, Modifier.padding(top = 28.dp, bottom = 10.dp), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = HomeInk)
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(style.card)).background(Color.White).border(1.dp, HomeHairline, RoundedCornerShape(style.card)), content = content)
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(style.card)).background(com.allient.folio.FolioColors.Surface).border(1.dp, HomeHairline, RoundedCornerShape(style.card)), content = content)
     }
     Column(Modifier.fillMaxSize().background(HomeBackground).testTag("about-screen")) {
         ScreenHeader(stringResource(Res.string.about_title), onBack)

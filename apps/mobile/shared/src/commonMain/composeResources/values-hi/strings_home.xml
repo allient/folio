@@ -349,6 +349,11 @@
     <string name="prefs_title">सेटिंग</string>
     <string name="prefs_accent_title">एक्सेंट रंग</string>
     <string name="prefs_accent_detail">लाइब्रेरी में इस्तेमाल होता है: चुना गया टैब, + बटन, साइडबार, सही के निशान और लिंक।</string>
+    <string name="prefs_theme_title">थीम</string>
+    <string name="prefs_theme_detail">हल्की, गहरी, या डिवाइस जैसी।</string>
+    <string name="theme_system">डिवाइस की सेटिंग</string>
+    <string name="theme_light">हल्की</string>
+    <string name="theme_dark">गहरी</string>
     <string name="prefs_corners_title">कोने</string>
     <string name="prefs_corners_detail">लाइब्रेरी कार्ड, टैब कंट्रोल और साइडबार पर लागू होता है।</string>
     <string name="prefs_corners_sharp">नुकीले</string>

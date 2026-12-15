@@ -1,0 +1,9 @@
+<resources>
+    <!-- Android 12+ launch screen on dark paper. -->
+    <style name="FolioTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#2F7A68</item>
+        <item name="android:windowBackground">#101413</item>
+        <item name="android:windowSplashScreenBackground">#171C1A</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#171C1A</item>
+    </style>
+</resources>

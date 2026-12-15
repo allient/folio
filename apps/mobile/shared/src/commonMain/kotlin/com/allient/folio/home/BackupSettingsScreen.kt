@@ -55,7 +55,7 @@ data class BackupSettingsUi(
 }
 
 /** Status dot colours: backing up normally, needs attention, off. */
-private val BackupOk = Color(0xFF2F7A68)
+private val BackupOk: Color get() = com.allient.folio.FolioColors.Sage
 private val BackupWarn = Color(0xFFC9803A)
 private val BackupOff = Color(0xFFB5B8B4)
 
@@ -172,7 +172,7 @@ private fun BackupStatusPanel(state: BackupSettingsUi, busy: Boolean, onBackUpNo
     val label = stringResource(when {
         state.choosingFolder -> Res.string.backup_state_setting_up; state.running -> Res.string.backup_state_running
         state.error != null -> Res.string.backup_state_attention; state.enabled -> Res.string.backup_state_on; else -> Res.string.backup_state_off })
-    Column(Modifier.padding(top = 20.dp).fillMaxWidth().clip(RoundedCornerShape(style.card)).background(Color.White)
+    Column(Modifier.padding(top = 20.dp).fillMaxWidth().clip(RoundedCornerShape(style.card)).background(com.allient.folio.FolioColors.Surface)
         .border(1.dp, HomeHairline, RoundedCornerShape(style.card)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val wide = maxWidth >= 520.dp
@@ -200,8 +200,8 @@ private fun BackupStatusPanel(state: BackupSettingsUi, busy: Boolean, onBackUpNo
             } else Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { text(); button(Modifier.fillMaxWidth()) }
         }
         state.error?.let { error ->
-            Text(error, Modifier.fillMaxWidth().clip(RoundedCornerShape(style.item)).background(Color(0xFFFCEAE7)).padding(14.dp).testTag("backup-error"),
-                color = Color(0xFF8A2A1D), fontSize = 13.sp, lineHeight = 19.sp)
+            Text(error, Modifier.fillMaxWidth().clip(RoundedCornerShape(style.item)).background(com.allient.folio.FolioColors.DangerContainer).padding(14.dp).testTag("backup-error"),
+                color = com.allient.folio.FolioColors.OnDangerContainer, fontSize = 13.sp, lineHeight = 19.sp)
         }
     }
 }

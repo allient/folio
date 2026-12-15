@@ -148,6 +148,8 @@
     <string name="reader_sharpen">इमेज शार्प करें</string>
     <string name="reader_watermark_bleaching">वॉटरमार्क हल्का करें</string>
     <string name="reader_dark_color_enhancement">गहरे रंग का सुधार</string>
+    <string name="reader_page_theme">पेज थीम</string>
+    <string name="reader_page_theme_auto">ऐप जैसी</string>
     <string name="reader_image_smoothing">इमेज स्मूदिंग</string>
 
     <!-- Split view -->

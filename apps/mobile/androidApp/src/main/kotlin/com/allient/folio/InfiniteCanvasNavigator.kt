@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.sp
     var collapsed by remember { mutableStateOf(preferences.getBoolean("canvas-map-collapsed", false)) }
     fun setCollapsed(value: Boolean) { collapsed = value; preferences.edit().putBoolean("canvas-map-collapsed", value).apply() }
     if (collapsed) {
-        Surface(modifier, color = Color.White, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, ChromeLine), shadowElevation = 2.dp) {
+        Surface(modifier, color = FolioColors.Surface, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, ChromeLine), shadowElevation = 2.dp) {
             Row(Modifier.padding(2.dp), verticalAlignment = Alignment.CenterVertically) {
                 InkToolButton(InkIcon.Expand, stringResource(R.string.tools_canvas_map_show), { setCollapsed(false) }, buttonSize = 34.dp, iconSize = 18.dp, tag = "Show canvas map")
                 Text("${(zoom * 100).toInt()}%", fontSize = 10.sp, modifier = Modifier.clickable(onClick = onZoom).padding(horizontal = 4.dp, vertical = 8.dp))
@@ -52,13 +52,13 @@ import androidx.compose.ui.unit.sp
     val right = maxOf(bounds.right, pins.maxOfOrNull { it.x } ?: bounds.right, x+spanX/2) + .2f
     val top = minOf(bounds.top, pins.minOfOrNull { it.y } ?: bounds.top, y-spanY/2) - .2f
     val bottom = maxOf(bounds.bottom, pins.maxOfOrNull { it.y } ?: bounds.bottom, y+spanY/2) + .2f
-    Surface(modifier, color = Color.White, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, ChromeLine), shadowElevation = 2.dp) {
+    Surface(modifier, color = FolioColors.Surface, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, ChromeLine), shadowElevation = 2.dp) {
         Column(Modifier.padding(6.dp)) {
             val mapDescription = stringResource(R.string.tools_canvas_map)
             Canvas(Modifier.size(140.dp, 82.dp).semantics { contentDescription = mapDescription }
                 .pointerInput(left, right, top, bottom) { detectTapGestures { onJump(left + it.x/size.width*(right-left), top + it.y/size.height*(bottom-top)) } }) {
                 fun point(px: Float, py: Float) = Offset((px-left)/(right-left)*size.width, (py-top)/(bottom-top)*size.height)
-                drawRect(Color(0xFFF5F5F3))
+                drawRect(FolioColors.Tile)
                 inkPaint.strokeWidth = 1.dp.toPx()
                 lines.forEach { group ->
                     for (j in group.world.indices step 2) {
@@ -70,7 +70,7 @@ import androidx.compose.ui.unit.sp
                 }
                 page.images.forEach { drawRect(Color.LightGray, point(it.x,it.y), Size(it.width/(right-left)*size.width,it.height/(bottom-top)*size.height)) }
                 page.texts.forEach { drawCircle(ChromeMuted, 2.dp.toPx(), point(it.x,it.y)) }
-                pins.forEach { drawCircle(Color(0xFF287463), 3.dp.toPx(), point(it.x,it.y)) }
+                pins.forEach { drawCircle(FolioColors.SageStrong, 3.dp.toPx(), point(it.x,it.y)) }
                 drawRect(Color(0x443B79A8), point(x-spanX/2,y-spanY/2), Size(spanX/(right-left)*size.width, spanY/(bottom-top)*size.height))
                 drawRect(Color(0xFF376CA3), point(x-spanX/2,y-spanY/2), Size(spanX/(right-left)*size.width, spanY/(bottom-top)*size.height), style = Stroke(1.dp.toPx()))
             }

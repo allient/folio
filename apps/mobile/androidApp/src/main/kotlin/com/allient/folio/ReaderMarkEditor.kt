@@ -85,7 +85,7 @@ internal fun ReaderMarkEditor(
     onSave: () -> Unit, onDelete: () -> Unit, onCancel: () -> Unit,
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
-    val sage = Color(0xFF2F7A68)
+    val sage = FolioColors.Sage
     Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         FolioDialogSurface(Modifier.padding(16.dp).widthIn(max = 380.dp).fillMaxWidth().testTag("reader-mark-editor")) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -104,7 +104,7 @@ internal fun ReaderMarkEditor(
                     }
                 }
                 // Preview
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White).border(1.dp, ink.copy(alpha = .1f), RoundedCornerShape(14.dp)).padding(16.dp)) {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(FolioColors.Surface).border(1.dp, ink.copy(alpha = .1f), RoundedCornerShape(14.dp)).padding(16.dp)) {
                     val tint = Color(color)
                     Text(stringResource(R.string.reader_mark_preview), fontSize = 17.sp, color = Color(0xFF1E2B28), fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                         modifier = if (kind == AnnotationKind.HIGHLIGHT) Modifier.background(tint.copy(alpha = .55f), RoundedCornerShape(3.dp)).padding(horizontal = 2.dp)

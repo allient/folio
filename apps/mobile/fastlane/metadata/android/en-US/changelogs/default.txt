@@ -1,5 +1,4 @@
-Folio 1.0.39
-- Erasing, moving shapes and selecting ink are much faster on pages with a lot of writing.
-- New Straight highlighter (Gestures): highlighter marks become straight lines with round ends.
-- A shorter opening animation that paints the Folio logo.
-- About fits phone screens.
+Folio 1.0.40
+- New dark theme: Preferences → Appearance → Theme (Device setting, Light or Dark), in Folio's own green.
+- PDF reader: Contrast → Page theme turns the pages dark.
+- In the dark theme, new notebooks start on dark paper.

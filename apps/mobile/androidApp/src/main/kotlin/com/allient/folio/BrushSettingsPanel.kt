@@ -76,8 +76,8 @@ internal fun BrushSettings(brush: BrushStyle, presets: List<BrushStyle>, onChang
                         val typeName = brushTypeLabel(type.name)
                         val typeDescription = stringResource(R.string.brush_type_description, typeName)
                         Column(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(6.dp))
-                            .background(if (chosen) Color(0xFFE0F1EB) else Color(0xFFF6F7F6))
-                            .border(if (chosen) 2.dp else 1.dp, if (chosen) Color(0xFF287463) else ChromeLine, RoundedCornerShape(6.dp))
+                            .background(if (chosen) FolioColors.AccentSoft else FolioColors.SurfaceRaised)
+                            .border(if (chosen) 2.dp else 1.dp, if (chosen) FolioColors.SageStrong else ChromeLine, RoundedCornerShape(6.dp))
                             .selectable(selected = chosen, role = Role.RadioButton,
                                 onClick = { onChange(BrushCatalog.default(type.name).copy(presetId = brush.presetId)) })
                             .semantics { contentDescription = typeDescription }.padding(4.dp),
@@ -97,7 +97,7 @@ internal fun BrushSettings(brush: BrushStyle, presets: List<BrushStyle>, onChang
                 val presetDescription = stringResource(R.string.brush_preset_description, presetLabel)
                 Surface(Modifier.width(118.dp).clickable { onChange(preset.copy(presetId = brush.presetId)) }
                     .semantics { contentDescription = presetDescription; selected = brush.variant == preset.variant },
-                    shape = RoundedCornerShape(8.dp), border = androidx.compose.foundation.BorderStroke(if (brush.variant == preset.variant) 2.dp else 1.dp, if (brush.variant == preset.variant) Color(0xFF287463) else ChromeLine)) {
+                    shape = RoundedCornerShape(8.dp), border = androidx.compose.foundation.BorderStroke(if (brush.variant == preset.variant) 2.dp else 1.dp, if (brush.variant == preset.variant) FolioColors.SageStrong else ChromeLine)) {
                     Column(Modifier.padding(6.dp)) {
                         BrushPreview(preset)
                         Text(presetLabel, fontSize = 9.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -129,7 +129,7 @@ internal fun BrushSettings(brush: BrushStyle, presets: List<BrushStyle>, onChang
         if (natural || BrushCatalog.angled(brush.name)) {
             Row(Modifier.fillMaxWidth().clickable { advanced = !advanced }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(if (paint) R.string.brush_bristles else if (natural) R.string.brush_texture_angle else R.string.brush_nib_angle), fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                Text(stringResource(if (advanced) R.string.brush_hide else R.string.brush_show), fontSize = 11.sp, color = Color(0xFF287463))
+                Text(stringResource(if (advanced) R.string.brush_hide else R.string.brush_show), fontSize = 11.sp, color = FolioColors.SageStrong)
             }
         }
         if (advanced && (natural || BrushCatalog.angled(brush.name))) {

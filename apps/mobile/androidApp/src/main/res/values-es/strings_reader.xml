@@ -147,6 +147,8 @@
     <string name="reader_sharpen">Nitidez</string>
     <string name="reader_watermark_bleaching">Aclarar marcas de agua</string>
     <string name="reader_dark_color_enhancement">Realce de colores oscuros</string>
+    <string name="reader_page_theme">Tema de la página</string>
+    <string name="reader_page_theme_auto">Igual que la app</string>
     <string name="reader_image_smoothing">Suavizado de imagen</string>
 
     <!-- Split view -->

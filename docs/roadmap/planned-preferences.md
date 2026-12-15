@@ -15,7 +15,7 @@ The drawing editor uses hard-coded light colours (`ChromeInk`, `ChromeLine`, `Ch
 
 | Option | Values in reference | What it needs |
 |---|---|---|
-| UI theme | System, Light, Dark, OLED | Editor, reader, dialogs and pickers read colours from one theme; OLED uses pure black surfaces |
+| UI theme | System, Light, Dark, OLED | **Light, Dark and Device setting are built** ([Theming](../architecture/theming.md)); OLED (pure black surfaces) is still to do |
 | Colour mode | System colours, Single tone, Dual tone | Theme accent model with one or two colours; System colours uses Material You dynamic colour (Android 12+) |
 | Contrast | 0–100% slider | Theme tokens generated from a contrast level for text, lines and borders |
 | Style | Soft, Vivid, Original, Playful, Fresh, Clean, Muted, Grayscale | Palette generation rules per style applied to the accent pair |
