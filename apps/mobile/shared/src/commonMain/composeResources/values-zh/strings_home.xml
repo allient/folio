@@ -402,6 +402,7 @@
     <string name="about_lib_readium">EPUB 阅读</string>
     <string name="about_lib_mlkit">设备端 OCR</string>
     <string name="about_lib_zstd">备份压缩</string>
+    <string name="about_lib_rbush">用于擦除和选择墨迹的空间索引（移植到 Kotlin）</string>
     <string name="about_lib_lucide">图标（ISC）</string>
     <string name="about_lib_geist">界面字体（SIL OFL）</string>
     <string name="about_footer">Folio 基于 Apache License 2.0 开源。由 Allient 出品。</string>

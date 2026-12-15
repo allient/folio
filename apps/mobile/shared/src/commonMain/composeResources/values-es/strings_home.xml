@@ -412,6 +412,7 @@
     <string name="about_lib_readium">Lectura de EPUB</string>
     <string name="about_lib_mlkit">OCR en el dispositivo</string>
     <string name="about_lib_zstd">Compresión de copias de seguridad</string>
+    <string name="about_lib_rbush">Índice espacial para borrar y seleccionar tinta (portado a Kotlin)</string>
     <string name="about_lib_lucide">Íconos (ISC)</string>
     <string name="about_lib_geist">Tipografía de la interfaz (SIL OFL)</string>
     <string name="about_footer">Folio es de código abierto bajo la licencia Apache 2.0. Hecho por Allient.</string>

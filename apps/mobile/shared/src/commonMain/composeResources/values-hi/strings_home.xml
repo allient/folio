@@ -419,6 +419,7 @@
     <string name="about_lib_readium">EPUB पढ़ना</string>
     <string name="about_lib_mlkit">डिवाइस पर OCR</string>
     <string name="about_lib_zstd">बैकअप कंप्रेशन</string>
+    <string name="about_lib_rbush">स्याही मिटाने और चुनने के लिए स्थानिक इंडेक्स (Kotlin में पोर्ट किया गया)</string>
     <string name="about_lib_lucide">आइकॉन (ISC)</string>
     <string name="about_lib_geist">इंटरफ़ेस टाइपफ़ेस (SIL OFL)</string>
     <string name="about_footer">Folio, Apache License 2.0 के तहत ओपन सोर्स है। Allient द्वारा बनाया गया।</string>

@@ -412,6 +412,7 @@
     <string name="about_lib_readium">Leitura de EPUB</string>
     <string name="about_lib_mlkit">OCR no dispositivo</string>
     <string name="about_lib_zstd">Compressão de backup</string>
+    <string name="about_lib_rbush">Índice espacial para apagar e selecionar tinta (portado para Kotlin)</string>
     <string name="about_lib_lucide">Ícones (ISC)</string>
     <string name="about_lib_geist">Fonte da interface (SIL OFL)</string>
     <string name="about_footer">O Folio é de código aberto sob a licença Apache 2.0. Feito pela Allient.</string>
