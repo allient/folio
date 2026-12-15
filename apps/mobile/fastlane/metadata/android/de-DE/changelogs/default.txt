@@ -1,4 +1,5 @@
-Folio 1.0.40
-- Neues dunkles Design: Einstellungen → Darstellung → Design (Geräteeinstellung, Hell oder Dunkel), im Grün von Folio.
-- PDF-Reader: Kontrast → Seitendesign macht die Seiten dunkel.
-- Im dunklen Design beginnen neue Notizbücher auf dunklem Papier.
+Folio 1.0.41
+- Inhalt im Reader: Filter, umgekehrte Reihenfolge, volle Breite, alle Abschnitte auf- oder zuklappen und deine Handschrift als Seitenminiaturen, durchsuchbar nach Wörtern.
+- Lesezeichen lassen sich umbenennen; Anmerkungen sind einfacher und werden auf wenige Zeilen gekürzt.
+- Obere Leiste im Reader: Unter Mehr kannst du die Symbolleiste anpassen, Werkzeuge ausblenden und neu ordnen. Kurze Seiten zeigen keinen weißen Streifen mehr.
+- Die Startanimation dauert 2 Sekunden.

@@ -149,7 +149,7 @@ private class Pen(private val data: String, private val width: Float) {
     }
 }
 
-private const val DURATION_MS = 1300
+private const val DURATION_MS = 2000
 private const val WIDTH = 325f
 private const val ORIGIN_X = 112f
 private const val ORIGIN_Y = 80f

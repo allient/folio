@@ -306,4 +306,23 @@
     <string name="board_webview_missing_title">System-WebView fehlt</string>
     <string name="board_webview_missing_detail">Live-Boards brauchen das Android-System-WebView, das auf diesem Gerät fehlt oder deaktiviert ist. Installiere oder aktiviere es und öffne das Board erneut.</string>
     <string name="board_update_webview">WebView-Seite öffnen</string>
+    <string name="reader_contents_collapse_all">Alle Abschnitte einklappen</string>
+    <string name="reader_contents_expand_all">Alle Abschnitte ausklappen</string>
+    <string name="reader_contents_order_last">Reihenfolge: Ende bis Anfang</string>
+    <string name="reader_contents_order_first">Reihenfolge: Anfang bis Ende</string>
+    <string name="reader_contents_side_panel">Zurück zur Seitenleiste</string>
+    <string name="reader_contents_full_width">Volle Breite</string>
+    <string name="reader_contents_filter">Inhalt filtern</string>
+    <string name="reader_filter_all">Alle</string>
+    <string name="reader_filter_notes">Notizen</string>
+    <string name="reader_delete_page_ink">Gesamte Handschrift auf dieser Seite löschen?</string>
+    <string name="reader_reading_handwriting">Deine Handschrift wird gelesen …</string>
+    <string name="reader_reading_handwriting_failed">Die Handschrift konnte nicht gelesen werden. Prüfe die Verbindung für den ersten Download und versuche es erneut.</string>
+    <string name="reader_no_matches">Keine Treffer</string>
+    <string name="reader_rename_bookmark">Lesezeichen umbenennen</string>
+    <string name="reader_rename_bookmark_hint">Leer lassen, um den Kapitelnamen zu verwenden.</string>
+    <string name="reader_customize_toolbar">Symbolleiste anpassen</string>
+    <string name="reader_customize_toolbar_hint">Wähle, was in der oberen Leiste erscheint. Was du ausschaltest, findest du unter Mehr.</string>
+    <string name="reader_undo_redo">Rückgängig und Wiederholen</string>
+    <string name="reader_remove_bookmark">Lesezeichen entfernen</string>
 </resources>

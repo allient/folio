@@ -1,4 +1,5 @@
-Folio 1.0.40
-- Nouveau thème sombre : Préférences → Apparence → Thème (Réglage de l’appareil, Clair ou Sombre), dans le vert de Folio.
-- Lecteur PDF : Contraste → Thème de la page assombrit les pages.
-- Avec le thème sombre, les nouveaux carnets commencent sur du papier sombre.
+Folio 1.0.41
+- Sommaire du lecteur : filtre, ordre inversé, pleine largeur, ouvrir ou fermer toutes les sections, et votre écriture manuscrite en miniatures de pages où chercher par mots.
+- Les signets peuvent être renommés ; les annotations sont plus simples et réduites à quelques lignes.
+- Barre du haut du lecteur : Personnaliser la barre dans Plus permet de masquer et réordonner les outils. Les pages courtes n’affichent plus de bande blanche.
+- L’animation d’ouverture dure 2 secondes.

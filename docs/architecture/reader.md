@@ -167,3 +167,12 @@ Scrolling used to show each new page blank until Pdfium finished rendering it, a
 - **No placeholder:** a low-resolution preview shown until the sharp page arrives was tried and removed, because the two renders differ in size and the words jumped when the real page replaced it. A page that is not ready stays blank.
 
 Measured in the emulator (150-page book, steady scroll): with preload 66 of 85 pages were already drawn when they appeared, against none before. On a tablet with a 342-page book the total memory grew by about the same amount with and without the cache (126 MB against 141 MB after 40 scrolls), most of it Pdfium and graphics memory that exists without the cache.
+
+## Contents panel and toolbar
+
+The Contents panel (TOC, Bookmarks, Annotations, Handwriting) stays open while you pick a chapter, page, bookmark or note, so you can browse; tapping the page closes it. Its header reverses the order, switches between side panel and full width, and (for books with sections) opens or closes every section. One filter field searches the tab you are on: chapter titles, bookmark titles, note and quoted text, or the words of your handwriting.
+
+- **Annotations** are one line each with the marked words, the date and the page; long text is cut at three lines (eight in full width).
+- **Bookmarks** are titled with the chapter they are in; the pencil renames one, and an empty name goes back to the chapter.
+- **Handwriting** is a lazy grid of page thumbnails with your ink drawn over each, so a book with ink on hundreds of pages renders only what is on screen. Typing a word reads the ink on device with ML Kit Digital Ink (the model Convert to text uses; it downloads once) and keeps the text in a cache outside backups, one file per book (`reader-ink-text`), read again only for pages whose ink changed.
+- **Top bar:** More → Customize toolbar hides and reorders Eraser, Undo/Redo, Bookmark, Laser, Gestures and Doc; hidden tools appear in More. More no longer repeats what the bars already offer.

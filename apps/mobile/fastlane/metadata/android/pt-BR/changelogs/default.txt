@@ -1,4 +1,5 @@
-Folio 1.0.40
-- Novo tema escuro: Preferências → Aparência → Tema (Ajuste do dispositivo, Claro ou Escuro), no verde do Folio.
-- Leitor de PDF: Contraste → Tema da página escurece as páginas.
-- No tema escuro, os cadernos novos começam com papel escuro.
+Folio 1.0.41
+- Conteúdo do leitor: filtro, ordem inversa, largura total, abrir ou fechar todas as seções e sua escrita à mão em miniaturas de página, que você pode buscar por palavras.
+- Os marcadores podem ser renomeados; as anotações ficam mais simples e cortadas em poucas linhas.
+- Barra superior do leitor: Personalizar barra em Mais permite ocultar e reordenar ferramentas. Páginas curtas não mostram mais uma faixa branca.
+- A animação de abertura dura 2 segundos.

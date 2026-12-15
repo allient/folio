@@ -306,4 +306,23 @@
     <string name="board_webview_missing_title">System WebView is missing</string>
     <string name="board_webview_missing_detail">Live boards need the Android System WebView, which is missing or turned off on this device. Install or enable it, then open the board again.</string>
     <string name="board_update_webview">Open WebView update page</string>
+    <string name="reader_contents_collapse_all">Collapse all sections</string>
+    <string name="reader_contents_expand_all">Expand all sections</string>
+    <string name="reader_contents_order_last">Order: last to first</string>
+    <string name="reader_contents_order_first">Order: first to last</string>
+    <string name="reader_contents_side_panel">Back to side panel</string>
+    <string name="reader_contents_full_width">Full width</string>
+    <string name="reader_contents_filter">Filter contents</string>
+    <string name="reader_filter_all">All</string>
+    <string name="reader_filter_notes">Notes</string>
+    <string name="reader_delete_page_ink">Delete all handwriting on this page?</string>
+    <string name="reader_reading_handwriting">Reading your handwriting…</string>
+    <string name="reader_reading_handwriting_failed">Couldn\'t read the handwriting. Check the connection for the first download and try again.</string>
+    <string name="reader_no_matches">No matches</string>
+    <string name="reader_rename_bookmark">Rename bookmark</string>
+    <string name="reader_rename_bookmark_hint">Leave it empty to use the chapter name.</string>
+    <string name="reader_customize_toolbar">Customize toolbar</string>
+    <string name="reader_customize_toolbar_hint">Choose what shows in the top bar. What you turn off is under More.</string>
+    <string name="reader_undo_redo">Undo and redo</string>
+    <string name="reader_remove_bookmark">Remove bookmark</string>
 </resources>
