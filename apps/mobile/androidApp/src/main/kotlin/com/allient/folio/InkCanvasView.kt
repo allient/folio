@@ -147,7 +147,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         cancelLongPressPicker()
         pinPending = false; removeCallbacks(addPinRunnable)
         activePoints.clear(); ink.clearLive(); if (Build.VERSION.SDK_INT >= 29) frontInk?.cancelActive(); shapeStart = null; shapeEnd = null; lasso.clear(); movingSelection = false
-        dragBaseline?.let { strokes = it }; dragBaseline = null
+        dragBaseline?.let { strokes = it }; dragBaseline = null; dragPlan = null
         groupBase?.let { showGroup(it) }; groupBase = null; groupGesture = 0
         val previousObjects = objectsBaseline; objectsBaseline = null
         if (previousObjects != null) { textContent = previousObjects.first; imageContent = previousObjects.second; contentChanged() }
@@ -243,6 +243,37 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private var multitouch = false
     private var previousMultiFocus = Offset.Zero
     private var dragBaseline: List<InkStroke>? = null
+    /** The page's strokes in an R-tree for the eraser and connectors, so they do not walk every stroke on each move. */
+    private val strokeIndex = StrokeIndex()
+
+    /**
+     * What a selection drag works out once instead of on every move, since neither the page nor the selection changes
+     * while it moves: the selection's box, the shapes it snaps to and the connectors that follow it.
+     */
+    private inner class DragPlan(val baseline: List<InkStroke>, val selection: Set<String>, val pageWidth: Float, val pageHeight: Float) {
+        private val moving = baseline.filter { it.id in selection && editable(it.layerId) && it.points.isNotEmpty() }
+        val hasSelection = moving.isNotEmpty()
+        val minX = moving.minOfOrNull { it.bounds.left } ?: 0f
+        val minY = moving.minOfOrNull { it.bounds.top } ?: 0f
+        val maxX = moving.maxOfOrNull { it.bounds.right } ?: 0f
+        val maxY = moving.maxOfOrNull { it.bounds.bottom } ?: 0f
+        val snaps = baseline.any { it.id in selection && it.engine == "shape-v1" }
+        val snapTargets: List<FloatArray> by lazy {
+            baseline.filter { it.id !in selection && it.engine == "shape-v1" && it.points.isNotEmpty() &&
+                layers.any { l -> l.id == it.layerId && l.visible } }.map { o ->
+                floatArrayOf(o.bounds.left * pageWidth, o.bounds.top * pageHeight, o.bounds.right * pageWidth, o.bounds.bottom * pageHeight)
+            }
+        }
+        val connectors: StickyConnectors.Attachments by lazy {
+            StickyConnectors.attach(baseline, selection, pageWidth, pageHeight, dp(14f), strokeIndex) { editable(it.layerId) }
+        }
+
+        fun fits(baseline: List<InkStroke>) = baseline === this.baseline && selectedStrokeIds === selection &&
+            width.toFloat() == pageWidth && documentHeight.toFloat() == pageHeight
+    }
+    private var dragPlan: DragPlan? = null
+    private fun dragPlanFor(baseline: List<InkStroke>): DragPlan =
+        dragPlan?.takeIf { it.fits(baseline) } ?: DragPlan(baseline, selectedStrokeIds, width.toFloat(), documentHeight.toFloat()).also { dragPlan = it }
     /** Alignment guides shown while a dragged shape snaps (ShapeSnap), in page pixels. */
     private var snapGuidesX: List<Float> = emptyList()
     private var snapGuidesY: List<Float> = emptyList()
@@ -315,6 +346,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 frontInk?.reconcile(value)
             }
             field = value; contentChanged()
+            strokeIndex.prepare(value)
         }
     var brush: BrushStyle = brushes[0]
         set(value) { if (field != value) { finishGesture(); resetFrontInk() }; field = value }
@@ -403,10 +435,10 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private fun blockBounds(block: InkBlock) = RectF(block.x * width, block.y * documentHeight, (block.x + block.width) * width, (block.y + block.height) * documentHeight)
     private fun startBlockDrag(block: InkBlock, resize: Boolean) {
         draggingBlock = true; resizingBlock = resize; blocksBaseline = blockContent to strokes
-        blockStrokeIds = strokes.filter { s ->
-            editable(s.layerId) && s.points.isNotEmpty() &&
-                (s.points.minOf { it.x } + s.points.maxOf { it.x }) / 2f in block.x..(block.x + block.width) &&
-                (s.points.minOf { it.y } + s.points.maxOf { it.y }) / 2f in block.y..(block.y + block.height)
+        blockStrokeIds = strokeIndex.near(strokes, block.x, block.y, block.x + block.width, block.y + block.height).filter { s ->
+            editable(s.layerId) && s.bounds.let { b ->
+                (b.left + b.right) / 2f in block.x..(block.x + block.width) && (b.top + b.bottom) / 2f in block.y..(block.y + block.height)
+            }
         }.map { it.id }.toSet()
         blockObjectsBaseline = texts to images
         val area = blockBounds(block)
@@ -717,7 +749,9 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     }
     private fun blankAt(point: Offset): Boolean {
         val radius = dp(18f) / width.coerceAtLeast(1) / zoomValue
-        val hitInk = strokes.any { stroke -> stroke.points.isNotEmpty() &&
+        // The eraser's reach below (radius, the widest stroke, a pixel), as a fraction of the page's height on the shorter side too.
+        val reach = (radius + strokeIndex.widest(strokes) * 1.3f / 600f + 1f / width.coerceAtLeast(1)) * maxOf(1f, width / documentHeight.coerceAtLeast(1).toFloat())
+        val hitInk = strokeIndex.near(strokes, point.x, point.y, point.x, point.y, reach).any { stroke ->
             InkGeometry.erase(listOf(stroke), point, point, radius * width, width.toFloat(), documentHeight.toFloat(), true) { true }.isEmpty() }
         return !hitInk && texts.none { point.x in it.x..(it.x + it.boxWidth) && point.y in it.y..(it.y + .12f) } &&
             images.none { point.x in it.x..(it.x + it.width) && point.y in it.y..(it.y + it.height) }
@@ -1093,6 +1127,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (Build.VERSION.SDK_INT >= 29) frontInk?.detach()
         frontInk = null
         cancelImageLoad?.invoke(); cancelImageLoad = null
+        strokeIndex.clear(); dragPlan = null
         if (Build.VERSION.SDK_INT >= 29) pageCommands?.release()
         pageCommands = null
         ink.release(); imageBitmaps = emptyMap()
@@ -1718,7 +1753,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                     else {
                         if (editBaseline == null) editBaseline = strokes
                         strokes = InkGeometry.erase(strokes, lastEraserPoint ?: point, point,
-                            eraserWidth * width / 1200f, width.toFloat(), documentHeight.toFloat(), eraserMode == EraserMode.Stroke, ::canErase)
+                            eraserWidth * width / 1200f, width.toFloat(), documentHeight.toFloat(), eraserMode == EraserMode.Stroke,
+                            index = strokeIndex, editable = ::canErase)
                         lastEraserPoint = point
                     }
                 } else if (editable(activeLayerId)) {
@@ -1741,10 +1777,10 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 val dx = point.x - dragOrigin.x; val dy = point.y - dragOrigin.y
                 // Translate from the initial snapshot; clamp the group without distortion
                 // or cumulative drift, including when the pointer leaves the page.
-                val selected = baseline.filter { it.id in selectedStrokeIds && editable(it.layerId) }.flatMap { it.points }
-                if (selected.isNotEmpty()) {
-                    val minX = selected.minOf { it.x }; val maxX = selected.maxOf { it.x }
-                    val minY = selected.minOf { it.y }; val maxY = selected.maxOf { it.y }
+                val plan = dragPlanFor(baseline)
+                if (plan.hasSelection) {
+                    val minX = plan.minX; val maxX = plan.maxX
+                    val minY = plan.minY; val maxY = plan.maxY
                     if (stretchAxis != 0) {
                         val current = if (stretchAxis == 1) point.x * width else point.y * documentHeight
                         val span = stretchStart - stretchPivot
@@ -1792,11 +1828,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                         var snappedX = boundedX; var snappedY = boundedY
                         snapGuidesX = emptyList(); snapGuidesY = emptyList()
                         // Shapes line up with other shapes: edges and centres snap within 8 dp, with guide lines.
-                        if (baseline.any { it.id in selectedStrokeIds && it.engine == "shape-v1" }) {
-                            val others = baseline.filter { it.id !in selectedStrokeIds && it.engine == "shape-v1" && it.points.isNotEmpty() &&
-                                layers.any { l -> l.id == it.layerId && l.visible } }.map { o ->
-                                floatArrayOf(o.points.minOf { it.x } * width, o.points.minOf { it.y } * documentHeight, o.points.maxOf { it.x } * width, o.points.maxOf { it.y } * documentHeight)
-                            }
+                        if (plan.snaps) {
+                            val others = plan.snapTargets
                             if (others.isNotEmpty()) {
                                 val box = floatArrayOf((minX + boundedX) * width, (minY + boundedY) * documentHeight, (maxX + boundedX) * width, (maxY + boundedY) * documentHeight)
                                 val snap = ShapeSnap.snap(box, others, dp(8f))
@@ -1807,14 +1840,13 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                         }
                         val moved = baseline.map { if (it.id in selectedStrokeIds && editable(it.layerId)) it.copy(points = it.points.map { p -> p.copy(x = p.x + snappedX, y = p.y + snappedY) }) else it }
                         // Lines and arrows touching the moved shapes keep hold of them.
-                        strokes = StickyConnectors.follow(baseline, moved, selectedStrokeIds, snappedX, snappedY, width.toFloat(), documentHeight.toFloat(),
-                            dp(14f), infiniteCanvas) { editable(it.layerId) }
+                        strokes = StickyConnectors.follow(moved, plan.connectors, snappedX, snappedY, width.toFloat(), documentHeight.toFloat(), infiniteCanvas)
                     }
                 }
             } else if (gestureMode == CanvasMode.Lasso) lasso += point
             CanvasMode.Objects -> moveObject(point)
             CanvasMode.Fill -> if (editable(activeLayerId)) {
-                val target = strokes.lastOrNull { stroke ->
+                val target = strokeIndex.near(strokes, point.x, point.y, point.x, point.y, fillReach()).lastOrNull { stroke ->
                     // Cheap bounds check before building a silhouette: this runs on every move.
                     if (stroke.layerId != activeLayerId || !InkGeometry.nearBounds(stroke, point, stroke.width / 600f)) return@lastOrNull false
                     val outline = if (SolidPen.isCoded(stroke)) SolidPen.silhouette(stroke.points) else stroke.points.takeIf { it.isNotEmpty() &&
@@ -2094,6 +2126,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         holdAnchor = point
         removeCallbacks(shapeHold); postDelayed(shapeHold, SHAPE_HOLD_MS)
     }
+    /** How far from a stroke's box the Fill tool can still be over it (`InkGeometry.nearBounds` pads by the width). */
+    private fun fillReach() = strokeIndex.widest(strokes) / 600f
     private fun pagePixels(points: List<InkPoint>) = FloatArray(points.size * 2) {
         val point = points[it / 2]
         if (it % 2 == 0) point.x * width else point.y * documentHeight
@@ -2119,7 +2153,10 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (!scribbleErases || stroke.brush !in SCRIBBLE_PENS) return false
         val scribble = pagePixels(stroke.points)
         if (!isScribble(scribble, dp(SCRIBBLE_MIN_DP) / zoomValue)) return false
-        val crossed = strokes.filter { canErase(it) && crossesOut(scribble, pagePixels(it.points), dp(6f) / zoomValue) }.map { it.id }.toSet()
+        val tolerance = dp(6f) / zoomValue
+        val box = stroke.bounds
+        val crossed = strokeIndex.near(strokes, box.left, box.top, box.right, box.bottom, tolerance / minOf(width, documentHeight).coerceAtLeast(1))
+            .filter { canErase(it) && crossesOut(scribble, pagePixels(it.points), tolerance) }.map { it.id }.toSet()
         // Text too, such as the lines Live Beautify makes from handwriting: a scribble over a line of it strikes it out.
         val crossedTexts = textContent.filter { text ->
             editable(text.layerId) && (!eraseActiveLayerOnly || text.layerId == activeLayerId) &&
@@ -2172,7 +2209,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         activePointerId = MotionEvent.INVALID_POINTER_ID; lastEraserPoint = null; eraserCursor = null
         publishEdits(); resizingSelection = false; rotatingSelection = false; stretchAxis = 0; rulerSnapSide = 0; postInvalidateOnAnimation()
     }
-    private fun publishDrag() { snapGuidesX = emptyList(); snapGuidesY = emptyList(); if (dragBaseline != null) { dragBaseline = null; onStrokesChanged(strokes) } }
+    private fun publishDrag() { snapGuidesX = emptyList(); snapGuidesY = emptyList(); dragPlan = null; if (dragBaseline != null) { dragBaseline = null; onStrokesChanged(strokes) } }
     private fun shapeStroke(): InkStroke? {
         val start = shapeStart ?: return null
         val end = shapeEnd ?: return null
@@ -2249,7 +2286,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             (lasso.maxOf { it.y } - lasso.minOf { it.y }) * documentHeight < dp(12f)
         if (!erase && gestureMode == CanvasMode.Lasso && tiny) { selectObjectIn(emptyList(), lasso.first()); lasso.clear(); return }
         if (polygon.size >= 3) {
-            val ids = strokes.filter { (if (erase) canErase(it) else editable(it.layerId)) && InkGeometry.intersects(it, polygon) }.map { it.id }.toSet()
+            val ids = strokeIndex.near(strokes, polygon.minOf { it.x }, polygon.minOf { it.y }, polygon.maxOf { it.x }, polygon.maxOf { it.y }, .00001f)
+                .filter { (if (erase) canErase(it) else editable(it.layerId)) && InkGeometry.intersects(it, polygon) }.map { it.id }.toSet()
             // Several items of any kind are one selection; a single object or only ink keeps its own selection.
             if (!erase && gestureMode == CanvasMode.Lasso) {
                 val objects = objectsInLasso(polygon)

@@ -42,6 +42,7 @@ dependencies {
     androidTestImplementation(libs.androidx.testExt.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     implementation(project(":shared"))
+    implementation(project(":spatial"))
     implementation("androidx.exifinterface:exifinterface:1.4.2")
     implementation("androidx.ink:ink-authoring:1.1.0-alpha12")
     implementation("androidx.ink:ink-brush:1.1.0-alpha12")
