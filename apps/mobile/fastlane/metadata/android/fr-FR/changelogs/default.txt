@@ -1,5 +1,4 @@
-Folio 1.0.39
-- Effacer, déplacer des formes et sélectionner l’encre est bien plus rapide sur les pages très écrites.
-- Nouveau Surligneur droit (Gestes) : les traits de surligneur deviennent des lignes droites aux bouts arrondis.
-- Une animation d’ouverture plus courte qui peint le logo Folio.
-- À propos s’affiche bien sur les écrans de téléphone.
+Folio 1.0.40
+- Nouveau thème sombre : Préférences → Apparence → Thème (Réglage de l’appareil, Clair ou Sombre), dans le vert de Folio.
+- Lecteur PDF : Contraste → Thème de la page assombrit les pages.
+- Avec le thème sombre, les nouveaux carnets commencent sur du papier sombre.

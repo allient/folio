@@ -5,6 +5,7 @@ import com.allient.folio.home.AccentPresets
 import com.allient.folio.home.CornerStyles
 import com.allient.folio.home.HomePreferences
 import com.allient.folio.home.HomeSort
+import com.allient.folio.home.ThemeModes
 
 /** App-private preferences `home-preferences`. Unknown stored values fall back to the defaults. */
 internal class HomePreferencesStore(private val context: Context) {
@@ -23,13 +24,14 @@ internal class HomePreferencesStore(private val context: Context) {
             // The language lives with the platform (AppLocales), so Android 13's per-app setting and this one stay the same.
             language = AppLocales.choice(context),
             profession = Professions.stored(preferences.getString(PROFESSION, null)),
+            theme = preferences.getString(THEME, null)?.takeIf { it in ThemeModes } ?: defaults.theme,
         )
     }
 
     fun write(value: HomePreferences) {
         preferences.edit().putString(ACCENT, value.accent).putString(CORNERS, value.corners).putString(VIEW, value.viewMode)
             .putString(SORT, value.sort).putBoolean(FULLSCREEN, value.startFullscreen).putBoolean(INK_SEARCH, value.searchHandwriting).putInt(RETENTION, value.trashRetentionDays)
-            .putString(PROFESSION, value.profession).apply()
+            .putString(PROFESSION, value.profession).putString(THEME, value.theme).apply()
     }
 
     companion object {
@@ -42,6 +44,7 @@ internal class HomePreferencesStore(private val context: Context) {
         private const val INK_SEARCH = "search-handwriting"
         const val RETENTION = "trash_retention_days"
         const val PROFESSION = "profession"
+        const val THEME = "theme"
 
         /** What the person uses Folio for, for the editor's stamps and symbols. */
         fun profession(context: Context): String =

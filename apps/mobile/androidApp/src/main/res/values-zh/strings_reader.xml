@@ -148,6 +148,8 @@
     <string name="reader_sharpen">图像锐化</string>
     <string name="reader_watermark_bleaching">去除水印</string>
     <string name="reader_dark_color_enhancement">深色增强</string>
+    <string name="reader_page_theme">页面主题</string>
+    <string name="reader_page_theme_auto">与应用一致</string>
     <string name="reader_image_smoothing">图像平滑</string>
 
     <!-- Split view -->

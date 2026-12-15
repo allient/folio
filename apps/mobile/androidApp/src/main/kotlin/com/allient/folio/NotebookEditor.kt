@@ -1235,7 +1235,7 @@ internal fun NotebookEditor(
                         Text(stringResource(R.string.editor_line_style), Modifier.weight(1f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                         ShapeLineStyle.entries.forEach { style ->
                             Surface(onClick = { shapeLineStyle = style }, shape = RoundedCornerShape(10.dp),
-                                color = if (shapeLineStyle == style) Color(0xFFE5EFEC) else Color.Transparent,
+                                color = if (shapeLineStyle == style) FolioColors.AccentSoft else Color.Transparent,
                                 border = androidx.compose.foundation.BorderStroke(1.dp, if (shapeLineStyle == style) Color(0xFF357568) else ChromeLine),
                                 modifier = Modifier.padding(start = 4.dp).size(width = 52.dp, height = 36.dp).semantics { contentDescription = style.label; selected = shapeLineStyle == style }) {
                                 Canvas(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 12.dp)) {
@@ -1413,8 +1413,8 @@ internal fun NotebookEditor(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                         listOf(true to stringResource(R.string.editor_fill), false to stringResource(R.string.editor_border)).forEach { (fill, label) ->
                             val chosen = editingFill == fill
-                            Surface(shape = RoundedCornerShape(14.dp), color = if (chosen) Color(0xFFE5EFEC) else Color(0xFFF7F8F7),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, if (chosen) Color(0xFF287463) else ChromeLine),
+                            Surface(shape = RoundedCornerShape(14.dp), color = if (chosen) FolioColors.AccentSoft else FolioColors.SurfaceRaised,
+                                border = androidx.compose.foundation.BorderStroke(1.dp, if (chosen) FolioColors.SageStrong else ChromeLine),
                                 modifier = Modifier.clip(RoundedCornerShape(14.dp)).selectable(selected = chosen, enabled = !fill || fillable.isNotEmpty(), role = Role.RadioButton, onClick = { editingFill = fill })) {
                                 Text(label, Modifier.padding(horizontal = 24.dp, vertical = 12.dp), color = ChromeInk, fontSize = 13.sp)
                             }
@@ -1659,12 +1659,12 @@ internal fun NotebookEditor(
                         listOf(R.string.editor_paper_blank to "blank", R.string.editor_paper_ruled to "lined", R.string.editor_paper_grid to "grid", R.string.editor_paper_daily to "daily").forEach { (nameRes, id) ->
                             val name = stringResource(nameRes)
                             val addDescription = stringResource(R.string.editor_add_template_page, name)
-                            Column(Modifier.width(100.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).border(1.dp, Color(0xFFD5DAD8), RoundedCornerShape(12.dp))
+                            Column(Modifier.width(100.dp).clip(RoundedCornerShape(12.dp)).background(FolioColors.Surface).border(1.dp, ChromeLine, RoundedCornerShape(12.dp))
                                 .clickable(role = androidx.compose.ui.semantics.Role.Button) { insertTemplatePage(id, pagePlacement); sheet = null }
                                 .testTag("page-plus-$id").semantics { contentDescription = addDescription }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Box(Modifier.fillMaxWidth().aspectRatio(.72f).clip(RoundedCornerShape(6.dp)).border(1.dp, Color(0xFFE6E9E8), RoundedCornerShape(6.dp))) {
+                                Box(Modifier.fillMaxWidth().aspectRatio(.72f).clip(RoundedCornerShape(6.dp)).border(1.dp, FolioColors.SurfaceRaised, RoundedCornerShape(6.dp))) {
                                     NotebookPageThumbnail(NotebookPage(template = id, paperColor = page.paperColor), Modifier.fillMaxSize().background(Color.White))
-                                    Box(Modifier.align(Alignment.Center).size(28.dp).clip(CircleShape).background(Color(0xFF2F7A68)), contentAlignment = Alignment.Center) {
+                                    Box(Modifier.align(Alignment.Center).size(28.dp).clip(CircleShape).background(FolioColors.Sage), contentAlignment = Alignment.Center) {
                                         Text("+", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
                                     }
                                 }
@@ -1915,18 +1915,18 @@ internal fun NotebookEditor(
 
     @Composable fun Rail() {
         val items = railItems(all = false)
-        Column(Modifier.width(49.dp).fillMaxHeight().background(Color(0xFFFAFAFA))) {
+        Column(Modifier.width(49.dp).fillMaxHeight().background(FolioColors.Surface)) {
             ReorderableRail(railOrder, items, { railOrder = it }, { saveRailOrder(preferences, railOrder) }) {
                 InkRailButton(InkIcon.More, stringResource(R.string.editor_more), { openToolPanel("more") })
             }
         }
     }
-    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Box(Modifier.fillMaxSize().background(FolioColors.Surface)) {
         Column(Modifier.fillMaxSize()) {
             if (!focusMode) {
                 if (showNoteTabs) androidx.compose.material3.MaterialTheme(colorScheme = androidx.compose.material3.lightColorScheme(
-                    primary = ChromeInk, onSurface = ChromeInk, surface = Color(0xFFFAFAFA), secondaryContainer = com.allient.folio.FolioBrand.SageSoft,
-                    surfaceVariant = Color(0xFFE2E6E4), surfaceContainerHigh = Color(0xFFEEF1EF), onSurfaceVariant = ChromeMuted,
+                    primary = ChromeInk, onSurface = ChromeInk, surface = FolioColors.Surface, secondaryContainer = com.allient.folio.FolioBrand.SageSoft,
+                    surfaceVariant = FolioColors.SurfaceRaised, surfaceContainerHigh = FolioColors.SurfaceRaised, onSurfaceVariant = ChromeMuted,
                 )) {
                     DocumentTabs(recentNotes, notebook.id,
                         listTitle = stringResource(R.string.editor_recent_notes), tagPrefix = "notebook-note", height = 40.dp,
@@ -1986,7 +1986,7 @@ internal fun NotebookEditor(
                 val saveRetry: @Composable () -> Unit = {
                     if (saveError != null) InkToolButton(InkIcon.More, stringResource(R.string.editor_save_failed_retry), { message = saveError; save() }, tag = english.getString(R.string.editor_save_failed_retry))
                 }
-                if (compactBar) Column(Modifier.fillMaxWidth().background(Color(0xFFFAFAFA))) {
+                if (compactBar) Column(Modifier.fillMaxWidth().background(FolioColors.Surface)) {
                     Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                         focusAndBack()
                         Spacer(Modifier.weight(1f))
@@ -1999,7 +1999,7 @@ internal fun NotebookEditor(
                         eraserButton()
                         saveRetry()
                     }
-                } else Row(Modifier.fillMaxWidth().height(54.dp).background(Color(0xFFFAFAFA)), verticalAlignment = Alignment.CenterVertically) {
+                } else Row(Modifier.fillMaxWidth().height(54.dp).background(FolioColors.Surface), verticalAlignment = Alignment.CenterVertically) {
                     focusAndBack()
                     ChromeDivider() // marks where the pens start
                     // No title here: the pens get the room (the tab and the library name the notebook; More → Rename renames it).
@@ -2147,7 +2147,7 @@ internal fun NotebookEditor(
                             }
                             // Read the drag offset only in draw-phase lambdas so a drag never recomposes the editor.
                             val shiftSign by remember { derivedStateOf { kotlin.math.sign(pageShift.value) } }
-                            if (shiftSign != 0f) Box(Modifier.fillMaxSize().background(Color(0xFFE4E7E4)))
+                            if (shiftSign != 0f) Box(Modifier.fillMaxSize().background(FolioColors.SurfaceRaised))
                             landingSnapshot?.let { androidx.compose.foundation.Image(it, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds) }
                             val onLastPage = safeIndex >= notebook.pages.lastIndex
                             // On the last page the incoming neighbour is the blank page a release would add, so releasing just
@@ -2272,7 +2272,7 @@ internal fun NotebookEditor(
                             moveBox(android.graphics.RectF(left, top, left + w, top + h))
                         }
                         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.4f)
-                            .shadow(10.dp, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).background(Color.White, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).testTag("zoom-window-panel")) {
+                            .shadow(10.dp, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).background(FolioColors.Surface, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).testTag("zoom-window-panel")) {
                             Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 InkToolButton(InkIcon.Locate, stringResource(R.string.editor_zoom_box_to_view), {
                                     val w = box.width(); val h = box.height()
@@ -2319,7 +2319,7 @@ internal fun NotebookEditor(
                                 .clickable { canvas?.resetViewport() }
                                 .semantics { contentDescription = zoomResetLabel },
                             shape = RoundedCornerShape(20.dp),
-                            color = Color(0xFFF7F7F7),
+                            color = FolioColors.SurfaceRaised,
                             border = androidx.compose.foundation.BorderStroke(1.dp, ChromeLine),
                             shadowElevation = 2.dp,
                         ) {
@@ -2331,7 +2331,7 @@ internal fun NotebookEditor(
                         }
                         Surface(
                             modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
-                            shape = RoundedCornerShape(8.dp), color = Color(0xFFF7F7F7),
+                            shape = RoundedCornerShape(8.dp), color = FolioColors.SurfaceRaised,
                             border = androidx.compose.foundation.BorderStroke(1.dp, ChromeLine), shadowElevation = 2.dp,
                         ) {
                             Canvas(Modifier.size(112.dp, 76.dp).padding(8.dp).pointerInput(canvas, zoom) {
@@ -2384,7 +2384,7 @@ internal fun NotebookEditor(
                             }
                             .semantics { contentDescription = toolOptionsLabel },
                             shape = RoundedCornerShape(20.dp), shadowElevation = if (chipDrag != Offset.Zero) 6.dp else 0.dp,
-                            color = Color(0xFFF4F7F5), border = androidx.compose.foundation.BorderStroke(1.dp, ChromeLine)) {
+                            color = FolioColors.SurfaceRaised, border = androidx.compose.foundation.BorderStroke(1.dp, ChromeLine)) {
                             TextButton(onClick = { sheet = when (mode) { CanvasMode.Shape -> "shapes"; CanvasMode.Lasso -> "lasso"; CanvasMode.MoveSelection -> "selection"; else -> "eraser" } }) {
                                 Text(toolLabel, fontSize = 11.sp, color = ChromeInk)
                                 Spacer(Modifier.width(8.dp)); InkSymbol(InkIcon.Tools, Modifier.size(16.dp))
@@ -2394,7 +2394,7 @@ internal fun NotebookEditor(
                     // After Cut or Copy the selection is gone; this chip keeps Paste one tap away until the clipboard is cleared.
                     if ((clipboard.isNotEmpty() || !objectClipboard.isEmpty()) && selectedIds.isEmpty() && selectedObjectId == null) {
                         Surface(Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp), shape = RoundedCornerShape(22.dp), shadowElevation = 4.dp,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, ChromeLine), color = Color.White) {
+                            border = androidx.compose.foundation.BorderStroke(1.dp, ChromeLine), color = FolioColors.Surface) {
                             Row(Modifier.padding(start = 6.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(onClick = ::paste, modifier = Modifier.testTag("action-paste-clipboard")) {
                                     InkSymbol(InkIcon.Paste, Modifier.size(20.dp), ChromeInk)
@@ -2460,7 +2460,7 @@ internal fun NotebookEditor(
                             })
                     }
                     if (recording) Surface(Modifier.align(Alignment.BottomCenter).padding(12.dp).widthIn(max = 420.dp).fillMaxWidth(),
-                        color = Color.White, shape = RoundedCornerShape(16.dp), shadowElevation = 6.dp,
+                        color = FolioColors.Surface, shape = RoundedCornerShape(16.dp), shadowElevation = 6.dp,
                         border = androidx.compose.foundation.BorderStroke(1.dp, ChromeLine)) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2547,7 +2547,7 @@ internal fun NotebookEditor(
                 })
         }
         busy?.let { label ->
-            Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = .87f)).clickable(enabled = true) {}, contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(FolioColors.Surface.copy(alpha = .87f)).clickable(enabled = true) {}, contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator(Modifier.size(26.dp)); Text(label, Modifier.padding(top = 14.dp), fontSize = 14.sp) }
             }
         }
@@ -2703,7 +2703,7 @@ private fun RecordingMiniPlayer(attachment: NoteAttachment, onClose: () -> Unit,
     }
     fun clock(milliseconds: Int): String = "%d:%02d".format(Locale.US, milliseconds / 60_000, (milliseconds / 1_000) % 60)
     Surface(modifier.widthIn(max = 420.dp).fillMaxWidth(), shape = RoundedCornerShape(16.dp), shadowElevation = 6.dp,
-        color = Color.White, border = androidx.compose.foundation.BorderStroke(1.dp, ChromeLine)) {
+        color = FolioColors.Surface, border = androidx.compose.foundation.BorderStroke(1.dp, ChromeLine)) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 InkSymbol(InkIcon.Microphone, Modifier.size(20.dp))
@@ -2826,15 +2826,15 @@ private fun AddPageReveal(revealPxOf: () -> Float, thresholdPx: Float, overPage:
     LaunchedEffect(armed) { if (armed) haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) }
     val progress = (revealPx / thresholdPx).coerceIn(0f, 1f)
     val scale by androidx.compose.animation.core.animateFloatAsState(if (armed) 1.08f else .72f + .28f * progress, label = "add-page-scale")
-    val sage = Color(0xFF2F7A68)
+    val sage = FolioColors.Sage
     val revealDp = with(density) { revealPx.toDp() }
     Box((if (vertical) modifier.fillMaxWidth().height(revealDp) else modifier.fillMaxHeight().width(revealDp)).clipToBounds()
-        .background(if (overPage) Color(0xFF2F7A68).copy(alpha = .06f + .06f * progress) else Color(0xFFEDF1EE)).testTag("add-page-reveal"),
+        .background(if (overPage) FolioColors.Sage.copy(alpha = .06f + .06f * progress) else FolioColors.SurfaceRaised).testTag("add-page-reveal"),
         contentAlignment = Alignment.Center) {
         Column(Modifier.requiredWidth(200.dp).graphicsLayer { alpha = progress }, horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 InkSymbol(InkIcon.Previous, Modifier.graphicsLayer { if (vertical) { rotationZ = 90f; translationY = (1f - progress) * 18f } else translationX = (1f - progress) * 18f }, color = sage)
-                Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }.size(64.dp).clip(CircleShape).background(if (armed) sage else Color(0xFFD6E8E1)),
+                Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }.size(64.dp).clip(CircleShape).background(if (armed) sage else FolioColors.AccentSoft),
                     contentAlignment = Alignment.Center) {
                     InkSymbol(InkIcon.AddPage, Modifier.size(30.dp), color = if (armed) Color.White else sage)
                 }

@@ -89,9 +89,9 @@ private val CurvePreset.curveRes: Int @StringRes get() = when (this) {
     else -> R.string.tools_profile_balanced
 }
 
-private val GraphBackground = Color(0xFFFAFAF8)
-private val GraphGrid = Color(0xFFE6E6E3)
-private val GraphDiagonal = Color(0xFFD2D2CE)
+private val GraphBackground = FolioColors.Surface
+private val GraphGrid = FolioColors.ChromeLine
+private val GraphDiagonal = FolioColors.ChromeLine
 
 /**
  * Reads `<key>CurvePreset` / `<key>CurvePoints`. Older installs stored a two-point Bezier in
@@ -184,7 +184,7 @@ private fun GlobalCurveCard(channel: CurveChannel, curve: ResponseCurve, enabled
     val description = stringResource(channel.curveRes)
     val heading = stringResource(channel.labelRes).uppercase(LocalConfiguration.current.locales[0])
     Column(modifier.semantics { contentDescription = description }, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFF1F1EF))
+        Box(Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(8.dp)).background(FolioColors.SurfaceRaised)
             .clickable(role = Role.Button, onClick = onOpen), contentAlignment = Alignment.Center) {
             Text(if (enabled) heading else stringResource(R.string.tools_channel_off, heading),fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                 letterSpacing = 1.sp, color = if (enabled) ChromeInk else ChromeMuted)
@@ -269,7 +269,7 @@ private fun CurveEditorDialog(
 private fun PresetButton(preset: CurvePreset, selected: Boolean, size: Dp = 40.dp, onClick: () -> Unit) {
     val curve = remember(preset) { ResponseCurve.of(preset) }
     val description = stringResource(preset.curveRes)
-    Canvas(Modifier.size(size).clip(RoundedCornerShape(6.dp)).background(if (selected) Color(0xFFE6E6E3) else Color.Transparent)
+    Canvas(Modifier.size(size).clip(RoundedCornerShape(6.dp)).background(if (selected) FolioColors.ChromeLine else Color.Transparent)
         .border(BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) ChromeInk else ChromeLine), RoundedCornerShape(6.dp))
         .clickable(role = Role.Button, onClick = onClick)
         .semantics { contentDescription = description; this.selected = selected }) {

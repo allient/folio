@@ -148,6 +148,8 @@
     <string name="reader_sharpen">Netteté img</string>
     <string name="reader_watermark_bleaching">Effacer filigrane</string>
     <string name="reader_dark_color_enhancement">Renforcer couleurs sombres</string>
+    <string name="reader_page_theme">Thème de la page</string>
+    <string name="reader_page_theme_auto">Comme l’app</string>
     <string name="reader_image_smoothing">Lissage d\'image</string>
 
     <!-- Écran partagé -->

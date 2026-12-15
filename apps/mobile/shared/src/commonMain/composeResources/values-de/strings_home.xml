@@ -349,6 +349,11 @@
     <string name="prefs_title">Einstellungen</string>
     <string name="prefs_accent_title">Akzentfarbe</string>
     <string name="prefs_accent_detail">Für die Bibliothek: den ausgewählten Tab, die Schaltfläche +, die Seitenleiste, Häkchen und Links.</string>
+    <string name="prefs_theme_title">Design</string>
+    <string name="prefs_theme_detail">Hell, dunkel oder wie das Gerät.</string>
+    <string name="theme_system">Geräteeinstellung</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
     <string name="prefs_corners_title">Ecken</string>
     <string name="prefs_corners_detail">Gilt für Bibliothekskarten, die Tab-Steuerung und die Seitenleiste.</string>
     <string name="prefs_corners_sharp">Eckig</string>

@@ -71,9 +71,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val Sage = Color(0xFF2F7A68)
-private val Ink = Color(0xFF1E2B28)
-private val Cream = Color(0xFFF6F1E6)
+private val Sage: Color get() = FolioColors.Sage
+private val Ink: Color get() = FolioColors.Ink
+private val Cream: Color get() = FolioColors.Sidebar
 
 /**
  * Holds the PDF session the picker opens on a worker. A session offered after the screen has gone (Close, rotation, the

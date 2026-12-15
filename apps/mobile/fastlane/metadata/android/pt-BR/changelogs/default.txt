@@ -1,5 +1,4 @@
-Folio 1.0.39
-- Apagar, mover formas e selecionar tinta ficou muito mais rápido em páginas com muita escrita.
-- Novo Marca-texto reto (Gestos): as marcas do marca-texto viram linhas retas com pontas arredondadas.
-- Uma animação de abertura mais curta que pinta o logo do Folio.
-- Sobre agora cabe em telas de celular.
+Folio 1.0.40
+- Novo tema escuro: Preferências → Aparência → Tema (Ajuste do dispositivo, Claro ou Escuro), no verde do Folio.
+- Leitor de PDF: Contraste → Tema da página escurece as páginas.
+- No tema escuro, os cadernos novos começam com papel escuro.

@@ -148,6 +148,8 @@
     <string name="reader_sharpen">Bild schärfen</string>
     <string name="reader_watermark_bleaching">Wasserzeichen aufhellen</string>
     <string name="reader_dark_color_enhancement">Dunkle Farben verstärken</string>
+    <string name="reader_page_theme">Seitendesign</string>
+    <string name="reader_page_theme_auto">Wie die App</string>
     <string name="reader_image_smoothing">Bildglättung</string>
 
     <!-- Split view -->

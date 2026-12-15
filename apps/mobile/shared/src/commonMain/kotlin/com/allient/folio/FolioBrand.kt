@@ -21,17 +21,22 @@ import knotes.shared.generated.resources.geist_semibold
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
 
-/** Folio brand kit v1.0 (packages/brand): palette, type and marks. */
+/**
+ * Folio brand kit v1.0 (packages/brand): the fixed brand colours, type and marks. The chrome colours the older code
+ * reads from here follow the theme: they are [FolioColors] under their brand names, kept so existing code does not change.
+ */
 object FolioBrand {
     val Sage = Color(0xFF2F7A68)
-    val Ink = Color(0xFF1E2B28)
-    val Cream = Color(0xFFF6F1E6)
-    val SageSoft = Color(0xFFE3EFEA)
     val FoldMint = Color(0xFFC7E3D8)
+    val Ink: Color get() = FolioColors.Ink
+    val Cream: Color get() = FolioColors.Sidebar
+    val SageSoft: Color get() = FolioColors.AccentSoft
     /** Lighter cream for large app backgrounds, so white paper and cards still stand out. */
-    val Paper = Color(0xFFFBF8F2)
-    val Muted = Color(0xFF66716D)
-    val Hairline = Color(0xFFE6E1D6)
+    val Paper: Color get() = FolioColors.Background
+    val Muted: Color get() = FolioColors.Muted
+    val Hairline: Color get() = FolioColors.Hairline
+    val Surface: Color get() = FolioColors.Surface
+    val Line: Color get() = FolioColors.Line
 }
 
 /** Geist (SIL Open Font License, composeResources/files/geist-OFL.txt). */

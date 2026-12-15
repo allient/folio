@@ -5,7 +5,11 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Surface
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -25,19 +29,46 @@ import com.allient.folio.home.homeStyle
  */
 fun folioAccent(id: String): AccentPreset = AccentPresets.firstOrNull { it.id == id } ?: AccentPresets.first()
 
-fun folioColorScheme(accent: AccentPreset): ColorScheme = lightColorScheme(
-    primary = accent.primary, onPrimary = Color.White, primaryContainer = accent.soft, onPrimaryContainer = FolioBrand.Ink,
-    secondary = FolioBrand.Ink, onSecondary = Color.White, secondaryContainer = accent.soft, onSecondaryContainer = FolioBrand.Ink,
+fun folioColorScheme(accent: AccentPreset, dark: Boolean = false): ColorScheme = if (dark) folioDarkColorScheme(accent) else lightColorScheme(
+    primary = accent.primary, onPrimary = Color.White, primaryContainer = accent.soft, onPrimaryContainer = FolioColors.Ink,
+    secondary = FolioColors.Ink, onSecondary = Color.White, secondaryContainer = accent.soft, onSecondaryContainer = FolioColors.Ink,
     tertiary = accent.primary,
-    background = FolioBrand.Paper, onBackground = FolioBrand.Ink, surface = Color.White, onSurface = FolioBrand.Ink,
-    onSurfaceVariant = FolioBrand.Muted, outline = Color(0xFFCBC5B8), outlineVariant = FolioBrand.Hairline,
+    background = FolioColors.Background, onBackground = FolioColors.Ink, surface = FolioColors.Surface, onSurface = FolioColors.Ink,
+    onSurfaceVariant = FolioColors.Muted, outline = FolioColors.Line, outlineVariant = FolioColors.Hairline,
     surfaceTint = Color.Transparent,
-    surfaceContainerLowest = Color.White, surfaceContainerLow = FolioBrand.Paper,
-    // Menus, dialogs and sheets: white warmed with a touch of the chosen accent.
-    surfaceContainer = lerp(Color.White, accent.soft, .35f),
-    surfaceContainerHigh = lerp(Color.White, accent.soft, .6f),
+    surfaceContainerLowest = FolioColors.Surface, surfaceContainerLow = FolioColors.Background,
+    // Menus, dialogs and sheets: the surface warmed with a touch of the chosen accent.
+    surfaceContainer = lerp(FolioColors.Surface, accent.soft, .35f),
+    surfaceContainerHigh = lerp(FolioColors.Surface, accent.soft, .6f),
     surfaceContainerHighest = accent.soft,
 )
+
+/** The dark theme: warm-neutral dark greens from the brand ink, the accent kept as it is. Menus and dialogs lift a little with the accent. */
+private fun folioDarkColorScheme(accent: AccentPreset): ColorScheme {
+    val surface = FolioColors.Surface
+    val soft = lerp(surface, accent.primary, .28f)
+    val primary = FolioColors.accent(accent.primary)
+    return darkColorScheme(
+        primary = primary, onPrimary = Color.White, primaryContainer = soft, onPrimaryContainer = FolioColors.Ink,
+        secondary = FolioColors.Ink, onSecondary = FolioColors.Background, secondaryContainer = soft, onSecondaryContainer = FolioColors.Ink,
+        tertiary = primary,
+        background = FolioColors.Background, onBackground = FolioColors.Ink, surface = surface, onSurface = FolioColors.Ink,
+        onSurfaceVariant = FolioColors.Muted, outline = FolioColors.Line, outlineVariant = FolioColors.Hairline,
+        surfaceTint = Color.Transparent,
+        surfaceContainerLowest = FolioColors.Background, surfaceContainerLow = surface,
+        surfaceContainer = lerp(surface, accent.primary, .08f),
+        surfaceContainerHigh = lerp(surface, accent.primary, .14f),
+        surfaceContainerHighest = soft,
+    )
+}
+
+/** Whether the theme in [preferences] is dark right now: "dark", or "system" with the device in dark mode. */
+@Composable
+fun folioDark(preferences: HomePreferences): Boolean = when (preferences.theme) {
+    "dark" -> true
+    "light" -> false
+    else -> isSystemInDarkTheme()
+}
 
 fun folioShapes(corners: String): Shapes = when (corners) {
     "sharp" -> Shapes(RoundedCornerShape(2.dp), RoundedCornerShape(3.dp), RoundedCornerShape(4.dp), RoundedCornerShape(6.dp), RoundedCornerShape(6.dp))
@@ -48,8 +79,12 @@ fun folioShapes(corners: String): Shapes = when (corners) {
 @Composable
 fun FolioTheme(preferences: HomePreferences, content: @Composable () -> Unit) {
     val accent = folioAccent(preferences.accent)
-    MaterialTheme(colorScheme = folioColorScheme(accent), shapes = folioShapes(preferences.corners), typography = folioTypography()) {
-        CompositionLocalProvider(LocalHomeStyle provides homeStyle(preferences), content = content)
+    val dark = folioDark(preferences)
+    // Set before the content reads it, so the first frame is already in the right theme; kept in step afterwards.
+    remember(dark) { FolioColors.dark = dark }
+    SideEffect { if (FolioColors.dark != dark) FolioColors.dark = dark }
+    MaterialTheme(colorScheme = folioColorScheme(accent, dark), shapes = folioShapes(preferences.corners), typography = folioTypography()) {
+        CompositionLocalProvider(LocalHomeStyle provides homeStyle(preferences, dark), content = content)
     }
 }
 

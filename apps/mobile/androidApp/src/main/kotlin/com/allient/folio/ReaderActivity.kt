@@ -142,7 +142,7 @@ class ReaderActivity : AppCompatActivity() {
             catch (error: OutOfMemoryError) { AppAnalytics.recordError(error, "reader-open"); engineError = getString(R.string.reader_error_memory_open) }
             finally { engineLoading = false }
         }
-        setContent { val appStyle = HomePreferencesStore(this).read(); val accent = folioAccent(appStyle.accent); MaterialTheme(shapes = folioShapes(appStyle.corners), colorScheme = if (themeName == "Dark") darkColorScheme(primary = Color.White, onPrimary = Color.Black, secondary = Color.LightGray, secondaryContainer = Color.DarkGray) else lightColorScheme(primary = FolioBrand.Ink, secondary = FolioBrand.Muted, secondaryContainer = accent.soft, onSecondaryContainer = FolioBrand.Ink, tertiary = accent.primary, surfaceContainerHigh = androidx.compose.ui.graphics.lerp(Color.White, accent.soft, .6f), surface = Color.White, onSurface = FolioBrand.Ink, surfaceContainerLow = Color.White), typography = folioTypography()) { androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue) { ReaderContent() } } }
+        setContent { val appStyle = HomePreferencesStore(this).read(); val accent = folioAccent(appStyle.accent); val dark = folioDark(appStyle) || themeName == "Dark"; FolioColors.dark = dark; MaterialTheme(shapes = folioShapes(appStyle.corners), colorScheme = if (dark) folioColorScheme(accent, true) else lightColorScheme(primary = FolioBrand.Ink, secondary = FolioBrand.Muted, secondaryContainer = accent.soft, onSecondaryContainer = FolioBrand.Ink, tertiary = accent.primary, surfaceContainerHigh = androidx.compose.ui.graphics.lerp(Color.White, accent.soft, .6f), surface = Color.White, onSurface = FolioBrand.Ink, surfaceContainerLow = Color.White), typography = folioTypography()) { androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue) { ReaderContent() } } }
     }
     // API 36+ displays may ignore app orientation requests even at phone-sized
     // window widths (for example a resized tablet). Follow the display to avoid letterboxing.
@@ -243,6 +243,10 @@ class ReaderActivity : AppCompatActivity() {
         var pdfBleach by rememberSaveable { mutableIntStateOf(settings.getInt("pdfBleach", 0).coerceIn(0, 100)) }
         var pdfDarken by rememberSaveable { mutableIntStateOf(settings.getInt("pdfDarken", 0).coerceIn(0, 100)) }
         var pdfSmoothing by rememberSaveable { mutableStateOf(settings.getBoolean("pdfSmoothing", true)) }
+        // Dark pages: "auto" follows the app theme, so a person who reads in dark mode gets dark pages without asking; "on" and "off" are their choice.
+        var pdfNight by rememberSaveable { mutableStateOf(settings.getString("pdfNight", "auto") ?: "auto") }
+        val nightPages = pdfNight == "on" || (pdfNight == "auto" && FolioColors.dark)
+        LaunchedEffect(pdfNight) { settings.edit().putString("pdfNight", pdfNight).apply() }
         val imageAdjustments = ReaderImageAdjustments(pdfEmbolden, pdfSharpen, pdfBleach, pdfDarken, pdfSmoothing)
         LaunchedEffect(imageAdjustments) {
             settings.edit().putInt("pdfEmbolden", pdfEmbolden).putInt("pdfSharpen", pdfSharpen)
@@ -523,6 +527,7 @@ class ReaderActivity : AppCompatActivity() {
                             view.show(session,index,records); view.tool=tool; view.chromeVisible=chromeVisible; view.brush=penBrush; view.inkColor=penBrush.color
                             view.setLayout(pdfContentFit && pdfFitWidth, cropRect ?: fittedContent, pdfEnhancement, pdfList || (pdfSpread && tool == "Read"), pdfRtl, alignTop = pdfContentFit && cropRect == null, clipCrop = cropRect != null)
                             view.setDisplay(pdfZoom, pdfMargin, pdfContrast, pdfBrightness)
+                            view.nightPages = nightPages
                             view.setImageAdjustments(imageAdjustments)
                             view.documentZoom = onDocumentZoom != null
                             if (onDocumentZoom != null) { view.onDocumentZoom = onDocumentZoom; view.applyDocumentViewport(pdfLiveZoom, pdfPanX, baseHeightPx) }
@@ -1126,13 +1131,20 @@ class ReaderActivity : AppCompatActivity() {
                         ReaderContrastRow(stringResource(R.string.reader_watermark_bleaching), pdfBleach, 100, "bleach", tag = "Watermark Bleaching") { pdfBleach = it }
                         ReaderContrastRow(stringResource(R.string.reader_dark_color_enhancement), pdfDarken, 100, "dark", tag = "Dark Color Enhancement") { pdfDarken = it }
                         ReaderBrightnessRow(stringResource(R.string.reader_brightness), pdfBrightness) { pdfBrightness = it }
+                        // Page theme, as in desktop PDF readers: the page follows the app theme, or stays light, or turns dark.
+                        Text(stringResource(R.string.reader_page_theme), Modifier.padding(start = 20.dp, top = 12.dp), style = MaterialTheme.typography.titleSmall)
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                            listOf("auto" to stringResource(R.string.reader_page_theme_auto), "off" to readerThemeLabel("Light"), "on" to readerThemeLabel("Dark")).forEach { (id, label) ->
+                                FilterChip(pdfNight == id, { pdfNight = id }, { Text(label) }, Modifier.padding(end = 8.dp).testTag("reader-page-theme-$id"))
+                            }
+                        }
                         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
                             val smoothing = stringResource(R.string.reader_image_smoothing)
                             Text(smoothing, Modifier.weight(1f), fontSize = 14.sp)
                             Switch(pdfSmoothing, { pdfSmoothing = it }, modifier = Modifier.testTag("reader-image-smoothing").semantics { contentDescription = smoothing })
                         }
                         TextButton(onClick = {
-                            pdfEmbolden = 0; pdfSharpen = 0; pdfBleach = 0; pdfDarken = 0; pdfSmoothing = true
+                            pdfEmbolden = 0; pdfSharpen = 0; pdfBleach = 0; pdfDarken = 0; pdfSmoothing = true; pdfNight = "auto"
                             pdfContrast = 1f; pdfBrightness = 0f; pdfEnhancement = 0f
                         }, Modifier.align(Alignment.End).padding(end = 16.dp).testTag("reader-reset-contrast")) { Text(stringResource(R.string.reader_reset)) }
                     } else {

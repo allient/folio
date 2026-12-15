@@ -337,7 +337,7 @@ private fun LanguageRow(tag: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-private val Sage = Color(0xFF2F7A68)
+private val Sage: Color get() = FolioColors.Sage
 
 /** A labelled value that opens its list. No press or hover shading: with a pen it stayed on and looked like a selection. */
 @Composable
