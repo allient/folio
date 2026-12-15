@@ -46,6 +46,17 @@ class MixedHandwritingTest {
         assertEquals(3, HandwritingLayout.lines(ink).size)
     }
 
+    // Issue #16: a word written on the next line before the pause ends is read with the other fresh ink, and must stay a line of its own
+    // when the lines are close (the headline of the second line may touch what hangs from the first).
+    @Test fun lineWrittenCloseUnderAnotherStaysApart() {
+        val first = WrittenInk.write("नमस्ते", 60f, 200f)
+        val bottom = first.maxOf { s -> s.points.maxOf { it.y } } * 960f
+        for (word in listOf("किताब", "से", "मेरे")) for (gap in listOf(8f, 6f, 4f)) {
+            val below = WrittenInk.write(word, 70f, bottom + gap)
+            assertEquals("$word at $gap", 2, HandwritingLayout.lines(first + below).size)
+        }
+    }
+
     @Test fun englishWithHindiFirstIsReadInEnglish() {
         for (word in listOf("school", "notes", "hello")) {
             val alone = read(WrittenInk.write(word, 60f, 200f), "hi", "")
@@ -172,6 +183,16 @@ class MixedHandwritingTest {
     @Test fun aWordWrittenOnTheNextLineIsReadOnItsOwn() {
         val first = WrittenInk.write("नमस्ते", 60f, 200f)
         val below = WrittenInk.write("से", 60f, 270f)
+        val calls = beautify(listOf({ it.copy(strokes = first) }, { it.copy(strokes = it.strokes + below) }))
+        assertEquals(emptyList<String>(), calls[1].replacing)
+        assertEquals(below.map { it.id }, calls[1].strokes.map { it.id })
+    }
+
+    // Issue #16: lines written close together. A word on the next line is a word of its own, not a sign of the word above.
+    @Test fun aWordWrittenCloseUnderTheLineAboveIsReadOnItsOwn() {
+        val first = WrittenInk.write("नमस्ते", 60f, 200f)
+        val bottom = first.maxOf { s -> s.points.maxOf { it.y } } * 960f
+        val below = WrittenInk.write("किताब", 70f, bottom + 2f)
         val calls = beautify(listOf({ it.copy(strokes = first) }, { it.copy(strokes = it.strokes + below) }))
         assertEquals(emptyList<String>(), calls[1].replacing)
         assertEquals(below.map { it.id }, calls[1].strokes.map { it.id })

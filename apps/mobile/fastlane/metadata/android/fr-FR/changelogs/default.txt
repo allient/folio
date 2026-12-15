@@ -1,5 +1,5 @@
-Folio 1.0.41
-- Sommaire du lecteur : filtre, ordre inversé, pleine largeur, ouvrir ou fermer toutes les sections, et votre écriture manuscrite en miniatures de pages où chercher par mots.
-- Les signets peuvent être renommés ; les annotations sont plus simples et réduites à quelques lignes.
-- Barre du haut du lecteur : Personnaliser la barre dans Plus permet de masquer et réordonner les outils. Les pages courtes n’affichent plus de bande blanche.
-- L’animation d’ouverture dure 2 secondes.
+Folio 1.0.42
+- Lecteur : Écriture manuscrite garde la barre de dessin visible, et Sélectionner sur une page numérisée revient au mode Lecture.
+- Le surligneur droit est aussi dans le lecteur PDF (Gestes).
+- Thème sombre : les tampons et les cartes de polices le suivent désormais.
+- Hindi : un signe écrit au-dessus de la ligne suivante ne se joint plus au mot du dessus.

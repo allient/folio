@@ -400,6 +400,8 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
      * and the page list scrolls by it, and vertical drags are left to the list.
      */
     var documentZoom = false
+    /** With Straight highlighter on (shared with notebooks), a nearly straight highlighter mark becomes a straight line with round ends. */
+    var straightHighlighter = false
     private var documentBaseHeight = 0f
     /** (zoom, horizontal pan, vertical shift in px: negative moves the content up) while a pinch runs. */
     var onDocumentZoom: (Float, Float, Float) -> Unit = { _, _, _ -> }
@@ -556,6 +558,16 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         if (!documentZoom || !getLocalVisibleRect(visible)) visible.set(0, 0, width, height)
         return visible
     }
+    /** A nearly straight highlighter mark as a straight one, points every few pixels so Ink draws it evenly (null when it is not one). */
+    private fun straightHighlight(points: List<PointF>, pressures: List<Float>, brush: BrushStyle?): StraightMark? {
+        if (!straightHighlighter || brush?.name != "Highlighter" || points.size < 3) return null
+        val line = recognizeShape(FloatArray(points.size * 2) { if (it % 2 == 0) points[it / 2].x else points[it / 2].y }, dp(16f))?.takeIf { it.size == 4 } ?: return null
+        val steps = (hypot(line[2] - line[0], line[3] - line[1]) / dp(4f)).toInt().coerceIn(1, 400)
+        val pressure = pressures.average().toFloat()
+        return StraightMark(List(steps + 1) { i -> val f = i / steps.toFloat(); PointF(line[0] + (line[2] - line[0]) * f, line[1] + (line[3] - line[1]) * f) },
+            List(steps + 1) { pressure }, List(steps + 1) { it * 4L }, brush.copy(variant = JetpackInkEngine.STRAIGHT_HIGHLIGHTER))
+    }
+    private data class StraightMark(val points: List<PointF>, val pressures: List<Float>, val times: List<Long>, val brush: BrushStyle)
     private fun inMiddle(x: Float, y: Float): Boolean {
         shownPart()
         return x in visible.left + visible.width() * .28f..visible.left + visible.width() * .72f &&
@@ -1091,7 +1103,8 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                 // A single touch point becomes a dot: the brush engine and the saved anchor both need at least two points.
                 if (drawing && tool == "Pen" && stroke.size == 1) { stroke += stroke[0]; strokePressures += strokePressures[0]; strokeTimes += strokeTimes[0] + 8L }
                 if (!pageTapHandled && drawing && tool == "Pen" && stroke.size > 1) {
-                    val points = stroke.toList(); val pressures = strokePressures.toList(); val times = strokeTimes.toList(); val used = strokeBrush
+                    var points = stroke.toList(); var pressures = strokePressures.toList(); var times = strokeTimes.toList(); var used = strokeBrush
+                    straightHighlight(points, pressures, used)?.let { (line, linePressures, lineTimes, lineBrush) -> points = line; pressures = linePressures; times = lineTimes; used = lineBrush }
                     val width = if (used != null) ReaderInk.normalizedWidth(used) else inkWidth.coerceIn(.0008f,.02f)
                     // Show the finished stroke at once (same engine, same points) and keep it until the saved copy is projected.
                     val previewId = "pending-${System.nanoTime()}"
