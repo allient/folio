@@ -1,5 +1,5 @@
-Folio 1.0.41
-- Reader Contents: filter, reverse the order, full width, open or close all sections, and your handwriting shown as page thumbnails you can search by words.
-- Bookmarks can be renamed; Annotations are simpler and cut to a few lines.
-- Reader top bar: Customize toolbar in More lets you hide and reorder tools. Pages with a short layout no longer show a white band.
-- The opening animation lasts 2 seconds.
+Folio 1.0.42
+- Reader: Handwriting now keeps the drawing bar on screen, and Select on a scanned page returns to Read mode.
+- Straight highlighter is also in the PDF reader (Gestures).
+- Dark theme: stamps and font cards now follow it.
+- Hindi: a sign written above the next line no longer joins the word above.

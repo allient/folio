@@ -166,7 +166,7 @@ internal fun FontPicker(value: FontChoice, onPick: (FontChoice) -> Unit, onDismi
                                 val size = when (choice.hand) { null -> 20.sp; HandFont.Caveat, HandFont.ShadowsIntoLight, HandFont.DancingScript -> 28.sp; else -> 23.sp }
                                 Surface(
                                     shape = MaterialTheme.shapes.medium,
-                                    color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .12f) else Color.White,
+                                    color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .12f) else FolioColors.Surface,
                                     border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
                                     modifier = Modifier.fillMaxWidth().height(80.dp).selectable(selected, role = Role.RadioButton) { onPick(choice); onDismiss() }
                                         .testTag("font-${choice.hand?.name ?: if (choice.isUserFont) "user-$label" else if (choice.isDocumentFont) "original" else choice.builtIn}"),

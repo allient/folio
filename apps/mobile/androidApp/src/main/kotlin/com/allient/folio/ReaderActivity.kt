@@ -195,6 +195,8 @@ class ReaderActivity : AppCompatActivity() {
         var gestures by remember { mutableStateOf(ReaderGesturePreferences.read(settings)) }
         var fingerDrawing by remember { mutableStateOf(FingerDrawing.read(editorPrefs)) }
         LaunchedEffect(fingerDrawing) { editorPrefs.edit().putBoolean(FingerDrawing.KEY, fingerDrawing).apply() }
+        var straightHighlighter by remember { mutableStateOf(editorPrefs.getBoolean("straightHighlighter", false)) }
+        LaunchedEffect(straightHighlighter) { editorPrefs.edit().putBoolean("straightHighlighter", straightHighlighter).apply() }
         // The notebook's laser pointer, with the same saved colour, shape and fade time.
         val laser = remember { LaserState(editorPrefs) }
         // Pen buttons, shared with notebooks (Gestures → Pen buttons).
@@ -551,7 +553,7 @@ class ReaderActivity : AppCompatActivity() {
                             view.setImageAdjustments(imageAdjustments)
                             view.documentZoom = onDocumentZoom != null
                             if (onDocumentZoom != null) { view.onDocumentZoom = onDocumentZoom; view.applyDocumentViewport(pdfLiveZoom, pdfPanX, baseHeightPx) }
-                            view.gestures = gestures; view.fingerDrawing = fingerDrawing
+                            view.gestures = gestures; view.fingerDrawing = fingerDrawing; view.straightHighlighter = straightHighlighter
                             view.penButtons = penButtons; view.onPenButton = { penClick(it) }
                             view.onPenDown = { if (FingerDrawing.penUsed(editorPrefs)) { fingerDrawing = false; android.widget.Toast.makeText(this@ReaderActivity, R.string.pen_detected_finger_writing_off, android.widget.Toast.LENGTH_LONG).show() } }
                             view.onShowControls = { chromeVisible = true }
@@ -571,7 +573,7 @@ class ReaderActivity : AppCompatActivity() {
                             view.onSelectionBounds = { anchor, rect ->
                                 if (selected?.anchor == anchor) selectionTextBounds = anchor to androidx.compose.ui.geometry.Rect(rect.left, rect.top, rect.right, rect.bottom)
                             }
-                            view.onSelection={selection -> selected=selection; if(selection != null) chromeVisible=false; if(selection==null) model.error=getString(R.string.reader_error_no_text)}
+                            view.onSelection={selection -> selected=selection; if(selection != null) chromeVisible=false; if(selection==null) { model.error=getString(R.string.reader_error_no_text); tool="Read"; chromeVisible=true }}
                             view.onInk={model.annotate(AnnotationKind.INK,it,color=penBrush.color); redoInk.clear()}; view.onError={model.error=it}
                         },modifier=modifier.clipToBounds())
                         }
@@ -1112,7 +1114,7 @@ class ReaderActivity : AppCompatActivity() {
                 // Search sits first in this row; Contents is one tap away in the tab bar below.
                 ReaderAction(InkIcon.Search, stringResource(R.string.reader_search), Modifier.weight(1f), tag = "Search") { panel = "Search" }
                 ReaderAction(Lucide.TextSelect, stringResource(R.string.reader_select), Modifier.weight(1f), active = tool == "Select", enabled = pdf != null, tag = "Select") { tool = "Select"; chromeVisible = false }
-                ReaderAction(Lucide.PenLine, stringResource(R.string.reader_handwriting), Modifier.weight(1f), enabled = pdf != null, tag = "Handwriting") { tool = "Pen"; drawingToolbar = true; chromeVisible = false; drawingBarShown = false }
+                ReaderAction(Lucide.PenLine, stringResource(R.string.reader_handwriting), Modifier.weight(1f), enabled = pdf != null, tag = "Handwriting") { startDrawing(brushState.selected) }
                 ReaderAction(InkIcon.Share, stringResource(R.string.reader_export_notes), Modifier.weight(1f), enabled = !exporting && model.pendingWrites == 0, tag = "Export notes") { export("notes") }
             }
             }
@@ -1496,6 +1498,7 @@ class ReaderActivity : AppCompatActivity() {
                     "Gestures" -> {
                         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                         ReaderGestureToggle(stringResource(R.string.editor_write_with_finger), fingerDrawing, pdf != null, tag = "Write with finger") { fingerDrawing = it }
+                        ReaderGestureToggle(stringResource(R.string.editor_straight_highlighter), straightHighlighter, pdf != null, tag = "Straight highlighter") { straightHighlighter = it }
                         ReaderGestureToggle(stringResource(R.string.reader_hide_bar_writing), gestures.hideBarWhileWriting, pdf != null, tag = "Hide the bar while writing") {
                             gestures = gestures.copy(hideBarWhileWriting = it)
                             if (!it && drawingToolbar) drawingBarShown = true

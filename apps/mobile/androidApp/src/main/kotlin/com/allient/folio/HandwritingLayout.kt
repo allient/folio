@@ -50,7 +50,14 @@ internal object HandwritingLayout {
             val right = small.maxOf { it.right }
             val shared = minOf(right, large.maxOf { it.right }) - maxOf(left, large.minOf { it.left })
             val touch = top(below) - bottom(above) <= letter * .2f
-            if (touch && height(small) < height(large) * .8f && shared > -letter * .25f) {
+            // A sign written above the next line's headline lies between the two lines and touches both: it goes with the one it is
+            // closer to, the line under it, or it would be taken for a sign of the word above (issue #16).
+            val after = sorted.getOrNull(index + 2)
+            val gapUp = top(below) - bottom(above)
+            val gapDown = if (after != null) top(after) - bottom(below) else Float.MAX_VALUE
+            // It rests on the next line's headline (touching it) while it only brushes the line above.
+            val closerToNext = small === below && after != null && (gapDown < gapUp || (gapDown <= letter * .06f && gapUp > -letter * .2f))
+            if (!closerToNext && touch && height(small) < height(large) * .8f && shared > -letter * .25f) {
                 large += small; sorted.removeAt(sorted.indexOfFirst { it === small }); index = maxOf(0, index - 1)
             } else index++
         }

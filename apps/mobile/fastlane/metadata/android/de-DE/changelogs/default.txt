@@ -1,5 +1,5 @@
-Folio 1.0.41
-- Inhalt im Reader: Filter, umgekehrte Reihenfolge, volle Breite, alle Abschnitte auf- oder zuklappen und deine Handschrift als Seitenminiaturen, durchsuchbar nach Wörtern.
-- Lesezeichen lassen sich umbenennen; Anmerkungen sind einfacher und werden auf wenige Zeilen gekürzt.
-- Obere Leiste im Reader: Unter Mehr kannst du die Symbolleiste anpassen, Werkzeuge ausblenden und neu ordnen. Kurze Seiten zeigen keinen weißen Streifen mehr.
-- Die Startanimation dauert 2 Sekunden.
+Folio 1.0.42
+- Reader: Handschrift lässt die Zeichenleiste sichtbar, und Auswählen auf einer gescannten Seite wechselt zurück in den Lesemodus.
+- Der gerade Textmarker ist jetzt auch im PDF-Reader (Gesten).
+- Dunkles Design: Stempel und Schriftkarten folgen ihm jetzt.
+- Hindi: Ein Zeichen über der nächsten Zeile wird nicht mehr dem Wort darüber zugeordnet.

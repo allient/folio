@@ -32,7 +32,7 @@ internal object PageSnapshots {
         val ink = JetpackInkEngine()
         try {
             val canvas = Canvas(bitmap)
-            if (drawWidth < width || drawHeight < height) canvas.drawColor(PAGE_SNAPSHOT_DESK)
+            if (drawWidth < width || drawHeight < height) canvas.drawColor(PAGE_DESK_COLOR)
             // Like the canvas: lay the page out at the view's width, then scale it to its on-screen width.
             val scale = drawWidth.toFloat() / width
             canvas.translate((width - drawWidth) / 2f, ((height - drawHeight) / 2f).coerceAtLeast(0f))
@@ -56,5 +56,3 @@ internal fun rememberPageSnapshot(page: NotebookPage?, widthPx: Int, heightPx: I
         }
     }
 
-/** Same grey as the canvas desk around a narrower page (InkCanvasView). */
-private const val PAGE_SNAPSHOT_DESK = 0xFFE4E4E0.toInt()

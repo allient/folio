@@ -96,7 +96,7 @@ internal fun StampPicker(groups: List<String>, group: String, onGroup: (String) 
 
 /** [stamp] drawn to fit, its hidden lines dashed. */
 @Composable
-internal fun StampGlyph(stamp: Stamps.Stamp, modifier: Modifier = Modifier, color: Color = Color(0xFF232927)) {
+internal fun StampGlyph(stamp: Stamps.Stamp, modifier: Modifier = Modifier, color: Color = FolioColors.Ink) {
     val line = remember(stamp.id) { Stamps.outline(stamp, steps = 4) }
     Canvas(modifier) {
         if (line.isEmpty()) return@Canvas

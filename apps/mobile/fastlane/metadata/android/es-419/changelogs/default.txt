@@ -1,5 +1,5 @@
-Folio 1.0.41
-- Contenido del lector: filtro, orden inverso, ancho completo, abrir o cerrar todas las secciones y tu escritura a mano en miniaturas de página que puedes buscar por palabras.
-- Los marcadores se pueden renombrar; las anotaciones son más simples y se cortan a pocas líneas.
-- Barra superior del lector: Personalizar barra en Más permite ocultar y reordenar herramientas. Las páginas cortas ya no muestran una franja blanca.
-- La animación de apertura dura 2 segundos.
+Folio 1.0.42
+- Lector: Escritura a mano mantiene la barra de dibujo visible, y Seleccionar en una página escaneada vuelve al modo Lectura.
+- El resaltador recto también está en el lector de PDF (Gestos).
+- Tema oscuro: los sellos y las tarjetas de fuentes ya lo siguen.
+- Hindi: un signo escrito sobre la línea siguiente ya no se une a la palabra de arriba.
