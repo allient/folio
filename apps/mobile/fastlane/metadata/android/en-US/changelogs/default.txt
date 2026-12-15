@@ -1,3 +1,5 @@
-Folio 1.0.38
-- Zoomed in, a sideways swipe now moves the page; at its edge, the next swipe turns the page.
-- Crash reports say which screen was open, to fix a rare crash on some tablets.
+Folio 1.0.39
+- Erasing, moving shapes and selecting ink are much faster on pages with a lot of writing.
+- New Straight highlighter (Gestures): highlighter marks become straight lines with round ends.
+- A shorter opening animation that paints the Folio logo.
+- About fits phone screens.

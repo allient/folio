@@ -15,7 +15,7 @@ The cost is per page, not per notebook: a notebook view draws one page (the Scro
 
 | Step | State |
 |---|---|
-| Spatial index (traces 3 and 4) | **Done**: an R-tree, see [The R-tree](#the-r-tree) |
+| Spatial index (traces 3 and 4) | **Done** in 1.0.39: an R-tree, see [The R-tree](#the-r-tree) |
 | Tiles drawn on worker threads (traces 1, 2 and 5) | **TODO** |
 | Thumbnails with a spray budget | TODO, part of tiles |
 

@@ -1,3 +1,5 @@
-Folio 1.0.38
-- Avec le zoom, un balayage latéral déplace maintenant la page ; arrivé au bord, le balayage suivant tourne la page.
-- Les rapports de plantage indiquent l’écran ouvert, pour corriger un plantage rare sur certaines tablettes.
+Folio 1.0.39
+- Effacer, déplacer des formes et sélectionner l’encre est bien plus rapide sur les pages très écrites.
+- Nouveau Surligneur droit (Gestes) : les traits de surligneur deviennent des lignes droites aux bouts arrondis.
+- Une animation d’ouverture plus courte qui peint le logo Folio.
+- À propos s’affiche bien sur les écrans de téléphone.

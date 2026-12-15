@@ -1,3 +1,5 @@
-Folio 1.0.38
-- Beim Zoomen verschiebt ein seitliches Wischen jetzt die Seite; am Rand blättert das nächste Wischen um.
-- Absturzberichte nennen den geöffneten Bildschirm, um einen seltenen Absturz auf einigen Tablets zu beheben.
+Folio 1.0.39
+- Radieren, Formen verschieben und Tinte auswählen geht auf vollgeschriebenen Seiten viel schneller.
+- Neu: Gerader Textmarker (Gesten) macht Textmarker-Striche zu geraden Linien mit runden Enden.
+- Eine kürzere Startanimation, die das Folio-Logo malt.
+- Über passt jetzt auf Handybildschirme.
