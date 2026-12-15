@@ -244,6 +244,8 @@
     <string name="editor_write_with_finger">Escrever com o dedo</string>
     <string name="editor_hold_for_shapes">Segurar para ajustar formas</string>
     <string name="editor_hold_for_shapes_detail">Mantenha a caneta parada no fim de uma linha ou forma</string>
+    <string name="editor_straight_highlighter">Marca-texto reto</string>
+    <string name="editor_straight_highlighter_detail">As marcas do marca-texto viram linhas retas com pontas arredondadas</string>
     <string name="editor_scribble_erase">Rabiscar para apagar</string>
     <string name="editor_scribble_erase_detail">Risque a escrita de um lado a outro com uma caneta</string>
     <string name="editor_touch_zoom">Zoom por toque</string>

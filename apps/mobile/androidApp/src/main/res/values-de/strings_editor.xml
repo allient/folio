@@ -243,6 +243,8 @@
     <string name="editor_write_with_finger">Mit dem Finger schreiben</string>
     <string name="editor_hold_for_shapes">Halten für saubere Formen</string>
     <string name="editor_hold_for_shapes_detail">Den Stift am Ende einer Linie oder Form ruhig halten</string>
+    <string name="editor_straight_highlighter">Gerader Textmarker</string>
+    <string name="editor_straight_highlighter_detail">Textmarker-Striche werden gerade Linien mit runden Enden</string>
     <string name="editor_scribble_erase">Kritzeln zum Löschen</string>
     <string name="editor_scribble_erase_detail">Mit einem Stift hin und her über die Schrift streichen</string>
     <string name="editor_touch_zoom">Zoomen per Berührung</string>

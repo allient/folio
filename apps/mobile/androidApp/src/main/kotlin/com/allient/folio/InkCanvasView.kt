@@ -60,6 +60,8 @@ internal enum class EraserMode(val label: String) { Pixel("Pixel Eraser"), Strok
 private const val SHAPE_HOLD_MS = 600L
 private const val SHAPE_MIN_DP = 48f
 private const val SCRIBBLE_MIN_DP = 24f
+/** Shortest highlighter mark Straight highlighter straightens (a dab stays a dab). */
+private const val STRAIGHT_MIN_DP = 16f
 /** Scribbling out is for writing pens: pencil, brush or highlighter strokes going back and forth are shading. */
 private val SCRIBBLE_PENS = setOf("Pen", "Gel pen", "Fineliner", "Fountain pen")
 
@@ -537,6 +539,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     var penButtons = PenButtonSettings()
     /** The pen held still at the end of a stroke draws the line or shape neatly ([recognizeShape]). */
     var holdForShapes = false
+    /** Highlighter marks that are nearly straight become straight lines with round ends when the pen lifts. */
+    var straightHighlighter = false
     /** A back-and-forth stroke of a writing pen over ink erases it ([crossesOut]). */
     var scribbleErases = false
     /** During playback of a recording, the strokes not written yet at that moment: drawn faded, never changed. */
@@ -2136,13 +2140,32 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     internal fun snapHeldShape() {
         if (activePointerId == MotionEvent.INVALID_POINTER_ID || gestureMode != CanvasMode.Write || activeBrush.eraser || activePoints.isEmpty()) return
         val outline = recognizeShape(pagePixels(activePoints), dp(SHAPE_MIN_DP) / zoomValue) ?: return
+        // A highlighter stays a highlighter: a line keeps its colour and width, made straight; other shapes stay ink.
+        if (activeBrush.name == "Highlighter" && outline.size != 4) return
+        val pressures = activePoints.map { it.pressure }
         discardLiveStroke()
         val points = List(outline.size / 2) { InkPoint(outline[it * 2] / width, outline[it * 2 + 1] / documentHeight, SolidPen.EDGE) }
-        val shape = makeStroke(points).copy(engine = "shape-v1", brush = "Fineliner")
+        val shape = if (activeBrush.name == "Highlighter") highlighterLine(outline, pressures.average().toFloat())
+            else makeStroke(points).copy(engine = "shape-v1", brush = "Fineliner")
         strokes = strokes + shape; onStrokesChanged(strokes)
         if (fingerStroke) rememberFingerStroke(shape)
         // The gesture is over: further movement before the pen lifts draws nothing.
         finishGesture()
+    }
+    /** With Straight highlighter on, a nearly straight highlighter mark as a straight one (null when it is not one). */
+    private fun straightHighlight(stroke: InkStroke): InkStroke? {
+        if (!straightHighlighter || stroke.brush != "Highlighter" || stroke.points.size < 3) return null
+        val line = recognizeShape(pagePixels(stroke.points), dp(STRAIGHT_MIN_DP) / zoomValue)?.takeIf { it.size == 4 } ?: return null
+        return highlighterLine(line, stroke.points.map { it.pressure }.average().toFloat())
+    }
+    /** The active highlighter along [line] (page pixels: x1, y1, x2, y2), points every few pixels so Ink draws it evenly, round ends. */
+    private fun highlighterLine(line: FloatArray, pressure: Float): InkStroke {
+        val steps = (hypot(line[2] - line[0], line[3] - line[1]) / dp(4f)).toInt().coerceIn(1, 400)
+        val points = List(steps + 1) { i ->
+            val f = i / steps.toFloat()
+            InkPoint((line[0] + (line[2] - line[0]) * f) / width, (line[1] + (line[3] - line[1]) * f) / documentHeight, pressure, i * 4L)
+        }
+        return makeStroke(points).copy(variant = JetpackInkEngine.STRAIGHT_HIGHLIGHTER)
     }
     private fun discardLiveStroke() {
         activePoints.clear(); ink.clearLive()
@@ -2177,6 +2200,12 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (activePoints.isNotEmpty()) {
             val committed = makeStroke(activePoints.toList())
             if (scribbleOut(committed)) return
+            straightHighlight(committed)?.let { straight ->
+                discardLiveStroke()
+                strokes = strokes + straight; onStrokesChanged(strokes)
+                if (fingerStroke) rememberFingerStroke(straight)
+                return
+            }
             if (Build.VERSION.SDK_INT >= 29 && frontInk?.hasActive == true) frontInk?.finish(committed)
             else ink.finish(committed)
             activePoints.clear()

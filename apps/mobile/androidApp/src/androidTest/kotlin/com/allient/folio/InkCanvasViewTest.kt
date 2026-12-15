@@ -65,6 +65,66 @@ class InkCanvasViewTest {
         assertEquals(line.points.first().y, line.points.last().y, 0f)
     }
 
+    private val highlighter = BrushStyle("Highlighter", 20f, 0x55EAC243, variant = "text")
+
+    private fun InkCanvasView.wobblyLine() {
+        send(MotionEvent.ACTION_DOWN, 100f, 500f, .5f)
+        for (step in 1..10) send(MotionEvent.ACTION_MOVE, 100f + step * 80f, 500f + step % 2 * 6f, .5f)
+        send(MotionEvent.ACTION_UP, 900f, 500f, 0f)
+    }
+
+    @Test fun straightHighlighterIsOffUntilTheUserTurnsItOn() = onCanvas { canvas ->
+        assertFalse(canvas.straightHighlighter)
+        canvas.brush = highlighter
+        canvas.wobblyLine()
+        val mark = canvas.strokes.single()
+        assertEquals("Off: the mark is kept as drawn", "text", mark.variant)
+        assertTrue(mark.points.map { it.y }.distinct().size > 1)
+    }
+
+    @Test fun aNearlyStraightHighlighterMarkBecomesStraightWithRoundEnds() = onCanvas { canvas ->
+        canvas.straightHighlighter = true
+        canvas.brush = highlighter
+        canvas.wobblyLine()
+        val mark = canvas.strokes.single()
+        assertEquals("Highlighter", mark.brush)
+        assertEquals(JetpackInkEngine.STRAIGHT_HIGHLIGHTER, mark.variant)
+        assertEquals(highlighter.color, mark.color)
+        assertEquals(highlighter.width, mark.width, 0f)
+        assertEquals(JetpackInkEngine.FORMAT, mark.engine)
+        assertEquals("Levelled", 1, mark.points.map { it.y }.distinct().size)
+        assertEquals(100f / 1200f, mark.points.first().x, .001f)
+        assertEquals(900f / 1200f, mark.points.last().x, .001f)
+    }
+
+    @Test fun straightHighlighterLeavesCurvedMarksAndOtherPensAlone() = onCanvas { canvas ->
+        canvas.straightHighlighter = true
+        canvas.brush = highlighter
+        // Down one line and back along the next: not a line.
+        canvas.send(MotionEvent.ACTION_DOWN, 100f, 500f, .5f)
+        for (step in 1..8) canvas.send(MotionEvent.ACTION_MOVE, 100f + step * 90f, 500f, .5f)
+        for (step in 1..8) canvas.send(MotionEvent.ACTION_MOVE, 820f - step * 90f, 560f, .5f)
+        canvas.send(MotionEvent.ACTION_UP, 100f, 560f, 0f)
+        assertEquals("text", canvas.strokes.single().variant)
+        canvas.strokes = emptyList()
+        canvas.brush = BrushStyle("Pen", 2f, android.graphics.Color.BLACK)
+        canvas.wobblyLine()
+        assertTrue("A pen is never straightened", canvas.strokes.single().points.map { it.y }.distinct().size > 1)
+    }
+
+    @Test fun aHeldHighlighterLineStaysAHighlighter() = onCanvas { canvas ->
+        canvas.holdForShapes = true
+        canvas.brush = highlighter
+        canvas.send(MotionEvent.ACTION_DOWN, 100f, 500f, .5f)
+        for (step in 1..10) canvas.send(MotionEvent.ACTION_MOVE, 100f + step * 80f, 500f + step % 2 * 6f, .5f)
+        canvas.snapHeldShape()
+        canvas.send(MotionEvent.ACTION_UP, 900f, 500f, 0f)
+        val mark = canvas.strokes.single()
+        assertEquals("Highlighter", mark.brush)
+        assertEquals(JetpackInkEngine.STRAIGHT_HIGHLIGHTER, mark.variant)
+        assertEquals(highlighter.color, mark.color)
+    }
+
     @Test fun aScribbleOverInkErasesItOnlyWhenTurnedOn() = onCanvas { canvas ->
         fun write() {
             canvas.send(MotionEvent.ACTION_DOWN, 300f, 480f, .5f)

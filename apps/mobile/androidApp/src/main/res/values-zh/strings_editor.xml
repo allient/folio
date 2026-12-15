@@ -242,6 +242,8 @@
     <string name="editor_write_with_finger">用手指书写</string>
     <string name="editor_hold_for_shapes">停笔以修正形状</string>
     <string name="editor_hold_for_shapes_detail">画完线条或形状后保持笔不动</string>
+    <string name="editor_straight_highlighter">直线荧光笔</string>
+    <string name="editor_straight_highlighter_detail">荧光笔笔迹变为圆头直线</string>
     <string name="editor_scribble_erase">涂划擦除</string>
     <string name="editor_scribble_erase_detail">用钢笔在字迹上来回涂划</string>
     <string name="editor_touch_zoom">触摸缩放</string>

@@ -80,7 +80,9 @@ internal class JetpackInkEngine {
             } else when (style.name) {
                 "Fineliner", "Marker" -> StockBrushes.marker(StockBrushes.MarkerVersion.V1)
                 "Gel pen" -> if (current(format)) StockBrushes.marker(StockBrushes.MarkerVersion.V1) else StockBrushes.pressurePen(StockBrushes.PressurePenVersion.V1)
-                "Highlighter" -> StockBrushes.highlighter(version = StockBrushes.HighlighterVersion.V1)
+                // A straightened highlighter mark has round ends (issue #16); only strokes with that variant, so old ink is unchanged.
+                "Highlighter" -> if (style.variant == STRAIGHT_HIGHLIGHTER) StockBrushes.marker(StockBrushes.MarkerVersion.V1)
+                    else StockBrushes.highlighter(version = StockBrushes.HighlighterVersion.V1)
                 else -> StockBrushes.pressurePen(StockBrushes.PressurePenVersion.V1)
             }, colorIntArgb = style.color, size = style.width.coerceAtLeast(.1f), epsilon = .1f,
         ).also { brushes.put(key, it) }
@@ -306,6 +308,8 @@ internal class JetpackInkEngine {
     fun release() { clearLive(); live = InProgressStroke(); passCache.evictAll(); brushes.evictAll() }
 
     companion object {
+        /** Variant of a highlighter stroke made straight (Straight highlighter, or held still): drawn with round ends. */
+        const val STRAIGHT_HIGHLIGHTER = "straight"
         /**
          * Built stroke geometry, counted in input points (a stroke of 60 points holds about 10 KB natively, and building it
          * takes about 0.4 ms). It was 40,000 with every stroke counted as at least 256, so only ~150 strokes were kept and a

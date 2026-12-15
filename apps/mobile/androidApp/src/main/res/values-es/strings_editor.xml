@@ -244,6 +244,8 @@
     <string name="editor_write_with_finger">Escribir con el dedo</string>
     <string name="editor_hold_for_shapes">Mantener para perfeccionar formas</string>
     <string name="editor_hold_for_shapes_detail">Mantén el lápiz quieto al final de una línea o forma</string>
+    <string name="editor_straight_highlighter">Subrayador recto</string>
+    <string name="editor_straight_highlighter_detail">Las marcas del subrayador se vuelven líneas rectas con extremos redondeados</string>
     <string name="editor_scribble_erase">Garabatear para borrar</string>
     <string name="editor_scribble_erase_detail">Tacha la escritura de un lado a otro con un bolígrafo</string>
     <string name="editor_touch_zoom">Zoom táctil</string>
