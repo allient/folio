@@ -78,7 +78,7 @@ internal enum class Symbol(val icon: ImageVector) {
     Search(Lucide.Search), Menu(Lucide.Menu), Back(Lucide.ArrowLeft), Plus(Lucide.Plus), Close(Lucide.X), More(Lucide.Menu),
     Download(Lucide.Download), Sidebar(Lucide.PanelLeft), ChevronDown(Lucide.ChevronDown), Smartphone(Lucide.Smartphone), ChevronRight(Lucide.ChevronRight),
     Check(Lucide.Check), Gear(Lucide.Settings), Info(Lucide.Info), Book(Lucide.BookOpen), Notes(Lucide.NotebookText),
-    Dots(Lucide.EllipsisVertical), Select(Lucide.SquareCheck), Open(Lucide.ExternalLink),
+    Dots(Lucide.EllipsisVertical), Moon(Lucide.Moon), Sun(Lucide.Sun), Select(Lucide.SquareCheck), Open(Lucide.ExternalLink),
     // Create menu: one distinct icon per action.
     NewNotebook(Lucide.NotebookPen), NewCanvas(Lucide.Infinity), NewFolder(Lucide.FolderPlus),
     ImportBook(Lucide.BookPlus), ImportAsNotebook(Lucide.FileInput), ImportBackup(Lucide.ArchiveRestore),

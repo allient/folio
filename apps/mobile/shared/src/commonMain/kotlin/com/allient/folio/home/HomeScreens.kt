@@ -263,7 +263,10 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
                 }
                 PreferenceGroup(stringResource(Res.string.prefs_group_appearance)) {
                     PreferenceRow(stringResource(Res.string.prefs_theme_title), stringResource(Res.string.prefs_theme_detail)) {
-                        PreferenceSelect(ThemeModes.map { it to themeName(it) }, value.theme, "pref-theme", "theme") { onChange(value.copy(theme = it)) }
+                        PreferenceSelect(ThemeModes.map { it to themeName(it) }, value.theme, "pref-theme", "theme", leading = { id ->
+                            // The phone stands for "Device setting", as in the language list.
+                            HomeSymbol(when (id) { "light" -> Symbol.Sun; "dark" -> Symbol.Moon; else -> Symbol.Smartphone }, Modifier.size(18.dp))
+                        }) { onChange(value.copy(theme = it)) }
                     }
                     PreferenceDivider()
                     PreferenceRow(stringResource(Res.string.prefs_accent_title), stringResource(Res.string.prefs_accent_detail),
