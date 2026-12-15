@@ -26,8 +26,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
@@ -48,11 +49,14 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * The Folio mark written by a pen while the library opens: an ink trail follows the stem, the bar and the page fold with
- * a glowing nib, the real shapes fade in under it, the dot lands with a ripple and a few drops, a glint sweeps over the
- * mark, and then the dot breathes until the library is ready. About 2.3 s end to end; [onFinished] runs when the sequence
- * has played (at once when not [animated]), so the host can keep it on screen until then. With [animated] false (the app coming back after being in the background) the finished mark is shown at once, with no
- * sequence. The shapes are the three paths of `folio_symbol.xml`, the pen follows hand-made centre lines.
+ * The Folio mark painted by a pen while the library opens: the nib runs down the stem, along the page fold and across the
+ * bar, and what it leaves behind is the mark itself (each shape of `folio_symbol.xml` shown only where the brush has
+ * passed), then the dot lands with a ripple and breathes until the library is ready. About 1.3 s end to end; [onFinished]
+ * runs when the sequence has played (at once when not [animated]), so the host can keep it on screen until then. With
+ * [animated] false (the app coming back after being in the background) the finished mark is shown at once.
+ *
+ * It used to draw a plain round-ink "F" along the centre lines and fade the real shapes in afterwards, over 2.3 s: it read
+ * as an ordinary letter turning into the logo, and felt slow (issue #16).
  */
 @Composable
 fun FolioLoading(message: String, modifier: Modifier = Modifier, animated: Boolean = true, onFinished: () -> Unit = {}) {
@@ -60,8 +64,9 @@ fun FolioLoading(message: String, modifier: Modifier = Modifier, animated: Boole
     val stem = remember { PathParser().parsePathString(STEM).toPath() }
     val fold = remember { PathParser().parsePathString(FOLD).toPath() }
     val dot = remember { PathParser().parsePathString(DOT).toPath() }
+    // The brush is wider than each shape, so the shape it uncovers is the whole width of the mark there.
     val pens = remember {
-        listOf(Pen(PEN_STEM, 40f), Pen(PEN_BAR, 30f), Pen(PEN_FOLD, 32f)).onEach { it.prepare() }
+        listOf(Pen(PEN_STEM, 64f), Pen(PEN_FOLD, 76f), Pen(PEN_BAR, 72f)).onEach { it.prepare() }
     }
     val clock = remember { Animatable(if (animated) 0f else 1f) }
     LaunchedEffect(animated) {
@@ -73,49 +78,40 @@ fun FolioLoading(message: String, modifier: Modifier = Modifier, animated: Boole
     )
     val t = clock.value
     fun span(from: Float, to: Float, easing: Easing = FastOutSlowInEasing) = easing.transform(((t - from) / (to - from)).coerceIn(0f, 1f))
-    val fill = span(.62f, .74f, FastOutSlowInEasing)
-    val textAlpha = span(.74f, .90f, LinearEasing)
+    val textAlpha = span(.62f, .86f, LinearEasing)
     Column(modifier.fillMaxSize().background(FolioBrand.Paper).semantics { contentDescription = message },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Canvas(Modifier.size(width = 150.dp, height = 168.dp).graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
             val scale = size.width / WIDTH
             withTransform({ scale(scale, scale, Offset.Zero); translate(-ORIGIN_X, -ORIGIN_Y) }) {
-                // The pen: three strokes one after the other, each with the nib at its head.
-                val progress = floatArrayOf(span(.05f, .30f), span(.30f, .41f), span(.41f, .60f))
+                // Stem, then the page fold, then the bar: each uncovers its own shape (the bar is part of the stem's).
+                val progress = floatArrayOf(span(.03f, .32f), span(.28f, .58f), span(.52f, .70f))
+                val shapes = listOf(stem, fold, stem)
                 var nib: Offset? = null
                 pens.forEachIndexed { index, pen ->
                     val p = progress[index]
                     if (p > 0f) {
-                        val head = pen.trace(this, p, FolioBrand.Sage.copy(alpha = (1f - fill) * (1f - fill)))
+                        val head = pen.reveal(this, shapes[index], p)
                         if (p < 1f) nib = head
                     }
                 }
-                // The real shapes arrive under the trail.
-                if (fill > 0f) {
-                    drawPath(stem, FolioBrand.Sage.copy(alpha = fill))
-                    drawPath(fold, FolioBrand.Sage.copy(alpha = fill))
-                }
+                // Whatever slivers the brush missed at the tips settle in as each part ends.
+                drawPath(stem, FolioBrand.Sage.copy(alpha = span(.70f, .76f, LinearEasing)))
+                drawPath(fold, FolioBrand.Sage.copy(alpha = span(.58f, .64f, LinearEasing)))
                 nib?.let { head ->
-                    drawCircle(FolioBrand.Sage.copy(alpha = .22f), 34f, head)
-                    drawCircle(FolioBrand.Ink, 13f, head)
-                    drawCircle(Color.White.copy(alpha = .7f), 4f, head + Offset(-3f, -3f))
+                    drawCircle(FolioBrand.Sage.copy(alpha = .22f), 26f, head)
+                    drawCircle(FolioBrand.Ink, 10f, head)
+                    drawCircle(Color.White.copy(alpha = .7f), 3f, head + Offset(-2.5f, -2.5f))
                 }
                 // The dot lands: ripple, drops and a small overshoot.
-                val land = span(.60f, .74f, LinearEasing)
-                if (land > 0f) {
+                val land = span(.68f, .86f, LinearEasing)
+                if (land > 0f && t < 1f) {
                     val grow = FastOutSlowInEasing.transform(land)
                     val overshoot = if (land < .6f) grow / .6f * 1.25f else 1.25f - (land - .6f) / .4f * .25f
                     withTransform({ scale(overshoot, overshoot, Offset(DOT_X, DOT_Y)) }) { drawPath(dot, FolioBrand.Sage) }
                     ripple(land)
                 }
                 if (t >= 1f) withTransform({ scale(breathe, breathe, Offset(DOT_X, DOT_Y)) }) { drawPath(dot, FolioBrand.Sage) }
-                // A glint across the finished mark.
-                val glint = span(.78f, .96f)
-                if (glint in .001f..0.999f) {
-                    val x = -90f + 560f * glint
-                    drawRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = .55f), Color.Transparent),
-                        Offset(x - 70f, 60f), Offset(x + 70f, 140f)), topLeft = Offset(100f, 60f), size = androidx.compose.ui.geometry.Size(360f, 400f), blendMode = BlendMode.SrcAtop)
-                }
             }
         }
         Text(message, Modifier.padding(top = 26.dp).alpha(textAlpha), fontSize = 14.sp, color = FolioBrand.Muted)
@@ -133,23 +129,27 @@ private fun DrawScope.ripple(p: Float) {
     }
 }
 
-/** A hand-made centre line of the mark that the pen follows, and how thick the ink is. */
+/** A hand-made centre line of the mark that the pen follows, and how wide its brush is. */
 private class Pen(private val data: String, private val width: Float) {
     private val path = Path()
     private val measure = PathMeasure()
     private var length = 0f
     private val piece = Path()
     fun prepare() { path.addPath(PathParser().parsePathString(data).toPath()); measure.setPath(path, false); length = measure.length }
-    /** Draws the first part ([p] of the line) as a round ink stroke and returns where the nib is. */
-    fun trace(scope: DrawScope, p: Float, color: Color): Offset {
+    /** Shows [shape] only where the brush has passed along the first [p] of the line, and returns where the nib is. */
+    fun reveal(scope: DrawScope, shape: Path, p: Float): Offset {
         piece.reset()
         measure.getSegment(0f, length * p, piece, true)
-        scope.drawPath(piece, color, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        // The shape in a layer of its own, kept only under the brush: its edges stay the mark's, smooth.
+        scope.drawContext.canvas.saveLayer(Rect(0f, 0f, 600f, 600f), Paint())
+        scope.drawPath(shape, FolioBrand.Sage)
+        scope.drawPath(piece, Color.Black, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round), blendMode = BlendMode.DstIn)
+        scope.drawContext.canvas.restore()
         return measure.getPosition(length * p)
     }
 }
 
-private const val DURATION_MS = 2300
+private const val DURATION_MS = 1300
 private const val WIDTH = 325f
 private const val ORIGIN_X = 112f
 private const val ORIGIN_Y = 80f

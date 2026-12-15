@@ -57,7 +57,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Open a PDF or EPUB as a notebook (**+ → Import as notebook** (PDF, EPUB, Word, PowerPoint)) to write on its pages. A PDF page becomes a picture; an EPUB becomes pages of typed text (images and styling are left out), each chapter starting on a new page.
 - An infinite canvas with pins and a minimap.
 - Layers, lasso, shapes, fill, text, tables, stickers, sticky notes, images, a ruler, a zoom window and voice notes.
-- Hold the pen still at the end of a line or shape to make it neat, and, if you turn it on, scribble over writing to erase it.
+- Hold the pen still at the end of a line or shape to make it neat, and, if you turn it on, scribble over writing to erase it. **Straight highlighter** turns highlighter marks into straight lines with round ends.
 - Play a voice note and watch your writing appear in step with it.
 - Search your handwriting from the library (turn it on in Preferences; read on the device).
 - Drag images straight from another app in split screen (for example Chrome) onto a page, then move, resize or rotate them. Pages keep their shape in split screen and scroll instead of shrinking.

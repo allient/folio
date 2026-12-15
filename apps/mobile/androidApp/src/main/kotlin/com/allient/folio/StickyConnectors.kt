@@ -1,6 +1,8 @@
 package com.allient.folio
 
 import androidx.compose.ui.geometry.Offset
+import java.util.Collections
+import java.util.IdentityHashMap
 
 /**
  * Lines and arrows that stay attached: while lassoed shapes are dragged, a straight line or arrow from the Shapes tool
@@ -24,30 +26,63 @@ internal object StickyConnectors {
     }
 
     /**
-     * [moved] (the strokes after the selection moved by [dx], [dy] page fractions from [baseline]) with every connector
-     * attached to a moved shape following it. Sizes are the page's, in pixels.
+     * The connectors attached to the selected shapes of [baseline] (sizes in pixels): neither changes while the shapes
+     * are dragged, so this is worked out once per drag and each move only redraws them ([follow]). With an [index] only
+     * strokes near the selected shapes are looked at.
      */
+    fun attach(baseline: List<InkStroke>, selected: Set<String>, width: Float, height: Float, tolerance: Float,
+               index: StrokeIndex? = null, editable: (InkStroke) -> Boolean): Attachments {
+        val boxes = baseline.filter { it.id in selected && it.points.isNotEmpty() && kind(it) == null }.map { stroke ->
+            val box = stroke.bounds
+            floatArrayOf(box.left * width - tolerance, box.top * height - tolerance, box.right * width + tolerance, box.bottom * height + tolerance)
+        }
+        if (boxes.isEmpty()) return Attachments(emptyList())
+        fun attached(at: InkPoint) = boxes.any { b -> at.x * width in b[0]..b[2] && at.y * height in b[1]..b[3] }
+        // A connector's box holds its ends, so one attached to a shape has a box meeting that shape's (one pixel more for rounding).
+        val near = index?.takeIf { it.ready }?.let {
+            it.sync(baseline)
+            val found: MutableSet<InkStroke> = Collections.newSetFromMap(IdentityHashMap())
+            for (b in boxes) found += it.near((b[0] - 1f) / width, (b[1] - 1f) / height, (b[2] + 1f) / width, (b[3] + 1f) / height)
+            found
+        }
+        val links = ArrayList<Link>()
+        baseline.forEachIndexed { position, stroke ->
+            if (near != null && stroke !in near) return@forEachIndexed
+            if (stroke.id in selected || !editable(stroke)) return@forEachIndexed
+            val kind = kind(stroke) ?: return@forEachIndexed
+            val moveStart = attached(stroke.points[0]); val moveEnd = attached(stroke.points[1])
+            if (moveStart || moveEnd) links += Link(position, stroke, kind, moveStart, moveEnd)
+        }
+        return Attachments(links)
+    }
+
+    /** The connectors found by [attach]; each knows its place in the drag's baseline and which of its ends moves. */
+    class Attachments internal constructor(internal val links: List<Link>)
+    internal class Link(val position: Int, val original: InkStroke, val kind: Kind, val moveStart: Boolean, val moveEnd: Boolean)
+
+    /**
+     * [moved] (the drag's baseline after the selection moved by [dx], [dy] page fractions, same order) with every
+     * connector in [attachments] following it. Sizes are the page's, in pixels.
+     */
+    fun follow(moved: List<InkStroke>, attachments: Attachments, dx: Float, dy: Float, width: Float, height: Float,
+               unbounded: Boolean): List<InkStroke> {
+        if ((dx == 0f && dy == 0f) || attachments.links.isEmpty()) return moved
+        val result = ArrayList(moved)
+        for (link in attachments.links) {
+            val stroke = moved.getOrNull(link.position)?.takeIf { it.id == link.original.id } ?: continue
+            val start = link.original.points[0]; val end = link.original.points[1]
+            val a = Offset(start.x + if (link.moveStart) dx else 0f, start.y + if (link.moveStart) dy else 0f)
+            val b = Offset(end.x + if (link.moveEnd) dx else 0f, end.y + if (link.moveEnd) dy else 0f)
+            result[link.position] = stroke.copy(points = outline(link.kind, a, b, width, height, unbounded).map { InkPoint(it.x, it.y, SolidPen.EDGE) })
+        }
+        return result
+    }
+
+    /** [attach] and [follow] in one call, for a single move. */
     fun follow(baseline: List<InkStroke>, moved: List<InkStroke>, selected: Set<String>, dx: Float, dy: Float,
                width: Float, height: Float, tolerance: Float, unbounded: Boolean, editable: (InkStroke) -> Boolean): List<InkStroke> {
         if (dx == 0f && dy == 0f) return moved
-        val boxes = baseline.filter { it.id in selected && it.points.isNotEmpty() && kind(it) == null }.map { stroke ->
-            floatArrayOf(stroke.points.minOf { it.x } * width - tolerance, stroke.points.minOf { it.y } * height - tolerance,
-                stroke.points.maxOf { it.x } * width + tolerance, stroke.points.maxOf { it.y } * height + tolerance)
-        }
-        if (boxes.isEmpty()) return moved
-        fun attached(at: InkPoint) = boxes.any { b -> at.x * width in b[0]..b[2] && at.y * height in b[1]..b[3] }
-        val before = baseline.associateBy { it.id }
-        return moved.map { stroke ->
-            if (stroke.id in selected || !editable(stroke)) return@map stroke
-            val original = before[stroke.id] ?: return@map stroke
-            val kind = kind(original) ?: return@map stroke
-            val start = original.points[0]; val end = original.points[1]
-            val moveStart = attached(start); val moveEnd = attached(end)
-            if (!moveStart && !moveEnd) return@map stroke
-            val a = Offset(start.x + if (moveStart) dx else 0f, start.y + if (moveStart) dy else 0f)
-            val b = Offset(end.x + if (moveEnd) dx else 0f, end.y + if (moveEnd) dy else 0f)
-            stroke.copy(points = outline(kind, a, b, width, height, unbounded).map { InkPoint(it.x, it.y, SolidPen.EDGE) })
-        }
+        return follow(moved, attach(baseline, selected, width, height, tolerance, editable = editable), dx, dy, width, height, unbounded)
     }
 
     private fun outline(kind: Kind, a: Offset, b: Offset, width: Float, height: Float, unbounded: Boolean): List<Offset> = when (kind) {

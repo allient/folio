@@ -243,6 +243,8 @@
     <string name="editor_write_with_finger">उंगली से लिखें</string>
     <string name="editor_hold_for_shapes">आकार सुधारने के लिए रोके रखें</string>
     <string name="editor_hold_for_shapes_detail">रेखा या आकार के अंत में पेन को स्थिर रखें</string>
+    <string name="editor_straight_highlighter">सीधा हाइलाइटर</string>
+    <string name="editor_straight_highlighter_detail">हाइलाइटर के निशान गोल सिरों वाली सीधी रेखाएँ बन जाते हैं</string>
     <string name="editor_scribble_erase">घसीटकर मिटाएँ</string>
     <string name="editor_scribble_erase_detail">पेन से लिखावट पर आगे-पीछे घसीटें</string>
     <string name="editor_touch_zoom">छूकर ज़ूम करें</string>

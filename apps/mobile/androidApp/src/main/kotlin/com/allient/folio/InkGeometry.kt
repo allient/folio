@@ -1,6 +1,7 @@
 package com.allient.folio
 
 import androidx.compose.ui.geometry.Offset
+import java.util.IdentityHashMap
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.max
@@ -11,15 +12,6 @@ import kotlin.math.sqrt
 internal object InkGeometry {
     private const val EPSILON = .000001f
     private data class Interval(val start: Float, val end: Float)
-    private data class Bounds(val source: InkStroke, val left: Float, val top: Float, val right: Float, val bottom: Float, val pressure: Float)
-    // Bound retained input as well as entry count; immutable stroke identities invalidate edits.
-    private val bounds = object : android.util.LruCache<String, Bounds>(40_000) {
-        override fun sizeOf(key: String, value: Bounds) = value.source.points.size.coerceAtLeast(128)
-    }
-    private fun boundsFor(stroke: InkStroke): Bounds = bounds[stroke.id]?.takeIf { it.source === stroke } ?: Bounds(stroke,
-        stroke.points.minOf { it.x }, stroke.points.minOf { it.y }, stroke.points.maxOf { it.x }, stroke.points.maxOf { it.y },
-        stroke.points.maxOf { it.pressure }).also { bounds.put(stroke.id, it) }
-
     fun contains(point: Offset, polygon: List<Offset>): Boolean {
         if (polygon.size < 3) return false
         var result = false
@@ -33,10 +25,10 @@ internal object InkGeometry {
         return result
     }
 
-    /** Whether [point] lies within the stroke's cached bounds grown by [padding] (normalized units). */
+    /** Whether [point] lies within the stroke's bounds grown by [padding] (normalized units). */
     fun nearBounds(stroke: InkStroke, point: Offset, padding: Float = 0f): Boolean {
         if (stroke.points.isEmpty()) return false
-        val box = boundsFor(stroke)
+        val box = stroke.bounds
         return point.x >= box.left - padding && point.x <= box.right + padding &&
             point.y >= box.top - padding && point.y <= box.bottom + padding
     }
@@ -48,7 +40,7 @@ internal object InkGeometry {
         var left = Float.MAX_VALUE; var top = Float.MAX_VALUE
         var right = -Float.MAX_VALUE; var bottom = -Float.MAX_VALUE
         for (p in polygon) { left = min(left, p.x); top = min(top, p.y); right = max(right, p.x); bottom = max(bottom, p.y) }
-        val box = boundsFor(stroke)
+        val box = stroke.bounds
         if (box.right + EPSILON < left || box.left - EPSILON > right ||
             box.bottom + EPSILON < top || box.top - EPSILON > bottom) return false
         if (stroke.filled) return FilledInkEraser.intersectsPolygon(stroke, polygon)
@@ -79,62 +71,93 @@ internal object InkGeometry {
         return delta.x * delta.x + delta.y * delta.y
     }
 
+    /**
+     * The page after the eraser swept from [from] to [to] (page fractions; [radius] and sizes in pixels): strokes it
+     * touched are removed ([wholeStroke]) or cut into the pieces left. With a [ready][StrokeIndex.ready] [index] only the
+     * strokes it holds near the sweep are looked at instead of every stroke on the page; the result is the same.
+     */
     fun erase(strokes: List<InkStroke>, from: Offset, to: Offset, radius: Float, width: Float, height: Float,
-              wholeStroke: Boolean, editable: (InkStroke) -> Boolean): List<InkStroke> {
+              wholeStroke: Boolean, index: StrokeIndex? = null, editable: (InkStroke) -> Boolean): List<InkStroke> {
         val start = Offset(from.x * width, from.y * height)
         val end = Offset(to.x * width, to.y * height)
-        var changed = false
-        val result = strokes.flatMap { stroke ->
-            if (!editable(stroke) || stroke.points.isEmpty()) return@flatMap listOf(stroke)
-            val box = boundsFor(stroke)
-            val padding = radius + stroke.width * width / 600f * 1.3f
-            if (box.right * width + padding < min(start.x, end.x) || box.left * width - padding > max(start.x, end.x) ||
-                box.bottom * height + padding < min(start.y, end.y) || box.top * height - padding > max(start.y, end.y)) return@flatMap listOf(stroke)
-            if (stroke.filled) {
-                val cut = FilledInkEraser.cut(stroke, start, end, radius, width, height, wholeStroke)
-                if (cut.singleOrNull() !== stroke) changed = true
-                return@flatMap cut
+        // Until the tree is built (on a worker, see StrokeIndex.prepare) every stroke is looked at.
+        if (index == null || !index.ready) {
+            var changed = false
+            val result = strokes.flatMap { stroke ->
+                eraseStroke(stroke, start, end, radius, width, height, wholeStroke, editable)?.also { changed = true } ?: listOf(stroke)
             }
-            // Include the ink's width so a thick nib is erased when its visible edge is touched.
-            val pressure = box.pressure.coerceIn(0f, 1f)
-            val factor = if (JetpackInkEngine.current(stroke.engine)) when (stroke.brush) {
-                "Pen" -> .2f + 1.6f * pressure
-                "Pencil" -> .15f + 1.3f * pressure
-                "Fountain pen" -> .15f + 1.95f * pressure
-                "Brush pen" -> .08f + 2.52f * pressure
-                else -> 1f
-            } else 1f
-            val effectiveRadius = radius + stroke.width * width / 600f * factor / 2f
-            fun screen(p: InkPoint) = Offset(p.x * width, p.y * height)
-            if (stroke.points.size == 1) {
-                if (distanceSquared(screen(stroke.points.first()), start, end) <= effectiveRadius * effectiveRadius) {
-                    changed = true; return@flatMap emptyList()
-                }
-                return@flatMap listOf(stroke)
-            }
-            val cuts = stroke.points.zipWithNext().map { (a, b) -> capsuleIntervals(screen(a), screen(b), start, end, effectiveRadius) }
-            if (cuts.all { it.isEmpty() }) return@flatMap listOf(stroke)
-            changed = true
-            if (wholeStroke) return@flatMap emptyList()
-            val pieces = mutableListOf<List<InkPoint>>()
-            var piece = mutableListOf<InkPoint>()
-            fun finish() { if (piece.isNotEmpty()) pieces += piece; piece = mutableListOf() }
-            stroke.points.zipWithNext().forEachIndexed { index, (a, b) ->
-                fun at(t: Float) = InkPoint(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t,
-                    a.pressure + (b.pressure - a.pressure) * t,
-                    a.elapsedMillis + ((b.elapsedMillis - a.elapsedMillis) * t).toLong())
-                fun append(t: Float) { val p = at(t); if (piece.lastOrNull() != p) piece += p }
-                var cursor = 0f
-                for (cut in cuts[index]) {
-                    if (cut.start > cursor + EPSILON) { append(cursor); append(cut.start) }
-                    finish(); cursor = cut.end
-                }
-                if (cursor < 1f - EPSILON) { append(cursor); append(1f) }
-            }
-            finish()
-            pieces.map { stroke.copy(id = UUID.randomUUID().toString(), points = it, filled = false) }
+            return if (changed) result else strokes
         }
-        return if (changed) result else strokes
+        index.sync(strokes)
+        // Reach of the widest stroke: no stroke whose box lies beyond it can be touched (one pixel more for rounding).
+        val reach = radius + index.maxWidth * width / 600f * 1.3f + 1f
+        val near = index.near((min(start.x, end.x) - reach) / width, (min(start.y, end.y) - reach) / height,
+            (max(start.x, end.x) + reach) / width, (max(start.y, end.y) + reach) / height)
+        val replaced = IdentityHashMap<InkStroke, List<InkStroke>>()
+        for (stroke in near) eraseStroke(stroke, start, end, radius, width, height, wholeStroke, editable)?.let { replaced[stroke] = it }
+        if (replaced.isEmpty()) return strokes
+        // A move touches a few strokes: comparing references to those few is cheaper than hashing every stroke on the page.
+        val touched = replaced.keys.toTypedArray()
+        val result = ArrayList<InkStroke>(strokes.size)
+        if (touched.size > 16) for (stroke in strokes) replaced[stroke]?.let(result::addAll) ?: result.add(stroke)
+        else for (stroke in strokes) {
+            var match: InkStroke? = null
+            for (key in touched) if (key === stroke) { match = key; break }
+            if (match == null) result.add(stroke) else result.addAll(replaced.getValue(match))
+        }
+        index.replaced(result, replaced.keys, replaced.values.flatten())
+        return result
+    }
+
+    /** What the sweep leaves of [stroke] (pixels), or null when it does not touch it. */
+    private fun eraseStroke(stroke: InkStroke, start: Offset, end: Offset, radius: Float, width: Float, height: Float,
+                            wholeStroke: Boolean, editable: (InkStroke) -> Boolean): List<InkStroke>? {
+        if (!editable(stroke) || stroke.points.isEmpty()) return null
+        val box = stroke.bounds
+        val padding = radius + stroke.width * width / 600f * 1.3f
+        if (box.right * width + padding < min(start.x, end.x) || box.left * width - padding > max(start.x, end.x) ||
+            box.bottom * height + padding < min(start.y, end.y) || box.top * height - padding > max(start.y, end.y)) return null
+        if (stroke.filled) {
+            val cut = FilledInkEraser.cut(stroke, start, end, radius, width, height, wholeStroke)
+            return if (cut.singleOrNull() === stroke) null else cut
+        }
+        // Include the ink's width so a thick nib is erased when its visible edge is touched.
+        val pressure = stroke.points.maxOf { it.pressure }.coerceIn(0f, 1f)
+        val factor = if (JetpackInkEngine.current(stroke.engine)) when (stroke.brush) {
+            "Pen" -> .2f + 1.6f * pressure
+            "Pencil" -> .15f + 1.3f * pressure
+            "Fountain pen" -> .15f + 1.95f * pressure
+            "Brush pen" -> .08f + 2.52f * pressure
+            else -> 1f
+        } else 1f
+        val effectiveRadius = radius + stroke.width * width / 600f * factor / 2f
+        fun screen(p: InkPoint) = Offset(p.x * width, p.y * height)
+        if (stroke.points.size == 1) {
+            if (distanceSquared(screen(stroke.points.first()), start, end) <= effectiveRadius * effectiveRadius) {
+                return emptyList()
+            }
+            return null
+        }
+        val cuts = stroke.points.zipWithNext().map { (a, b) -> capsuleIntervals(screen(a), screen(b), start, end, effectiveRadius) }
+        if (cuts.all { it.isEmpty() }) return null
+        if (wholeStroke) return emptyList()
+        val pieces = mutableListOf<List<InkPoint>>()
+        var piece = mutableListOf<InkPoint>()
+        fun finish() { if (piece.isNotEmpty()) pieces += piece; piece = mutableListOf() }
+        stroke.points.zipWithNext().forEachIndexed { index, (a, b) ->
+            fun at(t: Float) = InkPoint(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t,
+                a.pressure + (b.pressure - a.pressure) * t,
+                a.elapsedMillis + ((b.elapsedMillis - a.elapsedMillis) * t).toLong())
+            fun append(t: Float) { val p = at(t); if (piece.lastOrNull() != p) piece += p }
+            var cursor = 0f
+            for (cut in cuts[index]) {
+                if (cut.start > cursor + EPSILON) { append(cursor); append(cut.start) }
+                finish(); cursor = cut.end
+            }
+            if (cursor < 1f - EPSILON) { append(cursor); append(1f) }
+        }
+        finish()
+        return pieces.map { stroke.copy(id = UUID.randomUUID().toString(), points = it, filled = false) }
     }
 
     /** Exact segment/capsule intersections, avoiding gaps and thousands of interpolated points. */

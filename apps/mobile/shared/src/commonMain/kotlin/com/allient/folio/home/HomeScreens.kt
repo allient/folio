@@ -312,6 +312,7 @@ internal fun AboutScreen(version: String, onBack: () -> Unit) {
     )
     val libraries = listOf("Jetpack Ink" to stringResource(Res.string.about_lib_ink), "PDFium" to stringResource(Res.string.about_lib_pdfium), "PdfBox-Android" to stringResource(Res.string.about_lib_pdfbox),
         "Readium" to stringResource(Res.string.about_lib_readium), "ML Kit Text Recognition" to stringResource(Res.string.about_lib_mlkit), "ML Kit Digital Ink and Language ID" to stringResource(Res.string.about_lib_mlkit_ink), "Zstandard (zstd-jni)" to stringResource(Res.string.about_lib_zstd),
+        "RBush, quickselect" to stringResource(Res.string.about_lib_rbush),
         "Lucide" to stringResource(Res.string.about_lib_lucide), "Geist" to stringResource(Res.string.about_lib_geist),
         "Excalifont, Caveat, Kalam…" to stringResource(Res.string.about_lib_hand_fonts), "Unicode CLDR" to stringResource(Res.string.about_lib_cldr))
     @Composable fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
@@ -322,19 +323,11 @@ internal fun AboutScreen(version: String, onBack: () -> Unit) {
         ScreenHeader(stringResource(Res.string.about_title), onBack)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 680.dp).fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    com.allient.folio.FolioIcon(Modifier.size(84.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Folio", fontSize = 30.sp, fontWeight = FontWeight.SemiBold, color = HomeInk, letterSpacing = (-.5).sp)
-                        Text(stringResource(Res.string.about_tagline), Modifier.padding(top = 2.dp), fontSize = 15.sp, color = com.allient.folio.FolioBrand.Sage)
-                        Text(stringResource(Res.string.about_version, version), Modifier.padding(top = 10.dp).clip(RoundedCornerShape(style.pill)).background(style.soft).padding(horizontal = 12.dp, vertical = 4.dp).testTag("about-version")
-                            .then(if (penButtonTest != null) Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { penButtonTest() }) } else Modifier),
-                            fontSize = 13.sp, color = HomeInk)
-                    }
-                    // Small "Made at Allient" badge, like the one in the README; opens allient.io inside the app.
-                    val openAllientLabel = stringResource(Res.string.about_open_allient)
-                    val madeAtAllient = stringResource(Res.string.about_made_at_allient)
-                    Row(Modifier.align(Alignment.Top).padding(top = 6.dp).clip(RoundedCornerShape(4.dp)).height(IntrinsicSize.Min)
+                // Small "Made at Allient" badge, like the one in the README; opens allient.io inside the app.
+                val openAllientLabel = stringResource(Res.string.about_open_allient)
+                val madeAtAllient = stringResource(Res.string.about_made_at_allient)
+                @Composable fun MadeAtAllient(modifier: Modifier) {
+                    Row(modifier.clip(RoundedCornerShape(4.dp)).height(IntrinsicSize.Min)
                         .clickable(role = Role.Button, onClickLabel = openAllientLabel) { openAllient() }
                         .semantics(mergeDescendants = true) { contentDescription = madeAtAllient }.testTag("about-maintainer"),
                         verticalAlignment = Alignment.CenterVertically) {
@@ -343,6 +336,22 @@ internal fun AboutScreen(version: String, onBack: () -> Unit) {
                         Box(Modifier.fillMaxHeight().background(Color(0xFFF3F4F6)).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
                             com.allient.folio.AllientLogo(Modifier.height(13.dp))
                         }
+                    }
+                }
+                // On a phone the badge beside the title left the title and tagline a few letters wide (issue #16): it goes on its own line under the version there.
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val compact = maxWidth < 460.dp
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 14.dp else 18.dp)) {
+                        com.allient.folio.FolioIcon(Modifier.size(if (compact) 64.dp else 84.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Folio", fontSize = if (compact) 26.sp else 30.sp, fontWeight = FontWeight.SemiBold, color = HomeInk, letterSpacing = (-.5).sp)
+                            Text(stringResource(Res.string.about_tagline), Modifier.padding(top = 2.dp), fontSize = 15.sp, color = com.allient.folio.FolioBrand.Sage)
+                            Text(stringResource(Res.string.about_version, version), Modifier.padding(top = 10.dp).clip(RoundedCornerShape(style.pill)).background(style.soft).padding(horizontal = 12.dp, vertical = 4.dp).testTag("about-version")
+                                .then(if (penButtonTest != null) Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { penButtonTest() }) } else Modifier),
+                                fontSize = 13.sp, color = HomeInk, maxLines = 1)
+                            if (compact) MadeAtAllient(Modifier.padding(top = 10.dp))
+                        }
+                        if (!compact) MadeAtAllient(Modifier.align(Alignment.Top).padding(top = 6.dp))
                     }
                 }
                 Column(Modifier.padding(top = 24.dp).fillMaxWidth().clip(RoundedCornerShape(style.card)).background(style.soft.copy(alpha = .5f)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -1,3 +1,5 @@
-Folio 1.0.38
-- Com zoom, deslizar para o lado agora move a página; na borda, o próximo deslize vira a página.
-- Os relatórios de falha informam qual tela estava aberta, para corrigir uma falha rara em alguns tablets.
+Folio 1.0.39
+- Apagar, mover formas e selecionar tinta ficou muito mais rápido em páginas com muita escrita.
+- Novo Marca-texto reto (Gestos): as marcas do marca-texto viram linhas retas com pontas arredondadas.
+- Uma animação de abertura mais curta que pinta o logo do Folio.
+- Sobre agora cabe em telas de celular.

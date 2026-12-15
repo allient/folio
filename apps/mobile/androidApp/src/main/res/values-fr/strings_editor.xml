@@ -244,6 +244,8 @@
     <string name="editor_write_with_finger">Écrire avec le doigt</string>
     <string name="editor_hold_for_shapes">Maintenir pour parfaire les formes</string>
     <string name="editor_hold_for_shapes_detail">Gardez le stylet immobile à la fin d’un trait ou d’une forme</string>
+    <string name="editor_straight_highlighter">Surligneur droit</string>
+    <string name="editor_straight_highlighter_detail">Les traits de surligneur deviennent des lignes droites aux bouts arrondis</string>
     <string name="editor_scribble_erase">Gribouiller pour effacer</string>
     <string name="editor_scribble_erase_detail">Raturez l’écriture par des allers-retours au stylo</string>
     <string name="editor_touch_zoom">Toucher pour zoomer</string>

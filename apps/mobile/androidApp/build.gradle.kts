@@ -42,6 +42,7 @@ dependencies {
     androidTestImplementation(libs.androidx.testExt.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     implementation(project(":shared"))
+    implementation(project(":spatial"))
     implementation("androidx.exifinterface:exifinterface:1.4.2")
     implementation("androidx.ink:ink-authoring:1.1.0-alpha12")
     implementation("androidx.ink:ink-brush:1.1.0-alpha12")
@@ -95,8 +96,8 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         // fastlane passes -PversionCode (next code on Play) and -PversionName.
-        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 38
-        versionName = (findProperty("versionName") as String?) ?: "1.0.38"
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 39
+        versionName = (findProperty("versionName") as String?) ?: "1.0.39"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     packaging {

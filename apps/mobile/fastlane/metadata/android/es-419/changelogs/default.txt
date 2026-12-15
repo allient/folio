@@ -1,3 +1,5 @@
-Folio 1.0.38
-- Con zoom, deslizar de lado ahora mueve la página; en su borde, el siguiente deslizamiento cambia de página.
-- Los informes de fallos indican qué pantalla estaba abierta, para corregir un fallo poco común en algunas tablets.
+Folio 1.0.39
+- Borrar, mover figuras y seleccionar tinta es mucho más rápido en páginas con mucha escritura.
+- Nuevo Subrayador recto (Gestos): las marcas del subrayador se vuelven líneas rectas con extremos redondeados.
+- Una animación de inicio más corta que pinta el logo de Folio.
+- Acerca de se ve bien en pantallas de teléfono.

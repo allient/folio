@@ -12,6 +12,7 @@ Folio ships on Android only. The code is still a Kotlin Multiplatform project, s
 | `shared` | `commonMain` | Home screens (Compose Multiplatform), folder editor, backup settings UI, templates, reader models, brand (`FolioBrand`), pure utils (`TextUtils.kt`) | Kotlin stdlib, Compose Multiplatform, lifecycle. **No `android.*` or `java.*`** |
 | `shared` | `androidMain` | Android-only helpers for the shared UI | Android |
 | `shared` | `iosMain` | `MainViewController()`, a placeholder screen | UIKit / Foundation |
+| `spatial` | `commonMain` | `RTree<T>`, a dynamic R-tree for 2D boxes (port of RBush, MIT); nothing Folio-specific | Kotlin stdlib only |
 | `androidApp` | `main` | Activities, editor, ink engine, storage (SQLite + `org.json`), files and backups, PDF/EPUB engines, OCR, in-app updates | Anything |
 | `iosApp` | – | Xcode shell that hosts `MainViewController()` | – |
 
@@ -24,6 +25,7 @@ The iOS targets (`iosArm64`, `iosSimulatorArm64`) stay enabled in `shared/build.
 3. **One helper, one place.** Shared pure helpers go in `shared/commonMain` (`TextUtils.kt`); Android view helpers go in `androidApp/ViewUtils.kt` (`dp()`, `ReaderChromeBands`). Search before adding a new one.
 4. **Lifetimes.** ViewModels hold the `Application`, never an Activity or View. Objects with listeners (`PlayUpdates`, `PenSettings`, preference listeners) register once and unregister in `onDestroy`/`onCleared`. Views cancel their coroutine scopes in `onDetachedFromWindow`. Native handles (Pdfium, MediaRecorder, Readium publications) are closed by their owner.
 5. **No work on the main thread** beyond layout and drawing: storage, JSON, rendering PDFs and OCR run on worker threads or `Dispatchers.IO`.
+6. **Spatial queries use the R-tree.** "Which strokes are near this point or in this box" goes through `StrokeIndex.near` (padded by the tool's reach, then the tool's exact test), not a loop over the page; other items that need it use `RTree` from `:spatial`. Not for work that visits every stroke anyway (drawing, saving), for a handful of items, or off the main thread with the page's index (it is main-thread only). Each new user gets a full-scan comparison in `StrokeIndexTest`.
 
 ## Performance notes
 
@@ -31,6 +33,7 @@ The iOS targets (`iosArm64`, `iosSimulatorArm64`) stay enabled in `shared/build.
 - Stroke points are stored with 5 decimals. Full float precision made pages about twice as large and pushed `org.json` onto its slow `BigInteger` path; a debug build took ~40 s to open a 1.6 MB library on a loaded emulator.
 - Debug builds are much slower than release on ART. Judge performance on `just release`.
 - Spray ink (`NaturalMediaRenderer`) draws 12 circles per dab, a dab per `max(.7, width*.08)` units of path. Recording a page of it runs on the main thread (`CompletedInkPageCache`), and a page of thousands of dense strokes caused ANRs ("Input dispatching timed out" inside `drawCircle`). Dabs outside the canvas clip are skipped (their seeds still advance, so pixels are unchanged), one `Random` is reseeded per dab, and `CompletedInkPageCache.SPRAY_DAB_BUDGET` (100,000 dabs per recording) makes the spray past it lighter (4x the spacing). Pages under the budget render exactly as before. `SprayRenderPerfTest` pins pixel equality with the old loop.
+- A page's strokes are kept in an R-tree (`StrokeIndex` over `:spatial`'s `RTree`) so the eraser, lasso, Fill, scribble, taps and connectors look only at the strokes near them. It is built on a worker for pages of 256 strokes or more and kept in step on the main thread; until it is ready, tools walk the page. See `investigations/heavy-page-anr.md` for measurements.
 - Known hot spots, in order of payoff:
   1. `NotebookStorage.load()` parses every page of every notebook at startup. Load notebook summaries first and pages on open.
   2. `NotebookEditor` is one large composable; splitting the toolbar, rail and sheets would limit recomposition.
