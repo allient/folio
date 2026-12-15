@@ -309,4 +309,23 @@
     <string name="board_webview_missing_title">Le WebView système est absent</string>
     <string name="board_webview_missing_detail">Les tableaux en direct ont besoin du WebView système d’Android, absent ou désactivé sur cet appareil. Installez-le ou activez-le, puis rouvrez le tableau.</string>
     <string name="board_update_webview">Ouvrir la page du WebView</string>
+    <string name="reader_contents_collapse_all">Replier toutes les sections</string>
+    <string name="reader_contents_expand_all">Déplier toutes les sections</string>
+    <string name="reader_contents_order_last">Ordre : de la fin au début</string>
+    <string name="reader_contents_order_first">Ordre : du début à la fin</string>
+    <string name="reader_contents_side_panel">Revenir au panneau latéral</string>
+    <string name="reader_contents_full_width">Pleine largeur</string>
+    <string name="reader_contents_filter">Filtrer le contenu</string>
+    <string name="reader_filter_all">Tout</string>
+    <string name="reader_filter_notes">Notes</string>
+    <string name="reader_delete_page_ink">Supprimer toute l\'écriture manuscrite de cette page ?</string>
+    <string name="reader_reading_handwriting">Lecture de votre écriture…</string>
+    <string name="reader_reading_handwriting_failed">Impossible de lire l\'écriture. Vérifiez la connexion pour le premier téléchargement et réessayez.</string>
+    <string name="reader_no_matches">Aucun résultat</string>
+    <string name="reader_rename_bookmark">Renommer le signet</string>
+    <string name="reader_rename_bookmark_hint">Laissez vide pour utiliser le nom du chapitre.</string>
+    <string name="reader_customize_toolbar">Personnaliser la barre</string>
+    <string name="reader_customize_toolbar_hint">Choisissez ce qui s\'affiche dans la barre du haut. Ce que vous désactivez se trouve dans Plus.</string>
+    <string name="reader_undo_redo">Annuler et rétablir</string>
+    <string name="reader_remove_bookmark">Retirer le signet</string>
 </resources>

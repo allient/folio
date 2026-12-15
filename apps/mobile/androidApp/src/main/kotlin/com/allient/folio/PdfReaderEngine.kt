@@ -426,6 +426,15 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     var nightPages = false
         set(value) { if (field != value) { field = value; updateFilter() } }
     private var pageFilter: ColorMatrixColorFilter? = null
+    /** The colour at the page's corners, when they agree: the paper of a page that is not pure white. */
+    private var matte = Color.WHITE
+    private fun pageMatte(page: Bitmap): Int {
+        val inset = 2.coerceAtMost(page.width / 4).coerceAtMost(page.height / 4)
+        val corners = intArrayOf(page.getPixel(inset, inset), page.getPixel(page.width - 1 - inset, inset), page.getPixel(inset, page.height - 1 - inset), page.getPixel(page.width - 1 - inset, page.height - 1 - inset))
+        val first = corners[0]
+        val agree = corners.all { c -> (0..2).all { shift -> kotlin.math.abs(((c shr (shift * 8)) and 255) - ((first shr (shift * 8)) and 255)) <= 6 } }
+        return if (agree && (first ushr 24) == 255) first else Color.WHITE
+    }
     private val erasedInGesture = mutableSetOf<String>()
     fun setDisplay(scale: Float, margin: Float, contrast: Float, brightness: Float) {
         if (documentZoom) { if (displayZoom != scale) { displayZoom = scale; scheduleRender() } }
@@ -542,8 +551,13 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     private var restartAtMove = false
     private val visible = Rect()
     /** The middle of what is on screen: a page in continuous scroll can be much taller than the screen. */
-    private fun inMiddle(x: Float, y: Float): Boolean {
+    /** What shows on screen of this view: all of it, except a page of the continuous scroll, which can be far taller than the screen. */
+    private fun shownPart(): Rect {
         if (!documentZoom || !getLocalVisibleRect(visible)) visible.set(0, 0, width, height)
+        return visible
+    }
+    private fun inMiddle(x: Float, y: Float): Boolean {
+        shownPart()
         return x in visible.left + visible.width() * .28f..visible.left + visible.width() * .72f &&
             y in visible.top + visible.height() * .28f..visible.top + visible.height() * .72f
     }
@@ -648,7 +662,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                 // The page and its marks appear together: wait for this page's marks (usually ready by now) before showing it.
                 // Only a page with marks waits for them; one without shows the moment its bitmap is known.
                 if (annotations.any { it.page == index }) projectionJob?.join()
-                ensureActive(); bitmap = rendered; invalidate()
+                ensureActive(); bitmap = rendered; matte = pageMatte(rendered); invalidate()
                 textLines = withContext(Dispatchers.IO) { current.textLines(index) }
                 contentDescription = "PDF page ${index+1}. ${if(textLines.isEmpty()) "Scanned page. Use Recognize text to enable highlighting." else "${textLines.size} text passages. Select a passage to annotate."}"
                 accessibility.invalidateRoot()
@@ -757,8 +771,10 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         canvas.clipRect(0, 0, width, height)
         // Keep the page edge visually seamless in immersive reading mode. The former
         // warm-gray matte looked like a second page/background on tablet-sized screens.
-        canvas.drawColor(Color.WHITE)
-        val b = bounds(); paint.color = Color.WHITE; paint.style = Paint.Style.FILL; canvas.drawRect(b, paint)
+        // What shows around a page that does not fill the view is the page's own edge colour, through the same filter as the page
+        // (a book page on #F8F8F8 would otherwise end in a white band, and dark pages would end in white).
+        paint.style = Paint.Style.FILL; paint.color = matte; paint.colorFilter = pageFilter; canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint); paint.colorFilter = null
+        val b = bounds(); paint.color = Color.WHITE; canvas.drawRect(b, paint)
         val pageClip = canvas.save()
         clipPage(canvas, b)
         bitmap?.let { paint.alpha = 255; paint.colorFilter = pageFilter; canvas.drawBitmap(it, null, b, paint); paint.colorFilter = null }
@@ -1021,7 +1037,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                 val held = event.eventTime - downAt >= android.view.ViewConfiguration.getLongPressTimeout()
                 val point = normalize(event.x,event.y)
                 // While writing or erasing, a short touch (the dot of an "i", a full stop) is ink, never a page tap that opens the menu or turns the page.
-                val pageTapHandled = isTap && !held && tool != "Pen" && tool != "Eraser" && tool != "Pan" && onPageTap(event.x, event.y, width.toFloat(), height.toFloat())
+                val pageTapHandled = isTap && !held && tool != "Pen" && tool != "Eraser" && tool != "Pan" && shownPart().let { shown -> onPageTap(event.x - shown.left, event.y - shown.top, shown.width().toFloat(), shown.height().toFloat()) }
                 if (!pageTapHandled && drawing && (tool == "Select" || (gestures.clickLongPress && tool == "Read" && held && isTap))) {
                     val end = normalize(event.x,event.y); val beginning = start
                     val longPressSelect = tool == "Read" && held && isTap

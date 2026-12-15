@@ -308,4 +308,23 @@
     <string name="board_webview_missing_title">Falta el WebView del sistema</string>
     <string name="board_webview_missing_detail">Las pizarras en vivo necesitan el WebView del sistema de Android, que falta o está desactivado en este dispositivo. Instálalo o actívalo y abre la pizarra de nuevo.</string>
     <string name="board_update_webview">Abrir la página de WebView</string>
+    <string name="reader_contents_collapse_all">Cerrar todas las secciones</string>
+    <string name="reader_contents_expand_all">Abrir todas las secciones</string>
+    <string name="reader_contents_order_last">Orden: del final al inicio</string>
+    <string name="reader_contents_order_first">Orden: del inicio al final</string>
+    <string name="reader_contents_side_panel">Volver al panel lateral</string>
+    <string name="reader_contents_full_width">Ancho completo</string>
+    <string name="reader_contents_filter">Filtrar contenido</string>
+    <string name="reader_filter_all">Todo</string>
+    <string name="reader_filter_notes">Notas</string>
+    <string name="reader_delete_page_ink">¿Borrar toda la escritura a mano de esta página?</string>
+    <string name="reader_reading_handwriting">Leyendo tu escritura…</string>
+    <string name="reader_reading_handwriting_failed">No se pudo leer la escritura. Revisa la conexión para la primera descarga e inténtalo de nuevo.</string>
+    <string name="reader_no_matches">Sin resultados</string>
+    <string name="reader_rename_bookmark">Renombrar marcador</string>
+    <string name="reader_rename_bookmark_hint">Déjalo vacío para usar el nombre del capítulo.</string>
+    <string name="reader_customize_toolbar">Personalizar barra</string>
+    <string name="reader_customize_toolbar_hint">Elige qué se ve en la barra superior. Lo que desactives queda en Más.</string>
+    <string name="reader_undo_redo">Deshacer y rehacer</string>
+    <string name="reader_remove_bookmark">Quitar marcador</string>
 </resources>

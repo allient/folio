@@ -306,4 +306,23 @@
     <string name="board_webview_missing_title">सिस्टम WebView नहीं मिला</string>
     <string name="board_webview_missing_detail">लाइव बोर्ड को Android सिस्टम WebView चाहिए, जो इस डिवाइस पर नहीं है या बंद है। उसे इंस्टॉल या चालू करें और बोर्ड फिर खोलें।</string>
     <string name="board_update_webview">WebView पेज खोलें</string>
+    <string name="reader_contents_collapse_all">सभी अनुभाग बंद करें</string>
+    <string name="reader_contents_expand_all">सभी अनुभाग खोलें</string>
+    <string name="reader_contents_order_last">क्रम: अंत से शुरुआत</string>
+    <string name="reader_contents_order_first">क्रम: शुरुआत से अंत</string>
+    <string name="reader_contents_side_panel">साइड पैनल पर लौटें</string>
+    <string name="reader_contents_full_width">पूरी चौड़ाई</string>
+    <string name="reader_contents_filter">विषय-सूची फ़िल्टर करें</string>
+    <string name="reader_filter_all">सभी</string>
+    <string name="reader_filter_notes">नोट्स</string>
+    <string name="reader_delete_page_ink">इस पृष्ठ की सारी हस्तलिखित सामग्री हटाएँ?</string>
+    <string name="reader_reading_handwriting">आपकी हस्तलिपि पढ़ी जा रही है…</string>
+    <string name="reader_reading_handwriting_failed">हस्तलिपि पढ़ी नहीं जा सकी। पहली बार डाउनलोड के लिए कनेक्शन जाँचें और फिर कोशिश करें।</string>
+    <string name="reader_no_matches">कोई परिणाम नहीं</string>
+    <string name="reader_rename_bookmark">बुकमार्क का नाम बदलें</string>
+    <string name="reader_rename_bookmark_hint">अध्याय का नाम इस्तेमाल करने के लिए खाली छोड़ें।</string>
+    <string name="reader_customize_toolbar">टूलबार अनुकूलित करें</string>
+    <string name="reader_customize_toolbar_hint">चुनें कि ऊपरी बार में क्या दिखे। जो बंद करेंगे वह "और" में मिलेगा।</string>
+    <string name="reader_undo_redo">पूर्ववत और फिर से करें</string>
+    <string name="reader_remove_bookmark">बुकमार्क हटाएँ</string>
 </resources>

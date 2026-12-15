@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Trash2
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -31,7 +32,8 @@ internal fun bookmarkPreview(pageText: String): String? = pageText.lineSequence(
 
 /** One bookmark: what is there, when it was marked and on which page, and a bin to remove it. */
 @Composable
-internal fun BookmarkRow(title: String, createdAt: Long, page: String?, onOpen: () -> Unit, onDelete: () -> Unit) {
+internal fun BookmarkRow(title: String, createdAt: Long, page: String?, onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
+    val rename = stringResource(R.string.reader_rename_bookmark)
     val delete = stringResource(R.string.reader_delete)
     val date = SimpleDateFormat("yyyy-MM-dd HH:mm", LocalConfiguration.current.locales[0]).format(Date(createdAt))
     Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).testTag("reader-bookmark").padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
@@ -42,6 +44,9 @@ internal fun BookmarkRow(title: String, createdAt: Long, page: String?, onOpen: 
                 Text(date, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (page != null && page != title) Text(page, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+        IconButton(onClick = onRename, modifier = Modifier.testTag("reader-bookmark-rename").semantics { contentDescription = rename }) {
+            LucideGlyph(Lucide.Pencil, Modifier.size(20.dp), MaterialTheme.colorScheme.onSurfaceVariant)
         }
         IconButton(onClick = onDelete, modifier = Modifier.testTag("reader-bookmark-delete").semantics { contentDescription = delete }) {
             LucideGlyph(Lucide.Trash2, Modifier.size(20.dp), MaterialTheme.colorScheme.onSurfaceVariant)

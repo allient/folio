@@ -145,15 +145,18 @@ internal fun ReaderContrastRow(label: String, value: Int, maximum: Int, kind: St
     icon: @Composable (tint: Color) -> Unit,
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
+    // The selected tool is the brand's sage: a soft pill behind the icon and a sage label, not a solid block of ink.
+    val accent = MaterialTheme.colorScheme.primary
     Column(modifier.testTag("reader-${stableControlSlug(tag)}").heightIn(min = 50.dp).clickable(enabled, role = Role.Button, onClick = onClick)
         .semantics(mergeDescendants = true) { contentDescription = label; selected = active },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Box(Modifier.padding(bottom = 1.dp).size(width = 38.dp, height = 28.dp).clip(RoundedCornerShape(14.dp))
-            .background(if (active) ink else Color.Transparent), contentAlignment = Alignment.Center) {
-            icon(if (!enabled) ink.copy(alpha = .3f) else if (active) MaterialTheme.colorScheme.surface else ink)
+        Box(Modifier.padding(bottom = 1.dp).size(width = 44.dp, height = 28.dp).clip(RoundedCornerShape(14.dp))
+            .background(if (active) accent.copy(alpha = .18f) else Color.Transparent), contentAlignment = Alignment.Center) {
+            icon(if (!enabled) ink.copy(alpha = .3f) else if (active) accent else ink.copy(alpha = .78f))
         }
         Text(label, fontSize = 10.5.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            color = ink.copy(alpha = if (enabled) 1f else .3f))
+            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (!enabled) ink.copy(alpha = .3f) else if (active) accent else ink)
     }
 }
 
@@ -240,7 +243,7 @@ internal fun readerBrushes(presets: List<BrushStyle>, selected: BrushStyle): Lis
 ) {
     var settingsFor by remember { mutableStateOf<String?>(null) }
     // The pens scroll in their own strip, so every saved pen is one tap away while the eraser, undo and the other
-    // actions stay in place (as in 1.0.5: three pens on a phone, five on a tablet).
+    // actions stay in place (three pens visible, on a phone and a tablet alike).
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
     val slotWidth = 52.dp
     val scroll = rememberScrollState()
@@ -249,7 +252,7 @@ internal fun readerBrushes(presets: List<BrushStyle>, selected: BrushStyle): Lis
         val index = slots.indexOfFirst { it.brush.presetId == brushes.selected.presetId }
         if (index >= 0) scroll.animateScrollTo((index * slotPx - slotPx).toInt().coerceAtLeast(0))
     }
-    Row(Modifier.widthIn(max = slotWidth * (if (compact) 3 else 5)).horizontalScroll(scroll)) {
+    Row(Modifier.widthIn(max = slotWidth * 3).horizontalScroll(scroll)) {
     slots.forEach { slot ->
         val active = drawing && slot.brush.presetId == brushes.selected.presetId
         Box {

@@ -303,4 +303,23 @@
     <string name="board_webview_missing_title">缺少系统 WebView</string>
     <string name="board_webview_missing_detail">实时白板需要 Android 系统 WebView，但此设备上缺失或已停用。请安装或启用后再打开白板。</string>
     <string name="board_update_webview">打开 WebView 页面</string>
+    <string name="reader_contents_collapse_all">折叠所有章节</string>
+    <string name="reader_contents_expand_all">展开所有章节</string>
+    <string name="reader_contents_order_last">顺序：从末尾到开头</string>
+    <string name="reader_contents_order_first">顺序：从开头到末尾</string>
+    <string name="reader_contents_side_panel">返回侧边栏</string>
+    <string name="reader_contents_full_width">全宽</string>
+    <string name="reader_contents_filter">筛选目录</string>
+    <string name="reader_filter_all">全部</string>
+    <string name="reader_filter_notes">笔记</string>
+    <string name="reader_delete_page_ink">删除此页的所有手写内容？</string>
+    <string name="reader_reading_handwriting">正在识别你的手写内容…</string>
+    <string name="reader_reading_handwriting_failed">无法识别手写内容。首次下载需要联网，请检查连接后重试。</string>
+    <string name="reader_no_matches">没有匹配项</string>
+    <string name="reader_rename_bookmark">重命名书签</string>
+    <string name="reader_rename_bookmark_hint">留空则使用章节名称。</string>
+    <string name="reader_customize_toolbar">自定义工具栏</string>
+    <string name="reader_customize_toolbar_hint">选择顶部栏显示的内容。关闭的项目会出现在“更多”中。</string>
+    <string name="reader_undo_redo">撤销和重做</string>
+    <string name="reader_remove_bookmark">移除书签</string>
 </resources>

@@ -1,4 +1,5 @@
-Folio 1.0.40
-- New dark theme: Preferences → Appearance → Theme (Device setting, Light or Dark), in Folio's own green.
-- PDF reader: Contrast → Page theme turns the pages dark.
-- In the dark theme, new notebooks start on dark paper.
+Folio 1.0.41
+- Reader Contents: filter, reverse the order, full width, open or close all sections, and your handwriting shown as page thumbnails you can search by words.
+- Bookmarks can be renamed; Annotations are simpler and cut to a few lines.
+- Reader top bar: Customize toolbar in More lets you hide and reorder tools. Pages with a short layout no longer show a white band.
+- The opening animation lasts 2 seconds.
