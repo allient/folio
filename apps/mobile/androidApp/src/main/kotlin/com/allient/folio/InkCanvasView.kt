@@ -1,6 +1,7 @@
 package com.allient.folio
 
 import android.content.Context
+import androidx.compose.ui.graphics.toArgb
 import android.os.Build
 import android.graphics.Canvas
 import android.graphics.Color
@@ -2432,5 +2433,6 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
 }
 
 /** The grey around a page that is smaller than the canvas (landscape, zoomed out). */
-internal const val PAGE_DESK_COLOR = 0xFFE4E4E0.toInt()
+/** The desk around a page follows the theme ([FolioColors.Desk]); read at draw time. */
+internal val PAGE_DESK_COLOR: Int get() = FolioColors.Desk.toArgb()
 internal const val MIN_INFINITE_ZOOM = .01f

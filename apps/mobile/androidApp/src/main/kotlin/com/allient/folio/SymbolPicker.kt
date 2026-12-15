@@ -76,7 +76,7 @@ internal fun SymbolPicker(onPick: (String) -> Unit, modifier: Modifier = Modifie
                             val index = rowIndex * columns + column
                             val description = stringResource(R.string.editor_insert_symbol, symbol)
                             Box(
-                                Modifier.weight(1f).aspectRatio(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(Color.White)
+                                Modifier.weight(1f).aspectRatio(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(FolioColors.Surface)
                                     .border(1.dp, ChromeLine, RoundedCornerShape(12.dp))
                                     .clickable(role = Role.Button) { onPick(symbol) }.semantics { contentDescription = description }.testTag("symbol-$index"),
                                 contentAlignment = Alignment.Center,

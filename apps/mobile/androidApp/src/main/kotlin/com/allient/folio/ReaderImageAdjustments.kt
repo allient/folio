@@ -63,8 +63,23 @@ internal suspend fun adjustReaderImage(bitmap: Bitmap, settings: ReaderImageAdju
 }
 
 /** The colour filter the reader draws pages through; the adjusted export applies the same one. */
-internal fun readerPageColorFilter(displayContrast: Float, displayBrightness: Float, enhancement: Float): android.graphics.ColorMatrixColorFilter {
+internal fun readerPageColorFilter(displayContrast: Float, displayBrightness: Float, enhancement: Float, night: Boolean = false): android.graphics.ColorMatrixColorFilter {
     val contrast = displayContrast * (1f + enhancement * .045f)
     val shift = 128f * (1f - contrast) + displayBrightness - enhancement * 1.5f
-    return android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix(floatArrayOf(contrast,0f,0f,0f,shift, 0f,contrast,0f,0f,shift, 0f,0f,contrast,0f,shift, 0f,0f,0f,1f,0f)))
+    val matrix = android.graphics.ColorMatrix(floatArrayOf(contrast,0f,0f,0f,shift, 0f,contrast,0f,0f,shift, 0f,0f,contrast,0f,shift, 0f,0f,0f,1f,0f))
+    if (night) matrix.postConcat(NIGHT_PAGES)
+    return android.graphics.ColorMatrixColorFilter(matrix)
 }
+
+/**
+ * Dark pages: invert the lightness and turn the hue back half a circle, so white becomes dark, black becomes light and colours
+ * keep their hue (a red heading stays red, a photo does not turn into a negative); then lift the black a little, so the
+ * page is a dark grey like the rest of the dark theme and not a hole. Display only: the PDF, its exports and the marks on
+ * it never change. This is the CSS `invert(1) hue-rotate(180deg)` matrix.
+ */
+private val NIGHT_PAGES = android.graphics.ColorMatrix(floatArrayOf(
+    .574f * .88f, -1.430f * .88f, -.144f * .88f, 0f, 255f * .88f + 14f,
+    -.426f * .88f, -.430f * .88f, -.144f * .88f, 0f, 255f * .88f + 14f,
+    -.426f * .88f, -1.430f * .88f, .856f * .88f, 0f, 255f * .88f + 14f,
+    0f, 0f, 0f, 1f, 0f,
+))

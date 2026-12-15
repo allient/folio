@@ -333,6 +333,11 @@
     <string name="prefs_title">偏好设置</string>
     <string name="prefs_accent_title">强调色</string>
     <string name="prefs_accent_detail">用于资料库：所选标签页、+ 按钮、侧边栏、勾选标记和链接。</string>
+    <string name="prefs_theme_title">主题</string>
+    <string name="prefs_theme_detail">浅色、深色，或与设备一致。</string>
+    <string name="theme_system">跟随设备设置</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
     <string name="prefs_corners_title">圆角</string>
     <string name="prefs_corners_detail">应用于资料库卡片、标签页控件和侧边栏。</string>
     <string name="prefs_corners_sharp">直角</string>

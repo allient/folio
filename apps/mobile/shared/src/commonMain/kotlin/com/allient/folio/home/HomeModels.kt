@@ -97,6 +97,8 @@ data class HomePreferences(
     val searchHandwriting: Boolean = false,
     /** What the person uses Folio for ([com.allient.folio.Professions]); "" until asked. */
     val profession: String = "",
+    /** [ThemeModes]: "system" follows the device's light or dark setting. */
+    val theme: String = "system",
 )
 
 /** [id] is stored; [name] is the English fallback, the UI shows [accentName]. */
@@ -113,14 +115,19 @@ val AccentPresets = listOf(
 )
 /** Corner style IDs with English fallback names; the UI shows [cornerStyleName]. */
 val CornerStyles = listOf("sharp" to "Sharp", "rounded" to "Rounded", "soft" to "Soft")
+/** Stored theme values; the UI shows each in the app language. */
+val ThemeModes = listOf("system", "light", "dark")
 
 @Immutable data class HomeStyle(val accent: Color, val soft: Color, val card: Dp, val item: Dp, val pill: Dp)
-fun homeStyle(preferences: HomePreferences): HomeStyle {
+fun homeStyle(preferences: HomePreferences, dark: Boolean = false): HomeStyle {
     val preset = AccentPresets.firstOrNull { it.id == preferences.accent } ?: AccentPresets.first()
+    // In the dark theme the accent's pale tint becomes a dark wash of the accent.
+    val soft = if (dark) androidx.compose.ui.graphics.lerp(com.allient.folio.FolioColors.Surface, preset.primary, .28f) else preset.soft
+    val accent = if (dark) androidx.compose.ui.graphics.lerp(preset.primary, Color.White, .2f) else preset.primary
     return when (preferences.corners) {
-        "sharp" -> HomeStyle(preset.primary, preset.soft, 3.dp, 4.dp, 6.dp)
-        "soft" -> HomeStyle(preset.primary, preset.soft, 24.dp, 22.dp, 28.dp)
-        else -> HomeStyle(preset.primary, preset.soft, 14.dp, 12.dp, 22.dp)
+        "sharp" -> HomeStyle(accent, soft, 3.dp, 4.dp, 6.dp)
+        "soft" -> HomeStyle(accent, soft, 24.dp, 22.dp, 28.dp)
+        else -> HomeStyle(accent, soft, 14.dp, 12.dp, 22.dp)
     }
 }
 val LocalHomeStyle = staticCompositionLocalOf { homeStyle(HomePreferences()) }
@@ -138,11 +145,12 @@ object TrashRules {
         if (retentionDays <= 0) null else ((deletedAt + retentionDays * DAY - now + DAY - 1) / DAY).toInt().coerceAtLeast(0)
 }
 
-internal val HomeInk = com.allient.folio.FolioBrand.Ink
-internal val HomeMuted = com.allient.folio.FolioBrand.Muted
-internal val HomeLine = Color(0xFFCBC5B8)
-internal val HomeHairline = com.allient.folio.FolioBrand.Hairline
-/** Screen and sidebar backgrounds: warm paper tones from the brand kit; cards and pages stay white. */
-internal val HomeBackground = com.allient.folio.FolioBrand.Paper
-internal val HomeSidebarBackground = com.allient.folio.FolioBrand.Cream
-internal val HomeDanger = Color(0xFFB3261E)
+// Getters, not values: they follow the theme (FolioColors) every time they are read.
+internal val HomeInk: Color get() = com.allient.folio.FolioColors.Ink
+internal val HomeMuted: Color get() = com.allient.folio.FolioColors.Muted
+internal val HomeLine: Color get() = com.allient.folio.FolioColors.Line
+internal val HomeHairline: Color get() = com.allient.folio.FolioColors.Hairline
+/** Screen and sidebar backgrounds: warm paper tones from the brand kit; cards and pages stay white (dark grey in the dark theme). */
+internal val HomeBackground: Color get() = com.allient.folio.FolioColors.Background
+internal val HomeSidebarBackground: Color get() = com.allient.folio.FolioColors.Sidebar
+internal val HomeDanger: Color get() = com.allient.folio.FolioColors.Danger

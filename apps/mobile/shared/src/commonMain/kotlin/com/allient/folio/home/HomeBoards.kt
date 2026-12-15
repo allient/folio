@@ -61,7 +61,7 @@ internal fun BoardsGrid(
                 Column {
                     listOf(Res.string.home_open to { onOpen(board.id) }, Res.string.home_rename to { renaming = board }, Res.string.home_delete to { deleting = board }).forEach { (label, action) ->
                         Text(stringResource(label), Modifier.fillMaxWidth().clickable { options = null; action() }.padding(vertical = 14.dp),
-                            fontSize = 15.sp, color = if (label == Res.string.home_delete) Color(0xFFB3261E) else HomeInk)
+                            fontSize = 15.sp, color = if (label == Res.string.home_delete) com.allient.folio.FolioColors.Danger else HomeInk)
                     }
                 }
             },
@@ -72,7 +72,7 @@ internal fun BoardsGrid(
         AlertDialog(onDismissRequest = { deleting = null },
             title = { Text(stringResource(Res.string.boards_delete_title, board.title), color = HomeInk) },
             text = { Text(stringResource(Res.string.boards_delete_text), color = HomeMuted) },
-            confirmButton = { TextButton(onClick = { deleting = null; onDelete(board.id) }) { Text(stringResource(Res.string.home_delete), color = Color(0xFFB3261E)) } },
+            confirmButton = { TextButton(onClick = { deleting = null; onDelete(board.id) }) { Text(stringResource(Res.string.home_delete), color = com.allient.folio.FolioColors.Danger) } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(Res.string.home_cancel), color = HomeInk) } })
     }
 }

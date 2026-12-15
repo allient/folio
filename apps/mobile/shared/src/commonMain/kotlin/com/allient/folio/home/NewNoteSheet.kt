@@ -247,7 +247,7 @@ internal fun SheetScaffold(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FlatBar(flow: Boolean, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Color(0xFFEEE8D9))) {
+    Column(Modifier.fillMaxWidth().background(com.allient.folio.FolioColors.SurfaceRaised)) {
         HorizontalDivider(color = FolioBrand.Hairline)
         if (flow) FlowRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
         else Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { content() }

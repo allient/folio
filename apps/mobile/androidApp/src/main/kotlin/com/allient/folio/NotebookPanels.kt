@@ -142,7 +142,7 @@ internal fun NotebookPageManager(
         },
         confirmButton = { TextButton(onClick = { colouringIds = null }) { Text(stringResource(R.string.tools_cancel)) } },
     ) }
-    Column(Modifier.fillMaxSize().background(Color(0xFFF7F8F7))) {
+    Column(Modifier.fillMaxSize().background(FolioColors.SurfaceRaised)) {
         if (selecting && tab == 0) Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             InkToolButton(InkIcon.Close, stringResource(R.string.panel_cancel_selection), ::stopSelecting, tag = "Cancel selection")
             Text(if (selectedIds.isEmpty()) stringResource(R.string.panel_select_pages) else pluralStringResource(R.plurals.panel_selected_count, selectedIds.size, selectedIds.size),
@@ -209,7 +209,7 @@ internal fun NotebookPageManager(
                 itemsIndexed(shownPages, key = { _, page -> page.id }) { index, page ->
                     ReorderablePage(reorder, page.id) {
                     val checked = selecting && page.id in selectedIds
-                    Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = if (checked) Color(0xFFE6F1ED) else Color.White),
+                    Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = if (checked) FolioColors.AccentSoft else FolioColors.Surface),
                         border = androidx.compose.foundation.BorderStroke(if (page.id == currentPageId || checked) 2.dp else 1.dp, if (page.id == currentPageId || checked) Color(0xFF367967) else ChromeLine),
                         modifier = Modifier.combinedClickable(onClick = { open(page.id) }, onLongClick = { if (!selecting) startSelecting(page.id) })) {
                         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -258,7 +258,7 @@ internal fun NotebookPageManager(
 
 @Composable
 private fun PageCheck(checked: Boolean, modifier: Modifier = Modifier) {
-    Box(modifier.size(24.dp).clip(CircleShape).background(if (checked) Color(0xFF2F7A68) else Color.White).border(1.5.dp, if (checked) Color(0xFF2F7A68) else ChromeMuted, CircleShape),
+    Box(modifier.size(24.dp).clip(CircleShape).background(if (checked) FolioColors.Sage else FolioColors.Surface).border(1.5.dp, if (checked) FolioColors.Sage else ChromeMuted, CircleShape),
         contentAlignment = Alignment.Center) { if (checked) InkSymbol(InkIcon.Saved, Modifier.size(16.dp), color = Color.White) }
 }
 
@@ -269,7 +269,7 @@ private fun PageManagerCard(page: NotebookPage, index: Int, selected: Boolean, o
     grip: @Composable (Modifier) -> Unit = {}) {
     var menu by remember(page.id) { mutableStateOf(false) }
     val highlighted = checked == true
-    Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = if (highlighted) Color(0xFFE6F1ED) else Color.White),
+    Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = if (highlighted) FolioColors.AccentSoft else FolioColors.Surface),
         border = androidx.compose.foundation.BorderStroke(if (selected || highlighted) 2.dp else 1.dp, if (selected || highlighted) Color(0xFF367967) else ChromeLine)) {
         Column(Modifier.combinedClickable(role = Role.Button, onClick = onSelect, onLongClick = onLongPress).padding(7.dp).testTag("page-card-${index + 1}")) {
             Box {
@@ -405,7 +405,7 @@ internal fun LayerControls(
                     if (lifted) { translationY = dragY - grabOffset - (rowBounds[layer.id]?.first ?: 0f); scaleX = 1.02f; scaleY = 1.02f; shadowElevation = 12.dp.toPx(); shape = RoundedCornerShape(16.dp); clip = false }
                 }
                 .clip(RoundedCornerShape(16.dp))
-                .background(if (lifted) Color.White else if (layer.id == activeLayerId) Color(0xFFEAF3EF) else Color(0xFFF7F8F7))
+                .background(if (lifted) FolioColors.Surface else if (layer.id == activeLayerId) FolioColors.AccentSoft else FolioColors.SurfaceRaised)
                 .border(if (layer.id == activeLayerId) 2.dp else 1.dp, if (layer.id == activeLayerId) Color(0xFF347765) else ChromeLine, RoundedCornerShape(16.dp))
                 .clickable(enabled = onChooseDestination == null || (layer.visible && !layer.locked)) {
                     if (onChooseDestination != null) onChooseDestination(page, layer.id) else onActiveLayer(layer.id)
@@ -469,7 +469,7 @@ internal fun LayerControls(
 /** Six dots on a layer row's left: drag them to reorder (the drag itself is handled by the layer list). */
 @Composable
 private fun LayerGrip(label: String, active: Boolean) {
-    val dot = if (active) Color(0xFF287463) else ChromeMuted
+    val dot = if (active) FolioColors.SageStrong else ChromeMuted
     androidx.compose.foundation.Canvas(Modifier.width(20.dp).height(40.dp).semantics { contentDescription = label }) {
         val r = 2.2.dp.toPx(); val gapX = 7.dp.toPx(); val gapY = 7.dp.toPx()
         val cx = size.width / 2f; val cy = size.height / 2f

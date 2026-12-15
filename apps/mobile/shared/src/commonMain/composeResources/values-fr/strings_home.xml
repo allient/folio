@@ -365,6 +365,11 @@
     <string name="prefs_title">Préférences</string>
     <string name="prefs_accent_title">Couleur d'accent</string>
     <string name="prefs_accent_detail">Utilisée dans la bibliothèque : onglet sélectionné, bouton +, barre latérale, coches et liens.</string>
+    <string name="prefs_theme_title">Thème</string>
+    <string name="prefs_theme_detail">Clair, sombre ou comme l’appareil.</string>
+    <string name="theme_system">Réglage de l’appareil</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
     <string name="prefs_corners_title">Coins</string>
     <string name="prefs_corners_detail">S'applique aux cartes de la bibliothèque, aux onglets et à la barre latérale.</string>
     <string name="prefs_corners_sharp">Droits</string>

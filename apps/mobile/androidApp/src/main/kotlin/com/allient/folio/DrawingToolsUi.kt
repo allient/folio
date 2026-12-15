@@ -55,7 +55,7 @@ internal fun InkColorOptions(color: Int, onChange: (Int) -> Unit, onPickFromPage
     val columns = if (onClear != null) 9 else 8
     swatches.chunked(columns).forEach { row -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         row.forEach { value -> if (value == null) {
-            Canvas(Modifier.size(30.dp).clip(CircleShape).border(if (transparentSelected) 3.dp else 1.dp, if (transparentSelected) Color(0xFF287463) else ChromeLine, CircleShape)
+            Canvas(Modifier.size(30.dp).clip(CircleShape).border(if (transparentSelected) 3.dp else 1.dp, if (transparentSelected) FolioColors.SageStrong else ChromeLine, CircleShape)
                 .clickable { onClear?.invoke() }.semantics { contentDescription = noFill; selected = transparentSelected }) {
                 val cell = size.width / 6f
                 for (y in 0..5) for (x in 0..5) drawRect(if ((x+y)%2 == 0) Color.White else Color(0xFFCECECE), Offset(x*cell,y*cell), androidx.compose.ui.geometry.Size(cell,cell))
@@ -63,7 +63,7 @@ internal fun InkColorOptions(color: Int, onChange: (Int) -> Unit, onPickFromPage
         } else {
             val swatchDescription = stringResource(R.string.tools_color_value, String.format(java.util.Locale.US, "#%06X", value and 0xFFFFFF))
             Box(Modifier.size(30.dp).clip(CircleShape).background(Color(value))
-            .border(if (!transparentSelected && (color and 0xFFFFFF) == (value.toInt() and 0xFFFFFF)) 3.dp else 1.dp, if (!transparentSelected && (color and 0xFFFFFF) == (value.toInt() and 0xFFFFFF)) Color(0xFF287463) else ChromeLine, CircleShape)
+            .border(if (!transparentSelected && (color and 0xFFFFFF) == (value.toInt() and 0xFFFFFF)) 3.dp else 1.dp, if (!transparentSelected && (color and 0xFFFFFF) == (value.toInt() and 0xFFFFFF)) FolioColors.SageStrong else ChromeLine, CircleShape)
             .clickable { onChange(alpha or (value.toInt() and 0xFFFFFF)) }
             .semantics { contentDescription = swatchDescription })
         } }
@@ -84,7 +84,7 @@ internal fun DrawingChoice(label: String, selected: Boolean, onClick: () -> Unit
     Surface(onClick = onClick, modifier = modifier.testTag("drawing-${stableControlSlug(tag)}").heightIn(min = 76.dp)
         .semantics(mergeDescendants = true) { contentDescription = label; this.selected = selected },
         shape = RoundedCornerShape(14.dp),
-        color = if (selected) Color(0xFFE8F0EB) else Color(0xFFF7F8F7),
+        color = if (selected) FolioColors.AccentSoft else FolioColors.SurfaceRaised,
         border = BorderStroke(1.dp, if (selected) Color(0xFF537363) else ChromeLine)) {
         Column(Modifier.padding(horizontal = 6.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
@@ -120,7 +120,7 @@ internal fun ShapeChoices(kind: ShapeKind, onChange: (ShapeKind) -> Unit) {
 private fun ShapeCell(shape: ShapeKind, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val label = stringResource(shape.labelRes)
     Surface(onClick = onClick, modifier = modifier.height(42.dp).semantics(mergeDescendants = true) { contentDescription = label; this.selected = selected },
-        shape = RoundedCornerShape(10.dp), color = if (selected) Color(0xFFE5EFEC) else Color(0xFFF7F8F7),
+        shape = RoundedCornerShape(10.dp), color = if (selected) FolioColors.AccentSoft else FolioColors.SurfaceRaised,
         border = BorderStroke(1.dp, if (selected) Color(0xFF357568) else ChromeLine)) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Canvas(Modifier.size(26.dp, 22.dp)) {
@@ -299,7 +299,7 @@ internal val ShapeLineStyle.labelRes: Int @StringRes get() = when (this) {
 /** Preview uses exactly the same versioned rendering path as live and saved strokes. */
 @Composable
 internal fun BrushPreview(brush: BrushStyle) {
-    Surface(shape = RoundedCornerShape(12.dp), color = Color.White, border = BorderStroke(1.dp, ChromeLine)) {
+    Surface(shape = RoundedCornerShape(12.dp), color = FolioColors.Surface, border = BorderStroke(1.dp, ChromeLine)) {
         AndroidView(factory = { BrushPreviewView(it) }, update = { it.brush = brush }, modifier = Modifier.fillMaxWidth().height(44.dp))
     }
 }
@@ -329,7 +329,7 @@ internal fun ShapeLineStyleChoices(selectedStyle: String, onChange: (ShapeLineSt
             val chosen = selectedStyle == style.name.lowercase()
             val label = stringResource(style.labelRes)
             Surface(onClick = { onChange(style) }, modifier = Modifier.size(60.dp, 40.dp).semantics { contentDescription = label; selected = chosen },
-                shape = RoundedCornerShape(12.dp), color = if (chosen) Color(0xFFE5EFEC) else Color(0xFFF7F8F7), border = BorderStroke(1.dp, if (chosen) Color(0xFF287463) else ChromeLine)) {
+                shape = RoundedCornerShape(12.dp), color = if (chosen) FolioColors.AccentSoft else FolioColors.SurfaceRaised, border = BorderStroke(1.dp, if (chosen) FolioColors.SageStrong else ChromeLine)) {
                 Canvas(Modifier.fillMaxSize().padding(10.dp)) {
                     val effect = when (style) {
                         ShapeLineStyle.Dotted -> androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(1.dp.toPx(), 4.dp.toPx()))

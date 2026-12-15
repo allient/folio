@@ -157,13 +157,13 @@ internal fun ColumnScope.ReorderableRail(order: List<String>, items: List<RailIt
                             if (lifted) { translationY = fingerY + scroll.value - (index * itemPx + itemPx / 2); scaleX = 1.08f; scaleY = 1.08f }
                         }
                         .then(if (!arranging) Modifier else Modifier.padding(1.dp)
-                            .background(if (lifted) Color(0xFFCCE8DD) else Color(0xFFEDF1EE), RoundedCornerShape(8.dp))
-                            .border(1.dp, if (lifted) Color(0xFF287463) else Color(0xFFC5D3CD), RoundedCornerShape(8.dp)))) {
+                            .background(if (lifted) FolioColors.AccentSoft else FolioColors.SurfaceRaised, RoundedCornerShape(8.dp))
+                            .border(1.dp, if (lifted) FolioColors.SageStrong else FolioColors.ChromeLine, RoundedCornerShape(8.dp)))) {
                         // In reorder mode the button only moves; its own tap is covered.
                         Box(if (arranging) Modifier.height(RailItemHeight - 2.dp).wrapContentHeight(unbounded = true) else Modifier) { item.content() }
                         if (arranging) {
                             Box(Modifier.matchParentSize().clickable(interactionSource = null, indication = null) {})
-                            Text("⠿", Modifier.align(Alignment.TopEnd).padding(end = 2.dp), color = Color(0xFF287463), fontSize = 12.sp)
+                            Text("⠿", Modifier.align(Alignment.TopEnd).padding(end = 2.dp), color = FolioColors.SageStrong, fontSize = 12.sp)
                         }
                     }
                 }
@@ -172,7 +172,7 @@ internal fun ColumnScope.ReorderableRail(order: List<String>, items: List<RailIt
     }
     // A line between the scrolling tools and the pinned More (or Done) button.
     Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(1.dp).background(ChromeLine))
-    if (arranging) Box(Modifier.testTag("rail-reorder-done").width(48.dp).height(RailItemHeight).background(Color(0xFF287463))
+    if (arranging) Box(Modifier.testTag("rail-reorder-done").width(48.dp).height(RailItemHeight).background(FolioColors.SageStrong)
         .clickable(role = Role.Button) { arranging = false }, contentAlignment = Alignment.Center) {
         Text(stringResource(R.string.editor_reorder_done), color = Color.White, fontSize = 11.sp, maxLines = 1)
     } else footer()
@@ -233,9 +233,9 @@ internal fun ReorderableToolList(order: List<String>, ids: List<String>, onOrder
                 val lifted = dragged == id
                 Row(Modifier.fillMaxWidth().height(ToolRowHeight).testTag("tool-row-$id").zIndex(if (lifted) 1f else 0f)
                     .graphicsLayer { if (lifted) translationY = fingerY - (index * rowPx + rowPx / 2) }
-                    .background(if (lifted) Color(0xFFCCE8DD) else Color.Transparent, RoundedCornerShape(10.dp)),
+                    .background(if (lifted) FolioColors.AccentSoft else Color.Transparent, RoundedCornerShape(10.dp)),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text("⠿", Modifier.width(44.dp), color = Color(0xFF287463), fontSize = 20.sp)
+                    Text("⠿", Modifier.width(44.dp), color = FolioColors.SageStrong, fontSize = 20.sp)
                     row(id)
                 }
             }

@@ -53,6 +53,11 @@ private fun label(res: StringResource?, fallback: String) = res?.let { stringRes
 
 @Composable internal fun accentName(preset: AccentPreset): String = label(accentNameRes(preset.id), preset.name)
 @Composable internal fun cornerStyleName(id: String): String = label(cornerStyleRes(id), CornerStyles.firstOrNull { it.first == id }?.second ?: id)
+@Composable internal fun themeName(id: String): String = when (id) {
+    "light" -> stringResource(Res.string.theme_light)
+    "dark" -> stringResource(Res.string.theme_dark)
+    else -> stringResource(Res.string.theme_system)
+}
 @Composable internal fun sortName(id: String): String = label(sortLabelRes(id), HomeSort.all.firstOrNull { it.first == id }?.second ?: id)
 @Composable internal fun folderStyleName(id: String): String = label(folderStyleRes(id), id)
 @Composable internal fun folderColorName(id: String): String = label(folderColorRes(id), id.replaceFirstChar { it.uppercase() })

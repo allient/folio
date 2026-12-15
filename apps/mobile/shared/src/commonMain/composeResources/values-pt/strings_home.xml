@@ -342,6 +342,11 @@
     <string name="prefs_title">Preferências</string>
     <string name="prefs_accent_title">Cor de destaque</string>
     <string name="prefs_accent_detail">Usada na biblioteca: na aba selecionada, no botão +, na barra lateral, nas marcas de seleção e nos links.</string>
+    <string name="prefs_theme_title">Tema</string>
+    <string name="prefs_theme_detail">Claro, escuro ou o mesmo do dispositivo.</string>
+    <string name="theme_system">Configuração do dispositivo</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Escuro</string>
     <string name="prefs_corners_title">Cantos</string>
     <string name="prefs_corners_detail">Vale para os cartões da biblioteca, o seletor de abas e a barra lateral.</string>
     <string name="prefs_corners_sharp">Retos</string>

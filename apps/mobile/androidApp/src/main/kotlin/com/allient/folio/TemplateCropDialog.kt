@@ -161,4 +161,4 @@ internal fun TemplateCropDialog(path: String, sizeId: String, startLandscape: Bo
 }
 
 private const val MIN_ZOOM = .15f
-private val MaterialSage = Color(0xFF2F7A68)
+private val MaterialSage: Color get() = FolioColors.Sage

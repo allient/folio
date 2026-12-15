@@ -346,7 +346,7 @@ internal fun StickerSheet(profession: String, onPick: (String) -> Unit) {
         if (!searching) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             categories.forEachIndexed { index, (icon, _) ->
                 val categoryDescription = stringResource(R.string.block_sticker_category, index + 1)
-                Surface(onClick = { category = index }, shape = RoundedCornerShape(20.dp), color = if (category == index) Color(0xFFE5EFEC) else Color.White,
+                Surface(onClick = { category = index }, shape = RoundedCornerShape(20.dp), color = if (category == index) FolioColors.AccentSoft else FolioColors.Surface,
                     border = BorderStroke(if (category == index) 2.dp else 1.dp, if (category == index) Color(0xFF357568) else Color(0xFFCCCCCC)),
                     modifier = Modifier.testTag("sticker-category-$index").semantics { contentDescription = categoryDescription }) { Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { StickerGlyph(icon, 30.dp) } }
             }
@@ -400,7 +400,7 @@ internal fun TableStructureControls(block: InkBlock, cells: List<Int>?, onChange
                 }
             } }
         }
-        HorizontalDivider(Modifier.padding(vertical = 12.dp), color = Color(0xFFE4E4E8))
+        HorizontalDivider(Modifier.padding(vertical = 12.dp), color = FolioColors.SurfaceRaised)
     } else Text(stringResource(R.string.block_table_tip),
         fontSize = 12.sp, color = Color(0xFF666670), modifier = Modifier.padding(bottom = 8.dp))
     TableStepper(stringResource(R.string.block_rows), stringResource(R.string.block_fewer_rows), stringResource(R.string.block_more_rows),
@@ -409,7 +409,7 @@ internal fun TableStructureControls(block: InkBlock, cells: List<Int>?, onChange
         block.columns.size.coerceAtLeast(1), { onChange(block.copy(columns = resizeFractions(block.columns, it))) })
     OutlinedButton({ onChange(block.copy(rows = equalFractions(block.rows.size), columns = equalFractions(block.columns.size))) },
         Modifier.fillMaxWidth().padding(vertical = 8.dp), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.block_equalize)) }
-    HorizontalDivider(Modifier.padding(vertical = 8.dp), color = Color(0xFFE4E4E8))
+    HorizontalDivider(Modifier.padding(vertical = 8.dp), color = FolioColors.SurfaceRaised)
     ToolToggle(stringResource(R.string.block_header_row), stringResource(R.string.block_header_row_hint), block.headerRow) { onChange(block.copy(headerRow = it)) }
     Spacer(Modifier.height(8.dp))
     ToolToggle(stringResource(R.string.block_header_column), stringResource(R.string.block_header_column_hint), block.headerColumn) { onChange(block.copy(headerColumn = it)) }
@@ -503,8 +503,8 @@ internal fun StickyNoteEditor(block: InkBlock, onChange: (InkBlock) -> Unit, onD
                 val chosen = block.textSize.roundToInt() == size
                 val sizeLabel = stringResource(R.string.block_text_size_value, size)
                 Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp))
-                    .background(if (chosen) Color(0xFFE3F0EB) else Color.White)
-                    .border(if (chosen) 2.dp else 1.dp, if (chosen) Color(0xFF287463) else ChromeLine, RoundedCornerShape(14.dp))
+                    .background(if (chosen) FolioColors.AccentSoft else FolioColors.Surface)
+                    .border(if (chosen) 2.dp else 1.dp, if (chosen) FolioColors.SageStrong else ChromeLine, RoundedCornerShape(14.dp))
                     .clickable(role = Role.Button) { onChange(block.copy(textSize = size.toFloat())) }
                     .semantics { contentDescription = sizeLabel; selected = chosen },
                     contentAlignment = Alignment.Center) {
@@ -552,7 +552,7 @@ internal fun StickyNoteEditor(block: InkBlock, onChange: (InkBlock) -> Unit, onD
         // Save keeps the text and closes the panel (closing it any other way keeps the text too).
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Button(onClick = { latestOnText(block.id, text); onDone() }, modifier = Modifier.testTag("sticky-save"),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF287463), contentColor = Color.White)) {
+                colors = ButtonDefaults.buttonColors(containerColor = FolioColors.SageStrong, contentColor = Color.White)) {
                 Text(stringResource(R.string.tools_save))
             }
         }
@@ -564,7 +564,7 @@ private val StickyTextSizes = listOf(10, 12, 16, 22, 30)
 
 @Composable
 private fun SizeStep(symbol: String, label: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(Modifier.size(40.dp).clip(CircleShape).background(Color.White).border(1.dp, ChromeLine, CircleShape)
+    Box(Modifier.size(40.dp).clip(CircleShape).background(FolioColors.Surface).border(1.dp, ChromeLine, CircleShape)
         .clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
         Text(symbol, fontSize = 18.sp, color = if (enabled) ChromeInk else Color(0xFFC4C4C4))
     }

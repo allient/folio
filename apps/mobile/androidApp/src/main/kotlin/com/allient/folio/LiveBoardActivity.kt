@@ -540,7 +540,7 @@ private fun ShareDialog(
                 SectionLabel(stringResource(R.string.board_live_session))
                 if (roomUrl != null) {
                     Text(stringResource(R.string.board_link_help), fontSize = 13.sp, color = FolioBrand.Muted)
-                    Surface(shape = RoundedCornerShape(8.dp), color = Color.White, border = BorderStroke(1.dp, FolioBrand.Hairline)) {
+                    Surface(shape = RoundedCornerShape(8.dp), color = FolioColors.Surface, border = BorderStroke(1.dp, FolioBrand.Hairline)) {
                         Text(roomUrl, Modifier.fillMaxWidth().padding(10.dp), fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = FolioBrand.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     val clipLabel = stringResource(R.string.board_clip_label)

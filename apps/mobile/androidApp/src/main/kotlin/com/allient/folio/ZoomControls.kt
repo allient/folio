@@ -27,7 +27,7 @@ import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-private val ZoomAccent = Color(0xFF287463)
+private val ZoomAccent: Color get() = FolioColors.SageStrong
 
 /** Quick zoom levels: the infinite canvas spans 1 % to 500 % (issues #11, #13); pages stop at 25 %. */
 internal val CanvasZoomLevels = listOf(MIN_INFINITE_ZOOM, .12f, .5f, 1f, 2f, 5f)
@@ -54,7 +54,7 @@ internal fun ZoomControls(zoom: Float, min: Float, levels: List<Float>, onZoom: 
         val label = stringResource(R.string.editor_canvas_zoom)
         Slider(value = (ln(zoom.coerceIn(min, max) / min) / span), onValueChange = { onZoom(min * (max / min).pow(it)) },
             modifier = Modifier.semantics { contentDescription = label },
-            colors = SliderDefaults.colors(thumbColor = ZoomAccent, activeTrackColor = ZoomAccent, inactiveTrackColor = Color(0xFFDCE7E2)))
+            colors = SliderDefaults.colors(thumbColor = ZoomAccent, activeTrackColor = ZoomAccent, inactiveTrackColor = FolioColors.AccentSoft))
         ZoomLevelRow(levels, zoom, onZoom)
     }
 }
@@ -79,7 +79,7 @@ internal fun ZoomLevelRow(levels: List<Float>, current: Float, onPick: (Float) -
 
 @Composable
 private fun StepButton(icon: InkIcon, label: String, enabled: Boolean, onClick: () -> Unit) {
-    Surface(onClick = onClick, enabled = enabled, shape = CircleShape, color = Color.White, border = BorderStroke(1.dp, ChromeLine),
+    Surface(onClick = onClick, enabled = enabled, shape = CircleShape, color = FolioColors.Surface, border = BorderStroke(1.dp, ChromeLine),
         modifier = Modifier.size(48.dp).semantics { contentDescription = label }) {
         Box(contentAlignment = Alignment.Center) { InkSymbol(icon, color = if (enabled) ChromeInk else Color(0xFFCCCCCC)) }
     }

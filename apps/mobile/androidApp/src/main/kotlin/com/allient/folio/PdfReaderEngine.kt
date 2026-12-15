@@ -419,9 +419,12 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         if (changed) { resetToTop = widthFit; panX = 0f; panY = 0f; scheduleRender(); invalidate() }
     }
     private fun updateFilter() {
-        pageFilter = readerPageColorFilter(displayContrast, displayBrightness, enhancement)
+        pageFilter = readerPageColorFilter(displayContrast, displayBrightness, enhancement, nightPages)
         invalidate()
     }
+    /** Dark pages: the page is drawn inverted with its hues kept (display only); see [readerPageColorFilter]. */
+    var nightPages = false
+        set(value) { if (field != value) { field = value; updateFilter() } }
     private var pageFilter: ColorMatrixColorFilter? = null
     private val erasedInGesture = mutableSetOf<String>()
     fun setDisplay(scale: Float, margin: Float, contrast: Float, brightness: Float) {

@@ -331,7 +331,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     // The mark finishes writing itself even when the library is ready sooner (issue #16), then fades out over it; a touch skips it.
     var openingDone by remember { mutableStateOf(!animateLoading) }
     FolioTheme(homePreferences) {
-        Surface(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout).semantics { testTagsAsResourceId = true }, color = Color.White) {
+        Surface(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout).semantics { testTagsAsResourceId = true }, color = FolioColors.Background) {
             when {
                 repository.loading -> Unit
                 repository.loadError != null -> Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -364,7 +364,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                 }
                 current == null -> libraryStateHolder.SaveableStateProvider("library") { Column(Modifier.fillMaxSize()) {
                     if (backupReminder) {
-                        Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).testTag("backup-reminder"), shape = RoundedCornerShape(16.dp), color = Color(0xFFFFF4D6)) {
+                        Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).testTag("backup-reminder"), shape = RoundedCornerShape(16.dp), color = FolioColors.WarningContainer) {
                             Row(Modifier.padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(if (backup.state.enabled) R.string.main_reminder_enabled else R.string.main_reminder_disabled),
                                     Modifier.weight(1f), fontSize = 13.sp, color = Color(0xFF4B3B13))
@@ -375,7 +375,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         }
                     }
                     if (repository.saveError != null) {
-                        Row(Modifier.fillMaxWidth().background(Color(0xFFF7E6E4)).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().background(FolioColors.DangerContainer).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.main_save_failed, repository.saveError.orEmpty()), Modifier.weight(1f), fontSize = 12.sp)
                             TextButton(onClick = { repository.saveNotes(repository.notebooks) }) { Text(stringResource(R.string.main_retry)) }
                         }

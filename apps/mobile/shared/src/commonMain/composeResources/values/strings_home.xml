@@ -349,6 +349,11 @@
     <string name="prefs_title">Preferences</string>
     <string name="prefs_accent_title">Accent colour</string>
     <string name="prefs_accent_detail">Used for the library: the selected tab, the + button, the sidebar, check marks and links.</string>
+    <string name="prefs_theme_title">Theme</string>
+    <string name="prefs_theme_detail">Light, dark, or the same as the device.</string>
+    <string name="theme_system">Device setting</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
     <string name="prefs_corners_title">Corners</string>
     <string name="prefs_corners_detail">Applies to library cards, the tab control and the sidebar.</string>
     <string name="prefs_corners_sharp">Sharp</string>

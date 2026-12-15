@@ -1,5 +1,4 @@
-Folio 1.0.39
-- Radieren, Formen verschieben und Tinte auswählen geht auf vollgeschriebenen Seiten viel schneller.
-- Neu: Gerader Textmarker (Gesten) macht Textmarker-Striche zu geraden Linien mit runden Enden.
-- Eine kürzere Startanimation, die das Folio-Logo malt.
-- Über passt jetzt auf Handybildschirme.
+Folio 1.0.40
+- Neues dunkles Design: Einstellungen → Darstellung → Design (Geräteeinstellung, Hell oder Dunkel), im Grün von Folio.
+- PDF-Reader: Kontrast → Seitendesign macht die Seiten dunkel.
+- Im dunklen Design beginnen neue Notizbücher auf dunklem Papier.
