@@ -1,5 +1,2 @@
-Folio 1.0.43
-- Reader: Beim Lesen einzelner Seiten werden die nächsten Seiten vorab vorbereitet, sodass beim Umblättern keine leere Seite mehr erscheint.
-- Reader: Ein Tipp in die Mitte funktioniert überall auf dem Bildschirm, auch über dem Übergang zweier Seiten, und eine dünne gestrichelte Linie markiert das Ende jeder Seite.
-- Reader: Die Stiftleiste verschiebt sich nicht mehr, wenn die Werkzeugleiste erscheint.
-- Weichere Kanten in der Startanimation.
+Folio 1.0.44
+- Reader: Die Auswahlleiste folgt beim Ziehen jetzt flüssig deinem Finger, statt herumzuspringen.

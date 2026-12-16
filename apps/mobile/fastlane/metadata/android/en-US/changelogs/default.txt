@@ -1,5 +1,2 @@
-Folio 1.0.43
-- Reader: in single-page reading, the next pages are prepared ahead, so turning a page no longer shows a blank one.
-- Reader: a tap in the middle works anywhere on the screen, even over the join between two pages, and a thin dashed line now marks the end of each page.
-- Reader: the pen bar no longer shifts when the toolbar opens.
-- Smoother edges in the opening animation.
+Folio 1.0.44
+- Reader: the selection toolbar now follows your finger smoothly when you drag it, instead of jumping around.

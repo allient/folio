@@ -1,5 +1,2 @@
-Folio 1.0.43
-- Lecteur : en lecture page par page, les pages suivantes sont préparées à l'avance, donc tourner la page n'affiche plus une page blanche.
-- Lecteur : un appui au centre fonctionne partout sur l'écran, même sur la jonction entre deux pages, et une fine ligne pointillée marque la fin de chaque page.
-- Lecteur : la barre des stylos ne bouge plus à l'ouverture de la barre d'outils.
-- Bords plus lisses dans l'animation d'ouverture.
+Folio 1.0.44
+- Lecteur : la barre de sélection suit maintenant votre doigt en douceur quand vous la déplacez, au lieu de sauter.
