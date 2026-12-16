@@ -1,5 +1,5 @@
-Folio 1.0.42
-- Lector: Escritura a mano mantiene la barra de dibujo visible, y Seleccionar en una página escaneada vuelve al modo Lectura.
-- El resaltador recto también está en el lector de PDF (Gestos).
-- Tema oscuro: los sellos y las tarjetas de fuentes ya lo siguen.
-- Hindi: un signo escrito sobre la línea siguiente ya no se une a la palabra de arriba.
+Folio 1.0.43
+- Lector: en lectura de una página, las siguientes se preparan antes, así que al pasar de página ya no aparece una en blanco.
+- Lector: un toque en el centro funciona en cualquier parte de la pantalla, incluso sobre la unión de dos páginas, y una línea discontinua fina marca el final de cada página.
+- Lector: la barra de plumas ya no se mueve al abrir la barra de herramientas.
+- Bordes más suaves en la animación de apertura.

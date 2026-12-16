@@ -246,11 +246,15 @@ internal fun readerBrushes(presets: List<BrushStyle>, selected: BrushStyle): Lis
     // actions stay in place (three pens visible, on a phone and a tablet alike).
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
     val slotWidth = 52.dp
-    val scroll = rememberScrollState()
     val slotPx = with(androidx.compose.ui.platform.LocalDensity.current) { slotWidth.toPx() }
+    fun target() = slots.indexOfFirst { it.brush.presetId == brushes.selected.presetId }.let { if (it >= 0) (it * slotPx - slotPx).toInt().coerceAtLeast(0) else 0 }
+    // The bar leaves the composition when the controls hide: the strip must start where the chosen pen is, never at 0 and then
+    // slide there (it looked like the pens shook each time the toolbar opened).
+    val scroll = rememberScrollState(target())
+    var placed by remember { mutableStateOf(false) }
     LaunchedEffect(brushes.selected.presetId, slots.size) {
-        val index = slots.indexOfFirst { it.brush.presetId == brushes.selected.presetId }
-        if (index >= 0) scroll.animateScrollTo((index * slotPx - slotPx).toInt().coerceAtLeast(0))
+        if (!placed) { placed = true; return@LaunchedEffect }
+        if (target() >= 0 && slots.any { it.brush.presetId == brushes.selected.presetId }) scroll.animateScrollTo(target())
     }
     Row(Modifier.widthIn(max = slotWidth * 3).horizontalScroll(scroll)) {
     slots.forEach { slot ->

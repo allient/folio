@@ -86,18 +86,16 @@ fun FolioLoading(message: String, modifier: Modifier = Modifier, animated: Boole
             withTransform({ scale(scale, scale, Offset.Zero); translate(-ORIGIN_X, -ORIGIN_Y) }) {
                 // Stem, then the page fold, then the bar: each uncovers its own shape (the bar is part of the stem's).
                 val progress = floatArrayOf(span(.03f, .32f), span(.28f, .58f), span(.52f, .70f))
-                val shapes = listOf(stem, fold, stem)
+                val stemSettle = span(.70f, .76f, LinearEasing)
+                val foldSettle = span(.58f, .64f, LinearEasing)
+                // Each shape is painted once: a shape's smooth edge is partly transparent, and painting it again on top (the stem
+                // was drawn for the stem and again for the bar, then once more to settle) made the edge harder and stepped.
+                if (stemSettle < 1f) pens[0].uncover(this, stem, progress[0], pens[2], progress[2])
+                if (foldSettle < 1f) pens[1].uncover(this, fold, progress[1])
+                if (stemSettle > 0f) drawPath(stem, FolioBrand.Sage.copy(alpha = stemSettle))
+                if (foldSettle > 0f) drawPath(fold, FolioBrand.Sage.copy(alpha = foldSettle))
                 var nib: Offset? = null
-                pens.forEachIndexed { index, pen ->
-                    val p = progress[index]
-                    if (p > 0f) {
-                        val head = pen.reveal(this, shapes[index], p)
-                        if (p < 1f) nib = head
-                    }
-                }
-                // Whatever slivers the brush missed at the tips settle in as each part ends.
-                drawPath(stem, FolioBrand.Sage.copy(alpha = span(.70f, .76f, LinearEasing)))
-                drawPath(fold, FolioBrand.Sage.copy(alpha = span(.58f, .64f, LinearEasing)))
+                pens.forEachIndexed { index, pen -> if (progress[index] in 0.0001f..0.9999f) nib = pen.head(progress[index]) }
                 nib?.let { head ->
                     drawCircle(FolioBrand.Sage.copy(alpha = .22f), 26f, head)
                     drawCircle(FolioBrand.Ink, 10f, head)
@@ -136,16 +134,30 @@ private class Pen(private val data: String, private val width: Float) {
     private var length = 0f
     private val piece = Path()
     fun prepare() { path.addPath(PathParser().parsePathString(data).toPath()); measure.setPath(path, false); length = measure.length }
-    /** Shows [shape] only where the brush has passed along the first [p] of the line, and returns where the nib is. */
-    fun reveal(scope: DrawScope, shape: Path, p: Float): Offset {
+    /** Where the nib is once the brush has gone the first [p] of the line. */
+    fun head(p: Float): Offset = measure.getPosition(length * p)
+    /** Adds the first [p] of the line to [into]. */
+    private fun addTo(into: Path, p: Float) {
+        if (p <= 0f) return
         piece.reset()
         measure.getSegment(0f, length * p, piece, true)
-        // The shape in a layer of its own, kept only under the brush: its edges stay the mark's, smooth.
+        into.addPath(piece)
+    }
+    private val mask = Path()
+    /**
+     * Shows [shape] only where this brush (and [other], when the shape has two) has passed. The shape is painted once, in a
+     * layer of its own, and kept only under the brush (both brushes are one stroke, so where they meet nothing is painted twice):
+     * its edges stay the mark's own, smooth and continuous.
+     */
+    fun uncover(scope: DrawScope, shape: Path, p: Float, other: Pen? = null, otherP: Float = 0f) {
+        if (p <= 0f && otherP <= 0f) return
+        mask.reset()
+        addTo(mask, p)
+        other?.addTo(mask, otherP)
         scope.drawContext.canvas.saveLayer(Rect(0f, 0f, 600f, 600f), Paint())
         scope.drawPath(shape, FolioBrand.Sage)
-        scope.drawPath(piece, Color.Black, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round), blendMode = BlendMode.DstIn)
+        scope.drawPath(mask, Color.Black, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round), blendMode = BlendMode.DstIn)
         scope.drawContext.canvas.restore()
-        return measure.getPosition(length * p)
     }
 }
 

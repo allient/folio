@@ -1,5 +1,5 @@
-Folio 1.0.42
-- Lecteur : Écriture manuscrite garde la barre de dessin visible, et Sélectionner sur une page numérisée revient au mode Lecture.
-- Le surligneur droit est aussi dans le lecteur PDF (Gestes).
-- Thème sombre : les tampons et les cartes de polices le suivent désormais.
-- Hindi : un signe écrit au-dessus de la ligne suivante ne se joint plus au mot du dessus.
+Folio 1.0.43
+- Lecteur : en lecture page par page, les pages suivantes sont préparées à l'avance, donc tourner la page n'affiche plus une page blanche.
+- Lecteur : un appui au centre fonctionne partout sur l'écran, même sur la jonction entre deux pages, et une fine ligne pointillée marque la fin de chaque page.
+- Lecteur : la barre des stylos ne bouge plus à l'ouverture de la barre d'outils.
+- Bords plus lisses dans l'animation d'ouverture.
