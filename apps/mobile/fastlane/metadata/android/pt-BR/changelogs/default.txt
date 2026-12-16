@@ -1,5 +1,2 @@
-Folio 1.0.43
-- Leitor: na leitura de uma página por vez, as próximas páginas são preparadas antes, então virar a página não mostra mais uma em branco.
-- Leitor: um toque no centro funciona em qualquer lugar da tela, até sobre a junção de duas páginas, e uma linha tracejada fina marca o fim de cada página.
-- Leitor: a barra de canetas não se move mais ao abrir a barra de ferramentas.
-- Bordas mais suaves na animação de abertura.
+Folio 1.0.44
+- Leitor: a barra de seleção agora acompanha o dedo com suavidade ao ser arrastada, em vez de pular.

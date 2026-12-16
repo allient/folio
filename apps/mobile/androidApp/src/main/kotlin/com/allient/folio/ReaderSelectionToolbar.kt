@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -40,7 +41,6 @@ internal fun ReaderSelectionToolbar(
     var colorMenu by remember { mutableStateOf(false) }
     var underlineMenu by remember { mutableStateOf(false) }
     var moreMenu by remember { mutableStateOf(false) }
-    val view = LocalView.current
     // [tag] is the English name behind the stable test tag; [label] is the translated description.
     @Composable fun action(icon: InkIcon, label: String, tag: String, enabled: Boolean = true, action: () -> Unit) {
         IconButton(onClick = action, enabled = enabled, modifier = Modifier.size(40.dp).testTag("reader-selection-${stableControlSlug(tag)}")
@@ -56,20 +56,20 @@ internal fun ReaderSelectionToolbar(
     val annotationColor = stringResource(R.string.reader_annotation_color)
     val editHighlight = stringResource(R.string.reader_edit_highlight)
     Row(modifier.height(44.dp).padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        // The popup window moves while it is dragged, so deltas come from screen coordinates, not from the moving window.
+        // The popup window moves while it is dragged, so a point measured against it shifts under the finger and the bar jumps
+        // between places. The raw screen position of each touch does not depend on the window, so deltas come from that.
+        var lastRaw by remember { mutableStateOf<Offset?>(null) }
         Box(Modifier.width(26.dp).fillMaxHeight().testTag("reader-selection-move").semantics { contentDescription = moveToolbar }
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    fun screen(point: Offset): Offset { val at = IntArray(2); view.getLocationOnScreen(at); return Offset(at[0] + point.x, at[1] + point.y) }
-                    var last = screen(down.position)
-                    while (true) {
-                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) break
-                        val now = screen(change.position)
-                        if (now != last) { onDrag(now - last); last = now }
-                        change.consume()
+            .pointerInteropFilter { event ->
+                when (event.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> { lastRaw = Offset(event.rawX, event.rawY); true }
+                    android.view.MotionEvent.ACTION_MOVE -> {
+                        val now = Offset(event.rawX, event.rawY)
+                        lastRaw?.let { before -> if (now != before) onDrag(now - before) }
+                        lastRaw = now; true
                     }
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> { lastRaw = null; true }
+                    else -> true
                 }
             }, contentAlignment = Alignment.Center) {
             LucideGlyph(Lucide.GripVertical, Modifier.size(18.dp), ink.copy(alpha = .45f))

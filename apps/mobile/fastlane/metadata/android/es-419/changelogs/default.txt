@@ -1,5 +1,2 @@
-Folio 1.0.43
-- Lector: en lectura de una página, las siguientes se preparan antes, así que al pasar de página ya no aparece una en blanco.
-- Lector: un toque en el centro funciona en cualquier parte de la pantalla, incluso sobre la unión de dos páginas, y una línea discontinua fina marca el final de cada página.
-- Lector: la barra de plumas ya no se mueve al abrir la barra de herramientas.
-- Bordes más suaves en la animación de apertura.
+Folio 1.0.44
+- Lector: la barra de selección ahora sigue tu dedo con suavidad al arrastrarla, en lugar de saltar.
