@@ -1,2 +1,2 @@
-Folio 1.0.44
-- Leitor: a barra de seleção agora acompanha o dedo com suavidade ao ser arrastada, em vez de pular.
+Folio 1.0.45
+- Leitor: na leitura de uma página com Ajustar à largura, ir e voltar entre páginas não perde mais as páginas pré-carregadas.

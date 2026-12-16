@@ -324,6 +324,10 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         neighboursJob = scope.launch {
             delay(120)
             current.retainAdjustments(adjustments)
+            // Only as many pages as the cache holds together with this one: a page wider than usual (Fit Width) weighs about 12 MB,
+            // and preloading more would push out the pages being preloaded, so they would be lost after a turn or two.
+            val own = bitmap?.allocationByteCount?.toLong() ?: 0L
+            var budget = PdfPageCache.sharp.maxBytes - own
             for (next in order) {
                 if (next !in 0 until current.pageCount) continue
                 ensureActive()
@@ -333,6 +337,9 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                     val box = cropFor(next) ?: RectF(0f, 0f, 1f, 1f)
                     val visible = pdfVisibleWidth(width.toFloat(), height.toFloat(), 24f + dp(displayMargin), ratio, box.width(), box.height(), fitWidth, zoom)
                     val key = pdfRenderKeyWidth(pdfPageWidth(visible, box.width()))
+                    val cost = key.toLong() * (key / ratio).toLong() * 4
+                    if (cost > budget) return@launch
+                    budget -= cost
                     if (current.cachedSharp(next, key, adjustments) == null) withContext(Dispatchers.IO) { current.renderAdjusted(next, key, adjustments) }
                 } catch (cancelled: CancellationException) { throw cancelled }
                 catch (error: OutOfMemoryError) { PdfPageCache.clearAll(); return@launch }

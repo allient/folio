@@ -1,2 +1,2 @@
-Folio 1.0.44
-- Reader: Die Auswahlleiste folgt beim Ziehen jetzt flüssig deinem Finger, statt herumzuspringen.
+Folio 1.0.45
+- Reader: Beim Lesen einzelner Seiten mit Breite anpassen gehen beim Hin- und Herblättern die vorab geladenen Seiten nicht mehr verloren.
