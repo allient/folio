@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -536,9 +537,9 @@ class ReaderActivity : AppCompatActivity() {
                         val session = pdf!!
                         val records = model.annotations + listOfNotNull(selected?.let { ReaderAnnotation("selection",doc!!.id,AnnotationKind.HIGHLIGHT,it.anchor,color=0xFF76B9EF.toInt(),createdAt=0) })
                         @Composable fun PdfPage(index: Int, modifier: Modifier, baseHeightPx: Float = 0f, onDocumentZoom: ((Float, Float, Float) -> Unit)? = null) {
-                        val fittedContent by produceState<android.graphics.RectF?>(null, session, index, pdfContentFit) {
-                            value = null
-                            if (pdfContentFit) {
+                        val fittedContent by produceState<android.graphics.RectF?>(session.knownContentBounds(index).takeIf { pdfContentFit }, session, index, pdfContentFit) {
+                            value = session.knownContentBounds(index).takeIf { pdfContentFit }
+                            if (pdfContentFit && value == null) {
                                 try { value = withContext(Dispatchers.IO) { session.contentBounds(index) } }
                                 catch (cancelled: CancellationException) { throw cancelled }
                                 catch (error: Exception) { model.error = error.userMessage(resources, R.string.reader_error_fit) }
@@ -547,6 +548,13 @@ class ReaderActivity : AppCompatActivity() {
                         AndroidView(factory={PdfPageReaderView(it)},update={ view ->
                             view.penState = penState
                             view.show(session,index,records); view.tool=tool; view.chromeVisible=chromeVisible; view.brush=penBrush; view.inkColor=penBrush.color
+                            view.cropFor = { neighbour ->
+                                cropRect ?: if (pdfContentFit) {
+                                    try { withContext(Dispatchers.IO) { session.contentBounds(neighbour) } }
+                                    catch (cancelled: CancellationException) { throw cancelled }
+                                    catch (error: Exception) { null }
+                                } else null
+                            }
                             view.setLayout(pdfContentFit && pdfFitWidth, cropRect ?: fittedContent, pdfEnhancement, pdfList || (pdfSpread && tool == "Read"), pdfRtl, alignTop = pdfContentFit && cropRect == null, clipCrop = cropRect != null)
                             view.setDisplay(pdfZoom, pdfMargin, pdfContrast, pdfBrightness)
                             view.nightPages = nightPages
@@ -696,7 +704,14 @@ class ReaderActivity : AppCompatActivity() {
                                         with(density) { fitWidthSlotHeight(paneWidth.toPx(), 24f + pdfMargin * density.density, ratio, box.width(), box.height()).toDp() }
                                     } ?: (paneWidth / ratio)
                                     // A sideways drag on a zoomed page pans every page.
-                                    PdfPage(index, Modifier.fillMaxWidth().height(baseHeight * pdfLiveZoom), with(density) { baseHeight.toPx() }) { _, x, _ -> pdfPanX = x }
+                                    // A thin dashed line marks where one page ends: darker grey on a light page, lighter on a dark one (it lies over the page, so it follows the page theme, not the app theme).
+                                    val lastPage = index == session.pageCount - 1
+                                    PdfPage(index, Modifier.fillMaxWidth().height(baseHeight * pdfLiveZoom).drawWithContent {
+                                        drawContent()
+                                        if (!lastPage) drawLine(if (nightPages) androidx.compose.ui.graphics.Color(0xFFB0B0B0).copy(alpha = .45f) else androidx.compose.ui.graphics.Color(0xFF606060).copy(alpha = .5f), androidx.compose.ui.geometry.Offset(0f, size.height - .5.dp.toPx()),
+                                            androidx.compose.ui.geometry.Offset(size.width, size.height - .5.dp.toPx()), strokeWidth = 1.dp.toPx(),
+                                            pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
+                                    }, with(density) { baseHeight.toPx() }) { _, x, _ -> pdfPanX = x }
                                 }
                             }
                             // Below the writing bar, which covers the top of the page, and above the status line.

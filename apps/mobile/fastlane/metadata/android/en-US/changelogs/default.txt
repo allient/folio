@@ -1,5 +1,5 @@
-Folio 1.0.42
-- Reader: Handwriting now keeps the drawing bar on screen, and Select on a scanned page returns to Read mode.
-- Straight highlighter is also in the PDF reader (Gestures).
-- Dark theme: stamps and font cards now follow it.
-- Hindi: a sign written above the next line no longer joins the word above.
+Folio 1.0.43
+- Reader: in single-page reading, the next pages are prepared ahead, so turning a page no longer shows a blank one.
+- Reader: a tap in the middle works anywhere on the screen, even over the join between two pages, and a thin dashed line now marks the end of each page.
+- Reader: the pen bar no longer shifts when the toolbar opens.
+- Smoother edges in the opening animation.

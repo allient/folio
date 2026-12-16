@@ -156,6 +156,9 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
         return image
     }
     private val contentBoxes = linkedMapOf<Int, RectF>()
+    private val contentSeen = java.util.concurrent.ConcurrentHashMap<Int, RectF>()
+    /** The trimmed content box of a page if it was worked out before, readable from the main thread (Fit Screen / Fit Width). */
+    fun knownContentBounds(page: Int): RectF? = contentSeen[page]?.let { RectF(it) }
     /** Low-resolution raster analysis also handles scanned pages and illustrations. */
     @Synchronized fun contentBounds(page: Int): RectF {
         contentBoxes[page]?.let { return RectF(it) }
@@ -176,8 +179,8 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
             else RectF((left - 6).coerceAtLeast(0).toFloat() / image.width, (top - 6).coerceAtLeast(0).toFloat() / image.height,
                 (right + 7).coerceAtMost(image.width).toFloat() / image.width, (bottom + 7).coerceAtMost(image.height).toFloat() / image.height)
         } finally { image.recycle() }
-        contentBoxes[page] = result
-        while (contentBoxes.size > 16) contentBoxes.remove(contentBoxes.keys.first())
+        contentBoxes[page] = result; contentSeen[page] = RectF(result)
+        while (contentBoxes.size > 16) contentBoxes.keys.first().let { contentBoxes.remove(it); contentSeen.remove(it) }
         return RectF(result)
     }
     @Synchronized fun render(page: Int, width: Int, config: Bitmap.Config = Bitmap.Config.ARGB_8888): Bitmap {
@@ -298,6 +301,45 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     var onInk: (String) -> Unit = {}
     var onErase: (ReaderAnnotation) -> Unit = {}
     var onPageTurn: (forward: Boolean) -> Unit = {}
+    /** The crop a page will have once shown (the manual crop, or its trimmed content with Fit Screen / Fit Width; null: the whole page). */
+    var cropFor: suspend (Int) -> RectF? = { null }
+    private var neighboursJob: Job? = null
+    private var lastPrerendered = -1
+    private var turnDirection = 1
+    /**
+     * Single-page reading: two pages ahead and one behind (in the direction of the last turn) are rendered ahead, at the width their view will ask for, so a
+     * swipe finds them in the cache and shows them at once instead of a white page. One at a time (a new page cancels the rest),
+     * nearest first, and only while memory allows.
+     */
+    private fun prerenderNeighbours() {
+        val current = session ?: return
+        neighboursJob?.cancel()
+        if (documentZoom || scrolling || width <= 0 || height <= 0) return
+        val index = page
+        if (lastPrerendered >= 0 && index != lastPrerendered) turnDirection = if (index > lastPrerendered) 1 else -1
+        lastPrerendered = index
+        val adjustments = imageAdjustments
+        // Two pages ahead and one behind, in the direction of the last turn (as the scrolling list does).
+        val order = listOf(index + turnDirection, index + 2 * turnDirection, index - turnDirection)
+        neighboursJob = scope.launch {
+            delay(120)
+            current.retainAdjustments(adjustments)
+            for (next in order) {
+                if (next !in 0 until current.pageCount) continue
+                ensureActive()
+                if (!PdfPageCache.memoryAllows(context)) return@launch
+                try {
+                    val ratio = current.knownAspect(next) ?: withContext(Dispatchers.IO) { current.aspect(next) }
+                    val box = cropFor(next) ?: RectF(0f, 0f, 1f, 1f)
+                    val visible = pdfVisibleWidth(width.toFloat(), height.toFloat(), 24f + dp(displayMargin), ratio, box.width(), box.height(), fitWidth, zoom)
+                    val key = pdfRenderKeyWidth(pdfPageWidth(visible, box.width()))
+                    if (current.cachedSharp(next, key, adjustments) == null) withContext(Dispatchers.IO) { current.renderAdjusted(next, key, adjustments) }
+                } catch (cancelled: CancellationException) { throw cancelled }
+                catch (error: OutOfMemoryError) { PdfPageCache.clearAll(); return@launch }
+                catch (error: Exception) { /* the page reports its own failure when it shows */ }
+            }
+        }
+    }
     var onPageTap: (x: Float, y: Float, width: Float, height: Float) -> Boolean = { _, _, _, _ -> false }
     var gestures = ReaderGesturePreferences()
     /** Off: only a pen writes or erases; a finger (or a resting palm) scrolls and zooms instead. Shared with notebooks. */
@@ -558,6 +600,16 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         if (!documentZoom || !getLocalVisibleRect(visible)) visible.set(0, 0, width, height)
         return visible
     }
+    private val origin = IntArray(2)
+    /**
+     * The tap as [onPageTap] reads it. In the continuous scroll the middle zone belongs to the window, not to each page: measured on a
+     * page's own visible part, two neighbours leave a dead band around the join where a middle tap shows nothing.
+     */
+    private fun pageTap(x: Float, y: Float, shown: Rect): Boolean {
+        if (!documentZoom) return onPageTap(x - shown.left, y - shown.top, shown.width().toFloat(), shown.height().toFloat())
+        getLocationInWindow(origin)
+        return onPageTap(x + origin[0], y + origin[1], rootView.width.toFloat(), rootView.height.toFloat())
+    }
     /** A nearly straight highlighter mark as a straight one, points every few pixels so Ink draws it evenly (null when it is not one). */
     private fun straightHighlight(points: List<PointF>, pressures: List<Float>, brush: BrushStyle?): StraightMark? {
         if (!straightHighlighter || brush?.name != "Highlighter" || points.size < 3) return null
@@ -675,6 +727,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                 // Only a page with marks waits for them; one without shows the moment its bitmap is known.
                 if (annotations.any { it.page == index }) projectionJob?.join()
                 ensureActive(); bitmap = rendered; matte = pageMatte(rendered); invalidate()
+                prerenderNeighbours()
                 textLines = withContext(Dispatchers.IO) { current.textLines(index) }
                 contentDescription = "PDF page ${index+1}. ${if(textLines.isEmpty()) "Scanned page. Use Recognize text to enable highlighting." else "${textLines.size} text passages. Select a passage to annotate."}"
                 accessibility.invalidateRoot()
@@ -1049,7 +1102,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                 val held = event.eventTime - downAt >= android.view.ViewConfiguration.getLongPressTimeout()
                 val point = normalize(event.x,event.y)
                 // While writing or erasing, a short touch (the dot of an "i", a full stop) is ink, never a page tap that opens the menu or turns the page.
-                val pageTapHandled = isTap && !held && tool != "Pen" && tool != "Eraser" && tool != "Pan" && shownPart().let { shown -> onPageTap(event.x - shown.left, event.y - shown.top, shown.width().toFloat(), shown.height().toFloat()) }
+                val pageTapHandled = isTap && !held && tool != "Pen" && tool != "Eraser" && tool != "Pan" && shownPart().let { shown -> pageTap(event.x, event.y, shown) }
                 if (!pageTapHandled && drawing && (tool == "Select" || (gestures.clickLongPress && tool == "Read" && held && isTap))) {
                     val end = normalize(event.x,event.y); val beginning = start
                     val longPressSelect = tool == "Read" && held && isTap

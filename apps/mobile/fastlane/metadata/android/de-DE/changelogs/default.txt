@@ -1,5 +1,5 @@
-Folio 1.0.42
-- Reader: Handschrift lässt die Zeichenleiste sichtbar, und Auswählen auf einer gescannten Seite wechselt zurück in den Lesemodus.
-- Der gerade Textmarker ist jetzt auch im PDF-Reader (Gesten).
-- Dunkles Design: Stempel und Schriftkarten folgen ihm jetzt.
-- Hindi: Ein Zeichen über der nächsten Zeile wird nicht mehr dem Wort darüber zugeordnet.
+Folio 1.0.43
+- Reader: Beim Lesen einzelner Seiten werden die nächsten Seiten vorab vorbereitet, sodass beim Umblättern keine leere Seite mehr erscheint.
+- Reader: Ein Tipp in die Mitte funktioniert überall auf dem Bildschirm, auch über dem Übergang zweier Seiten, und eine dünne gestrichelte Linie markiert das Ende jeder Seite.
+- Reader: Die Stiftleiste verschiebt sich nicht mehr, wenn die Werkzeugleiste erscheint.
+- Weichere Kanten in der Startanimation.
