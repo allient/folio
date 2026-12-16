@@ -846,7 +846,8 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         // What shows around a page that does not fill the view is the page's own edge colour, through the same filter as the page
         // (a book page on #F8F8F8 would otherwise end in a white band, and dark pages would end in white).
         paint.style = Paint.Style.FILL; paint.color = matte; paint.colorFilter = pageFilter; canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint); paint.colorFilter = null
-        val b = bounds(); paint.color = Color.WHITE; canvas.drawRect(b, paint)
+        // The blank page shown while the next one renders goes through the page filter too: in dark pages it is dark, never a white flash.
+        val b = bounds(); paint.color = Color.WHITE; paint.colorFilter = pageFilter; canvas.drawRect(b, paint); paint.colorFilter = null
         val pageClip = canvas.save()
         clipPage(canvas, b)
         bitmap?.let { paint.alpha = 255; paint.colorFilter = pageFilter; canvas.drawBitmap(it, null, b, paint); paint.colorFilter = null }

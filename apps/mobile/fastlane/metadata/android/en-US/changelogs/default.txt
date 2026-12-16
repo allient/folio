@@ -1,2 +1,2 @@
-Folio 1.0.45
-- Reader: in single-page reading with Fit Width, going back and forth between pages no longer loses the preloaded pages.
+Folio 1.0.46
+- Reader: no more white flash when turning pages with the dark page theme.

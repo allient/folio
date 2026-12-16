@@ -1,2 +1,2 @@
-Folio 1.0.45
-- Lecteur : en lecture page par page avec Ajuster à la largeur, les allers-retours entre pages ne perdent plus les pages préchargées.
+Folio 1.0.46
+- Lecteur : plus de flash blanc en tournant les pages avec le thème de page sombre.

@@ -1,2 +1,2 @@
-Folio 1.0.45
-- Leitor: na leitura de uma página com Ajustar à largura, ir e voltar entre páginas não perde mais as páginas pré-carregadas.
+Folio 1.0.46
+- Leitor: não há mais flash branco ao virar a página com o tema de página escuro.
