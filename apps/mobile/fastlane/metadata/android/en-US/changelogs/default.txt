@@ -1,2 +1,2 @@
-Folio 1.0.44
-- Reader: the selection toolbar now follows your finger smoothly when you drag it, instead of jumping around.
+Folio 1.0.45
+- Reader: in single-page reading with Fit Width, going back and forth between pages no longer loses the preloaded pages.

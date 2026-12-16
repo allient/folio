@@ -1,2 +1,2 @@
-Folio 1.0.44
-- Lecteur : la barre de sélection suit maintenant votre doigt en douceur quand vous la déplacez, au lieu de sauter.
+Folio 1.0.45
+- Lecteur : en lecture page par page avec Ajuster à la largeur, les allers-retours entre pages ne perdent plus les pages préchargées.
