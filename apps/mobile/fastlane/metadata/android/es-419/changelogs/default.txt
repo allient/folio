@@ -1,2 +1,2 @@
-Folio 1.0.45
-- Lector: en lectura de una página con Ajustar al ancho, ir y volver entre páginas ya no pierde las páginas precargadas.
+Folio 1.0.46
+- Lector: ya no hay destello blanco al pasar de página con el tema de página oscuro.

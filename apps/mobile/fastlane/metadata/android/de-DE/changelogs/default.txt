@@ -1,2 +1,2 @@
-Folio 1.0.45
-- Reader: Beim Lesen einzelner Seiten mit Breite anpassen gehen beim Hin- und Herblättern die vorab geladenen Seiten nicht mehr verloren.
+Folio 1.0.46
+- Reader: Beim Umblättern mit dunklem Seitendesign gibt es keinen weißen Blitz mehr.
