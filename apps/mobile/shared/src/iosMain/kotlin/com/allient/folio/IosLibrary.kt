@@ -9,6 +9,7 @@ import com.allient.folio.home.parentOf
  */
 class IosLibrary(path: String = documentsPath("knotes.db")) {
     var onChange: (() -> Unit)? = null
+    val books = IosBooks()
     internal val core = LibraryCore(IosLibraryBackend(path), IosLibraryScheduler { onChange?.invoke() }, IosLibraryMessages())
 
     val loading: Boolean get() = core.loading

@@ -18,11 +18,11 @@ import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.UIKit.UIViewController
 
 /** The library on iOS: the shared Compose screen. Opening a notebook is left to the native navigation. */
-fun LibraryViewController(library: IosLibrary, onOpen: (String) -> Unit): UIViewController =
-    ComposeUIViewController { IosLibraryContent(library.core, onOpen) }
+fun LibraryViewController(library: IosLibrary, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit): UIViewController =
+    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook) }
 
 @Composable
-private fun IosLibraryContent(core: LibraryCore, onOpen: (String) -> Unit) {
+private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit) {
     var preferences by remember { mutableStateOf(HomePreferences()) }
     val dates = remember { NSDateFormatter().apply { dateStyle = NSDateFormatterMediumStyle } }
     fun change(id: String, edit: (Notebook) -> Notebook) = core.saveNotes(core.notebooks.map { if (it.id == id) edit(it) else it })
@@ -39,6 +39,15 @@ private fun IosLibraryContent(core: LibraryCore, onOpen: (String) -> Unit) {
                     onSettingsChange = core::updateLibrary,
                     // Files are not on iOS yet (odd/tasks/ios-parity.md, P5).
                     onImport = {},
+                    books = books.documents.map { book -> HomeBook(
+                        book.id, book.title, book.author, book.format, book.folderId, book.favorite, book.openedAt, book.createdAt,
+                        dates.stringFromDate(NSDate.dateWithTimeIntervalSince1970(book.createdAt / 1000.0)),
+                        book.progress.toFloat(), book.pageCount, missing = false, deletedAt = book.deletedAt,
+                    ) },
+                    onOpenBook = { id -> books.opened(id); onOpenBook(id) },
+                    onImportBook = onImportBook,
+                    onMoveBook = books::move,
+                    onFavoriteBook = books::setFavorite,
                     professionPromptReady = false,
                     onOpen = { id -> core.markOpened(id); onOpen(id) },
                     onCreate = { name, template, folder, infinite, colour, aspect, done ->
@@ -51,6 +60,7 @@ private fun IosLibraryContent(core: LibraryCore, onOpen: (String) -> Unit) {
                     onTrash = { kind, ids ->
                         val now = nowMillis()
                         if (kind == "note") core.saveNotes(LibraryTrash.trashNotebooks(core.notebooks, ids, now))
+                        else if (kind == "book") ids.forEach(books::trash)
                         else if (kind == "folder") core.updateLibrary(ids.fold(core.library) { library, id -> LibraryTrash.trashFolder(library, id, now) })
                     },
                     onFavorite = { id -> change(id) { it.copy(favorite = !it.favorite, updatedAt = nowMillis()) } },
@@ -67,15 +77,18 @@ private fun IosLibraryContent(core: LibraryCore, onOpen: (String) -> Unit) {
                     thumbnail = { id, modifier -> core.notebooks.firstOrNull { it.id == id }?.let { PageInk(it.pages.first(), modifier) } },
                     onRestore = { kind, id ->
                         if (kind == "note") core.saveNotes(LibraryTrash.restoreNotebook(core.notebooks, id))
+                        else if (kind == "book") books.restore(id)
                         else if (kind == "folder") core.updateLibrary(LibraryTrash.restoreFolder(core.library, id))
                     },
                     onDeleteForever = { kind, ids ->
                         if (kind == "note") core.saveNotes(LibraryTrash.deleteNotebooksForever(core.notebooks, ids))
+                        else if (kind == "book") books.deleteForever(ids)
                         else if (kind == "folder") LibraryTrash.deleteFoldersForever(core.notebooks, core.library, ids).let { (kept, library) -> core.saveAll(kept, library) }
                     },
                     onEmptyTrash = {
                         val folders = core.library.folders.filter { it.deletedAt > 0 }.map { it.id }.toSet()
                         val (kept, library) = LibraryTrash.deleteFoldersForever(core.notebooks, core.library, folders)
+                        books.deleteForever(books.documents.map { it.id })
                         core.saveAll(LibraryTrash.deleteNotebooksForever(kept, kept.filter { it.deletedAt > 0 }.map { it.id }.toSet()), library)
                     },
                     preferences = preferences, onPreferencesChange = { preferences = it },

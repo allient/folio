@@ -10,7 +10,7 @@ Branch `feature/ios-port`; delivery: ask-on-risk; runner: `bun run test:android`
 - P1 (S1) Library on iPad: common SQLite storage, `NotebookHome`, create/rename/move/trash notebooks and folders, settings. Inline. Pending.
 - P2 (S1) Notebook editor, core: pages, pens, eraser, undo, page templates and colours over PencilKit. Pending.
 - P3 (S1) Notebook editor, objects and tools: text, images, tables, notes, shapes, lasso, stickers, stamps, laser, recordings. Pending.
-- P4 (S1) Reader: PDF screens and annotations over PDFKit; EPUB over Readium Swift. Pending.
+- P4 (S1) Reader: PDF screens and annotations over PDFKit; EPUB over Readium Swift. Started: PDF import (system picker), library Books tab, native reader with page controls, search and saved page, verified on the iPad simulator. Pending: annotations, contents, bookmarks, covers, book preferences, EPUB.
 - P5 (S1) Files: import/export, `.folio` archives, backups, share and open-with. Pending.
 - P6 (S1) Live boards, handwriting recognition and Beautify, Office import, analytics, updates (iOS equivalents where they exist). Pending.
 
