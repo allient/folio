@@ -47,6 +47,9 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
         }
+        iosMain.dependencies {
+            implementation(libs.androidx.sqlite.bundled)
+        }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

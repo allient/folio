@@ -1,5 +1,6 @@
 [versions]
 okio = "3.16.0"
+androidx-sqlite = "2.5.2"
 firebaseBom = "35.3.0"
 googleServices = "4.6.0"
 crashlyticsPlugin = "3.0.8"
@@ -20,6 +21,7 @@ lucide = "2.2.1"
 material3 = "1.13.0"
 
 [libraries]
+androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "androidx-sqlite" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-analytics = { module = "com.google.firebase:firebase-analytics" }

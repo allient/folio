@@ -4,8 +4,22 @@ import Shared
 
 /// The iPad ink canvas: PencilKit behind the shared `InkSurface` interface. Strokes cross the boundary as page
 /// fractions (0..1 across and down) so a notebook written here opens on any screen and on Android.
+/// A canvas that says when it has a size: strokes are page fractions, so they can only be placed then.
+final class PageCanvasView: PKCanvasView {
+    var onLayout: () -> Void = {}
+    var onLeave: () -> Void = {}
+    override func layoutSubviews() { super.layoutSubviews(); onLayout() }
+    override func willMove(toWindow newWindow: UIWindow?) {
+        super.willMove(toWindow: newWindow)
+        if newWindow == nil { onLeave() }
+    }
+}
+
 final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
-    private let canvas = PKCanvasView()
+    let canvas = PageCanvasView()
+    private let picker = PKToolPicker()
+    private var pending: [NativeStroke]?
+    private var wantsPicker = false
     private var silent = false
     /// Stroke widths are in the notebook's 600-unit page width.
     private let pageUnits: CGFloat = 600
@@ -22,7 +36,29 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
         canvas.drawingPolicy = .anyInput
         canvas.backgroundColor = .clear
         canvas.isOpaque = false
+        // Paper is white in both appearances, so ink keeps its colour.
+        canvas.overrideUserInterfaceStyle = .light
+        canvas.onLayout = { [weak self] in self?.laidOut() }
+        // The tool picker follows the first responder, so it must be given up when the page leaves the screen.
+        canvas.onLeave = { [weak self] in
+            guard let self else { return }
+            picker.setVisible(false, forFirstResponder: canvas)
+            canvas.resignFirstResponder()
+        }
         apply(tool)
+    }
+
+    func showToolPicker() { wantsPicker = true }
+
+    private func laidOut() {
+        guard canvas.bounds.width > 0 else { return }
+        if let strokes = pending { pending = nil; show(strokes: strokes) }
+        if wantsPicker, canvas.window != nil {
+            wantsPicker = false
+            picker.addObserver(canvas)
+            picker.setVisible(true, forFirstResponder: canvas)
+            canvas.becomeFirstResponder()
+        }
     }
 
     private var scale: CGFloat { max(canvas.bounds.width, 1) / pageUnits }
@@ -50,6 +86,7 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
     }
 
     func show(strokes: [NativeStroke]) {
+        guard canvas.bounds.width > 0 else { pending = strokes; return }
         let size = self.size
         let drawing = PKDrawing(strokes: strokes.compactMap { stroke -> PKStroke? in
             guard !stroke.points.isEmpty else { return nil }
@@ -85,7 +122,7 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
     func redo() { canvas.undoManager?.redo(); changed() }
     func canUndo() -> Bool { canvas.undoManager?.canUndo ?? false }
     func canRedo() -> Bool { canvas.undoManager?.canRedo ?? false }
-    func close() { listener = nil; canvas.delegate = nil }
+    func close() { listener = nil; canvas.delegate = nil; picker.removeObserver(canvas); picker.setVisible(false, forFirstResponder: canvas) }
 
     func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) { if !silent { changed() } }
     private func changed() { listener?.strokesChanged(strokes: strokes()) }
