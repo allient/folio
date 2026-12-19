@@ -33,18 +33,7 @@ internal class NotebookStorage(context: Context) {
     private val file = AtomicFile(File(context.filesDir, "knotes-notebooks.json"))
     val databaseFile: File = context.getDatabasePath("knotes.db")
     private val helper = Database(context.applicationContext)
-    /**
-     * A notebook as this instance last read or wrote it, and the revision its rows had then. A notebook equal to [note]
-     * (normally the same instance) is not written again. No serialized copy is kept: holding every page's JSON doubled
-     * the memory a large library needs. With [rewrite], the rows differ from [note] and are all written next time.
-     */
-    private class Known(val note: Notebook, val revision: Long, val rewrite: Boolean = false)
-    /** Where later changes to a notebook go after it was saved as a copy: the copy, and its new page ids. */
-    private class Redirect(val copyId: String, val revision: Long, val pageIds: Map<String, String>)
-    private val known = mutableMapOf<String, Known>()
-    private val redirects = mutableMapOf<String, Redirect>()
-    private var knownLibrary = com.allient.folio.home.LibrarySettings()
-    private var hasBaseline = false
+    private val sync = NotebookSync(SqliteRows(), revisionsOf(databaseFile.path), prepare = { migrateLegacy(helper.writableDatabase) })
 
     /** Non-null means existing storage could not be read; save is blocked to preserve it. */
     var loadError: String? = null
@@ -72,17 +61,9 @@ internal class NotebookStorage(context: Context) {
     }
 
     /** Takes [loaded] as what this instance's list shows from now on. */
-    fun adopt(loaded: LoadedLibrary) {
-        remember(loaded)
-        knownLibrary = loaded.library
-        hasBaseline = true
-    }
+    fun adopt(loaded: LoadedLibrary) = synchronized(LOCK) { sync.adopt(loaded.notebooks, loaded.library, loaded.revisions, loaded.rewrite) }
 
-    private fun remember(loaded: LoadedLibrary) {
-        known.clear()
-        redirects.clear()
-        loaded.notebooks.forEach { known[it.id] = Known(it, loaded.revisions[it.id] ?: 0, it.id in loaded.rewrite) }
-    }
+    private fun remember(loaded: LoadedLibrary) = sync.remember(loaded.notebooks, loaded.revisions, loaded.rewrite)
 
     /**
      * The reader's notebook editor has its own connection, and a backup may read while a page is written. A torn read
@@ -127,7 +108,7 @@ internal class NotebookStorage(context: Context) {
             }
         }
         loadError = null
-        LoadedLibrary(notes, com.allient.folio.home.LibrarySettings(), rewrite, notes.associate { it.id to revisionOf(it.id) })
+        LoadedLibrary(notes, com.allient.folio.home.LibrarySettings(), rewrite, notes.associate { it.id to sync.revisionOf(it.id) })
     } catch (error: Exception) {
         loadError = error.message ?: "Could not read saved notebooks"
         null
@@ -203,256 +184,50 @@ internal class NotebookStorage(context: Context) {
      */
     fun save(notebooks: List<Notebook>, library: com.allient.folio.home.LibrarySettings? = null): Unit = synchronized(LOCK) {
         check(loadError == null) { "Saved notebooks could not be loaded. Original data preserved: $loadError" }
-        requireUniqueIds(notebooks)
-        val pageIds = notebooks.flatMap { note -> note.pages.map { it.id } }
-        require(pageIds.distinct().size == pageIds.size) { "Page IDs must be unique across notebooks" }
-        val db = helper.writableDatabase
-        migrateLegacy(db)
-        val changed = mutableSetOf<String>()
-        db.beginTransaction()
-        try {
-            val noteIds = notebooks.mapTo(HashSet()) { it.id }
-            val keptPages = pageIds.toHashSet()
-            ids(db, "SELECT id FROM pages").filterNot { it in keptPages }.forEach { db.delete("pages", "id = ?", arrayOf(it)) }
-            ids(db, "SELECT id FROM notebooks").filterNot { it in noteIds }.forEach { db.delete("notebooks", "id = ?", arrayOf(it)); changed += it }
-            val writes = notebooks.filter { note ->
-                val before = known[note.id]
-                before?.let { requireSameType(it.note, note) }
-                before == null || before.rewrite || before.note != note
-            }
-            // Pages that left a notebook go first, so a page moved between two of them keeps its id.
-            writes.forEach { deleteLeftPages(db, it) }
-            writes.forEach { note ->
-                val before = known[note.id]
-                writeRows(db, note, before?.takeIf { !it.rewrite }?.note)
-                if (before == null || !sameContent(note, before.note)) changed += note.id
-            }
-            if (library != null) writeLibrary(db, library)
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
-        }
-        bump(changed)
-        known.clear()
-        redirects.clear()
-        notebooks.forEach { known[it.id] = Known(it, revisionOf(it.id)) }
-        library?.let { knownLibrary = it }
+        sync.save(notebooks, library)
     }
 
     /**
      * Writes only what differs between what this instance last read or wrote and [notebooks] and [library], so another
-     * writer's changes stay. Returns true when the stored library is now not what was passed, and should be read again.
-     *
-     * - A notebook someone else changed or removed meanwhile is left as it is; this one is added as a copy named by
-     *   [copyTitle] (nothing is added when only "last opened" differs).
-     * - A notebook or folder is deleted only when it is missing from the list, is in [trashed] (this instance last saw
-     *   it in Trash) and nobody else changed it.
+     * writer's changes stay (the rules are `NotebookSync`'s). Returns true when the stored library is now not what was
+     * passed, and should be read again.
      */
     fun saveChanges(
         notebooks: List<Notebook>, library: com.allient.folio.home.LibrarySettings,
         trashed: Set<String>, copyTitle: (String) -> String,
-    ): Boolean = synchronized(LOCK) {
-        check(hasBaseline) { "Saved notebooks were not loaded. Original data preserved." }
-        requireUniqueIds(notebooks)
-        val db = helper.writableDatabase
-        migrateLegacy(db)
-        var diverged = false
-        val changed = mutableSetOf<String>()
-        /** Notebooks to write in place, with what their rows hold now (null: write every page). */
-        val inPlace = mutableListOf<Pair<Notebook, Notebook?>>()
-        val copies = mutableMapOf<String, Pair<Notebook, Map<String, String>>>()
-        val untouched = mutableListOf<Notebook>()
-        val removed = mutableListOf<String>()
-        /** Written notebooks of which a page got a new id: their rows differ from the list. */
-        val renamed = mutableSetOf<String>()
-        db.beginTransaction()
-        try {
-            fun unchangedSince(id: String, revision: Long) = revisionOf(id) == revision && exists(db, id)
-            notebooks.forEach { note ->
-                val before = known[note.id]
-                val redirect = redirects[note.id]
-                if (before != null && !before.rewrite && before.note == note) return@forEach
-                before?.let { requireSameType(it.note, note) }
-                when {
-                    redirect != null -> {
-                        diverged = true
-                        val reuse = unchangedSince(redirect.copyId, redirect.revision)
-                        copies[note.id] = asCopy(note, if (reuse) redirect.copyId else UUID.randomUUID().toString(),
-                            if (reuse) redirect.pageIds else emptyMap(), copyTitle)
-                    }
-                    before == null && !exists(db, note.id) -> inPlace += note to null
-                    before != null && unchangedSince(note.id, before.revision) -> inPlace += note to before.note.takeIf { !before.rewrite }
-                    else -> {
-                        diverged = true
-                        val onlyViewed = before != null && note.copy(openedAt = before.note.openedAt, lastViewedPageId = before.note.lastViewedPageId) == before.note
-                        if (onlyViewed) untouched += note else copies[note.id] = asCopy(note, UUID.randomUUID().toString(), emptyMap(), copyTitle)
-                    }
-                }
-            }
-            val listed = notebooks.mapTo(HashSet()) { it.id }
-            known.forEach { (id, before) ->
-                if (id in listed) return@forEach
-                val redirect = redirects[id]
-                val target = redirect?.copyId ?: id
-                if (id in trashed && unchangedSince(target, redirect?.revision ?: before.revision)) {
-                    db.delete("pages", "notebook_id = ?", arrayOf(target))
-                    db.delete("notebooks", "id = ?", arrayOf(target))
-                    changed += target
-                } else diverged = true
-                removed += id
-            }
-            val writes = inPlace + copies.values.map { it.first to null }
-            // Pages that left a notebook go first, so a page moved between two written notebooks keeps its id.
-            writes.forEach { (note, _) -> deleteLeftPages(db, note) }
-            writes.forEach { (note, before) ->
-                // A copy has no known notebook under its id, and always counts as a change.
-                val seen = known[note.id]?.note
-                if (writeRows(db, note, before, seen)) { diverged = true; renamed += note.id }
-                if (seen == null || !sameContent(note, seen)) changed += note.id
-            }
-            if (library != knownLibrary) {
-                val stored = readLibrary(db)
-                val merged = mergeLibrary(knownLibrary, library, stored, trashed)
-                if (merged != stored) writeLibrary(db, merged)
-                if (merged.folders.toSet() != library.folders.toSet() || merged.downloaded != library.downloaded) diverged = true
-            }
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
+    ): Boolean = synchronized(LOCK) { sync.saveChanges(notebooks, library, trashed, copyTitle) }
+
+    /** Forgets the notebooks that have nothing to save and returns the others (see `NotebookSync.keepOnlyChanged`). */
+    fun keepOnlyChanged(notebooks: List<Notebook>): List<Notebook> = synchronized(LOCK) { sync.keepOnlyChanged(notebooks) }
+
+    /** The rows of `knotes.db` for [NotebookSync]. */
+    private inner class SqliteRows : NotebookRows {
+        private val db get() = helper.writableDatabase
+        private fun ids(query: String, vararg arguments: String): List<String> =
+            db.rawQuery(query, arguments).use { rows -> buildList { while (rows.moveToNext()) add(rows.getString(0)) } }
+
+        override fun <T> transaction(block: () -> T): T {
+            db.beginTransaction()
+            try { return block().also { db.setTransactionSuccessful() } } finally { db.endTransaction() }
         }
-        // Only after the commit: a failed save leaves what this instance knows as it was.
-        bump(changed)
-        inPlace.forEach { (note, _) -> known[note.id] = Known(note, revisionOf(note.id), note.id in renamed) }
-        val originals = notebooks.associateBy { it.id }
-        copies.forEach { (id, copy) ->
-            known[id] = Known(originals.getValue(id), STALE)
-            redirects[id] = Redirect(copy.first.id, revisionOf(copy.first.id), copy.second)
+        override fun notebookExists(id: String) = ids("SELECT id FROM notebooks WHERE id = ?", id).isNotEmpty()
+        override fun notebookIds() = ids("SELECT id FROM notebooks")
+        override fun pageIds() = ids("SELECT id FROM pages")
+        override fun pageIdsOf(notebookId: String) = ids("SELECT id FROM pages WHERE notebook_id = ?", notebookId)
+        override fun notebooksHoldingPage(pageId: String) = ids("SELECT notebook_id FROM pages WHERE id = ?", pageId)
+        override fun metadata(id: String): String? = db.rawQuery("SELECT payload FROM notebooks WHERE id = ?", arrayOf(id)).use { if (it.moveToFirst()) it.getString(0) else null }
+        override fun deletePage(id: String) { db.delete("pages", "id = ?", arrayOf(id)) }
+        override fun deletePagesOf(notebookId: String) { db.delete("pages", "notebook_id = ?", arrayOf(notebookId)) }
+        override fun deleteNotebook(id: String) { db.delete("notebooks", "id = ?", arrayOf(id)) }
+        override fun putNotebook(id: String, title: String, updatedAt: Long, payload: String) {
+            db.replaceOrThrow("notebooks", null, ContentValues().apply { put("id", id); put("title", title); put("updated_at", updatedAt); put("payload", payload) })
         }
-        untouched.forEach { known[it.id] = Known(it, STALE) }
-        removed.forEach { known.remove(it); redirects.remove(it) }
-        knownLibrary = library
-        diverged
-    }
-
-    /**
-     * Forgets the notebooks in [notebooks] that have nothing to save and returns the others, so that unsaved changes
-     * kept after their screen closed do not hold the whole library in memory. [saveChanges] with the result does the same.
-     */
-    fun keepOnlyChanged(notebooks: List<Notebook>): List<Notebook> = synchronized(LOCK) {
-        val clean = notebooks.filter { known[it.id]?.note == it }.mapTo(HashSet()) { it.id }
-        clean.forEach { known.remove(it); redirects.remove(it) }
-        notebooks.filterNot { it.id in clean }
-    }
-
-    private fun asCopy(note: Notebook, id: String, pageIds: Map<String, String>, copyTitle: (String) -> String): Pair<Notebook, Map<String, String>> {
-        val ids = note.pages.associate { it.id to (pageIds[it.id] ?: UUID.randomUUID().toString()) }
-        val copy = note.copy(id = id, title = copyTitle(note.title), updatedAt = System.currentTimeMillis(),
-            pages = note.pages.map { it.copy(id = ids.getValue(it.id)) }, lastViewedPageId = note.lastViewedPageId?.let { ids[it] ?: it })
-        return copy to ids
-    }
-
-    /**
-     * Applies what changed from [base] to [mine] on top of [stored]. A folder field is applied only while the stored one
-     * is still what [base] had, so a newer value is never overwritten.
-     */
-    private fun mergeLibrary(
-        base: com.allient.folio.home.LibrarySettings, mine: com.allient.folio.home.LibrarySettings,
-        stored: com.allient.folio.home.LibrarySettings, trashed: Set<String>,
-    ): com.allient.folio.home.LibrarySettings {
-        val before = base.folders.associateBy { it.id }
-        val folders = LinkedHashMap(stored.folders.associateBy { it.id })
-        mine.folders.forEach { folder ->
-            val seen = before[folder.id]
-            val now = folders[folder.id]
-            if (folder == seen) return@forEach
-            // Added here. One this instance saw and another has since removed stays removed.
-            if (now == null) { if (seen == null) folders[folder.id] = folder }
-            else if (seen != null) {
-                fun <T> field(get: (com.allient.folio.home.NoteFolder) -> T): T = if (get(now) == get(seen)) get(folder) else get(now)
-                folders[folder.id] = now.copy(name = field { it.name }, color = field { it.color }, style = field { it.style },
-                    deletedAt = field { it.deletedAt }, parentId = field { it.parentId })
-            }
+        override fun putPage(id: String, notebookId: String, position: Int, payload: String) {
+            db.replaceOrThrow("pages", null, ContentValues().apply { put("id", id); put("notebook_id", notebookId); put("position", position); put("payload", payload) })
         }
-        val listed = mine.folders.mapTo(HashSet()) { it.id }
-        base.folders.forEach { if (it.id !in listed && it.id in trashed && folders[it.id] == it) folders.remove(it.id) }
-        return stored.copy(folders = folders.values.toList(),
-            downloaded = stored.downloaded - (base.downloaded - mine.downloaded) + (mine.downloaded - base.downloaded))
+        override fun library() = readLibrary(db)
+        override fun putLibrary(settings: com.allient.folio.home.LibrarySettings) = writeLibrary(db, settings)
     }
-
-    /**
-     * Whether two notebooks differ only in when and where they were last opened. Revisions count changes of everything
-     * else, so opening a notebook, or writing it again only to store ids or a migrated shape, is not a conflict.
-     */
-    private fun sameContent(note: Notebook, other: Notebook) =
-        note.copy(openedAt = other.openedAt, lastViewedPageId = other.lastViewedPageId) == other
-
-    /**
-     * [note] with the newer view fields: another instance may have opened it since this one saw it as [seen]. The latest
-     * opening wins, and the stored page stays unless this instance moved.
-     */
-    private fun withStoredView(db: SQLiteDatabase, note: Notebook, seen: Notebook): Notebook =
-        db.rawQuery("SELECT payload FROM notebooks WHERE id = ?", arrayOf(note.id)).use { row ->
-            if (!row.moveToFirst()) return note
-            val stored = JSONObject(row.getString(0))
-            val page = stored.optString("lastViewedPageId", "").takeIf { id ->
-                note.lastViewedPageId == seen.lastViewedPageId && note.pages.any { it.id == id }
-            }
-            note.copy(openedAt = maxOf(note.openedAt, stored.optLong("openedAt", 0)), lastViewedPageId = page ?: note.lastViewedPageId)
-        }
-
-    private fun requireUniqueIds(notebooks: List<Notebook>) {
-        require(notebooks.map { it.id }.distinct().size == notebooks.size) { "Notebook IDs must be unique" }
-    }
-
-    private fun requireSameType(before: Notebook, note: Notebook) {
-        require(before.infiniteCanvas == note.infiniteCanvas) { "Canvas type is fixed when a notebook is created" }
-    }
-
-    private fun ids(db: SQLiteDatabase, query: String, vararg arguments: String): List<String> =
-        db.rawQuery(query, arguments).use { rows -> buildList { while (rows.moveToNext()) add(rows.getString(0)) } }
-
-    private fun exists(db: SQLiteDatabase, notebookId: String) = ids(db, "SELECT id FROM notebooks WHERE id = ?", notebookId).isNotEmpty()
-
-    private fun deleteLeftPages(db: SQLiteDatabase, note: Notebook) {
-        val kept = note.pages.mapTo(HashSet()) { it.id }
-        ids(db, "SELECT id FROM pages WHERE notebook_id = ?", note.id).filterNot { it in kept }.forEach { db.delete("pages", "id = ?", arrayOf(it)) }
-    }
-
-    /**
-     * Writes one notebook's row and the pages that differ from [before]. A page id that another notebook holds gets a new
-     * one, so that notebook keeps its page; returns true when that happened.
-     */
-    private fun writeRows(db: SQLiteDatabase, note: Notebook, before: Notebook?, seen: Notebook? = null): Boolean {
-        require(!note.infiniteCanvas || (note.pages.size <= 1 && note.pages.all { it.template == "blank" || it.template.startsWith("inf-") })) { "Infinite canvases use one surface" }
-        require(note.pages.map { it.id }.distinct().size == note.pages.size) { "Page IDs must be unique across notebooks" }
-        val json = NotebookJson.metadata(if (seen == null) note else withStoredView(db, note, seen))
-        db.replaceOrThrow("notebooks", null, ContentValues().apply {
-            put("id", note.id); put("title", note.title); put("updated_at", note.updatedAt); put("payload", json)
-        })
-        // Include order so page moves also update correctly. The comparison is by identity for untouched pages
-        // (data-class equals checks that first), so a stroke only serializes its own page.
-        val saved = HashMap<String, Pair<Int, NotebookPage>>()
-        before?.pages?.forEachIndexed { index, page -> saved[page.id] = index to page }
-        // Another instance may have stored this page under another id (it had none, so each one made its own).
-        val present = ids(db, "SELECT id FROM pages WHERE notebook_id = ?", note.id).toHashSet()
-        var renamed = false
-        note.pages.forEachIndexed { index, page ->
-            val old = saved[page.id]
-            if (old != null && old.first == index && old.second == page && page.id in present) return@forEachIndexed
-            val taken = ids(db, "SELECT notebook_id FROM pages WHERE id = ?", page.id).any { it != note.id }
-            val stored = if (taken) page.copy(id = UUID.randomUUID().toString()).also { renamed = true } else page
-            // Straight to text: building a JSONObject per point ran large pages out of memory.
-            val payload = NotebookJson.page(stored)
-            db.replaceOrThrow("pages", null, ContentValues().apply {
-                put("id", stored.id); put("notebook_id", note.id); put("position", index); put("payload", payload)
-            })
-        }
-        return renamed
-    }
-
-    private fun revisionOf(notebookId: String): Long = revisions["${databaseFile.path}/$notebookId"] ?: 0
-
-    private fun bump(notebookIds: Set<String>) = notebookIds.forEach { revisions["${databaseFile.path}/$it"] = ++lastRevision }
 
     @Synchronized
     fun loadLibrary(): com.allient.folio.home.LibrarySettings = readLibrary(helper.readableDatabase)
@@ -622,10 +397,8 @@ internal class NotebookStorage(context: Context) {
          * Which commit last changed the content of each notebook (see sameContent) or removed it, by database and id.
          * Every writer is in this process and no baseline outlives it, so nothing needs to be stored.
          */
-        private val revisions = HashMap<String, Long>()
-        private var lastRevision = 0L
-        /** Matches no revision. */
-        private const val STALE = -1L
+        private val revisionBooks = HashMap<String, Revisions>()
+        private fun revisionsOf(databasePath: String): Revisions = synchronized(LOCK) { revisionBooks.getOrPut(databasePath) { Revisions() } }
 
         /** Metadata and vectors only; portable archives must bundle image/attachment files separately. */
         fun serializeNotebook(note: Notebook): String = NotebookJson.notebook(note)
