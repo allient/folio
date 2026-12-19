@@ -28,6 +28,15 @@ interface NotebookRows {
     fun putLibrary(settings: LibrarySettings)
 }
 
+/** The library as one read found it. `NotebookStorage.adopt` makes it what later `NotebookStorage.saveChanges` calls compare with. */
+class LoadedLibrary(
+    val notebooks: List<Notebook>,
+    val library: LibrarySettings,
+    /** Notebooks whose rows must be written again even if unchanged (ids made up on read, or a migrated shape). */
+    val rewrite: Set<String>,
+    val revisions: Map<String, Long>,
+)
+
 /**
  * Which commit last changed the content of each notebook (see [NotebookSync]) or removed it. Every writer of a database
  * is in one process and no baseline outlives it, so nothing is stored. Guard it with the same lock as the writes.

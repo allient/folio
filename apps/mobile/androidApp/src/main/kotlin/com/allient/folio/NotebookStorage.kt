@@ -20,15 +20,6 @@ internal class BackupSnapshot(private val copy: SQLiteDatabase, private val dire
     }
 }
 
-/** The library as one read found it. [NotebookStorage.adopt] makes it what later [NotebookStorage.saveChanges] calls compare with. */
-internal class LoadedLibrary(
-    val notebooks: List<Notebook>,
-    val library: com.allient.folio.home.LibrarySettings,
-    /** Notebooks whose rows must be written again even if unchanged (ids made up on read, or a migrated shape). */
-    val rewrite: Set<String>,
-    val revisions: Map<String, Long>,
-)
-
 internal class NotebookStorage(context: Context) {
     private val file = AtomicFile(File(context.filesDir, "knotes-notebooks.json"))
     val databaseFile: File = context.getDatabasePath("knotes.db")
