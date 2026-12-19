@@ -1265,11 +1265,11 @@ internal class NotebookFiles(
 
     private fun visitPaths(value: Any, map: (String) -> String) {
         when (value) {
-            is JSONObject -> value.keys().asSequence().toList().forEach { key ->
+            is JObject -> value.keys().forEach { key ->
                 val child = value.get(key)
                 if (key == "path" && child is String && child.isNotBlank()) value.put(key, map(child)) else visitPaths(child, map)
             }
-            is JSONArray -> (0 until value.length()).forEach { visitPaths(value.get(it), map) }
+            is JArray -> (0 until value.length).forEach { visitPaths(value.get(it), map) }
         }
     }
 

@@ -42,6 +42,7 @@ class TextUtilsTest {
         assertEquals("a_b", "a\u202Eb".toSafeFileName("Book"))
         assertEquals("a_b_c_d", "a\\b*c?d".toSafeFileName("Book"))
         assertEquals("_", "\u0000".toSafeFileName("Book"))
+        assertEquals("a_b", "a\uD83Db".toSafeFileName("Book"))
     }
 
     @Test
