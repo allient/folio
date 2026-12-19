@@ -39,14 +39,14 @@ object NotebookJson {
         var points = 0L
         page.strokes.forEach { points += it.points.size }
         // A point takes up to about 80 characters (79.4 measured with large infinite-canvas coordinates), so 96 leaves room: room for them all up front, because a buffer that grows asks for twice its size at once.
-        val json = Json(StringBuilder((4_096L + points * 96L).coerceAtMost(200_000_000L).toInt()))
+        val json = JsonWriter(StringBuilder((4_096L + points * 96L).coerceAtMost(200_000_000L).toInt()))
         writePage(json, page)
         return json.out.toString()
     }
 
     /** A library folder. `deletedAt` is written only for folders in Trash, `parentId` only for folders inside another folder. */
     fun folder(folder: NoteFolder): String {
-        val json = Json(StringBuilder())
+        val json = JsonWriter(StringBuilder())
         json.beginObject().field("id", folder.id).field("name", folder.name).field("color", folder.color).field("style", folder.style)
         if (folder.deletedAt > 0) json.field("deletedAt", folder.deletedAt)
         folder.parentId?.let { json.field("parentId", it) }
@@ -54,8 +54,8 @@ object NotebookJson {
     }
 
     /** `{"id":…, … ,"attachments":[…]` with the object left open for what follows. */
-    private fun fields(note: Notebook): Json {
-        val json = Json(StringBuilder())
+    private fun fields(note: Notebook): JsonWriter {
+        val json = JsonWriter(StringBuilder())
         json.beginObject().field("id", note.id).field("title", note.title).field("updatedAt", note.updatedAt)
         json.field("lastViewedPageId", note.lastViewedPageId ?: "")
         json.field("infiniteCanvas", note.infiniteCanvas)
@@ -81,7 +81,7 @@ object NotebookJson {
         return json
     }
 
-    private fun writePage(json: Json, page: NotebookPage) {
+    private fun writePage(json: JsonWriter, page: NotebookPage) {
         json.beginObject()
         json.field("id", page.id).field("template", page.template).field("outline", page.outline)
         json.name("layers").beginArray()
@@ -154,63 +154,5 @@ object NotebookJson {
     private fun compact(value: Float): Double {
         val number = finite(value).toDouble()
         return if (abs(number) < 1e9) floor(number * 100_000.0 + 0.5) / 100_000.0 else number
-    }
-
-    /** Just enough JSON writing: no spaces, keys in the order written. */
-    private class Json(val out: StringBuilder) {
-        private var comma = false
-        private var afterName = false
-
-        private fun prefix() {
-            if (afterName) afterName = false else if (comma) out.append(',')
-        }
-
-        fun beginObject() = apply { prefix(); out.append('{'); comma = false }
-        fun endObject() = apply { out.append('}'); comma = true }
-        fun beginArray() = apply { prefix(); out.append('['); comma = false }
-        fun endArray() = apply { out.append(']'); comma = true }
-        fun name(key: String) = apply { if (comma) out.append(','); quote(key); out.append(':'); comma = false; afterName = true }
-
-        fun string(value: String) = apply { prefix(); quote(value); comma = true }
-        fun number(value: Int) = apply { prefix(); out.append(value); comma = true }
-        fun number(value: Long) = apply { prefix(); out.append(value); comma = true }
-        fun number(value: Float) = apply { prefix(); out.append(spell(value.toDouble(), value.toString())); comma = true }
-        fun number(value: Double) = apply { prefix(); out.append(if (value == 0.0 && 1.0 / value < 0) "-0" else spell(value, value.toString())); comma = true }
-        fun nullValue() = apply { prefix(); out.append("null"); comma = true }
-
-        fun field(key: String, value: String) = name(key).string(value)
-        fun field(key: String, value: Int) = name(key).number(value)
-        fun field(key: String, value: Long) = name(key).number(value)
-        fun field(key: String, value: Float) = name(key).number(value)
-        fun field(key: String, value: Double) = name(key).number(value)
-        fun field(key: String, value: Boolean) = apply { name(key); prefix(); out.append(if (value) "true" else "false"); comma = true }
-
-        /**
-         * A number the way org.json's `numberToString` spells it: a whole number without a decimal point, anything else
-         * as the number's own text. A NaN or infinite number throws, so a broken value fails the save instead of
-         * writing broken JSON.
-         */
-        private fun spell(double: Double, text: String): String {
-            require(double.isFinite()) { "Forbidden numeric value: $double" }
-            val whole = double.toLong()
-            return if (double == whole.toDouble()) whole.toString() else text
-        }
-
-        /** The escapes org.json's writer uses: quote, backslash and slash with a backslash, and the control characters. */
-        private fun quote(value: String) {
-            out.append('"')
-            for (c in value) {
-                when (c) {
-                    '"', '\\', '/' -> out.append('\\').append(c)
-                    '\t' -> out.append("\\t")
-                    '\b' -> out.append("\\b")
-                    '\n' -> out.append("\\n")
-                    '\r' -> out.append("\\r")
-                    '\u000c' -> out.append("\\f")
-                    else -> if (c.code <= 0x1F) out.append("\\u").append(c.code.toString(16).padStart(4, '0')) else out.append(c)
-                }
-            }
-            out.append('"')
-        }
     }
 }

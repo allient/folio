@@ -34,14 +34,14 @@ internal class ReaderStore(private val context: Context) : Closeable {
 
     val documentsDir = File(context.filesDir, "media/reader").apply { mkdirs() }
     fun documents(): List<ReaderDocument> = helper.readableDatabase.rawQuery("SELECT payload FROM documents ORDER BY opened_at DESC", null).use { rows ->
-        buildList { while (rows.moveToNext()) add(readDocument(JSONObject(rows.getString(0)))) }
+        buildList { while (rows.moveToNext()) add(readDocument(rows.getString(0))) }
     }
-    fun document(id: String): ReaderDocument? = helper.readableDatabase.rawQuery("SELECT payload FROM documents WHERE id = ?", arrayOf(id)).use { if (it.moveToFirst()) readDocument(JSONObject(it.getString(0))) else null }
+    fun document(id: String): ReaderDocument? = helper.readableDatabase.rawQuery("SELECT payload FROM documents WHERE id = ?", arrayOf(id)).use { if (it.moveToFirst()) readDocument(it.getString(0)) else null }
     fun annotations(id: String): List<ReaderAnnotation> = buildList {
-        helper.readableDatabase.forEachPayload("annotations", "document_id = ? ORDER BY created_at", arrayOf(id)) { add(readAnnotation(JSONObject(it))) }
+        helper.readableDatabase.forEachPayload("annotations", "document_id = ? ORDER BY created_at", arrayOf(id)) { add(readAnnotation(it)) }
     }
     fun saveDocument(doc: ReaderDocument) {
-        val values = ContentValues().apply { put("id", doc.id); put("hash", doc.contentHash); put("payload", writeDocument(doc).toString()); put("opened_at", doc.openedAt) }
+        val values = ContentValues().apply { put("id", doc.id); put("hash", doc.contentHash); put("payload", ReaderJson.document(doc)); put("opened_at", doc.openedAt) }
         // UPDATE, rather than REPLACE, preserves foreign-key children.
         if (helper.writableDatabase.update("documents", values, "id = ?", arrayOf(doc.id)) == 0) helper.writableDatabase.insertOrThrow("documents", null, values)
         LocalBackupScheduler.changed(context)
@@ -67,7 +67,7 @@ internal class ReaderStore(private val context: Context) : Closeable {
             require(!it.moveToFirst() || it.getString(0) == annotation.documentId) { "Annotation belongs to another document" }
         }
         helper.writableDatabase.insertWithOnConflict("annotations", null, ContentValues().apply {
-            put("id", annotation.id); put("document_id", annotation.documentId); put("payload", writeAnnotation(annotation).toString()); put("created_at", annotation.createdAt)
+            put("id", annotation.id); put("document_id", annotation.documentId); put("payload", ReaderJson.annotation(annotation)); put("created_at", annotation.createdAt)
         }, SQLiteDatabase.CONFLICT_REPLACE).also { check(it != -1L) { "Could not save annotation" } }
         LocalBackupScheduler.changed(context)
     }
@@ -196,7 +196,7 @@ internal class ReaderStore(private val context: Context) : Closeable {
      * backup's documents without their annotations; [annotations] hands them over one at a time, in book order, with the
      * position of their book.
      */
-    fun restore(version: Int, books: List<JSONObject>, annotations: ((Int, JSONObject) -> Unit) -> Unit) {
+    fun restore(version: Int, books: List<JObject>, annotations: ((Int, JObject) -> Unit) -> Unit) {
         require(version in 1..2) { "Unsupported reader backup" }
         val db = helper.writableDatabase
         db.beginTransaction()
@@ -204,7 +204,7 @@ internal class ReaderStore(private val context: Context) : Closeable {
             val existing = documents().associateBy { it.contentHash }
             val hashes = mutableSetOf<String>()
             val ids = books.map { json ->
-                val incoming = readDocument(json)
+                val incoming = ReaderJson.readDocument(json)
                 require(incoming.format in setOf("pdf", "epub") && hashes.add(incoming.contentHash)) { "Invalid or duplicate reader document" }
                 if (version == 1) {
                     require(File(incoming.path).canonicalPath.startsWith(File(context.filesDir, "media").canonicalPath + File.separator) && File(incoming.path).isFile) { "Reader original is missing" }
@@ -228,7 +228,7 @@ internal class ReaderStore(private val context: Context) : Closeable {
                         buildSet { while (rows.moveToNext()) add(rows.getString(0)) }
                     }
                 }
-                val annotation = readAnnotation(json)
+                val annotation = ReaderJson.readAnnotation(json)
                 if (annotation.id !in known) saveAnnotation(annotation.copy(documentId = ids[index]))
             }
             db.setTransactionSuccessful()
@@ -238,58 +238,33 @@ internal class ReaderStore(private val context: Context) : Closeable {
 
     companion object {
         const val DATABASE = "knotes-reader.db"
+        fun readDocument(payload: String) = ReaderJson.readDocument(notebookReader.metadata(payload))
+        fun readAnnotation(payload: String) = ReaderJson.readAnnotation(notebookReader.metadata(payload))
         /** Books are streamed to disk and Pdfium renders one page at a time, so size costs storage, not memory. */
         const val MAX_DOCUMENT_BYTES = 1024L * 1024 * 1024
         const val FREE_SPACE_MARGIN = 64L * 1024 * 1024
-        /** A book as `library.json` stores it, without its annotations: no file paths. */
-        fun backupDocument(d: ReaderDocument): JSONObject = writeDocument(d).put("path", "").put("cover", JSONObject().put("path", "")).put("sourceUri", d.sourceUri)
-        fun writeDocument(d: ReaderDocument): JSONObject = JSONObject().put("id", d.id).put("title", d.title).put("author", d.author).put("format", d.format)
-            .put("path", d.path).put("cover", JSONObject().put("path", d.coverPath)).put("hash", d.contentHash).put("pageCount", d.pageCount).put("locator", d.locator).put("progress", d.progress).put("openedAt", d.openedAt).put("sourceUri",d.sourceUri).put("folderId", d.folderId)
-            .put("favorite", d.favorite).put("createdAt", d.createdAt).put("deletedAt", d.deletedAt)
-        fun readDocument(j: JSONObject) = ReaderDocument(j.getString("id"), j.getString("title"), j.optString("author"), j.getString("format"), j.optString("path"), j.optJSONObject("cover")?.optString("path").orEmpty(), j.getString("hash"), j.optInt("pageCount"), j.optString("locator"), j.optDouble("progress", 0.0), j.optLong("openedAt"), j.optString("sourceUri"), j.optString("folderId").takeIf { it.isNotBlank() },
-            j.optBoolean("favorite", false), j.optLong("createdAt", 0).coerceAtLeast(0), j.optLong("deletedAt", 0).coerceAtLeast(0))
-        fun writeAnnotation(a: ReaderAnnotation): JSONObject = JSONObject().put("id", a.id).put("documentId", a.documentId).put("kind", a.kind.name).put("anchor", a.anchor).put("quote", a.quote).put("note", a.note).put("color", a.color).put("createdAt", a.createdAt).put("updatedAt", a.updatedAt)
-        fun readAnnotation(j: JSONObject) = ReaderAnnotation(j.getString("id"), j.getString("documentId"), AnnotationKind.valueOf(j.getString("kind")), j.getString("anchor"), j.optString("quote"), j.optString("note"), j.getInt("color"), j.getLong("createdAt"), j.getLong("updatedAt"))
     }
 }
 
-/** Which part of the reader's backup JSON a piece of text is. */
-internal enum class ReaderPart { STRUCTURE, BOOK, ANNOTATION }
-
 /** What [ReaderStore.openSnapshot] copied, read one row at a time. */
 internal class ReaderSnapshot(private val copy: SQLiteDatabase, private val directory: File) : Closeable {
-    /** The books as they are backed up. With [folderIds], a book filed in any other folder is unfiled. */
-    fun books(folderIds: Set<String>? = null): List<JSONObject> = buildList {
+    /** The books as they are backed up (written without file paths). With [folderIds], a book filed in any other folder is unfiled. */
+    fun books(folderIds: Set<String>? = null): List<ReaderDocument> = buildList {
         copy.forEachPayload("items", "kind = 0 ORDER BY at DESC, source", emptyArray()) { payload ->
-            val book = ReaderStore.readDocument(JSONObject(payload))
-            add(ReaderStore.backupDocument(if (folderIds != null && book.folderId !in folderIds) book.copy(folderId = null) else book))
+            val book = ReaderStore.readDocument(payload)
+            add(if (folderIds != null && book.folderId !in folderIds) book.copy(folderId = null) else book)
         }
     }
 
     fun forEachAnnotation(documentId: String, action: (ReaderAnnotation) -> Unit) =
-        copy.forEachPayload("items", "kind = 1 AND owner = ? ORDER BY at, source", arrayOf(documentId)) { action(ReaderStore.readAnnotation(JSONObject(it))) }
+        copy.forEachPayload("items", "kind = 1 AND owner = ? ORDER BY at, source", arrayOf(documentId)) { action(ReaderStore.readAnnotation(it)) }
 
     /**
      * Hands [emit] the reader's part of `library.json` in pieces, one book or annotation at a time. Without [folderIds] it
      * is the text `JSONObject.toString` gave for the whole of it, which the backup signature is made from.
      */
-    fun writeJson(folderIds: Set<String>? = null, emit: (ReaderPart, String) -> Unit) {
-        emit(ReaderPart.STRUCTURE, "{\"version\":2,\"documents\":[")
-        books(folderIds).forEachIndexed { index, book ->
-            if (index > 0) emit(ReaderPart.STRUCTURE, ",")
-            val id = book.getString("id")
-            val shell = book.put("annotations", JSONArray()).toString()
-            check(shell.endsWith("\"annotations\":[]}")) { "annotations must be the last key" }
-            emit(ReaderPart.BOOK, shell.dropLast(2))
-            var count = 0
-            forEachAnnotation(id) {
-                if (count++ > 0) emit(ReaderPart.STRUCTURE, ",")
-                emit(ReaderPart.ANNOTATION, ReaderStore.writeAnnotation(it).toString())
-            }
-            emit(ReaderPart.STRUCTURE, "]}")
-        }
-        emit(ReaderPart.STRUCTURE, "]}")
-    }
+    fun writeJson(folderIds: Set<String>? = null, emit: (ReaderPart, String) -> Unit) =
+        ReaderJson.writeLibrary(books(folderIds), ::forEachAnnotation, emit)
 
     override fun close() {
         try { copy.close() } finally { directory.deleteRecursively(); ScratchFiles.release(directory) }

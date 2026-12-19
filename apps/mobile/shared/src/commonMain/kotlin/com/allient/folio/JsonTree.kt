@@ -28,6 +28,9 @@ class JObject {
     fun optBoolean(key: String, fallback: Boolean = false): Boolean = toBoolean(values[key]) ?: fallback
     fun optObject(key: String): JObject? = values[key] as? JObject
     fun optArray(key: String): JArray? = values[key] as? JArray
+    fun getString(key: String): String = stringOf(get(key))
+    fun getLong(key: String): Long = toLong(get(key)) ?: throw JsonFormatException("Value for $key cannot be converted to long")
+    fun getObject(key: String): JObject = get(key) as? JObject ?: throw JsonFormatException("Value for $key is not an object")
     fun getInt(key: String): Int = toInt(get(key)) ?: throw JsonFormatException("Value for $key cannot be converted to int")
     fun getArray(key: String): JArray = get(key) as? JArray ?: throw JsonFormatException("Value for $key is not an array")
 

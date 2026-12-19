@@ -17,7 +17,7 @@ Tests: `just test-affected --run`, `:shared:testAndroidHostTest`, `:shared:compi
 
 - T1 (S1) Notebook JSON writer in common, inline: done. `PageJsonTest` 10/10 on MNP1095 (fuzz + whole notebook + folder vs `LegacyNotebookJson`), host tests, iOS compile, lint OK. Related device classes 101/103: `BackupStreamingTest.aLibraryFarAbove32MiB…` (needs heap ≤512 MB, device has 805 MB) and `BackupSnapshotTest.savesNeverFail…` (SQLITE_BUSY) fail identically on the base commit. Commit: see git log
 - T2 (S1) Notebook JSON streaming reader in common, inline: done. `NotebookJsonReaderTest` 6/6 (3000 damaged notes read identically to `LegacyNotebookReader`), 195/198 on the stored-data device classes (3 heap/lock failures also fail on base), common tests 214 on the iOS simulator after fixing `toSafeFileName` (Kotlin/Native regex bug)
-- T3 (S1) Library, reader and folder JSON in common, inline: pending
+- T3 (S1) Library, reader and folder JSON in common, inline: done (device: 145 of 147 stored-data tests pass; the 2 failures are the known 512 MB heap checks) (ReaderJson, LibraryJsonReader, ArchiveJson, LibrarySettingsJson in commonMain; frozen LegacyReaderJson and LegacyLibraryJson in androidTest)
 - T4 (S2): pending
 - T5 (S3): pending
 - T6 (S4): pending

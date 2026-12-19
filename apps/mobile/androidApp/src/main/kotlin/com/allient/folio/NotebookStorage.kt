@@ -460,25 +460,14 @@ internal class NotebookStorage(context: Context) {
     private fun readLibrary(db: SQLiteDatabase): com.allient.folio.home.LibrarySettings {
         db.rawQuery("SELECT value FROM settings WHERE key = 'library'", null).use { rows ->
             if (!rows.moveToFirst()) return com.allient.folio.home.LibrarySettings()
-            val json = JSONObject(rows.getString(0))
-            val folders = json.optJSONArray("folders") ?: JSONArray()
-            val downloads = json.optJSONArray("downloads") ?: JSONArray()
-            return com.allient.folio.home.LibrarySettings(
-                folders = List(folders.length()) { index -> folders.getJSONObject(index).let {
-                    com.allient.folio.home.NoteFolder(it.getString("id"), it.getString("name"), it.optString("color", "sage"), it.optString("style", "classic"), it.optLong("deletedAt", 0).coerceAtLeast(0),
-                        it.optString("parentId").takeIf { parent -> parent.isNotBlank() })
-                } },
-                downloaded = List(downloads.length()) { downloads.getString(it) }.toSet(),
-            )
+            return LibrarySettingsJson.read(rows.getString(0))
         }
     }
 
     private fun writeLibrary(db: SQLiteDatabase, settings: com.allient.folio.home.LibrarySettings) {
         db.replaceOrThrow("settings", null, ContentValues().apply {
             put("key", "library")
-            put("value", JSONObject().put("folders", JSONArray().apply {
-                settings.folders.forEach { put(folderJson(it)) }
-            }).put("downloads", JSONArray(settings.downloaded.toList())).toString())
+            put("value", LibrarySettingsJson.write(settings))
         })
     }
 
@@ -666,49 +655,11 @@ internal class NotebookStorage(context: Context) {
 
         private fun dataTooLarge() = requireUser(false, R.string.error_backup_data_too_large) { "Notebook data exceeds the size limit." }
 
-        /** Fails when more than [remaining] characters are read, so hostile data can't grow without bound. Skips a byte order mark. */
-        internal class BudgetReader(private val source: java.io.Reader, var remaining: Long) : java.io.Reader() {
-            private var start = true
-            override fun read(buffer: CharArray, offset: Int, length: Int): Int {
-                var count = source.read(buffer, offset, length)
-                if (start && count > 0) {
-                    start = false
-                    if (buffer[offset] == '\uFEFF') {
-                        System.arraycopy(buffer, offset + 1, buffer, offset, count - 1)
-                        count--
-                        if (count == 0) return read(buffer, offset, length)
-                    }
-                }
-                if (count > 0) {
-                    if (remaining != Long.MAX_VALUE) remaining -= count
-                    requireUser(remaining >= 0, R.string.error_backup_data_too_large) { "Notebook data exceeds the size limit." }
-                }
-                return count
-            }
-            fun drain() { val buffer = CharArray(8192); while (read(buffer, 0, buffer.size) >= 0) Unit }
-            override fun close() = source.close()
-        }
         fun deserializeNotebook(json: String): Notebook = notebookReader.parse(json)
-
-    /** Any JSON value as org.json objects: what the library and reader backups still use. */
-    internal fun readJsonValue(reader: android.util.JsonReader, depth: Int): Any {
-        fun number(text: String): Any = if (text.any { it == '.' || it == 'e' || it == 'E' }) text.toDouble()
-            else text.toLongOrNull()?.let { if (it in Int.MIN_VALUE..Int.MAX_VALUE) it.toInt() else it } ?: text.toDouble()
-        return when (reader.peek()) {
-            android.util.JsonToken.BEGIN_OBJECT -> JSONObject().also { result -> reader.beginObject(); while (reader.hasNext()) result.put(reader.nextName(), readJsonValue(reader, -1)); reader.endObject() }
-            android.util.JsonToken.BEGIN_ARRAY -> JSONArray().also { array -> reader.beginArray(); while (reader.hasNext()) array.put(readJsonValue(reader, -1)); reader.endArray() }
-            android.util.JsonToken.STRING -> reader.nextString()
-            android.util.JsonToken.NUMBER -> number(reader.nextString())
-            android.util.JsonToken.BOOLEAN -> reader.nextBoolean()
-            android.util.JsonToken.NULL -> { reader.nextNull(); JSONObject.NULL }
-            else -> throw org.json.JSONException("Unexpected JSON in notebook page: ${reader.peek()}")
-        }
-    }
 }
 }
 
 /** Shared by SQLite, library backups and the backup signature. deletedAt is written only for folders in Trash, parentId only for folders inside another folder. */
-internal fun folderJson(folder: com.allient.folio.home.NoteFolder): JSONObject = JSONObject(NotebookJson.folder(folder))
 
 internal fun serializeNotebook(note: Notebook): String = NotebookStorage.serializeNotebook(note)
 internal fun deserializeNotebook(json: String): Notebook = NotebookStorage.deserializeNotebook(json)
