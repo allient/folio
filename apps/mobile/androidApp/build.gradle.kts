@@ -34,7 +34,7 @@ dependencies {
     implementation("org.readium.kotlin-toolkit:readium-shared:3.4.0")
     implementation("org.readium.kotlin-toolkit:readium-streamer:3.4.0")
     implementation("org.readium.kotlin-toolkit:readium-navigator:3.4.0")
-    implementation("androidx.fragment:fragment-ktx:1.9.1")
+    implementation("androidx.fragment:fragment-ktx:1.9.2")
     // Live board: inject the saved board into the Excalidraw page before its scripts run.
     implementation("androidx.webkit:webkit:1.18.0")
     implementation(libs.androidx.appcompat)
@@ -43,12 +43,12 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     implementation(project(":shared"))
     implementation(project(":spatial"))
-    implementation("androidx.exifinterface:exifinterface:1.4.2")
-    implementation("androidx.ink:ink-authoring:1.1.0-alpha12")
-    implementation("androidx.ink:ink-brush:1.1.0-alpha12")
-    implementation("androidx.ink:ink-strokes:1.1.0-alpha12")
-    implementation("androidx.ink:ink-rendering:1.1.0-alpha12")
-    implementation("com.github.luben:zstd-jni:1.6.0-1@aar")
+    implementation("androidx.exifinterface:exifinterface:1.5.0-beta03")
+    implementation("androidx.ink:ink-authoring:1.1.0-alpha14")
+    implementation("androidx.ink:ink-brush:1.1.0-alpha14")
+    implementation("androidx.ink:ink-strokes:1.1.0-alpha14")
+    implementation("androidx.ink:ink-rendering:1.1.0-alpha14")
+    implementation("com.github.luben:zstd-jni:1.6.0-2@aar")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     // Google Play in-app updates (talks to the Play Store app over IPC; no network permission).
     implementation("com.google.android.play:app-update-ktx:2.1.0")
@@ -58,7 +58,7 @@ dependencies {
     // Native crashes (the render thread, Pdfium, Ink) reach Crashlytics with the screen and window keys.
     implementation(libs.firebase.crashlytics.ndk)
     // Already on the classpath through WorkManager/Compose; declared because backups observe app background.
-    implementation("androidx.lifecycle:lifecycle-process:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-process:2.12.0-rc01")
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
