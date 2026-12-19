@@ -1,2 +1,2 @@
-Folio 1.0.47
-- Nuevo pincel Resaltador · Redondo con extremos redondeados; las marcas enderezadas conservan la punta de su pincel.
+Folio 1.0.48
+- Actualizamos las librerías con las que se construye la app, para mayor estabilidad y seguridad.

@@ -1,2 +1,2 @@
-Folio 1.0.47
-- Novo pincel Marca-texto · Redondo com pontas arredondadas; marcas endireitadas mantêm a ponta do seu pincel.
+Folio 1.0.48
+- Atualizamos as bibliotecas do app, para mais estabilidade e segurança.

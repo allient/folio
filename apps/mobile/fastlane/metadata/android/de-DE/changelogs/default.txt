@@ -1,2 +1,2 @@
-Folio 1.0.47
-- Neuer Stift Textmarker · Rund mit runden Enden; begradigte Striche behalten die Spitze ihres Stifts.
+Folio 1.0.48
+- Die Bibliotheken der App wurden für mehr Stabilität und Sicherheit aktualisiert.
