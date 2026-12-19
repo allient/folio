@@ -1,2 +1,2 @@
-Folio 1.0.47
-- New Highlighter · Round pen with round ends; marks that were straightened keep their pen's tip.
+Folio 1.0.48
+- Updated the libraries the app is built with, for stability and security.

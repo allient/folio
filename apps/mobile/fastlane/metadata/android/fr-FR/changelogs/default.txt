@@ -1,2 +1,2 @@
-Folio 1.0.47
-- Nouveau stylo Surligneur · Rond aux bouts arrondis ; les traits redressés gardent la pointe de leur stylo.
+Folio 1.0.48
+- Mise à jour des bibliothèques de l'application pour plus de stabilité et de sécurité.

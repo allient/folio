@@ -16,6 +16,6 @@
   },
   "devDependencies": {
     "turndown": "7.2.5",
-    "wrangler": "4.168.0"
+    "wrangler": "4.176.0"
   }
 }
