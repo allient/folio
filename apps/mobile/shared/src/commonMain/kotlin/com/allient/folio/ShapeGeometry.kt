@@ -6,7 +6,7 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
-internal object ShapeGeometry {
+object ShapeGeometry {
     /** Points with their pressure codes: solids carry [SolidPen] codes, every other shape is one visible edge. */
     fun coded(kind: ShapeKind, start: Offset, end: Offset, width: Float, height: Float,
               arrowHeadSize: Float = 24f * width / 600f, unbounded: Boolean = false): List<Pair<Offset, Float>> {
@@ -36,7 +36,7 @@ internal object ShapeGeometry {
                 val length = kotlin.math.hypot(dx, dy).coerceAtLeast(1f)
                 (0..32).map { i ->
                     val t = i / 32f
-                    val bend = if (kind == ShapeKind.WavyLine) sin(t * Math.PI * 4).toFloat() * .06f else sin(t * Math.PI).toFloat() * .18f
+                    val bend = if (kind == ShapeKind.WavyLine) sin(t * kotlin.math.PI * 4).toFloat() * .06f else sin(t * kotlin.math.PI).toFloat() * .18f
                     Offset(start.x + (finish.x - start.x) * t - dy / length * bend,
                         start.y + (finish.y - start.y) * t + dx / length * bend)
                 }
@@ -62,7 +62,7 @@ internal object ShapeGeometry {
                 val rx = (b.x - a.x) * .14f; val ry = (b.y - a.y) * .14f
                 buildList {
                     val corners = listOf(Offset(b.x-rx,a.y+ry) to -90.0, Offset(b.x-rx,b.y-ry) to 0.0, Offset(a.x+rx,b.y-ry) to 90.0, Offset(a.x+rx,a.y+ry) to 180.0)
-                    corners.forEach { (c, startAngle) -> for (i in 0..8) { val angle = Math.toRadians(startAngle + i * 90.0 / 8); add(Offset(c.x + rx*cos(angle).toFloat(), c.y + ry*sin(angle).toFloat())) } }
+                    corners.forEach { (c, startAngle) -> for (i in 0..8) { val angle = toRadians(startAngle + i * 90.0 / 8); add(Offset(c.x + rx*cos(angle).toFloat(), c.y + ry*sin(angle).toFloat())) } }
                     add(first())
                 }
             }
@@ -73,16 +73,16 @@ internal object ShapeGeometry {
             ShapeKind.Diamond -> listOf(Offset(center.x, a.y), Offset(b.x, center.y), Offset(center.x, b.y), Offset(a.x, center.y), Offset(center.x, a.y))
             ShapeKind.Pentagon, ShapeKind.Hexagon -> {
                 val sides = if (kind == ShapeKind.Pentagon) 5 else 6
-                (0..sides).map { index -> val angle = -Math.PI/2 + index * Math.PI * 2 / sides; Offset(center.x + (b.x-a.x)/2*cos(angle).toFloat(), center.y + (b.y-a.y)/2*sin(angle).toFloat()) }
+                (0..sides).map { index -> val angle = -kotlin.math.PI/2 + index * kotlin.math.PI * 2 / sides; Offset(center.x + (b.x-a.x)/2*cos(angle).toFloat(), center.y + (b.y-a.y)/2*sin(angle).toFloat()) }
             }
             ShapeKind.Cross -> listOf(Offset(center.x-(b.x-a.x)*.16f,a.y), Offset(center.x+(b.x-a.x)*.16f,a.y), Offset(center.x+(b.x-a.x)*.16f,center.y-(b.y-a.y)*.16f), Offset(b.x,center.y-(b.y-a.y)*.16f), Offset(b.x,center.y+(b.y-a.y)*.16f), Offset(center.x+(b.x-a.x)*.16f,center.y+(b.y-a.y)*.16f), Offset(center.x+(b.x-a.x)*.16f,b.y), Offset(center.x-(b.x-a.x)*.16f,b.y), Offset(center.x-(b.x-a.x)*.16f,center.y+(b.y-a.y)*.16f), Offset(a.x,center.y+(b.y-a.y)*.16f), Offset(a.x,center.y-(b.y-a.y)*.16f), Offset(center.x-(b.x-a.x)*.16f,center.y-(b.y-a.y)*.16f), Offset(center.x-(b.x-a.x)*.16f,a.y))
             ShapeKind.Star -> (0..10).map { index ->
-                val angle = -Math.PI / 2 + index * Math.PI / 5
+                val angle = -kotlin.math.PI / 2 + index * kotlin.math.PI / 5
                 val radius = if (index % 2 == 0) 1f else .42f
                 Offset(center.x + (b.x - a.x) / 2 * radius * cos(angle).toFloat(), center.y + (b.y - a.y) / 2 * radius * sin(angle).toFloat())
             }
             ShapeKind.Ellipse, ShapeKind.Circle -> (0..96).map { index ->
-                val angle = index * Math.PI * 2 / 96
+                val angle = index * kotlin.math.PI * 2 / 96
                 Offset(center.x + (b.x - a.x) / 2 * cos(angle).toFloat(), center.y + (b.y - a.y) / 2 * sin(angle).toFloat())
             }
             else -> ShapeLibrary.points(kind, a, b, start, finish, width, height, arrowHeadSize, unbounded)

@@ -10,7 +10,7 @@ import kotlin.math.sin
  * a visible edge, a hidden edge (dashed), a pen lift, or a point of the silhouette that only shapes the fill.
  * Transforms touch x and y alone, so the codes survive moving, scaling, rotating and mirroring.
  */
-internal object SolidPen {
+object SolidPen {
     const val EDGE = 1f
     const val HIDDEN = .5f
     const val SILHOUETTE = .25f

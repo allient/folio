@@ -1,12 +1,11 @@
 package com.allient.folio
 
-import java.util.UUID
 
 /**
  * The layer that holds a page's own template picture. It is an ordinary locked layer named "Page", like an imported
  * document's. No stored format change.
  */
-internal const val TEMPLATE_LAYER = "template-page"
+const val TEMPLATE_LAYER = "template-page"
 
 /**
  * The stacking value that marks the template picture itself among whatever else is on its layer. `z` is stored, copied
@@ -15,13 +14,13 @@ internal const val TEMPLATE_LAYER = "template-page"
  */
 private const val TEMPLATE_Z = -1000f
 
-internal fun NotebookPage.templatePictures(): List<InkImage> = images.filter { it.layerId == TEMPLATE_LAYER && it.z == TEMPLATE_Z }
+fun NotebookPage.templatePictures(): List<InkImage> = images.filter { it.layerId == TEMPLATE_LAYER && it.z == TEMPLATE_Z }
 
 /**
  * False when a template could not be seen or added: a picture that fills the page (an imported PDF, Word or PowerPoint
  * page) would cover it, or it would need a layer past the limit.
  */
-internal fun NotebookPage.canTakeTemplate(): Boolean {
+fun NotebookPage.canTakeTemplate(): Boolean {
     if (layers.none { it.id == TEMPLATE_LAYER } && layers.size >= MAX_NOTEBOOK_LAYERS) return false
     val visible = layers.filter { it.visible }.mapTo(hashSetOf()) { it.id }
     // Imports fit a page's picture to the page: centred, and as wide or as tall as it.
@@ -33,9 +32,9 @@ internal fun NotebookPage.canTakeTemplate(): Boolean {
 }
 
 /** [picture] as the page's background, replacing an earlier template picture. Unchanged where [canTakeTemplate] is false. */
-internal fun NotebookPage.withTemplatePicture(picture: InkImage): NotebookPage {
+fun NotebookPage.withTemplatePicture(picture: InkImage): NotebookPage {
     if (!canTakeTemplate()) return this
-    val added = picture.copy(id = UUID.randomUUID().toString(), layerId = TEMPLATE_LAYER, z = TEMPLATE_Z)
+    val added = picture.copy(id = newId(), layerId = TEMPLATE_LAYER, z = TEMPLATE_Z)
     return copy(
         layers = if (layers.any { it.id == TEMPLATE_LAYER }) layers else listOf(InkLayer(TEMPLATE_LAYER, "Page", locked = true)) + layers,
         images = listOf(added) + images - templatePictures().toSet(),
@@ -43,7 +42,7 @@ internal fun NotebookPage.withTemplatePicture(picture: InkImage): NotebookPage {
 }
 
 /** Removes the template picture only. Its layer goes too, unless something else was put on it. */
-internal fun NotebookPage.withoutTemplatePicture(): NotebookPage {
+fun NotebookPage.withoutTemplatePicture(): NotebookPage {
     val template = templatePictures()
     if (template.isEmpty()) return this
     val rest = images - template.toSet()
@@ -54,10 +53,10 @@ internal fun NotebookPage.withoutTemplatePicture(): NotebookPage {
 }
 
 /** The empty page added next to this one: the same paper, and the same template picture. */
-internal fun NotebookPage.blankLike(): NotebookPage {
+fun NotebookPage.blankLike(): NotebookPage {
     val blank = NotebookPage(template = template, paperColor = paperColor)
     val pictures = templatePictures()
     val layer = layers.firstOrNull { it.id == TEMPLATE_LAYER }
     if (pictures.isEmpty() || layer == null) return blank
-    return blank.copy(layers = listOf(layer.copy(locked = true)) + blank.layers, images = pictures.map { it.copy(id = UUID.randomUUID().toString()) })
+    return blank.copy(layers = listOf(layer.copy(locked = true)) + blank.layers, images = pictures.map { it.copy(id = newId()) })
 }
