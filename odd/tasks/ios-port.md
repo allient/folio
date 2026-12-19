@@ -21,8 +21,8 @@ Tests: `just test-affected --run`, `:shared:testAndroidHostTest`, `:shared:compi
 - T4 (S2) Storage rules in common over `NotebookRows` (decision: common logic over a small SQL interface, not SQLDelight), inline: done (NotebookSync in commonMain, SqliteRows on Android; host + iOS tests, device 60 of 61, the failure is the known SQLITE_BUSY test)
 - T5 (S3) Files and backups on Okio (okio added to shared), inline: done (BackupLimits, ArchivePaths, copyBounded, DocumentPicker and BackupLocation interfaces in commonMain; Android delegates; device 78 of 81, the 3 failures are the known heap and SQLITE_BUSY ones). Zip and Zstandard stay platform code: no common library for them
 - T6 (S4) ViewModel logic in common, inline: done. `LibraryCore` (commonMain, androidx-free state with Compose runtime) holds the library state, load, save, reload and the rules behind them, over `LibraryBackend`, `LibraryScheduler` and `LibraryMessages`; `NotebookViewModel` composes it and keeps imports and recording (they need Uri, the recorder and the office renderer). Host + iOS tests; device 69 of 70 (PageManagerScrollTest.theHandleJumpsThroughTheGridAndTheList fails the same on the base commit)
-- T7 (S5): pending
-- T8 (S6): pending
+- T7 (S5) Native iOS ink: done. `InkSurface` (commonMain) + `PencilInkSurface.swift` (PencilKit); strokes cross as page fractions and become plain `legacy` ink strokes (NativeSurfacesTest). Verified on the iPad Pro 13 simulator: finger strokes drawn, `Strokes: 2` reported to Kotlin, Undo to 1. Not verified: a real Apple Pencil (pressure, hover)
+- T8 (S6) Native iOS reader: done. `ReaderEngine` (commonMain) + `PdfKitReader.swift` (PDFKit). Verified on the simulator: sample PDF opens, "Page 1 of 3", search "number 3" finds 1 hit, Go to page 3 turns to it. Not done: EPUB (Readium Swift), annotations, picking a book from Files
 
 ## Log
 

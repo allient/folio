@@ -15,6 +15,8 @@ import androidx.compose.ui.window.ComposeUIViewController
  */
 fun MainViewController() = ComposeUIViewController {
     MaterialTheme(typography = folioTypography()) {
+        val native = NativeSurfaces.factory
+        if (native != null) { NativeSurfacesScreen(native); return@MaterialTheme }
         Column(
             Modifier.fillMaxSize().background(FolioBrand.Paper).padding(32.dp),
             verticalArrangement = Arrangement.Center,
