@@ -1,2 +1,2 @@
-Folio 1.0.46
-- Reader: Beim Umblättern mit dunklem Seitendesign gibt es keinen weißen Blitz mehr.
+Folio 1.0.47
+- Neuer Stift Textmarker · Rund mit runden Enden; begradigte Striche behalten die Spitze ihres Stifts.

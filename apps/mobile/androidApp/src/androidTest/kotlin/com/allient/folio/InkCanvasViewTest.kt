@@ -82,19 +82,29 @@ class InkCanvasViewTest {
         assertTrue(mark.points.map { it.y }.distinct().size > 1)
     }
 
-    @Test fun aNearlyStraightHighlighterMarkBecomesStraightWithRoundEnds() = onCanvas { canvas ->
+    @Test fun aNearlyStraightHighlighterMarkBecomesStraightKeepingItsPen() = onCanvas { canvas ->
         canvas.straightHighlighter = true
         canvas.brush = highlighter
         canvas.wobblyLine()
         val mark = canvas.strokes.single()
         assertEquals("Highlighter", mark.brush)
-        assertEquals(JetpackInkEngine.STRAIGHT_HIGHLIGHTER, mark.variant)
+        assertEquals("The pen keeps its own tip", "text", mark.variant)
         assertEquals(highlighter.color, mark.color)
         assertEquals(highlighter.width, mark.width, 0f)
         assertEquals(JetpackInkEngine.FORMAT, mark.engine)
         assertEquals("Levelled", 1, mark.points.map { it.y }.distinct().size)
         assertEquals(100f / 1200f, mark.points.first().x, .001f)
         assertEquals(900f / 1200f, mark.points.last().x, .001f)
+    }
+
+    @Test fun theRoundHighlighterPresetDrawsRoundAndStraightenedMarksKeepIt() = onCanvas { canvas ->
+        val round = BrushCatalog.presets.first { it.name == "Highlighter" && it.variant == JetpackInkEngine.ROUND_HIGHLIGHTER }
+        canvas.straightHighlighter = true
+        canvas.brush = round
+        canvas.wobblyLine()
+        val mark = canvas.strokes.single()
+        assertEquals(JetpackInkEngine.ROUND_HIGHLIGHTER, mark.variant)
+        assertEquals("Levelled", 1, mark.points.map { it.y }.distinct().size)
     }
 
     @Test fun straightHighlighterLeavesCurvedMarksAndOtherPensAlone() = onCanvas { canvas ->
@@ -121,7 +131,7 @@ class InkCanvasViewTest {
         canvas.send(MotionEvent.ACTION_UP, 900f, 500f, 0f)
         val mark = canvas.strokes.single()
         assertEquals("Highlighter", mark.brush)
-        assertEquals(JetpackInkEngine.STRAIGHT_HIGHLIGHTER, mark.variant)
+        assertEquals("The pen keeps its own tip", "text", mark.variant)
         assertEquals(highlighter.color, mark.color)
     }
 

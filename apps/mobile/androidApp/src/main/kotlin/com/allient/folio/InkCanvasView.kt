@@ -2166,7 +2166,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             val f = i / steps.toFloat()
             InkPoint((line[0] + (line[2] - line[0]) * f) / width, (line[1] + (line[3] - line[1]) * f) / documentHeight, pressure, i * 4L)
         }
-        return makeStroke(points).copy(variant = JetpackInkEngine.STRAIGHT_HIGHLIGHTER)
+        return makeStroke(points)
     }
     private fun discardLiveStroke() {
         activePoints.clear(); ink.clearLive()

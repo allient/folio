@@ -221,6 +221,7 @@
     <string name="brush_preset_marker_broad">Marqueur · Large</string>
     <string name="brush_preset_highlighter_text">Surligneur · Texte</string>
     <string name="brush_preset_highlighter_wide">Surligneur · Large</string>
+    <string name="brush_preset_highlighter_round">Surligneur · Rond</string>
     <string name="brush_preset_chalk_soft">Craie · Douce</string>
     <string name="brush_preset_chalk_block">Craie · Bloc</string>
     <string name="brush_preset_paint_round">Rond · Humide</string>

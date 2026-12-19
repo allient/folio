@@ -221,6 +221,7 @@
     <string name="brush_preset_marker_broad">Marker · Breit</string>
     <string name="brush_preset_highlighter_text">Textmarker · Text</string>
     <string name="brush_preset_highlighter_wide">Textmarker · Breit</string>
+    <string name="brush_preset_highlighter_round">Textmarker · Rund</string>
     <string name="brush_preset_chalk_soft">Kreide · Weich</string>
     <string name="brush_preset_chalk_block">Kreide · Block</string>
     <string name="brush_preset_paint_round">Rund · Nass</string>

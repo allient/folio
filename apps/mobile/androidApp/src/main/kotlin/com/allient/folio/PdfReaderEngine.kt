@@ -624,7 +624,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         val steps = (hypot(line[2] - line[0], line[3] - line[1]) / dp(4f)).toInt().coerceIn(1, 400)
         val pressure = pressures.average().toFloat()
         return StraightMark(List(steps + 1) { i -> val f = i / steps.toFloat(); PointF(line[0] + (line[2] - line[0]) * f, line[1] + (line[3] - line[1]) * f) },
-            List(steps + 1) { pressure }, List(steps + 1) { it * 4L }, brush.copy(variant = JetpackInkEngine.STRAIGHT_HIGHLIGHTER))
+            List(steps + 1) { pressure }, List(steps + 1) { it * 4L }, brush)
     }
     private data class StraightMark(val points: List<PointF>, val pressures: List<Float>, val times: List<Long>, val brush: BrushStyle)
     private fun inMiddle(x: Float, y: Float): Boolean {

@@ -1,2 +1,2 @@
-Folio 1.0.46
-- Lecteur : plus de flash blanc en tournant les pages avec le thème de page sombre.
+Folio 1.0.47
+- Nouveau stylo Surligneur · Rond aux bouts arrondis ; les traits redressés gardent la pointe de leur stylo.

@@ -1,2 +1,2 @@
-Folio 1.0.46
-- Reader: no more white flash when turning pages with the dark page theme.
+Folio 1.0.47
+- New Highlighter · Round pen with round ends; marks that were straightened keep their pen's tip.

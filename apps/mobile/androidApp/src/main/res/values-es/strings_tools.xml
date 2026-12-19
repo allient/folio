@@ -221,6 +221,7 @@
     <string name="brush_preset_marker_broad">Marcador · Ancho</string>
     <string name="brush_preset_highlighter_text">Resaltador · Texto</string>
     <string name="brush_preset_highlighter_wide">Resaltador · Ancho</string>
+    <string name="brush_preset_highlighter_round">Resaltador · Redondo</string>
     <string name="brush_preset_chalk_soft">Tiza · Suave</string>
     <string name="brush_preset_chalk_block">Tiza · Bloque</string>
     <string name="brush_preset_paint_round">Redondo · Húmedo</string>

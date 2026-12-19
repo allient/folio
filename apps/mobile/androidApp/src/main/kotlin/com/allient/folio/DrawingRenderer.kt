@@ -330,7 +330,7 @@ internal object NotebookRenderer {
             reset(); isAntiAlias = true
             color = stroke.color
             style = Paint.Style.STROKE
-            strokeCap = if (stroke.brush == "Highlighter" && stroke.variant != JetpackInkEngine.STRAIGHT_HIGHLIGHTER) Paint.Cap.SQUARE else Paint.Cap.ROUND
+            strokeCap = if (stroke.brush == "Highlighter" && !JetpackInkEngine.roundHighlighter(stroke.variant)) Paint.Cap.SQUARE else Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
         }
         if (stroke.filled && stroke.points.size >= 3) {

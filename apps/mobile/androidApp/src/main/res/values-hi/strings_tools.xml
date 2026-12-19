@@ -221,6 +221,7 @@
     <string name="brush_preset_marker_broad">मार्कर · चौड़ा</string>
     <string name="brush_preset_highlighter_text">हाइलाइटर · टेक्स्ट</string>
     <string name="brush_preset_highlighter_wide">हाइलाइटर · चौड़ा</string>
+    <string name="brush_preset_highlighter_round">हाइलाइटर · गोल</string>
     <string name="brush_preset_chalk_soft">चॉक · नरम</string>
     <string name="brush_preset_chalk_block">चॉक · ब्लॉक</string>
     <string name="brush_preset_paint_round">गोल · गीला</string>
