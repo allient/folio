@@ -9,7 +9,7 @@ import com.allient.folio.home.TrashRules
  * A trashed folder keeps its notebooks and books where they are: they show as unfiled until the
  * folder is restored, and are only unfiled for good when the folder itself is deleted permanently.
  */
-internal object LibraryTrash {
+object LibraryTrash {
     const val DAY = TrashRules.DAY
 
     fun expired(deletedAt: Long, now: Long, retentionDays: Int) = TrashRules.expired(deletedAt, now, retentionDays)

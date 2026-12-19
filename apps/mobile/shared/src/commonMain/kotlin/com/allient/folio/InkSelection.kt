@@ -4,7 +4,7 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
-internal object InkSelection {
+object InkSelection {
     /** Rotate in document units and constrain the group together, preserving its proportions. */
     fun transform(strokes: List<InkStroke>, ids: Set<String>, scale: Float = 1f,
                   rotation: Float = 0f, flipX: Boolean = false, flipY: Boolean = false, unbounded: Boolean = false): List<InkStroke> {
@@ -12,7 +12,7 @@ internal object InkSelection {
         if (points.isEmpty()) return strokes
         val centerX = (points.minOf { it.x } + points.maxOf { it.x }) / 2f
         val centerY = (points.minOf { it.y } + points.maxOf { it.y }) / 2f
-        val angle = Math.toRadians(rotation.toDouble())
+        val angle = toRadians(rotation.toDouble())
         val cosine = cos(angle).toFloat(); val sine = sin(angle).toFloat()
         fun transformed(p: InkPoint): InkPoint {
             val x = (p.x - centerX) * 600f * scale * if (flipX) -1f else 1f
