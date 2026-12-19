@@ -20,6 +20,8 @@ import org.json.JSONObject
 import com.allient.folio.reader.ReaderJson
 import com.allient.folio.reader.ReaderPart
 import java.io.File
+import okio.sink
+import okio.source
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
@@ -48,23 +50,6 @@ internal object FolioFormat {
 internal data class ImportedLibrary(
     val notebooks: List<Notebook>,
     val settings: com.allient.folio.home.LibrarySettings,
-)
-
-/**
- * Size limits of portable archives, enforced while streaming; export keeps to what import accepts.
- * A notebook's pages are written and read one at a time, so only one page and the metadata are ever held as JSON.
- */
-internal data class BackupLimits(
-    /** JSON characters of one page. */
-    val pageChars: Long = 128L * 1024 * 1024,
-    /** JSON of `library.json` without annotations, of a manifest, and of a notebook's own fields (without its pages). */
-    val metadataBytes: Long = NotebookFiles.MAX_METADATA_BYTES,
-    /** All uncompressed notebook JSON, metadata and attachments of one archive together. */
-    val totalBytes: Long = NotebookFiles.MAX_BACKUP_BYTES,
-    /** JSON characters of one reader annotation; the app's own limits allow about 13 million when every one is escaped. */
-    val annotationChars: Long = 16L * 1024 * 1024,
-    /** JSON characters of one reader book's own fields. */
-    val bookChars: Long = 4L * 1024 * 1024,
 )
 
 /**
@@ -353,9 +338,7 @@ internal class NotebookFiles(
         return size to crc.value
     }
 
-    /** Every file a page refers to, one per reference: with the note's attachments, what [visitPaths] finds in its JSON. */
-    private fun pagePaths(page: NotebookPage): List<String> =
-        (page.images.map { it.path } + page.texts.flatMap { it.fontFiles }).filter { it.isNotBlank() }
+    private fun pagePaths(page: NotebookPage): List<String> = ArchivePaths.pagePaths(page)
 
     private fun zstdText(compressed: InputStream, limit: Long): java.io.Reader =
         java.io.InputStreamReader(BoundedInput(ZstdInputStream(compressed), limit), Charsets.UTF_8)
@@ -1240,32 +1223,19 @@ internal class NotebookFiles(
         input(uri).use { source -> target.outputStream().use { boundedCopy(source, it, ReaderStore.MAX_DOCUMENT_BYTES, R.string.error_document_too_large) } }
     }
 
-    private fun boundedCopy(input: InputStream, output: OutputStream, limit: Long, @androidx.annotation.StringRes tooLarge: Int = R.string.error_file_too_large): Long {
-        val buffer = ByteArray(8192); var total = 0L
-        while (true) { val count = input.read(buffer); if (count < 0) break; total += count; requireUser(total <= limit, tooLarge) { "Selected file is too large." }; output.write(buffer, 0, count) }
-        return total
-    }
+    private fun boundedCopy(input: InputStream, output: OutputStream, limit: Long, @androidx.annotation.StringRes tooLarge: Int = R.string.error_file_too_large): Long =
+        copyBounded(input.source(), output.sink(), limit) { requireUser(false, tooLarge) { "Selected file is too large." }; error("unreachable") }
 
-    private fun visitPaths(value: Any, map: (String) -> String) {
-        when (value) {
-            is JObject -> value.keys().forEach { key ->
-                val child = value.get(key)
-                if (key == "path" && child is String && child.isNotBlank()) value.put(key, map(child)) else visitPaths(child, map)
-            }
-            is JArray -> (0 until value.length).forEach { visitPaths(value.get(it), map) }
-        }
-    }
+    private fun visitPaths(value: Any, map: (String) -> String) = ArchivePaths.visit(value, map)
 
-    private fun isSafeArchivePath(path: String): Boolean = path.isNotBlank() &&
-        !path.startsWith('/') && !path.contains('\\') && path.split('/').all { it.isNotBlank() && it != "." && it != ".." } &&
-        (path == "notebook.json" || path == "notebook.json.zst" || path == "manifest.json" || path == "library.json" || path == "library.json.zst" || path.startsWith("notebooks/") || path.startsWith("assets/"))
+    private fun isSafeArchivePath(path: String) = ArchivePaths.isSafe(path)
 
     companion object {
         // Each page of a PDF imported as a notebook is one picture, so a library holds thousands of assets.
-        const val MAX_BACKUP_ENTRIES = 20_000
-        const val MAX_METADATA_BYTES = 32L * 1024 * 1024
-        const val MAX_ASSET_BYTES = 128L * 1024 * 1024
-        const val MAX_BACKUP_BYTES = 2048L * 1024 * 1024
+        const val MAX_BACKUP_ENTRIES = BackupSizes.MAX_BACKUP_ENTRIES
+        const val MAX_METADATA_BYTES = BackupSizes.MAX_METADATA_BYTES
+        const val MAX_ASSET_BYTES = BackupSizes.MAX_ASSET_BYTES
+        const val MAX_BACKUP_BYTES = BackupSizes.MAX_BACKUP_BYTES
         const val ZSTD_LEVEL = 3
         private const val WRITE_SLICE = 64 * 1024
         /** Some providers keep modification times only to the second or two. */
