@@ -2,7 +2,6 @@ package com.allient.folio
 
 import java.util.UUID
 
-internal data class CanvasPin(val id: String = UUID.randomUUID().toString(), val name: String, val x: Float, val y: Float, val zoom: Float = 1f)
 
 /** Preserve old vertically appended sections in their original order on one world surface. */
 internal fun migrateInfiniteCanvas(note: Notebook): Notebook {
