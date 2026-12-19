@@ -9,7 +9,7 @@ Folio ships on Android only. The code is still a Kotlin Multiplatform project, s
 
 | Module | Source set | What lives there | May import |
 |---|---|---|---|
-| `shared` | `commonMain` | Home screens (Compose Multiplatform), folder editor, backup settings UI, templates, reader models, brand (`FolioBrand`), pure utils (`TextUtils.kt`) | Kotlin stdlib, Compose Multiplatform, lifecycle. **No `android.*` or `java.*`** |
+| `shared` | `commonMain` | Home screens (Compose Multiplatform), folder editor, backup settings UI, templates, reader models, brand (`FolioBrand`), pure utils (`TextUtils.kt`), the notebook models (`NotebookModels.kt`: `Notebook`, `NotebookPage`, `InkStroke`, `InkBlock`…), pure page logic (`ShapeGeometry`, `ShapeLibrary`, `ShapeKinds`, `InkSelection`, `PageOrderEdits`, `PageTemplates`, `InfiniteCanvas`…) and `Platform.kt` (`newId`, `nowMillis`, `toRadians`) | Kotlin stdlib, Compose Multiplatform, lifecycle. **No `android.*` or `java.*`** |
 | `shared` | `androidMain` | Android-only helpers for the shared UI | Android |
 | `shared` | `iosMain` | `MainViewController()`, a placeholder screen | UIKit / Foundation |
 | `spatial` | `commonMain` | `RTree<T>`, a dynamic R-tree for 2D boxes (port of RBush, MIT); nothing Folio-specific | Kotlin stdlib only |
@@ -44,7 +44,7 @@ The iOS targets (`iosArm64`, `iosSimulatorArm64`) stay enabled in `shared/build.
 
 Each step is useful on Android by itself, and none needs the next.
 
-1. **Models and JSON format → `commonMain`.** Move `Notebook`, pages, strokes and blocks, and replace `org.json` with `kotlinx.serialization` (the `.folio` schema in `public/schemas` is the contract).
+1. **Models and JSON format → `commonMain`.** The models are moved (`NotebookModels.kt`, with `newId()`/`nowMillis()` instead of `UUID`/`System`); `java.*` such as `Math` does not compile for iOS, so use `kotlin.math`. What is left is the JSON: replace `org.json` with `kotlinx.serialization` (the `.folio` schema in `public/schemas` is the contract).
 2. **Storage → common.** SQLDelight or Room KMP for `knotes.db` and `knotes-reader.db`, keeping the current schema and migrations.
 3. **Files and backups → Okio** for ZIP, Zstandard and paths, with a small platform interface for the document picker and the backup folder.
 4. **ViewModels → `commonMain`** (lifecycle-viewmodel is already multiplatform), with storage injected.

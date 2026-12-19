@@ -9,7 +9,7 @@ import kotlin.math.sign
 import kotlin.math.sin
 
 /** Palette sections and outlines for the extended shape set. Every shape is one polyline, so retraced edges stand in for separate strokes. */
-internal object ShapeLibrary {
+object ShapeLibrary {
     val groups: List<Pair<String, List<ShapeKind>>> = listOf(
         "Basic" to listOf(
             ShapeKind.Line, ShapeKind.Arrow, ShapeKind.Rectangle, ShapeKind.RoundedRectangle, ShapeKind.Square, ShapeKind.Capsule,

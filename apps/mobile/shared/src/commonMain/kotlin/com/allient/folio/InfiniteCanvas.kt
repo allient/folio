@@ -1,10 +1,9 @@
 package com.allient.folio
 
-import java.util.UUID
 
 
 /** Preserve old vertically appended sections in their original order on one world surface. */
-internal fun migrateInfiniteCanvas(note: Notebook): Notebook {
+fun migrateInfiniteCanvas(note: Notebook): Notebook {
     if (!note.infiniteCanvas || note.canvasVersion >= 1) return note
     val first = note.pages.firstOrNull() ?: NotebookPage()
     fun layerId(index: Int, id: String) = if (index == 0) id else "${note.pages[index].id}/$id"
@@ -20,11 +19,12 @@ internal fun migrateInfiniteCanvas(note: Notebook): Notebook {
 }
 
 /** Conservative bounds in normalized world coordinates, including object and nib extents. */
-internal fun worldContentBounds(page: NotebookPage): android.graphics.RectF {
-    val bounds = android.graphics.RectF()
+fun worldContentBox(page: NotebookPage): ContentBox {
+    var l = 0f; var t = 0f; var r = 0f; var b = 0f
     var initialized = false
     fun include(left: Float, top: Float, right: Float, bottom: Float) {
-        if (!initialized) { bounds.set(left, top, right, bottom); initialized = true } else bounds.union(left, top, right, bottom)
+        if (!initialized) { l = left; t = top; r = right; b = bottom; initialized = true }
+        else { l = minOf(l, left); t = minOf(t, top); r = maxOf(r, right); b = maxOf(b, bottom) }
     }
     val visible = page.layers.filter { it.visible }.map { it.id }.toSet()
     page.strokes.filter { it.layerId in visible && it.points.isNotEmpty() }.forEach { stroke ->
@@ -43,6 +43,8 @@ internal fun worldContentBounds(page: NotebookPage): android.graphics.RectF {
             include(left,text.y-text.size*1.5f/960f,left+width,text.y+text.text.lines().size*text.size*text.lineSpacing*1.7f/960f)
         }
     }
-    if (!initialized) bounds.set(0f,0f,1f,1f)
-    return bounds
+    return if (initialized) ContentBox(l, t, r, b) else ContentBox(0f, 0f, 1f, 1f)
 }
+
+/** A box in normalized world coordinates. */
+data class ContentBox(val left: Float, val top: Float, val right: Float, val bottom: Float)

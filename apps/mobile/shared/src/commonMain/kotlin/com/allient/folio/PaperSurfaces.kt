@@ -5,13 +5,13 @@ package com.allient.folio
  * sticky notes, tables, cards and light filled shapes are surfaces of their own, where dark ink must stay dark.
  * [aspect] is the page's height / width.
  */
-internal fun NotebookPage.barePaperAt(x: Float, y: Float, aspect: Float): Boolean {
+fun NotebookPage.barePaperAt(x: Float, y: Float, aspect: Float): Boolean {
     val visible = layers.filter { it.visible }.mapTo(hashSetOf()) { it.id }
     fun inside(left: Float, top: Float, width: Float, height: Float) = x >= left && x <= left + width && y >= top && y <= top + height
     val onPicture = images.any { image ->
         if (image.layerId !in visible) return@any false
         // Turned pictures are tested in their own axes, in page widths.
-        val angle = Math.toRadians(-image.rotation.toDouble())
+        val angle = toRadians(-image.rotation.toDouble())
         val dx = (x - (image.x + image.width / 2f)).toDouble()
         val dy = ((y - (image.y + image.height / 2f)) * aspect).toDouble()
         kotlin.math.abs(dx * kotlin.math.cos(angle) - dy * kotlin.math.sin(angle)) <= image.width / 2f &&
@@ -29,9 +29,9 @@ internal fun NotebookPage.barePaperAt(x: Float, y: Float, aspect: Float): Boolea
 }
 
 /** An opaque enough, light enough fill for dark ink to read on. */
-internal fun lightSurface(color: Int): Boolean = (color ushr 24) >= 0x80 &&
+fun lightSurface(color: Int): Boolean = (color ushr 24) >= 0x80 &&
     (.299f * (color shr 16 and 0xFF) + .587f * (color shr 8 and 0xFF) + .114f * (color and 0xFF)) > 127f
 
 /** The colour new ink takes where it starts: the default dark ink turns light on bare dark paper only. */
-internal fun NotebookPage.inkAt(x: Float, y: Float, aspect: Float, color: Int): Int =
+fun NotebookPage.inkAt(x: Float, y: Float, aspect: Float, color: Int): Int =
     com.allient.folio.PagePaper.inkOn(paperColor, color).let { if (it != color && barePaperAt(x, y, aspect)) it else color }
