@@ -221,6 +221,7 @@
     <string name="brush_preset_marker_broad">Marcador · Largo</string>
     <string name="brush_preset_highlighter_text">Marca-texto · Texto</string>
     <string name="brush_preset_highlighter_wide">Marca-texto · Largo</string>
+    <string name="brush_preset_highlighter_round">Marca-texto · Redondo</string>
     <string name="brush_preset_chalk_soft">Giz · Macio</string>
     <string name="brush_preset_chalk_block">Giz · Bloco</string>
     <string name="brush_preset_paint_round">Redondo · Úmido</string>

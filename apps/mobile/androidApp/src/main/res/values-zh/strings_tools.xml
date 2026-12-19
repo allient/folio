@@ -221,6 +221,7 @@
     <string name="brush_preset_marker_broad">马克笔 · 宽</string>
     <string name="brush_preset_highlighter_text">荧光笔 · 文字</string>
     <string name="brush_preset_highlighter_wide">荧光笔 · 宽</string>
+    <string name="brush_preset_highlighter_round">荧光笔 · 圆头</string>
     <string name="brush_preset_chalk_soft">粉笔 · 柔和</string>
     <string name="brush_preset_chalk_block">粉笔 · 块状</string>
     <string name="brush_preset_paint_round">圆头 · 湿润</string>

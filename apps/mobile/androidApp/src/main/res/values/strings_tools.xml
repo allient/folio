@@ -221,6 +221,7 @@
     <string name="brush_preset_marker_broad">Marker · Broad</string>
     <string name="brush_preset_highlighter_text">Highlighter · Text</string>
     <string name="brush_preset_highlighter_wide">Highlighter · Wide</string>
+    <string name="brush_preset_highlighter_round">Highlighter · Round</string>
     <string name="brush_preset_chalk_soft">Chalk · Soft</string>
     <string name="brush_preset_chalk_block">Chalk · Block</string>
     <string name="brush_preset_paint_round">Round · Wet</string>

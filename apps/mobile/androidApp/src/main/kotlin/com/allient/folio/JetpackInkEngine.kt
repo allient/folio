@@ -80,8 +80,8 @@ internal class JetpackInkEngine {
             } else when (style.name) {
                 "Fineliner", "Marker" -> StockBrushes.marker(StockBrushes.MarkerVersion.V1)
                 "Gel pen" -> if (current(format)) StockBrushes.marker(StockBrushes.MarkerVersion.V1) else StockBrushes.pressurePen(StockBrushes.PressurePenVersion.V1)
-                // A straightened highlighter mark has round ends (issue #16); only strokes with that variant, so old ink is unchanged.
-                "Highlighter" -> if (style.variant == STRAIGHT_HIGHLIGHTER) StockBrushes.marker(StockBrushes.MarkerVersion.V1)
+                // Round ends (issue #16): the Round highlighter, and marks straightened by 1.0.42-1.0.46 (variant straight); the other variants keep the chisel tip.
+                "Highlighter" -> if (roundHighlighter(style.variant)) StockBrushes.marker(StockBrushes.MarkerVersion.V1)
                     else StockBrushes.highlighter(version = StockBrushes.HighlighterVersion.V1)
                 else -> StockBrushes.pressurePen(StockBrushes.PressurePenVersion.V1)
             }, colorIntArgb = style.color, size = style.width.coerceAtLeast(.1f), epsilon = .1f,
@@ -235,6 +235,10 @@ internal class JetpackInkEngine {
     // start() resets the native stroke on reuse. clear() is restricted in Ink 1.0.
     fun clearLive() { batch.clear(); livePoints.clear(); liveStyle = null; elapsed = -1L; livePasses.clear(); passPoints.clear(); passTimes.clear(); splitter = null; passOffset = 0; passNodeKey = emptyList() }
 
+    /** The brush a saved stroke is drawn with; only the straight highlighter's variant matters here (round ends, issue #16). */
+    private fun strokeStyle(source: InkStroke) = BrushStyle(source.brush, source.width, source.color, angle = source.angle,
+        variant = if (source.brush == "Highlighter" && roundHighlighter(source.variant)) source.variant else "")
+
     fun draw(canvas: Canvas, source: InkStroke, width: Float, height: Float, zoom: Float = 1f) {
         if (source.points.isEmpty()) return
         useSize(width, height)
@@ -244,7 +248,7 @@ internal class JetpackInkEngine {
                 texture = source.texture, grain = source.grain, angle = source.angle, variant = source.variant))
             canvas.restore(); return
         }
-        val style = BrushStyle(source.brush, source.width, source.color, angle = source.angle)
+        val style = strokeStyle(source)
         if (drawsInPasses(style, source.engine)) {
             canvas.save()
             canvas.scale(width / DOCUMENT_WIDTH, height / heightUnits)
@@ -273,7 +277,7 @@ internal class JetpackInkEngine {
     fun prepare(source: InkStroke) {
         if (source.points.isEmpty()) return
         if (current(source.engine) && NaturalMediaRenderer.supports(source.brush)) return
-        val style = BrushStyle(source.brush, source.width, source.color, angle = source.angle)
+        val style = strokeStyle(source)
         if (drawsInPasses(style, source.engine)) { passes(source, style); return }
         val cached = completed[source.id]
         if (cached != null && cached.units == heightUnits && (cached.source === source || cached.source == source)) return
@@ -310,6 +314,9 @@ internal class JetpackInkEngine {
     companion object {
         /** Variant of a highlighter stroke made straight (Straight highlighter, or held still): drawn with round ends. */
         const val STRAIGHT_HIGHLIGHTER = "straight"
+        /** The Round highlighter preset: a round tip, as a felt-tip gel highlighter (the other presets keep the chisel tip). */
+        const val ROUND_HIGHLIGHTER = "round"
+        fun roundHighlighter(variant: String) = variant == STRAIGHT_HIGHLIGHTER || variant == ROUND_HIGHLIGHTER
         /**
          * Built stroke geometry, counted in input points (a stroke of 60 points holds about 10 KB natively, and building it
          * takes about 0.4 ms). It was 40,000 with every stroke counted as at least 256, so only ~150 strokes were kept and a

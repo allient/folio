@@ -1,2 +1,2 @@
-Folio 1.0.46
-- Leitor: não há mais flash branco ao virar a página com o tema de página escuro.
+Folio 1.0.47
+- Novo pincel Marca-texto · Redondo com pontas arredondadas; marcas endireitadas mantêm a ponta do seu pincel.

@@ -1,2 +1,2 @@
-Folio 1.0.46
-- Lector: ya no hay destello blanco al pasar de página con el tema de página oscuro.
+Folio 1.0.47
+- Nuevo pincel Resaltador · Redondo con extremos redondeados; las marcas enderezadas conservan la punta de su pincel.
