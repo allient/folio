@@ -233,7 +233,7 @@ internal class NotebookFiles(
         notebooks.forEach { note ->
             NotebookStorage.writeNotebookJson(note, { checkActive(); total += it.length }) { page ->
                 pagePaths(page).forEach(::add)
-                PageJson.write(page)
+                NotebookJson.page(page)
             }
             note.attachments.forEach { if (it.path.isNotBlank()) add(it.path) }
         }
@@ -678,7 +678,7 @@ internal class NotebookFiles(
                 write(text)
             }) { page ->
                 checkActive()
-                val text = PageJson.write(page.copy(
+                val text = NotebookJson.page(page.copy(
                     images = page.images.map { it.copy(path = assets.entry(it.path)) },
                     texts = page.texts.map { item -> if (item.fontFiles.isEmpty()) item else item.copy(fontFiles = item.fontFiles.map(assets::entry)) },
                 ))

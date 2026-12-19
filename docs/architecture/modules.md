@@ -44,7 +44,7 @@ The iOS targets (`iosArm64`, `iosSimulatorArm64`) stay enabled in `shared/build.
 
 Each step is useful on Android by itself, and none needs the next.
 
-1. **Models and JSON format → `commonMain`.** The models are moved (`NotebookModels.kt`, with `newId()`/`nowMillis()` instead of `UUID`/`System`); `java.*` such as `Math` does not compile for iOS, so use `kotlin.math`. What is left is the JSON: replace `org.json` with `kotlinx.serialization` (the `.folio` schema in `public/schemas` is the contract).
+1. **Models and JSON format → `commonMain`.** The JSON *writer* is moved too (`NotebookJson`: notebook, page, metadata, folder; bytes pinned against the old `org.json` writer by `PageJsonTest`); the reader is next. The models are moved (`NotebookModels.kt`, with `newId()`/`nowMillis()` instead of `UUID`/`System`); `java.*` such as `Math` does not compile for iOS, so use `kotlin.math`. What is left is the JSON: replace `org.json` with `kotlinx.serialization` (the `.folio` schema in `public/schemas` is the contract).
 2. **Storage → common.** SQLDelight or Room KMP for `knotes.db` and `knotes-reader.db`, keeping the current schema and migrations.
 3. **Files and backups → Okio** for ZIP, Zstandard and paths, with a small platform interface for the document picker and the backup folder.
 4. **ViewModels → `commonMain`** (lifecycle-viewmodel is already multiplatform), with storage injected.

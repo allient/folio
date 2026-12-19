@@ -118,6 +118,6 @@ class StudyCoversDeviceTest {
         val back = deserializeNotebook(serializeNotebook(note)).pages.single().blocks.single()
         assertEquals(cover.copy(x = back.x, y = back.y, width = back.width, height = back.height), back)
         assertEquals(.1f, back.x, 1e-4f); assertEquals(.05f, back.height, 1e-4f)
-        assertEquals(PageJson.write(note.pages.single()).contains("\"kind\":\"cover\""), true)
+        assertEquals(NotebookJson.page(note.pages.single()).contains("\"kind\":\"cover\""), true)
     }
 }

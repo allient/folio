@@ -425,10 +425,9 @@ internal class NotebookStorage(context: Context) {
     private fun writeRows(db: SQLiteDatabase, note: Notebook, before: Notebook?, seen: Notebook? = null): Boolean {
         require(!note.infiniteCanvas || (note.pages.size <= 1 && note.pages.all { it.template == "blank" || it.template.startsWith("inf-") })) { "Infinite canvases use one surface" }
         require(note.pages.map { it.id }.distinct().size == note.pages.size) { "Page IDs must be unique across notebooks" }
-        val json = writeNote((if (seen == null) note else withStoredView(db, note, seen)).copy(pages = emptyList()))
-        json.remove("pages")
+        val json = NotebookJson.metadata(if (seen == null) note else withStoredView(db, note, seen))
         db.replaceOrThrow("notebooks", null, ContentValues().apply {
-            put("id", note.id); put("title", note.title); put("updated_at", note.updatedAt); put("payload", json.toString())
+            put("id", note.id); put("title", note.title); put("updated_at", note.updatedAt); put("payload", json)
         })
         // Include order so page moves also update correctly. The comparison is by identity for untouched pages
         // (data-class equals checks that first), so a stroke only serializes its own page.
@@ -443,7 +442,7 @@ internal class NotebookStorage(context: Context) {
             val taken = ids(db, "SELECT notebook_id FROM pages WHERE id = ?", page.id).any { it != note.id }
             val stored = if (taken) page.copy(id = UUID.randomUUID().toString()).also { renamed = true } else page
             // Straight to text: building a JSONObject per point ran large pages out of memory.
-            val payload = PageJson.write(stored)
+            val payload = NotebookJson.page(stored)
             db.replaceOrThrow("pages", null, ContentValues().apply {
                 put("id", stored.id); put("notebook_id", note.id); put("position", index); put("payload", payload)
             })
@@ -590,15 +589,13 @@ internal class NotebookStorage(context: Context) {
         db.beginTransaction()
         try {
             notes.forEach { note ->
-                val json = writeNote(note)
-                val pages = json.getJSONArray("pages")
-                json.remove("pages")
+                val json = NotebookJson.metadata(note)
                 db.insertOrThrow("notebooks", null, ContentValues().apply {
-                    put("id", note.id); put("title", note.title); put("updated_at", note.updatedAt); put("payload", json.toString())
+                    put("id", note.id); put("title", note.title); put("updated_at", note.updatedAt); put("payload", json)
                 })
                 note.pages.forEachIndexed { index, page ->
                     db.insertOrThrow("pages", null, ContentValues().apply {
-                        put("id", page.id); put("notebook_id", note.id); put("position", index); put("payload", pages.getJSONObject(index).toString())
+                        put("id", page.id); put("notebook_id", note.id); put("position", index); put("payload", NotebookJson.page(page))
                     })
                 }
             }
@@ -642,7 +639,7 @@ internal class NotebookStorage(context: Context) {
         private const val STALE = -1L
 
         /** Metadata and vectors only; portable archives must bundle image/attachment files separately. */
-        fun serializeNotebook(note: Notebook): String = writeNote(note).put("version", 2).toString()
+        fun serializeNotebook(note: Notebook): String = NotebookJson.notebook(note)
 
         /** Feeds [digest] the same bytes as `serializeNotebook(note)`, one page at a time (see [writeNotebookJson]). */
         fun digestNotebook(digest: java.security.MessageDigest, note: Notebook) =
@@ -652,13 +649,7 @@ internal class NotebookStorage(context: Context) {
          * Hands [emit] the text of `serializeNotebook(note)` in pieces: the note's own fields, then one page at a time.
          * Building the whole of a heavy notebook as JSON objects and one string ran the app out of memory.
          */
-        fun writeNotebookJson(note: Notebook, emit: (String) -> Unit, page: (NotebookPage) -> String = PageJson::write) {
-            val shell = writeNote(note.copy(pages = emptyList())).toString()
-            check(shell.endsWith("\"pages\":[]}")) { "pages must be the last key" }
-            emit(shell.dropLast(2))
-            note.pages.forEachIndexed { index, item -> if (index > 0) emit(","); emit(page(item)) }
-            emit("],\"version\":2}")
-        }
+        fun writeNotebookJson(note: Notebook, emit: (String) -> Unit, page: (NotebookPage) -> String = NotebookJson::page) = NotebookJson.notebook(note, emit, page)
 
         /**
          * Reads notebook JSON of any size one page at a time, and hands each page to [onPage] without keeping it.
@@ -940,56 +931,6 @@ internal class NotebookStorage(context: Context) {
         },
     ).let { if (it.infiniteCanvas && it.canvasVersion == 0) migrateInfiniteCanvas(it) else it }
 
-    private fun writeNote(note: Notebook): JSONObject = JSONObject()
-        .put("id", note.id).put("title", note.title).put("updatedAt", note.updatedAt)
-        .put("lastViewedPageId", note.lastViewedPageId ?: "")
-        .put("infiniteCanvas", note.infiniteCanvas)
-        .put("canvasVersion", note.canvasVersion)
-        .put("createdAt", note.createdAt).put("deletedAt", note.deletedAt)
-        .apply { note.widePageAspect?.let { put("pageAspect", it.toDouble()) } }
-        .put("pins", array(note.pins.map { JSONObject().put("id", it.id).put("name", it.name).put("x", it.x).put("y", it.y).put("zoom", it.zoom) }))
-        .put("folderId", note.folderId ?: "").put("favorite", note.favorite).put("openedAt", note.openedAt)
-        .put("tags", array(note.tags)).put("attachments", array(note.attachments.map {
-            JSONObject().put("id", it.id).put("name", it.name).put("path", it.path).put("mimeType", it.mimeType)
-                .apply { if (it.inkTimes.isNotEmpty()) put("inkTimes", JSONObject().also { times -> it.inkTimes.forEach { (id, at) -> times.put(id, at) } }) }
-        })).put("pages", array(note.pages.map { page ->
-            JSONObject().put("id", page.id).put("template", page.template).put("outline", page.outline)
-                .put("layers", array(page.layers.map { layer ->
-                    JSONObject().put("id", layer.id).put("name", layer.name).put("visible", layer.visible).put("locked", layer.locked)
-                })).put("strokes", array(page.strokes.map { stroke ->
-                    JSONObject().put("id", stroke.id).put("layerId", stroke.layerId).put("tags", array(stroke.tags))
-                        .put("texture", stroke.texture).put("grain", stroke.grain).put("angle", stroke.angle).put("variant", stroke.variant)
-                        .put("engine", stroke.engine).put("filled", stroke.filled).put("fillColor", stroke.fillColor ?: JSONObject.NULL).put("lineStyle", stroke.lineStyle).put("brush", stroke.brush).put("color", stroke.color).put("width", finite(stroke.width, 3f).toDouble())
-                        .put("points", array(stroke.points.map { point ->
-                            JSONObject().put("x", compact(point.x)).put("y", compact(point.y)).put("pressure", compact(point.pressure)).put("elapsedMillis", point.elapsedMillis)
-                        }))
-                })).put("texts", array(page.texts.map { text ->
-                    JSONObject().put("id", text.id).put("text", text.text).put("x", finite(text.x).toDouble()).put("y", finite(text.y).toDouble())
-                        .put("size", finite(text.size, 22f).toDouble()).put("color", text.color).put("layerId", text.layerId)
-                        .put("font", text.font).put("bold", text.bold).put("italic", text.italic).put("underline", text.underline)
-                        .put("alignment", text.alignment).put("lineSpacing", finite(text.lineSpacing, 1f).toDouble())
-                        .put("kind", text.kind).put("target", text.target).put("boxWidth", finite(text.boxWidth, .32f).toDouble())
-                        .put("rotation", finite(text.rotation).toDouble()).put("flipX", text.flipX).put("flipY", text.flipY).put("z", finite(text.z, 3f).toDouble())
-                        // "path" keys are what .folio export bundles and import maps to the restored copy.
-                        .apply { if (text.fontFiles.isNotEmpty()) put("fonts", array(text.fontFiles.map { JSONObject().put("path", it) })) }
-                })).put("images", array(page.images.map { image ->
-                    JSONObject().put("id", image.id).put("path", image.path).put("x", finite(image.x).toDouble()).put("y", finite(image.y).toDouble())
-                        .put("width", finite(image.width, .6f).toDouble()).put("height", finite(image.height, .4f).toDouble()).put("layerId", image.layerId)
-                        .put("rotation", finite(image.rotation).toDouble()).put("flipX", image.flipX).put("flipY", image.flipY).put("z", finite(image.z).toDouble())
-                })).put("blocks", array(page.blocks.map { block ->
-                    JSONObject().put("id", block.id).put("kind", block.kind).put("x", finite(block.x).toDouble()).put("y", finite(block.y).toDouble())
-                        .put("width", finite(block.width, .5f).toDouble()).put("height", finite(block.height, .3f).toDouble()).put("layerId", block.layerId)
-                        .put("fill", block.fill).put("text", block.text).put("textSize", finite(block.textSize, 16f).toDouble())
-                        .put("rows", array(block.rows.map { finite(it, 1f).toDouble() })).put("columns", array(block.columns.map { finite(it, 1f).toDouble() }))
-                        .put("headerRow", block.headerRow).put("headerColumn", block.headerColumn).put("borderWidth", finite(block.borderWidth, 3f).toDouble())
-                        .put("borderColor", block.borderColor).put("headerFill", block.headerFill).put("z", finite(block.z, 1f).toDouble())
-                        .put("merges", array(block.merges.map { array(it) }))
-                        .apply { if (block.textColor != 0) put("textColor", block.textColor) }
-                        .apply { if (block.review.isNotEmpty()) put("review", block.review) }
-                        .apply { if (block.code) put("code", true) }
-                })).apply { PagePaper.stored(page.paperColor).let { if (it.isNotEmpty()) put("paperColor", it) } }
-        }))
-
     private fun JSONObject.id() = optString("id", "").ifBlank { UUID.randomUUID().toString() }
     private fun JSONObject.layer() = optString("layerId", "ink").ifBlank { "ink" }
     private fun JSONObject.unit(key: String, default: Float = 0f) = number(key, default, 0f, 1f)
@@ -998,14 +939,6 @@ internal class NotebookStorage(context: Context) {
     private fun JSONObject.number(key: String, default: Float, min: Float, max: Float): Float =
         finite(optDouble(key, default.toDouble()).toFloat(), default).coerceIn(min, max)
     private fun finite(value: Float, default: Float = 0f) = if (value.isFinite()) value else default
-    /**
-     * Stroke points rounded to 5 decimals (far below a pixel). A Float widened to Double prints
-     * 17 digits, which made pages ~2x larger and forced org.json onto its slow BigInteger parse path.
-     */
-    private fun compact(value: Float): Double {
-        val number = finite(value).toDouble()
-        return if (kotlin.math.abs(number) < 1e9) Math.round(number * 100_000.0) / 100_000.0 else number
-    }
     private fun JSONObject.objects(key: String): List<JSONObject> {
         if (!has(key)) return emptyList()
         val items = getJSONArray(key)
@@ -1016,13 +949,11 @@ internal class NotebookStorage(context: Context) {
         val items = getJSONArray(key)
         return List(items.length()) { items.getString(it) }.filter { it.isNotBlank() }.distinct()
     }
-    private fun array(items: List<*>): JSONArray = JSONArray().apply { items.forEach { put(it) } }
 }
 }
 
 /** Shared by SQLite, library backups and the backup signature. deletedAt is written only for folders in Trash, parentId only for folders inside another folder. */
-internal fun folderJson(folder: com.allient.folio.home.NoteFolder): JSONObject = JSONObject().put("id", folder.id).put("name", folder.name)
-    .put("color", folder.color).put("style", folder.style).apply { if (folder.deletedAt > 0) put("deletedAt", folder.deletedAt); folder.parentId?.let { put("parentId", it) } }
+internal fun folderJson(folder: com.allient.folio.home.NoteFolder): JSONObject = JSONObject(NotebookJson.folder(folder))
 
 internal fun serializeNotebook(note: Notebook): String = NotebookStorage.serializeNotebook(note)
 internal fun deserializeNotebook(json: String): Notebook = NotebookStorage.deserializeNotebook(json)
