@@ -41,18 +41,30 @@ import platform.UIKit.UIViewController
 /** The library on iOS: the shared Compose screen. Opening a notebook is left to the native navigation. */
 fun LibraryViewController(library: IosLibrary, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit,
                           onExport: (String, String) -> Unit, onImport: () -> Unit,
-                          onExportLibrary: () -> Unit): UIViewController =
-    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook, onImportNotebook, onExport, onImport, onExportLibrary) }
+                          onExportLibrary: () -> Unit, backups: IosBackups): UIViewController =
+    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook, onImportNotebook, onExport, onImport, onExportLibrary, backups) }
 
 @Composable
-private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit, onExport: (String, String) -> Unit, onImport: () -> Unit, onExportLibrary: () -> Unit) {
+private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit, onExport: (String, String) -> Unit, onImport: () -> Unit, onExportLibrary: () -> Unit, backups: IosBackups) {
+    var showingBackups by remember { mutableStateOf(false) }
     val store = remember { IosPreferences() }
     var preferences by remember { mutableStateOf(store.read()) }
     val dates = remember { NSDateFormatter().apply { dateStyle = NSDateFormatterMediumStyle } }
     fun change(id: String, edit: (Notebook) -> Notebook) = core.saveNotes(core.notebooks.map { if (it.id == id) edit(it) else it })
     FolioTheme(preferences) {
         Box(Modifier.fillMaxSize().background(FolioBrand.Paper), contentAlignment = Alignment.Center) {
-            if (core.loading) FolioLoading("") else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+            if (core.loading) FolioLoading("") else if (showingBackups) Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                var state by remember { mutableStateOf(backups.state()) }
+                DisposableEffect(Unit) {
+                    backups.observe { state = backups.state() }
+                    state = backups.state()
+                    onDispose { backups.observe {} }
+                }
+                BackupSettingsScreen(state, onBack = { showingBackups = false }, onEnabled = backups::enable,
+                    onChooseFolder = backups::chooseFolder, onBackUpNow = backups::backUpNow, onRestore = backups::restore,
+                    onExportBackup = backups::export, onRestoreVersion = backups::restoreVersion, onKeep = backups::keep,
+                    onDeleteVersion = backups::deleteVersion)
+            } else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                 NotebookHome(
                     notebooks = core.notebooks.map { item -> HomeNotebook(
                         item.id, item.title, item.pages.size, item.folderId, item.favorite, item.openedAt, item.updatedAt,
@@ -63,6 +75,7 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                     onSettingsChange = core::updateLibrary,
                     onImport = onImport,
                     onExportLibraryBackup = onExportLibrary,
+                    onOpenSettings = { showingBackups = true },
                     books = books.documents.map { book -> HomeBook(
                         book.id, book.title, book.author, book.format, book.folderId, book.favorite, book.openedAt, book.createdAt,
                         dates.stringFromDate(NSDate.dateWithTimeIntervalSince1970(book.createdAt / 1000.0)),

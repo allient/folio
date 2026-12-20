@@ -15,10 +15,14 @@ struct ContentView: View {
     @State private var notice: String?
     @State private var importFailed = false
     @State private var exportProblem: String?
+    @State private var backups: BackupKeeper?
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack(path: $open) {
-            sharedLibrary
+            Group {
+                if let backups { sharedLibrary(backups) }
+            }
                 .ignoresSafeArea()
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: Destination.self) { destination in
@@ -31,6 +35,15 @@ struct ContentView: View {
                 }
         }
         .onOpenURL(perform: openFile)
+        .onAppear {
+            guard backups == nil else { return }
+            let keeper = BackupKeeper(library: library)
+            keeper.restoreFile = importArchive
+            keeper.chooseArchive = { picker.present([.folio, .knotes], importArchive) }
+            keeper.exportLibrary = exportLibrary
+            backups = keeper
+        }
+        .onChange(of: scenePhase) { _, phase in if phase == .background { backups?.backUpIfChanged() } }
         .tint(Color(red: 0x2F / 255, green: 0x7A / 255, blue: 0x68 / 255))
         .alert(exportProblem ?? "", isPresented: Binding(get: { exportProblem != nil }, set: { if !$0 { exportProblem = nil } })) { Button("OK") {} }
         .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) { Button("OK") {} }
@@ -40,7 +53,7 @@ struct ContentView: View {
         }
     }
 
-    private var sharedLibrary: SharedLibrary {
+    private func sharedLibrary(_ backups: BackupKeeper) -> SharedLibrary {
         SharedLibrary(core: library.core,
                       onOpen: { open = [.notebook($0)] },
                       onOpenBook: { open = [.book($0)] },
@@ -48,7 +61,7 @@ struct ContentView: View {
                       onImportNotebook: { folder in picker.present([.pdf, .epub]) { importNotebook($0, folder) } },
                       onExport: export,
                       onImport: { picker.present([.folio, .knotes], importArchive) },
-                      onExportLibrary: exportLibrary)
+                      onExportLibrary: exportLibrary, backups: backups)
     }
 
     private func export(_ id: String, _ format: String) {
@@ -158,7 +171,7 @@ func shareFiles(_ files: [Any]) {
     }
 }
 
-private func topController() -> UIViewController? {
+func topController() -> UIViewController? {
     let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
     var top = scene?.keyWindow?.rootViewController
     while let next = top?.presentedViewController { top = next }
@@ -199,9 +212,10 @@ private struct SharedLibrary: UIViewControllerRepresentable {
     let onExport: (String, String) -> Void
     let onImport: () -> Void
     let onExportLibrary: () -> Void
+    let backups: IosBackups
 
     func makeUIViewController(context: Self.Context) -> UIViewController {
-        IosLibraryScreenKt.LibraryViewController(library: core, onOpen: onOpen, onOpenBook: onOpenBook, onImportBook: onImportBook, onImportNotebook: onImportNotebook, onExport: onExport, onImport: onImport, onExportLibrary: onExportLibrary)
+        IosLibraryScreenKt.LibraryViewController(library: core, onOpen: onOpen, onOpenBook: onOpenBook, onImportBook: onImportBook, onImportNotebook: onImportNotebook, onExport: onExport, onImport: onImport, onExportLibrary: onExportLibrary, backups: backups)
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Self.Context) {}
