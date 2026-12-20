@@ -8,6 +8,7 @@ struct BookScreen: View {
     @StateObject private var model = BookModel()
     @State private var query = ""
     @State private var hits: [ReaderHit] = []
+    @State private var showingContents = false
 
     var body: some View {
         PdfView(view: model.reader.nativeView as! UIView)
@@ -28,19 +29,25 @@ struct BookScreen: View {
             }
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button("Highlight", systemImage: "highlighter") { model.mark(underline: false) }
+                    Button("Underline", systemImage: "underline") { model.mark(underline: true) }
+                    Button("Bookmark", systemImage: model.bookmarked ? "bookmark.fill" : "bookmark") { model.toggleBookmark() }
+                    Button("Contents", systemImage: "list.bullet") { showingContents = true }
                     Button("Previous page", systemImage: "chevron.left") { model.reader.goTo(page: model.page - 1) }.disabled(model.page == 0)
                     Text("\(model.page + 1) of \(model.count)").monospacedDigit()
                     Button("Next page", systemImage: "chevron.right") { model.reader.goTo(page: model.page + 1) }.disabled(model.page >= model.count - 1)
                 }
             }
+            .sheet(isPresented: $showingContents) { ContentsSheet(model: model) }
             .onAppear { model.open(books: books, id: bookId) }
     }
 }
 
-private final class BookModel: NSObject, ObservableObject, ReaderListener {
+fileprivate final class BookModel: NSObject, ObservableObject, ReaderListener {
     let reader = PdfKitReader()
     @Published var page: Int32 = 0
     @Published var count: Int32 = 0
+    @Published var annotations: [ReaderAnnotation] = []
     private var books: IosBooks?
     private var id = ""
 
@@ -52,14 +59,84 @@ private final class BookModel: NSObject, ObservableObject, ReaderListener {
         self.books = books
         self.id = id
         count = reader.pageCount()
+        refresh()
         // PDFKit can only jump once the view has been laid out.
         DispatchQueue.main.async { self.reader.goTo(page: saved) }
+    }
+
+    var bookmarked: Bool { annotations.contains { $0.kind == .bookmark && $0.page == page } }
+
+    private func refresh() {
+        guard let books else { return }
+        annotations = books.annotations(documentId: id)
+        reader.show(marks: annotations.filter { $0.kind == .highlight || $0.kind == .underline }.map {
+            ($0.page, books.rects(annotation: $0), $0.color, $0.kind == .underline)
+        })
+    }
+
+    func toggleBookmark() {
+        books?.toggleBookmark(documentId: id, page: page, label: "Page \(page + 1)")
+        refresh()
+    }
+
+    func mark(underline: Bool) {
+        for part in reader.selectedText() {
+            books?.mark(documentId: id, page: part.page, rects: part.rects, quote: part.quote, underline: underline)
+        }
+        reader.clearSelection()
+        refresh()
+    }
+
+    func remove(_ annotation: ReaderAnnotation) {
+        books?.removeAnnotation(id: annotation.id)
+        refresh()
     }
 
     func pageChanged(page: Int32, pageCount: Int32) {
         self.page = page
         count = pageCount
         books?.progress(id: id, page: page, pageCount: pageCount)
+    }
+}
+
+/// The book's chapters, bookmarks and marked text.
+private struct ContentsSheet: View {
+    @ObservedObject var model: BookModel
+    @State private var tab = 0
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if tab == 0 {
+                    let chapters = model.reader.chapters()
+                    ForEach(Array(chapters.enumerated()), id: \.offset) { _, chapter in
+                        row(chapter.title, page: chapter.page).padding(.leading, CGFloat(chapter.depth) * 16)
+                    }
+                    if chapters.isEmpty { Text("This book has no table of contents").foregroundStyle(.secondary) }
+                } else {
+                    let items = model.annotations.filter { tab == 1 ? $0.kind == .bookmark : ($0.kind == .highlight || $0.kind == .underline) }
+                    ForEach(items, id: \.id) { item in
+                        row(tab == 1 ? (item.quote.isEmpty ? item.note : item.quote) : item.quote, page: item.page)
+                            .swipeActions { Button("Delete", role: .destructive) { model.remove(item) } }
+                    }
+                    if items.isEmpty { Text(tab == 1 ? "No bookmarks yet" : "No marked text yet").foregroundStyle(.secondary) }
+                }
+            }
+            .safeAreaInset(edge: .top) {
+                Picker("Show", selection: $tab) { Text("Contents").tag(0); Text("Bookmarks").tag(1); Text("Marks").tag(2) }
+                    .pickerStyle(.segmented).padding(.horizontal)
+            }
+            .navigationTitle("Contents")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
+        }
+    }
+
+    private func row(_ title: String, page: Int32) -> some View {
+        Button { model.reader.goTo(page: page); dismiss() } label: {
+            HStack { Text(title).foregroundStyle(.primary).lineLimit(3); Spacer(); Text("\(page + 1)").foregroundStyle(.secondary) }
+        }
     }
 }
 

@@ -8,6 +8,7 @@ final class PdfKitReader: NSObject, ReaderEngine {
     private let view = PDFView()
     var nativeView: Any { view }
     var listener: ReaderListener?
+    private var drawn: [PDFAnnotation] = []
 
     override init() {
         super.init()
@@ -50,6 +51,57 @@ final class PdfKitReader: NSObject, ReaderEngine {
             }
             return ReaderHit(page: Int32(document.index(for: page)), snippet: snippet)
         }
+    }
+
+    /// Text boxes of the current selection, one list per page, in PDF page space.
+    func selectedText() -> [(page: Int32, rects: [PdfMarkRect], quote: String)] {
+        guard let document = view.document, let selection = view.currentSelection else { return [] }
+        return selection.pages.map { page in
+            let lines = selection.selectionsByLine().filter { $0.pages.contains(page) }
+            let rects = lines.map { line -> PdfMarkRect in
+                let box = line.bounds(for: page)
+                return PdfMarkRect(left: Float(box.minX), top: Float(box.maxY), right: Float(box.maxX), bottom: Float(box.minY))
+            }
+            let quote = lines.compactMap(\.string).joined(separator: " ")
+            return (Int32(document.index(for: page)), rects, quote)
+        }
+    }
+
+    func clearSelection() { view.clearSelection() }
+
+    /// Draws the saved marks over the pages; the PDF file itself is never written.
+    func show(marks: [(page: Int32, rects: [PdfMarkRect], color: Int32, underline: Bool)]) {
+        drawn.forEach { $0.page?.removeAnnotation($0) }
+        drawn = []
+        for mark in marks {
+            guard let page = view.document?.page(at: Int(mark.page)) else { continue }
+            let value = UInt32(bitPattern: mark.color)
+            let color = UIColor(red: CGFloat((value >> 16) & 255) / 255, green: CGFloat((value >> 8) & 255) / 255,
+                                blue: CGFloat(value & 255) / 255, alpha: mark.underline ? 1 : 0.5)
+            for rect in mark.rects {
+                let bounds = CGRect(x: CGFloat(rect.left), y: CGFloat(rect.bottom),
+                                    width: CGFloat(rect.right - rect.left), height: CGFloat(rect.top - rect.bottom))
+                let annotation = PDFAnnotation(bounds: bounds, forType: mark.underline ? .underline : .highlight, withProperties: nil)
+                annotation.color = color
+                page.addAnnotation(annotation)
+                drawn.append(annotation)
+            }
+        }
+    }
+
+    /// The document's table of contents, flattened with each entry's depth.
+    func chapters() -> [(title: String, depth: Int, page: Int32)] {
+        guard let document = view.document, let root = document.outlineRoot else { return [] }
+        var result: [(String, Int, Int32)] = []
+        func walk(_ node: PDFOutline, _ depth: Int) {
+            for index in 0..<node.numberOfChildren {
+                guard let child = node.child(at: index) else { continue }
+                if let page = child.destination?.page { result.append((child.label ?? "", depth, Int32(document.index(for: page)))) }
+                walk(child, depth + 1)
+            }
+        }
+        walk(root, 0)
+        return result
     }
 
     func close() { listener = nil; NotificationCenter.default.removeObserver(self); view.document = nil }
