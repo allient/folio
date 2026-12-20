@@ -94,6 +94,14 @@ final class PdfKitReader: NSObject, ReaderEngine {
 
     func clearSelection() { view.clearSelection() }
 
+    /// The page being read, as a picture large enough to read text from.
+    func pagePicture() -> CGImage? {
+        guard let page = view.currentPage else { return nil }
+        let bounds = page.bounds(for: .cropBox)
+        let scale = 2000 / max(bounds.width, bounds.height, 1)
+        return page.thumbnail(of: CGSize(width: bounds.width * scale, height: bounds.height * scale), for: .cropBox).cgImage
+    }
+
     /// Draws the saved marks over the pages; the PDF file itself is never written.
     func show(marks: [(page: Int32, rects: [PdfMarkRect], color: Int32, underline: Bool, style: String)]) {
         drawn.forEach { $0.page?.removeAnnotation($0) }

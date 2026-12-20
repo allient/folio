@@ -25,9 +25,15 @@ struct ReaderExtrasMenu: View {
     let bookId: String
     @Binding var beside: String?
     @Binding var laser: Bool
+    let recognize: () -> Void
+    @AppStorage("reader-footer") private var footer = true
+    @AppStorage("reader-hide-bar") private var hideBar = false
 
     var body: some View {
         Menu("More", systemImage: "ellipsis.circle") {
+            Button("Recognize scanned page", systemImage: "text.viewfinder", action: recognize)
+            Toggle("Footer", systemImage: "rectangle.bottomthird.inset.filled", isOn: $footer)
+            Toggle("Hide the bar while writing", systemImage: "eye.slash", isOn: $hideBar)
             Toggle("Laser pointer", systemImage: "dot.radiowaves.left.and.right", isOn: $laser)
             Menu("Split view", systemImage: "rectangle.split.2x1") {
                 ForEach(books.documents.filter { $0.format != "epub" && $0.deletedAt == 0 && $0.id != bookId }, id: \.id) { book in

@@ -20,11 +20,11 @@ Branch `feature/ios-port`; delivery: ask-on-risk; runner: `bun run test:android`
 - [x] G3 New note sheet: own templates shelf (camera, gallery, first page of a PDF; centre crop, no crop dialog; also listed in the page Paper sheet), remembered paper/size/orientation, custom paper colour (also in the page Paper sheet), app version on About.
 - [ ] G4 Keep letters as ink (pending). Done: language choice in Convert to text; Beautify font, text size, language and second language (Vision; not tried with real writing).
 - [x] G5 Move a sticky note (or any object) to the previous or next page from its menu; covered by a test.
-- [ ] G6 Focus mode and toolbar customization.
+- [ ] G6 Toolbar customization (pending). Done: focus mode (More → Focus mode).
 - [x] G7 PDF marks: Android's 11 colours, note and colour editing from Contents → Marks, dashed and wavy underlines (drawn as PDF ink; same `underlineStyle` anchor field). No custom colour picker; EPUB marks unchanged.
-- [ ] G8 Reader: recognize a scanned page (OCR).
+- [x] G8 Reader: More → Recognize scanned page shows the page's text to copy (Vision; Android makes it selectable on the page instead).
 - [ ] G9 Reader: fit screen/width, marquee crop, contrast adjustments, export the adjusted PDF. The current margin trim zooms and can cut text off.
-- [ ] G10 Reader: open-book tabs, customize toolbar, hide the bar while writing, footer (time, battery, chapter), contents filter chips and reverse order, landscape lock.
+- [ ] G10 Reader: open-book tabs and customize toolbar (pending). Done: footer (time, battery, chapter), hide the bar while writing, contents filter chips and reverse order. Landscape lock is not ported (iPad multitasking ignores it).
 - [ ] G11 Infinite canvas navigator (map and zoom level).
 - Platform differences, not ported: Play in-app updates; pen pressure curves and saved pen presets (PencilKit tool picker); S Pen/stylus buttons (Pencil double tap is the system's). Firebase needs `GoogleService-Info.plist`.
 

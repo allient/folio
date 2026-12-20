@@ -13,6 +13,9 @@ struct BookScreen: View {
     @State private var showingDisplay = false
     @State private var beside: String?
     @State private var laser = false
+    @State private var recognized: ReadWriting?
+    @AppStorage("reader-footer") private var footer = true
+    @AppStorage("reader-hide-bar") private var hideBar = false
     @AppStorage("mark-color") private var markColor = Int(MarkColor.all[0].value)
 
     var body: some View {
@@ -57,13 +60,24 @@ struct BookScreen: View {
                     Button("Contents", systemImage: "list.bullet") { showingContents = true }
                     Button("Display", systemImage: "circle.lefthalf.filled") { showingDisplay = true }
                         .popover(isPresented: $showingDisplay) { PdfDisplayPanel(display: $display) }
-                    ReaderExtrasMenu(books: books, bookId: bookId, beside: $beside, laser: $laser)
+                    ReaderExtrasMenu(books: books, bookId: bookId, beside: $beside, laser: $laser) {
+                        guard let picture = model.reader.pagePicture() else { return }
+                        Handwriting.recognize(picture) { recognized = ReadWriting(text: $0, problem: $1) }
+                    }
                     Button("Previous page", systemImage: "chevron.left") { model.reader.goTo(page: model.page - 1) }.disabled(model.page == 0)
                     Text("\(model.page + 1) of \(model.count)").monospacedDigit()
                     Button("Next page", systemImage: "chevron.right") { model.reader.goTo(page: model.page + 1) }.disabled(model.page >= model.count - 1)
                 }
             }
             .sheet(isPresented: $showingContents) { ContentsSheet(model: model) }
+            .sheet(item: $recognized) { RecognizedSheet(found: $0) }
+            .toolbar(hideBar && model.writing ? .hidden : .visible, for: .navigationBar)
+            .overlay(alignment: .topTrailing) {
+                if hideBar && model.writing {
+                    Button("Stop writing", systemImage: "pencil.slash") { model.toggleWriting() }
+                        .labelStyle(.iconOnly).buttonStyle(.borderedProminent).padding()
+                }
+            }
             .overlay {
                 if books.filePath(id: bookId) == nil {
                     ContentUnavailableView("File not on this iPad", systemImage: "book.closed",
@@ -72,12 +86,18 @@ struct BookScreen: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if model.count > 1 && !model.writing {
-                    HStack {
-                        Slider(value: Binding(get: { Double(model.page) }, set: { model.reader.goTo(page: Int32($0.rounded())) }),
-                               in: 0...Double(model.count - 1))
-                        Text("\(model.page + 1) / \(model.count)").font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                if footer && !model.writing {
+                    VStack(spacing: 2) {
+                        if model.count > 1 {
+                            HStack {
+                                Slider(value: Binding(get: { Double(model.page) }, set: { model.reader.goTo(page: Int32($0.rounded())) }),
+                                       in: 0...Double(model.count - 1))
+                                Text("\(model.page + 1) / \(model.count)").monospacedDigit()
+                            }
+                        }
+                        ReaderStatus(chapter: model.chapter)
                     }
+                    .font(.footnote).foregroundStyle(.secondary)
                     .padding(.horizontal).padding(.vertical, 6).background(.bar)
                 }
             }
@@ -107,6 +127,9 @@ fileprivate final class BookModel: NSObject, ObservableObject, ReaderListener {
         // PDFKit can only jump once the view has been laid out.
         DispatchQueue.main.async { self.reader.goTo(page: saved) }
     }
+
+    /// The last chapter that starts at or before the page being read.
+    var chapter: String { reader.chapters().last { $0.page <= page }?.title ?? "" }
 
     var bookmarked: Bool { annotations.contains { $0.kind == .bookmark && $0.page == page } }
 
@@ -173,6 +196,8 @@ private struct ContentsSheet: View {
     @State private var tab = 0
     @State private var renaming: ReaderAnnotation?
     @State private var editing: ReaderAnnotation?
+    @State private var filter = 0
+    @State private var reversed = false
     @State private var title = ""
     @Environment(\.dismiss) private var dismiss
 
@@ -180,17 +205,25 @@ private struct ContentsSheet: View {
         NavigationStack {
             List {
                 if tab == 0 {
-                    let chapters = model.reader.chapters()
+                    let chapters = ordered(model.reader.chapters())
                     ForEach(Array(chapters.enumerated()), id: \.offset) { _, chapter in
                         row(chapter.title, page: chapter.page).padding(.leading, CGFloat(chapter.depth) * 16)
                     }
                     if chapters.isEmpty { Text("This book has no table of contents").foregroundStyle(.secondary) }
                 } else if tab == 3 {
-                    let pages = model.handwritten
+                    let pages = ordered(model.handwritten)
                     ForEach(pages, id: \.self) { page in row(String(localized: "Page \(page + 1)"), page: page) }
                     if pages.isEmpty { Text("No handwritten pages yet").foregroundStyle(.secondary) }
                 } else {
-                    let items = model.annotations.filter { tab == 1 ? $0.kind == .bookmark : ($0.kind == .highlight || $0.kind == .underline) }
+                    let items = ordered(model.annotations.filter {
+                        if tab == 1 { return $0.kind == .bookmark }
+                        guard $0.kind == .highlight || $0.kind == .underline else { return false }
+                        return filter == 0 || filter == 1 && $0.kind == .highlight || filter == 2 && $0.kind == .underline || filter == 3 && !$0.note.isEmpty
+                    }.sorted { $0.page < $1.page })
+                    if tab == 2 {
+                        Picker("Filter", selection: $filter) { Text("All").tag(0); Text("Highlight").tag(1); Text("Underline").tag(2); Text("Notes").tag(3) }
+                            .pickerStyle(.segmented)
+                    }
                     ForEach(items, id: \.id) { item in
                         VStack(alignment: .leading, spacing: 2) {
                             row(tab == 1 ? (item.quote.isEmpty ? item.note : item.quote) : item.quote, page: item.page)
@@ -218,9 +251,14 @@ private struct ContentsSheet: View {
             }
             .navigationTitle("Contents")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("Done") { dismiss() } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Reverse order", systemImage: "arrow.up.arrow.down") { reversed.toggle() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
         }
     }
+
+    private func ordered<T>(_ items: [T]) -> [T] { reversed ? items.reversed() : items }
 
     private func row(_ title: String, page: Int32) -> some View {
         Button { model.reader.goTo(page: page); dismiss() } label: {
@@ -282,3 +320,41 @@ private struct MarkEditor: View {
 }
 
 extension ReaderAnnotation: @retroactive Identifiable {}
+
+/// The chapter being read, the time and the battery.
+private struct ReaderStatus: View {
+    let chapter: String
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            HStack(spacing: 12) {
+                Text(context.date, style: .time)
+                if UIDevice.current.batteryLevel >= 0 { Label("\(Int(UIDevice.current.batteryLevel * 100))%", systemImage: "battery.75percent") }
+                Spacer()
+                Text(chapter).lineLimit(1)
+            }
+        }
+        .onAppear { UIDevice.current.isBatteryMonitoringEnabled = true }
+    }
+}
+
+private struct RecognizedSheet: View {
+    let found: ReadWriting
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let problem = found.problem { ContentUnavailableView("Could not read the page", systemImage: "exclamationmark.triangle", description: Text(problem)) }
+                else if found.text.isEmpty { ContentUnavailableView("No text found", systemImage: "text.viewfinder") }
+                else { ScrollView { Text(found.text).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding() } }
+            }
+            .navigationTitle("Recognized text")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Copy") { UIPasteboard.general.string = found.text; dismiss() }.disabled(found.text.isEmpty) }
+            }
+        }
+    }
+}

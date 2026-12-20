@@ -81,6 +81,7 @@ struct NotebookScreen: View {
                             PenGesturesMenu()
                             if !endless { Toggle("Scroll pages", systemImage: "arrow.up.and.down.text.horizontal", isOn: $pageScroll) }
                             Button("Layers", systemImage: "square.3.layers.3d") { layering = true }
+                            Button("Focus mode", systemImage: "arrow.up.left.and.arrow.down.right") { focused = true }
                             Toggle("Show recent note tabs", systemImage: "rectangle.on.rectangle", isOn: $noteTabs)
                             Button("Code block", systemImage: "chevron.left.forwardslash.chevron.right") { draft = ""; writingCode = true }
                             if !endless {
@@ -190,6 +191,7 @@ struct NotebookScreen: View {
     @State private var zoom = PageZoom()
     @State private var takingPhoto = false
     @State private var choosingBeautify = false
+    @State private var focused = false
 
     var body: some View {
         if let note = library.core.notebook(id: noteId) {
@@ -274,6 +276,13 @@ struct NotebookScreen: View {
                         try? FileManager.default.removeItem(atPath: file.path)
                         arranging = true
                     }.ignoresSafeArea()
+                }
+                .toolbar(focused ? .hidden : .visible, for: .navigationBar)
+                .overlay(alignment: .topTrailing) {
+                    if focused {
+                        Button("Leave focus mode", systemImage: "arrow.down.right.and.arrow.up.left") { focused = false }
+                            .labelStyle(.iconOnly).buttonStyle(.bordered).padding()
+                    }
                 }
                 .sheet(isPresented: $choosingBeautify) { BeautifyOptions() }
                 .sheet(isPresented: $showingRecordings) {

@@ -145,6 +145,11 @@ enum Handwriting {
             }
         }
         guard let picture = image.cgImage else { done("", nil); return }
+        recognize(picture, done: done)
+    }
+
+    /// The text in a picture, read on the device.
+    static func recognize(_ picture: CGImage, done: @escaping (String, String?) -> Void) {
         DispatchQueue.global(qos: .userInitiated).async {
             let request = VNRecognizeTextRequest()
             request.recognitionLevel = .accurate
