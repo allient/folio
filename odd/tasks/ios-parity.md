@@ -7,14 +7,15 @@ Branch `feature/ios-port`; delivery: ask-on-risk; runner: `bun run test:android`
 - S2 (assumption): Android keeps working and its stored data and file formats do not change.
 
 ## Tasks
-- P1 (S1) Library on iPad: common SQLite storage, `NotebookHome`, create/rename/move/trash notebooks and folders, settings. Inline. Pending.
-- P2 (S1) Notebook editor, core: pages, pens, eraser, undo, page templates and colours over PencilKit. Pending.
-- P3 (S1) Notebook editor, objects and tools: text, images, tables, notes, shapes, lasso, stickers, stamps, laser, recordings. Pending.
-- P4 (S1) Reader: PDF screens and annotations over PDFKit; EPUB over Readium Swift. Started: PDF import (system picker), library Books tab, native reader with page controls, search and saved page, verified on the iPad simulator. Pending: annotations, contents, bookmarks, covers, book preferences, EPUB.
-- P5 (S1) Files: import/export, `.folio` archives, backups, share and open-with. Pending.
-- P6 (S1) Live boards, handwriting recognition and Beautify, Office import, analytics, updates (iOS equivalents where they exist). Pending.
+- P1 (S1) Library on iPad. Done: common SQLite storage, `NotebookHome`, folders, saved preferences, thumbnails with paper and ink, PDF/PNG export. Pending: native dialogs, localised native strings.
+- P2 (S1) Notebook editor, core. Done: PencilKit, pages (add, reorder, duplicate, delete), all page templates and paper colours from shared code. Pending: infinite canvas, own templates, page tabs.
+- P3 (S1) Objects and tools. Started: typed text and pictures (add, move, resize, delete; same fields as Android). Pending: fonts and styles, tables, sticky notes, shapes, lasso on objects, stickers, stamps, laser, recordings, study covers.
+- P4 (S1) Reader. Done: PDF import, reading, search, saved page, contents, bookmarks, highlight and underline in Android's anchor format. Pending: pen annotations, notes, covers, display adjustments, export, EPUB (Readium Swift).
+- P5 (S1) Files. Started: PDF/PNG export through the share sheet. Pending: `.folio` archives (needs Zstandard on iOS), backups, import as notebook, open-with.
+- P6 (S1) Live boards, handwriting recognition and Beautify, Office import, analytics, updates. Pending.
 
 ## Log
 - L1 2026-12-19: "si crea todas las mistas de tal mera que ambos ios ay android porte toda la fucnionaidad que folio aready have"
 - Size: about 29k lines of Android-only code against 11k shared; this spans several sessions.
 - L2 2026-12-19: "en ui respecta look and fee de ios native compoentes"; user chose the mix: Compose content, native navigation, tool picker and reader ("prefiero al opciond e mexcla"). "contunua y acaba de protar todo".
+- L3 2026-12-19: "continuia hasta migrar todo". Templates moved to shared code; the Android output was compared pixel by pixel with the old renderer on the MNP1095 (every template, five papers, three sizes: identical).

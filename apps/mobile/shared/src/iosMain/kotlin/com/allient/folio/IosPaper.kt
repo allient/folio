@@ -48,6 +48,9 @@ fun paperPng(template: String, paperColor: String, width: Int, height: Int): NSD
 /** Whether ink should be shown for dark paper (the stored colour does not change). */
 fun paperIsDark(paperColor: String): Boolean = PagePaper.dark(paperColor)
 
+/** How a stored colour reads on this paper: the default dark ink turns light on dark paper. */
+fun inkOnPaper(paperColor: String, color: Int): Int = PagePaper.inkOn(paperColor, color)
+
 /** The templates a page can take, in the catalog's order. Infinite canvas patterns are left out. */
 fun pageTemplates(): List<NotebookTemplate> = NotebookTemplateCatalog.all.filterNot { it.id.startsWith("inf-") }
 fun paperPresets(): List<PaperPreset> = PagePaper.presets

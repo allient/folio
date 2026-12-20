@@ -2,6 +2,8 @@ package com.allient.folio
 
 import com.allient.folio.home.NoteFolder
 import com.allient.folio.home.parentOf
+import okio.Path.Companion.toPath
+import okio.SYSTEM
 
 /**
  * The library for the SwiftUI screens: the shared [LibraryCore] with plain calls Swift can make. All calls are made on
@@ -72,6 +74,52 @@ class IosLibrary(path: String = documentsPath("knotes.db")) {
     fun duplicatePage(noteId: String, pageId: String) = editPages(noteId) { note ->
         val at = note.pages.indexOfFirst { it.id == pageId }
         if (at < 0) note else note.withPageInserted(at + 1, note.pages[at].copy(id = newId()))
+    }
+    private fun editPage(noteId: String, pageId: String, change: (NotebookPage) -> NotebookPage) = edit(noteId) { note ->
+        note.copy(updatedAt = nowMillis(), pages = note.pages.map { if (it.id == pageId) change(it) else it })
+    }
+    fun addText(noteId: String, pageId: String, text: String) {
+        if (text.isBlank()) return
+        editPage(noteId, pageId) { it.copy(texts = it.texts + InkText(text = text, x = .15f, y = .2f)) }
+    }
+    fun setText(noteId: String, pageId: String, id: String, text: String) = editPage(noteId, pageId) { page ->
+        page.copy(texts = if (text.isBlank()) page.texts.filterNot { it.id == id } else page.texts.map { if (it.id == id) it.copy(text = text) else it })
+    }
+    /** Copies the picture at [source] into the library's media and places it on the page, [aspect] wide per high on screen. */
+    fun addImage(noteId: String, pageId: String, source: String, imageAspect: Float): Boolean {
+        val pageAspect = notebook(noteId)?.pageAspect?.takeIf { it > 0 } ?: .625f
+        val path = try {
+            val directory = documentsPath("media")
+            okio.FileSystem.SYSTEM.createDirectories(directory.toPath())
+            "$directory/${newId()}.jpg".also { okio.FileSystem.SYSTEM.copy(source.toPath(), it.toPath()) }
+        } catch (_: okio.IOException) {
+            return false
+        }
+        var width = .5f
+        var height = width * pageAspect / imageAspect
+        if (height > .6f) { width *= .6f / height; height = .6f }
+        editPage(noteId, pageId) { it.copy(images = it.images + InkImage(path = path, x = (1 - width) / 2, y = (1 - height) / 2, width = width, height = height)) }
+        return true
+    }
+    /** Moves a text or picture, keeping its anchor on the page. */
+    fun moveObject(noteId: String, pageId: String, id: String, dx: Float, dy: Float) = editPage(noteId, pageId) { page ->
+        page.copy(
+            texts = page.texts.map { if (it.id == id) it.copy(x = (it.x + dx).coerceIn(0f, .98f), y = (it.y + dy).coerceIn(0f, .98f)) else it },
+            images = page.images.map { if (it.id == id) it.copy(x = (it.x + dx).coerceIn(0f, 1 - it.width), y = (it.y + dy).coerceIn(0f, 1 - it.height)) else it })
+    }
+    /** Grows or shrinks a picture about its corner, or a text's size. */
+    fun scaleObject(noteId: String, pageId: String, id: String, factor: Float) = editPage(noteId, pageId) { page ->
+        page.copy(
+            texts = page.texts.map { if (it.id == id) it.copy(size = (it.size * factor).coerceIn(8f, 96f)) else it },
+            images = page.images.map { image ->
+                if (image.id != id) image else {
+                    val scale = minOf(factor, (1 - image.x) / image.width, (1 - image.y) / image.height).coerceAtLeast(.05f / image.width)
+                    image.copy(width = image.width * scale, height = image.height * scale)
+                }
+            })
+    }
+    fun removeObject(noteId: String, pageId: String, id: String) = editPage(noteId, pageId) { page ->
+        page.copy(texts = page.texts.filterNot { it.id == id }, images = page.images.filterNot { it.id == id })
     }
     fun setPaper(noteId: String, pageId: String, template: String, paperColor: String) = edit(noteId) { note ->
         note.copy(updatedAt = nowMillis(), pages = note.pages.map { page -> if (page.id == pageId) page.copy(template = template, paperColor = PagePaper.stored(paperColor)) else page })

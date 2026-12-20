@@ -21,6 +21,7 @@ func pageImage(_ library: IosLibrary, _ note: Notebook, _ page: NotebookPage, wi
     }
     return UIGraphicsImageRenderer(size: size, format: format).image { _ in
         paper?.draw(in: CGRect(origin: .zero, size: size))
+        drawPageObjects(page, size: size)
         ink.draw(in: CGRect(origin: .zero, size: size))
     }
 }
