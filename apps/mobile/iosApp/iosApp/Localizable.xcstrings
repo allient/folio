@@ -7760,6 +7760,46 @@
      }
     }
    }
+  },
+  "Folio can't open that file": {
+   "localizations": {
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Folio no puede abrir ese archivo"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "O Folio não consegue abrir esse arquivo"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Folio ne peut pas ouvrir ce fichier"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Folio kann diese Datei nicht öffnen"
+     }
+    },
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Folio वह फ़ाइल नहीं खोल सकता"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Folio 无法打开该文件"
+     }
+    }
+   }
   }
  },
  "version": "1.0"

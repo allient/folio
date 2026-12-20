@@ -62,8 +62,8 @@ struct ContentView: View {
         SharedLibrary(core: library.core,
                       onOpen: { open = [.notebook($0)] },
                       onOpenBook: { open = [.book($0)] },
-                      onImportBook: { folder in picker.present([.pdf, .epub]) { url in importFailed = !importBook(url, folder) } },
-                      onImportNotebook: { folder in picker.present([.pdf, .epub]) { importNotebook($0, folder) } },
+                      onImportBook: { folder in picker.present([.pdf, .epub] + UTType.office) { url in openBook(url, folder) } },
+                      onImportNotebook: { folder in picker.present([.pdf, .epub] + UTType.office) { importNotebook($0, folder) } },
                       onExport: export,
                       onImport: { picker.present([.folio, .knotes], importArchive) },
                       onExportLibrary: exportLibrary, backups: backups, boards: boards, onOpenBoard: { open = [.board($0)] }, ink: ink)
@@ -133,13 +133,31 @@ struct ContentView: View {
             guard (try? FileManager.default.copyItem(at: url, to: copy)) != nil else { notice = "Could not open that file"; return }
         }
         switch copy.pathExtension.lowercased() {
-        case "pdf", "epub": importFailed = !importBook(copy, nil)
+        case "pdf", "epub", "doc", "docx", "ppt", "pptx": openBook(copy, nil)
         case "folio", "knotes": importArchive(copy)
         default: notice = "Folio can't open that file"
         }
     }
 
-    private func importNotebook(_ url: URL, _ folder: String?) {
+    private func openBook(_ url: URL, _ folder: String?) {
+        asPdf(url) { importFailed = !importBook($0, folder) }
+    }
+
+    /// Word and PowerPoint files are turned into a PDF first; anything else is passed on as it is.
+    private func asPdf(_ url: URL, then use: @escaping (URL) -> Void) {
+        guard OfficeDocument.isOffice(url) else { use(url); return }
+        Task { @MainActor in
+            guard let pdf = await OfficeDocument.pdf(from: url) else { notice = String(localized: "Folio can't open that file"); return }
+            use(pdf)
+            try? FileManager.default.removeItem(at: pdf.deletingLastPathComponent())
+        }
+    }
+
+    private func importNotebook(_ source: URL, _ folder: String?) {
+        asPdf(source) { makeNotebook($0, folder) }
+    }
+
+    private func makeNotebook(_ url: URL, _ folder: String?) {
         let title = url.deletingPathExtension().lastPathComponent
         let id = url.pathExtension.lowercased() == "epub"
             ? NotebookImport.epub(library.core, url: url, title: title, folder: folder)
@@ -187,6 +205,7 @@ private extension UTType {
     static let folio = UTType(filenameExtension: "folio") ?? .zip
     static let epub = UTType(filenameExtension: "epub") ?? .zip
     static let knotes = UTType(filenameExtension: "knotes") ?? .zip
+    static let office = OfficeDocument.extensions.compactMap { UTType(filenameExtension: $0) }
 }
 
 /// The system document picker, presented over the Compose library. It hands over a copy of the chosen file.

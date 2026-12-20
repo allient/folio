@@ -15,6 +15,10 @@
 			<array>
 				<string>com.adobe.pdf</string>
 				<string>org.idpf.epub-container</string>
+				<string>org.openxmlformats.wordprocessingml.document</string>
+				<string>org.openxmlformats.presentationml.presentation</string>
+				<string>com.microsoft.word.doc</string>
+				<string>com.microsoft.powerpoint.ppt</string>
 			</array>
 		</dict>
 		<dict>
