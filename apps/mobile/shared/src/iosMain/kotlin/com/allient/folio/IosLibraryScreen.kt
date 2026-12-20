@@ -41,11 +41,17 @@ import platform.UIKit.UIViewController
 /** The library on iOS: the shared Compose screen. Opening a notebook is left to the native navigation. */
 fun LibraryViewController(library: IosLibrary, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit,
                           onExport: (String, String) -> Unit, onImport: () -> Unit,
-                          onExportLibrary: () -> Unit, backups: IosBackups): UIViewController =
-    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook, onImportNotebook, onExport, onImport, onExportLibrary, backups) }
+                          onExportLibrary: () -> Unit, backups: IosBackups, boards: IosBoards, onOpenBoard: (String) -> Unit): UIViewController =
+    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook, onImportNotebook, onExport, onImport, onExportLibrary, backups, boards, onOpenBoard) }
 
 @Composable
-private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit, onExport: (String, String) -> Unit, onImport: () -> Unit, onExportLibrary: () -> Unit, backups: IosBackups) {
+private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit, onExport: (String, String) -> Unit, onImport: () -> Unit, onExportLibrary: () -> Unit, backups: IosBackups, boards: IosBoards, onOpenBoard: (String) -> Unit) {
+    var boardList by remember { mutableStateOf(boards.list()) }
+    DisposableEffect(Unit) {
+        boards.observe { boardList = boards.list() }
+        boardList = boards.list()
+        onDispose { boards.observe {} }
+    }
     var showingBackups by remember { mutableStateOf(false) }
     val store = remember { IosPreferences() }
     var preferences by remember { mutableStateOf(store.read()) }
@@ -87,6 +93,10 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                     onMoveBook = books::move,
                     onFavoriteBook = books::setFavorite,
                     professionPromptReady = false,
+                    boards = boardList, onOpenBoard = onOpenBoard,
+                    onNewBoard = { onOpenBoard(boards.create(it)) },
+                    onRenameBoard = boards::rename, onDeleteBoard = boards::delete,
+                    boardPreview = { id, modifier -> boardList.firstOrNull { it.id == id }?.let { BoardPicture(boards, it.id, it.updatedAt, modifier) } },
                     onOpen = { id -> core.markOpened(id); onOpen(id) },
                     onCreate = { name, template, folder, infinite, colour, aspect, done ->
                         val page = NotebookPage(template = template, paperColor = colour)
@@ -214,4 +224,13 @@ private fun PageWords(page: NotebookPage) {
 private fun skiaImage(data: NSData?): ImageBitmap? {
     val bytes = data?.bytes?.readBytes(data.length.toInt()) ?: return null
     return org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap()
+}
+
+@OptIn(ExperimentalForeignApi::class)
+@Composable
+private fun BoardPicture(boards: IosBoards, id: String, version: Long, modifier: Modifier) {
+    val picture by produceState<ImageBitmap?>(null, id, version) {
+        value = withContext(Dispatchers.Default) { boards.previewPath(id)?.let { UIImage.imageWithContentsOfFile(it) }?.let { skiaImage(UIImagePNGRepresentation(it)) } }
+    }
+    picture?.let { Image(it, null, modifier, contentScale = ContentScale.Crop) }
 }

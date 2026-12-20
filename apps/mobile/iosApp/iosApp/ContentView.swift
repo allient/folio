@@ -5,6 +5,7 @@ import Shared
 private enum Destination: Hashable {
     case notebook(String)
     case book(String)
+    case board(String)
 }
 
 /// Native navigation and file picking around the shared library, the PencilKit notebook and the PDFKit reader.
@@ -16,6 +17,7 @@ struct ContentView: View {
     @State private var importFailed = false
     @State private var exportProblem: String?
     @State private var backups: BackupKeeper?
+    @State private var boards = BoardStore()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -27,6 +29,7 @@ struct ContentView: View {
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: Destination.self) { destination in
                     switch destination {
+                    case .board(let id): BoardScreen(store: boards, id: id)
                     case .notebook(let id): NotebookScreen(library: library, noteId: id)
                     case .book(let id):
                         if library.core.books.format(id: id) == "epub" { EpubScreen(books: library.core.books, bookId: id) }
@@ -61,7 +64,7 @@ struct ContentView: View {
                       onImportNotebook: { folder in picker.present([.pdf, .epub]) { importNotebook($0, folder) } },
                       onExport: export,
                       onImport: { picker.present([.folio, .knotes], importArchive) },
-                      onExportLibrary: exportLibrary, backups: backups)
+                      onExportLibrary: exportLibrary, backups: backups, boards: boards, onOpenBoard: { open = [.board($0)] })
     }
 
     private func export(_ id: String, _ format: String) {
@@ -213,9 +216,11 @@ private struct SharedLibrary: UIViewControllerRepresentable {
     let onImport: () -> Void
     let onExportLibrary: () -> Void
     let backups: IosBackups
+    let boards: IosBoards
+    let onOpenBoard: (String) -> Void
 
     func makeUIViewController(context: Self.Context) -> UIViewController {
-        IosLibraryScreenKt.LibraryViewController(library: core, onOpen: onOpen, onOpenBook: onOpenBook, onImportBook: onImportBook, onImportNotebook: onImportNotebook, onExport: onExport, onImport: onImport, onExportLibrary: onExportLibrary, backups: backups)
+        IosLibraryScreenKt.LibraryViewController(library: core, onOpen: onOpen, onOpenBook: onOpenBook, onImportBook: onImportBook, onImportNotebook: onImportNotebook, onExport: onExport, onImport: onImport, onExportLibrary: onExportLibrary, backups: backups, boards: boards, onOpenBoard: onOpenBoard)
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Self.Context) {}
