@@ -47,6 +47,9 @@ struct NotebookScreen: View {
     @ViewBuilder
     private func insertMenu(_ page: NotebookPage) -> some View {
         Menu("Insert", systemImage: "square.on.circle") {
+                            if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                                Button("Take photo", systemImage: "camera") { takingPhoto = true }
+                            }
                             Button("Sticky note", systemImage: "note.text") {
                                 library.core.addSticky(noteId: noteId, pageId: page.id, text: ""); arranging = true
                             }
@@ -184,6 +187,7 @@ struct NotebookScreen: View {
     @State private var layering = false
     @AppStorage("pageScroll") private var pageScroll = false
     @State private var zoom = PageZoom()
+    @State private var takingPhoto = false
 
     var body: some View {
         if let note = library.core.notebook(id: noteId) {
@@ -259,6 +263,15 @@ struct NotebookScreen: View {
                         }
                         photo = nil
                     }
+                }
+                .fullScreenCover(isPresented: $takingPhoto) {
+                    let pageId = page.id
+                    CameraPicker { image in
+                        guard let file = temporaryJPEG(image) else { return }
+                        _ = library.core.addImage(noteId: noteId, pageId: pageId, source: file.path, imageAspect: file.aspect)
+                        try? FileManager.default.removeItem(atPath: file.path)
+                        arranging = true
+                    }.ignoresSafeArea()
                 }
                 .sheet(isPresented: $showingRecordings) {
                     RecordingsSheet(library: library, noteId: noteId, recorder: recorder)

@@ -67,6 +67,8 @@
 	<false/>
 	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
 	<false/>
+	<key>NSCameraUsageDescription</key>
+	<string>Folio uses the camera only when you take a photo to put on a page. It stays on this device.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Folio records audio only when you start a recording in a notebook. It stays on this device.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

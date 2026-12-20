@@ -331,8 +331,12 @@ private struct ObjectHandle: View {
 
 /// Writes a picked photo to a temporary JPEG, no larger than 2560 px, and returns its path and shape.
 func temporaryPhoto(_ item: PhotosPickerItem) async -> (path: String, aspect: Float)? {
-    guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data),
-          image.size.width > 0, image.size.height > 0 else { return nil }
+    guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else { return nil }
+    return temporaryJPEG(image)
+}
+
+func temporaryJPEG(_ image: UIImage) -> (path: String, aspect: Float)? {
+    guard image.size.width > 0, image.size.height > 0 else { return nil }
     let scale = min(1, 2560 / max(image.size.width, image.size.height))
     let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
     let format = UIGraphicsImageRendererFormat()
@@ -343,4 +347,33 @@ func temporaryPhoto(_ item: PhotosPickerItem) async -> (path: String, aspect: Fl
     let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString + ".jpg")
     guard (try? jpeg.write(to: url)) != nil else { return nil }
     return (url.path, Float(size.width / size.height))
+}
+
+/// The system camera. The photo is only handed to the app: it is not added to the photo library.
+struct CameraPicker: UIViewControllerRepresentable {
+    let taken: (UIImage) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        var done: (UIImage?) -> Void = { _ in }
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            done(info[.originalImage] as? UIImage)
+        }
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { done(nil) }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        picker.delegate = context.coordinator
+        context.coordinator.done = { image in
+            if let image { taken(image) }
+            dismiss()
+        }
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIImagePickerController, context: Context) {}
 }
