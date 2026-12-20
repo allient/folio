@@ -26,7 +26,7 @@ apps/mobile/                 Gradle root (Kotlin Multiplatform)
   androidApp/                Android app: activities, editor, ink, storage, files, reader, OCR, updates
   shared/                    KMP library: commonMain (home UI, models, brand, pure utils), androidMain, iosMain
   spatial/                   KMP library, no dependencies: `RTree<T>`, a port of RBush (see its README)
-  iosApp/                    iOS app: the shared Compose library inside native navigation; PencilKit ink, text and pictures, page templates from shared code, PDF/PNG export, `.folio` import and export, PDFKit reader with bookmarks, marks and pen ink, EPUB reader on WKWebView (book scripts and network off)
+  iosApp/                    iOS app: the shared Compose library inside native navigation; PencilKit ink, text and pictures, page templates from shared code, PDF/PNG export, `.folio` import and export, PDFKit reader with bookmarks, marks and pen ink, EPUB reader on WKWebView (book scripts and network off); infinite canvas, sticky notes, tables, shapes, stamps and stickers, study covers, code blocks, laser, timer, recordings, handwriting to text (Vision), PDF/EPUB import as notebook, open-with, smart backups to a chosen folder. Parity status: `odd/tasks/ios-parity.md`
   fastlane/                  Google Play lanes and store listing (metadata/android/<locale>)
   artifacts/                 Demo books and local release builds (release/ is git-ignored)
 apps/docs/                   Astro + Starlight site: landing, /privacy/, developer docs; deployed to Cloudflare
