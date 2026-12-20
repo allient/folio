@@ -147,25 +147,75 @@ struct FocusTimerButton: View {
 
 /// Stamps (editable ink) and stickers (pictures): anatomy diagrams and emoji.
 struct StampSheet: View {
+    @State var group: String
     let stamp: (String) -> Void
     let sticker: (UIImage) -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var group = "medical"
-    private let emoji = ["⭐️", "✅", "❗️", "❓", "📌", "💡", "🔥", "❤️", "🧠", "🫀", "🧪", "📚", "🎯", "⏰", "👍", "⚠️"]
+    /// Android's sticker sets.
+    private static let emoji = [
+        "😀😃😄😁😆😅😂🤣😊😇🙂😉😍🥰😘😋😎🤓🤔😴🥳😭😡🤯😱🤗🙄😬🤩",
+        "🐶🐱🐭🐹🐰🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🐔🐧🐦🦉🦄🐝🦋🐢🐙🐬🐳🦒🐾",
+        "🍎🍊🍋🍌🍉🍇🍓🍒🥑🍕🍔🍟🌮🍣🍦🍩🍪🎂☕🍵🥤🍷",
+        "📚📖✏️🖊️📝📎📌✂️📏🧮💡🔬🔭🧪🎒🎓🏆🥇⏰📅💻📱🎧🎨🎸🎯",
+        "⭐🌟✨💫🔥💥💯✅❌❗❓💬💭🚀🌈☀️🌙⚡❄️🌸🌻🍀❤️🧡💛💚💙💜🖤👍👏🙌",
+        "🩺💊💉🩸🧬🦠🫀🫁🧠🦷🦴👁️👂👃🩻🩹🩼🧫🧪🔬🌡️⚕️🏥🚑😷🤒🤕🤧🥼🧴⏱️📋",
+        "🎨🖌️🖍️✏️📐📏🧩🖼️🔍🏗️🏛️🏠🧱🪟🚪⚙️🔧🔩🛠️🔨🧰🔌🔋🔦🧲⚗️⚛️🌍🪐💼📈📉📊💰🏦🤝🎵🎶🎼🎹🎻🎺🎷🥁🎤",
+    ].map { $0.map(String.init) }
+
+    /// An outline diagram drawn in the editor's ink, on nothing.
+    static func diagram(_ id: String) -> UIImage? {
+        guard let diagram = AnatomyDiagrams.shared.byId(id: id) else { return nil }
+        let size: CGFloat = 800, scale = size / 100
+        return UIGraphicsImageRenderer(size: CGSize(width: size, height: size)).image { context in
+            let pen = context.cgContext
+            UIColor(red: 0.12, green: 0.17, blue: 0.16, alpha: 1).set()
+            pen.setLineWidth(size * 0.016)
+            pen.setLineCap(.round)
+            pen.setLineJoin(.round)
+            for stroke in diagram.strokes {
+                for c in AnatomyDiagrams.shared.smoothed(stroke: stroke) {
+                    func at(_ i: Int32) -> CGPoint { CGPoint(x: CGFloat(c.get(index: i)) * scale, y: CGFloat(c.get(index: i + 1)) * scale) }
+                    switch c.get(index: 0) {
+                    case AnatomyDiagrams.shared.MOVE: pen.move(to: at(1))
+                    case AnatomyDiagrams.shared.LINE: pen.addLine(to: at(1))
+                    case AnatomyDiagrams.shared.QUAD: pen.addQuadCurve(to: at(3), control: at(1))
+                    default: pen.closePath()
+                    }
+                }
+                pen.setLineDash(phase: 0, lengths: stroke.dashed ? [size * 0.025, size * 0.025] : [])
+                pen.strokePath()
+            }
+            pen.setLineDash(phase: 0, lengths: [])
+            for dot in diagram.dots {
+                let x = CGFloat(dot.first!.floatValue) * scale, y = CGFloat(dot.second!.floatValue) * scale, r = CGFloat(dot.third!.floatValue) * scale
+                let circle = CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)
+                if r < 2 * scale { pen.fillEllipse(in: circle) } else { pen.strokeEllipse(in: circle) }
+            }
+        }
+    }
 
     var body: some View {
         NavigationStack {
             VStack {
                 Picker("Group", selection: $group) {
                     Text("Emoji").tag("emoji")
+                    Text("Anatomy").tag("anatomy")
                     ForEach(Stamps.shared.groups, id: \.self) { Text($0.capitalized).tag($0) }
                 }
                 .pickerStyle(.menu)
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 80))], spacing: 12) {
                         if group == "emoji" {
-                            ForEach(emoji, id: \.self) { value in
+                            ForEach(Self.emoji.flatMap { $0 }, id: \.self) { value in
                                 Button { sticker(Self.picture(value)); dismiss() } label: { Text(value).font(.system(size: 48)) }
+                            }
+                        } else if group == "anatomy" {
+                            ForEach(AnatomyDiagrams.shared.ids, id: \.self) { id in
+                                let drawn = Self.diagram(AnatomyDiagrams.shared.PREFIX + id)
+                                Button { if let drawn { sticker(drawn) }; dismiss() } label: {
+                                    if let drawn { Image(uiImage: drawn).resizable().scaledToFit().frame(height: 80).background(.white, in: RoundedRectangle(cornerRadius: 8)) }
+                                }
+                                .accessibilityLabel(id)
                             }
                         } else {
                             ForEach(Stamps.shared.inGroup(group: group), id: \.id) { item in

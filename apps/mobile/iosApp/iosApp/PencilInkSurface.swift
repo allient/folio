@@ -1,4 +1,5 @@
 import UIKit
+import Combine
 import PencilKit
 import Shared
 
@@ -17,9 +18,8 @@ final class PageCanvasView: PKCanvasView {
 
 final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
     let canvas = PageCanvasView()
-    /// One picker for every page, so the pen chosen on one is the pen on the next.
-    private static let sharedPicker = PKToolPicker()
-    private var picker: PKToolPicker { Self.sharedPicker }
+    /// The pens are Folio's own bar; this keeps the canvas on the one in the hand.
+    private var following: AnyCancellable?
     private var pending: [NativeStroke]?
     private var wantsPicker = false
     private var silent = false
@@ -49,28 +49,26 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
         // Paper is white in both appearances, so ink keeps its colour.
         canvas.overrideUserInterfaceStyle = .light
         canvas.onLayout = { [weak self] in self?.laidOut() }
-        // The tool picker follows the first responder, so it must be given up when the page leaves the screen.
-        canvas.onLeave = { [weak self] in
-            guard let self else { return }
-            picker.setVisible(false, forFirstResponder: canvas)
-            canvas.resignFirstResponder()
-        }
-        apply(tool)
+        canvas.onLeave = {}
+        // The change is published before it is made.
+        following = PenBox.shared.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in self?.follow() }
     }
 
-    func showToolPicker() { wantsPicker = true }
+    func showToolPicker() { wantsPicker = true; follow() }
+
+    private func follow() {
+        guard wantsPicker else { return }
+        canvas.tool = PenBox.shared.tool(scale: scale)
+        canvas.isRulerActive = PenBox.shared.ruler
+    }
 
     private func laidOut() {
         guard canvas.bounds.width > 0 else { return }
         // A page is as large as its view at zoom 1; an infinite canvas sets its own content size.
         if world == nil, canvas.zoomScale == 1, canvas.contentSize != canvas.bounds.size { canvas.contentSize = canvas.bounds.size }
         if let strokes = pending { pending = nil; show(strokes: strokes) }
-        if wantsPicker, canvas.window != nil {
-            wantsPicker = false
-            picker.addObserver(canvas)
-            picker.setVisible(true, forFirstResponder: canvas)
-            canvas.becomeFirstResponder()
-        }
+        follow()
+        if wantsPicker, canvas.window != nil, PenBox.shared.active == nil { PenBox.shared.active = self }
     }
 
     private var scale: CGFloat { size.width / pageUnits }
@@ -117,7 +115,7 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
                               opacity: 1, force: CGFloat(point.pressure), azimuth: 0, altitude: .pi / 2)
             }
             let path = PKStrokePath(controlPoints: points, creationDate: Date())
-            let kind: PKInk.InkType = stroke.brush == "Highlighter" ? .marker : .pen
+            let kind = Pen.named(stroke.brush).ink
             return PKStroke(ink: PKInk(kind, color: Self.color(stroke.color)), path: path)
         })
     }
@@ -137,7 +135,7 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
                                     pressure: Float(min(max(point.force, 0), 1)), elapsedMillis: Int64(point.timeOffset * 1000))
                 }
                 let width = piece.first.map { Float($0.size.width / scale) } ?? 2.5
-                return NativeStroke(brush: stroke.ink.inkType == .marker ? "Highlighter" : "Pen",
+                return NativeStroke(brush: Pen.of(stroke.ink.inkType).rawValue,
                                     color: Self.argb(stroke.ink.color), width: width, points: points)
             }
         }
@@ -147,12 +145,13 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
     func redo() { canvas.undoManager?.redo(); changed() }
     func canUndo() -> Bool { canvas.undoManager?.canUndo ?? false }
     func canRedo() -> Bool { canvas.undoManager?.canRedo ?? false }
-    func close() { listener = nil; canvas.delegate = nil; picker.removeObserver(canvas); picker.setVisible(false, forFirstResponder: canvas) }
+    func close() { listener = nil; canvas.delegate = nil; following = nil }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) { onViewportChange() }
     func scrollViewDidZoom(_ scrollView: UIScrollView) { onViewportChange() }
     func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
         guard !silent else { return }
+        PenBox.shared.active = self
         let written = canvas.drawing.strokes.count == strokeCount + 1
         strokeCount = canvas.drawing.strokes.count
         // Undo and redo also add strokes; a gesture only answers the pen.

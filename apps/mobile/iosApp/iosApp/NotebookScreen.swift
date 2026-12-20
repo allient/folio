@@ -86,11 +86,7 @@ struct NotebookScreen: View {
 
     @ViewBuilder
     private func toolsMenu(_ page: NotebookPage, aspect: CGFloat, endless: Bool) -> some View {
-        Menu("Tools", systemImage: "wand.and.stars") {
-                            if hidden("text") { Button("Add text", systemImage: "textformat") { editedText = nil; draft = ""; typing = true } }
-                            if hidden("recordings") { Button("Recordings", systemImage: "mic") { showingRecordings = true } }
-                            if !endless && hidden("arrange") { Toggle("Arrange", systemImage: "hand.draw", isOn: $arranging) }
-                            if !endless && hidden("paper") { Button("Paper", systemImage: "doc.text") { choosingPaper = true } }
+        Menu("More", systemImage: "ellipsis.circle") {
                             Menu("Customize toolbar", systemImage: "slider.horizontal.3") {
                                 shownToggle("Add text", "text")
                                 shownToggle("Recordings", "recordings")
@@ -98,27 +94,15 @@ struct NotebookScreen: View {
                                 shownToggle("Arrange", "arrange")
                                 shownToggle("Paper", "paper")
                             }
-                            Button("Stamps and stickers", systemImage: "seal") { stamping = true }
                             PenGesturesMenu()
                             if !endless { Toggle("Scroll pages", systemImage: "arrow.up.and.down.text.horizontal", isOn: $pageScroll) }
-                            Button("Layers", systemImage: "square.3.layers.3d") { layering = true }
                             Button("Focus mode", systemImage: "arrow.up.left.and.arrow.down.right") { focused = true }
                             Toggle("Show recent note tabs", systemImage: "rectangle.on.rectangle", isOn: $noteTabs)
                             Button("Code block", systemImage: "chevron.left.forwardslash.chevron.right") { draft = ""; writingCode = true }
-                            if !endless {
-                                Button(mode == .cover ? "Stop covering" : "Draw study covers", systemImage: "rectangle.dashed") {
-                                    arranging = false; mode = mode == .cover ? .write : .cover
-                                }
-                            }
-                            BeautifyToggle(beautify: beautify, library: library.core, noteId: noteId, pageId: page.id)
                             Button("Beautify options", systemImage: "textformat.alt") { choosingBeautify = true }
                             Button("Handwriting to text", systemImage: "text.viewfinder") {
                                 AppAnalytics.shared.event(name: "handwriting_converted", key: "", value: "")
                                 Handwriting.read(library.core.strokes(noteId: noteId, pageId: page.id), aspect: aspect) { reading = ReadWriting(text: $0, problem: $1) }
-                            }
-                            if !endless { Button("Study", systemImage: "graduationcap") { arranging = false; mode = .study } }
-                            Button(mode == .laser ? "Put the laser away" : "Laser pointer", systemImage: "dot.radiowaves.left.and.right") {
-                                arranging = false; mode = mode == .laser ? .write : .laser
                             }
                         }
     }
@@ -155,29 +139,56 @@ struct NotebookScreen: View {
                         }
     }
 
+    /// The tools down the left side, in the order Android's rail has them.
     @ViewBuilder
-    private func insertButtons(_ page: NotebookPage, aspect: CGFloat, endless: Bool) -> some View {                        if !hidden("text") { Button("Add text", systemImage: "textformat") { editedText = nil; draft = ""; typing = true } }
-                        PhotosPicker(selection: $photo, matching: .images) { Label("Add picture", systemImage: "photo") }
-                        insertMenu(page)
-                        toolsMenu(page, aspect: aspect, endless: endless)
+    private func rail(_ page: NotebookPage, aspect: CGFloat, endless: Bool) -> some View {
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 2) {
+                if mode == .cover || mode == .laser { Button("Done", systemImage: "checkmark.circle.fill") { mode = .write } }
+                writingTools(page, aspect: aspect, endless: endless)
+                studyTools(page, endless: endless)
+            }
+            .padding(.vertical, 8)
+        }
+        .labelStyle(RailLabelStyle())
+        .frame(width: 66)
+        .background(.bar)
     }
 
     @ViewBuilder
-    private func sideButtons(_ page: NotebookPage, endless: Bool) -> some View {                        if mode == .cover || mode == .laser { Button("Done") { mode = .write } }
-                        if recorder.recording {
-                            Button("Stop recording", systemImage: "stop.circle.fill") { recorder.stop() }.tint(.red)
-                        } else if !hidden("recordings") {
-                            Button("Recordings", systemImage: "mic") { showingRecordings = true }
-                        }
-                        if !hidden("timer") { FocusTimerButton() }
-                        if endless {
-                            CanvasPaperMenu(template: page.template_) { library.core.setPaper(noteId: noteId, pageId: page.id, template: $0, paperColor: "", allPages: false) }
-                        } else {
-                            if !hidden("arrange") { Toggle("Arrange", systemImage: "hand.draw", isOn: $arranging) }
-                            if !hidden("paper") { Button("Paper", systemImage: "doc.text") { choosingPaper = true } }
-                            Button("Pages", systemImage: "square.grid.2x2") { showingPages = true }
-                        }
+    private func writingTools(_ page: NotebookPage, aspect: CGFloat, endless: Bool) -> some View {
+        if !endless {
+            if !hidden("paper") { Button("Template", systemImage: "doc.text") { choosingPaper = true } }
+        } else {
+            CanvasPaperMenu(template: page.template_) { library.core.setPaper(noteId: noteId, pageId: page.id, template: $0, paperColor: "", allPages: false) }
+        }
+        Button("Layers", systemImage: "square.3.layers.3d") { layering = true }
+        if !hidden("text") { Button("Text", systemImage: "textformat") { editedText = nil; draft = ""; typing = true } }
+        PhotosPicker(selection: $photo, matching: .images) { Label("Image", systemImage: "photo") }
+        insertMenu(page)
+        Button("Stickers", systemImage: "face.smiling") { stickerGroup = "emoji"; stamping = true }
+        Button("Stamps", systemImage: "seal") { stickerGroup = "medical"; stamping = true }
+        Button("Sticky note", systemImage: "note.text") { library.core.addSticky(noteId: noteId, pageId: page.id, text: ""); arranging = true }
+        if !endless && !hidden("arrange") {
+            Button(arranging ? "Done" : "Arrange", systemImage: arranging ? "checkmark.circle.fill" : "hand.draw") { arranging.toggle() }
+        }
+    }
 
+    @ViewBuilder
+    private func studyTools(_ page: NotebookPage, endless: Bool) -> some View {
+        if !endless {
+            Button("Study", systemImage: "graduationcap") { arranging = false; mode = .study }
+            Button("Cover", systemImage: "rectangle.dashed") { arranging = false; mode = mode == .cover ? .write : .cover }
+        }
+        Button("Laser", systemImage: "dot.radiowaves.left.and.right") { arranging = false; mode = mode == .laser ? .write : .laser }
+        BeautifyToggle(beautify: beautify, library: library.core, noteId: noteId, pageId: page.id)
+        if recorder.recording {
+            Button("Stop", systemImage: "stop.circle.fill") { recorder.stop() }.tint(.red)
+        } else if !hidden("recordings") {
+            Button("Recordings", systemImage: "mic") { showingRecordings = true }
+        }
+        if !hidden("timer") { FocusTimerButton() }
+        toolsMenu(page, aspect: CGFloat(library.core.pageAspect(noteId: noteId)), endless: endless)
     }
 
     private func paperSheet(_ page: NotebookPage) -> some View {
@@ -213,6 +224,7 @@ struct NotebookScreen: View {
     @State private var takingPhoto = false
     @State private var choosingBeautify = false
     @State private var focused = false
+    @State private var stickerGroup = "medical"
     @AppStorage("note-toolbar-hidden") private var hiddenTools = ""
 
     var body: some View {
@@ -258,14 +270,15 @@ struct NotebookScreen: View {
                 .padding(endless || scrolling ? 0 : 16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(.secondarySystemBackground))
+                .safeAreaInset(edge: .leading, spacing: 0) { if !focused { rail(page, aspect: aspect, endless: endless) } }
+                .safeAreaInset(edge: .top, spacing: 0) { if !focused { PenBar() } }
                 .navigationTitle(note.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItemGroup(placement: .topBarTrailing) {
                         if note.infiniteCanvas { PinsMenu(library: library, noteId: noteId, viewport: viewport) }
                         pageButtons(note, endless: endless)
-                        insertButtons(page, aspect: aspect, endless: endless)
-                        sideButtons(page, endless: endless)
+                        if !endless { Button("Pages", systemImage: "square.grid.2x2") { showingPages = true } }
                     }
                 }
                 .sheet(isPresented: $typing) {
@@ -320,7 +333,7 @@ struct NotebookScreen: View {
                 }
                 .onDisappear { recorder.stop() }
                 .sheet(isPresented: $stamping) {
-                    StampSheet(stamp: { library.core.addStamp(noteId: noteId, pageId: page.id, stampId: $0); arranging = true },
+                    StampSheet(group: stickerGroup, stamp: { library.core.addStamp(noteId: noteId, pageId: page.id, stampId: $0); arranging = true },
                                sticker: { picture in
                         let file = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString + ".png")
                         guard (try? picture.pngData()?.write(to: file)) != nil else { return }
