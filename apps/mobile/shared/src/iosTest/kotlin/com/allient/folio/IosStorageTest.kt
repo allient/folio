@@ -1,5 +1,9 @@
 package com.allient.folio
 
+import platform.Foundation.dateWithTimeIntervalSinceNow
+import platform.Foundation.runUntilDate
+import platform.Foundation.NSDate
+import platform.Foundation.NSRunLoop
 import com.allient.folio.home.LibrarySettings
 import com.allient.folio.reader.AnnotationKind
 import com.allient.folio.reader.PdfMarkRect
@@ -112,5 +116,27 @@ class IosStorageTest {
         assertEquals(listOf(page.id, note.pages[1].id), loaded.pages.map { it.id })
         assertEquals("beige", loaded.pages[0].paperColor)
         assertEquals("Heart", loaded.pages[0].texts.single().text)
+    }
+
+    @Test fun writingOnAPageKeepsItsShapesNotesAndTables() {
+        val library = IosLibrary("$directory/objects.db", books())
+        library.start()
+        // The load finishes on the main queue, which a test has to turn itself.
+        repeat(100) { if (library.loading) NSRunLoop.mainRunLoop().runUntilDate(NSDate.dateWithTimeIntervalSinceNow(.05)) }
+        val id = library.createNotebook("Objects", null, "ruled")
+        fun page() = library.notebook(id)!!.pages.single()
+        library.addShape(id, page().id, "Cube")
+        library.addSticky(id, page().id, "note")
+        library.addTable(id, page().id, 2, 3)
+        library.saveStrokes(id, page().id, listOf(NativeStroke("Pen", -1, 2f, listOf(InkPoint(.1f, .1f, 1f), InkPoint(.2f, .2f, 1f)))))
+        assertEquals(1, library.strokes(id, page().id).size)
+        assertEquals(2, page().strokes.size)
+        library.saveStrokes(id, page().id, emptyList())
+        assertEquals("shape-v1", page().strokes.single().engine)
+        library.setText(id, page().id, page().blocks.first().id, "edited")
+        assertEquals("edited", page().blocks.first().text)
+        library.removeObject(id, page().id, page().strokes.single().id)
+        assertEquals(0, page().strokes.size)
+        assertEquals(2, page().blocks.size)
     }
 }

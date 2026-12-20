@@ -1,5 +1,6 @@
 package com.allient.folio
 
+import androidx.compose.ui.geometry.Offset
 import com.allient.folio.home.LibrarySettings
 import com.allient.folio.home.NoteFolder
 import com.allient.folio.home.parentOf
@@ -10,9 +11,10 @@ import okio.SYSTEM
  * The library for the SwiftUI screens: the shared [LibraryCore] with plain calls Swift can make. All calls are made on
  * the main thread; [onChange] tells the screen to read again.
  */
-class IosLibrary(path: String = documentsPath("knotes.db")) {
+class IosLibrary internal constructor(path: String, val books: IosBooks) {
+    constructor(path: String) : this(path, IosBooks())
+
     var onChange: (() -> Unit)? = null
-    val books = IosBooks()
     internal val core = LibraryCore(IosLibraryBackend(path), IosLibraryScheduler { onChange?.invoke() }, IosLibraryMessages())
 
     val loading: Boolean get() = core.loading
@@ -97,7 +99,8 @@ class IosLibrary(path: String = documentsPath("knotes.db")) {
         editPage(noteId, pageId) { it.copy(texts = it.texts + InkText(text = text, x = .15f, y = .2f)) }
     }
     fun setText(noteId: String, pageId: String, id: String, text: String) = editPage(noteId, pageId) { page ->
-        page.copy(texts = if (text.isBlank()) page.texts.filterNot { it.id == id } else page.texts.map { if (it.id == id) it.copy(text = text) else it })
+        page.copy(texts = if (text.isBlank()) page.texts.filterNot { it.id == id } else page.texts.map { if (it.id == id) it.copy(text = text) else it },
+            blocks = page.blocks.map { if (it.id == id) it.copy(text = text) else it })
     }
     /** Copies the picture at [source] into the library's media and places it on the page, [aspect] wide per high on screen. */
     fun addImage(noteId: String, pageId: String, source: String, imageAspect: Float): Boolean {
@@ -115,11 +118,30 @@ class IosLibrary(path: String = documentsPath("knotes.db")) {
         editPage(noteId, pageId) { it.copy(images = it.images + InkImage(path = path, x = (1 - width) / 2, y = (1 - height) / 2, width = width, height = height)) }
         return true
     }
-    /** Moves a text or picture, keeping its anchor on the page. */
+    fun addSticky(noteId: String, pageId: String, text: String) = editPage(noteId, pageId) {
+        it.copy(blocks = it.blocks + InkBlock(kind = InkBlock.Sticky, x = .3f, y = .25f, width = .36f, height = .2f,
+            fill = 0xFFFDDC8C.toInt(), text = text, textSize = 12f))
+    }
+    fun addTable(noteId: String, pageId: String, rows: Int, columns: Int) = editPage(noteId, pageId) {
+        it.copy(blocks = it.blocks + InkBlock(kind = InkBlock.Table, x = .1f, y = .2f, width = .8f, height = .05f * rows,
+            rows = List(rows) { 1f / rows }, columns = List(columns) { 1f / columns }))
+    }
+    /** Places a shape in the middle of the page as Android stores one; [kind] is a [ShapeKind] name. */
+    fun addShape(noteId: String, pageId: String, kind: String) {
+        val shape = ShapeKind.entries.firstOrNull { it.name == kind } ?: return
+        val height = 600f / (notebook(noteId)?.pageAspect?.takeIf { it > 0 } ?: .625f)
+        val half = 120f / height
+        val points = ShapeGeometry.coded(shape, Offset(.3f, .45f - half), Offset(.7f, .45f + half), 600f, height)
+            .map { InkPoint(it.first.x, it.first.y, it.second) }
+        editPage(noteId, pageId) { it.copy(strokes = it.strokes + InkStroke("Pen", 0xFF232927.toInt(), 2.5f, points, engine = "shape-v1")) }
+    }
+    /** Moves a text, picture, note, table or shape, keeping its anchor on the page. */
     fun moveObject(noteId: String, pageId: String, id: String, dx: Float, dy: Float) = editPage(noteId, pageId) { page ->
         page.copy(
             texts = page.texts.map { if (it.id == id) it.copy(x = (it.x + dx).coerceIn(0f, .98f), y = (it.y + dy).coerceIn(0f, .98f)) else it },
-            images = page.images.map { if (it.id == id) it.copy(x = (it.x + dx).coerceIn(0f, 1 - it.width), y = (it.y + dy).coerceIn(0f, 1 - it.height)) else it })
+            images = page.images.map { if (it.id == id) it.copy(x = (it.x + dx).coerceIn(0f, 1 - it.width), y = (it.y + dy).coerceIn(0f, 1 - it.height)) else it },
+            blocks = page.blocks.map { if (it.id == id) it.copy(x = (it.x + dx).coerceIn(0f, maxOf(0f, 1 - it.width)), y = (it.y + dy).coerceIn(0f, maxOf(0f, 1 - it.height))) else it },
+            strokes = page.strokes.map { stroke -> if (stroke.id == id) stroke.copy(points = stroke.points.map { it.copy(x = it.x + dx, y = it.y + dy) }) else stroke })
     }
     /** Grows or shrinks a picture about its corner, or a text's size. */
     fun scaleObject(noteId: String, pageId: String, id: String, factor: Float) = editPage(noteId, pageId) { page ->
@@ -130,20 +152,37 @@ class IosLibrary(path: String = documentsPath("knotes.db")) {
                     val scale = minOf(factor, (1 - image.x) / image.width, (1 - image.y) / image.height).coerceAtLeast(.05f / image.width)
                     image.copy(width = image.width * scale, height = image.height * scale)
                 }
+            },
+            blocks = page.blocks.map { if (it.id == id) it.copy(width = (it.width * factor).coerceIn(.05f, 1f), height = (it.height * factor).coerceIn(.03f, 1f)) else it },
+            strokes = page.strokes.map { stroke ->
+                if (stroke.id != id || stroke.points.isEmpty()) stroke else {
+                    // About the middle of the shape.
+                    val x = (stroke.points.minOf { it.x } + stroke.points.maxOf { it.x }) / 2
+                    val y = (stroke.points.minOf { it.y } + stroke.points.maxOf { it.y }) / 2
+                    stroke.copy(points = stroke.points.map { it.copy(x = x + (it.x - x) * factor, y = y + (it.y - y) * factor) })
+                }
             })
     }
     fun removeObject(noteId: String, pageId: String, id: String) = editPage(noteId, pageId) { page ->
-        page.copy(texts = page.texts.filterNot { it.id == id }, images = page.images.filterNot { it.id == id })
+        page.copy(texts = page.texts.filterNot { it.id == id }, images = page.images.filterNot { it.id == id },
+            blocks = page.blocks.filterNot { it.id == id }, strokes = page.strokes.filterNot { it.id == id })
     }
     fun setPaper(noteId: String, pageId: String, template: String, paperColor: String) = edit(noteId) { note ->
         note.copy(updatedAt = nowMillis(), pages = note.pages.map { page -> if (page.id == pageId) page.copy(template = template, paperColor = PagePaper.stored(paperColor)) else page })
     }
     fun strokes(noteId: String, pageId: String): List<NativeStroke> =
-        notebook(noteId)?.pages?.firstOrNull { it.id == pageId }?.strokes?.map { it.toNative() }.orEmpty()
+        notebook(noteId)?.pages?.firstOrNull { it.id == pageId }?.strokes?.filterNot { isDrawnShape(it) }?.map { it.toNative() }.orEmpty()
     fun saveStrokes(noteId: String, pageId: String, strokes: List<NativeStroke>) = edit(noteId) { note ->
-        note.copy(updatedAt = nowMillis(), pages = note.pages.map { page -> if (page.id == pageId) page.copy(strokes = page.strokes.updatedFrom(strokes)) else page })
+        note.copy(updatedAt = nowMillis(), pages = note.pages.map { page -> if (page.id != pageId) page else {
+                // The canvas never shows shapes and fills, so it must not be able to drop them.
+                val (shapes, ink) = page.strokes.partition { isDrawnShape(it) }
+                page.copy(strokes = shapes + ink.updatedFrom(strokes))
+            } })
     }
 }
+
+/** Shapes and fills: drawn from their own points under the pen canvas, which could only redraw them as pen lines. */
+fun isDrawnShape(stroke: InkStroke) = stroke.filled || stroke.engine == "shape-v1" || stroke.engine == "fill-cut-v1"
 
 /** A library at one moment, for [IosArchives.exportLibrary]. */
 class IosLibraryCopy internal constructor(private val notebooks: List<Notebook>, private val settings: LibrarySettings, private val books: List<ImportedBook>) {

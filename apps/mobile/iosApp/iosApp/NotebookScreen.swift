@@ -27,8 +27,8 @@ struct NotebookScreen: View {
                 .background(PaperBackground(template: page.template_, paperColor: page.paperColor))
                 .overlay {
                     if arranging {
-                        ArrangeLayer(library: library.core, noteId: noteId, page: page) { text in
-                            editedText = text.id; draft = text.text; typing = true
+                        ArrangeLayer(library: library.core, noteId: noteId, page: page) { id, words in
+                            editedText = id; draft = words; typing = true
                         }
                     }
                 }
@@ -47,6 +47,23 @@ struct NotebookScreen: View {
                         Button("Add page", systemImage: "plus") { library.core.addPage(noteId: noteId); index = note.pages.count }
                         Button("Add text", systemImage: "textformat") { editedText = nil; draft = ""; typing = true }
                         PhotosPicker(selection: $photo, matching: .images) { Label("Add picture", systemImage: "photo") }
+                        Menu("Insert", systemImage: "square.on.circle") {
+                            Button("Sticky note", systemImage: "note.text") {
+                                library.core.addSticky(noteId: noteId, pageId: page.id, text: ""); arranging = true
+                            }
+                            Menu("Table", systemImage: "tablecells") {
+                                ForEach([(2, 2), (3, 3), (4, 3), (6, 4)], id: \.0) { rows, columns in
+                                    Button("\(rows) × \(columns)") {
+                                        library.core.addTable(noteId: noteId, pageId: page.id, rows: Int32(rows), columns: Int32(columns)); arranging = true
+                                    }
+                                }
+                            }
+                            Menu("Shape", systemImage: "triangle") {
+                                ForEach(["Line", "Arrow", "Rectangle", "Ellipse", "Triangle", "Diamond", "Star", "Cube", "Cylinder"], id: \.self) { kind in
+                                    Button(kind) { library.core.addShape(noteId: noteId, pageId: page.id, kind: kind); arranging = true }
+                                }
+                            }
+                        }
                         Toggle("Arrange", systemImage: "hand.draw", isOn: $arranging)
                         Button("Paper", systemImage: "doc.text") { choosingPaper = true }
                         Button("Pages", systemImage: "square.grid.2x2") { showingPages = true }

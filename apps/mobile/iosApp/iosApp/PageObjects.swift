@@ -49,6 +49,126 @@ private func mediaImage(_ path: String) -> UIImage? {
     return UIImage(contentsOfFile: NSHomeDirectory() + "/Documents/media/" + name)
 }
 
+private func uiColor(_ argb: Int32) -> UIColor {
+    let value = UInt32(bitPattern: argb)
+    return UIColor(red: CGFloat((value >> 16) & 255) / 255, green: CGFloat((value >> 8) & 255) / 255,
+                   blue: CGFloat(value & 255) / 255, alpha: CGFloat((value >> 24) & 255) / 255)
+}
+
+private func blockFrame(_ block: InkBlock, size: CGSize) -> CGRect {
+    CGRect(x: CGFloat(block.x) * size.width, y: CGFloat(block.y) * size.height,
+           width: CGFloat(block.width) * size.width, height: CGFloat(block.height) * size.height)
+}
+
+private func shapeFrame(_ stroke: InkStroke, size: CGSize) -> CGRect {
+    let xs = stroke.points.map { CGFloat($0.x) * size.width }
+    let ys = stroke.points.map { CGFloat($0.y) * size.height }
+    guard let left = xs.min(), let top = ys.min() else { return .zero }
+    return CGRect(x: left, y: top, width: (xs.max() ?? left) - left, height: (ys.max() ?? top) - top)
+}
+
+/// Sticky notes, code notes, tables and study covers, as Android lays them out.
+private func drawBlock(_ block: InkBlock, size: CGSize, context: CGContext) {
+    let frame = blockFrame(block, size: size)
+    let scale = size.width / 600
+    if block.kind == "cover" {
+        uiColor(block.fill == 0 ? Int32(bitPattern: 0xFF2F7A68) : block.fill).withAlphaComponent(0.22).setFill()
+        UIBezierPath(roundedRect: frame, cornerRadius: min(frame.width, frame.height) * 0.12).fill()
+    } else if block.kind == "sticky" {
+        uiColor(block.fill == 0 ? Int32(bitPattern: 0xFFFDDC8C) : block.fill).setFill()
+        context.saveGState()
+        context.setShadow(offset: CGSize(width: 0, height: size.width * 0.003), blur: size.width * 0.006,
+                          color: UIColor.black.withAlphaComponent(0.2).cgColor)
+        UIBezierPath(rect: frame).fill()
+        context.restoreGState()
+        let points = CGFloat(block.textSize) * scale
+        let face = block.code ? UIFont.monospacedSystemFont(ofSize: points, weight: .regular) : UIFont.systemFont(ofSize: points)
+        let inside = frame.insetBy(dx: size.width * 0.018, dy: size.width * 0.018)
+        (block.text as NSString).draw(with: inside, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: [
+            .font: face, .foregroundColor: uiColor(block.textColor == 0 ? Int32(bitPattern: 0xFF232927) : block.textColor)], context: nil)
+    } else if block.kind == "table" {
+        func shares(_ values: [KotlinFloat]) -> [CGFloat] {
+            let all = values.isEmpty ? [1] : values.map { CGFloat($0.floatValue) }
+            let sum = max(all.reduce(0, +), 0.001)
+            return all.map { $0 / sum }
+        }
+        var xs = [frame.minX], ys = [frame.minY]
+        shares(block.columns).forEach { xs.append(xs.last! + $0 * frame.width) }
+        shares(block.rows).forEach { ys.append(ys.last! + $0 * frame.height) }
+        if block.fill != 0 { uiColor(block.fill).setFill(); context.fill(frame) }
+        uiColor(block.headerFill).setFill()
+        if block.headerRow { context.fill(CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: ys[1] - frame.minY)) }
+        if block.headerColumn { context.fill(CGRect(x: frame.minX, y: frame.minY, width: xs[1] - frame.minX, height: frame.height)) }
+        guard block.borderWidth > 0 else { return }
+        let merges = block.merges.map { $0.map { $0.intValue } }.filter { $0.count == 4 }
+        let lines = UIBezierPath()
+        for (k, y) in ys.enumerated() {
+            for c in 0..<(xs.count - 1) where !merges.contains(where: { k > $0[0] && k <= $0[2] && c >= $0[1] && c <= $0[3] }) {
+                lines.move(to: CGPoint(x: xs[c], y: y)); lines.addLine(to: CGPoint(x: xs[c + 1], y: y))
+            }
+        }
+        for (k, x) in xs.enumerated() {
+            for r in 0..<(ys.count - 1) where !merges.contains(where: { k > $0[1] && k <= $0[3] && r >= $0[0] && r <= $0[2] }) {
+                lines.move(to: CGPoint(x: x, y: ys[r])); lines.addLine(to: CGPoint(x: x, y: ys[r + 1]))
+            }
+        }
+        uiColor(block.borderColor).setStroke()
+        lines.lineWidth = max(CGFloat(block.borderWidth) * size.width / 1200, 1)
+        lines.stroke()
+    }
+}
+
+/// A shape or fill from its points. Solids carry a code per point in the pressure: 0 lifts the pen, 0.25 is the
+/// filled outline, 0.5 a hidden edge and 1 a visible one.
+private func drawShape(_ stroke: InkStroke, paperColor: String, size: CGSize) {
+    guard let first = stroke.points.first else { return }
+    func at(_ point: InkPoint) -> CGPoint { CGPoint(x: CGFloat(point.x) * size.width, y: CGFloat(point.y) * size.height) }
+    let color = uiColor(IosPaperKt.inkOnPaper(paperColor: paperColor, color: stroke.color))
+    let fill = stroke.fillColor.map { uiColor($0.int32Value) } ?? color
+    let width = max(CGFloat(stroke.width) * size.width / 600, 0.5)
+    let dashes: [String: [CGFloat]] = ["dotted": [1, 2.4], "dashed": [6, 4], "dashdot": [6, 3, 1, 3]]
+    let pattern = (dashes[stroke.lineStyle] ?? []).map { $0 * max(width, 1) }
+    func paint(_ path: UIBezierPath, dash: [CGFloat]) {
+        path.lineWidth = width
+        path.lineCapStyle = .round
+        path.lineJoinStyle = .round
+        if !dash.isEmpty { path.setLineDash(dash, count: dash.count, phase: 0) }
+        color.setStroke()
+        path.stroke()
+    }
+    let coded = stroke.engine == "shape-v1" && stroke.points.contains { $0.pressure < 1 }
+    if coded {
+        let outline = stroke.points.filter { $0.pressure == 0.25 }
+        if stroke.filled, outline.count >= 3 {
+            let area = UIBezierPath()
+            area.move(to: at(outline[0]))
+            outline.dropFirst().forEach { area.addLine(to: at($0)) }
+            fill.setFill(); area.fill()
+        }
+        let edges = UIBezierPath(), hidden = UIBezierPath()
+        var previous: InkPoint?
+        var run: Float = -1
+        for point in stroke.points {
+            if point.pressure == 0.25 { previous = nil; continue }
+            if let from = previous, point.pressure != 0 {
+                let path = point.pressure == 0.5 ? hidden : edges
+                if run != point.pressure { path.move(to: at(from)) }
+                path.addLine(to: at(point))
+            }
+            run = point.pressure
+            previous = point
+        }
+        paint(edges, dash: pattern)
+        paint(hidden, dash: [3 * max(width, 1), 3 * max(width, 1)])
+    } else {
+        let path = UIBezierPath()
+        path.move(to: at(first))
+        stroke.points.dropFirst().forEach { path.addLine(to: at($0)) }
+        if stroke.filled { path.close(); fill.setFill(); path.fill() }
+        paint(path, dash: pattern)
+    }
+}
+
 /// Draws the page's pictures and text into the current UIKit context, under the ink as on Android.
 func drawPageObjects(_ page: NotebookPage, size: CGSize) {
     guard let context = UIGraphicsGetCurrentContext() else { return }
@@ -62,6 +182,7 @@ func drawPageObjects(_ page: NotebookPage, size: CGSize) {
         mediaImage(image.path)?.draw(in: frame.offsetBy(dx: -frame.midX, dy: -frame.midY))
         context.restoreGState()
     }
+    for block in page.blocks.sorted(by: { $0.z < $1.z }) { drawBlock(block, size: size, context: context) }
     for text in page.texts {
         let face = font(text, scale: scale)
         let spacing = face.lineHeight * CGFloat(min(max(text.lineSpacing, 0.6), 2.5))
@@ -78,6 +199,7 @@ func drawPageObjects(_ page: NotebookPage, size: CGSize) {
         }
         context.restoreGState()
     }
+    for stroke in page.strokes where IosLibraryKt.isDrawnShape(stroke: stroke) { drawShape(stroke, paperColor: page.paperColor, size: size) }
 }
 
 struct PageObjectsLayer: View {
@@ -99,7 +221,7 @@ struct ArrangeLayer: View {
     let library: IosLibrary
     let noteId: String
     let page: NotebookPage
-    let edit: (InkText) -> Void
+    let edit: (_ id: String, _ text: String) -> Void
 
     var body: some View {
         GeometryReader { space in
@@ -108,6 +230,13 @@ struct ArrangeLayer: View {
                 ForEach(page.images, id: \.id) { image in
                     handle(image.id, frame: imageFrame(image, size: space.size), size: space.size, text: nil)
                 }
+                ForEach(page.blocks, id: \.id) { block in
+                    handle(block.id, frame: blockFrame(block, size: space.size), size: space.size, text: nil,
+                           note: block.kind == "sticky" ? block.text : nil, label: block.kind == "table" ? "Table" : "Note")
+                }
+                ForEach(page.strokes.filter { IosLibraryKt.isDrawnShape(stroke: $0) }, id: \.id) { stroke in
+                    handle(stroke.id, frame: shapeFrame(stroke, size: space.size), size: space.size, text: nil, label: "Shape")
+                }
                 ForEach(page.texts, id: \.id) { text in
                     handle(text.id, frame: textFrame(text, size: space.size), size: space.size, text: text)
                 }
@@ -115,17 +244,17 @@ struct ArrangeLayer: View {
         }
     }
 
-    private func handle(_ id: String, frame: CGRect, size: CGSize, text: InkText?) -> some View {
+    private func handle(_ id: String, frame: CGRect, size: CGSize, text: InkText?, note: String? = nil, label: String = "Picture") -> some View {
         ObjectHandle(frame: frame) { move in
             library.moveObject(noteId: noteId, pageId: page.id, id: id, dx: Float(move.width / size.width), dy: Float(move.height / size.height))
         }
         .contextMenu {
-            if let text { Button("Edit text", systemImage: "pencil") { edit(text) } }
+            if let words = text?.text ?? note { Button("Edit text", systemImage: "pencil") { edit(id, words) } }
             Button("Larger", systemImage: "plus.magnifyingglass") { library.scaleObject(noteId: noteId, pageId: page.id, id: id, factor: 1.25) }
             Button("Smaller", systemImage: "minus.magnifyingglass") { library.scaleObject(noteId: noteId, pageId: page.id, id: id, factor: 0.8) }
             Button("Delete", systemImage: "trash", role: .destructive) { library.removeObject(noteId: noteId, pageId: page.id, id: id) }
         }
-        .accessibilityLabel(text?.text ?? "Picture")
+        .accessibilityLabel(text?.text ?? label)
         .position(x: frame.midX, y: frame.midY)
     }
 }
