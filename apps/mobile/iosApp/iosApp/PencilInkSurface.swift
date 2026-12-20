@@ -21,6 +21,9 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
     private var pending: [NativeStroke]?
     private var wantsPicker = false
     private var silent = false
+    private let hold = HoldWatcher()
+    /// How many strokes the canvas had, to tell a newly written one from an erase or an undo.
+    private var strokeCount = 0
     /// Stroke widths are in the notebook's 600-unit page width.
     private let pageUnits: CGFloat = 600
 
@@ -37,6 +40,7 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
     override init() {
         super.init()
         canvas.delegate = self
+        canvas.addGestureRecognizer(hold)
         canvas.drawingPolicy = .anyInput
         canvas.backgroundColor = .clear
         canvas.isOpaque = false
@@ -93,6 +97,7 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
         guard canvas.bounds.width > 0 else { pending = strokes; return }
         silent = true
         canvas.drawing = Self.drawing(strokes, size: size, origin: world?.origin ?? .zero)
+        strokeCount = canvas.drawing.strokes.count
         silent = false
     }
 
@@ -142,6 +147,30 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) { onViewportChange() }
     func scrollViewDidZoom(_ scrollView: UIScrollView) { onViewportChange() }
-    func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) { if !silent { changed() } }
+    func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
+        guard !silent else { return }
+        let written = canvas.drawing.strokes.count == strokeCount + 1
+        strokeCount = canvas.drawing.strokes.count
+        // Undo and redo also add strokes; a gesture only answers the pen.
+        let replaying = canvas.undoManager?.isUndoing == true || canvas.undoManager?.isRedoing == true
+        if written, !replaying, !(canvas.tool is PKEraserTool),
+           let result = PenGestures.apply(to: canvas.drawing, held: hold.held, zoom: canvas.zoomScale) {
+            replace(with: result)
+        }
+        changed()
+    }
+
+    /// Puts [drawing] on the canvas as one undoable step.
+    private func replace(with drawing: PKDrawing) {
+        let old = canvas.drawing
+        canvas.undoManager?.registerUndo(withTarget: self) { surface in
+            surface.replace(with: old)
+            surface.changed()
+        }
+        silent = true
+        canvas.drawing = drawing
+        silent = false
+        strokeCount = drawing.strokes.count
+    }
     private func changed() { listener?.strokesChanged(strokes: strokes()) }
 }

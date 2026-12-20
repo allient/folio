@@ -100,6 +100,7 @@ struct NotebookScreen: View {
                         }
                         Menu("Tools", systemImage: "wand.and.stars") {
                             Button("Stamps and stickers", systemImage: "seal") { stamping = true }
+                            PenGesturesMenu()
                             Button("Code block", systemImage: "chevron.left.forwardslash.chevron.right") { draft = ""; writingCode = true }
                             if !endless {
                                 Button(mode == .cover ? "Stop covering" : "Draw study covers", systemImage: "rectangle.dashed") {
