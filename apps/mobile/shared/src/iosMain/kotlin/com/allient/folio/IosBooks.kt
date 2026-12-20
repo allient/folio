@@ -167,10 +167,19 @@ class IosBooks(private val directory: String = documentsPath("books"), database:
     }
 
     /** Highlights or underlines the text boxed by [rects]. */
-    fun mark(documentId: String, page: Int, rects: List<PdfMarkRect>, quote: String, underline: Boolean) {
+    fun mark(documentId: String, page: Int, rects: List<PdfMarkRect>, quote: String, underline: Boolean, color: Int, style: String) {
         if (rects.isEmpty()) return
         save(ReaderAnnotation(newId(), documentId, if (underline) AnnotationKind.UNDERLINE else AnnotationKind.HIGHLIGHT,
-            pdfAnchor(page, rects), quote = quote, createdAt = nowMillis()))
+            pdfAnchor(page, rects).let { if (underline && style != "solid") it.dropLast(1) + ",\"underlineStyle\":\"$style\"}" else it },
+            quote = quote, color = color, createdAt = nowMillis()))
+    }
+
+    /** "solid", "dashed" or "wavy", as Android's reader stores it in the anchor. */
+    fun underlineStyle(annotation: ReaderAnnotation): String =
+        listOf("dashed", "wavy").firstOrNull { annotation.anchor.contains("\"underlineStyle\":\"$it\"") } ?: "solid"
+
+    fun setMarkColor(id: String, documentId: String, color: Int) {
+        annotations(documentId).firstOrNull { it.id == id }?.let { save(it.copy(color = color, updatedAt = nowMillis())) }
     }
 
     /** Marks and bookmarks of an EPUB; [anchor] is the locator Android's reader stores. */

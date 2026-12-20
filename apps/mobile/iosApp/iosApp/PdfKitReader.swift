@@ -95,7 +95,7 @@ final class PdfKitReader: NSObject, ReaderEngine {
     func clearSelection() { view.clearSelection() }
 
     /// Draws the saved marks over the pages; the PDF file itself is never written.
-    func show(marks: [(page: Int32, rects: [PdfMarkRect], color: Int32, underline: Bool)]) {
+    func show(marks: [(page: Int32, rects: [PdfMarkRect], color: Int32, underline: Bool, style: String)]) {
         drawn.forEach { $0.page?.removeAnnotation($0) }
         drawn = []
         for mark in marks {
@@ -106,7 +106,28 @@ final class PdfKitReader: NSObject, ReaderEngine {
             for rect in mark.rects {
                 let bounds = CGRect(x: CGFloat(rect.left), y: CGFloat(rect.bottom),
                                     width: CGFloat(rect.right - rect.left), height: CGFloat(rect.top - rect.bottom))
-                let annotation = PDFAnnotation(bounds: bounds, forType: mark.underline ? .underline : .highlight, withProperties: nil)
+                let annotation: PDFAnnotation
+                if mark.underline && mark.style != "solid" {
+                    // PDF has no dashed or wavy underline: they are drawn as ink, which the shared copy keeps.
+                    annotation = PDFAnnotation(bounds: bounds.insetBy(dx: 0, dy: -3), forType: .ink, withProperties: nil)
+                    let line = UIBezierPath()
+                    let base = CGFloat(3)
+                    if mark.style == "wavy" {
+                        line.move(to: CGPoint(x: 0, y: base))
+                        for x in stride(from: CGFloat(1), through: bounds.width, by: 1) { line.addLine(to: CGPoint(x: x, y: base + sin(x / 6 * 2 * .pi) * 1.5)) }
+                    } else {
+                        for x in stride(from: CGFloat(0), to: bounds.width, by: 6) {
+                            line.move(to: CGPoint(x: x, y: base))
+                            line.addLine(to: CGPoint(x: min(x + 4, bounds.width), y: base))
+                        }
+                    }
+                    let border = PDFBorder()
+                    border.lineWidth = 1.2
+                    annotation.border = border
+                    annotation.add(line)
+                } else {
+                    annotation = PDFAnnotation(bounds: bounds, forType: mark.underline ? .underline : .highlight, withProperties: nil)
+                }
                 annotation.color = color
                 page.addAnnotation(annotation)
                 drawn.append(annotation)

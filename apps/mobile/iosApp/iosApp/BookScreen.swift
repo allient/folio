@@ -13,6 +13,7 @@ struct BookScreen: View {
     @State private var showingDisplay = false
     @State private var beside: String?
     @State private var laser = false
+    @AppStorage("mark-color") private var markColor = Int(MarkColor.all[0].value)
 
     var body: some View {
         HStack(spacing: 0) {
@@ -42,8 +43,16 @@ struct BookScreen: View {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button("Write", systemImage: model.writing ? "pencil.tip.crop.circle.fill" : "pencil.tip.crop.circle") { model.toggleWriting() }
                     Button("Share with marks", systemImage: "square.and.arrow.up") { model.share() }
-                    Button("Highlight", systemImage: "highlighter") { model.mark(underline: false) }
-                    Button("Underline", systemImage: "underline") { model.mark(underline: true) }
+                    Menu("Highlight", systemImage: "highlighter") {
+                        ForEach(MarkColor.all) { item in
+                            Button { markColor = Int(item.value); model.mark(underline: false, color: item.value) } label: { item.label }
+                        }
+                    } primaryAction: { model.mark(underline: false, color: Int32(markColor)) }
+                    Menu("Underline", systemImage: "underline") {
+                        Button("Solid") { model.mark(underline: true, color: Int32(markColor)) }
+                        Button("Dashed") { model.mark(underline: true, color: Int32(markColor), style: "dashed") }
+                        Button("Wavy") { model.mark(underline: true, color: Int32(markColor), style: "wavy") }
+                    } primaryAction: { model.mark(underline: true, color: Int32(markColor)) }
                     Button("Bookmark", systemImage: model.bookmarked ? "bookmark.fill" : "bookmark") { model.toggleBookmark() }
                     Button("Contents", systemImage: "list.bullet") { showingContents = true }
                     Button("Display", systemImage: "circle.lefthalf.filled") { showingDisplay = true }
@@ -105,7 +114,7 @@ fileprivate final class BookModel: NSObject, ObservableObject, ReaderListener {
         guard let books else { return }
         annotations = books.annotations(documentId: id)
         reader.show(marks: annotations.filter { $0.kind == .highlight || $0.kind == .underline }.map {
-            ($0.page, books.rects(annotation: $0), $0.color, $0.kind == .underline)
+            ($0.page, books.rects(annotation: $0), $0.color, $0.kind == .underline, books.underlineStyle(annotation: $0))
         })
     }
 
@@ -132,9 +141,15 @@ fileprivate final class BookModel: NSObject, ObservableObject, ReaderListener {
         refresh()
     }
 
-    func mark(underline: Bool) {
+    func edit(_ mark: ReaderAnnotation, color: Int32, note: String) {
+        books?.setMarkColor(id: mark.id, documentId: id, color: color)
+        books?.setNote(id: mark.id, documentId: id, note: note)
+        refresh()
+    }
+
+    func mark(underline: Bool, color: Int32, style: String = "solid") {
         for part in reader.selectedText() {
-            books?.mark(documentId: id, page: part.page, rects: part.rects, quote: part.quote, underline: underline)
+            books?.mark(documentId: id, page: part.page, rects: part.rects, quote: part.quote, underline: underline, color: color, style: style)
         }
         reader.clearSelection()
         refresh()
@@ -157,6 +172,7 @@ private struct ContentsSheet: View {
     @ObservedObject var model: BookModel
     @State private var tab = 0
     @State private var renaming: ReaderAnnotation?
+    @State private var editing: ReaderAnnotation?
     @State private var title = ""
     @Environment(\.dismiss) private var dismiss
 
@@ -176,10 +192,15 @@ private struct ContentsSheet: View {
                 } else {
                     let items = model.annotations.filter { tab == 1 ? $0.kind == .bookmark : ($0.kind == .highlight || $0.kind == .underline) }
                     ForEach(items, id: \.id) { item in
-                        row(tab == 1 ? (item.quote.isEmpty ? item.note : item.quote) : item.quote, page: item.page)
+                        VStack(alignment: .leading, spacing: 2) {
+                            row(tab == 1 ? (item.quote.isEmpty ? item.note : item.quote) : item.quote, page: item.page)
+                            if tab == 2 && !item.note.isEmpty { Text(item.note).font(.footnote).foregroundStyle(.secondary) }
+                        }
+                            .contextMenu { if tab == 2 { Button("Edit mark", systemImage: "pencil") { editing = item } } }
                             .swipeActions {
                                 Button("Delete", role: .destructive) { model.remove(item) }
                                 if tab == 1 { Button("Rename") { renaming = item; title = item.quote } }
+                                else { Button("Edit mark") { editing = item } }
                             }
                     }
                     if items.isEmpty { Text(tab == 1 ? "No bookmarks yet" : "No marked text yet").foregroundStyle(.secondary) }
@@ -189,6 +210,7 @@ private struct ContentsSheet: View {
                 Picker("Show", selection: $tab) { Text("Contents").tag(0); Text("Bookmarks").tag(1); Text("Marks").tag(2); Text("Handwriting").tag(3) }
                     .pickerStyle(.segmented).padding(.horizontal)
             }
+            .sheet(item: $editing) { mark in MarkEditor(mark: mark) { color, note in model.edit(mark, color: color, note: note) } }
             .alert("Rename bookmark", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
                 TextField("Bookmark name", text: $title)
                 Button("Cancel", role: .cancel) {}
@@ -206,3 +228,57 @@ private struct ContentsSheet: View {
         }
     }
 }
+
+/// Android's mark colours, so a mark keeps its swatch on both.
+struct MarkColor: Identifiable {
+    let name: LocalizedStringKey
+    let value: Int32
+    var id: Int32 { value }
+
+    init(_ name: LocalizedStringKey, _ rgb: UInt32) {
+        self.name = name
+        value = Int32(bitPattern: 0xFF00_0000 | rgb)
+    }
+
+    var color: UIColor {
+        let rgb = UInt32(bitPattern: value)
+        return UIColor(red: CGFloat((rgb >> 16) & 255) / 255, green: CGFloat((rgb >> 8) & 255) / 255, blue: CGFloat(rgb & 255) / 255, alpha: 1)
+    }
+
+    var label: some View {
+        Label { Text(name) } icon: { Image(uiImage: UIImage(systemName: "circle.fill")!.withTintColor(color, renderingMode: .alwaysOriginal)) }
+    }
+
+    static let all = [
+        MarkColor("Yellow", 0xFFD85A), MarkColor("Orange", 0xFFB870), MarkColor("Coral", 0xFF9C94), MarkColor("Pink", 0xF0A6BD),
+        MarkColor("Purple", 0xC9AEF2), MarkColor("Blue", 0x8FC7F4), MarkColor("Cyan", 0x86DDE6), MarkColor("Green", 0x93D9AF),
+        MarkColor("Lime", 0xD5E88A), MarkColor("Sand", 0xE8D5A3), MarkColor("Gray", 0xC9CED6),
+    ]
+}
+
+private struct MarkEditor: View {
+    let mark: ReaderAnnotation
+    let save: (Int32, String) -> Void
+    @State private var color: Int32 = 0
+    @State private var note = ""
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section { Text(mark.quote).lineLimit(4).foregroundStyle(.secondary) }
+                Picker("Colour", selection: $color) { ForEach(MarkColor.all) { $0.label.tag($0.value) } }
+                TextField("Note", text: $note, axis: .vertical).lineLimit(3...8)
+            }
+            .navigationTitle("Edit mark")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Save") { save(color, note); dismiss() } }
+            }
+        }
+        .onAppear { color = mark.color; note = mark.note }
+    }
+}
+
+extension ReaderAnnotation: @retroactive Identifiable {}

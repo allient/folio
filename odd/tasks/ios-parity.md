@@ -21,7 +21,7 @@ Branch `feature/ios-port`; delivery: ask-on-risk; runner: `bun run test:android`
 - [ ] G4 Keep letters as ink (pending). Done: language choice in Convert to text; Beautify font, text size, language and second language (Vision; not tried with real writing).
 - [x] G5 Move a sticky note (or any object) to the previous or next page from its menu; covered by a test.
 - [ ] G6 Focus mode and toolbar customization.
-- [ ] G7 Reader marks: colour palette, note on a mark, underline styles.
+- [x] G7 PDF marks: Android's 11 colours, note and colour editing from Contents → Marks, dashed and wavy underlines (drawn as PDF ink; same `underlineStyle` anchor field). No custom colour picker; EPUB marks unchanged.
 - [ ] G8 Reader: recognize a scanned page (OCR).
 - [ ] G9 Reader: fit screen/width, marquee crop, contrast adjustments, export the adjusted PDF. The current margin trim zooms and can cut text off.
 - [ ] G10 Reader: open-book tabs, customize toolbar, hide the bar while writing, footer (time, battery, chapter), contents filter chips and reverse order, landscape lock.

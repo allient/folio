@@ -40,7 +40,14 @@ class IosStorageTest {
         val id = first.documents.single().id
         first.progress(id, 2, 5)
         first.toggleBookmark(id, 2, "Page 3")
-        first.mark(id, 1, listOf(PdfMarkRect(72f, 712f, 180f, 690f)), "Anatomy", underline = false)
+        first.mark(id, 1, listOf(PdfMarkRect(72f, 712f, 180f, 690f)), "Anatomy", underline = false, color = -10150, style = "solid")
+        first.mark(id, 2, listOf(PdfMarkRect(72f, 712f, 180f, 690f)), "Wave", underline = true, color = -7354381, style = "wavy")
+        first.annotations(id).first { it.quote == "Wave" }.let { wave ->
+            assertEquals("wavy", first.underlineStyle(wave))
+            assertEquals(-7354381, wave.color)
+            assertEquals(1, first.rects(wave).size)
+            first.removeAnnotation(wave.id)
+        }
 
         val reopened = books()
         assertEquals(2, reopened.savedPage(id))
