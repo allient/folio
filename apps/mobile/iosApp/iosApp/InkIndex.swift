@@ -36,7 +36,7 @@ final class InkIndex: NSObject, IosInkIndex {
         guard enabled else { return }
         for note in library.core.allNotes() {
             for page in note.pages {
-                let strokes = library.core.strokes(noteId: note.id, pageId: page.id)
+                let strokes = library.core.visibleStrokes(noteId: note.id, pageId: page.id)
                 // Changes when a stroke is added, erased or moved; stable between launches.
                 let signature = strokes.reduce(strokes.count) { total, stroke in
                     total &* 31 &+ stroke.points.count &+ Int((stroke.points.first?.x ?? 0) * 100_000) &+ Int((stroke.points.last?.y ?? 0) * 100_000)

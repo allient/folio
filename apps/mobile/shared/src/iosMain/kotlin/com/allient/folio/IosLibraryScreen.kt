@@ -195,10 +195,11 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
 private fun PageInk(page: NotebookPage, modifier: Modifier) {
     Box(modifier) {
         IosPaper(page.template, page.paperColor, Modifier.fillMaxSize())
-        page.images.forEach { PictureInPlace(it) }
-        PageWords(page)
+        val hidden = page.hiddenLayers()
+        page.images.filterNot { it.layerId in hidden }.forEach { PictureInPlace(it) }
+        PageWords(page.copy(texts = page.texts.filterNot { it.layerId in hidden }))
         Canvas(Modifier.fillMaxSize()) {
-            page.strokes.forEach { stroke ->
+            page.strokes.filterNot { it.layerId in hidden }.forEach { stroke ->
                 val width = (stroke.width / 600f * size.width).coerceAtLeast(1f)
                 val ink = Color(PagePaper.inkOn(page.paperColor, stroke.color))
                 for (i in 1 until stroke.points.size) {

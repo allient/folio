@@ -13,7 +13,7 @@ func pageImage(_ library: IosLibrary, _ note: Notebook, _ page: NotebookPage, wi
                                                   width: Int32(size.width * scale), height: Int32(size.height * scale)))
     // Ink is laid out on the 600-wide page and scaled with the picture: PencilKit drops hairlines on tiny pages.
     let sheet = CGSize(width: 600, height: 600 / aspect)
-    let drawing = PencilInkSurface.drawing(library.strokes(noteId: note.id, pageId: page.id), size: sheet)
+    let drawing = PencilInkSurface.drawing(library.visibleStrokes(noteId: note.id, pageId: page.id), size: sheet)
     var ink = UIImage()
     // PencilKit shows dark ink as light on dark paper, as the editor does.
     UITraitCollection(userInterfaceStyle: IosPaperKt.paperIsDark(paperColor: page.paperColor) ? .dark : .light).performAsCurrent {

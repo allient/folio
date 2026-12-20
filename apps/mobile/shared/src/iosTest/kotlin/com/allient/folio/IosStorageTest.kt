@@ -206,4 +206,32 @@ class IosStorageTest {
         assertTrue(page().blocks.isEmpty())
         assertEquals(ids, page().strokes.map { it.id })
     }
+
+    @Test fun lockedAndHiddenLayersSurviveTheCanvas() {
+        val core = IosLibrary("$directory/layers.db", books())
+        core.start()
+        repeat(100) { if (core.loading) NSRunLoop.mainRunLoop().runUntilDate(NSDate.dateWithTimeIntervalSinceNow(.05)) }
+        val noteId = core.createNotebook("Layers", null, "ruled")
+        fun current() = core.notebook(noteId)!!.pages.first()
+        val page = current().id
+        core.saveStrokes(noteId, page, listOf(NativeStroke("Pen", -1, 2f, listOf(InkPoint(.1f, .1f, 1f), InkPoint(.2f, .2f, 1f)))))
+        core.addLayer(noteId, page)
+        val top = current().layers.last().id
+        core.addText(noteId, page, "on top")
+        assertEquals(top, current().texts.single().layerId)
+        core.setLayer(noteId, page, "ink", "Base", visible = true, locked = true)
+        assertTrue(core.strokes(noteId, page).isEmpty())
+        assertEquals(1, core.visibleStrokes(noteId, page).size)
+        core.saveStrokes(noteId, page, emptyList())
+        assertEquals(1, current().strokes.size)
+        core.setLayer(noteId, page, top, "Top", visible = false, locked = false)
+        assertTrue(current().layers.last().visible)
+        core.deleteLayer(noteId, page, top)
+        assertEquals(2, current().layers.size)
+        core.setLayer(noteId, page, "ink", "Base", visible = false, locked = false)
+        assertTrue(core.visibleStrokes(noteId, page).isEmpty())
+        core.deleteLayer(noteId, page, "ink")
+        assertEquals(listOf(top), current().layers.map { it.id })
+        assertTrue(current().strokes.isEmpty())
+    }
 }

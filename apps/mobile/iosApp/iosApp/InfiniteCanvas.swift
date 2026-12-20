@@ -209,7 +209,7 @@ final class CanvasPaperView: UIView {
         if let page {
             context.saveGState()
             context.translateBy(x: corner.x, y: corner.y)
-            drawPageObjects(page, size: CGSize(width: pageSize.width * zoom, height: pageSize.height * zoom))
+            drawPageObjects(page, size: CGSize(width: pageSize.width * zoom, height: pageSize.height * zoom), locked: true)
             context.restoreGState()
         }
     }

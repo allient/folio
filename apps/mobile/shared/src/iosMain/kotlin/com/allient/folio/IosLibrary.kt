@@ -156,7 +156,49 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
         if (at < 0) note else note.withPageInserted(at + 1, note.pages[at].copy(id = newId()))
     }
     private fun editPage(noteId: String, pageId: String, change: (NotebookPage) -> NotebookPage) = edit(noteId) { note ->
-        note.copy(updatedAt = nowMillis(), pages = note.pages.map { if (it.id == pageId) change(it) else it })
+        note.copy(updatedAt = nowMillis(), pages = note.pages.map { if (it.id == pageId) onActiveLayer(it, change(it)) else it })
+    }
+
+    private val activeLayers = mutableMapOf<String, String>()
+    /** Where new ink and objects go: the chosen layer while it can be written on, else the top one that can. */
+    fun activeLayerId(pageId: String, page: NotebookPage): String {
+        val writable = page.layers.filter { it.visible && !it.locked }
+        return writable.firstOrNull { it.id == activeLayers[pageId] }?.id ?: writable.lastOrNull()?.id ?: page.layers.lastOrNull()?.id ?: "ink"
+    }
+    fun chooseLayer(pageId: String, layerId: String) { activeLayers[pageId] = layerId }
+    /** Objects just added without a layer of their own join the active one. */
+    private fun onActiveLayer(before: NotebookPage, after: NotebookPage): NotebookPage {
+        val active = activeLayerId(before.id, before)
+        if (active == "ink") return after
+        val had = (before.strokes.map { it.id } + before.texts.map { it.id } + before.images.map { it.id } + before.blocks.map { it.id }).toSet()
+        fun moves(id: String, layer: String) = layer == "ink" && id !in had
+        return after.copy(strokes = after.strokes.map { if (moves(it.id, it.layerId)) it.copy(layerId = active) else it },
+            texts = after.texts.map { if (moves(it.id, it.layerId)) it.copy(layerId = active) else it },
+            images = after.images.map { if (moves(it.id, it.layerId)) it.copy(layerId = active) else it },
+            blocks = after.blocks.map { if (moves(it.id, it.layerId)) it.copy(layerId = active) else it })
+    }
+    fun addLayer(noteId: String, pageId: String) = editPage(noteId, pageId) { page ->
+        if (page.layers.size >= MAX_NOTEBOOK_LAYERS) page else {
+            val layer = InkLayer(name = "Layer ${page.layers.size + 1}")
+            activeLayers[pageId] = layer.id
+            page.copy(layers = page.layers + layer)
+        }
+    }
+    /** A change that would leave no layer to write on is refused. */
+    fun setLayer(noteId: String, pageId: String, layerId: String, name: String, visible: Boolean, locked: Boolean) = editPage(noteId, pageId) { page ->
+        val layers = page.layers.map { if (it.id == layerId) it.copy(name = name.trim().ifEmpty { it.name }, visible = visible, locked = locked) else it }
+        if (layers.none { it.visible && !it.locked }) page else page.copy(layers = layers)
+    }
+    /** Its ink and objects go with it, as on Android; the last layer to write on stays. */
+    fun deleteLayer(noteId: String, pageId: String, layerId: String) = editPage(noteId, pageId) { page ->
+        val layers = page.layers.filterNot { it.id == layerId }
+        if (layers.none { it.visible && !it.locked }) page
+        else page.copy(layers = layers, strokes = page.strokes.filterNot { it.layerId == layerId }, texts = page.texts.filterNot { it.layerId == layerId },
+            images = page.images.filterNot { it.layerId == layerId }, blocks = page.blocks.filterNot { it.layerId == layerId })
+    }
+    fun moveLayer(noteId: String, pageId: String, layerId: String, to: Int) = editPage(noteId, pageId) { page ->
+        val layer = page.layers.firstOrNull { it.id == layerId }
+        if (layer == null) page else page.copy(layers = page.layers.filterNot { it.id == layerId }.toMutableList().apply { add(to.coerceIn(0, size), layer) })
     }
     fun addText(noteId: String, pageId: String, text: String): String {
         val added = InkText(text = text, x = .15f, y = .2f)
@@ -341,7 +383,9 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
     fun undoReplace(): List<String> {
         val last = replaced ?: return emptyList()
         replaced = null
-        editPage(last.noteId, last.pageId) { page -> page.copy(strokes = page.strokes + last.strokes, texts = page.texts.filterNot { it.id == last.textId }) }
+        edit(last.noteId) { note -> note.copy(updatedAt = nowMillis(), pages = note.pages.map { page ->
+            if (page.id != last.pageId) page else page.copy(strokes = page.strokes + last.strokes, texts = page.texts.filterNot { it.id == last.textId })
+        }) }
         return last.strokes.map { it.id }
     }
 
@@ -374,8 +418,16 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
     fun removeTemplatePicture(noteId: String, pageId: String, allPages: Boolean) = edit(noteId) { note ->
         note.copy(updatedAt = nowMillis(), pages = note.pages.map { if (allPages || it.id == pageId) it.withoutTemplatePicture() else it })
     }
-    fun strokes(noteId: String, pageId: String): List<NativeStroke> =
-        notebook(noteId)?.pages?.firstOrNull { it.id == pageId }?.strokes?.filterNot { isDrawnShape(it) }?.map { it.toNative() }.orEmpty()
+    /** The pen ink the canvas edits: on layers that show and are not locked. */
+    fun strokes(noteId: String, pageId: String): List<NativeStroke> = pageOf(noteId, pageId)?.let { page ->
+        val fixed = page.layers.filter { !it.visible || it.locked }.map { it.id }.toSet()
+        page.strokes.filterNot { isDrawnShape(it) || it.layerId in fixed }.map { it.toNative() }
+    }.orEmpty()
+    /** The pen ink that shows, locked layers included: exports and search. */
+    fun visibleStrokes(noteId: String, pageId: String): List<NativeStroke> = pageOf(noteId, pageId)?.let { page ->
+        val hidden = page.hiddenLayers()
+        page.strokes.filterNot { isDrawnShape(it) || it.layerId in hidden }.map { it.toNative() }
+    }.orEmpty()
     fun saveStrokes(noteId: String, pageId: String, strokes: List<NativeStroke>) {
         val before = if (recordingSince > 0) pageOf(noteId, pageId)?.strokes.orEmpty().map { it.id }.toSet() else emptySet()
         writeStrokes(noteId, pageId, strokes)
@@ -385,11 +437,16 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
     private fun writeStrokes(noteId: String, pageId: String, strokes: List<NativeStroke>) = edit(noteId) { note ->
         note.copy(updatedAt = nowMillis(), pages = note.pages.map { page -> if (page.id != pageId) page else {
                 // The canvas never shows shapes and fills, so it must not be able to drop them.
-                val (shapes, ink) = page.strokes.partition { isDrawnShape(it) }
-                page.copy(strokes = shapes + ink.updatedFrom(strokes))
+                // It never shows locked or hidden layers either.
+                val fixed = page.layers.filter { !it.visible || it.locked }.map { it.id }.toSet()
+                val (kept, ink) = page.strokes.partition { isDrawnShape(it) || it.layerId in fixed }
+                onActiveLayer(page, page.copy(strokes = kept + ink.updatedFrom(strokes)))
             } })
     }
 }
+
+fun NotebookPage.hiddenLayers(): Set<String> = layers.filterNot { it.visible }.map { it.id }.toSet()
+fun NotebookPage.lockedLayers(): Set<String> = layers.filter { it.locked }.map { it.id }.toSet()
 
 /** Shapes and fills: drawn from their own points under the pen canvas, which could only redraw them as pen lines. */
 fun isDrawnShape(stroke: InkStroke) = stroke.filled || stroke.engine == "shape-v1" || stroke.engine == "fill-cut-v1"

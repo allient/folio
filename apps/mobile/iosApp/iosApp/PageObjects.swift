@@ -121,10 +121,12 @@ private func drawBlock(_ block: InkBlock, size: CGSize, context: CGContext) {
 
 /// A shape or fill from its points. Solids carry a code per point in the pressure: 0 lifts the pen, 0.25 is the
 /// filled outline, 0.5 a hidden edge and 1 a visible one.
-private func drawShape(_ stroke: InkStroke, paperColor: String, size: CGSize) {
+/// [pencil] is pen ink drawn here instead of on the canvas: on dark paper PencilKit shows black as white.
+private func drawShape(_ stroke: InkStroke, paperColor: String, size: CGSize, pencil: Bool = false) {
     guard let first = stroke.points.first else { return }
     func at(_ point: InkPoint) -> CGPoint { CGPoint(x: CGFloat(point.x) * size.width, y: CGFloat(point.y) * size.height) }
-    let color = uiColor(IosPaperKt.inkOnPaper(paperColor: paperColor, color: stroke.color))
+    let inverted = pencil && stroke.color == Int32(bitPattern: 0xFF00_0000) && IosPaperKt.paperIsDark(paperColor: paperColor)
+    let color = inverted ? UIColor.white : uiColor(IosPaperKt.inkOnPaper(paperColor: paperColor, color: stroke.color))
     let fill = stroke.fillColor.map { uiColor($0.int32Value) } ?? color
     let width = max(CGFloat(stroke.width) * size.width / 600, 0.5)
     let dashes: [String: [CGFloat]] = ["dotted": [1, 2.4], "dashed": [6, 4], "dashdot": [6, 3, 1, 3]]
@@ -171,10 +173,13 @@ private func drawShape(_ stroke: InkStroke, paperColor: String, size: CGSize) {
 }
 
 /// Draws the page's pictures and text into the current UIKit context, under the ink as on Android.
-func drawPageObjects(_ page: NotebookPage, size: CGSize) {
+/// [locked] adds the pen ink of locked layers, which the canvas on screen does not show.
+func drawPageObjects(_ page: NotebookPage, size: CGSize, locked: Bool = false) {
     guard let context = UIGraphicsGetCurrentContext() else { return }
     let scale = size.width / 600
-    for image in page.images.sorted(by: { $0.z < $1.z }) {
+    let hidden = page.hiddenLayers()
+    let fixed = locked ? page.lockedLayers() : []
+    for image in page.images.filter { !hidden.contains($0.layerId) }.sorted(by: { $0.z < $1.z }) {
         let frame = imageFrame(image, size: size)
         context.saveGState()
         context.translateBy(x: frame.midX, y: frame.midY)
@@ -183,8 +188,8 @@ func drawPageObjects(_ page: NotebookPage, size: CGSize) {
         mediaImage(image.path)?.draw(in: frame.offsetBy(dx: -frame.midX, dy: -frame.midY))
         context.restoreGState()
     }
-    for block in page.blocks.sorted(by: { $0.z < $1.z }) { drawBlock(block, size: size, context: context) }
-    for text in page.texts {
+    for block in page.blocks.filter { !hidden.contains($0.layerId) }.sorted(by: { $0.z < $1.z }) { drawBlock(block, size: size, context: context) }
+    for text in page.texts where !hidden.contains(text.layerId) {
         let face = font(text, scale: scale)
         let spacing = face.lineHeight * CGFloat(min(max(text.lineSpacing, 0.6), 2.5))
         let style = attributes(text, paperColor: page.paperColor, scale: scale)
@@ -200,7 +205,7 @@ func drawPageObjects(_ page: NotebookPage, size: CGSize) {
         }
         context.restoreGState()
     }
-    for stroke in page.strokes where IosLibraryKt.isDrawnShape(stroke: stroke) { drawShape(stroke, paperColor: page.paperColor, size: size) }
+    for stroke in page.strokes where !hidden.contains(stroke.layerId) && (IosLibraryKt.isDrawnShape(stroke: stroke) || fixed.contains(stroke.layerId)) { drawShape(stroke, paperColor: page.paperColor, size: size, pencil: !IosLibraryKt.isDrawnShape(stroke: stroke)) }
 }
 
 struct PageObjectsLayer: View {
@@ -210,7 +215,7 @@ struct PageObjectsLayer: View {
         Canvas { context, size in
             context.withCGContext { graphics in
                 UIGraphicsPushContext(graphics)
-                drawPageObjects(page, size: size)
+                drawPageObjects(page, size: size, locked: true)
                 UIGraphicsPopContext()
             }
         }
@@ -228,10 +233,16 @@ struct ArrangeLayer: View {
     @State private var chosen: Set<String> = []
     @State private var box: CGRect?
 
+    /// The page as it can be arranged: nothing of a hidden or locked layer.
+    private var open: (images: [InkImage], blocks: [InkBlock], strokes: [InkStroke], texts: [InkText]) {
+        let fixed = page.hiddenLayers().union(page.lockedLayers())
+        return (page.images.filter { !fixed.contains($0.layerId) }, page.blocks.filter { !fixed.contains($0.layerId) },
+                page.strokes.filter { IosLibraryKt.isDrawnShape(stroke: $0) && !fixed.contains($0.layerId) }, page.texts.filter { !fixed.contains($0.layerId) })
+    }
+
     private func frames(_ size: CGSize) -> [(String, CGRect)] {
-        page.images.map { ($0.id, imageFrame($0, size: size)) } + page.blocks.map { ($0.id, blockFrame($0, size: size)) }
-            + page.strokes.filter { IosLibraryKt.isDrawnShape(stroke: $0) }.map { ($0.id, shapeFrame($0, size: size)) }
-            + page.texts.map { ($0.id, textFrame($0, size: size)) }
+        open.images.map { ($0.id, imageFrame($0, size: size)) } + open.blocks.map { ($0.id, blockFrame($0, size: size)) }
+            + open.strokes.map { ($0.id, shapeFrame($0, size: size)) } + open.texts.map { ($0.id, textFrame($0, size: size)) }
     }
 
     var body: some View {
@@ -251,17 +262,17 @@ struct ArrangeLayer: View {
                     Rectangle().stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
                         .frame(width: box.width, height: box.height).position(x: box.midX, y: box.midY)
                 }
-                ForEach(page.images, id: \.id) { image in
+                ForEach(open.images, id: \.id) { image in
                     handle(image.id, frame: imageFrame(image, size: space.size), size: space.size, text: nil)
                 }
-                ForEach(page.blocks, id: \.id) { block in
+                ForEach(open.blocks, id: \.id) { block in
                     handle(block.id, frame: blockFrame(block, size: space.size), size: space.size, text: nil,
                            note: block.kind == "sticky" ? block.text : nil, label: block.kind == "table" ? "Table" : "Note")
                 }
-                ForEach(page.strokes.filter { IosLibraryKt.isDrawnShape(stroke: $0) }, id: \.id) { stroke in
+                ForEach(open.strokes, id: \.id) { stroke in
                     handle(stroke.id, frame: shapeFrame(stroke, size: space.size), size: space.size, text: nil, label: "Shape")
                 }
-                ForEach(page.texts, id: \.id) { text in
+                ForEach(open.texts, id: \.id) { text in
                     handle(text.id, frame: textFrame(text, size: space.size), size: space.size, text: text)
                 }
                 if !chosen.isEmpty {

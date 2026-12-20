@@ -75,6 +75,7 @@ struct NotebookScreen: View {
         Menu("Tools", systemImage: "wand.and.stars") {
                             Button("Stamps and stickers", systemImage: "seal") { stamping = true }
                             PenGesturesMenu()
+                            Button("Layers", systemImage: "square.3.layers.3d") { layering = true }
                             Toggle("Show recent note tabs", systemImage: "rectangle.on.rectangle", isOn: $noteTabs)
                             Button("Code block", systemImage: "chevron.left.forwardslash.chevron.right") { draft = ""; writingCode = true }
                             if !endless {
@@ -178,6 +179,7 @@ struct NotebookScreen: View {
     }
 
     @State private var viewport = CanvasViewport()
+    @State private var layering = false
 
     var body: some View {
         if let note = library.core.notebook(id: noteId) {
@@ -189,12 +191,12 @@ struct NotebookScreen: View {
                 if endless {
                     InfiniteCanvas(library: library, noteId: noteId, page: page, revision: library.revision, viewport: viewport)
                         .allowsHitTesting(mode == .write)
-                        .id(page.id + page.template_)
+                        .id(page.id + page.template_ + layerKey(page))
                 } else {
                     PageCanvas(library: library, noteId: noteId, pageId: page.id, dark: IosPaperKt.paperIsDark(paperColor: page.paperColor),
                                version: beautify.version, wrote: { beautify.wrote(library.core, noteId: noteId, pageId: page.id, aspect: aspect) })
                         .allowsHitTesting(!arranging && mode == .write)
-                        .id(page.id + page.paperColor)
+                        .id(page.id + page.paperColor + layerKey(page))
                         .background(PageObjectsLayer(page: page).id(library.revision))
                         .background(PaperBackground(template: page.template_, paperColor: page.paperColor))
                 }
@@ -273,6 +275,7 @@ struct NotebookScreen: View {
                     Button("Cancel", role: .cancel) {}
                     Button("Add") { library.core.addCode(noteId: noteId, pageId: page.id, text: draft); arranging = true }
                 }
+                .sheet(isPresented: $layering) { LayersSheet(library: library, noteId: noteId, pageId: page.id) }
                 .sheet(isPresented: $showingPages) { PagesSheet(library: library, noteId: noteId, index: $index) }
                 .sheet(isPresented: $choosingPaper) {
                     paperSheet(page)
