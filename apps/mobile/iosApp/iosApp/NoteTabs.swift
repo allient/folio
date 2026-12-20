@@ -14,14 +14,16 @@ struct NoteTabs: View {
 
     var body: some View {
         if shown {
-            let notes = Dictionary(library.core.allNotes().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            // Notebooks, canvases and books share the strip, as on Android.
+            let books = library.core.books.documents.filter { $0.deletedAt == 0 }.map { ($0.id, $0.title) }
+            let notes = Dictionary(library.core.allNotes().map { ($0.id, $0.title) } + books, uniquingKeysWith: { first, _ in first })
             let tabs = stored.split(separator: ",").map(String.init).filter { notes[$0] != nil }
             ScrollViewReader { strip in
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(tabs, id: \.self) { id in
                             HStack(spacing: 4) {
-                                Button(notes[id]?.title ?? "") { if id != current { open(id) } }
+                                Button(notes[id] ?? "") { if id != current { open(id) } }
                                     .lineLimit(1).frame(maxWidth: 180).foregroundStyle(.primary)
                                 if id != current {
                                     Button("Close tab", systemImage: "xmark") { close([id], tabs) }

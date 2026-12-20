@@ -18,6 +18,16 @@ struct BookScreen: View {
     @State private var savedCrop = ""
     @Environment(\.colorScheme) private var scheme
 
+    @AppStorage("reader-toolbar-hidden") private var hiddenTools = ""
+    private func hidden(_ tool: String) -> Bool { hiddenTools.split(separator: ",").contains(Substring(tool)) }
+    private func shownToggle(_ title: LocalizedStringKey, _ tool: String) -> some View {
+        Toggle(title, isOn: Binding(get: { !hidden(tool) }, set: { shown in
+            var tools = hiddenTools.split(separator: ",").map(String.init).filter { $0 != tool }
+            if !shown { tools.append(tool) }
+            hiddenTools = tools.joined(separator: ",")
+        }))
+    }
+
     private var shownDisplay: PdfDisplay {
         var shown = display
         shown.crop = savedCrop
@@ -76,18 +86,18 @@ struct BookScreen: View {
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button("Write", systemImage: model.writing ? "pencil.tip.crop.circle.fill" : "pencil.tip.crop.circle") { model.toggleWriting() }
-                    Button("Share with marks", systemImage: "square.and.arrow.up") { model.share() }
-                    Menu("Highlight", systemImage: "highlighter") {
+                    if !hidden("share") { Button("Share with marks", systemImage: "square.and.arrow.up") { model.share() } }
+                    if !hidden("highlight") { Menu("Highlight", systemImage: "highlighter") {
                         ForEach(MarkColor.all) { item in
                             Button { markColor = Int(item.value); model.mark(underline: false, color: item.value) } label: { item.label }
                         }
-                    } primaryAction: { model.mark(underline: false, color: Int32(markColor)) }
-                    Menu("Underline", systemImage: "underline") {
+                    } primaryAction: { model.mark(underline: false, color: Int32(markColor)) } }
+                    if !hidden("underline") { Menu("Underline", systemImage: "underline") {
                         Button("Solid") { model.mark(underline: true, color: Int32(markColor)) }
                         Button("Dashed") { model.mark(underline: true, color: Int32(markColor), style: "dashed") }
                         Button("Wavy") { model.mark(underline: true, color: Int32(markColor), style: "wavy") }
-                    } primaryAction: { model.mark(underline: true, color: Int32(markColor)) }
-                    Button("Bookmark", systemImage: model.bookmarked ? "bookmark.fill" : "bookmark") { model.toggleBookmark() }
+                    } primaryAction: { model.mark(underline: true, color: Int32(markColor)) } }
+                    if !hidden("bookmark") { Button("Bookmark", systemImage: model.bookmarked ? "bookmark.fill" : "bookmark") { model.toggleBookmark() } }
                     Button("Contents", systemImage: "list.bullet") { showingContents = true }
                     Button("Display", systemImage: "circle.lefthalf.filled") { showingDisplay = true }
                         .popover(isPresented: $showingDisplay) { PdfDisplayPanel(display: $display, crop: { display.crop = ""; savedCrop = ""; cropping = true }, export: exportAdjusted) }
@@ -95,6 +105,17 @@ struct BookScreen: View {
                     ReaderExtrasMenu(books: books, bookId: bookId, beside: $beside, laser: $laser) {
                         guard let picture = model.reader.pagePicture() else { return }
                         Handwriting.recognize(picture) { recognized = ReadWriting(text: $0, problem: $1) }
+                    } extra: {
+                        if hidden("share") { Button("Share with marks", systemImage: "square.and.arrow.up") { model.share() } }
+                        if hidden("highlight") { Button("Highlight", systemImage: "highlighter") { model.mark(underline: false, color: Int32(markColor)) } }
+                        if hidden("underline") { Button("Underline", systemImage: "underline") { model.mark(underline: true, color: Int32(markColor)) } }
+                        if hidden("bookmark") { Button("Bookmark", systemImage: "bookmark") { model.toggleBookmark() } }
+                        Menu("Customize toolbar", systemImage: "slider.horizontal.3") {
+                            shownToggle("Share with marks", "share")
+                            shownToggle("Highlight", "highlight")
+                            shownToggle("Underline", "underline")
+                            shownToggle("Bookmark", "bookmark")
+                        }
                     }
                     Button("Previous page", systemImage: "chevron.left") { model.reader.goTo(page: model.page - 1) }.disabled(model.page == 0)
                     Text("\(model.page + 1) of \(model.count)").monospacedDigit()

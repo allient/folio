@@ -23,6 +23,11 @@ struct ContentView: View {
     @State private var ink: InkIndex?
     @Environment(\.scenePhase) private var scenePhase
 
+    /// Goes to the tab's note or book.
+    private func show(_ id: String) {
+        open = [library.core.books.documents.contains { $0.id == id } ? .book(id) : .notebook(id)]
+    }
+
     var body: some View {
         NavigationStack(path: $open) {
             Group {
@@ -36,7 +41,7 @@ struct ContentView: View {
                     case .notebook(let id):
                         NotebookScreen(library: library, noteId: id)
                             .onAppear { AppAnalytics.shared.screen(name: library.core.notebook(id: id)?.infiniteCanvas == true ? "canvas" : "notebook") }
-                            .safeAreaInset(edge: .top, spacing: 0) { NoteTabs(library: library, current: id) { open = [.notebook($0)] } }
+                            .safeAreaInset(edge: .top, spacing: 0) { NoteTabs(library: library, current: id, open: show) }
                             // Another note is another screen: its page and tool state start over.
                             .id(id)
                     case .book(let id):
@@ -45,6 +50,8 @@ struct ContentView: View {
                             else { BookScreen(books: library.core.books, bookId: id) }
                         }
                         .onAppear { AppAnalytics.shared.screen(name: "reader") }
+                        .safeAreaInset(edge: .top, spacing: 0) { NoteTabs(library: library, current: id, open: show) }
+                        .id(id)
                     }
                 }
         }

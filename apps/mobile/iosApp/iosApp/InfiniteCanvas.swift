@@ -16,12 +16,14 @@ final class CanvasViewport {
                 Float(scale * size.width / canvas.bounds.width))
     }
 
-    func jump(to pin: CanvasPin) {
+    func jump(to pin: CanvasPin) { go(x: CGFloat(pin.x), y: CGFloat(pin.y), zoom: CGFloat(pin.zoom)) }
+
+    func go(x: CGFloat, y: CGFloat, zoom: CGFloat) {
         guard let canvas, canvas.bounds.width > 0 else { return }
-        canvas.zoomScale = min(max(CGFloat(pin.zoom) * canvas.bounds.width / size.width, canvas.minimumZoomScale), canvas.maximumZoomScale)
+        canvas.zoomScale = min(max(zoom * canvas.bounds.width / size.width, canvas.minimumZoomScale), canvas.maximumZoomScale)
         let scale = canvas.zoomScale
-        canvas.contentOffset = CGPoint(x: (origin.x + CGFloat(pin.x) * size.width) * scale - canvas.bounds.width / 2,
-                                       y: (origin.y + CGFloat(pin.y) * size.height) * scale - canvas.bounds.height / 2)
+        canvas.contentOffset = CGPoint(x: (origin.x + x * size.width) * scale - canvas.bounds.width / 2,
+                                       y: (origin.y + y * size.height) * scale - canvas.bounds.height / 2)
     }
 }
 
@@ -63,6 +65,75 @@ struct PinsMenu: View {
         } else if let view = viewport.current {
             library.core.savePin(noteId: noteId, id: "", name: name, x: view.x, y: view.y, zoom: view.zoom)
         }
+    }
+}
+
+/// A map of everything written, with the part on screen framed; a tap goes there. The menu sets the zoom.
+struct CanvasNavigator: View {
+    let library: IosLibrary
+    let noteId: String
+    let pageId: String
+    let viewport: CanvasViewport
+    @AppStorage("canvas-map-shown") private var shown = true
+
+    private static let side: CGFloat = 160
+
+    var body: some View {
+        let lines = shown ? drawn() : []
+        TimelineView(.periodic(from: .now, by: 0.4)) { _ in
+            let view = viewport.current
+            VStack(alignment: .trailing, spacing: 6) {
+                if shown, let view, let canvas = viewport.canvas { map(lines, view: view, canvas: canvas) }
+                HStack(spacing: 8) {
+                    Button("Map", systemImage: "map") { shown.toggle() }.labelStyle(.iconOnly)
+                    Menu("\(Int(((view?.zoom ?? 1) * 100).rounded())) %") {
+                        ForEach([12, 50, 100, 200, 500], id: \.self) { level in
+                            Button("\(level) %") { if let view { viewport.go(x: CGFloat(view.x), y: CGFloat(view.y), zoom: CGFloat(level) / 100) } }
+                        }
+                    }
+                    .monospacedDigit()
+                }
+                .padding(8).background(.bar, in: Capsule())
+            }
+        }
+        .padding()
+    }
+
+    /// A few points of up to 500 strokes, in reference pages.
+    private func drawn() -> [[CGPoint]] {
+        let strokes = library.strokes(noteId: noteId, pageId: pageId)
+        let every = max(strokes.count / 500, 1)
+        return stride(from: 0, to: strokes.count, by: every).map { index in
+            let points = strokes[index].points
+            return stride(from: 0, to: points.count, by: max(points.count / 16, 1)).map { CGPoint(x: CGFloat(points[$0].x), y: CGFloat(points[$0].y)) }
+        }
+    }
+
+    private func map(_ lines: [[CGPoint]], view: (x: Float, y: Float, zoom: Float), canvas: PKCanvasView) -> some View {
+        // In page widths, so that both directions share one scale.
+        let tall = viewport.size.height / viewport.size.width
+        let width = 1 / CGFloat(view.zoom)
+        let height = width * canvas.bounds.height / max(canvas.bounds.width, 1)
+        let screen = CGRect(x: CGFloat(view.x) - width / 2, y: CGFloat(view.y) * tall - height / 2, width: width, height: height)
+        var all = screen
+        for line in lines { for point in line { all = all.union(CGRect(x: point.x, y: point.y * tall, width: 0.01, height: 0.01)) } }
+        let scale = Self.side / max(all.width, all.height)
+        func place(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: (x - all.minX) * scale, y: (y - all.minY) * scale) }
+        return Canvas { context, _ in
+            for line in lines {
+                var path = Path()
+                path.addLines(line.map { place($0.x, $0.y * tall) })
+                context.stroke(path, with: .color(.primary), lineWidth: 1)
+            }
+            context.stroke(Path(CGRect(origin: place(screen.minX, screen.minY), size: CGSize(width: screen.width * scale, height: screen.height * scale))),
+                           with: .color(.accentColor), lineWidth: 2)
+        }
+        .frame(width: all.width * scale, height: all.height * scale)
+        .contentShape(Rectangle())
+        .onTapGesture { at in
+            viewport.go(x: at.x / scale + all.minX, y: (at.y / scale + all.minY) / tall, zoom: CGFloat(view.zoom))
+        }
+        .padding(6).background(.bar, in: RoundedRectangle(cornerRadius: 10))
     }
 }
 

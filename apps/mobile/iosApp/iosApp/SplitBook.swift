@@ -20,17 +20,19 @@ struct SplitBook: UIViewRepresentable {
 }
 
 /// The split view and laser choices of the reader's toolbar.
-struct ReaderExtrasMenu: View {
+struct ReaderExtrasMenu<Extra: View>: View {
     let books: IosBooks
     let bookId: String
     @Binding var beside: String?
     @Binding var laser: Bool
     let recognize: () -> Void
+    @ViewBuilder let extra: () -> Extra
     @AppStorage("reader-footer") private var footer = true
     @AppStorage("reader-hide-bar") private var hideBar = false
 
     var body: some View {
         Menu("More", systemImage: "ellipsis.circle") {
+            extra()
             Button("Recognize scanned page", systemImage: "text.viewfinder", action: recognize)
             Toggle("Footer", systemImage: "rectangle.bottomthird.inset.filled", isOn: $footer)
             Toggle("Hide the bar while writing", systemImage: "eye.slash", isOn: $hideBar)

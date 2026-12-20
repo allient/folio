@@ -44,6 +44,16 @@ struct NotebookScreen: View {
         index = at
     }
 
+    private func hidden(_ tool: String) -> Bool { hiddenTools.split(separator: ",").contains(Substring(tool)) }
+
+    private func shownToggle(_ title: LocalizedStringKey, _ tool: String) -> some View {
+        Toggle(title, isOn: Binding(get: { !hidden(tool) }, set: { shown in
+            var tools = hiddenTools.split(separator: ",").map(String.init).filter { $0 != tool }
+            if !shown { tools.append(tool) }
+            hiddenTools = tools.joined(separator: ",")
+        }))
+    }
+
     @ViewBuilder
     private func insertMenu(_ page: NotebookPage) -> some View {
         Menu("Insert", systemImage: "square.on.circle") {
@@ -77,6 +87,17 @@ struct NotebookScreen: View {
     @ViewBuilder
     private func toolsMenu(_ page: NotebookPage, aspect: CGFloat, endless: Bool) -> some View {
         Menu("Tools", systemImage: "wand.and.stars") {
+                            if hidden("text") { Button("Add text", systemImage: "textformat") { editedText = nil; draft = ""; typing = true } }
+                            if hidden("recordings") { Button("Recordings", systemImage: "mic") { showingRecordings = true } }
+                            if !endless && hidden("arrange") { Toggle("Arrange", systemImage: "hand.draw", isOn: $arranging) }
+                            if !endless && hidden("paper") { Button("Paper", systemImage: "doc.text") { choosingPaper = true } }
+                            Menu("Customize toolbar", systemImage: "slider.horizontal.3") {
+                                shownToggle("Add text", "text")
+                                shownToggle("Recordings", "recordings")
+                                shownToggle("Timer", "timer")
+                                shownToggle("Arrange", "arrange")
+                                shownToggle("Paper", "paper")
+                            }
                             Button("Stamps and stickers", systemImage: "seal") { stamping = true }
                             PenGesturesMenu()
                             if !endless { Toggle("Scroll pages", systemImage: "arrow.up.and.down.text.horizontal", isOn: $pageScroll) }
@@ -135,7 +156,7 @@ struct NotebookScreen: View {
     }
 
     @ViewBuilder
-    private func insertButtons(_ page: NotebookPage, aspect: CGFloat, endless: Bool) -> some View {                        Button("Add text", systemImage: "textformat") { editedText = nil; draft = ""; typing = true }
+    private func insertButtons(_ page: NotebookPage, aspect: CGFloat, endless: Bool) -> some View {                        if !hidden("text") { Button("Add text", systemImage: "textformat") { editedText = nil; draft = ""; typing = true } }
                         PhotosPicker(selection: $photo, matching: .images) { Label("Add picture", systemImage: "photo") }
                         insertMenu(page)
                         toolsMenu(page, aspect: aspect, endless: endless)
@@ -145,15 +166,15 @@ struct NotebookScreen: View {
     private func sideButtons(_ page: NotebookPage, endless: Bool) -> some View {                        if mode == .cover || mode == .laser { Button("Done") { mode = .write } }
                         if recorder.recording {
                             Button("Stop recording", systemImage: "stop.circle.fill") { recorder.stop() }.tint(.red)
-                        } else {
+                        } else if !hidden("recordings") {
                             Button("Recordings", systemImage: "mic") { showingRecordings = true }
                         }
-                        FocusTimerButton()
+                        if !hidden("timer") { FocusTimerButton() }
                         if endless {
                             CanvasPaperMenu(template: page.template_) { library.core.setPaper(noteId: noteId, pageId: page.id, template: $0, paperColor: "", allPages: false) }
                         } else {
-                            Toggle("Arrange", systemImage: "hand.draw", isOn: $arranging)
-                            Button("Paper", systemImage: "doc.text") { choosingPaper = true }
+                            if !hidden("arrange") { Toggle("Arrange", systemImage: "hand.draw", isOn: $arranging) }
+                            if !hidden("paper") { Button("Paper", systemImage: "doc.text") { choosingPaper = true } }
                             Button("Pages", systemImage: "square.grid.2x2") { showingPages = true }
                         }
 
@@ -192,6 +213,7 @@ struct NotebookScreen: View {
     @State private var takingPhoto = false
     @State private var choosingBeautify = false
     @State private var focused = false
+    @AppStorage("note-toolbar-hidden") private var hiddenTools = ""
 
     var body: some View {
         if let note = library.core.notebook(id: noteId) {
@@ -207,6 +229,7 @@ struct NotebookScreen: View {
                     InfiniteCanvas(library: library, noteId: noteId, page: page, revision: library.revision, viewport: viewport)
                         .allowsHitTesting(mode == .write)
                         .id(page.id + page.template_ + layerKey(page))
+                        .overlay(alignment: .bottomTrailing) { CanvasNavigator(library: library.core, noteId: noteId, pageId: page.id, viewport: viewport) }
                 } else {
                     PenPage(library: library, noteId: noteId, pageId: page.id, dark: IosPaperKt.paperIsDark(paperColor: page.paperColor),
                                version: beautify.version, wrote: { beautify.wrote(library.core, noteId: noteId, pageId: page.id, aspect: aspect) },
