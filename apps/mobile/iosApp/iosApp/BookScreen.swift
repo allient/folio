@@ -110,6 +110,11 @@ fileprivate final class BookModel: NSObject, ObservableObject, ReaderListener {
         if let url = reader.annotatedCopy(title: title) { shareFiles([url]) }
     }
 
+    func rename(_ bookmark: ReaderAnnotation, _ title: String) {
+        books?.renameBookmark(id: bookmark.id, documentId: id, title: title)
+        refresh()
+    }
+
     func toggleBookmark() {
         books?.toggleBookmark(documentId: id, page: page, label: "Page \(page + 1)")
         refresh()
@@ -139,6 +144,8 @@ fileprivate final class BookModel: NSObject, ObservableObject, ReaderListener {
 private struct ContentsSheet: View {
     @ObservedObject var model: BookModel
     @State private var tab = 0
+    @State private var renaming: ReaderAnnotation?
+    @State private var title = ""
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -154,7 +161,10 @@ private struct ContentsSheet: View {
                     let items = model.annotations.filter { tab == 1 ? $0.kind == .bookmark : ($0.kind == .highlight || $0.kind == .underline) }
                     ForEach(items, id: \.id) { item in
                         row(tab == 1 ? (item.quote.isEmpty ? item.note : item.quote) : item.quote, page: item.page)
-                            .swipeActions { Button("Delete", role: .destructive) { model.remove(item) } }
+                            .swipeActions {
+                                Button("Delete", role: .destructive) { model.remove(item) }
+                                if tab == 1 { Button("Rename") { renaming = item; title = item.quote } }
+                            }
                     }
                     if items.isEmpty { Text(tab == 1 ? "No bookmarks yet" : "No marked text yet").foregroundStyle(.secondary) }
                 }
@@ -162,6 +172,11 @@ private struct ContentsSheet: View {
             .safeAreaInset(edge: .top) {
                 Picker("Show", selection: $tab) { Text("Contents").tag(0); Text("Bookmarks").tag(1); Text("Marks").tag(2) }
                     .pickerStyle(.segmented).padding(.horizontal)
+            }
+            .alert("Rename bookmark", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+                TextField("Bookmark name", text: $title)
+                Button("Cancel", role: .cancel) {}
+                Button("Save") { if let renaming { model.rename(renaming, title) } }
             }
             .navigationTitle("Contents")
             .navigationBarTitleDisplayMode(.inline)

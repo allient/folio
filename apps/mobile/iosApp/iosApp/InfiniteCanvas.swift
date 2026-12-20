@@ -2,6 +2,70 @@ import PencilKit
 import SwiftUI
 import Shared
 
+/// The part of the canvas on screen, as pins store it: its middle in reference pages and the zoom, 1 being one page wide.
+final class CanvasViewport {
+    weak var canvas: PKCanvasView?
+    var size = CGSize(width: 1000, height: 1600)
+    var origin = CGPoint.zero
+
+    var current: (x: Float, y: Float, zoom: Float)? {
+        guard let canvas, canvas.bounds.width > 0 else { return nil }
+        let scale = canvas.zoomScale
+        return (Float(((canvas.contentOffset.x + canvas.bounds.width / 2) / scale - origin.x) / size.width),
+                Float(((canvas.contentOffset.y + canvas.bounds.height / 2) / scale - origin.y) / size.height),
+                Float(scale * size.width / canvas.bounds.width))
+    }
+
+    func jump(to pin: CanvasPin) {
+        guard let canvas, canvas.bounds.width > 0 else { return }
+        canvas.zoomScale = min(max(CGFloat(pin.zoom) * canvas.bounds.width / size.width, canvas.minimumZoomScale), canvas.maximumZoomScale)
+        let scale = canvas.zoomScale
+        canvas.contentOffset = CGPoint(x: (origin.x + CGFloat(pin.x) * size.width) * scale - canvas.bounds.width / 2,
+                                       y: (origin.y + CGFloat(pin.y) * size.height) * scale - canvas.bounds.height / 2)
+    }
+}
+
+/// Pins of the canvas: keep the current view under a name and go back to it.
+struct PinsMenu: View {
+    @ObservedObject var library: LibraryModel
+    let noteId: String
+    let viewport: CanvasViewport
+    @State private var naming = false
+    @State private var name = ""
+    @State private var editing: CanvasPin?
+
+    var body: some View {
+        let pins = library.core.notebook(id: noteId)?.pins ?? []
+        Menu("Pins", systemImage: "pin") {
+            Button("Pin current view", systemImage: "plus") {
+                editing = nil
+                name = String(localized: "Pin \(pins.count + 1)")
+                naming = true
+            }
+            ForEach(pins, id: \.id) { pin in
+                Menu(pin.name) {
+                    Button("Go there", systemImage: "arrow.up.forward") { viewport.jump(to: pin) }
+                    Button("Rename", systemImage: "pencil") { editing = pin; name = pin.name; naming = true }
+                    Button("Delete", systemImage: "trash", role: .destructive) { library.core.deletePin(noteId: noteId, id: pin.id) }
+                }
+            }
+        }
+        .alert("Pin name", isPresented: $naming) {
+            TextField("Pin name", text: $name)
+            Button("Cancel", role: .cancel) {}
+            Button("Save") { save() }
+        }
+    }
+
+    private func save() {
+        if let editing {
+            library.core.savePin(noteId: noteId, id: editing.id, name: name, x: editing.x, y: editing.y, zoom: editing.zoom)
+        } else if let view = viewport.current {
+            library.core.savePin(noteId: noteId, id: "", name: name, x: view.x, y: view.y, zoom: view.zoom)
+        }
+    }
+}
+
 /// A surface without edges. Points are stored as on Android: fractions of a reference page (its height 1.6 times its
 /// width), free to be negative or beyond 1.
 struct InfiniteCanvas: UIViewRepresentable {
@@ -9,6 +73,7 @@ struct InfiniteCanvas: UIViewRepresentable {
     let noteId: String
     let page: NotebookPage
     let revision: Int
+    let viewport: CanvasViewport
 
     final class Coordinator: NSObject, InkSurfaceListener {
         let surface = PencilInkSurface()
@@ -30,13 +95,17 @@ struct InfiniteCanvas: UIViewRepresentable {
         let strokes = library.core.strokes(noteId: noteId, pageId: page.id)
         // Room for what is there already, and four reference pages more on every side.
         let points = strokes.flatMap { $0.points }
-        let left = floor(Double(points.map(\.x).min() ?? 0).clamped) - 4
-        let top = floor(Double(points.map(\.y).min() ?? 0).clamped) - 4
-        let right = ceil(Double(points.map(\.x).max() ?? 1).clamped) + 4
-        let bottom = ceil(Double(points.map(\.y).max() ?? 1).clamped) + 4
+        let pins = library.core.notebook(id: noteId)?.pins ?? []
+        let left = floor(Double((points.map(\.x) + pins.map(\.x)).min() ?? 0).clamped) - 4
+        let top = floor(Double((points.map(\.y) + pins.map(\.y)).min() ?? 0).clamped) - 4
+        let right = ceil(Double((points.map(\.x) + pins.map(\.x)).max() ?? 1).clamped) + 4
+        let bottom = ceil(Double((points.map(\.y) + pins.map(\.y)).max() ?? 1).clamped) + 4
         let size = CGSize(width: 1000, height: 1600)
         let origin = CGPoint(x: -left * size.width, y: -top * size.height)
         surface.world = (size, origin)
+        viewport.canvas = canvas
+        viewport.origin = origin
+        viewport.size = size
         canvas.contentSize = CGSize(width: (right - left) * size.width, height: (bottom - top) * size.height)
         canvas.minimumZoomScale = 0.05
         canvas.maximumZoomScale = 5
@@ -61,7 +130,8 @@ struct InfiniteCanvas: UIViewRepresentable {
             guard let canvas, let paper, canvas.bounds.width > 0 else { return }
             if !placed {
                 placed = true
-                canvas.zoomScale = canvas.bounds.width / size.width
+                let opening = UserDefaults.standard.float(forKey: "canvas-opening-zoom")
+                canvas.zoomScale = canvas.bounds.width / size.width * CGFloat(opening > 0 ? opening : 1)
                 let start = points.isEmpty ? CGPoint.zero
                     : CGPoint(x: CGFloat(points.map(\.x).min()!) * size.width - 40, y: CGFloat(points.map(\.y).min()!) * size.height - 40)
                 canvas.contentOffset = CGPoint(x: (origin.x + min(start.x, 0)) * canvas.zoomScale, y: (origin.y + min(start.y, 0)) * canvas.zoomScale)

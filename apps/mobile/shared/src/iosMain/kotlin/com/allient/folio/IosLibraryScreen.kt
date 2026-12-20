@@ -1,5 +1,6 @@
 package com.allient.folio
 
+import platform.Foundation.NSUserDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -69,6 +70,7 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
     }
     var showingBackups by remember { mutableStateOf(false) }
     val store = remember { IosPreferences() }
+    var openingZoom by remember { mutableStateOf(NSUserDefaults.standardUserDefaults.floatForKey("canvas-opening-zoom").takeIf { it > 0f } ?: 1f) }
     var preferences by remember { mutableStateOf(store.read()) }
     var collecting by remember { mutableStateOf(analytics.collecting) }
     var choicePending by remember { mutableStateOf(analytics.choicePending) }
@@ -100,6 +102,8 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                     onDeleteVersion = backups::deleteVersion)
             } else Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                 NotebookHome(
+                    canvasOpeningZoom = openingZoom,
+                    onCanvasOpeningZoom = { openingZoom = it; NSUserDefaults.standardUserDefaults.setFloat(it, "canvas-opening-zoom") },
                     notebooks = core.notebooks.map { item -> HomeNotebook(
                         item.id, item.title, item.pages.size, item.folderId, item.favorite, item.openedAt, item.updatedAt,
                         dates.stringFromDate(NSDate.dateWithTimeIntervalSince1970(item.updatedAt / 1000.0)),

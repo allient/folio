@@ -183,6 +183,11 @@ class IosBooks(private val directory: String = documentsPath("books"), database:
         annotations(documentId).firstOrNull { it.id == id }?.let { save(it.copy(note = note, updatedAt = nowMillis())) }
     }
 
+    /** Android keeps a bookmark's own name in its quote; empty goes back to the default. */
+    fun renameBookmark(id: String, documentId: String, title: String) {
+        annotations(documentId).firstOrNull { it.id == id }?.let { save(it.copy(quote = title.trim(), updatedAt = nowMillis())) }
+    }
+
     /** The pen strokes written on a page, oldest first. */
     fun ink(documentId: String, page: Int): List<PdfInkStroke> = pageInk(documentId, page).map { it.second }
     fun inkColors(documentId: String, page: Int): List<Int> = pageInk(documentId, page).map { it.first.color }

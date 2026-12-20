@@ -177,6 +177,8 @@ struct NotebookScreen: View {
         try? FileManager.default.removeItem(at: file)
     }
 
+    @State private var viewport = CanvasViewport()
+
     var body: some View {
         if let note = library.core.notebook(id: noteId) {
             let page = note.pages[min(index, note.pages.count - 1)]
@@ -185,7 +187,7 @@ struct NotebookScreen: View {
             let endless = note.infiniteCanvas
             Group {
                 if endless {
-                    InfiniteCanvas(library: library, noteId: noteId, page: page, revision: library.revision)
+                    InfiniteCanvas(library: library, noteId: noteId, page: page, revision: library.revision, viewport: viewport)
                         .allowsHitTesting(mode == .write)
                         .id(page.id + page.template_)
                 } else {
@@ -218,6 +220,7 @@ struct NotebookScreen: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItemGroup(placement: .topBarTrailing) {
+                        if note.infiniteCanvas { PinsMenu(library: library, noteId: noteId, viewport: viewport) }
                         pageButtons(note, endless: endless)
                         insertButtons(page, aspect: aspect, endless: endless)
                         sideButtons(page, endless: endless)

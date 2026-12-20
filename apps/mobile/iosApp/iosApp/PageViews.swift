@@ -56,6 +56,8 @@ struct PagesSheet: View {
                             Button("Duplicate") { library.core.duplicatePage(noteId: noteId, pageId: page.id) }
                         }
                         .contextMenu {
+                            Button("Insert page before", systemImage: "arrow.up.doc") { library.core.insertPage(noteId: noteId, pageId: page.id, after: false); index = number }
+                            Button("Insert page after", systemImage: "arrow.down.doc") { library.core.insertPage(noteId: noteId, pageId: page.id, after: true); index = number + 1 }
                             Button("Duplicate", systemImage: "plus.square.on.square") { library.core.duplicatePage(noteId: noteId, pageId: page.id) }
                             if note.pages.count > 1 {
                                 Button("Delete", systemImage: "trash", role: .destructive) { delete(page.id) }

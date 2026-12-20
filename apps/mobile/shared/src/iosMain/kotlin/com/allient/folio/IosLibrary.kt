@@ -136,6 +136,17 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
     fun addPage(noteId: String) = edit(noteId) { it.copy(updatedAt = nowMillis(), pages = it.pages + it.pages.last().blankLike()) }
     private fun editPages(noteId: String, change: (Notebook) -> Notebook) = edit(noteId) { change(it).copy(updatedAt = nowMillis()) }
     fun movePage(noteId: String, pageId: String, to: Int) = editPages(noteId) { it.withPageMoved(pageId, to) }
+    /** A blank page on the same paper, before or after [pageId]. */
+    fun insertPage(noteId: String, pageId: String, after: Boolean) = editPages(noteId) { note ->
+        val at = note.pages.indexOfFirst { it.id == pageId }
+        if (at < 0) note else note.withPageInserted(if (after) at + 1 else at, note.pages[at].blankLike())
+    }
+    /** Adds the pin, or replaces the one with the same id. */
+    fun savePin(noteId: String, id: String, name: String, x: Float, y: Float, zoom: Float) = editPages(noteId) { note ->
+        val pin = CanvasPin(id.ifEmpty { newId() }, name.trim(), x, y, zoom)
+        note.copy(pins = if (note.pins.any { it.id == pin.id }) note.pins.map { if (it.id == pin.id) pin else it } else note.pins + pin)
+    }
+    fun deletePin(noteId: String, id: String) = editPages(noteId) { note -> note.copy(pins = note.pins.filterNot { it.id == id }) }
     /** A notebook always keeps one page. */
     fun deletePage(noteId: String, pageId: String) = editPages(noteId) { note ->
         if (note.pages.size < 2) note else note.copy(pages = note.pages.filterNot { it.id == pageId })
