@@ -4,7 +4,9 @@ import androidx.compose.ui.geometry.Offset
 import com.allient.folio.home.LibrarySettings
 import com.allient.folio.home.NoteFolder
 import com.allient.folio.home.parentOf
+import okio.FileSystem
 import okio.Path.Companion.toPath
+import platform.Foundation.NSHomeDirectory
 import okio.SYSTEM
 
 /**
@@ -50,6 +52,38 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
         save(core.notebooks + imported.notebooks)
     }
 
+    /**
+     * A notebook with one picture per page, as Android imports a PDF: [pictures] are image files already drawn to fit
+     * the page, [widths] and [heights] their size as page fractions. [pageAspect] is 0 for portrait pages.
+     */
+    fun createPictureNotebook(title: String, folderId: String?, pictures: List<String>, widths: List<Float>, heights: List<Float>, pageAspect: Float): String? {
+        if (pictures.isEmpty()) return null
+        val directory = "${NSHomeDirectory()}/Documents/media"
+        FileSystem.SYSTEM.createDirectories(directory.toPath())
+        val pages = pictures.indices.map { index ->
+            val file = "$directory/${newId()}.png"
+            FileSystem.SYSTEM.copy(pictures[index].toPath(), file.toPath())
+            val width = widths[index].coerceIn(.01f, 1f); val height = heights[index].coerceIn(.01f, 1f)
+            NotebookPage(images = listOf(InkImage(path = file, x = (1f - width) / 2f, y = (1f - height) / 2f, width = width, height = height)))
+        }
+        return addNotebook(title, folderId, pages, pageAspect)
+    }
+    /**
+     * A notebook of typed pages from text already wrapped into lines, one list per chapter. [firstBaseline] is in page
+     * fractions; the text box matches the one Android writes for an imported EPUB.
+     */
+    fun createTextNotebook(title: String, folderId: String?, chapters: List<List<String>>, linesPerPage: Int, firstBaseline: Float): String? {
+        val pages = paginateChapterLines(chapters, linesPerPage.coerceAtLeast(1)).take(600).map { lines ->
+            NotebookPage(texts = listOf(InkText(text = lines.joinToString("\n"), x = .08f, y = firstBaseline, size = 19f, font = "Serif", lineSpacing = 1.3f, boxWidth = .84f)))
+        }
+        return if (pages.isEmpty()) null else addNotebook(title, folderId, pages, 0f)
+    }
+    private fun addNotebook(title: String, folderId: String?, pages: List<NotebookPage>, pageAspect: Float): String {
+        val folder = folderId?.takeIf { id -> core.library.folders.any { it.id == id && it.deletedAt == 0L } }
+        val note = Notebook(title = title.ifBlank { "Untitled" }, pages = pages, folderId = folder, pageAspect = pageAspect)
+        save(core.notebooks + note)
+        return note.id
+    }
     fun createNotebook(title: String, folderId: String?, template: String): String {
         val note = Notebook(title = title.ifBlank { "Untitled" }, pages = listOf(NotebookPage(template = template)), folderId = folderId)
         save(core.notebooks + note)

@@ -139,4 +139,24 @@ class IosStorageTest {
         assertEquals(0, page().strokes.size)
         assertEquals(2, page().blocks.size)
     }
+
+    @Test fun stampsCoversGradesAndImportedTextBecomeSavedPages() {
+        val library = IosLibrary("$directory/study.db", books())
+        library.start()
+        repeat(100) { if (library.loading) NSRunLoop.mainRunLoop().runUntilDate(NSDate.dateWithTimeIntervalSinceNow(.05)) }
+        val id = library.createTextNotebook("Book", "no-such-folder", listOf(listOf("a", "b", "c"), listOf("d")), 2, .1f)!!
+        val note = library.notebook(id)!!
+        assertEquals(listOf("a\nb", "c", "d"), note.pages.map { it.texts.single().text })
+        assertNull(note.folderId)
+        val page = note.pages.first().id
+        fun first() = library.notebook(id)!!.pages.first()
+        library.addStamp(id, page, "heart")
+        assertEquals("shape-v1", first().strokes.single().engine)
+        library.addCover(id, page, .5f, .5f, .5f, .5f)
+        assertTrue(first().blocks.isEmpty(), "A tap adds no cover")
+        library.addCover(id, page, .1f, .1f, .5f, .3f)
+        library.gradeCover(id, page, first().blocks.single().id, 2, 100)
+        assertTrue(first().blocks.single().review.isNotEmpty())
+        assertNull(library.createTextNotebook("Empty", null, listOf(emptyList()), 2, .1f))
+    }
 }

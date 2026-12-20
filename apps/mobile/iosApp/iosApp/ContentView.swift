@@ -18,13 +18,7 @@ struct ContentView: View {
 
     var body: some View {
         NavigationStack(path: $open) {
-            SharedLibrary(core: library.core,
-                          onOpen: { open = [.notebook($0)] },
-                          onOpenBook: { open = [.book($0)] },
-                          onImportBook: { folder in picker.present([.pdf, .epub]) { url in importFailed = !importBook(url, folder) } },
-                          onExport: export,
-                          onImport: { picker.present([.folio, .knotes], importArchive) },
-                          onExportLibrary: exportLibrary)
+            sharedLibrary
                 .ignoresSafeArea()
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: Destination.self) { destination in
@@ -36,6 +30,7 @@ struct ContentView: View {
                     }
                 }
         }
+        .onOpenURL(perform: openFile)
         .tint(Color(red: 0x2F / 255, green: 0x7A / 255, blue: 0x68 / 255))
         .alert(exportProblem ?? "", isPresented: Binding(get: { exportProblem != nil }, set: { if !$0 { exportProblem = nil } })) { Button("OK") {} }
         .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) { Button("OK") {} }
@@ -43,6 +38,17 @@ struct ContentView: View {
         .alert(library.core.error ?? "", isPresented: Binding(get: { library.core.error != nil }, set: { if !$0 { library.core.clearError() } })) {
             Button("OK") {}
         }
+    }
+
+    private var sharedLibrary: SharedLibrary {
+        SharedLibrary(core: library.core,
+                      onOpen: { open = [.notebook($0)] },
+                      onOpenBook: { open = [.book($0)] },
+                      onImportBook: { folder in picker.present([.pdf, .epub]) { url in importFailed = !importBook(url, folder) } },
+                      onImportNotebook: { folder in picker.present([.pdf, .epub]) { importNotebook($0, folder) } },
+                      onExport: export,
+                      onImport: { picker.present([.folio, .knotes], importArchive) },
+                      onExportLibrary: exportLibrary)
     }
 
     private func export(_ id: String, _ format: String) {
@@ -96,6 +102,31 @@ struct ContentView: View {
                 await MainActor.run { notice = message }
             }
         }
+    }
+
+    /// A file handed over by another app: a book opens in the reader, a Folio archive is imported.
+    private func openFile(_ url: URL) {
+        guard url.isFileURL else { return }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let copy = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(url.lastPathComponent)
+        if copy.path != url.path {
+            try? FileManager.default.removeItem(at: copy)
+            guard (try? FileManager.default.copyItem(at: url, to: copy)) != nil else { notice = "Could not open that file"; return }
+        }
+        switch copy.pathExtension.lowercased() {
+        case "pdf", "epub": importFailed = !importBook(copy, nil)
+        case "folio", "knotes": importArchive(copy)
+        default: notice = "Folio can't open that file"
+        }
+    }
+
+    private func importNotebook(_ url: URL, _ folder: String?) {
+        let title = url.deletingPathExtension().lastPathComponent
+        let id = url.pathExtension.lowercased() == "epub"
+            ? NotebookImport.epub(library.core, url: url, title: title, folder: folder)
+            : NotebookImport.pdf(library.core, url: url, title: title, folder: folder)
+        if let id { open = [.notebook(id)] } else { notice = "Could not import that file as a notebook" }
     }
 
     private func share(_ files: [Any]) { shareFiles(files) }
@@ -164,12 +195,13 @@ private struct SharedLibrary: UIViewControllerRepresentable {
     let onOpen: (String) -> Void
     let onOpenBook: (String) -> Void
     let onImportBook: (String?) -> Void
+    let onImportNotebook: (String?) -> Void
     let onExport: (String, String) -> Void
     let onImport: () -> Void
     let onExportLibrary: () -> Void
 
     func makeUIViewController(context: Self.Context) -> UIViewController {
-        IosLibraryScreenKt.LibraryViewController(library: core, onOpen: onOpen, onOpenBook: onOpenBook, onImportBook: onImportBook, onExport: onExport, onImport: onImport, onExportLibrary: onExportLibrary)
+        IosLibraryScreenKt.LibraryViewController(library: core, onOpen: onOpen, onOpenBook: onOpenBook, onImportBook: onImportBook, onImportNotebook: onImportNotebook, onExport: onExport, onImport: onImport, onExportLibrary: onExportLibrary)
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Self.Context) {}

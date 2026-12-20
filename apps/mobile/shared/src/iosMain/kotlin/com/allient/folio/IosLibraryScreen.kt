@@ -18,13 +18,13 @@ import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.UIKit.UIViewController
 
 /** The library on iOS: the shared Compose screen. Opening a notebook is left to the native navigation. */
-fun LibraryViewController(library: IosLibrary, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit,
+fun LibraryViewController(library: IosLibrary, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit,
                           onExport: (String, String) -> Unit, onImport: () -> Unit,
                           onExportLibrary: () -> Unit): UIViewController =
-    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook, onExport, onImport, onExportLibrary) }
+    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook, onImportNotebook, onExport, onImport, onExportLibrary) }
 
 @Composable
-private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onExport: (String, String) -> Unit, onImport: () -> Unit, onExportLibrary: () -> Unit) {
+private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit, onExport: (String, String) -> Unit, onImport: () -> Unit, onExportLibrary: () -> Unit) {
     val store = remember { IosPreferences() }
     var preferences by remember { mutableStateOf(store.read()) }
     val dates = remember { NSDateFormatter().apply { dateStyle = NSDateFormatterMediumStyle } }
@@ -49,6 +49,7 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                     ) },
                     onOpenBook = { id -> books.opened(id); onOpenBook(id) },
                     onImportBook = onImportBook,
+                    onImportPdfNotebook = onImportNotebook,
                     onMoveBook = books::move,
                     onFavoriteBook = books::setFavorite,
                     professionPromptReady = false,
