@@ -145,9 +145,26 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
     private fun editPage(noteId: String, pageId: String, change: (NotebookPage) -> NotebookPage) = edit(noteId) { note ->
         note.copy(updatedAt = nowMillis(), pages = note.pages.map { if (it.id == pageId) change(it) else it })
     }
-    fun addText(noteId: String, pageId: String, text: String) {
-        if (text.isBlank()) return
-        editPage(noteId, pageId) { it.copy(texts = it.texts + InkText(text = text, x = .15f, y = .2f)) }
+    fun addText(noteId: String, pageId: String, text: String): String {
+        val added = InkText(text = text, x = .15f, y = .2f)
+        editPage(noteId, pageId) { it.copy(texts = it.texts + added) }
+        return added.id
+    }
+    /** A system face by name, or one of the handwritten fonts, whose file at [source] is copied into the library. */
+    fun setTextFont(noteId: String, pageId: String, id: String, font: String, source: String) {
+        var files = emptyList<String>()
+        if (source.isNotEmpty()) {
+            val directory = documentsPath("media") + "/hand-fonts"
+            val target = "$directory/$font.ttf".toPath()
+            try {
+                okio.FileSystem.SYSTEM.createDirectories(directory.toPath())
+                if (!okio.FileSystem.SYSTEM.exists(target)) okio.FileSystem.SYSTEM.copy(source.toPath(), target)
+            } catch (_: okio.IOException) {
+                return
+            }
+            files = listOf(target.toString())
+        }
+        editPage(noteId, pageId) { page -> page.copy(texts = page.texts.map { if (it.id == id) it.copy(font = if (source.isEmpty()) font else "Sans", fontFiles = files) else it }) }
     }
     fun setText(noteId: String, pageId: String, id: String, text: String) = editPage(noteId, pageId) { page ->
         page.copy(texts = if (text.isBlank()) page.texts.filterNot { it.id == id } else page.texts.map { if (it.id == id) it.copy(text = text) else it },

@@ -5,6 +5,7 @@ import Shared
 /// Where the page's typed text and pictures are kept: the notebook's own fields, in page fractions.
 private func font(_ text: InkText, scale: CGFloat) -> UIFont {
     let size = CGFloat(text.size) * scale
+    if let file = text.fontFiles.first, let face = TextFace.font(file: file, size: size) { return face }
     var descriptor = UIFont.systemFont(ofSize: size).fontDescriptor
     if text.font == "Serif", let serif = descriptor.withDesign(.serif) { descriptor = serif }
     if text.font == "Mono", let mono = descriptor.withDesign(.monospaced) { descriptor = mono }

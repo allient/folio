@@ -22,6 +22,14 @@ struct NotebookScreen: View {
     @StateObject private var recorder = NoteRecorder()
 
     private enum Mode { case write, cover, study, laser }
+
+    /// The face of the text being edited; empty for one the app does not offer, which is then left as it is.
+    private func face(of page: NotebookPage) -> String {
+        guard let id = editedText, let text = page.texts.first(where: { $0.id == id }) else { return "Sans" }
+        guard let file = text.fontFiles.first else { return text.font }
+        let name = ((file as NSString).lastPathComponent as NSString).deletingPathExtension
+        return TextFace.hand.contains(name) ? name : ""
+    }
     @State private var queue: [DueCard] = []
 
     private var today: Int32 { Int32((Date().timeIntervalSince1970 + Double(TimeZone.current.secondsFromGMT())) / 86400) }
@@ -201,9 +209,14 @@ struct NotebookScreen: View {
                     }
                 }
                 .sheet(isPresented: $typing) {
-                    TextSheet(title: editedText == nil ? "New text" : "Edit text", text: $draft) {
-                        if let id = editedText { library.core.setText(noteId: noteId, pageId: page.id, id: id, text: draft) }
-                        else { library.core.addText(noteId: noteId, pageId: page.id, text: draft); arranging = true }
+                    TextSheet(title: editedText == nil ? "New text" : "Edit text", text: $draft, face: face(of: page)) { face in
+                        var id = editedText
+                        if let id { library.core.setText(noteId: noteId, pageId: page.id, id: id, text: draft) }
+                        else { id = library.core.addText(noteId: noteId, pageId: page.id, text: draft); arranging = true }
+                        if let id, !face.isEmpty {
+                            library.core.setTextFont(noteId: noteId, pageId: page.id, id: id, font: face,
+                                                     source: TextFace.hand.contains(face) ? TextFace.bundled(face) : "")
+                        }
                     }
                 }
                 .onChange(of: photo) { _, item in
@@ -282,13 +295,18 @@ private struct PageCanvas: UIViewRepresentable {
 private struct TextSheet: View {
     let title: LocalizedStringKey
     @Binding var text: String
-    let save: () -> Void
+    @State var face: String
+    let save: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focused: Bool
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                Picker("Font", selection: $face) {
+                    if face.isEmpty { Text("Original").tag("") }
+                    ForEach(TextFace.system + TextFace.hand, id: \.self) { Text($0).tag($0) }
+                }
                 TextEditor(text: $text).focused($focused).padding()
                 ScrollView(.horizontal) {
                     HStack(spacing: 4) {
@@ -303,7 +321,7 @@ private struct TextSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { save(); dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Save") { save(face); dismiss() } }
             }
             .onAppear { focused = true }
         }
