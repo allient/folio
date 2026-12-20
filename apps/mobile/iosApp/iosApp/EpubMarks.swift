@@ -16,7 +16,7 @@ final class MarkingWebView: WKWebView {
     override func buildMenu(with builder: UIMenuBuilder) {
         super.buildMenu(with: builder)
         let actions = [("Highlight", "highlight"), ("Underline", "underline"), ("Note", "note")].map { title, kind in
-            UIAction(title: title) { [weak self] _ in self?.onMark(kind) }
+            UIAction(title: String(localized: String.LocalizationValue(title))) { [weak self] _ in self?.onMark(kind) }
         }
         builder.insertSibling(UIMenu(title: "", options: .displayInline, children: actions), beforeMenu: .standardEdit)
     }
@@ -165,7 +165,7 @@ struct EpubPanel: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(mark.quote.isEmpty ? mark.note : mark.quote).lineLimit(3)
                         if !mark.quote.isEmpty && !mark.note.isEmpty { Text(mark.note).font(.footnote).foregroundStyle(.secondary) }
-                        Text(mark.kind.name.capitalized).font(.caption).foregroundStyle(.secondary)
+                        Text(LocalizedStringKey(mark.kind.name.capitalized)).font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 .swipeActions {

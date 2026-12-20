@@ -53,10 +53,10 @@ final class BackupKeeper: NSObject, IosBackups, UIDocumentPickerDelegate {
         let versions = versions
         return BackupSettingsUi(
             enabled: enabled, folder: folder?.lastPathComponent,
-            status: versions.first.map { "Last backup \($0.date) · \(versions.count) kept" } ?? "No backup yet",
+            status: versions.first.map { String(localized: "Last backup \($0.date) · \(versions.count) kept") } ?? String(localized: "No backup yet"),
             lastFile: versions.first?.id, running: running, choosingFolder: false, error: problem, savingNotes: false,
             versions: versions, keep: Int32(kept), keepOptions: [3, 5, 10].map { KotlinInt(int: $0) },
-            schedule: "Folio backs up when you leave the app after making changes. Your first backup starts after folder selection.")
+            schedule: String(localized: "Folio backs up when you leave the app after making changes. Your first backup starts after folder selection."))
     }
 
     func observe(listener: @escaping () -> Void) { self.listener = listener }
@@ -77,7 +77,7 @@ final class BackupKeeper: NSObject, IosBackups, UIDocumentPickerDelegate {
         guard let url = urls.first else { return }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let bookmark = try? url.bookmarkData() else { problem = "Folio can't keep access to that folder"; listener(); return }
+        guard let bookmark = try? url.bookmarkData() else { problem = String(localized: "Folio can't keep access to that folder"); listener(); return }
         defaults.set(bookmark, forKey: "backupFolder")
         written = []
         problem = nil

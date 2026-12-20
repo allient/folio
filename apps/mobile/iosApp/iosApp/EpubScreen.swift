@@ -83,7 +83,7 @@ final class EpubModel: NSObject, ObservableObject, WKNavigationDelegate, UIScrol
     func open(books: IosBooks, id: String) {
         guard self.books == nil else { return }
         guard let path = books.filePath(id: id), let book = IosEpubKt.unpackEpub(path: path, id: id) else {
-            problem = "This book can't be opened"
+            problem = String(localized: "This book can't be opened")
             return
         }
         self.books = books
@@ -98,7 +98,7 @@ final class EpubModel: NSObject, ObservableObject, WKNavigationDelegate, UIScrol
         let rules = "[" + ["^https?:", "^wss?:", "^ftp:"].map { "{\"trigger\":{\"url-filter\":\"\($0)\"},\"action\":{\"type\":\"block\"}}" }.joined(separator: ",") + "]"
         WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "epub-offline", encodedContentRuleList: rules) { [weak self] list, _ in
             guard let self else { return }
-            guard let list else { problem = "This book can't be opened"; return }
+            guard let list else { problem = String(localized: "This book can't be opened"); return }
             let configuration = WKWebViewConfiguration()
             configuration.defaultWebpagePreferences.allowsContentJavaScript = false
             configuration.websiteDataStore = .nonPersistent()

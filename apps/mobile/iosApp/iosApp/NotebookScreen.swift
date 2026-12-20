@@ -94,7 +94,7 @@ struct NotebookScreen: View {
                             }
                             Menu("Shape", systemImage: "triangle") {
                                 ForEach(["Line", "Arrow", "Rectangle", "Ellipse", "Triangle", "Diamond", "Star", "Cube", "Cylinder"], id: \.self) { kind in
-                                    Button(kind) { library.core.addShape(noteId: noteId, pageId: page.id, kind: kind); arranging = true }
+                                    Button(LocalizedStringKey(kind)) { library.core.addShape(noteId: noteId, pageId: page.id, kind: kind); arranging = true }
                                 }
                             }
                         }

@@ -15,7 +15,7 @@ final class NoteRecorder: NSObject, ObservableObject, AVAudioPlayerDelegate {
     func start(_ finish: @escaping (URL) -> Void) {
         AVAudioApplication.requestRecordPermission { granted in
             DispatchQueue.main.async {
-                guard granted else { self.problem = "Allow the microphone in Settings to record"; return }
+                guard granted else { self.problem = String(localized: "Allow the microphone in Settings to record"); return }
                 self.stopPlaying()
                 let file = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString + ".m4a")
                 do {
@@ -25,11 +25,11 @@ final class NoteRecorder: NSObject, ObservableObject, AVAudioPlayerDelegate {
                         AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44_100, AVNumberOfChannelsKey: 1,
                         AVEncoderBitRateKey: 96_000,
                     ])
-                    guard recorder.record() else { self.problem = "Could not start recording"; return }
+                    guard recorder.record() else { self.problem = String(localized: "Could not start recording"); return }
                     self.recorder = recorder
                     self.finish = finish
                     self.recording = true
-                } catch { self.problem = "Could not start recording" }
+                } catch { self.problem = String(localized: "Could not start recording") }
             }
         }
     }
@@ -50,10 +50,10 @@ final class NoteRecorder: NSObject, ObservableObject, AVAudioPlayerDelegate {
             try AVAudioSession.sharedInstance().setCategory(.playback)
             let player = try AVAudioPlayer(contentsOf: URL(fileURLWithPath: path))
             player.delegate = self
-            guard player.play() else { problem = "Could not play that recording"; return }
+            guard player.play() else { problem = String(localized: "Could not play that recording"); return }
             self.player = player
             playing = id
-        } catch { problem = "Could not play that recording" }
+        } catch { problem = String(localized: "Could not play that recording") }
     }
 
     func stopPlaying() { player?.stop(); player = nil; playing = nil }
