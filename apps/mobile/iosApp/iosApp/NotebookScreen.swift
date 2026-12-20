@@ -28,11 +28,20 @@ struct NotebookScreen: View {
             let page = note.pages[min(index, note.pages.count - 1)]
             let aspect = note.pageAspect > 0 ? CGFloat(note.pageAspect) : 0.625
             // Arranging replaces the canvas's touches and its tool picker with the object frames.
-            PageCanvas(library: library, noteId: noteId, pageId: page.id, dark: IosPaperKt.paperIsDark(paperColor: page.paperColor))
-                .allowsHitTesting(!arranging && mode == .write)
-                .id(page.id + page.paperColor)
-                .background(PageObjectsLayer(page: page).id(library.revision))
-                .background(PaperBackground(template: page.template_, paperColor: page.paperColor))
+            let endless = note.infiniteCanvas
+            Group {
+                if endless {
+                    InfiniteCanvas(library: library, noteId: noteId, page: page, revision: library.revision)
+                        .allowsHitTesting(mode == .write)
+                        .id(page.id + page.template_)
+                } else {
+                    PageCanvas(library: library, noteId: noteId, pageId: page.id, dark: IosPaperKt.paperIsDark(paperColor: page.paperColor))
+                        .allowsHitTesting(!arranging && mode == .write)
+                        .id(page.id + page.paperColor)
+                        .background(PageObjectsLayer(page: page).id(library.revision))
+                        .background(PaperBackground(template: page.template_, paperColor: page.paperColor))
+                }
+            }
                 .overlay {
                     if arranging {
                         ArrangeLayer(library: library.core, noteId: noteId, page: page) { id, words in
@@ -55,19 +64,21 @@ struct NotebookScreen: View {
                     case .laser: LaserLayer()
                     }
                 }
-                .aspectRatio(aspect, contentMode: .fit)
-                .shadow(color: .black.opacity(0.15), radius: 6)
-                .padding()
+                .aspectRatio(endless ? nil : aspect, contentMode: .fit)
+                .shadow(color: .black.opacity(endless ? 0 : 0.15), radius: 6)
+                .padding(endless ? 0 : 16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(.secondarySystemBackground))
                 .navigationTitle(note.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItemGroup(placement: .topBarTrailing) {
-                        Button("Previous page", systemImage: "chevron.left") { index -= 1 }.disabled(index == 0)
-                        Text("\(index + 1) of \(note.pages.count)").monospacedDigit()
-                        Button("Next page", systemImage: "chevron.right") { index += 1 }.disabled(index >= note.pages.count - 1)
-                        Button("Add page", systemImage: "plus") { library.core.addPage(noteId: noteId); index = note.pages.count }
+                        if !endless {
+                            Button("Previous page", systemImage: "chevron.left") { index -= 1 }.disabled(index == 0)
+                            Text("\(index + 1) of \(note.pages.count)").monospacedDigit()
+                            Button("Next page", systemImage: "chevron.right") { index += 1 }.disabled(index >= note.pages.count - 1)
+                            Button("Add page", systemImage: "plus") { library.core.addPage(noteId: noteId); index = note.pages.count }
+                        }
                         Button("Add text", systemImage: "textformat") { editedText = nil; draft = ""; typing = true }
                         PhotosPicker(selection: $photo, matching: .images) { Label("Add picture", systemImage: "photo") }
                         Menu("Insert", systemImage: "square.on.circle") {
@@ -90,13 +101,15 @@ struct NotebookScreen: View {
                         Menu("Tools", systemImage: "wand.and.stars") {
                             Button("Stamps and stickers", systemImage: "seal") { stamping = true }
                             Button("Code block", systemImage: "chevron.left.forwardslash.chevron.right") { draft = ""; writingCode = true }
-                            Button(mode == .cover ? "Stop covering" : "Draw study covers", systemImage: "rectangle.dashed") {
-                                arranging = false; mode = mode == .cover ? .write : .cover
+                            if !endless {
+                                Button(mode == .cover ? "Stop covering" : "Draw study covers", systemImage: "rectangle.dashed") {
+                                    arranging = false; mode = mode == .cover ? .write : .cover
+                                }
                             }
                             Button("Handwriting to text", systemImage: "text.viewfinder") {
                                 Handwriting.read(library.core.strokes(noteId: noteId, pageId: page.id), aspect: aspect) { reading = ReadWriting(text: $0, problem: $1) }
                             }
-                            Button("Study", systemImage: "graduationcap") { arranging = false; mode = .study }
+                            if !endless { Button("Study", systemImage: "graduationcap") { arranging = false; mode = .study } }
                             Button(mode == .laser ? "Put the laser away" : "Laser pointer", systemImage: "dot.radiowaves.left.and.right") {
                                 arranging = false; mode = mode == .laser ? .write : .laser
                             }
@@ -108,9 +121,13 @@ struct NotebookScreen: View {
                             Button("Recordings", systemImage: "mic") { showingRecordings = true }
                         }
                         FocusTimerButton()
-                        Toggle("Arrange", systemImage: "hand.draw", isOn: $arranging)
-                        Button("Paper", systemImage: "doc.text") { choosingPaper = true }
-                        Button("Pages", systemImage: "square.grid.2x2") { showingPages = true }
+                        if endless {
+                            CanvasPaperMenu(template: page.template_) { library.core.setPaper(noteId: noteId, pageId: page.id, template: $0, paperColor: "") }
+                        } else {
+                            Toggle("Arrange", systemImage: "hand.draw", isOn: $arranging)
+                            Button("Paper", systemImage: "doc.text") { choosingPaper = true }
+                            Button("Pages", systemImage: "square.grid.2x2") { showingPages = true }
+                        }
                     }
                 }
                 .alert(editedText == nil ? "New text" : "Edit text", isPresented: $typing) {

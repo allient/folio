@@ -24,6 +24,10 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
     /// Stroke widths are in the notebook's 600-unit page width.
     private let pageUnits: CGFloat = 600
 
+    /// Set on an infinite canvas, where a page is a region of a much larger surface: its size and where its corner is.
+    var world: (page: CGSize, origin: CGPoint)?
+    var onViewportChange: () -> Void = {}
+
     var nativeView: Any { canvas }
     var listener: InkSurfaceListener?
     var tool: InkTool = InkTool(kind: .pen, color: Int32(bitPattern: 0xFF1E2B28), width: 2.5) {
@@ -61,8 +65,8 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
         }
     }
 
-    private var scale: CGFloat { max(canvas.bounds.width, 1) / pageUnits }
-    private var size: CGSize { CGSize(width: max(canvas.bounds.width, 1), height: max(canvas.bounds.height, 1)) }
+    private var scale: CGFloat { size.width / pageUnits }
+    private var size: CGSize { world?.page ?? CGSize(width: max(canvas.bounds.width, 1), height: max(canvas.bounds.height, 1)) }
 
     private func apply(_ tool: InkTool) {
         switch tool.kind {
@@ -88,18 +92,18 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
     func show(strokes: [NativeStroke]) {
         guard canvas.bounds.width > 0 else { pending = strokes; return }
         silent = true
-        canvas.drawing = Self.drawing(strokes, size: size)
+        canvas.drawing = Self.drawing(strokes, size: size, origin: world?.origin ?? .zero)
         silent = false
     }
 
     /// Stored strokes as a PencilKit drawing of a page of [size].
-    static func drawing(_ strokes: [NativeStroke], size: CGSize) -> PKDrawing {
+    static func drawing(_ strokes: [NativeStroke], size: CGSize, origin: CGPoint = .zero) -> PKDrawing {
         let scale = max(size.width, 1) / 600
         return PKDrawing(strokes: strokes.compactMap { stroke -> PKStroke? in
             guard !stroke.points.isEmpty else { return nil }
             let width = CGFloat(stroke.width) * scale
             let points = stroke.points.map { point in
-                PKStrokePoint(location: CGPoint(x: CGFloat(point.x) * size.width, y: CGFloat(point.y) * size.height),
+                PKStrokePoint(location: CGPoint(x: origin.x + CGFloat(point.x) * size.width, y: origin.y + CGFloat(point.y) * size.height),
                               timeOffset: TimeInterval(point.elapsedMillis) / 1000, size: CGSize(width: width, height: width),
                               opacity: 1, force: CGFloat(point.pressure), azimuth: 0, altitude: .pi / 2)
             }
@@ -111,6 +115,7 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
 
     func strokes() -> [NativeStroke] {
         let size = self.size
+        let origin = world?.origin ?? .zero
         // A stroke the lasso moved carries a transform, and one the eraser cut carries a mask.
         return canvas.drawing.strokes.flatMap { stroke -> [NativeStroke] in
             let pieces: [[PKStrokePoint]] = stroke.mask == nil
@@ -119,7 +124,7 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
             return pieces.filter { !$0.isEmpty }.map { piece in
                 let points: [InkPoint] = piece.map { point in
                     let location = point.location.applying(stroke.transform)
-                    return InkPoint(x: Float(location.x / size.width), y: Float(location.y / size.height),
+                    return InkPoint(x: Float((location.x - origin.x) / size.width), y: Float((location.y - origin.y) / size.height),
                                     pressure: Float(min(max(point.force, 0), 1)), elapsedMillis: Int64(point.timeOffset * 1000))
                 }
                 let width = piece.first.map { Float($0.size.width / scale) } ?? 2.5
@@ -135,6 +140,8 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
     func canRedo() -> Bool { canvas.undoManager?.canRedo ?? false }
     func close() { listener = nil; canvas.delegate = nil; picker.removeObserver(canvas); picker.setVisible(false, forFirstResponder: canvas) }
 
+    func scrollViewDidScroll(_ scrollView: UIScrollView) { onViewportChange() }
+    func scrollViewDidZoom(_ scrollView: UIScrollView) { onViewportChange() }
     func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) { if !silent { changed() } }
     private func changed() { listener?.strokesChanged(strokes: strokes()) }
 }
