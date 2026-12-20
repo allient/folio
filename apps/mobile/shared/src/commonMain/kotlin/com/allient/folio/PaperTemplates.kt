@@ -1,12 +1,5 @@
 package com.allient.folio
 
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.DashPathEffect
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RectF
-import androidx.core.graphics.withClip
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.floor
@@ -42,7 +35,7 @@ internal object PaperTemplates {
     private enum class Glyph { Plus, Minus, Check, Cross, Idea, Warning, Arrow, Clock, Person, Calendar, Target, Key, Sun, Wind, Eye, Smile, Neutral, Frown, Bubble, Device, Home, Scales, Heart, Bug, Pencil }
 
     /** [paint] is the renderer's paint, set to the rule colour and width; [rule] is that colour. */
-    fun draw(canvas: Canvas, template: String, w: Float, h: Float, dark: Boolean, paint: Paint, rule: Int, paper: String = ""): Boolean {
+    fun draw(canvas: PageCanvas, template: String, w: Float, h: Float, dark: Boolean, paint: PagePaint, rule: Int, paper: String = ""): Boolean {
         if (template !in ids) return false
         val pen = Pen(canvas, w, h, dark, paint, rule, paper)
         pen.run {
@@ -108,42 +101,42 @@ internal object PaperTemplates {
                 "action-items" -> actionItems()
             }
         }
-        paint.style = Paint.Style.FILL; paint.color = rule; paint.pathEffect = null
-        paint.strokeCap = Paint.Cap.BUTT; paint.strokeJoin = Paint.Join.MITER
+        paint.style = PaintStyle.FILL; paint.color = rule; paint.dash = null
+        paint.strokeCap = PaintCap.BUTT; paint.strokeJoin = PaintJoin.MITER
         return true
     }
 
-    private class Pen(val canvas: Canvas, val w: Float, val h: Float, val dark: Boolean, val paint: Paint, val rule: Int, val paper: String) {
+    private class Pen(val canvas: PageCanvas, val w: Float, val h: Float, val dark: Boolean, val paint: PagePaint, val rule: Int, val paper: String) {
         val left = w * .07f
         val right = w * .93f
         val width = paint.strokeWidth
         /** The lines that carry the layout; [rule] is for the finer ones. */
         val legacy = PagePaper.isLegacy(paper)
-        val strong = if (legacy) { if (dark) Color.rgb(176, 176, 172) else Color.rgb(132, 140, 146) } else PagePaper.legible(paper, if (dark) Color.rgb(176, 176, 172) else Color.rgb(132, 140, 146), 1.6f, .5f)
+        val strong = if (legacy) { if (dark) Argb.rgb(176, 176, 172) else Argb.rgb(132, 140, 146) } else PagePaper.legible(paper, if (dark) Argb.rgb(176, 176, 172) else Argb.rgb(132, 140, 146), 1.6f, .5f)
         // A faint wash of the sage on the old papers; on any other paper a faint wash of ink, so it never clashes with the colour.
-        val tint = if (legacy) { if (dark) Color.argb(30, 255, 255, 255) else Color.argb(44, 47, 122, 104) } else if (dark) Color.argb(30, 255, 255, 255) else Color.argb(36, 0, 0, 0)
+        val tint = if (legacy) { if (dark) Argb.argb(30, 255, 255, 255) else Argb.argb(44, 47, 122, 104) } else if (dark) Argb.argb(30, 255, 255, 255) else Argb.argb(36, 0, 0, 0)
         /** Red margin lines, as on school paper. */
-        val margin = if (legacy) { if (dark) Color.rgb(200, 120, 120) else Color.rgb(217, 128, 128) } else PagePaper.legible(paper, if (dark) Color.rgb(200, 120, 120) else Color.rgb(217, 128, 128), 1.4f, .5f)
+        val margin = if (legacy) { if (dark) Argb.rgb(200, 120, 120) else Argb.rgb(217, 128, 128) } else PagePaper.legible(paper, if (dark) Argb.rgb(200, 120, 120) else Argb.rgb(217, 128, 128), 1.4f, .5f)
 
         fun line(x1: Float, y1: Float, x2: Float, y2: Float, color: Int = rule, stroke: Float = width) {
-            paint.style = Paint.Style.STROKE; paint.color = color; paint.strokeWidth = stroke; canvas.drawLine(x1, y1, x2, y2, paint)
+            paint.style = PaintStyle.STROKE; paint.color = color; paint.strokeWidth = stroke; canvas.drawLine(x1, y1, x2, y2, paint)
         }
         fun box(l: Float, t: Float, r: Float, b: Float, color: Int = rule, stroke: Float = width) {
-            paint.style = Paint.Style.STROKE; paint.color = color; paint.strokeWidth = stroke; canvas.drawRect(l, t, r, b, paint)
+            paint.style = PaintStyle.STROKE; paint.color = color; paint.strokeWidth = stroke; canvas.drawRect(l, t, r, b, paint)
         }
         fun fill(l: Float, t: Float, r: Float, b: Float, color: Int = tint) {
-            paint.style = Paint.Style.FILL; paint.color = color; canvas.drawRect(l, t, r, b, paint)
+            paint.style = PaintStyle.FILL; paint.color = color; canvas.drawRect(l, t, r, b, paint)
         }
         fun circle(x: Float, y: Float, r: Float, color: Int = rule, stroke: Float = width) {
-            paint.style = Paint.Style.STROKE; paint.color = color; paint.strokeWidth = stroke; canvas.drawCircle(x, y, r, paint)
+            paint.style = PaintStyle.STROKE; paint.color = color; paint.strokeWidth = stroke; canvas.drawCircle(x, y, r, paint)
         }
         /** Digits only, so no translation. */
         fun number(text: String, cx: Float, cy: Float, size: Float, color: Int = strong) {
-            paint.style = Paint.Style.FILL; paint.color = color; paint.textSize = size; paint.textAlign = Paint.Align.CENTER
-            canvas.drawText(text, cx, cy + size * .35f, paint); paint.textAlign = Paint.Align.LEFT
+            paint.style = PaintStyle.FILL; paint.color = color; paint.textSize = size; paint.textAlign = PaintAlign.CENTER
+            canvas.drawText(text, cx, cy + size * .35f, paint); paint.textAlign = PaintAlign.LEFT
         }
         fun faintGrid(l: Float, t: Float, r: Float, b: Float, step: Float) {
-            val faint = Color.argb(if (dark) 70 else 110, Color.red(rule), Color.green(rule), Color.blue(rule))
+            val faint = Argb.argb(if (dark) 70 else 110, Argb.red(rule), Argb.green(rule), Argb.blue(rule))
             var y = t; while (y <= b + .5f) { line(l, y, r, y, faint); y += step }
             var x = l; while (x <= r + .5f) { line(x, t, x, b, faint); x += step }
         }
@@ -164,7 +157,7 @@ internal object PaperTemplates {
         }
         fun checkbox(x: Float, cy: Float, side: Float) = box(x, cy - side / 2f, x + side, cy + side / 2f, strong)
         fun ruledLines(l: Float, r: Float, top: Float, bottom: Float, gap: Float, color: Int = rule) { var y = top; while (y < bottom) { line(l, y, r, y, color); y += gap } }
-        fun dashed(on: Float, block: () -> Unit) { paint.pathEffect = DashPathEffect(floatArrayOf(on, on * 1.2f), 0f); block(); paint.pathEffect = null }
+        fun dashed(on: Float, block: () -> Unit) { paint.dash = floatArrayOf(on, on * 1.2f); block(); paint.dash = null }
 
         fun cornellSquare() {
             val step = w / 24f
@@ -223,7 +216,7 @@ internal object PaperTemplates {
                 val x = left + (m % cols) * (cellW + gap); val y = top + (m / cols) * (cellH + gap)
                 fill(x, y, x + cellW, y + cellH * .16f); box(x, y, x + cellW, y + cellH, strong)
                 number("${m + 1}", x + cellW * .12f, y + cellH * .08f, w * .026f)
-                val faint = Color.argb(if (dark) 70 else 110, Color.red(rule), Color.green(rule), Color.blue(rule))
+                val faint = Argb.argb(if (dark) 70 else 110, Argb.red(rule), Argb.green(rule), Argb.blue(rule))
                 for (i in 1..5) line(x, y + cellH * (.16f + .84f * i / 6f), x + cellW, y + cellH * (.16f + .84f * i / 6f), faint)
                 for (i in 1..6) line(x + cellW * i / 7f, y + cellH * .16f, x + cellW * i / 7f, y + cellH, faint)
             }
@@ -323,7 +316,7 @@ internal object PaperTemplates {
 
         fun swot() {
             val top = h * .08f; val bottom = h * .94f; val mid = (left + right) / 2f; val centre = (top + bottom) / 2f; val gap = w * .01f
-            val boxes = listOf(RectF(left, top, mid - gap, centre - gap), RectF(mid + gap, top, right, centre - gap), RectF(left, centre + gap, mid - gap, bottom), RectF(mid + gap, centre + gap, right, bottom))
+            val boxes = listOf(PageRect(left, top, mid - gap, centre - gap), PageRect(mid + gap, top, right, centre - gap), PageRect(left, centre + gap, mid - gap, bottom), PageRect(mid + gap, centre + gap, right, bottom))
             boxes.forEach { r ->
                 fill(r.left, r.top, r.right, r.top + h * .04f); box(r.left, r.top, r.right, r.bottom, strong)
                 var y = r.top + h * .09f; while (y < r.bottom - h * .01f) { line(r.left + w * .02f, y, r.right - w * .02f, y); y += h * .05f }
@@ -347,8 +340,8 @@ internal object PaperTemplates {
          */
         fun ecg() {
             val mm = min(w, h) / 210f
-            val minor = if (legacy) { if (dark) Color.rgb(120, 72, 72) else Color.rgb(246, 196, 196) } else PagePaper.legible(paper, if (dark) Color.rgb(120, 72, 72) else Color.rgb(246, 196, 196), 1.15f, .5f)
-            val major = if (legacy) { if (dark) Color.rgb(196, 112, 112) else Color.rgb(226, 120, 120) } else PagePaper.legible(paper, if (dark) Color.rgb(196, 112, 112) else Color.rgb(226, 120, 120), 1.5f, .5f)
+            val minor = if (legacy) { if (dark) Argb.rgb(120, 72, 72) else Argb.rgb(246, 196, 196) } else PagePaper.legible(paper, if (dark) Argb.rgb(120, 72, 72) else Argb.rgb(246, 196, 196), 1.15f, .5f)
+            val major = if (legacy) { if (dark) Argb.rgb(196, 112, 112) else Argb.rgb(226, 120, 120) } else PagePaper.legible(paper, if (dark) Argb.rgb(196, 112, 112) else Argb.rgb(226, 120, 120), 1.5f, .5f)
             var majorStep = mm * 5f
             while (majorStep < 9f) majorStep *= 2f
             val top = h * .07f; val bottom = h * .97f
@@ -365,11 +358,11 @@ internal object PaperTemplates {
             val strips = 4; val stripHeight = (gridBottom - top) / strips
             for (s in 0 until strips) {
                 val base = top + stripHeight * (s + .5f) + mm * 5f; val x = gridLeft + majorStep
-                val pulse = android.graphics.Path().apply {
+                val pulse = PagePath().apply {
                     moveTo(x, base); lineTo(x + mm * 2f, base); lineTo(x + mm * 2f, base - mm * 10f)
                     lineTo(x + mm * 7f, base - mm * 10f); lineTo(x + mm * 7f, base); lineTo(x + mm * 9f, base)
                 }
-                paint.style = Paint.Style.STROKE; paint.color = strong; paint.strokeWidth = width * 1.4f; canvas.drawPath(pulse, paint)
+                paint.style = PaintStyle.STROKE; paint.color = strong; paint.strokeWidth = width * 1.4f; canvas.drawPath(pulse, paint)
             }
         }
 
@@ -418,7 +411,7 @@ internal object PaperTemplates {
                 val band = h * .045f
                 fill(left, top, right, top + band); box(left, top, right, bottom, strong, width * 1.3f)
                 val capsuleW = w * .07f; val capsuleH = band * .45f; val cx = left + w * .055f; val cy = top + band / 2f
-                paint.style = Paint.Style.STROKE; paint.color = strong; paint.strokeWidth = width * 1.2f
+                paint.style = PaintStyle.STROKE; paint.color = strong; paint.strokeWidth = width * 1.2f
                 canvas.drawRoundRect(cx - capsuleW / 2f, cy - capsuleH / 2f, cx + capsuleW / 2f, cy + capsuleH / 2f, capsuleH / 2f, capsuleH / 2f, paint)
                 line(cx, cy - capsuleH / 2f, cx, cy + capsuleH / 2f, strong, width * 1.2f)
                 val inner = w * .015f
@@ -459,8 +452,8 @@ internal object PaperTemplates {
             val top = h * .05f; val bottom = h * .95f
             val split = left + (right - left) * .62f
             box(left, top, split, bottom, strong)
-            val faint = Color.argb(if (dark) 90 else 130, Color.red(rule), Color.green(rule), Color.blue(rule))
-            val step = w / 30f; paint.style = Paint.Style.FILL; paint.color = faint
+            val faint = Argb.argb(if (dark) 90 else 130, Argb.red(rule), Argb.green(rule), Argb.blue(rule))
+            val step = w / 30f; paint.style = PaintStyle.FILL; paint.color = faint
             var y = top + step; while (y < bottom) { var x = left + step; while (x < split) { canvas.drawCircle(x, y, width * .9f, paint); x += step }; y += step }
             val rows = 20; val rowH = (bottom - top) / rows
             for (r in 0 until rows) {
@@ -512,23 +505,23 @@ internal object PaperTemplates {
 
         val cw = right - left
         /** Lighter than [rule]: grids under a layout. */
-        val faint = Color.argb(if (dark) 70 else 110, Color.red(rule), Color.green(rule), Color.blue(rule))
+        val faint = Argb.argb(if (dark) 70 else 110, Argb.red(rule), Argb.green(rule), Argb.blue(rule))
         /** Halfway between [rule] and [strong]: the major lines of a grid. */
-        val medium = Color.rgb((Color.red(rule) + Color.red(strong)) / 2, (Color.green(rule) + Color.green(strong)) / 2, (Color.blue(rule) + Color.blue(strong)) / 2)
-        val path = Path()
+        val medium = Argb.rgb((Argb.red(rule) + Argb.red(strong)) / 2, (Argb.green(rule) + Argb.green(strong)) / 2, (Argb.blue(rule) + Argb.blue(strong)) / 2)
+        val path = PagePath()
         /** Ruled-line spacing: as on the other templates, but closer on a wide page so its sections still get lines. */
         val lineGap = min(w / 24f, h / 36f)
 
         fun roundBox(l: Float, t: Float, r: Float, b: Float, radius: Float, color: Int = strong, stroke: Float = width) {
-            paint.style = Paint.Style.STROKE; paint.color = color; paint.strokeWidth = stroke; canvas.drawRoundRect(l, t, r, b, radius, radius, paint)
+            paint.style = PaintStyle.STROKE; paint.color = color; paint.strokeWidth = stroke; canvas.drawRoundRect(l, t, r, b, radius, radius, paint)
         }
         fun roundFill(l: Float, t: Float, r: Float, b: Float, radius: Float, color: Int = tint) {
-            paint.style = Paint.Style.FILL; paint.color = color; canvas.drawRoundRect(l, t, r, b, radius, radius, paint)
+            paint.style = PaintStyle.FILL; paint.color = color; canvas.drawRoundRect(l, t, r, b, radius, radius, paint)
         }
         /** Faint dots every [step], centred in the area; left out when they would merge (a thumbnail). */
         fun dotGrid(l: Float, t: Float, r: Float, b: Float, step: Float) {
             if (step < 5f || r <= l || b <= t) return
-            paint.style = Paint.Style.FILL; paint.color = Color.argb(if (dark) 90 else 130, Color.red(rule), Color.green(rule), Color.blue(rule))
+            paint.style = PaintStyle.FILL; paint.color = Argb.argb(if (dark) 90 else 130, Argb.red(rule), Argb.green(rule), Argb.blue(rule))
             val radius = width * .9f
             val x0 = l + ((r - l) - floor((r - l) / step) * step) / 2f; val y0 = t + ((b - t) - floor((b - t) / step) * step) / 2f
             var y = y0; while (y <= b + .5f) { var x = x0; while (x <= r + .5f) { canvas.drawCircle(x, y, radius, paint); x += step }; y += step }
@@ -543,13 +536,13 @@ internal object PaperTemplates {
 
         /** A small line icon centred on ([cx], [cy]); [s] is half its size. */
         fun glyph(kind: Glyph, cx: Float, cy: Float, s: Float, color: Int = strong) {
-            paint.style = Paint.Style.STROKE; paint.color = color; paint.strokeWidth = width * 1.4f
-            paint.strokeCap = Paint.Cap.ROUND; paint.strokeJoin = Paint.Join.ROUND
+            paint.style = PaintStyle.STROKE; paint.color = color; paint.strokeWidth = width * 1.4f
+            paint.strokeCap = PaintCap.ROUND; paint.strokeJoin = PaintJoin.ROUND
             fun x(v: Float) = cx + v * s
             fun y(v: Float) = cy + v * s
             fun l(x1: Float, y1: Float, x2: Float, y2: Float) = canvas.drawLine(x(x1), y(y1), x(x2), y(y2), paint)
             fun c(px: Float, py: Float, r: Float) = canvas.drawCircle(x(px), y(py), r * s, paint)
-            fun d(px: Float, py: Float, r: Float) { paint.style = Paint.Style.FILL; canvas.drawCircle(x(px), y(py), r * s, paint); paint.style = Paint.Style.STROKE }
+            fun d(px: Float, py: Float, r: Float) { paint.style = PaintStyle.FILL; canvas.drawCircle(x(px), y(py), r * s, paint); paint.style = PaintStyle.STROKE }
             fun poly(closed: Boolean, vararg p: Float) {
                 path.reset(); path.moveTo(x(p[0]), y(p[1])); var i = 2; while (i < p.size) { path.lineTo(x(p[i]), y(p[i + 1])); i += 2 }
                 if (closed) path.close(); canvas.drawPath(path, paint)
@@ -569,7 +562,7 @@ internal object PaperTemplates {
                 Glyph.Calendar -> { poly(true, -.8f, -.6f, .8f, -.6f, .8f, .8f, -.8f, .8f); l(-.8f, -.2f, .8f, -.2f); l(-.4f, -.85f, -.4f, -.4f); l(.4f, -.85f, .4f, -.4f) }
                 Glyph.Target -> { c(0f, 0f, .85f); c(0f, 0f, .5f); d(0f, 0f, .14f) }
                 Glyph.Key -> { c(-.45f, 0f, .35f); l(-.1f, 0f, .85f, 0f); l(.5f, 0f, .5f, .32f); l(.76f, 0f, .76f, .26f) }
-                Glyph.Sun -> { c(0f, 0f, .38f); for (i in 0 until 8) { val a = i * Math.PI.toFloat() / 4f; l(cos(a) * .6f, sin(a) * .6f, cos(a) * .92f, sin(a) * .92f) } }
+                Glyph.Sun -> { c(0f, 0f, .38f); for (i in 0 until 8) { val a = i * kotlin.math.PI.toFloat() / 4f; l(cos(a) * .6f, sin(a) * .6f, cos(a) * .92f, sin(a) * .92f) } }
                 Glyph.Wind -> {
                     path.reset(); path.moveTo(x(-.85f), y(-.4f)); path.lineTo(x(.4f), y(-.4f)); path.quadTo(x(.8f), y(-.42f), x(.7f), y(-.75f)); canvas.drawPath(path, paint)
                     l(-.85f, 0f, .85f, 0f)
@@ -605,7 +598,7 @@ internal object PaperTemplates {
                 }
                 Glyph.Pencil -> { poly(true, -.8f, .8f, -.62f, .28f, .42f, -.78f, .78f, -.42f, -.28f, .62f); l(-.62f, .28f, -.28f, .62f) }
             }
-            paint.strokeCap = Paint.Cap.BUTT; paint.strokeJoin = Paint.Join.MITER
+            paint.strokeCap = PaintCap.BUTT; paint.strokeJoin = PaintJoin.MITER
         }
 
         /** A [section] whose title band carries [kind] at its start (or in its middle, for columns). */
@@ -699,7 +692,7 @@ internal object PaperTemplates {
 
         fun wireframeDesktop() = twoFrames(1.6f) { l, t, r, b ->
             val radius = (r - l) * .012f; val bar = (b - t) * .08f
-            path.reset(); path.addRoundRect(l, t, r, b, radius, radius, Path.Direction.CW)
+            path.reset(); path.addRoundRect(l, t, r, b, radius, radius)
             canvas.withClip(path) { fill(l, t, r, t + bar) }
             roundBox(l, t, r, b, radius, strong, width * 1.3f)
             line(l, t + bar, r, t + bar, strong)
@@ -725,7 +718,7 @@ internal object PaperTemplates {
                 for (side in listOf(-1f, 1f)) {
                     val y0 = cy + side * joint; val y1 = cy + side * (caseH / 2f + strap)
                     path.reset(); path.moveTo(cx - caseW * .32f, y0); path.lineTo(cx - caseW * .28f, y1); path.lineTo(cx + caseW * .28f, y1); path.lineTo(cx + caseW * .32f, y0)
-                    paint.style = Paint.Style.STROKE; paint.color = rule; paint.strokeWidth = width; canvas.drawPath(path, paint)
+                    paint.style = PaintStyle.STROKE; paint.color = rule; paint.strokeWidth = width; canvas.drawPath(path, paint)
                 }
                 val edge = if (round) cx + radius else cx + caseW / 2f
                 roundBox(edge - width, cy - caseH * .14f, edge + caseW * .06f, cy - caseH * .02f, caseW * .02f, strong)
@@ -814,7 +807,7 @@ internal object PaperTemplates {
         fun userFlow() {
             boxRow(left, h * .035f, right, h * .075f, 3)
             val laneTop = h * .095f; val laneH = min(h * .15f, cw * .28f)
-            fill(left, laneTop, right, laneTop + laneH, Color.argb(Color.alpha(tint) / 2, Color.red(tint), Color.green(tint), Color.blue(tint))); box(left, laneTop, right, laneTop + laneH, rule)
+            fill(left, laneTop, right, laneTop + laneH, Argb.argb(Argb.alpha(tint) / 2, Argb.red(tint), Argb.green(tint), Argb.blue(tint))); box(left, laneTop, right, laneTop + laneH, rule)
             val nodes = if (w > h) 6 else 4; val slot = cw / nodes
             val nh = laneH * .76f; val nw = min(nh / 1.8f, slot * .5f); val cy = laneTop + laneH / 2f
             for (i in 0 until nodes) {
@@ -831,7 +824,7 @@ internal object PaperTemplates {
                 when (i) {
                     0 -> circle(x, legend, s, strong, width * 1.2f)
                     1 -> roundBox(x - s, legend - s * .8f, x + s, legend + s * .8f, s * .3f, strong, width * 1.2f)
-                    2 -> { path.reset(); path.moveTo(x, legend - s); path.lineTo(x + s, legend); path.lineTo(x, legend + s); path.lineTo(x - s, legend); path.close(); paint.style = Paint.Style.STROKE; paint.color = strong; paint.strokeWidth = width * 1.2f; canvas.drawPath(path, paint) }
+                    2 -> { path.reset(); path.moveTo(x, legend - s); path.lineTo(x + s, legend); path.lineTo(x, legend + s); path.lineTo(x - s, legend); path.close(); paint.style = PaintStyle.STROKE; paint.color = strong; paint.strokeWidth = width * 1.2f; canvas.drawPath(path, paint) }
                     else -> arrow(x - s, legend, x + s, legend)
                 }
                 line(x + s * 2f, legend + s * .8f, left + (i + 1) * item - w * .03f, legend + s * .8f)
@@ -972,7 +965,7 @@ internal object PaperTemplates {
                 repeat(9) { f *= .7f; line(left, hz + (b - hz) * f, right, hz + (b - hz) * f, faint); line(left, hz - (hz - t) * f, right, hz - (hz - t) * f, faint) }
             }
             line(left, hz, right, hz, strong, width * 1.4f)
-            paint.style = Paint.Style.FILL; paint.color = strong; canvas.drawCircle(vx, hz, width * 3f, paint)
+            paint.style = PaintStyle.FILL; paint.color = strong; canvas.drawCircle(vx, hz, width * 3f, paint)
             box(left, t, right, b, strong)
         }
 
@@ -986,7 +979,7 @@ internal object PaperTemplates {
             }
             line((left + right) / 2f, t, (left + right) / 2f, b, rule, width * 1.3f)
             line(left, hz, right, hz, strong, width * 1.4f)
-            paint.style = Paint.Style.FILL; paint.color = strong
+            paint.style = PaintStyle.FILL; paint.color = strong
             canvas.drawCircle(left, hz, width * 3.5f, paint); canvas.drawCircle(right, hz, width * 3.5f, paint)
             box(left, t, right, b, strong)
         }
@@ -1061,9 +1054,9 @@ internal object PaperTemplates {
                 val x = gx + cw * .035f
                 line(gx, y, right, y, strong)
                 path.reset(); path.moveTo(x - s, y - s * 1.5f); path.lineTo(x, y - s * 1.5f); path.lineTo(x, y); path.close()
-                paint.style = Paint.Style.FILL; paint.color = strong; canvas.drawPath(path, paint)
+                paint.style = PaintStyle.FILL; paint.color = strong; canvas.drawPath(path, paint)
                 path.reset(); path.moveTo(x - s, y - s * 1.5f); path.lineTo(x + s, y - s * 1.5f); path.lineTo(x, y); path.close()
-                paint.style = Paint.Style.STROKE; paint.strokeWidth = width; canvas.drawPath(path, paint)
+                paint.style = PaintStyle.STROKE; paint.strokeWidth = width; canvas.drawPath(path, paint)
                 box(x + s * 1.8f, y - s * 3.6f, right, y - s * .6f)
             }
             val hatch = h * .022f
@@ -1085,9 +1078,9 @@ internal object PaperTemplates {
             letter("N", cx, top + nr * .3f, nr * .4f)
             circle(cx, ny, nr)
             path.reset(); path.moveTo(cx, ny - nr * .85f); path.lineTo(cx, ny + nr * .3f); path.lineTo(cx - nr * .42f, ny + nr * .62f); path.close()
-            paint.style = Paint.Style.FILL; paint.color = strong; canvas.drawPath(path, paint)
+            paint.style = PaintStyle.FILL; paint.color = strong; canvas.drawPath(path, paint)
             path.reset(); path.moveTo(cx, ny - nr * .85f); path.lineTo(cx + nr * .42f, ny + nr * .62f); path.lineTo(cx, ny + nr * .3f); path.lineTo(cx - nr * .42f, ny + nr * .62f); path.close()
-            paint.style = Paint.Style.STROKE; paint.strokeWidth = width * 1.2f; paint.strokeJoin = Paint.Join.ROUND; canvas.drawPath(path, paint); paint.strokeJoin = Paint.Join.MITER
+            paint.style = PaintStyle.STROKE; paint.strokeWidth = width * 1.2f; paint.strokeJoin = PaintJoin.ROUND; canvas.drawPath(path, paint); paint.strokeJoin = PaintJoin.MITER
             scaleBar(cl, ny + nr + nr * .4f, colW, min(colW * .05f, h * .012f))
             val lt = ny + nr + nr * 1f; val lb = bottom - h * .13f
             val first = bandBox(cl, lt, right, lb, null)
@@ -1167,8 +1160,8 @@ internal object PaperTemplates {
 
         /** Engineering paper: a header strip, then a green grid of 35 squares across, heavier every fifth. */
         fun engineeringPaper() {
-            val minor = if (legacy) { if (dark) Color.rgb(66, 108, 86) else Color.rgb(196, 226, 206) } else PagePaper.legible(paper, if (dark) Color.rgb(66, 108, 86) else Color.rgb(196, 226, 206), 1.15f, .5f)
-            val major = if (legacy) { if (dark) Color.rgb(108, 164, 132) else Color.rgb(120, 178, 142) } else PagePaper.legible(paper, if (dark) Color.rgb(108, 164, 132) else Color.rgb(120, 178, 142), 1.5f, .5f)
+            val minor = if (legacy) { if (dark) Argb.rgb(66, 108, 86) else Argb.rgb(196, 226, 206) } else PagePaper.legible(paper, if (dark) Argb.rgb(66, 108, 86) else Argb.rgb(196, 226, 206), 1.15f, .5f)
+            val major = if (legacy) { if (dark) Argb.rgb(108, 164, 132) else Argb.rgb(120, 178, 142) } else PagePaper.legible(paper, if (dark) Argb.rgb(108, 164, 132) else Argb.rgb(120, 178, 142), 1.5f, .5f)
             boxRow(left, h * .025f, right, h * .06f, 3)
             val cell = cw / 35f; val top = h * .075f
             val rows = (floor((h * .965f - top) / (cell * 5f)).toInt() * 5).coerceAtLeast(5); val bottom = top + rows * cell
@@ -1215,7 +1208,7 @@ internal object PaperTemplates {
                 }
                 val digit = room * .026f; val radius = room / 2f - digit * 2.4f
                 for (ray in 0 until 72) {
-                    val a = ray * 5f * Math.PI.toFloat() / 180f; val dx = cos(a); val dy = -sin(a)
+                    val a = ray * 5f * kotlin.math.PI.toFloat() / 180f; val dx = cos(a); val dy = -sin(a)
                     when {
                         ray % 18 == 0 -> line(cx, cy, cx + dx * radius, cy + dy * radius, medium, width * 1.2f)
                         ray % 3 == 0 -> line(cx + dx * radius * .1f, cy + dy * radius * .1f, cx + dx * radius, cy + dy * radius)
@@ -1224,7 +1217,7 @@ internal object PaperTemplates {
                 }
                 for (k in 1..10) circle(cx, cy, radius * k / 10f, if (k == 10) strong else if (k == 5) medium else rule)
                 if (digit >= 5f) for (deg in 0 until 360 step 30) {
-                    val a = deg * Math.PI.toFloat() / 180f
+                    val a = deg * kotlin.math.PI.toFloat() / 180f
                     number("$deg", cx + cos(a) * (radius + digit * 1.4f), cy - sin(a) * (radius + digit * 1.4f), digit, medium)
                 }
             }
@@ -1359,7 +1352,7 @@ internal object PaperTemplates {
             if (upright) canvas.rotate(90f)
             canvas.scale(scale, scale)
             val oldWidth = paint.strokeWidth
-            fill(-length / 2f, -breadth / 2f, length / 2f, breadth / 2f, if (dark) Color.argb(20, 255, 255, 255) else if (legacy) Color.argb(28, 47, 122, 104) else Color.argb(24, 0, 0, 0))
+            fill(-length / 2f, -breadth / 2f, length / 2f, breadth / 2f, if (dark) Argb.argb(20, 255, 255, 255) else if (legacy) Argb.argb(28, 47, 122, 104) else Argb.argb(24, 0, 0, 0))
             paint.strokeWidth = (width * 1.5f) / scale
             lines()
             paint.strokeWidth = oldWidth
@@ -1370,8 +1363,8 @@ internal object PaperTemplates {
         private fun courtBox(l: Float, t: Float, r: Float, b: Float) = box(l, t, r, b, strong, paint.strokeWidth)
         private fun courtCircle(x: Float, y: Float, r: Float) = circle(x, y, r, strong, paint.strokeWidth)
         private fun courtArc(cx: Float, cy: Float, r: Float, start: Float, sweep: Float) {
-            paint.style = Paint.Style.STROKE; paint.color = strong
-            canvas.drawArc(RectF(cx - r, cy - r, cx + r, cy + r), start, sweep, false, paint)
+            paint.style = PaintStyle.STROKE; paint.color = strong
+            canvas.drawArc(cx - r, cy - r, cx + r, cy + r, start, sweep, false, paint)
         }
 
         fun football() {
@@ -1387,7 +1380,7 @@ internal object PaperTemplates {
         fun basketball() {
             courtBox(-14f, -7.5f, 14f, 7.5f); courtLine(0f, -7.5f, 0f, 7.5f); courtCircle(0f, 0f, 1.8f)
             val straight = 6.6f; val radius = 6.75f; val reach = sqrt(radius * radius - straight * straight)
-            val sweep = Math.toDegrees(asin((straight / radius).toDouble())).toFloat()
+            val sweep = (asin((straight / radius).toDouble()) * 180.0 / kotlin.math.PI).toFloat()
             for (side in listOf(-1f, 1f)) {
                 val baseline = side * 14f; val basket = baseline - side * 1.575f
                 courtBox(if (side < 0) -14f else 14f - 5.8f, -2.45f, if (side < 0) -14f + 5.8f else 14f, 2.45f)

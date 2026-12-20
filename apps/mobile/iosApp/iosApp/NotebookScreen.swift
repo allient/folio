@@ -6,14 +6,16 @@ struct NotebookScreen: View {
     @ObservedObject var library: LibraryModel
     let noteId: String
     @State private var index = 0
+    @State private var choosingPaper = false
 
     var body: some View {
         if let note = library.core.notebook(id: noteId) {
             let page = note.pages[min(index, note.pages.count - 1)]
-            PageCanvas(library: library, noteId: noteId, pageId: page.id)
-                .id(page.id)
-                .aspectRatio(0.625, contentMode: .fit)
-                .background(.white)
+            let aspect = note.pageAspect > 0 ? CGFloat(note.pageAspect) : 0.625
+            PageCanvas(library: library, noteId: noteId, pageId: page.id, dark: IosPaperKt.paperIsDark(paperColor: page.paperColor))
+                .id(page.id + page.paperColor)
+                .background(PaperBackground(template: page.template_, paperColor: page.paperColor))
+                .aspectRatio(aspect, contentMode: .fit)
                 .shadow(color: .black.opacity(0.15), radius: 6)
                 .padding()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -26,6 +28,12 @@ struct NotebookScreen: View {
                         Text("\(index + 1) of \(note.pages.count)").monospacedDigit()
                         Button("Next page", systemImage: "chevron.right") { index += 1 }.disabled(index >= note.pages.count - 1)
                         Button("Add page", systemImage: "plus") { library.core.addPage(noteId: noteId); index = note.pages.count }
+                        Button("Paper", systemImage: "doc.text") { choosingPaper = true }
+                    }
+                }
+                .sheet(isPresented: $choosingPaper) {
+                    PaperSheet(template: page.template_, paperColor: page.paperColor) { template, color in
+                        library.core.setPaper(noteId: noteId, pageId: page.id, template: template, paperColor: color)
                     }
                 }
         }
@@ -36,6 +44,7 @@ private struct PageCanvas: UIViewRepresentable {
     let library: LibraryModel
     let noteId: String
     let pageId: String
+    let dark: Bool
 
     final class Coordinator: NSObject, InkSurfaceListener {
         let surface = PencilInkSurface()
@@ -49,6 +58,8 @@ private struct PageCanvas: UIViewRepresentable {
         let coordinator = context.coordinator
         coordinator.save = { library.core.saveStrokes(noteId: noteId, pageId: pageId, strokes: $0) }
         coordinator.surface.listener = coordinator
+        // On dark paper PencilKit shows dark ink as light; the stored colour stays.
+        coordinator.surface.canvas.overrideUserInterfaceStyle = dark ? .dark : .light
         coordinator.surface.show(strokes: library.core.strokes(noteId: noteId, pageId: pageId))
         coordinator.surface.showToolPicker()
         return coordinator.surface.canvas

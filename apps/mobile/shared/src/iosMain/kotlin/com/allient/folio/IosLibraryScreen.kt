@@ -91,6 +91,7 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                         books.deleteForever(books.documents.map { it.id })
                         core.saveAll(LibraryTrash.deleteNotebooksForever(kept, kept.filter { it.deletedAt > 0 }.map { it.id }.toSet()), library)
                     },
+                    pagePreview = { template, paperColor, _, modifier -> IosPaper(template, paperColor, modifier) },
                     preferences = preferences, onPreferencesChange = { preferences = it },
                     now = ::nowMillis,
                 )
@@ -99,15 +100,19 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
     }
 }
 
-/** A page's ink as a small picture. */
+/** A page's paper and ink as a small picture. */
 @Composable
 private fun PageInk(page: NotebookPage, modifier: Modifier) {
-    Canvas(modifier.background(Color.White)) {
-        page.strokes.forEach { stroke ->
-            val width = (stroke.width / 600f * size.width).coerceAtLeast(1f)
-            for (i in 1 until stroke.points.size) {
-                val a = stroke.points[i - 1]; val b = stroke.points[i]
-                drawLine(Color(stroke.color), Offset(a.x * size.width, a.y * size.height), Offset(b.x * size.width, b.y * size.height), width, StrokeCap.Round)
+    Box(modifier) {
+        IosPaper(page.template, page.paperColor, Modifier.fillMaxSize())
+        Canvas(Modifier.fillMaxSize()) {
+            page.strokes.forEach { stroke ->
+                val width = (stroke.width / 600f * size.width).coerceAtLeast(1f)
+                val ink = Color(PagePaper.inkOn(page.paperColor, stroke.color))
+                for (i in 1 until stroke.points.size) {
+                    val a = stroke.points[i - 1]; val b = stroke.points[i]
+                    drawLine(ink, Offset(a.x * size.width, a.y * size.height), Offset(b.x * size.width, b.y * size.height), width, StrokeCap.Round)
+                }
             }
         }
     }

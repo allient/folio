@@ -63,6 +63,9 @@ class IosLibrary(path: String = documentsPath("knotes.db")) {
     fun trashFolder(id: String) { core.updateLibrary(LibraryTrash.trashFolder(core.library, id, nowMillis())); onChange?.invoke() }
 
     fun addPage(noteId: String) = edit(noteId) { it.copy(updatedAt = nowMillis(), pages = it.pages + it.pages.last().blankLike()) }
+    fun setPaper(noteId: String, pageId: String, template: String, paperColor: String) = edit(noteId) { note ->
+        note.copy(updatedAt = nowMillis(), pages = note.pages.map { page -> if (page.id == pageId) page.copy(template = template, paperColor = PagePaper.stored(paperColor)) else page })
+    }
     fun strokes(noteId: String, pageId: String): List<NativeStroke> =
         notebook(noteId)?.pages?.firstOrNull { it.id == pageId }?.strokes?.map { it.toNative() }.orEmpty()
     fun saveStrokes(noteId: String, pageId: String, strokes: List<NativeStroke>) = edit(noteId) { note ->
