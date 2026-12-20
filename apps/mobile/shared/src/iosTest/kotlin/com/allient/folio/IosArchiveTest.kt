@@ -93,6 +93,27 @@ class IosArchiveTest {
         assertEquals("atrium", marks.single().quote)
     }
 
+    @Test fun anExportedLibraryComesBackAndNeverHoldsWhatAndroidWouldRefuse() {
+        archives
+        val note = Notebook(title = "Heart", folderId = "f", pages = listOf(NotebookPage()))
+        val trashed = Notebook(title = "Old", deletedAt = 5, pages = listOf(NotebookPage()))
+        val book = ReaderDocument(id = "b", title = "Atlas", format = "pdf", path = "b.pdf", contentHash = "h", folderId = "gone")
+        val mark = ReaderAnnotation("m", "b", AnnotationKind.BOOKMARK, "{\"page\":1}", createdAt = 1, updatedAt = 1)
+        val twice = ImportedBook(book.copy(id = "c"), listOf(mark.copy(id = "n", documentId = "c")))
+
+        val path = archives.exportLibrary(listOf(note, trashed), LibrarySettings(folders = listOf(NoteFolder("f", "Cardiology"))),
+            listOf(ImportedBook(book, listOf(mark)), twice))
+        val read = archives.read(path)
+
+        assertEquals(listOf("Heart", "Old"), read.notebooks.map { it.title })
+        assertEquals(read.settings.folders.single().id, read.notebooks[0].folderId)
+        assertEquals(5L, read.notebooks[1].deletedAt)
+        val (document, marks) = read.books.single()
+        assertEquals(null, document.folderId)
+        assertEquals("", document.path)
+        assertEquals(2, marks.size)
+    }
+
     @Test fun aFileThatIsNotAnArchiveImportsNothing() {
         archives
         val path = "$directory/bad.folio"

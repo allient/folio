@@ -19,11 +19,12 @@ import platform.UIKit.UIViewController
 
 /** The library on iOS: the shared Compose screen. Opening a notebook is left to the native navigation. */
 fun LibraryViewController(library: IosLibrary, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit,
-                          onExport: (String, String) -> Unit, onImport: () -> Unit): UIViewController =
-    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook, onExport, onImport) }
+                          onExport: (String, String) -> Unit, onImport: () -> Unit,
+                          onExportLibrary: () -> Unit): UIViewController =
+    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook, onExport, onImport, onExportLibrary) }
 
 @Composable
-private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onExport: (String, String) -> Unit, onImport: () -> Unit) {
+private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onExport: (String, String) -> Unit, onImport: () -> Unit, onExportLibrary: () -> Unit) {
     val store = remember { IosPreferences() }
     var preferences by remember { mutableStateOf(store.read()) }
     val dates = remember { NSDateFormatter().apply { dateStyle = NSDateFormatterMediumStyle } }
@@ -40,6 +41,7 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                     settings = core.library, isSaving = core.isSaving,
                     onSettingsChange = core::updateLibrary,
                     onImport = onImport,
+                    onExportLibraryBackup = onExportLibrary,
                     books = books.documents.map { book -> HomeBook(
                         book.id, book.title, book.author, book.format, book.folderId, book.favorite, book.openedAt, book.createdAt,
                         dates.stringFromDate(NSDate.dateWithTimeIntervalSince1970(book.createdAt / 1000.0)),

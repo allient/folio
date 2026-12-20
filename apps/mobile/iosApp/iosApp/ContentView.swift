@@ -23,7 +23,8 @@ struct ContentView: View {
                           onOpenBook: { open = [.book($0)] },
                           onImportBook: { folder in picker.present([.pdf]) { url in importFailed = !importBook(url, folder) } },
                           onExport: export,
-                          onImport: { picker.present([.folio, .knotes], importArchive) })
+                          onImport: { picker.present([.folio, .knotes], importArchive) },
+                          onExportLibrary: exportLibrary)
                 .ignoresSafeArea()
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: Destination.self) { destination in
@@ -60,6 +61,20 @@ struct ContentView: View {
         let files = exportNotebook(library.core, id, format: format)
         if files.isEmpty { exportProblem = "Could not export the notebook"; return }
         share(files)
+    }
+
+    private func exportLibrary() {
+        let copy = library.core.backup()
+        let archives = library.core.archives
+        Task.detached {
+            do {
+                let path = try copy.write(archives: archives)
+                await MainActor.run { share([URL(fileURLWithPath: path)]) }
+            } catch {
+                let message = error.localizedDescription
+                await MainActor.run { notice = message }
+            }
+        }
     }
 
     private func importArchive(_ url: URL) {
@@ -140,9 +155,10 @@ private struct SharedLibrary: UIViewControllerRepresentable {
     let onImportBook: (String?) -> Void
     let onExport: (String, String) -> Void
     let onImport: () -> Void
+    let onExportLibrary: () -> Void
 
     func makeUIViewController(context: Self.Context) -> UIViewController {
-        IosLibraryScreenKt.LibraryViewController(library: core, onOpen: onOpen, onOpenBook: onOpenBook, onImportBook: onImportBook, onExport: onExport, onImport: onImport)
+        IosLibraryScreenKt.LibraryViewController(library: core, onOpen: onOpen, onOpenBook: onOpenBook, onImportBook: onImportBook, onExport: onExport, onImport: onImport, onExportLibrary: onExportLibrary)
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Self.Context) {}

@@ -40,36 +40,77 @@ class IosArchives(private val media: String = documentsPath("media"), private va
 
     /** Writes [note] to a new archive and returns its path. */
     @Throws(Exception::class)
-    fun export(note: Notebook): String {
+    fun export(note: Notebook): String = writeArchive(note.title) { directory, assets ->
+        val manifest = directory / "manifest.json"
+        files.write(manifest) { writeUtf8(ArchiveJson.manifest("notebook", nowMillis(), 1, "notebookPath", "notebook.json.zst")) }
+        listOf("manifest.json" to manifest, "notebook.json.zst" to writeNotebook(note, directory / "notebook.json.zst", assets))
+    }
+
+    /** Writes the whole library to a new archive: every notebook and folder, and each book's details and marks. */
+    @Throws(Exception::class)
+    fun exportLibrary(notebooks: List<Notebook>, settings: LibrarySettings, books: List<ImportedBook>): String =
+        writeArchive("Folio Library Backup") { directory, assets ->
+            if (notebooks.size + 2 > BackupSizes.MAX_BACKUP_ENTRIES) throw ArchiveException("The library holds too many notebooks")
+            val manifest = directory / "manifest.json"
+            files.write(manifest) { writeUtf8(ArchiveJson.manifest("library", nowMillis(), notebooks.size, "libraryPath", "library.json.zst")) }
+            val index = notebooks.mapIndexed { number, note ->
+                val path = "notebooks/${note.id.replace(Regex("[^A-Za-z0-9._-]"), "_")}/notebook.json.zst"
+                Triple(note.id, path, writeNotebook(note, directory / "$number.json.zst", assets))
+            }
+            // Android refuses a book in a folder the archive doesn't have, and two books with one file.
+            val folders = settings.folders.map { it.id }.toSet()
+            val shelf = books.groupBy { it.document.contentHash }.values.map { same ->
+                val document = same.first().document
+                ImportedBook(if (document.folderId in folders) document else document.copy(folderId = null), same.flatMap { it.annotations })
+            }
+            val library = directory / "library.json.zst"
+            files.sink(library).zstdCompress().buffer().use { out ->
+                out.writeUtf8(ArchiveJson.libraryHead(settings, index.map { it.first to it.second }).dropLast(1))
+                out.writeUtf8(",\"reader\":")
+                val marks = shelf.associate { it.document.id to it.annotations }
+                ReaderJson.writeLibrary(shelf.map { it.document }, { id, each -> marks[id].orEmpty().forEach(each) }) { _, text -> out.writeUtf8(text) }
+                out.writeUtf8("}")
+            }
+            listOf("manifest.json" to manifest) + index.map { it.second to it.third } + ("library.json.zst" to library)
+        }
+
+    /** Zips what [content] wrote, then the files its notebooks named; the result is the only file left behind. */
+    private fun writeArchive(title: String, content: (Path, Assets) -> List<Pair<String, Path>>): String {
         val directory = "$scratch/${newId()}".toPath()
         files.createDirectories(directory)
-        val assets = linkedMapOf<String, Path>()
-        val names = mutableMapOf<String, String>()
+        val assets = Assets()
+        val entries = content(directory, assets)
+        if (entries.size + assets.files.size > BackupSizes.MAX_BACKUP_ENTRIES) throw ArchiveException("The library holds too many files")
+        val name = title.map { if (it.isLetterOrDigit() || it in " -_()") it else '_' }.joinToString("").trim().take(80).ifEmpty { "Notebook" }
+        val archive = directory / "$name.folio"
+        files.write(archive) { writeStoredZip(entries + assets.files.toList()) }
+        entries.forEach { files.delete(it.second) }
+        return archive.toString()
+    }
+
+    /** The files an archive carries, each once, under the name its JSON uses. */
+    private inner class Assets {
+        val files = linkedMapOf<String, Path>()
+        private val names = mutableMapOf<String, String>()
         fun entry(stored: String): String = names.getOrPut(stored) {
+            val system = this@IosArchives.files
             // Stored paths are absolute, and the app's folder moves between installs.
-            val file = stored.toPath().takeIf(files::exists) ?: "$media/${stored.substringAfterLast('/')}".toPath().takeIf(files::exists)
-                ?: throw ArchiveException("A picture or file of this notebook is missing")
-            "assets/${names.size}_${stored.substringAfterLast('/')}".also { assets[it] = file }
+            val file = stored.toPath().takeIf(system::exists) ?: "$media/${stored.substringAfterLast('/')}".toPath().takeIf(system::exists)
+                ?: throw ArchiveException("A picture or file of a notebook is missing")
+            "assets/${names.size}_${stored.substringAfterLast('/')}".also { files[it] = file }
         }
-        val json = directory / "notebook.json.zst"
-        files.sink(json).zstdCompress().buffer().use { out ->
-            NotebookJson.notebook(note.copy(attachments = note.attachments.map { it.copy(path = entry(it.path)) }), { out.writeUtf8(it) }) { page ->
+    }
+
+    private fun writeNotebook(note: Notebook, to: Path, assets: Assets): Path {
+        files.sink(to).zstdCompress().buffer().use { out ->
+            NotebookJson.notebook(note.copy(attachments = note.attachments.map { it.copy(path = assets.entry(it.path)) }), { out.writeUtf8(it) }) { page ->
                 NotebookJson.page(page.copy(
-                    images = page.images.map { it.copy(path = entry(it.path)) },
-                    texts = page.texts.map { item -> if (item.fontFiles.isEmpty()) item else item.copy(fontFiles = item.fontFiles.map(::entry)) },
+                    images = page.images.map { it.copy(path = assets.entry(it.path)) },
+                    texts = page.texts.map { item -> if (item.fontFiles.isEmpty()) item else item.copy(fontFiles = item.fontFiles.map(assets::entry)) },
                 ))
             }
         }
-        val manifest = directory / "manifest.json"
-        files.write(manifest) { writeUtf8(ArchiveJson.manifest("notebook", nowMillis(), 1, "notebookPath", "notebook.json.zst")) }
-        val title = note.title.map { if (it.isLetterOrDigit() || it in " -_()") it else '_' }.joinToString("").trim().take(80).ifEmpty { "Notebook" }
-        val archive = directory / "$title.folio"
-        files.write(archive) {
-            writeStoredZip(listOf("manifest.json" to manifest, "notebook.json.zst" to json) + assets.toList())
-        }
-        files.delete(json)
-        files.delete(manifest)
-        return archive.toString()
+        return to
     }
 
     /** Reads a notebook or library archive. Everything gets new ids, so it never replaces what is already there. */

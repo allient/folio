@@ -1,5 +1,6 @@
 package com.allient.folio
 
+import com.allient.folio.home.LibrarySettings
 import com.allient.folio.home.NoteFolder
 import com.allient.folio.home.parentOf
 import okio.Path.Companion.toPath
@@ -35,6 +36,9 @@ class IosLibrary(path: String = documentsPath("knotes.db")) {
     fun notebook(id: String): Notebook? = core.notebooks.firstOrNull { it.id == id }
 
     val archives = IosArchives()
+    /** The library as it is now, to be written off the main thread. */
+    fun backup(): IosLibraryCopy = IosLibraryCopy(core.notebooks, core.library, books.backup())
+
     /** Adds what [IosArchives.read] found. */
     fun add(imported: ImportedArchive) {
         if (imported.settings.folders.isNotEmpty() || imported.settings.downloaded.isNotEmpty()) {
@@ -139,4 +143,10 @@ class IosLibrary(path: String = documentsPath("knotes.db")) {
     fun saveStrokes(noteId: String, pageId: String, strokes: List<NativeStroke>) = edit(noteId) { note ->
         note.copy(updatedAt = nowMillis(), pages = note.pages.map { page -> if (page.id == pageId) page.copy(strokes = page.strokes.updatedFrom(strokes)) else page })
     }
+}
+
+/** A library at one moment, for [IosArchives.exportLibrary]. */
+class IosLibraryCopy internal constructor(private val notebooks: List<Notebook>, private val settings: LibrarySettings, private val books: List<ImportedBook>) {
+    @Throws(Exception::class)
+    fun write(archives: IosArchives): String = archives.exportLibrary(notebooks, settings, books)
 }

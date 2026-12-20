@@ -85,6 +85,9 @@ class IosBooks(private val directory: String = documentsPath("books"), database:
         false
     }
 
+    /** Every book with its marks, for a library backup. */
+    fun backup(): List<ImportedBook> = documents.map { ImportedBook(it, annotations(it.id)) }
+
     /** Adds the books and marks of a library backup, matching books already here by the content of their file. */
     fun restore(books: List<ImportedBook>) = books.forEach { (incoming, annotations) ->
         val found = documents.firstOrNull { it.contentHash == incoming.contentHash }
