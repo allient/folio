@@ -31,6 +31,7 @@ struct NotebookScreen: View {
         return TextFace.hand.contains(name) ? name : ""
     }
     @State private var queue: [DueCard] = []
+    @AppStorage("drawing-scale") private var drawingScale = 1
 
     private var today: Int32 { Int32((Date().timeIntervalSince1970 + Double(TimeZone.current.secondsFromGMT())) / 86400) }
 
@@ -54,8 +55,14 @@ struct NotebookScreen: View {
                                 }
                             }
                             Menu("Shape", systemImage: "triangle") {
-                                ForEach(["Line", "Arrow", "Rectangle", "Ellipse", "Triangle", "Diamond", "Star", "Cube", "Cylinder"], id: \.self) { kind in
-                                    Button(LocalizedStringKey(kind)) { library.core.addShape(noteId: noteId, pageId: page.id, kind: kind); arranging = true }
+                                Picker("Drawing scale", selection: $drawingScale) {
+                                    ForEach(DrawingScale.shared.scales.map(\.intValue), id: \.self) { Text(verbatim: "1:\($0)").tag($0) }
+                                }
+                                .pickerStyle(.menu)
+                                ForEach(ShapeKind.entries, id: \.name) { kind in
+                                    Button(LocalizedStringKey(kind.label)) {
+                                        library.core.addShape(noteId: noteId, pageId: page.id, kind: kind.name, scale: Int32(drawingScale)); arranging = true
+                                    }
                                 }
                             }
                         }

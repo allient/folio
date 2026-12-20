@@ -195,13 +195,25 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
             rows = List(rows) { 1f / rows }, columns = List(columns) { 1f / columns }))
     }
     /** Places a shape in the middle of the page as Android stores one; [kind] is a [ShapeKind] name. */
-    fun addShape(noteId: String, pageId: String, kind: String) {
+    /** [scale] is the n of the 1:n a dimension line labels itself in. */
+    fun addShape(noteId: String, pageId: String, kind: String, scale: Int) {
         val shape = ShapeKind.entries.firstOrNull { it.name == kind } ?: return
         val height = 600f / (notebook(noteId)?.pageAspect?.takeIf { it > 0 } ?: .625f)
-        val half = 120f / height
+        val half = if (shape == ShapeKind.Dimension) 0f else 120f / height
         val points = ShapeGeometry.coded(shape, Offset(.3f, .45f - half), Offset(.7f, .45f + half), 600f, height)
             .map { InkPoint(it.first.x, it.first.y, it.second) }
-        editPage(noteId, pageId) { it.copy(strokes = it.strokes + InkStroke("Pen", 0xFF232927.toInt(), 2.5f, points, engine = "shape-v1")) }
+        val colour = 0xFF232927.toInt()
+        editPage(noteId, pageId) { page ->
+            val label = when (shape) {
+                ShapeKind.Dimension -> InkText(text = DrawingScale.label(DrawingScale.millimetres(240f, 0f, 600f, height, scale)),
+                    x = .5f, y = .45f - 11f * .45f / height, size = 11f, color = colour, alignment = "Center")
+                // Numbered one past the highest number standing alone on the page, as Android numbers label lines.
+                ShapeKind.Leader -> InkText(text = ((page.texts.mapNotNull { it.text.trim().takeIf { t -> t.length in 1..3 && t.all(Char::isDigit) }?.toInt() }.maxOrNull() ?: 0) + 1).toString(),
+                    x = .7f + 4f / 600f, y = .45f + half + 4f / height, size = 12f, color = colour)
+                else -> null
+            }
+            page.copy(strokes = page.strokes + InkStroke("Pen", colour, 2.5f, points, engine = "shape-v1"), texts = page.texts + listOfNotNull(label))
+        }
     }
     fun addCode(noteId: String, pageId: String, text: String) = editPage(noteId, pageId) {
         it.copy(blocks = it.blocks + InkBlock(kind = InkBlock.Sticky, x = .1f, y = .25f, width = .8f, height = .25f, text = text, textSize = 11f, code = true))
