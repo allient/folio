@@ -9,9 +9,11 @@ struct BookScreen: View {
     @State private var query = ""
     @State private var hits: [ReaderHit] = []
     @State private var showingContents = false
+    @State private var display = PdfDisplay()
+    @State private var showingDisplay = false
 
     var body: some View {
-        PdfView(view: model.reader.nativeView as! UIView)
+        PdfDisplayView(pdf: model.reader.nativeView as! UIView, display: display)
             .ignoresSafeArea(edges: .bottom)
             .navigationTitle(books.documents.first { $0.id == bookId }?.title ?? "")
             .navigationBarTitleDisplayMode(.inline)
@@ -35,6 +37,8 @@ struct BookScreen: View {
                     Button("Underline", systemImage: "underline") { model.mark(underline: true) }
                     Button("Bookmark", systemImage: model.bookmarked ? "bookmark.fill" : "bookmark") { model.toggleBookmark() }
                     Button("Contents", systemImage: "list.bullet") { showingContents = true }
+                    Button("Display", systemImage: "circle.lefthalf.filled") { showingDisplay = true }
+                        .popover(isPresented: $showingDisplay) { PdfDisplayPanel(display: $display) }
                     Button("Previous page", systemImage: "chevron.left") { model.reader.goTo(page: model.page - 1) }.disabled(model.page == 0)
                     Text("\(model.page + 1) of \(model.count)").monospacedDigit()
                     Button("Next page", systemImage: "chevron.right") { model.reader.goTo(page: model.page + 1) }.disabled(model.page >= model.count - 1)
@@ -159,10 +163,4 @@ private struct ContentsSheet: View {
             HStack { Text(title).foregroundStyle(.primary).lineLimit(3); Spacer(); Text("\(page + 1)").foregroundStyle(.secondary) }
         }
     }
-}
-
-private struct PdfView: UIViewRepresentable {
-    let view: UIView
-    func makeUIView(context: Self.Context) -> UIView { view }
-    func updateUIView(_ uiView: UIView, context: Self.Context) {}
 }
