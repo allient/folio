@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 import Shared
 
 /// The page's paper colour and template, painted by the same code as Android.
@@ -20,19 +21,38 @@ struct PaperBackground: View {
 
 /// Chooses the paper colour and template of the page being read.
 struct PaperSheet: View {
+    /// A picture of the person's own as the page, or nil to remove it; the flag says whether it goes on every page.
+    var picture: (UIImage?, Bool) -> Void = { _, _ in }
+    @State private var everyPage = false
+    @State private var picked: PhotosPickerItem?
     @State var template: String
     @State var paperColor: String
-    let apply: (String, String) -> Void
+    let apply: (String, String, Bool) -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             ScrollView {
+                Toggle("All pages", isOn: $everyPage).padding(.horizontal)
+                HStack {
+                    PhotosPicker(selection: $picked, matching: .images) { Label("Use my own picture", systemImage: "photo") }
+                    Spacer()
+                    Button("Remove picture", role: .destructive) { picture(nil, everyPage) }
+                }
+                .padding()
+                .onChange(of: picked) { _, item in
+                    Task {
+                        if let data = try? await item?.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                            picture(image, everyPage)
+                        }
+                        picked = nil
+                    }
+                }
                 ScrollView(.horizontal) {
                     HStack(spacing: 12) {
                         ForEach(IosPaperKt.paperPresets(), id: \.id) { preset in
                             let stored = preset.id == "white" ? "" : preset.id
-                            Button { paperColor = stored; apply(template, paperColor) } label: {
+                            Button { paperColor = stored; apply(template, paperColor, everyPage) } label: {
                                 Circle().fill(Color(argb: preset.argb)).frame(width: 34, height: 34)
                                     .overlay(Circle().stroke(paperColor == stored ? Color.accentColor : Color(.separator), lineWidth: paperColor == stored ? 3 : 1))
                                     .frame(width: 44, height: 44)
@@ -44,7 +64,7 @@ struct PaperSheet: View {
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 16)], spacing: 16) {
                     ForEach(IosPaperKt.pageTemplates(), id: \.id) { item in
-                        Button { template = item.id; apply(template, paperColor) } label: {
+                        Button { template = item.id; apply(template, paperColor, everyPage) } label: {
                             VStack {
                                 PaperBackground(template: item.id, paperColor: paperColor)
                                     .aspectRatio(0.625, contentMode: .fit)

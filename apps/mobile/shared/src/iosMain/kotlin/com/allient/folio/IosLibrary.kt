@@ -241,8 +241,25 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
         page.copy(texts = page.texts.filterNot { it.id == id }, images = page.images.filterNot { it.id == id },
             blocks = page.blocks.filterNot { it.id == id }, strokes = page.strokes.filterNot { it.id == id })
     }
-    fun setPaper(noteId: String, pageId: String, template: String, paperColor: String) = edit(noteId) { note ->
-        note.copy(updatedAt = nowMillis(), pages = note.pages.map { page -> if (page.id == pageId) page.copy(template = template, paperColor = PagePaper.stored(paperColor)) else page })
+    fun setPaper(noteId: String, pageId: String, template: String, paperColor: String, allPages: Boolean = false) = edit(noteId) { note ->
+        note.copy(updatedAt = nowMillis(), pages = note.pages.map { page -> if (allPages || page.id == pageId) page.copy(template = template, paperColor = PagePaper.stored(paperColor)) else page })
+    }
+
+    /** Makes the picture at [source], already cropped to the page's shape, the page's own template. */
+    fun setTemplatePicture(noteId: String, pageId: String, source: String, allPages: Boolean): Boolean {
+        val path = try {
+            val directory = documentsPath("media")
+            okio.FileSystem.SYSTEM.createDirectories(directory.toPath())
+            "$directory/${newId()}.jpg".also { okio.FileSystem.SYSTEM.copy(source.toPath(), it.toPath()) }
+        } catch (_: okio.IOException) {
+            return false
+        }
+        val picture = InkImage(path = path, x = 0f, y = 0f, width = 1f, height = 1f)
+        edit(noteId) { note -> note.copy(updatedAt = nowMillis(), pages = note.pages.map { if (allPages || it.id == pageId) it.withTemplatePicture(picture) else it }) }
+        return true
+    }
+    fun removeTemplatePicture(noteId: String, pageId: String, allPages: Boolean) = edit(noteId) { note ->
+        note.copy(updatedAt = nowMillis(), pages = note.pages.map { if (allPages || it.id == pageId) it.withoutTemplatePicture() else it })
     }
     fun strokes(noteId: String, pageId: String): List<NativeStroke> =
         notebook(noteId)?.pages?.firstOrNull { it.id == pageId }?.strokes?.filterNot { isDrawnShape(it) }?.map { it.toNative() }.orEmpty()

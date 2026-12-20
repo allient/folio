@@ -23,6 +23,126 @@ struct NotebookScreen: View {
 
     private enum Mode { case write, cover, study, laser }
 
+    @ViewBuilder
+    private func insertMenu(_ page: NotebookPage) -> some View {
+        Menu("Insert", systemImage: "square.on.circle") {
+                            Button("Sticky note", systemImage: "note.text") {
+                                library.core.addSticky(noteId: noteId, pageId: page.id, text: ""); arranging = true
+                            }
+                            Menu("Table", systemImage: "tablecells") {
+                                ForEach([(2, 2), (3, 3), (4, 3), (6, 4)], id: \.0) { rows, columns in
+                                    Button("\(rows) × \(columns)") {
+                                        library.core.addTable(noteId: noteId, pageId: page.id, rows: Int32(rows), columns: Int32(columns)); arranging = true
+                                    }
+                                }
+                            }
+                            Menu("Shape", systemImage: "triangle") {
+                                ForEach(["Line", "Arrow", "Rectangle", "Ellipse", "Triangle", "Diamond", "Star", "Cube", "Cylinder"], id: \.self) { kind in
+                                    Button(LocalizedStringKey(kind)) { library.core.addShape(noteId: noteId, pageId: page.id, kind: kind); arranging = true }
+                                }
+                            }
+                        }
+    }
+
+    @ViewBuilder
+    private func toolsMenu(_ page: NotebookPage, aspect: CGFloat, endless: Bool) -> some View {
+        Menu("Tools", systemImage: "wand.and.stars") {
+                            Button("Stamps and stickers", systemImage: "seal") { stamping = true }
+                            PenGesturesMenu()
+                            Button("Code block", systemImage: "chevron.left.forwardslash.chevron.right") { draft = ""; writingCode = true }
+                            if !endless {
+                                Button(mode == .cover ? "Stop covering" : "Draw study covers", systemImage: "rectangle.dashed") {
+                                    arranging = false; mode = mode == .cover ? .write : .cover
+                                }
+                            }
+                            Button("Handwriting to text", systemImage: "text.viewfinder") {
+                                Handwriting.read(library.core.strokes(noteId: noteId, pageId: page.id), aspect: aspect) { reading = ReadWriting(text: $0, problem: $1) }
+                            }
+                            if !endless { Button("Study", systemImage: "graduationcap") { arranging = false; mode = .study } }
+                            Button(mode == .laser ? "Put the laser away" : "Laser pointer", systemImage: "dot.radiowaves.left.and.right") {
+                                arranging = false; mode = mode == .laser ? .write : .laser
+                            }
+                        }
+    }
+
+    @ViewBuilder
+    private func studyLayer(_ page: NotebookPage) -> some View {
+        switch mode {
+                    case .write: EmptyView()
+                    case .cover:
+                        CoverDrawingLayer { from, to in
+                            library.core.addCover(noteId: noteId, pageId: page.id, x0: Float(from.x), y0: Float(from.y), x1: Float(to.x), y1: Float(to.y))
+                        }
+                    case .study:
+                        StudyLayer(page: page, grade: { id, grade in
+                            let today = Int32((Date().timeIntervalSince1970 + Double(TimeZone.current.secondsFromGMT())) / 86400)
+                            library.core.gradeCover(noteId: noteId, pageId: page.id, id: id, grade: grade, today: today)
+                        }, done: { mode = .write }).id(page.id)
+                    case .laser: LaserLayer()
+                    }
+    }
+
+    @ViewBuilder
+    private func pageButtons(_ note: Notebook, endless: Bool) -> some View {
+                        if !endless {
+                            Button("Previous page", systemImage: "chevron.left") { index -= 1 }.disabled(index == 0)
+                            Text("\(index + 1) of \(note.pages.count)").monospacedDigit()
+                            Button("Next page", systemImage: "chevron.right") { index += 1 }.disabled(index >= note.pages.count - 1)
+                            Button("Add page", systemImage: "plus") { library.core.addPage(noteId: noteId); index = note.pages.count }
+                        }
+    }
+
+    @ViewBuilder
+    private func insertButtons(_ page: NotebookPage, aspect: CGFloat, endless: Bool) -> some View {                        Button("Add text", systemImage: "textformat") { editedText = nil; draft = ""; typing = true }
+                        PhotosPicker(selection: $photo, matching: .images) { Label("Add picture", systemImage: "photo") }
+                        insertMenu(page)
+                        toolsMenu(page, aspect: aspect, endless: endless)
+    }
+
+    @ViewBuilder
+    private func sideButtons(_ page: NotebookPage, endless: Bool) -> some View {                        if mode == .cover || mode == .laser { Button("Done") { mode = .write } }
+                        if recorder.recording {
+                            Button("Stop recording", systemImage: "stop.circle.fill") { recorder.stop() }.tint(.red)
+                        } else {
+                            Button("Recordings", systemImage: "mic") { showingRecordings = true }
+                        }
+                        FocusTimerButton()
+                        if endless {
+                            CanvasPaperMenu(template: page.template_) { library.core.setPaper(noteId: noteId, pageId: page.id, template: $0, paperColor: "", allPages: false) }
+                        } else {
+                            Toggle("Arrange", systemImage: "hand.draw", isOn: $arranging)
+                            Button("Paper", systemImage: "doc.text") { choosingPaper = true }
+                            Button("Pages", systemImage: "square.grid.2x2") { showingPages = true }
+                        }
+
+    }
+
+    private func paperSheet(_ page: NotebookPage) -> some View {
+        PaperSheet(picture: { image, everyPage in
+                        setTemplate(image, page: page.id, aspect: CGFloat(library.core.pageAspect(noteId: noteId)), everyPage: everyPage)
+                    }, template: page.template_, paperColor: page.paperColor) { template, color, everyPage in
+                        library.core.setPaper(noteId: noteId, pageId: page.id, template: template, paperColor: color, allPages: everyPage)
+                    }
+    }
+
+    /// Crops the picture to the page's shape and puts it under the ink, or takes the picture away.
+    private func setTemplate(_ image: UIImage?, page: String, aspect: CGFloat, everyPage: Bool) {
+        guard let image else { library.core.removeTemplatePicture(noteId: noteId, pageId: page, allPages: everyPage); return }
+        let size = CGSize(width: 1200, height: 1200 / max(aspect, 0.1))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let data = UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.85) { _ in
+            let fill = max(size.width / image.size.width, size.height / image.size.height)
+            let drawn = CGSize(width: image.size.width * fill, height: image.size.height * fill)
+            image.draw(in: CGRect(x: (size.width - drawn.width) / 2, y: (size.height - drawn.height) / 2, width: drawn.width, height: drawn.height))
+        }
+        let file = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("template.jpg")
+        guard (try? data.write(to: file)) != nil else { return }
+        _ = library.core.setTemplatePicture(noteId: noteId, pageId: page, source: file.path, allPages: everyPage)
+        try? FileManager.default.removeItem(at: file)
+    }
+
     var body: some View {
         if let note = library.core.notebook(id: noteId) {
             let page = note.pages[min(index, note.pages.count - 1)]
@@ -50,19 +170,7 @@ struct NotebookScreen: View {
                     }
                 }
                 .overlay {
-                    switch mode {
-                    case .write: EmptyView()
-                    case .cover:
-                        CoverDrawingLayer { from, to in
-                            library.core.addCover(noteId: noteId, pageId: page.id, x0: Float(from.x), y0: Float(from.y), x1: Float(to.x), y1: Float(to.y))
-                        }
-                    case .study:
-                        StudyLayer(page: page, grade: { id, grade in
-                            let today = Int32((Date().timeIntervalSince1970 + Double(TimeZone.current.secondsFromGMT())) / 86400)
-                            library.core.gradeCover(noteId: noteId, pageId: page.id, id: id, grade: grade, today: today)
-                        }, done: { mode = .write }).id(page.id)
-                    case .laser: LaserLayer()
-                    }
+                    studyLayer(page)
                 }
                 .aspectRatio(endless ? nil : aspect, contentMode: .fit)
                 .shadow(color: .black.opacity(endless ? 0 : 0.15), radius: 6)
@@ -73,62 +181,9 @@ struct NotebookScreen: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItemGroup(placement: .topBarTrailing) {
-                        if !endless {
-                            Button("Previous page", systemImage: "chevron.left") { index -= 1 }.disabled(index == 0)
-                            Text("\(index + 1) of \(note.pages.count)").monospacedDigit()
-                            Button("Next page", systemImage: "chevron.right") { index += 1 }.disabled(index >= note.pages.count - 1)
-                            Button("Add page", systemImage: "plus") { library.core.addPage(noteId: noteId); index = note.pages.count }
-                        }
-                        Button("Add text", systemImage: "textformat") { editedText = nil; draft = ""; typing = true }
-                        PhotosPicker(selection: $photo, matching: .images) { Label("Add picture", systemImage: "photo") }
-                        Menu("Insert", systemImage: "square.on.circle") {
-                            Button("Sticky note", systemImage: "note.text") {
-                                library.core.addSticky(noteId: noteId, pageId: page.id, text: ""); arranging = true
-                            }
-                            Menu("Table", systemImage: "tablecells") {
-                                ForEach([(2, 2), (3, 3), (4, 3), (6, 4)], id: \.0) { rows, columns in
-                                    Button("\(rows) × \(columns)") {
-                                        library.core.addTable(noteId: noteId, pageId: page.id, rows: Int32(rows), columns: Int32(columns)); arranging = true
-                                    }
-                                }
-                            }
-                            Menu("Shape", systemImage: "triangle") {
-                                ForEach(["Line", "Arrow", "Rectangle", "Ellipse", "Triangle", "Diamond", "Star", "Cube", "Cylinder"], id: \.self) { kind in
-                                    Button(LocalizedStringKey(kind)) { library.core.addShape(noteId: noteId, pageId: page.id, kind: kind); arranging = true }
-                                }
-                            }
-                        }
-                        Menu("Tools", systemImage: "wand.and.stars") {
-                            Button("Stamps and stickers", systemImage: "seal") { stamping = true }
-                            PenGesturesMenu()
-                            Button("Code block", systemImage: "chevron.left.forwardslash.chevron.right") { draft = ""; writingCode = true }
-                            if !endless {
-                                Button(mode == .cover ? "Stop covering" : "Draw study covers", systemImage: "rectangle.dashed") {
-                                    arranging = false; mode = mode == .cover ? .write : .cover
-                                }
-                            }
-                            Button("Handwriting to text", systemImage: "text.viewfinder") {
-                                Handwriting.read(library.core.strokes(noteId: noteId, pageId: page.id), aspect: aspect) { reading = ReadWriting(text: $0, problem: $1) }
-                            }
-                            if !endless { Button("Study", systemImage: "graduationcap") { arranging = false; mode = .study } }
-                            Button(mode == .laser ? "Put the laser away" : "Laser pointer", systemImage: "dot.radiowaves.left.and.right") {
-                                arranging = false; mode = mode == .laser ? .write : .laser
-                            }
-                        }
-                        if mode == .cover || mode == .laser { Button("Done") { mode = .write } }
-                        if recorder.recording {
-                            Button("Stop recording", systemImage: "stop.circle.fill") { recorder.stop() }.tint(.red)
-                        } else {
-                            Button("Recordings", systemImage: "mic") { showingRecordings = true }
-                        }
-                        FocusTimerButton()
-                        if endless {
-                            CanvasPaperMenu(template: page.template_) { library.core.setPaper(noteId: noteId, pageId: page.id, template: $0, paperColor: "") }
-                        } else {
-                            Toggle("Arrange", systemImage: "hand.draw", isOn: $arranging)
-                            Button("Paper", systemImage: "doc.text") { choosingPaper = true }
-                            Button("Pages", systemImage: "square.grid.2x2") { showingPages = true }
-                        }
+                        pageButtons(note, endless: endless)
+                        insertButtons(page, aspect: aspect, endless: endless)
+                        sideButtons(page, endless: endless)
                     }
                 }
                 .alert(editedText == nil ? "New text" : "Edit text", isPresented: $typing) {
@@ -175,9 +230,7 @@ struct NotebookScreen: View {
                 }
                 .sheet(isPresented: $showingPages) { PagesSheet(library: library, noteId: noteId, index: $index) }
                 .sheet(isPresented: $choosingPaper) {
-                    PaperSheet(template: page.template_, paperColor: page.paperColor) { template, color in
-                        library.core.setPaper(noteId: noteId, pageId: page.id, template: template, paperColor: color)
-                    }
+                    paperSheet(page)
                 }
         }
     }
