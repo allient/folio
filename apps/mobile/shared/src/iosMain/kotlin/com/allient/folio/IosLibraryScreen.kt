@@ -41,11 +41,16 @@ import platform.UIKit.UIViewController
 /** The library on iOS: the shared Compose screen. Opening a notebook is left to the native navigation. */
 fun LibraryViewController(library: IosLibrary, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit,
                           onExport: (String, String) -> Unit, onImport: () -> Unit,
-                          onExportLibrary: () -> Unit, backups: IosBackups, boards: IosBoards, onOpenBoard: (String) -> Unit): UIViewController =
-    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook, onImportNotebook, onExport, onImport, onExportLibrary, backups, boards, onOpenBoard) }
+                          onExportLibrary: () -> Unit, backups: IosBackups, boards: IosBoards, onOpenBoard: (String) -> Unit, ink: IosInkIndex): UIViewController =
+    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook, onImportNotebook, onExport, onImport, onExportLibrary, backups, boards, onOpenBoard, ink) }
 
 @Composable
-private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit, onExport: (String, String) -> Unit, onImport: () -> Unit, onExportLibrary: () -> Unit, backups: IosBackups, boards: IosBoards, onOpenBoard: (String) -> Unit) {
+private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit, onExport: (String, String) -> Unit, onImport: () -> Unit, onExportLibrary: () -> Unit, backups: IosBackups, boards: IosBoards, onOpenBoard: (String) -> Unit, ink: IosInkIndex) {
+    var inkVersion by remember { mutableStateOf(0) }
+    DisposableEffect(Unit) {
+        ink.observe { inkVersion++ }
+        onDispose { ink.observe {} }
+    }
     var boardList by remember { mutableStateOf(boards.list()) }
     DisposableEffect(Unit) {
         boards.observe { boardList = boards.list() }
@@ -55,6 +60,7 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
     var showingBackups by remember { mutableStateOf(false) }
     val store = remember { IosPreferences() }
     var preferences by remember { mutableStateOf(store.read()) }
+    LaunchedEffect(preferences.searchHandwriting, core.loading) { if (!core.loading) ink.update(preferences.searchHandwriting) }
     val dates = remember { NSDateFormatter().apply { dateStyle = NSDateFormatterMediumStyle } }
     fun change(id: String, edit: (Notebook) -> Notebook) = core.saveNotes(core.notebooks.map { if (it.id == id) edit(it) else it })
     FolioTheme(preferences) {
@@ -75,7 +81,9 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                     notebooks = core.notebooks.map { item -> HomeNotebook(
                         item.id, item.title, item.pages.size, item.folderId, item.favorite, item.openedAt, item.updatedAt,
                         dates.stringFromDate(NSDate.dateWithTimeIntervalSince1970(item.updatedAt / 1000.0)),
-                        item.tags, item.title, infinite = item.infiniteCanvas, createdAt = item.createdAt, deletedAt = item.deletedAt,
+                        item.tags,
+                        // Typed words, sticky notes and, when asked for, handwriting.
+                        searchable(item, if (inkVersion >= 0 && preferences.searchHandwriting) ink.text(item.id) else ""), infinite = item.infiniteCanvas, createdAt = item.createdAt, deletedAt = item.deletedAt,
                     ) },
                     settings = core.library, isSaving = core.isSaving,
                     onSettingsChange = core::updateLibrary,
@@ -233,4 +241,13 @@ private fun BoardPicture(boards: IosBoards, id: String, version: Long, modifier:
         value = withContext(Dispatchers.Default) { boards.previewPath(id)?.let { UIImage.imageWithContentsOfFile(it) }?.let { skiaImage(UIImagePNGRepresentation(it)) } }
     }
     picture?.let { Image(it, null, modifier, contentScale = ContentScale.Crop) }
+}
+
+private fun searchable(note: Notebook, handwriting: String): String = buildString {
+    append(note.title)
+    note.pages.forEach { page ->
+        page.texts.forEach { append('\n').append(it.text) }
+        page.blocks.forEach { append('\n').append(it.text) }
+    }
+    append('\n').append(handwriting)
 }

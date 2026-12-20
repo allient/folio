@@ -18,12 +18,13 @@ struct ContentView: View {
     @State private var exportProblem: String?
     @State private var backups: BackupKeeper?
     @State private var boards = BoardStore()
+    @State private var ink: InkIndex?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack(path: $open) {
             Group {
-                if let backups { sharedLibrary(backups) }
+                if let backups, let ink { sharedLibrary(backups, ink) }
             }
                 .ignoresSafeArea()
                 .toolbar(.hidden, for: .navigationBar)
@@ -45,6 +46,7 @@ struct ContentView: View {
             keeper.chooseArchive = { picker.present([.folio, .knotes], importArchive) }
             keeper.exportLibrary = exportLibrary
             backups = keeper
+            ink = InkIndex(library: library)
         }
         .onChange(of: scenePhase) { _, phase in if phase == .background { backups?.backUpIfChanged() } }
         .tint(Color(red: 0x2F / 255, green: 0x7A / 255, blue: 0x68 / 255))
@@ -56,7 +58,7 @@ struct ContentView: View {
         }
     }
 
-    private func sharedLibrary(_ backups: BackupKeeper) -> SharedLibrary {
+    private func sharedLibrary(_ backups: BackupKeeper, _ ink: InkIndex) -> SharedLibrary {
         SharedLibrary(core: library.core,
                       onOpen: { open = [.notebook($0)] },
                       onOpenBook: { open = [.book($0)] },
@@ -64,7 +66,7 @@ struct ContentView: View {
                       onImportNotebook: { folder in picker.present([.pdf, .epub]) { importNotebook($0, folder) } },
                       onExport: export,
                       onImport: { picker.present([.folio, .knotes], importArchive) },
-                      onExportLibrary: exportLibrary, backups: backups, boards: boards, onOpenBoard: { open = [.board($0)] })
+                      onExportLibrary: exportLibrary, backups: backups, boards: boards, onOpenBoard: { open = [.board($0)] }, ink: ink)
     }
 
     private func export(_ id: String, _ format: String) {
@@ -218,9 +220,10 @@ private struct SharedLibrary: UIViewControllerRepresentable {
     let backups: IosBackups
     let boards: IosBoards
     let onOpenBoard: (String) -> Void
+    let ink: IosInkIndex
 
     func makeUIViewController(context: Self.Context) -> UIViewController {
-        IosLibraryScreenKt.LibraryViewController(library: core, onOpen: onOpen, onOpenBook: onOpenBook, onImportBook: onImportBook, onImportNotebook: onImportNotebook, onExport: onExport, onImport: onImport, onExportLibrary: onExportLibrary, backups: backups, boards: boards, onOpenBoard: onOpenBoard)
+        IosLibraryScreenKt.LibraryViewController(library: core, onOpen: onOpen, onOpenBook: onOpenBook, onImportBook: onImportBook, onImportNotebook: onImportNotebook, onExport: onExport, onImport: onImport, onExportLibrary: onExportLibrary, backups: backups, boards: boards, onOpenBoard: onOpenBoard, ink: ink)
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Self.Context) {}

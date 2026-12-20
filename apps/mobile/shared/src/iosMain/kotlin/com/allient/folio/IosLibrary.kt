@@ -39,6 +39,11 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
     fun trashedNotebooks(): List<Notebook> = core.notebooks.filter { it.deletedAt > 0 }.sortedByDescending { it.deletedAt }
     fun notebook(id: String): Notebook? = core.notebooks.firstOrNull { it.id == id }
 
+    /** Every notebook and canvas out of Trash, for handwriting search. */
+    fun allNotes(): List<Notebook> = core.notebooks.filter { it.deletedAt == 0L }
+    /** A page's width over its height. */
+    fun pageAspect(noteId: String): Float = notebook(noteId)?.pageAspect?.takeIf { it > 0f } ?: (1f / 1.6f)
+
     val archives = IosArchives()
     /** The library as it is now, to be written off the main thread. */
     fun backup(): IosLibraryCopy = IosLibraryCopy(core.notebooks, core.library, books.backup())
