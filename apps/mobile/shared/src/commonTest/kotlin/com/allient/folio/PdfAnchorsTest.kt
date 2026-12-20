@@ -1,5 +1,7 @@
 package com.allient.folio
 
+import kotlin.test.assertNull
+import com.allient.folio.InkPoint
 import com.allient.folio.reader.PdfMarkRect
 import com.allient.folio.reader.pdfAnchor
 import com.allient.folio.reader.pdfAnchorRects
@@ -18,5 +20,17 @@ class PdfAnchorsTest {
         assertEquals("""{"page":2}""", pdfAnchor(2))
         for (anchor in listOf(pdfAnchor(2), """{"href":"ch1.xhtml"}""", "not json", """{"page":1,"rects":[[1]]}"""))
             assertEquals(emptyList(), pdfAnchorRects(anchor))
+    }
+
+    @Test fun anInkStrokeKeepsItsPointsWidthBrushAndTiming() {
+        val stroke = PdfInkStroke(listOf(InkPoint(10.5f, 700f, .25f, 0), InkPoint(20f, 690.25f, 1f, 16)), 2.5f, .004f, "Highlighter")
+        val anchor = pdfInkAnchor(3, stroke)
+        val read = pdfInkStroke(anchor)!!
+        assertEquals(stroke.points, read.points)
+        assertEquals(2.5f, read.width)
+        assertEquals(.004f, read.normalizedWidth)
+        assertEquals("Highlighter", read.brush)
+        assertEquals(3, ReaderAnnotation("a", "d", AnnotationKind.INK, anchor, createdAt = 0, updatedAt = 0).page)
+        assertNull(pdfInkStroke("{\"page\":1}"))
     }
 }

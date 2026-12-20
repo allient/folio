@@ -29,6 +29,8 @@ struct BookScreen: View {
             }
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button("Write", systemImage: model.writing ? "pencil.tip.crop.circle.fill" : "pencil.tip.crop.circle") { model.toggleWriting() }
+                    Button("Share with marks", systemImage: "square.and.arrow.up") { model.share() }
                     Button("Highlight", systemImage: "highlighter") { model.mark(underline: false) }
                     Button("Underline", systemImage: "underline") { model.mark(underline: true) }
                     Button("Bookmark", systemImage: model.bookmarked ? "bookmark.fill" : "bookmark") { model.toggleBookmark() }
@@ -55,12 +57,14 @@ fileprivate final class BookModel: NSObject, ObservableObject, ReaderListener {
     @Published var page: Int32 = 0
     @Published var count: Int32 = 0
     @Published var annotations: [ReaderAnnotation] = []
+    @Published var writing = false
     private var books: IosBooks?
     private var id = ""
 
     func open(books: IosBooks, id: String) {
         guard self.books == nil, let path = books.filePath(id: id) else { return }
         let saved = books.savedPage(id: id)
+        reader.keepInk(books: books, id: id)
         guard reader.open(path: path) else { return }
         reader.listener = self
         self.books = books
@@ -79,6 +83,16 @@ fileprivate final class BookModel: NSObject, ObservableObject, ReaderListener {
         reader.show(marks: annotations.filter { $0.kind == .highlight || $0.kind == .underline }.map {
             ($0.page, books.rects(annotation: $0), $0.color, $0.kind == .underline)
         })
+    }
+
+    func toggleWriting() {
+        writing.toggle()
+        reader.writing = writing
+    }
+
+    func share() {
+        let title = books?.documents.first { $0.id == id }?.title ?? "Book"
+        if let url = reader.annotatedCopy(title: title) { shareFiles([url]) }
     }
 
     func toggleBookmark() {

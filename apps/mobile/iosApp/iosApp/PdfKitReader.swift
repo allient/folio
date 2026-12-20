@@ -9,6 +9,7 @@ final class PdfKitReader: NSObject, ReaderEngine {
     var nativeView: Any { view }
     var listener: ReaderListener?
     private var drawn: [PDFAnnotation] = []
+    private var ink: PdfInkOverlay?
 
     override init() {
         super.init()
@@ -20,9 +21,33 @@ final class PdfKitReader: NSObject, ReaderEngine {
 
     func open(path: String) -> Bool {
         guard let document = PDFDocument(url: URL(fileURLWithPath: path)), document.pageCount > 0 else { return false }
+        view.pageOverlayViewProvider = ink
         view.document = document
         pageChanged()
         return true
+    }
+
+    /// Puts a pen canvas over every page; call before [open].
+    func keepInk(books: IosBooks, id: String) { ink = PdfInkOverlay(books: books, id: id) }
+
+    /// While writing, the pen draws on the pages instead of selecting and scrolling them.
+    var writing: Bool {
+        get { ink?.writing ?? false }
+        set { view.isInMarkupMode = newValue; ink?.writing = newValue }
+    }
+
+    /// A copy of the book with its marks and ink drawn into it, for sharing; the stored file is never written.
+    func annotatedCopy(title: String) -> URL? {
+        guard let source = view.document?.documentURL, let copy = PDFDocument(url: source) else { return nil }
+        for mark in drawn {
+            guard let page = mark.page, let index = view.document?.index(for: page), let target = copy.page(at: index),
+                  let clone = mark.copy() as? PDFAnnotation else { continue }
+            target.addAnnotation(clone)
+        }
+        ink?.draw(into: copy)
+        let name = title.components(separatedBy: CharacterSet(charactersIn: "/\\:")).joined(separator: "_")
+        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(name + " (annotated).pdf")
+        return copy.write(to: url) ? url : nil
     }
 
     func pageCount() -> Int32 { Int32(view.document?.pageCount ?? 0) }

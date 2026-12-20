@@ -10,7 +10,7 @@ Branch `feature/ios-port`; delivery: ask-on-risk; runner: `bun run test:android`
 - P1 (S1) Library on iPad. Done: common SQLite storage, `NotebookHome`, folders, saved preferences, thumbnails with paper and ink, PDF/PNG export. Pending: native dialogs, localised native strings.
 - P2 (S1) Notebook editor, core. Done: PencilKit, pages (add, reorder, duplicate, delete), all page templates and paper colours from shared code. Pending: infinite canvas, own templates, page tabs.
 - P3 (S1) Objects and tools. Started: typed text and pictures (add, move, resize, delete; same fields as Android). Pending: fonts and styles, tables, sticky notes, shapes, lasso on objects, stickers, stamps, laser, recordings, study covers.
-- P4 (S1) Reader. Done: PDF import, reading, search, saved page, contents, bookmarks, highlight and underline in Android's anchor format. Pending: pen annotations, notes, covers, display adjustments, export, EPUB (Readium Swift).
+- P4 (S1) Reader. Done: PDF import, reading, search, saved page, contents, bookmarks, highlight and underline in Android's anchor format. Pen annotations (PencilKit per page, Android anchor fields) and annotated-copy sharing done. Pending: notes, covers, display adjustments, EPUB.
 - P5 (S1) Files. Done: PDF/PNG export; `.folio` notebook export and import, and import of a library backup (notebooks and folders), checked both ways with Android. Books and marks of a library backup are restored, and a book gets its file back when the same PDF is imported. Whole-library export. Pending: automatic backups, import of Word/PDF as notebook, open-with.
 - P6 (S1) Live boards, handwriting recognition and Beautify, Office import, analytics, updates. Pending.
 
@@ -22,3 +22,4 @@ Branch `feature/ios-port`; delivery: ask-on-risk; runner: `bun run test:android`
 - L4 2026-12-19: "commit and push and contineu". `.folio` added with `com.squareup.zstd:zstd-kmp-okio` (iOS only). Fixed before enabling import: saving ink on iPad rewrote every stroke of the page as a plain pen and ignored lasso moves and eraser cuts (`updatedFrom`, PencilKit transform and mask). Lasso move and pixel eraser on the simulator: not exercised.
 - L5 2026-12-19: "commit and push and continue". Fixed iPad book records to match Android (SHA-256 content hash, `pdf`, `{"page":n}` locator). Library restore tested with an archive built by the shared writers, not with one exported by an Android device.
 - L6 2026-12-19: the iPad library backup was restored on the MNP1095 (isolated files and databases): two notebooks, one book with page, bookmark and highlight.
+- L7 2026-12-19: "temrina todo lo que queda no necesita spreguntarme continua". A PKCanvasView must not be its own delegate (endless recursion, crash on first stroke).

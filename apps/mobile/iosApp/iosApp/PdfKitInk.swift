@@ -1,0 +1,189 @@
+import UIKit
+import PDFKit
+import PencilKit
+import Shared
+
+/// A PencilKit canvas over each PDF page. Strokes are kept as the ink annotations Android's reader writes,
+/// in PDF page space, so they survive backups in both directions.
+final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
+    private let books: IosBooks
+    private let id: String
+    private let picker = PKToolPicker()
+    private var canvases: [Int: PageInkCanvas] = [:]
+
+    var writing = false {
+        didSet {
+            canvases.values.forEach { $0.writing = writing }
+            if let canvas = canvases.values.first(where: { $0.window != nil }) { show(on: canvas) }
+        }
+    }
+
+    init(books: IosBooks, id: String) {
+        self.books = books
+        self.id = id
+        super.init()
+    }
+
+    func pdfView(_ view: PDFView, overlayViewFor page: PDFPage) -> UIView? {
+        guard let index = view.document?.index(for: page) else { return nil }
+        if let canvas = canvases[index] { return canvas }
+        let canvas = PageInkCanvas(page: page)
+        canvas.load = { [unowned self] size in
+            PKDrawing(strokes: Self.strokes(books.ink(documentId: id, page: Int32(index)),
+                                            colors: books.inkColors(documentId: id, page: Int32(index)).map { $0.int32Value },
+                                            page: page, size: size))
+        }
+        canvas.save = { [unowned self] drawing, size in
+            let saved = Self.saved(drawing, page: page, size: size)
+            books.saveInk(documentId: id, page: Int32(index), strokes: saved.strokes, colors: saved.colors.map { KotlinInt(int: $0) })
+        }
+        canvas.writing = writing
+        picker.addObserver(canvas)
+        canvases[index] = canvas
+        return canvas
+    }
+
+    func pdfView(_ pdfView: PDFView, willDisplayOverlayView overlayView: UIView, for page: PDFPage) {
+        if writing, let canvas = overlayView as? PageInkCanvas { show(on: canvas) }
+    }
+
+    private func show(on canvas: PageInkCanvas) {
+        picker.setVisible(writing, forFirstResponder: canvas)
+        if writing { canvas.becomeFirstResponder() } else { canvas.resignFirstResponder() }
+    }
+
+    /// Writes every page's ink into [document] as PDF ink annotations.
+    func draw(into document: PDFDocument) {
+        for index in 0..<document.pageCount {
+            let strokes = books.ink(documentId: id, page: Int32(index))
+            let colors = books.inkColors(documentId: id, page: Int32(index))
+            guard let page = document.page(at: index) else { continue }
+            for (stroke, color) in zip(strokes, colors) where !stroke.points.isEmpty {
+                let points = stroke.points.map { CGPoint(x: CGFloat($0.x), y: CGFloat($0.y)) }
+                let width = CGFloat(stroke.width)
+                let path = UIBezierPath()
+                path.move(to: points[0])
+                if points.count == 1 { path.addLine(to: points[0]) } else { points.dropFirst().forEach { path.addLine(to: $0) } }
+                let bounds = path.bounds.insetBy(dx: -width, dy: -width)
+                // The path of an ink annotation is relative to its bounds.
+                path.apply(CGAffineTransform(translationX: -bounds.minX, y: -bounds.minY))
+                let annotation = PDFAnnotation(bounds: bounds, forType: .ink, withProperties: nil)
+                let border = PDFBorder()
+                border.lineWidth = width
+                annotation.border = border
+                annotation.color = Self.color(color.int32Value).withAlphaComponent(stroke.brush.contains("Highlighter") ? 0.4 : 1)
+                annotation.add(path)
+                page.addAnnotation(annotation)
+            }
+        }
+    }
+
+    private static func color(_ argb: Int32) -> UIColor {
+        let value = UInt32(bitPattern: argb)
+        return UIColor(red: CGFloat((value >> 16) & 255) / 255, green: CGFloat((value >> 8) & 255) / 255,
+                       blue: CGFloat(value & 255) / 255, alpha: 1)
+    }
+
+    private static func argb(_ color: UIColor) -> Int32 {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        func byte(_ part: CGFloat) -> UInt32 { UInt32((min(max(part, 0), 1) * 255).rounded()) }
+        return Int32(bitPattern: 0xFF00_0000 | byte(red) << 16 | byte(green) << 8 | byte(blue))
+    }
+
+    /// Canvas points of a [size] that shows the page: PDF space has its origin at the bottom and may be rotated.
+    private static func toCanvas(_ page: PDFPage, size: CGSize) -> CGAffineTransform {
+        let box = page.bounds(for: .cropBox)
+        let turned = page.rotation % 180 != 0
+        let width = turned ? box.height : box.width
+        let height = turned ? box.width : box.height
+        let scale = size.width / max(width, 1)
+        return page.transform(for: .cropBox)
+            .concatenating(CGAffineTransform(scaleX: scale, y: -scale))
+            .concatenating(CGAffineTransform(translationX: 0, y: height * scale))
+    }
+
+    private static func strokes(_ saved: [PdfInkStroke], colors: [Int32], page: PDFPage, size: CGSize) -> [PKStroke] {
+        let transform = toCanvas(page, size: size)
+        let scale = sqrt(abs(transform.a * transform.d - transform.b * transform.c))
+        return zip(saved, colors).compactMap { stroke, color in
+            guard !stroke.points.isEmpty else { return nil }
+            let width = CGFloat(stroke.width) * scale
+            let points = stroke.points.map { point in
+                PKStrokePoint(location: CGPoint(x: CGFloat(point.x), y: CGFloat(point.y)).applying(transform),
+                              timeOffset: TimeInterval(point.elapsedMillis) / 1000, size: CGSize(width: width, height: width),
+                              opacity: 1, force: CGFloat(point.pressure), azimuth: 0, altitude: .pi / 2)
+            }
+            let kind: PKInk.InkType = stroke.brush.contains("Highlighter") ? .marker : .pen
+            return PKStroke(ink: PKInk(kind, color: Self.color(color)), path: PKStrokePath(controlPoints: points, creationDate: Date()))
+        }
+    }
+
+    private static func saved(_ drawing: PKDrawing, page: PDFPage, size: CGSize) -> (strokes: [PdfInkStroke], colors: [Int32]) {
+        let transform = toCanvas(page, size: size)
+        let scale = sqrt(abs(transform.a * transform.d - transform.b * transform.c))
+        let back = transform.inverted()
+        let box = page.bounds(for: .cropBox)
+        let pageWidth = page.rotation % 180 == 0 ? box.width : box.height
+        var strokes: [PdfInkStroke] = []
+        var colors: [Int32] = []
+        for stroke in drawing.strokes {
+            // The lasso leaves a transform on a moved stroke, and the eraser a mask on a cut one.
+            let pieces: [[PKStrokePoint]] = stroke.mask == nil ? [Array(stroke.path)]
+                : stroke.maskedPathRanges.map { Array(stroke.path.interpolatedPoints(in: $0, by: .parametricStep(1))) }
+            for piece in pieces where !piece.isEmpty {
+                let points = piece.map { point -> InkPoint in
+                    let location = point.location.applying(stroke.transform).applying(back)
+                    return InkPoint(x: Float(location.x), y: Float(location.y), pressure: Float(min(max(point.force, 0), 1)),
+                                    elapsedMillis: Int64(point.timeOffset * 1000))
+                }
+                let width = (piece.first?.size.width ?? 2) / max(scale, 0.01)
+                strokes.append(PdfInkStroke(points: points, width: Float(width), normalizedWidth: Float(width / max(pageWidth, 1)),
+                                            brush: stroke.ink.inkType == .marker ? "Highlighter" : "Pen"))
+                colors.append(argb(stroke.ink.color))
+            }
+        }
+        return (strokes, colors)
+    }
+}
+
+/// One page's canvas. PDFKit sizes it to the page; the drawing is loaded once the size is known.
+final class PageInkCanvas: PKCanvasView {
+    /// A canvas must not be its own delegate: PencilKit forwards each call back to itself until the stack runs out.
+    private final class Changes: NSObject, PKCanvasViewDelegate {
+        var changed: () -> Void = {}
+        func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) { changed() }
+    }
+    private let changes = Changes()
+
+    var load: ((CGSize) -> PKDrawing)?
+    var save: ((PKDrawing, CGSize) -> Void)?
+    var writing = false { didSet { isUserInteractionEnabled = writing } }
+    private var loadedSize = CGSize.zero
+    private var loading = false
+
+    init(page: PDFPage) {
+        super.init(frame: .zero)
+        backgroundColor = .clear
+        isOpaque = false
+        isScrollEnabled = false
+        drawingPolicy = .anyInput
+        // PDF pages are paper: dark mode must not turn black ink white.
+        overrideUserInterfaceStyle = .light
+        changes.changed = { [unowned self] in
+            if !loading, loadedSize.width > 0 { save?(drawing, loadedSize) }
+        }
+        delegate = changes
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.width > 0, bounds.size != loadedSize, let load else { return }
+        loading = true
+        loadedSize = bounds.size
+        drawing = load(bounds.size)
+        loading = false
+    }
+}

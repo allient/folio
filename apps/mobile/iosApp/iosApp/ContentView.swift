@@ -96,17 +96,7 @@ struct ContentView: View {
         }
     }
 
-    private func share(_ files: [Any]) {
-        // After the Compose dialog that asked for it has closed.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            guard let top = topController() else { return }
-            let share = UIActivityViewController(activityItems: files, applicationActivities: nil)
-            share.popoverPresentationController?.sourceView = top.view
-            share.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 1, height: 1)
-            share.popoverPresentationController?.permittedArrowDirections = []
-            top.present(share, animated: true)
-        }
-    }
+    private func share(_ files: [Any]) { shareFiles(files) }
 
     private func importBook(_ url: URL, _ folder: String?) -> Bool {
         let reader = PdfKitReader()
@@ -114,6 +104,19 @@ struct ContentView: View {
         guard reader.open(path: url.path) else { return false }
         return library.core.books.import(source: url.path, title: url.deletingPathExtension().lastPathComponent,
                                          pageCount: reader.pageCount(), folderId: folder)
+    }
+}
+
+/// The system share sheet, over whatever is on screen.
+func shareFiles(_ files: [Any]) {
+    // After the Compose dialog or menu that asked for it has closed.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+        guard let top = topController() else { return }
+        let share = UIActivityViewController(activityItems: files, applicationActivities: nil)
+        share.popoverPresentationController?.sourceView = top.view
+        share.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 1, height: 1)
+        share.popoverPresentationController?.permittedArrowDirections = []
+        top.present(share, animated: true)
     }
 }
 

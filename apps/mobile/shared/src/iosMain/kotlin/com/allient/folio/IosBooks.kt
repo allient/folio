@@ -6,6 +6,10 @@ import androidx.compose.runtime.setValue
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import com.allient.folio.reader.AnnotationKind
+import com.allient.folio.reader.PdfInkStroke
+import com.allient.folio.reader.pdfInkAnchor
+import com.allient.folio.reader.pdfInkStroke
+import kotlin.math.abs
 import com.allient.folio.reader.PdfMarkRect
 import com.allient.folio.reader.ReaderAnnotation
 import com.allient.folio.reader.ReaderDocument
@@ -160,6 +164,35 @@ class IosBooks(private val directory: String = documentsPath("books"), database:
         save(ReaderAnnotation(newId(), documentId, if (underline) AnnotationKind.UNDERLINE else AnnotationKind.HIGHLIGHT,
             pdfAnchor(page, rects), quote = quote, createdAt = nowMillis()))
     }
+
+    /** The pen strokes written on a page, oldest first. */
+    fun ink(documentId: String, page: Int): List<PdfInkStroke> = pageInk(documentId, page).map { it.second }
+    fun inkColors(documentId: String, page: Int): List<Int> = pageInk(documentId, page).map { it.first.color }
+
+    private fun pageInk(documentId: String, page: Int) = annotations(documentId)
+        .filter { it.kind == AnnotationKind.INK && it.page == page }
+        .mapNotNull { annotation -> pdfInkStroke(annotation.anchor)?.let { annotation to it } }
+
+    /**
+     * The page's ink after the pen canvas changed it. A stroke whose points came back unchanged keeps its saved
+     * annotation, with the Android brush, note and dates; the others were drawn or erased.
+     */
+    fun saveInk(documentId: String, page: Int, strokes: List<PdfInkStroke>, colors: List<Int>) {
+        val old = pageInk(documentId, page).toMutableList()
+        strokes.forEachIndexed { index, stroke ->
+            val same = old.indexOfFirst { (_, saved) -> samePoints(saved, stroke) }
+            if (same >= 0) old.removeAt(same)
+            else {
+                val now = nowMillis()
+                save(ReaderAnnotation(newId(), documentId, AnnotationKind.INK, pdfInkAnchor(page, stroke), color = colors[index], createdAt = now, updatedAt = now))
+            }
+        }
+        old.forEach { removeAnnotation(it.first.id) }
+    }
+
+    /** Within a tenth of a PDF point: the canvas works in screen units and back. */
+    private fun samePoints(a: PdfInkStroke, b: PdfInkStroke) = a.points.size == b.points.size &&
+        a.points.indices.all { abs(a.points[it].x - b.points[it].x) < .1f && abs(a.points[it].y - b.points[it].y) < .1f }
 
     fun rects(annotation: ReaderAnnotation): List<PdfMarkRect> = pdfAnchorRects(annotation.anchor)
 
