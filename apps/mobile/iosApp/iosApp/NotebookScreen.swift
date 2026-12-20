@@ -20,6 +20,7 @@ struct NotebookScreen: View {
     @State private var showingRecordings = false
     @State private var reading: ReadWriting?
     @StateObject private var recorder = NoteRecorder()
+    @StateObject private var beautify = Beautify()
 
     private enum Mode { case write, cover, study, laser }
 
@@ -81,6 +82,7 @@ struct NotebookScreen: View {
                                     arranging = false; mode = mode == .cover ? .write : .cover
                                 }
                             }
+                            BeautifyToggle(beautify: beautify, library: library.core, noteId: noteId, pageId: page.id)
                             Button("Handwriting to text", systemImage: "text.viewfinder") {
                                 Handwriting.read(library.core.strokes(noteId: noteId, pageId: page.id), aspect: aspect) { reading = ReadWriting(text: $0, problem: $1) }
                             }
@@ -186,7 +188,8 @@ struct NotebookScreen: View {
                         .allowsHitTesting(mode == .write)
                         .id(page.id + page.template_)
                 } else {
-                    PageCanvas(library: library, noteId: noteId, pageId: page.id, dark: IosPaperKt.paperIsDark(paperColor: page.paperColor))
+                    PageCanvas(library: library, noteId: noteId, pageId: page.id, dark: IosPaperKt.paperIsDark(paperColor: page.paperColor),
+                               version: beautify.version, wrote: { beautify.wrote(library.core, noteId: noteId, pageId: page.id, aspect: aspect) })
                         .allowsHitTesting(!arranging && mode == .write)
                         .id(page.id + page.paperColor)
                         .background(PageObjectsLayer(page: page).id(library.revision))
@@ -203,6 +206,8 @@ struct NotebookScreen: View {
                 .overlay {
                     studyLayer(page)
                 }
+                .overlay { PlaybackVeil(library: library.core, noteId: noteId, page: page, recorder: recorder) }
+                .overlay(alignment: .bottom) { ReplaceBar(beautify: beautify, library: library.core, recorder: recorder) }
                 .aspectRatio(endless ? nil : aspect, contentMode: .fit)
                 .shadow(color: .black.opacity(endless ? 0 : 0.15), radius: 6)
                 .padding(endless ? 0 : 16)
@@ -244,7 +249,9 @@ struct NotebookScreen: View {
                     RecordingsSheet(library: library, noteId: noteId, recorder: recorder)
                 }
                 .sheet(item: $reading) { found in
-                    ReadWritingSheet(text: found.text, problem: found.problem) { library.core.addText(noteId: noteId, pageId: page.id, text: $0); arranging = true }
+                    ReadWritingSheet(text: found.text, problem: found.problem, replace: { words in
+                        beautify.replace(library.core, noteId: noteId, pageId: page.id, ids: library.core.writingIds(noteId: noteId, pageId: page.id), text: words)
+                    }) { library.core.addText(noteId: noteId, pageId: page.id, text: $0); arranging = true }
                 }
                 .onDisappear { recorder.stop() }
                 .sheet(isPresented: $stamping) {
@@ -275,10 +282,13 @@ private struct PageCanvas: UIViewRepresentable {
     let noteId: String
     let pageId: String
     let dark: Bool
+    var version = 0
+    var wrote: () -> Void = {}
 
     final class Coordinator: NSObject, InkSurfaceListener {
         let surface = PencilInkSurface()
         var save: ([NativeStroke]) -> Void = { _ in }
+        var version = 0
         func strokesChanged(strokes: [NativeStroke]) { save(strokes) }
     }
 
@@ -286,7 +296,8 @@ private struct PageCanvas: UIViewRepresentable {
 
     func makeUIView(context: Self.Context) -> UIView {
         let coordinator = context.coordinator
-        coordinator.save = { library.core.saveStrokes(noteId: noteId, pageId: pageId, strokes: $0) }
+        coordinator.version = version
+        coordinator.save = { library.core.saveStrokes(noteId: noteId, pageId: pageId, strokes: $0); wrote() }
         coordinator.surface.listener = coordinator
         // On dark paper PencilKit shows dark ink as light; the stored colour stays.
         coordinator.surface.canvas.overrideUserInterfaceStyle = dark ? .dark : .light
@@ -295,7 +306,11 @@ private struct PageCanvas: UIViewRepresentable {
         return coordinator.surface.canvas
     }
 
-    func updateUIView(_ uiView: UIView, context: Self.Context) {}
+    func updateUIView(_ uiView: UIView, context: Self.Context) {
+        guard context.coordinator.version != version else { return }
+        context.coordinator.version = version
+        context.coordinator.surface.show(strokes: library.core.strokes(noteId: noteId, pageId: pageId))
+    }
 
     static func dismantleUIView(_ uiView: UIView, coordinator: Coordinator) { coordinator.surface.close() }
 }

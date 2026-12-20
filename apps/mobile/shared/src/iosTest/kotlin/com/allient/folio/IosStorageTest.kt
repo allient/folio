@@ -169,4 +169,41 @@ class IosStorageTest {
         assertEquals(listOf("84 mm", "1", "2"), labels())
         assertNull(library.createTextNotebook("Empty", null, listOf(emptyList()), 2, .1f))
     }
+
+    @Test fun recordingsTimeInkWritingBecomesTextAndGroupsMoveTogether() {
+        val library = IosLibrary("$directory/more.db", books())
+        library.start()
+        repeat(100) { if (library.loading) NSRunLoop.mainRunLoop().runUntilDate(NSDate.dateWithTimeIntervalSinceNow(.05)) }
+        val id = library.createNotebook("More", null, "ruled")
+        fun page() = library.notebook(id)!!.pages.single()
+        val line = NativeStroke("Pen", -1, 2f, listOf(InkPoint(.1f, .2f, 1f), InkPoint(.3f, .25f, 1f)))
+        library.recordingStarted()
+        NSRunLoop.mainRunLoop().runUntilDate(NSDate.dateWithTimeIntervalSinceNow(.05))
+        library.saveStrokes(id, page().id, listOf(line))
+        val source = "$directory/take.m4a"
+        FileSystem.SYSTEM.write(source.toPath()) { writeUtf8("x") }
+        library.addRecording(id, source, "take")
+        val recording = library.recordings(id).single()
+        assertEquals(1, library.unwritten(id, page().id, recording.id, 0).size)
+        assertTrue(library.unwritten(id, page().id, recording.id, 600_000).isEmpty())
+        FileSystem.SYSTEM.delete(recording.path.toPath())
+
+        val ids = library.writingIds(id, page().id)
+        assertTrue(library.replaceWriting(id, page().id, ids, "Heart").isNotEmpty())
+        assertTrue(page().strokes.isEmpty())
+        assertEquals("Heart", page().texts.single().text)
+        library.undoReplace()
+        assertEquals(ids, page().strokes.map { it.id })
+        assertTrue(page().texts.isEmpty())
+
+        library.addSticky(id, page().id, "a")
+        library.addShape(id, page().id, "Cube", 1)
+        val chosen = listOf(page().blocks.single().id, page().strokes.last().id)
+        val x = page().blocks.single().x
+        library.moveObjects(id, page().id, chosen, .1f, 0f)
+        assertEquals(x + .1f, page().blocks.single().x, .001f)
+        library.removeObjects(id, page().id, chosen)
+        assertTrue(page().blocks.isEmpty())
+        assertEquals(ids, page().strokes.map { it.id })
+    }
 }

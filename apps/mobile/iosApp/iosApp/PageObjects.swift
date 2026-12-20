@@ -224,10 +224,33 @@ struct ArrangeLayer: View {
     let page: NotebookPage
     let edit: (_ id: String, _ text: String) -> Void
 
+    /// Objects chosen by dragging a box around them: they move and are deleted together.
+    @State private var chosen: Set<String> = []
+    @State private var box: CGRect?
+
+    private func frames(_ size: CGSize) -> [(String, CGRect)] {
+        page.images.map { ($0.id, imageFrame($0, size: size)) } + page.blocks.map { ($0.id, blockFrame($0, size: size)) }
+            + page.strokes.filter { IosLibraryKt.isDrawnShape(stroke: $0) }.map { ($0.id, shapeFrame($0, size: size)) }
+            + page.texts.map { ($0.id, textFrame($0, size: size)) }
+    }
+
     var body: some View {
         GeometryReader { space in
             ZStack(alignment: .topLeading) {
                 Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture { chosen = [] }
+                    .gesture(DragGesture().onChanged { drag in
+                        box = CGRect(x: min(drag.startLocation.x, drag.location.x), y: min(drag.startLocation.y, drag.location.y),
+                                     width: abs(drag.translation.width), height: abs(drag.translation.height))
+                    }.onEnded { _ in
+                        if let box { chosen = Set(frames(space.size).filter { box.contains(CGPoint(x: $0.1.midX, y: $0.1.midY)) }.map(\.0)) }
+                        box = nil
+                    })
+                if let box {
+                    Rectangle().stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                        .frame(width: box.width, height: box.height).position(x: box.midX, y: box.midY)
+                }
                 ForEach(page.images, id: \.id) { image in
                     handle(image.id, frame: imageFrame(image, size: space.size), size: space.size, text: nil)
                 }
@@ -241,13 +264,22 @@ struct ArrangeLayer: View {
                 ForEach(page.texts, id: \.id) { text in
                     handle(text.id, frame: textFrame(text, size: space.size), size: space.size, text: text)
                 }
+                if !chosen.isEmpty {
+                    Button("Delete selection", systemImage: "trash", role: .destructive) {
+                        library.removeObjects(noteId: noteId, pageId: page.id, ids: Array(chosen)); chosen = []
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .padding(8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                }
             }
         }
     }
 
     private func handle(_ id: String, frame: CGRect, size: CGSize, text: InkText?, note: String? = nil, label: String = "Picture") -> some View {
-        ObjectHandle(frame: frame) { move in
-            library.moveObject(noteId: noteId, pageId: page.id, id: id, dx: Float(move.width / size.width), dy: Float(move.height / size.height))
+        ObjectHandle(frame: frame, chosen: chosen.contains(id)) { move in
+            library.moveObjects(noteId: noteId, pageId: page.id, ids: chosen.contains(id) ? Array(chosen) : [id],
+                                dx: Float(move.width / size.width), dy: Float(move.height / size.height))
         }
         .contextMenu {
             if let words = text?.text ?? note { Button("Edit text", systemImage: "pencil") { edit(id, words) } }
@@ -262,12 +294,13 @@ struct ArrangeLayer: View {
 
 private struct ObjectHandle: View {
     let frame: CGRect
+    var chosen = false
     let moved: (CGSize) -> Void
     @State private var drag = CGSize.zero
 
     var body: some View {
         Rectangle()
-            .fill(Color.accentColor.opacity(0.08))
+            .fill(Color.accentColor.opacity(chosen ? 0.3 : 0.08))
             .overlay(Rectangle().stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
             .frame(width: max(frame.width + 12, 44), height: max(frame.height + 12, 44))
             .contentShape(Rectangle())

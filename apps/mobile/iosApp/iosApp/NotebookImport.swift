@@ -49,12 +49,27 @@ enum NotebookImport {
         return page.rotation % 180 == 0 ? box : CGSize(width: box.height, height: box.width)
     }
 
+    /// A document's text as typed pages, one chapter per PDF page; its design and pictures are not kept.
+    static func text(_ core: IosLibrary, pdf url: URL, title: String, folder: String?) -> String? {
+        guard let document = PDFDocument(url: url), !document.isLocked, document.pageCount <= 500 else { return nil }
+        let font = bodyFont
+        let chapters: [[String]] = (0..<document.pageCount).map { index in
+            (document.page(at: index)?.string ?? "").components(separatedBy: .newlines).flatMap { wrap($0, font: font, width: 0.84 * 1200) }
+        }.filter { !$0.isEmpty }
+        return core.createTextNotebook(title: title, folderId: folder, chapters: chapters,
+                                       linesPerPage: Int32(Int((0.89 * 1920) / (font.lineHeight * 1.3))), firstBaseline: Float(0.06 + font.ascender / 1920))
+    }
+
+    // The reference page is 1200 x 1920, where a text of size 19 is 38 pixels tall.
+    private static var bodyFont: UIFont {
+        let system = UIFont.systemFont(ofSize: 38)
+        return system.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: 38) } ?? system
+    }
+
     /// The book's text as typed pages; images and styling are not kept.
     static func epub(_ core: IosLibrary, url: URL, title: String, folder: String?) -> String? {
         guard let book = IosEpubKt.unpackEpub(path: url.path, id: "import") else { return nil }
-        // The reference page is 1200 x 1920, where a text of size 19 is 38 pixels tall.
-        let system = UIFont.systemFont(ofSize: 38)
-        let font = system.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: 38) } ?? system
+        let font = bodyFont
         let linesPerPage = Int((0.89 * 1920) / (font.lineHeight * 1.3))
         let chapters: [[String]] = book.chapters.map { chapter in
             let html = (try? String(contentsOfFile: chapter.file, encoding: .utf8)) ?? ""

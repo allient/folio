@@ -14,6 +14,7 @@ struct ContentView: View {
     @State private var open: [Destination] = []
     @State private var picker = DocumentPicker()
     @State private var notice: String?
+    @State private var officeChoice: OfficeChoice?
     @State private var importFailed = false
     @State private var exportProblem: String?
     @State private var backups: BackupKeeper?
@@ -54,6 +55,10 @@ struct ContentView: View {
         }
         .onChange(of: scenePhase) { _, phase in if phase == .background { backups?.backUpIfChanged() } }
         .tint(Color(red: 0x2F / 255, green: 0x7A / 255, blue: 0x68 / 255))
+        .confirmationDialog("Import as notebook", isPresented: Binding(get: { officeChoice != nil }, set: { if !$0 { officeChoice = nil } }), presenting: officeChoice) { choice in
+            Button("Editable text") { importOffice(choice, editable: true) }
+            Button("Pictures") { importOffice(choice, editable: false) }
+        }
         .alert(exportProblem ?? "", isPresented: Binding(get: { exportProblem != nil }, set: { if !$0 { exportProblem = nil } })) { Button("OK") {} }
         .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) { Button("OK") {} }
         .alert("Could not import that book", isPresented: $importFailed) { Button("OK") {} }
@@ -158,7 +163,18 @@ struct ContentView: View {
     }
 
     private func importNotebook(_ source: URL, _ folder: String?) {
-        asPdf(source) { makeNotebook($0, folder) }
+        guard OfficeDocument.isOffice(source) else { makeNotebook(source, folder); return }
+        // The picked copy is kept while the person chooses.
+        officeChoice = OfficeChoice(url: source, folder: folder)
+    }
+
+    private func importOffice(_ choice: OfficeChoice, editable: Bool) {
+        asPdf(choice.url) { pdf in
+            guard editable else { makeNotebook(pdf, choice.folder); return }
+            let title = choice.url.deletingPathExtension().lastPathComponent
+            if let id = NotebookImport.text(library.core, pdf: pdf, title: title, folder: choice.folder) { open = [.notebook(id)] }
+            else { notice = String(localized: "Could not import that file as a notebook") }
+        }
     }
 
     private func makeNotebook(_ url: URL, _ folder: String?) {
@@ -250,4 +266,9 @@ private struct SharedLibrary: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Self.Context) {}
+}
+
+private struct OfficeChoice {
+    let url: URL
+    let folder: String?
 }

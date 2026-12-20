@@ -23,7 +23,7 @@ import kotlin.math.min
  * last saw by reference, from both ends, and adds or removes only the strokes in between; given the same list it does
  * nothing. Everything but the worker's build runs on the main thread, like the canvas.
  */
-internal class StrokeIndex {
+internal class StrokeIndex : ConnectorIndex {
     private object StrokeBox : BoxOf<InkStroke> {
         override fun minX(item: InkStroke) = item.bounds.left
         override fun minY(item: InkStroke) = item.bounds.top
@@ -37,7 +37,7 @@ internal class StrokeIndex {
     private var generation = 0
 
     /** Whether the tree is built: queries through it are cheap, and [sync] only edits it. */
-    val ready get() = indexed != null
+    override val ready get() = indexed != null
 
     /** The widest stroke indexed since the last build (never smaller than the widest one held), in 600-unit page widths. */
     var maxWidth = 0f
@@ -64,7 +64,7 @@ internal class StrokeIndex {
     }
 
     /** Makes the index hold exactly [strokes] (strokes without points are left out: no tool can touch them). */
-    fun sync(strokes: List<InkStroke>) {
+    override fun sync(strokes: List<InkStroke>) {
         val old = indexed
         if (strokes === old) return
         if (old == null) { adopt(strokes); return }
@@ -97,7 +97,7 @@ internal class StrokeIndex {
     fun widest(strokes: List<InkStroke>): Float = if (ready) { sync(strokes); maxWidth } else strokes.maxOfOrNull { it.width } ?: 0f
 
     /** The synced strokes whose boxes meet the box (page fractions), in no particular order. */
-    fun near(left: Float, top: Float, right: Float, bottom: Float): List<InkStroke> = tree.search(left, top, right, bottom)
+    override fun near(left: Float, top: Float, right: Float, bottom: Float): List<InkStroke> = tree.search(left, top, right, bottom)
 
     /**
      * The strokes of [strokes] whose boxes meet the box (page fractions) grown by [padding], in page order: through the

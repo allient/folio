@@ -1,15 +1,20 @@
 package com.allient.folio
 
 import androidx.compose.ui.geometry.Offset
-import java.util.Collections
-import java.util.IdentityHashMap
 
 /**
  * Lines and arrows that stay attached: while lassoed shapes are dragged, a straight line or arrow from the Shapes tool
  * whose end touches one of them (within [tolerance] pixels of its outline box) moves that end along and is redrawn, head
  * included. Nothing is stored about the link: it is found from the drawing each time, so old notes behave the same.
  */
-internal object StickyConnectors {
+/** The page's spatial index, where the platform has one. */
+interface ConnectorIndex {
+    val ready: Boolean
+    fun sync(strokes: List<InkStroke>)
+    fun near(left: Float, top: Float, right: Float, bottom: Float): List<InkStroke>
+}
+
+object StickyConnectors {
     enum class Kind { Line, Arrow, DoubleArrow }
 
     /** The connector kind of [stroke], read from the shape of its points, or null when it is not one. */
@@ -31,7 +36,7 @@ internal object StickyConnectors {
      * strokes near the selected shapes are looked at.
      */
     fun attach(baseline: List<InkStroke>, selected: Set<String>, width: Float, height: Float, tolerance: Float,
-               index: StrokeIndex? = null, editable: (InkStroke) -> Boolean): Attachments {
+               index: ConnectorIndex? = null, editable: (InkStroke) -> Boolean): Attachments {
         val boxes = baseline.filter { it.id in selected && it.points.isNotEmpty() && kind(it) == null }.map { stroke ->
             val box = stroke.bounds
             floatArrayOf(box.left * width - tolerance, box.top * height - tolerance, box.right * width + tolerance, box.bottom * height + tolerance)
@@ -41,13 +46,13 @@ internal object StickyConnectors {
         // A connector's box holds its ends, so one attached to a shape has a box meeting that shape's (one pixel more for rounding).
         val near = index?.takeIf { it.ready }?.let {
             it.sync(baseline)
-            val found: MutableSet<InkStroke> = Collections.newSetFromMap(IdentityHashMap())
-            for (b in boxes) found += it.near((b[0] - 1f) / width, (b[1] - 1f) / height, (b[2] + 1f) / width, (b[3] + 1f) / height)
+            val found = HashSet<String>()
+            for (b in boxes) it.near((b[0] - 1f) / width, (b[1] - 1f) / height, (b[2] + 1f) / width, (b[3] + 1f) / height).forEach { s -> found += s.id }
             found
         }
         val links = ArrayList<Link>()
         baseline.forEachIndexed { position, stroke ->
-            if (near != null && stroke !in near) return@forEachIndexed
+            if (near != null && stroke.id !in near) return@forEachIndexed
             if (stroke.id in selected || !editable(stroke)) return@forEachIndexed
             val kind = kind(stroke) ?: return@forEachIndexed
             val moveStart = attached(stroke.points[0]); val moveEnd = attached(stroke.points[1])
@@ -97,7 +102,7 @@ internal object StickyConnectors {
  * meets the nearest matching edge of another shape within the tolerance, and the lines it meets on are shown as guides.
  * Boxes are left, top, right, bottom in pixels.
  */
-internal object ShapeSnap {
+object ShapeSnap {
     class Result(val dx: Float, val dy: Float, val guidesX: List<Float>, val guidesY: List<Float>)
 
     fun snap(moving: FloatArray, others: List<FloatArray>, tolerance: Float): Result {

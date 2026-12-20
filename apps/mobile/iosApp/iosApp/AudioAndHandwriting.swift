@@ -12,7 +12,7 @@ final class NoteRecorder: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var player: AVAudioPlayer?
     private var finish: ((URL) -> Void)?
 
-    func start(_ finish: @escaping (URL) -> Void) {
+    func start(started: @escaping () -> Void = {}, _ finish: @escaping (URL) -> Void) {
         AVAudioApplication.requestRecordPermission { granted in
             DispatchQueue.main.async {
                 guard granted else { self.problem = String(localized: "Allow the microphone in Settings to record"); return }
@@ -29,6 +29,7 @@ final class NoteRecorder: NSObject, ObservableObject, AVAudioPlayerDelegate {
                     self.recorder = recorder
                     self.finish = finish
                     self.recording = true
+                    started()
                 } catch { self.problem = String(localized: "Could not start recording") }
             }
         }
@@ -56,6 +57,9 @@ final class NoteRecorder: NSObject, ObservableObject, AVAudioPlayerDelegate {
         } catch { problem = String(localized: "Could not play that recording") }
     }
 
+    /// Where the playing recording is, in milliseconds.
+    var position: Int64 { Int64((player?.currentTime ?? 0) * 1000) }
+
     func stopPlaying() { player?.stop(); player = nil; playing = nil }
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) { playing = nil }
 }
@@ -73,12 +77,12 @@ struct RecordingsSheet: View {
                     Button("Start recording", systemImage: "record.circle") {
                         let core = library.core
                         let name = "Recording \(Date().formatted(date: .abbreviated, time: .shortened)).m4a"
-                        recorder.start { file in core.addRecording(noteId: noteId, source: file.path, name: name) }
+                        recorder.start(started: { core.recordingStarted() }) { file in core.addRecording(noteId: noteId, source: file.path, name: name) }
                         dismiss()
                     }
                 }
                 ForEach(library.core.recordings(noteId: noteId), id: \.id) { item in
-                    Button { recorder.toggle(item.id, path: item.path) } label: {
+                    Button { recorder.toggle(item.id, path: item.path); if recorder.playing != nil && !item.inkTimes.isEmpty { dismiss() } } label: {
                         Label(item.name, systemImage: recorder.playing == item.id ? "stop.fill" : "play.fill")
                     }
                     .swipeActions {
@@ -91,7 +95,6 @@ struct RecordingsSheet: View {
             .toolbar { Button("Done") { dismiss() } }
             .alert(recorder.problem ?? "", isPresented: Binding(get: { recorder.problem != nil }, set: { if !$0 { recorder.problem = nil } })) { Button("OK") {} }
         }
-        .onDisappear { recorder.stopPlaying() }
     }
 }
 
@@ -150,6 +153,7 @@ enum Handwriting {
 struct ReadWritingSheet: View {
     @State var text: String
     var problem: String?
+    var replace: ((String) -> Void)?
     let add: (String) -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -165,6 +169,7 @@ struct ReadWritingSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItemGroup(placement: .confirmationAction) {
+                    if let replace { Button("Replace writing") { replace(text); dismiss() }.disabled(text.isEmpty) }
                     Button("Copy") { UIPasteboard.general.string = text; dismiss() }.disabled(text.isEmpty)
                     Button("Add to page") { add(text); dismiss() }.disabled(text.isEmpty)
                 }
