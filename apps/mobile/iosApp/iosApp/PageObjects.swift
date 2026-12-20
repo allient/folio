@@ -305,6 +305,8 @@ struct ArrangeLayer: View {
             if let words = text?.text ?? note { Button("Edit text", systemImage: "pencil") { edit(id, words) } }
             Button("Larger", systemImage: "plus.magnifyingglass") { library.scaleObject(noteId: noteId, pageId: page.id, id: id, factor: 1.25) }
             Button("Smaller", systemImage: "minus.magnifyingglass") { library.scaleObject(noteId: noteId, pageId: page.id, id: id, factor: 0.8) }
+            Button("Move to previous page", systemImage: "arrow.up.doc") { _ = library.moveToPage(noteId: noteId, pageId: page.id, ids: [id], direction: -1) }
+            Button("Move to next page", systemImage: "arrow.down.doc") { _ = library.moveToPage(noteId: noteId, pageId: page.id, ids: [id], direction: 1) }
             Button("Delete", systemImage: "trash", role: .destructive) { library.removeObject(noteId: noteId, pageId: page.id, id: id) }
         }
         .accessibilityLabel(text?.text ?? label)

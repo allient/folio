@@ -360,6 +360,45 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
             blocks = page.blocks.filterNot { it.id in gone }, strokes = page.strokes.filterNot { it.id in gone })
     }
 
+    /**
+     * Moves objects to the page before (-1) or after (1). A sticky note takes along the ink, text and pictures
+     * whose middle rests on it. False when there is no such page.
+     */
+    fun moveToPage(noteId: String, pageId: String, ids: List<String>, direction: Int): Boolean {
+        val note = notebook(noteId) ?: return false
+        val from = note.pages.indexOfFirst { it.id == pageId }
+        val to = note.pages.getOrNull(from + direction)
+        if (from < 0 || to == null) return false
+        val page = note.pages[from]
+        val chosen = ids.toSet()
+        val notes = page.blocks.filter { it.id in chosen && it.kind == InkBlock.Sticky }
+        fun onNote(x: Float, y: Float) = notes.any { x >= it.x && x <= it.x + it.width && y >= it.y && y <= it.y + it.height }
+        val blocks = page.blocks.filter { it.id in chosen }
+        val texts = page.texts.filter { it.id in chosen || onNote(it.x, it.y) }
+        val images = page.images.filter { it.id in chosen || onNote(it.x + it.width / 2, it.y + it.height / 2) }
+        val strokes = page.strokes.filter {
+            it.id in chosen || it.points.isNotEmpty() && onNote((it.bounds.left + it.bounds.right) / 2, (it.bounds.top + it.bounds.bottom) / 2)
+        }
+        if (blocks.isEmpty() && texts.isEmpty() && images.isEmpty() && strokes.isEmpty()) return false
+        val gone = (blocks.map { it.id } + texts.map { it.id } + images.map { it.id } + strokes.map { it.id }).toSet()
+        val layers = to.layers.map { it.id }.toSet()
+        fun layer(id: String) = if (id in layers) id else "ink"
+        edit(noteId) { current ->
+            current.copy(updatedAt = nowMillis(), pages = current.pages.map {
+                when (it.id) {
+                    pageId -> it.copy(blocks = it.blocks.filterNot { b -> b.id in gone }, texts = it.texts.filterNot { t -> t.id in gone },
+                        images = it.images.filterNot { i -> i.id in gone }, strokes = it.strokes.filterNot { s -> s.id in gone })
+                    to.id -> it.copy(blocks = it.blocks + blocks.map { b -> b.copy(layerId = layer(b.layerId)) },
+                        texts = it.texts + texts.map { t -> t.copy(layerId = layer(t.layerId)) },
+                        images = it.images + images.map { i -> i.copy(layerId = layer(i.layerId)) },
+                        strokes = it.strokes + strokes.map { s -> s.copy(layerId = layer(s.layerId)) })
+                    else -> it
+                }
+            })
+        }
+        return true
+    }
+
     private fun pageOf(noteId: String, pageId: String) = notebook(noteId)?.pages?.firstOrNull { it.id == pageId }
     /** The page's handwriting: pen ink that is neither a shape nor a highlighter. */
     fun writingIds(noteId: String, pageId: String): List<String> =

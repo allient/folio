@@ -19,7 +19,7 @@ Branch `feature/ios-port`; delivery: ask-on-risk; runner: `bun run test:android`
 - [x] G2 Insert, Take photo (builds; not tried: the simulator has no camera).
 - [x] G3 New note sheet: own templates shelf (camera, gallery, first page of a PDF; centre crop, no crop dialog; also listed in the page Paper sheet), remembered paper/size/orientation, custom paper colour (also in the page Paper sheet), app version on About.
 - [ ] G4 Keep letters as ink (pending). Done: language choice in Convert to text; Beautify font, text size, language and second language (Vision; not tried with real writing).
-- [ ] G5 Move a sticky note to another page.
+- [x] G5 Move a sticky note (or any object) to the previous or next page from its menu; covered by a test.
 - [ ] G6 Focus mode and toolbar customization.
 - [ ] G7 Reader marks: colour palette, note on a mark, underline styles.
 - [ ] G8 Reader: recognize a scanned page (OCR).

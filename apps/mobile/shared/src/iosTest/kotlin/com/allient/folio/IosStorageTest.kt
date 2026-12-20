@@ -207,6 +207,25 @@ class IosStorageTest {
         assertEquals(ids, page().strokes.map { it.id })
     }
 
+    @Test fun aStickyNoteMovesToTheNextPageWithWhatRestsOnIt() {
+        val core = IosLibrary("$directory/move.db", books())
+        core.start()
+        repeat(100) { if (core.loading) NSRunLoop.mainRunLoop().runUntilDate(NSDate.dateWithTimeIntervalSinceNow(.05)) }
+        val noteId = core.createNotebook("Move", null, "ruled")
+        core.addPage(noteId)
+        fun pages() = core.notebook(noteId)!!.pages
+        val first = pages().first().id
+        core.addSticky(noteId, first, "note")
+        val block = pages().first().blocks.single()
+        core.saveStrokes(noteId, first, listOf(NativeStroke("Pen", -1, 2f,
+            listOf(InkPoint(block.x + .01f, block.y + .01f, 1f), InkPoint(block.x + .02f, block.y + .02f, 1f)))))
+        assertTrue(!core.moveToPage(noteId, first, listOf(block.id), -1))
+        assertTrue(core.moveToPage(noteId, first, listOf(block.id), 1))
+        assertTrue(pages().first().blocks.isEmpty() && pages().first().strokes.isEmpty())
+        assertEquals(block.id, pages()[1].blocks.single().id)
+        assertEquals(1, pages()[1].strokes.size)
+    }
+
     @Test fun findPagesReadsTextNotesAndOutline() {
         val core = IosLibrary("$directory/find.db", books())
         core.start()
