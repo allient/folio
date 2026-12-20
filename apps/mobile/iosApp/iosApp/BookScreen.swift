@@ -1,4 +1,5 @@
 import SwiftUI
+import PDFKit
 import Shared
 
 /// A PDF book on PDFKit with native page controls and search. It reopens on the page it was left on.
@@ -13,6 +14,35 @@ struct BookScreen: View {
     @State private var showingDisplay = false
     @State private var beside: String?
     @State private var laser = false
+    @State private var cropping = false
+    @State private var savedCrop = ""
+    @Environment(\.colorScheme) private var scheme
+
+    private var shownDisplay: PdfDisplay {
+        var shown = display
+        shown.crop = savedCrop
+        return shown
+    }
+
+    private func crop(_ box: CGRect?) {
+        cropping = false
+        guard let box, let view = model.reader.nativeView as? PDFView,
+              let page = view.page(for: CGPoint(x: box.midX, y: box.midY), nearest: true) else { return }
+        let whole = PageBoxes.original(page)
+        let part = view.convert(box, to: page).intersection(whole)
+        guard !part.isNull, part.width > 20, part.height > 20 else { return }
+        savedCrop = "\((part.minX - whole.minX) / whole.width),\((part.minY - whole.minY) / whole.height),\(part.width / whole.width),\(part.height / whole.height)"
+        UserDefaults.standard.set(savedCrop, forKey: "pdfCrop-" + bookId)
+    }
+
+    private func exportAdjusted() {
+        guard let marked = model.reader.annotatedCopy(title: books.documents.first { $0.id == bookId }?.title ?? "Book") else { return }
+        let display = shownDisplay, dark = scheme == .dark
+        DispatchQueue.global(qos: .userInitiated).async {
+            let url = adjustedPdf(marked, display: display, dark: dark)
+            DispatchQueue.main.async { if let url { shareFiles([url]) } }
+        }
+    }
     @State private var recognized: ReadWriting?
     @AppStorage("reader-footer") private var footer = true
     @AppStorage("reader-hide-bar") private var hideBar = false
@@ -20,8 +50,9 @@ struct BookScreen: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            PdfDisplayView(pdf: model.reader.nativeView as! UIView, display: display)
+            PdfDisplayView(pdf: model.reader.nativeView as! UIView, display: shownDisplay)
                 .overlay { if laser { LaserLayer() } }
+                .overlay { if cropping { CropLayer(done: crop) } }
             if let beside {
                 Divider()
                 SplitBook(path: beside)
@@ -59,7 +90,8 @@ struct BookScreen: View {
                     Button("Bookmark", systemImage: model.bookmarked ? "bookmark.fill" : "bookmark") { model.toggleBookmark() }
                     Button("Contents", systemImage: "list.bullet") { showingContents = true }
                     Button("Display", systemImage: "circle.lefthalf.filled") { showingDisplay = true }
-                        .popover(isPresented: $showingDisplay) { PdfDisplayPanel(display: $display) }
+                        .popover(isPresented: $showingDisplay) { PdfDisplayPanel(display: $display, crop: { display.crop = ""; savedCrop = ""; cropping = true }, export: exportAdjusted) }
+                        .onChange(of: display) { _, value in if value.fit == "normal" && value.contrast == 0 && value.brightness == 0 && value.theme == "auto" && value.layout == "scroll" { savedCrop = "" } }
                     ReaderExtrasMenu(books: books, bookId: bookId, beside: $beside, laser: $laser) {
                         guard let picture = model.reader.pagePicture() else { return }
                         Handwriting.recognize(picture) { recognized = ReadWriting(text: $0, problem: $1) }
@@ -101,6 +133,8 @@ struct BookScreen: View {
                     .padding(.horizontal).padding(.vertical, 6).background(.bar)
                 }
             }
+            .onChange(of: savedCrop) { _, value in if value.isEmpty { UserDefaults.standard.removeObject(forKey: "pdfCrop-" + bookId) } }
+            .onAppear { savedCrop = UserDefaults.standard.string(forKey: "pdfCrop-" + bookId) ?? "" }
             .onAppear { model.open(books: books, id: bookId) }
     }
 }

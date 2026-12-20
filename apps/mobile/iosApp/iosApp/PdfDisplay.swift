@@ -7,14 +7,17 @@ struct PdfDisplay: Equatable {
     var layout = UserDefaults.standard.string(forKey: "pdfLayout") ?? "scroll"
     var brightness = UserDefaults.standard.double(forKey: "pdfBrightness")
     var contrast = UserDefaults.standard.double(forKey: "pdfContrast")
-    var trim = UserDefaults.standard.bool(forKey: "pdfTrim")
+    /// "normal", "screen" or "width"; the fitted views leave the blank margins out.
+    var fit = UserDefaults.standard.string(forKey: "pdfFit") ?? "normal"
+    /// The part of each page chosen by hand as "x,y,width,height" shares of the page; empty shows it all.
+    var crop = ""
 
     func save() {
         UserDefaults.standard.set(theme, forKey: "pdfTheme")
         UserDefaults.standard.set(layout, forKey: "pdfLayout")
         UserDefaults.standard.set(brightness, forKey: "pdfBrightness")
         UserDefaults.standard.set(contrast, forKey: "pdfContrast")
-        UserDefaults.standard.set(trim, forKey: "pdfTrim")
+        UserDefaults.standard.set(fit, forKey: "pdfFit")
     }
 }
 
@@ -36,7 +39,8 @@ final class PdfContainer: UIView {
     private let light = Tint(filter: nil)
     // Burning with a grey darkens ink and leaves white paper white.
     private let burn = Tint(filter: "colorBurnBlendMode")
-    private var trimmed = false
+    private var applied = ""
+    private var appliedTo: ObjectIdentifier?
 
     init(pdf: UIView) {
         self.pdf = pdf
@@ -67,34 +71,129 @@ final class PdfContainer: UIView {
             view.autoScales = true
             if let page { view.go(to: page) }
         }
-        // Zooming past the blank margins keeps the pages, and so the marks on them, as they are.
-        if display.trim, let page = view.currentPage {
-            let target = view.scaleFactorForSizeToFit / Self.contentWidth(page)
-            if target > 0, abs(view.scaleFactor - target) > 0.01 { view.scaleFactor = target; view.go(to: page) }
-            trimmed = true
-        } else if trimmed {
-            view.autoScales = true
-            trimmed = false
+        frame(view, display)
+    }
+
+    /// Crops the pages as read; the file, its marks and its ink keep the whole page's coordinates.
+    private func frame(_ view: PDFView, _ display: PdfDisplay) {
+        guard let document = view.document else { return }
+        let key = "\(display.fit)|\(display.crop)"
+        let same = appliedTo == ObjectIdentifier(document)
+        if same && key == applied { return }
+        let first = !same
+        applied = key
+        appliedTo = ObjectIdentifier(document)
+        if first && display.fit == "normal" && display.crop.isEmpty { return }
+        let originals = (0..<document.pageCount).map { document.page(at: $0).map(PageBoxes.original) ?? .zero }
+        let parts = display.crop.split(separator: ",").compactMap { Double($0) }.map { CGFloat($0) }
+        let trim = display.fit != "normal"
+        let url = document.documentURL
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            // A second copy of the file is read here, so the one on screen is left to the main thread.
+            let copy = trim ? url.flatMap(PDFDocument.init) : nil
+            let boxes = originals.enumerated().map { index, original -> CGRect in
+                var box = original
+                if parts.count == 4 {
+                    box = CGRect(x: original.minX + parts[0] * original.width, y: original.minY + parts[1] * original.height,
+                                 width: parts[2] * original.width, height: parts[3] * original.height)
+                }
+                if let page = copy?.page(at: index), page.rotation == 0, let content = Self.content(page) {
+                    let found = box.intersection(content)
+                    if !found.isNull && found.width > original.width * 0.2 && found.height > 8 { box = found }
+                }
+                return box
+            }
+            DispatchQueue.main.async {
+                guard let self, self.applied == key, view.document === document else { return }
+                let page = view.currentPage
+                for (index, box) in boxes.enumerated() { document.page(at: index)?.setBounds(box, for: .cropBox) }
+                // Put back, so that every page and the ink over it is laid out for its new box.
+                view.document = nil
+                view.document = document
+                view.autoScales = true
+                if let page { view.go(to: page) }
+                if display.fit == "screen", let page {
+                    let size = page.bounds(for: .cropBox).size
+                    view.scaleFactor = min(view.bounds.width / max(size.width, 1), view.bounds.height / max(size.height, 1))
+                }
+            }
         }
     }
-}
 
-extension PdfContainer {
-    /// The share of the page's width, around its middle, that holds anything but white.
-    static func contentWidth(_ page: PDFPage) -> CGFloat {
-        let size = CGSize(width: 120, height: 170)
-        guard let image = page.thumbnail(of: size, for: .cropBox).cgImage else { return 1 }
+    /// The box around everything on the page that is not white, with a little room, in page points.
+    static func content(_ page: PDFPage) -> CGRect? {
+        let bounds = page.bounds(for: .cropBox)
+        let scale = 200 / max(bounds.width, bounds.height, 1)
+        let size = CGSize(width: (bounds.width * scale).rounded(), height: (bounds.height * scale).rounded())
+        guard let image = page.thumbnail(of: size, for: .cropBox).cgImage else { return nil }
         let width = image.width, height = image.height
         var pixels = [UInt8](repeating: 255, count: width * height)
         guard let context = CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
-                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return 1 }
+                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return nil }
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-        var reach = 0.0
+        var left = width, right = -1, top = height, bottom = -1
         for y in 0..<height {
-            for x in 0..<width where pixels[y * width + x] < 235 { reach = max(reach, abs(Double(x) + 0.5 - Double(width) / 2)) }
+            for x in 0..<width where pixels[y * width + x] < 235 {
+                left = min(left, x); right = max(right, x); top = min(top, y); bottom = max(bottom, y)
+            }
         }
-        return reach == 0 ? 1 : CGFloat(min(1, max(0.5, reach * 2 / Double(width) + 0.04)))
+        if right < 0 { return nil }
+        // The pixel rows run from the top, page points from the bottom.
+        let x = bounds.width / CGFloat(width), y = bounds.height / CGFloat(height)
+        return CGRect(x: bounds.minX + CGFloat(left) * x, y: bounds.minY + CGFloat(height - 1 - bottom) * y,
+                      width: CGFloat(right - left + 1) * x, height: CGFloat(bottom - top + 1) * y).insetBy(dx: -8, dy: -8)
     }
+}
+
+/// Each page's crop box as the file has it, remembered before the reader changes what is shown.
+enum PageBoxes {
+    private static let boxes = NSMapTable<PDFPage, NSValue>.weakToStrongObjects()
+
+    static func original(_ page: PDFPage) -> CGRect {
+        if let box = boxes.object(forKey: page) { return box.cgRectValue }
+        let box = page.bounds(for: .cropBox)
+        boxes.setObject(NSValue(cgRect: box), forKey: page)
+        return box
+    }
+}
+
+/// A copy of the PDF as it looks with the display adjustments: its pages become pictures, one at a time.
+func adjustedPdf(_ source: URL, display: PdfDisplay, dark: Bool) -> URL? {
+    guard let document = PDFDocument(url: source) else { return nil }
+    let name = source.deletingPathExtension().lastPathComponent + " (adjusted).pdf"
+    let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(name)
+    let renderer = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 595, height: 842))
+    do {
+        try renderer.writePDF(to: url) { context in
+            for index in 0..<document.pageCount {
+                autoreleasepool {
+                    guard let page = document.page(at: index) else { return }
+                    let size = page.bounds(for: .cropBox).size
+                    let turned = page.rotation % 180 != 0
+                    let shown = turned ? CGSize(width: size.height, height: size.width) : size
+                    let scale = 2000 / max(shown.width, shown.height, 1)
+                    let picture = page.thumbnail(of: CGSize(width: shown.width * scale, height: shown.height * scale), for: .cropBox)
+                    let area = CGRect(origin: .zero, size: shown)
+                    context.beginPage(withBounds: area, pageInfo: [:])
+                    let jpeg = picture.jpegData(compressionQuality: 0.8).flatMap(UIImage.init)
+                    (jpeg ?? picture).draw(in: area)
+                    let target = context.cgContext
+                    func wash(_ color: UIColor, _ mode: CGBlendMode) {
+                        target.setBlendMode(mode)
+                        target.setFillColor(color.cgColor)
+                        target.fill(area)
+                    }
+                    if display.contrast > 0 { wash(UIColor(white: 1 - display.contrast, alpha: 1), .colorBurn) }
+                    if display.theme == "sepia" { wash(UIColor(red: 0.96, green: 0.90, blue: 0.78, alpha: 1), .multiply) }
+                    if display.theme == "dark" || display.theme == "auto" && dark { wash(.white, .difference) }
+                    if display.brightness != 0 {
+                        wash((display.brightness < 0 ? UIColor.black : UIColor.white).withAlphaComponent(min(abs(display.brightness), 0.6)), .normal)
+                    }
+                }
+            }
+        }
+    } catch { return nil }
+    return url
 }
 
 struct PdfDisplayView: UIViewRepresentable {
@@ -108,6 +207,9 @@ struct PdfDisplayView: UIViewRepresentable {
 
 struct PdfDisplayPanel: View {
     @Binding var display: PdfDisplay
+    let crop: () -> Void
+    let export: () -> Void
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         Form {
@@ -124,10 +226,46 @@ struct PdfDisplayPanel: View {
             }
             LabeledContent("Brightness") { Slider(value: $display.brightness, in: -0.5...0.5) }
             LabeledContent("Darker text") { Slider(value: $display.contrast, in: 0...0.5) }
-            Toggle("Trim margins", isOn: $display.trim)
-            Button("Reset") { display = PdfDisplay(theme: "auto", layout: "scroll", brightness: 0) }
+            if display.crop.isEmpty {
+                Picker("Fit", selection: $display.fit) {
+                    Text("Normal").tag("normal")
+                    Text("Fit screen").tag("screen")
+                    Text("Fit width").tag("width")
+                }
+            }
+            Button("Crop margins") { dismiss(); crop() }
+            if display.brightness != 0 || display.contrast > 0 || display.theme == "sepia" || display.theme == "dark" {
+                Button("Export adjusted PDF (as pictures)") { dismiss(); export() }
+            }
+            Button("Reset") { display = PdfDisplay(theme: "auto", layout: "scroll", brightness: 0, contrast: 0, fit: "normal", crop: "") }
         }
         .frame(minWidth: 360, minHeight: 300)
         .onChange(of: display) { _, value in value.save() }
+    }
+}
+
+/// A box dragged over the page, kept once confirmed.
+struct CropLayer: View {
+    let done: (CGRect?) -> Void
+    @State private var box: CGRect?
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Color.black.opacity(0.001)
+                .gesture(DragGesture(minimumDistance: 2).onChanged { drag in
+                    box = CGRect(x: min(drag.startLocation.x, drag.location.x), y: min(drag.startLocation.y, drag.location.y),
+                                 width: abs(drag.translation.width), height: abs(drag.translation.height))
+                })
+            if let box {
+                Rectangle().stroke(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+                    .frame(width: box.width, height: box.height).position(x: box.midX, y: box.midY)
+                    .allowsHitTesting(false)
+            }
+            HStack {
+                Button("Cancel", role: .cancel) { done(nil) }.buttonStyle(.bordered)
+                Button("Crop") { done(box) }.buttonStyle(.borderedProminent).disabled((box?.width ?? 0) < 40 || (box?.height ?? 0) < 40)
+            }
+            .padding(8).background(.bar, in: Capsule()).padding()
+        }
     }
 }

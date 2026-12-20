@@ -23,7 +23,7 @@ Branch `feature/ios-port`; delivery: ask-on-risk; runner: `bun run test:android`
 - [ ] G6 Toolbar customization (pending). Done: focus mode (More → Focus mode).
 - [x] G7 PDF marks: Android's 11 colours, note and colour editing from Contents → Marks, dashed and wavy underlines (drawn as PDF ink; same `underlineStyle` anchor field). No custom colour picker; EPUB marks unchanged.
 - [x] G8 Reader: More → Recognize scanned page shows the page's text to copy (Vision; Android makes it selectable on the page instead).
-- [ ] G9 Reader: fit screen/width, marquee crop, contrast adjustments, export the adjusted PDF. The current margin trim zooms and can cut text off.
+- [x] G9 Reader: Fit screen/width (trims margins per page), manual margin crop, export adjusted PDF as pictures. Display adjustments stay theme, brightness and darker text: sharpen, watermark bleaching, embolden and smoothing are not ported. Crop and export not tried by hand.
 - [ ] G10 Reader: open-book tabs and customize toolbar (pending). Done: footer (time, battery, chapter), hide the bar while writing, contents filter chips and reverse order. Landscape lock is not ported (iPad multitasking ignores it).
 - [ ] G11 Infinite canvas navigator (map and zoom level).
 - Platform differences, not ported: Play in-app updates; pen pressure curves and saved pen presets (PencilKit tool picker); S Pen/stylus buttons (Pencil double tap is the system's). Firebase needs `GoogleService-Info.plist`.

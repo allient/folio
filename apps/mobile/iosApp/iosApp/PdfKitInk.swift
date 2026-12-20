@@ -123,7 +123,8 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
         let transform = toCanvas(page, size: size)
         let scale = sqrt(abs(transform.a * transform.d - transform.b * transform.c))
         let back = transform.inverted()
-        let box = page.bounds(for: .cropBox)
+        // Shares of the whole page, also while the reader shows only part of it.
+        let box = PageBoxes.original(page)
         let pageWidth = page.rotation % 180 == 0 ? box.width : box.height
         var strokes: [PdfInkStroke] = []
         var colors: [Int32] = []
