@@ -28,7 +28,7 @@ struct NotebookScreen: View {
         guard let id = editedText, let text = page.texts.first(where: { $0.id == id }) else { return "Sans" }
         guard let file = text.fontFiles.first else { return text.font }
         let name = ((file as NSString).lastPathComponent as NSString).deletingPathExtension
-        return TextFace.hand.contains(name) ? name : ""
+        return TextFace.hand.contains(name) || TextFace.own.contains(name) ? name : ""
     }
     @State private var queue: [DueCard] = []
     @AppStorage("drawing-scale") private var drawingScale = 1
@@ -222,7 +222,7 @@ struct NotebookScreen: View {
                         else { id = library.core.addText(noteId: noteId, pageId: page.id, text: draft); arranging = true }
                         if let id, !face.isEmpty {
                             library.core.setTextFont(noteId: noteId, pageId: page.id, id: id, font: face,
-                                                     source: TextFace.hand.contains(face) ? TextFace.bundled(face) : "")
+                                                     source: TextFace.source(face))
                         }
                     }
                 }
@@ -303,6 +303,7 @@ private struct TextSheet: View {
     let title: LocalizedStringKey
     @Binding var text: String
     @State var face: String
+    @State private var adding = false
     let save: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focused: Bool
@@ -312,8 +313,12 @@ private struct TextSheet: View {
             VStack(spacing: 0) {
                 Picker("Font", selection: $face) {
                     if face.isEmpty { Text("Original").tag("") }
-                    ForEach(TextFace.system + TextFace.hand, id: \.self) { Text($0).tag($0) }
+                    ForEach(TextFace.system + TextFace.hand + TextFace.own, id: \.self) { Text($0).tag($0) }
                 }
+                Button("Add font") { adding = true }
+                    .fileImporter(isPresented: $adding, allowedContentTypes: [.font]) { result in
+                        if case .success(let url) = result, let name = TextFace.add(url) { face = name }
+                    }
                 TextEditor(text: $text).focused($focused).padding()
                 ScrollView(.horizontal) {
                     HStack(spacing: 4) {
