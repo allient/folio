@@ -13,6 +13,7 @@ struct ContentView: View {
     @StateObject private var library = LibraryModel()
     @State private var open: [Destination] = []
     @State private var picker = DocumentPicker()
+    @State private var templates = TemplateAdder()
     @State private var notice: String?
     @State private var officeChoice: OfficeChoice?
     @State private var importFailed = false
@@ -79,7 +80,8 @@ struct ContentView: View {
                       onImportNotebook: { folder in picker.present([.pdf, .epub] + UTType.office) { importNotebook($0, folder) } },
                       onExport: export,
                       onImport: { picker.present([.folio, .knotes], importArchive) },
-                      onExportLibrary: exportLibrary, backups: backups, boards: boards, onOpenBoard: { open = [.board($0)] }, ink: ink)
+                      onExportLibrary: exportLibrary, backups: backups, boards: boards, onOpenBoard: { open = [.board($0)] }, ink: ink,
+                      templates: templates)
     }
 
     private func export(_ id: String, _ format: String) {
@@ -265,9 +267,11 @@ private struct SharedLibrary: UIViewControllerRepresentable {
     let boards: IosBoards
     let onOpenBoard: (String) -> Void
     let ink: IosInkIndex
+    let templates: TemplateAdder
 
     func makeUIViewController(context: Self.Context) -> UIViewController {
-        IosLibraryScreenKt.LibraryViewController(library: core, onOpen: onOpen, onOpenBook: onOpenBook, onImportBook: onImportBook, onImportNotebook: onImportNotebook, onExport: onExport, onImport: onImport, onExportLibrary: onExportLibrary, backups: backups, boards: boards, onOpenBoard: onOpenBoard, ink: ink, analytics: AppAnalytics.shared)
+        IosLibraryScreenKt.LibraryViewController(library: core, onOpen: onOpen, onOpenBook: onOpenBook, onImportBook: onImportBook, onImportNotebook: onImportNotebook, onExport: onExport, onImport: onImport, onExportLibrary: onExportLibrary, backups: backups, boards: boards, onOpenBoard: onOpenBoard, ink: ink, analytics: AppAnalytics.shared, templates: templates.templates,
+            onAddTemplate: { source, aspect in templates.add(from: source, aspect: CGFloat(truncating: aspect)) })
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Self.Context) {}

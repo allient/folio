@@ -54,11 +54,17 @@ import platform.UIKit.UIViewController
 fun LibraryViewController(library: IosLibrary, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit,
                           onExport: (String, String) -> Unit, onImport: () -> Unit,
                           onExportLibrary: () -> Unit, backups: IosBackups, boards: IosBoards, onOpenBoard: (String) -> Unit, ink: IosInkIndex,
-                          analytics: IosAnalytics): UIViewController =
-    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook, onImportNotebook, onExport, onImport, onExportLibrary, backups, boards, onOpenBoard, ink, analytics) }
+                          analytics: IosAnalytics, templates: IosTemplates, onAddTemplate: (String, Double) -> Unit): UIViewController =
+    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook, onImportNotebook, onExport, onImport, onExportLibrary, backups, boards, onOpenBoard, ink, analytics, templates, onAddTemplate) }
 
 @Composable
-private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit, onExport: (String, String) -> Unit, onImport: () -> Unit, onExportLibrary: () -> Unit, backups: IosBackups, boards: IosBoards, onOpenBoard: (String) -> Unit, ink: IosInkIndex, analytics: IosAnalytics) {
+private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit, onExport: (String, String) -> Unit, onImport: () -> Unit, onExportLibrary: () -> Unit, backups: IosBackups, boards: IosBoards, onOpenBoard: (String) -> Unit, ink: IosInkIndex, analytics: IosAnalytics, templates: IosTemplates, onAddTemplate: (String, Double) -> Unit) {
+    var ownList by remember { mutableStateOf(templates.list()) }
+    DisposableEffect(Unit) {
+        templates.observe { ownList = templates.list() }
+        ownList = templates.list()
+        onDispose { templates.observe {} }
+    }
     var inkVersion by remember { mutableStateOf(0) }
     DisposableEffect(Unit) {
         ink.observe { inkVersion++ }
@@ -136,7 +142,9 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                     boardPreview = { id, modifier -> boardList.firstOrNull { it.id == id }?.let { BoardPicture(boards, it.id, it.updatedAt, modifier) } },
                     onOpen = { id -> core.markOpened(id); onOpen(id) },
                     onCreate = { name, template, folder, infinite, colour, aspect, done ->
-                        val page = NotebookPage(template = template, paperColor = colour)
+                        val own = template.removePrefix(NewNotePage.CUSTOM_PREFIX).takeIf { template.startsWith(NewNotePage.CUSTOM_PREFIX) }
+                        val page = if (own == null) NotebookPage(template = template, paperColor = colour)
+                            else templates.page(own, NotebookPage(paperColor = colour))
                         val created = Notebook(title = name, pages = listOf(page), folderId = folder, infiniteCanvas = infinite, pageAspect = aspect)
                         core.saveNotes(core.notebooks + created)
                         analytics.event("notebook_created", "kind", if (infinite) "canvas" else "pages")
@@ -178,7 +186,14 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                         core.saveAll(LibraryTrash.deleteNotebooksForever(kept, kept.filter { it.deletedAt > 0 }.map { it.id }.toSet()), library)
                     },
                     bookCover = { id, modifier -> books.documents.firstOrNull { it.id == id }?.let { BookCover(books, it, modifier) } },
-                    pagePreview = { template, paperColor, _, modifier -> IosPaper(template, paperColor, modifier) },
+                    pagePreview = { template, paperColor, _, modifier ->
+                        if (template.startsWith(NewNotePage.CUSTOM_PREFIX))
+                            TemplatePicture(templates.path(template.removePrefix(NewNotePage.CUSTOM_PREFIX)), modifier)
+                        else IosPaper(template, paperColor, modifier)
+                    },
+                    ownTemplates = OwnTemplates(ownList, onAdd = { source, sizeId, landscape ->
+                        onAddTemplate(source, NewNotePage.pageAspect(sizeId, landscape).let { if (it > 0f) it.toDouble() else .625 })
+                    }, onDelete = templates::delete),
                     preferences = preferences.copy(shareUsageStats = collecting),
                     onPreferencesChange = {
                         if (it.shareUsageStats != collecting) choose(it.shareUsageStats)
@@ -198,6 +213,17 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
             }
         }
     }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+@Composable
+private fun TemplatePicture(path: String, modifier: Modifier) {
+    val picture by produceState<ImageBitmap?>(null, path) {
+        value = withContext(Dispatchers.Default) {
+            UIImage.imageWithContentsOfFile(path)?.imageByPreparingThumbnailOfSize(CGSizeMake(320.0, 512.0))?.let { skiaImage(UIImagePNGRepresentation(it)) }
+        }
+    }
+    picture?.let { Image(it, null, modifier, contentScale = ContentScale.Crop) }
 }
 
 /** A page's paper and ink as a small picture. */

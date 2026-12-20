@@ -43,9 +43,33 @@ struct PaperSheet: View {
         return Color(red: Double(value >> 16 & 255) / 255, green: Double(value >> 8 & 255) / 255, blue: Double(value & 255) / 255)
     }
 
+    private let own = IosTemplates()
+
+    @ViewBuilder
+    private var ownPictures: some View {
+        let items = own.list()
+        if !items.isEmpty {
+            ScrollView(.horizontal) {
+                HStack(spacing: 12) {
+                    ForEach(items, id: \.id) { item in
+                        if let image = UIImage(contentsOfFile: own.path(id: item.id)) {
+                            Button { picture(image, everyPage) } label: {
+                                Image(uiImage: image).resizable().scaledToFit().frame(height: 110)
+                                    .overlay(Rectangle().stroke(Color(.separator)))
+                            }
+                            .accessibilityLabel("Use my own picture")
+                        }
+                    }
+                }
+                .padding(.horizontal)
+            }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
+                ownPictures
                 Toggle("All pages", isOn: $everyPage).padding(.horizontal)
                 HStack {
                     PhotosPicker(selection: $picked, matching: .images) { Label("Use my own picture", systemImage: "photo") }

@@ -17,7 +17,7 @@ Branch `feature/ios-port`; delivery: ask-on-risk; runner: `bun run test:android`
 ## Gaps (audit of 2026-12-20, each checked against the iOS sources; migrate one by one)
 - [x] G1 Pinch zoom on notebook pages (single-page layout; the scrolling layout does not zoom yet). Seen on the simulator.
 - [x] G2 Insert, Take photo (builds; not tried: the simulator has no camera).
-- [ ] G3 New note sheet: own templates shelf (pending). Done: remembered paper/size/orientation, custom paper colour (also in the page Paper sheet), app version on About.
+- [x] G3 New note sheet: own templates shelf (camera, gallery, first page of a PDF; centre crop, no crop dialog; also listed in the page Paper sheet), remembered paper/size/orientation, custom paper colour (also in the page Paper sheet), app version on About.
 - [ ] G4 Convert to text: language choice. Beautify while writing: font, text size, language, second language, keep letters as ink.
 - [ ] G5 Move a sticky note to another page.
 - [ ] G6 Focus mode and toolbar customization.
