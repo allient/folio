@@ -62,6 +62,8 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
 
     private func laidOut() {
         guard canvas.bounds.width > 0 else { return }
+        // A page is as large as its view at zoom 1; an infinite canvas sets its own content size.
+        if world == nil, canvas.zoomScale == 1, canvas.contentSize != canvas.bounds.size { canvas.contentSize = canvas.bounds.size }
         if let strokes = pending { pending = nil; show(strokes: strokes) }
         if wantsPicker, canvas.window != nil {
             wantsPicker = false

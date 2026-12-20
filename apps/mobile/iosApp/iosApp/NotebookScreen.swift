@@ -1,4 +1,5 @@
 import SwiftUI
+import PencilKit
 import PhotosUI
 import Shared
 
@@ -182,6 +183,7 @@ struct NotebookScreen: View {
     @State private var viewport = CanvasViewport()
     @State private var layering = false
     @AppStorage("pageScroll") private var pageScroll = false
+    @State private var zoom = PageZoom()
 
     var body: some View {
         if let note = library.core.notebook(id: noteId) {
@@ -199,11 +201,13 @@ struct NotebookScreen: View {
                         .id(page.id + page.template_ + layerKey(page))
                 } else {
                     PenPage(library: library, noteId: noteId, pageId: page.id, dark: IosPaperKt.paperIsDark(paperColor: page.paperColor),
-                               version: beautify.version, wrote: { beautify.wrote(library.core, noteId: noteId, pageId: page.id, aspect: aspect) })
+                               version: beautify.version, wrote: { beautify.wrote(library.core, noteId: noteId, pageId: page.id, aspect: aspect) },
+                               zoomLocked: arranging || mode != .write || recorder.playing != nil, onZoom: { zoom = $0 })
                         .allowsHitTesting(!arranging && mode == .write)
                         .id(page.id + page.paperColor + layerKey(page))
-                        .background(PageObjectsLayer(page: page).id(library.revision))
-                        .background(PaperBackground(template: page.template_, paperColor: page.paperColor))
+                        .background(PageObjectsLayer(page: page).id(library.revision).zoomed(zoom))
+                        .background(PaperBackground(template: page.template_, paperColor: page.paperColor).zoomed(zoom))
+                        .clipped()
                 }
             }
                 .overlay {
@@ -289,6 +293,18 @@ struct NotebookScreen: View {
     }
 }
 
+/// Where a zoomed page is, so what lies under the ink can follow it.
+struct PageZoom: Equatable {
+    var scale: CGFloat = 1
+    var offset = CGPoint.zero
+}
+
+extension View {
+    func zoomed(_ zoom: PageZoom) -> some View {
+        scaleEffect(zoom.scale, anchor: .topLeading).offset(x: -zoom.offset.x, y: -zoom.offset.y)
+    }
+}
+
 struct PenPage: UIViewRepresentable {
     let library: LibraryModel
     let noteId: String
@@ -298,6 +314,9 @@ struct PenPage: UIViewRepresentable {
     var wrote: () -> Void = {}
     /// In the scrolling layout fingers move the pages and only the Pencil writes.
     var pencilOnly = false
+    /// Pinch to zoom; the layers over the page do not follow it, so it goes back to 1 while one is in use.
+    var zoomLocked = false
+    var onZoom: ((PageZoom) -> Void)?
 
     final class Coordinator: NSObject, InkSurfaceListener {
         let surface = PencilInkSurface()
@@ -318,10 +337,31 @@ struct PenPage: UIViewRepresentable {
         coordinator.surface.show(strokes: library.core.strokes(noteId: noteId, pageId: pageId))
         coordinator.surface.showToolPicker()
         if pencilOnly { coordinator.surface.canvas.drawingPolicy = .pencilOnly }
+        if let onZoom {
+            let canvas = coordinator.surface.canvas
+            canvas.minimumZoomScale = 1
+            canvas.maximumZoomScale = 4
+            canvas.contentInsetAdjustmentBehavior = .never
+            canvas.showsVerticalScrollIndicator = false
+            canvas.showsHorizontalScrollIndicator = false
+            coordinator.surface.onViewportChange = { [weak canvas] in
+                guard let canvas else { return }
+                let zoom = PageZoom(scale: canvas.zoomScale, offset: canvas.contentOffset)
+                // Outside a gesture the change can come from inside a view update, where state must not be set.
+                if canvas.isZooming || canvas.isDragging || canvas.isDecelerating || canvas.isZoomBouncing { onZoom(zoom) }
+                else { DispatchQueue.main.async { onZoom(zoom) } }
+            }
+            DispatchQueue.main.async { onZoom(PageZoom()) }
+        }
         return coordinator.surface.canvas
     }
 
     func updateUIView(_ uiView: UIView, context: Self.Context) {
+        if zoomLocked, let canvas = uiView as? PKCanvasView, canvas.zoomScale != 1 || canvas.contentOffset != .zero {
+            canvas.zoomScale = 1
+            canvas.contentOffset = .zero
+        }
+        if onZoom != nil, let canvas = uiView as? PKCanvasView { canvas.maximumZoomScale = zoomLocked ? 1 : 4 }
         guard context.coordinator.version != version else { return }
         context.coordinator.version = version
         context.coordinator.surface.show(strokes: library.core.strokes(noteId: noteId, pageId: pageId))

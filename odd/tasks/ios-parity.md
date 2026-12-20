@@ -15,7 +15,7 @@ Branch `feature/ios-port`; delivery: ask-on-risk; runner: `bun run test:android`
 - P6 (S1) Live boards, handwriting recognition and Beautify, Office import, analytics, updates. Pending.
 
 ## Gaps (audit of 2026-12-20, each checked against the iOS sources; migrate one by one)
-- [ ] G1 Pinch zoom on notebook pages (only the infinite canvas zooms).
+- [x] G1 Pinch zoom on notebook pages (single-page layout; the scrolling layout does not zoom yet). Seen on the simulator.
 - [ ] G2 Insert, Take photo.
 - [ ] G3 New note sheet: own templates shelf, remembered paper/size/orientation, custom paper colour; app version on About.
 - [ ] G4 Convert to text: language choice. Beautify while writing: font, text size, language, second language, keep letters as ink.
