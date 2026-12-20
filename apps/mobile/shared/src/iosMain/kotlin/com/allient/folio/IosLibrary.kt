@@ -108,7 +108,7 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
         val path = try {
             val directory = documentsPath("media")
             okio.FileSystem.SYSTEM.createDirectories(directory.toPath())
-            "$directory/${newId()}.jpg".also { okio.FileSystem.SYSTEM.copy(source.toPath(), it.toPath()) }
+            "$directory/${newId()}.${source.substringAfterLast('.', "jpg")}".also { okio.FileSystem.SYSTEM.copy(source.toPath(), it.toPath()) }
         } catch (_: okio.IOException) {
             return false
         }
@@ -134,6 +134,29 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
         val points = ShapeGeometry.coded(shape, Offset(.3f, .45f - half), Offset(.7f, .45f + half), 600f, height)
             .map { InkPoint(it.first.x, it.first.y, it.second) }
         editPage(noteId, pageId) { it.copy(strokes = it.strokes + InkStroke("Pen", 0xFF232927.toInt(), 2.5f, points, engine = "shape-v1")) }
+    }
+    fun addCode(noteId: String, pageId: String, text: String) = editPage(noteId, pageId) {
+        it.copy(blocks = it.blocks + InkBlock(kind = InkBlock.Sticky, x = .1f, y = .25f, width = .8f, height = .25f, text = text, textSize = 11f, code = true))
+    }
+    /** A stamp as one editable shape stroke in the middle of the page, as Android inserts it. */
+    fun addStamp(noteId: String, pageId: String, stampId: String) {
+        val stamp = Stamps.byId(stampId) ?: return
+        val height = 600f / (notebook(noteId)?.pageAspect?.takeIf { it > 0 } ?: .625f)
+        val line = Stamps.placed(stamp, .5f, .45f, 220f, 600f, height)
+        val points = List(line.size / 3) { InkPoint(line[it * 3], line[it * 3 + 1], line[it * 3 + 2]) }
+        editPage(noteId, pageId) { it.copy(strokes = it.strokes + InkStroke("Pen", 0xFF232927.toInt(), 2.2f, points, engine = "shape-v1")) }
+    }
+    /** A study cover over the box dragged between two corners, in page fractions; a tap or a tiny drag adds nothing. */
+    fun addCover(noteId: String, pageId: String, x0: Float, y0: Float, x1: Float, y1: Float) {
+        val box = StudyCovers.dragged(x0, y0, x1, y1) ?: return
+        editPage(noteId, pageId) { it.copy(blocks = it.blocks + InkBlock(kind = InkBlock.Cover, x = box[0], y = box[1], width = box[2], height = box[3])) }
+    }
+    /** Rates a cover as a flashcard: 0 Again, 1 Hard, 2 Good, 3 Easy. [today] counts days since 1970 where the person is. */
+    fun gradeCover(noteId: String, pageId: String, id: String, grade: Int, today: Int) = editPage(noteId, pageId) { page ->
+        page.copy(blocks = page.blocks.map {
+            if (it.id != id) it
+            else it.copy(review = SpacedRepetition.encode(SpacedRepetition.next(SpacedRepetition.decode(it.review), SpacedRepetition.Grade.entries[grade], today)))
+        })
     }
     /** Moves a text, picture, note, table or shape, keeping its anchor on the page. */
     fun moveObject(noteId: String, pageId: String, id: String, dx: Float, dy: Float) = editPage(noteId, pageId) { page ->

@@ -14,6 +14,11 @@ struct NotebookScreen: View {
     @State private var typing = false
     @State private var draft = ""
     @State private var editedText: String?
+    @State private var mode = Mode.write
+    @State private var stamping = false
+    @State private var writingCode = false
+
+    private enum Mode { case write, cover, study, laser }
 
     var body: some View {
         if let note = library.core.notebook(id: noteId) {
@@ -21,7 +26,7 @@ struct NotebookScreen: View {
             let aspect = note.pageAspect > 0 ? CGFloat(note.pageAspect) : 0.625
             // Arranging replaces the canvas's touches and its tool picker with the object frames.
             PageCanvas(library: library, noteId: noteId, pageId: page.id, dark: IosPaperKt.paperIsDark(paperColor: page.paperColor))
-                .allowsHitTesting(!arranging)
+                .allowsHitTesting(!arranging && mode == .write)
                 .id(page.id + page.paperColor)
                 .background(PageObjectsLayer(page: page).id(library.revision))
                 .background(PaperBackground(template: page.template_, paperColor: page.paperColor))
@@ -30,6 +35,21 @@ struct NotebookScreen: View {
                         ArrangeLayer(library: library.core, noteId: noteId, page: page) { id, words in
                             editedText = id; draft = words; typing = true
                         }
+                    }
+                }
+                .overlay {
+                    switch mode {
+                    case .write: EmptyView()
+                    case .cover:
+                        CoverDrawingLayer { from, to in
+                            library.core.addCover(noteId: noteId, pageId: page.id, x0: Float(from.x), y0: Float(from.y), x1: Float(to.x), y1: Float(to.y))
+                        }
+                    case .study:
+                        StudyLayer(page: page, grade: { id, grade in
+                            let today = Int32((Date().timeIntervalSince1970 + Double(TimeZone.current.secondsFromGMT())) / 86400)
+                            library.core.gradeCover(noteId: noteId, pageId: page.id, id: id, grade: grade, today: today)
+                        }, done: { mode = .write }).id(page.id)
+                    case .laser: LaserLayer()
                     }
                 }
                 .aspectRatio(aspect, contentMode: .fit)
@@ -64,6 +84,19 @@ struct NotebookScreen: View {
                                 }
                             }
                         }
+                        Menu("Tools", systemImage: "wand.and.stars") {
+                            Button("Stamps and stickers", systemImage: "seal") { stamping = true }
+                            Button("Code block", systemImage: "chevron.left.forwardslash.chevron.right") { draft = ""; writingCode = true }
+                            Button(mode == .cover ? "Stop covering" : "Draw study covers", systemImage: "rectangle.dashed") {
+                                arranging = false; mode = mode == .cover ? .write : .cover
+                            }
+                            Button("Study", systemImage: "graduationcap") { arranging = false; mode = .study }
+                            Button(mode == .laser ? "Put the laser away" : "Laser pointer", systemImage: "dot.radiowaves.left.and.right") {
+                                arranging = false; mode = mode == .laser ? .write : .laser
+                            }
+                        }
+                        if mode == .cover || mode == .laser { Button("Done") { mode = .write } }
+                        FocusTimerButton()
                         Toggle("Arrange", systemImage: "hand.draw", isOn: $arranging)
                         Button("Paper", systemImage: "doc.text") { choosingPaper = true }
                         Button("Pages", systemImage: "square.grid.2x2") { showingPages = true }
@@ -88,6 +121,21 @@ struct NotebookScreen: View {
                         }
                         photo = nil
                     }
+                }
+                .sheet(isPresented: $stamping) {
+                    StampSheet(stamp: { library.core.addStamp(noteId: noteId, pageId: page.id, stampId: $0); arranging = true },
+                               sticker: { picture in
+                        let file = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString + ".png")
+                        guard (try? picture.pngData()?.write(to: file)) != nil else { return }
+                        _ = library.core.addImage(noteId: noteId, pageId: page.id, source: file.path, imageAspect: 1)
+                        try? FileManager.default.removeItem(at: file)
+                        arranging = true
+                    })
+                }
+                .alert("Code block", isPresented: $writingCode) {
+                    TextField("Code", text: $draft, axis: .vertical).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    Button("Cancel", role: .cancel) {}
+                    Button("Add") { library.core.addCode(noteId: noteId, pageId: page.id, text: draft); arranging = true }
                 }
                 .sheet(isPresented: $showingPages) { PagesSheet(library: library, noteId: noteId, index: $index) }
                 .sheet(isPresented: $choosingPaper) {
