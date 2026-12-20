@@ -173,6 +173,16 @@ class IosBooks(private val directory: String = documentsPath("books"), database:
             pdfAnchor(page, rects), quote = quote, createdAt = nowMillis()))
     }
 
+    /** Marks and bookmarks of an EPUB; [anchor] is the locator Android's reader stores. */
+    fun epubMark(documentId: String, anchor: String, quote: String, note: String, underline: Boolean) =
+        save(ReaderAnnotation(newId(), documentId, if (underline) AnnotationKind.UNDERLINE else AnnotationKind.HIGHLIGHT,
+            anchor, quote = quote, note = note, createdAt = nowMillis()))
+    fun epubBookmark(documentId: String, anchor: String, label: String) =
+        save(ReaderAnnotation(newId(), documentId, AnnotationKind.BOOKMARK, anchor, note = label, createdAt = nowMillis()))
+    fun setNote(id: String, documentId: String, note: String) {
+        annotations(documentId).firstOrNull { it.id == id }?.let { save(it.copy(note = note, updatedAt = nowMillis())) }
+    }
+
     /** The pen strokes written on a page, oldest first. */
     fun ink(documentId: String, page: Int): List<PdfInkStroke> = pageInk(documentId, page).map { it.second }
     fun inkColors(documentId: String, page: Int): List<Int> = pageInk(documentId, page).map { it.first.color }
