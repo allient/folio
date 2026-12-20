@@ -62,6 +62,16 @@ struct BookScreen: View {
                         .background(.background)
                 }
             }
+            .safeAreaInset(edge: .bottom) {
+                if model.count > 1 && !model.writing {
+                    HStack {
+                        Slider(value: Binding(get: { Double(model.page) }, set: { model.reader.goTo(page: Int32($0.rounded())) }),
+                               in: 0...Double(model.count - 1))
+                        Text("\(model.page + 1) / \(model.count)").font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal).padding(.vertical, 6).background(.bar)
+                }
+            }
             .onAppear { model.open(books: books, id: bookId) }
     }
 }
@@ -110,6 +120,8 @@ fileprivate final class BookModel: NSObject, ObservableObject, ReaderListener {
         if let url = reader.annotatedCopy(title: title) { shareFiles([url]) }
     }
 
+    var handwritten: [Int32] { books?.inkPages(documentId: id).map { $0.int32Value } ?? [] }
+
     func rename(_ bookmark: ReaderAnnotation, _ title: String) {
         books?.renameBookmark(id: bookmark.id, documentId: id, title: title)
         refresh()
@@ -157,6 +169,10 @@ private struct ContentsSheet: View {
                         row(chapter.title, page: chapter.page).padding(.leading, CGFloat(chapter.depth) * 16)
                     }
                     if chapters.isEmpty { Text("This book has no table of contents").foregroundStyle(.secondary) }
+                } else if tab == 3 {
+                    let pages = model.handwritten
+                    ForEach(pages, id: \.self) { page in row(String(localized: "Page \(page + 1)"), page: page) }
+                    if pages.isEmpty { Text("No handwritten pages yet").foregroundStyle(.secondary) }
                 } else {
                     let items = model.annotations.filter { tab == 1 ? $0.kind == .bookmark : ($0.kind == .highlight || $0.kind == .underline) }
                     ForEach(items, id: \.id) { item in
@@ -170,7 +186,7 @@ private struct ContentsSheet: View {
                 }
             }
             .safeAreaInset(edge: .top) {
-                Picker("Show", selection: $tab) { Text("Contents").tag(0); Text("Bookmarks").tag(1); Text("Marks").tag(2) }
+                Picker("Show", selection: $tab) { Text("Contents").tag(0); Text("Bookmarks").tag(1); Text("Marks").tag(2); Text("Handwriting").tag(3) }
                     .pickerStyle(.segmented).padding(.horizontal)
             }
             .alert("Rename bookmark", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {

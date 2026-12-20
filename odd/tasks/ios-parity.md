@@ -14,6 +14,20 @@ Branch `feature/ios-port`; delivery: ask-on-risk; runner: `bun run test:android`
 - P5 (S1) Files. Done: PDF/PNG export; `.folio` notebook export and import, and import of a library backup (notebooks and folders), checked both ways with Android. Books and marks of a library backup are restored, and a book gets its file back when the same PDF is imported. Whole-library export. Pending: automatic backups, import of Word/PDF as notebook, open-with.
 - P6 (S1) Live boards, handwriting recognition and Beautify, Office import, analytics, updates. Pending.
 
+## Gaps (audit of 2026-12-20, each checked against the iOS sources; migrate one by one)
+- [ ] G1 Pinch zoom on notebook pages (only the infinite canvas zooms).
+- [ ] G2 Insert, Take photo.
+- [ ] G3 New note sheet: own templates shelf, remembered paper/size/orientation, custom paper colour; app version on About.
+- [ ] G4 Convert to text: language choice. Beautify while writing: font, text size, language, second language, keep letters as ink.
+- [ ] G5 Move a sticky note to another page.
+- [ ] G6 Focus mode and toolbar customization.
+- [ ] G7 Reader marks: colour palette, note on a mark, underline styles.
+- [ ] G8 Reader: recognize a scanned page (OCR).
+- [ ] G9 Reader: fit screen/width, marquee crop, contrast adjustments, export the adjusted PDF. The current margin trim zooms and can cut text off.
+- [ ] G10 Reader: open-book tabs, customize toolbar, hide the bar while writing, footer (time, battery, chapter), contents filter chips and reverse order, landscape lock.
+- [ ] G11 Infinite canvas navigator (map and zoom level).
+- Platform differences, not ported: Play in-app updates; pen pressure curves and saved pen presets (PencilKit tool picker); S Pen/stylus buttons (Pencil double tap is the system's). Firebase needs `GoogleService-Info.plist`.
+
 ## Log
 - L1 2026-12-19: "si crea todas las mistas de tal mera que ambos ios ay android porte toda la fucnionaidad que folio aready have"
 - Size: about 29k lines of Android-only code against 11k shared; this spans several sessions.
@@ -38,3 +52,5 @@ Branch `feature/ios-port`; delivery: ask-on-risk; runner: `bun run test:android`
 - Differences left: box selection covers objects, not pen ink (PencilKit's lasso does ink); editable Office text loses the design (Android keeps it as a picture); margin trim zooms rather than crops; Pencil double tap is left to the system; analytics and crash reporting need a Firebase iOS config and a privacy policy update.
 - L15 2026-12-20: Firebase deferred by the user but fully wired on iPad: only GoogleService-Info.plist is missing. Checked once with a well-formed fake file (Release guard lifted in a local build): the app starts and asks for consent; no real event or crash upload was tried. Also turned on the first-run field question on iPad.
 - L16 2026-12-20: canvas pins and opening zoom, insert page before/after, rename bookmark, notebook layers. iOS and Android host tests passed. Seen on the simulator: pin save and jump, add and lock a layer. Not tried: insert page, bookmark rename, opening zoom, layer hide, reorder, rename, delete (covered by tests where Kotlin).
+- L17 2026-12-20: "asegurate de hacer una migrcion uno a uno de las featrs que actulmente existe en android a ios". Audit written above as G1-G11.
+- L18 2026-12-20: scroll layout, tags, page outlines, find in notebook, PDF page slider and handwriting list. A lazy stack of canvases sized by aspect ratio loops in layout: pages get a fixed frame. Shared tests passed; seen on the simulator: scrolling, Pages sheet, slider, Contents tabs.

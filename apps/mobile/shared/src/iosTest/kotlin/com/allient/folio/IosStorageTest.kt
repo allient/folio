@@ -207,6 +207,24 @@ class IosStorageTest {
         assertEquals(ids, page().strokes.map { it.id })
     }
 
+    @Test fun findPagesReadsTextNotesAndOutline() {
+        val core = IosLibrary("$directory/find.db", books())
+        core.start()
+        repeat(100) { if (core.loading) NSRunLoop.mainRunLoop().runUntilDate(NSDate.dateWithTimeIntervalSinceNow(.05)) }
+        val noteId = core.createNotebook("Find", null, "ruled")
+        val page = core.notebook(noteId)!!.pages.first().id
+        core.addSticky(noteId, page, "Check the aorta")
+        core.setOutline(noteId, page, "Valves")
+        assertEquals(listOf(page), core.findPages(noteId, "AORTA"))
+        assertEquals(listOf(page), core.findPages(noteId, "valves"))
+        assertTrue(core.findPages(noteId, "liver").isEmpty())
+        core.addTag(noteId, " exam ")
+        core.addTag(noteId, "exam")
+        assertEquals(listOf("exam"), core.notebook(noteId)!!.tags.toList())
+        core.removeTag(noteId, "exam")
+        assertTrue(core.notebook(noteId)!!.tags.isEmpty())
+    }
+
     @Test fun lockedAndHiddenLayersSurviveTheCanvas() {
         val core = IosLibrary("$directory/layers.db", books())
         core.start()

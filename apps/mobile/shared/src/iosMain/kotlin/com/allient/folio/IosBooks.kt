@@ -188,6 +188,10 @@ class IosBooks(private val directory: String = documentsPath("books"), database:
         annotations(documentId).firstOrNull { it.id == id }?.let { save(it.copy(quote = title.trim(), updatedAt = nowMillis())) }
     }
 
+    /** The pages with pen writing, in order. */
+    fun inkPages(documentId: String): List<Int> =
+        annotations(documentId).filter { it.kind == AnnotationKind.INK }.map { it.page }.distinct().sorted()
+
     /** The pen strokes written on a page, oldest first. */
     fun ink(documentId: String, page: Int): List<PdfInkStroke> = pageInk(documentId, page).map { it.second }
     fun inkColors(documentId: String, page: Int): List<Int> = pageInk(documentId, page).map { it.first.color }

@@ -34,17 +34,33 @@ struct PagesSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selected: Set<String> = []
     @State private var confirming = false
+    @State private var query = ""
+    @State private var tag = ""
+    @State private var outlining: String?
+    @State private var outline = ""
 
     var body: some View {
         NavigationStack {
             if let note = library.core.notebook(id: noteId) {
+                let found = Set(library.core.findPages(noteId: noteId, query: query))
                 List(selection: $selected) {
-                    ForEach(Array(note.pages.enumerated()), id: \.element.id) { number, page in
+                    Section("Tags") {
+                        ForEach(note.tags, id: \.self) { name in
+                            Label(name, systemImage: "tag")
+                                .swipeActions { Button("Delete", role: .destructive) { library.core.removeTag(noteId: noteId, tag: name) } }
+                        }
+                        TextField("Add tag", text: $tag)
+                            .onSubmit { library.core.addTag(noteId: noteId, tag: tag); tag = "" }
+                    }
+                    ForEach(Array(note.pages.enumerated()).filter { found.contains($0.element.id) }, id: \.element.id) { number, page in
                         Button { index = number; dismiss() } label: {
                             HStack(spacing: 16) {
                                 Image(uiImage: pageImage(library.core, note, page, width: 72, scale: 2))
                                     .border(Color(.separator))
-                                Text("Page \(number + 1)").foregroundStyle(.primary)
+                                VStack(alignment: .leading) {
+                                    Text("Page \(number + 1)").foregroundStyle(.primary)
+                                    if !page.outline.isEmpty { Text(page.outline).font(.footnote).foregroundStyle(.secondary) }
+                                }
                                 Spacer()
                                 if number == index { Image(systemName: "checkmark") }
                             }
@@ -56,6 +72,7 @@ struct PagesSheet: View {
                             Button("Duplicate") { library.core.duplicatePage(noteId: noteId, pageId: page.id) }
                         }
                         .contextMenu {
+                            Button("Page outline", systemImage: "text.badge.plus") { outline = page.outline; outlining = page.id }
                             Button("Insert page before", systemImage: "arrow.up.doc") { library.core.insertPage(noteId: noteId, pageId: page.id, after: false); index = number }
                             Button("Insert page after", systemImage: "arrow.down.doc") { library.core.insertPage(noteId: noteId, pageId: page.id, after: true); index = number + 1 }
                             Button("Duplicate", systemImage: "plus.square.on.square") { library.core.duplicatePage(noteId: noteId, pageId: page.id) }
@@ -65,11 +82,17 @@ struct PagesSheet: View {
                         }
                     }
                     .onMove { from, to in
-                        guard let source = from.first else { return }
+                        guard query.isEmpty, let source = from.first else { return }
                         library.core.movePage(noteId: noteId, pageId: note.pages[source].id, to: Int32(to > source ? to - 1 : to))
                     }
                 }
                 .navigationTitle("Pages")
+                .searchable(text: $query, prompt: "Find in notebook")
+                .alert("Page outline", isPresented: Binding(get: { outlining != nil }, set: { if !$0 { outlining = nil } })) {
+                    TextField("Page outline", text: $outline)
+                    Button("Cancel", role: .cancel) {}
+                    Button("Save") { if let outlining { library.core.setOutline(noteId: noteId, pageId: outlining, outline: outline) } }
+                }
                 .confirmationDialog("Delete the selected pages?", isPresented: $confirming) {
                     Button("Delete", role: .destructive) { selected.forEach(delete); selected = [] }
                 }

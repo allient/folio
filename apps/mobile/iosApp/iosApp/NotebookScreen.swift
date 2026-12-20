@@ -75,6 +75,7 @@ struct NotebookScreen: View {
         Menu("Tools", systemImage: "wand.and.stars") {
                             Button("Stamps and stickers", systemImage: "seal") { stamping = true }
                             PenGesturesMenu()
+                            if !endless { Toggle("Scroll pages", systemImage: "arrow.up.and.down.text.horizontal", isOn: $pageScroll) }
                             Button("Layers", systemImage: "square.3.layers.3d") { layering = true }
                             Toggle("Show recent note tabs", systemImage: "rectangle.on.rectangle", isOn: $noteTabs)
                             Button("Code block", systemImage: "chevron.left.forwardslash.chevron.right") { draft = ""; writingCode = true }
@@ -180,6 +181,7 @@ struct NotebookScreen: View {
 
     @State private var viewport = CanvasViewport()
     @State private var layering = false
+    @AppStorage("pageScroll") private var pageScroll = false
 
     var body: some View {
         if let note = library.core.notebook(id: noteId) {
@@ -187,13 +189,16 @@ struct NotebookScreen: View {
             let aspect = note.pageAspect > 0 ? CGFloat(note.pageAspect) : 0.625
             // Arranging replaces the canvas's touches and its tool picker with the object frames.
             let endless = note.infiniteCanvas
+            let scrolling = pageScroll && !endless && !arranging && mode == .write
             Group {
-                if endless {
+                if scrolling {
+                    ScrollPages(library: library, noteId: noteId, index: $index, aspect: aspect)
+                } else if endless {
                     InfiniteCanvas(library: library, noteId: noteId, page: page, revision: library.revision, viewport: viewport)
                         .allowsHitTesting(mode == .write)
                         .id(page.id + page.template_ + layerKey(page))
                 } else {
-                    PageCanvas(library: library, noteId: noteId, pageId: page.id, dark: IosPaperKt.paperIsDark(paperColor: page.paperColor),
+                    PenPage(library: library, noteId: noteId, pageId: page.id, dark: IosPaperKt.paperIsDark(paperColor: page.paperColor),
                                version: beautify.version, wrote: { beautify.wrote(library.core, noteId: noteId, pageId: page.id, aspect: aspect) })
                         .allowsHitTesting(!arranging && mode == .write)
                         .id(page.id + page.paperColor + layerKey(page))
@@ -209,13 +214,13 @@ struct NotebookScreen: View {
                     }
                 }
                 .overlay {
-                    studyLayer(page)
+                    if !scrolling { studyLayer(page) }
                 }
-                .overlay { PlaybackVeil(library: library.core, noteId: noteId, page: page, recorder: recorder) }
+                .overlay { if !scrolling { PlaybackVeil(library: library.core, noteId: noteId, page: page, recorder: recorder) } }
                 .overlay(alignment: .bottom) { ReplaceBar(beautify: beautify, library: library.core, recorder: recorder) }
-                .aspectRatio(endless ? nil : aspect, contentMode: .fit)
+                .aspectRatio(endless || scrolling ? nil : aspect, contentMode: .fit)
                 .shadow(color: .black.opacity(endless ? 0 : 0.15), radius: 6)
-                .padding(endless ? 0 : 16)
+                .padding(endless || scrolling ? 0 : 16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(.secondarySystemBackground))
                 .navigationTitle(note.title)
@@ -284,13 +289,15 @@ struct NotebookScreen: View {
     }
 }
 
-private struct PageCanvas: UIViewRepresentable {
+struct PenPage: UIViewRepresentable {
     let library: LibraryModel
     let noteId: String
     let pageId: String
     let dark: Bool
     var version = 0
     var wrote: () -> Void = {}
+    /// In the scrolling layout fingers move the pages and only the Pencil writes.
+    var pencilOnly = false
 
     final class Coordinator: NSObject, InkSurfaceListener {
         let surface = PencilInkSurface()
@@ -310,6 +317,7 @@ private struct PageCanvas: UIViewRepresentable {
         coordinator.surface.canvas.overrideUserInterfaceStyle = dark ? .dark : .light
         coordinator.surface.show(strokes: library.core.strokes(noteId: noteId, pageId: pageId))
         coordinator.surface.showToolPicker()
+        if pencilOnly { coordinator.surface.canvas.drawingPolicy = .pencilOnly }
         return coordinator.surface.canvas
     }
 

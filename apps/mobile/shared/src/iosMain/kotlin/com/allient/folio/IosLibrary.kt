@@ -141,6 +141,14 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
         val at = note.pages.indexOfFirst { it.id == pageId }
         if (at < 0) note else note.withPageInserted(if (after) at + 1 else at, note.pages[at].blankLike())
     }
+    fun addTag(noteId: String, tag: String) = editPages(noteId) { if (tag.isBlank()) it else it.copy(tags = (it.tags + tag.trim()).distinct()) }
+    fun removeTag(noteId: String, tag: String) = editPages(noteId) { it.copy(tags = it.tags - tag) }
+    fun setOutline(noteId: String, pageId: String, outline: String) = editPage(noteId, pageId) { it.copy(outline = outline.trim()) }
+    /** The ids of the pages whose outline, typed text or ink tags hold [query]; all of them for an empty one. */
+    fun findPages(noteId: String, query: String): List<String> = notebook(noteId)?.pages.orEmpty().filter { page ->
+        query.isBlank() || (page.outline + " " + (page.texts.map { it.text } + page.blocks.map { it.text }).joinToString(" ") + " " + page.strokes.flatMap { it.tags }.joinToString(" "))
+            .contains(query.trim(), ignoreCase = true)
+    }.map { it.id }
     /** Adds the pin, or replaces the one with the same id. */
     fun savePin(noteId: String, id: String, name: String, x: Float, y: Float, zoom: Float) = editPages(noteId) { note ->
         val pin = CanvasPin(id.ifEmpty { newId() }, name.trim(), x, y, zoom)

@@ -17,7 +17,9 @@ final class PageCanvasView: PKCanvasView {
 
 final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
     let canvas = PageCanvasView()
-    private let picker = PKToolPicker()
+    /// One picker for every page, so the pen chosen on one is the pen on the next.
+    private static let sharedPicker = PKToolPicker()
+    private var picker: PKToolPicker { Self.sharedPicker }
     private var pending: [NativeStroke]?
     private var wantsPicker = false
     private var silent = false

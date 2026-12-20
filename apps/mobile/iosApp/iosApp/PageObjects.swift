@@ -44,10 +44,19 @@ private func imageFrame(_ image: InkImage, size: CGSize) -> CGRect {
 }
 
 /// Stored paths are absolute, and the app's folder moves between installs.
+/// Pictures are drawn again on every redraw, so they are read once. Stored paths never change their contents.
+private let mediaImages: NSCache<NSString, UIImage> = {
+    let cache = NSCache<NSString, UIImage>()
+    cache.totalCostLimit = 96 * 1024 * 1024
+    return cache
+}()
+
 private func mediaImage(_ path: String) -> UIImage? {
-    if let image = UIImage(contentsOfFile: path) { return image }
+    if let cached = mediaImages.object(forKey: path as NSString) { return cached }
     let name = (path as NSString).lastPathComponent
-    return UIImage(contentsOfFile: NSHomeDirectory() + "/Documents/media/" + name)
+    guard let image = UIImage(contentsOfFile: path) ?? UIImage(contentsOfFile: NSHomeDirectory() + "/Documents/media/" + name) else { return nil }
+    mediaImages.setObject(image, forKey: path as NSString, cost: Int(image.size.width * image.size.height * image.scale * image.scale * 4))
+    return image
 }
 
 private func uiColor(_ argb: Int32) -> UIColor {
