@@ -1,5 +1,7 @@
 package com.allient.folio
 
+import kotlin.math.abs
+
 /**
  * Ink and the reader are drawn by each platform's own engine, behind these interfaces: the common code (the library,
  * the notebook model, backups) talks to an [InkSurface] and a [ReaderEngine] and never to Ink, PencilKit or PDFKit.
@@ -17,6 +19,25 @@ class NativeStroke(val brush: String, val color: Int, val width: Float, val poin
 }
 
 fun InkStroke.toNative() = NativeStroke(brush, color, width, points)
+
+/**
+ * The page's strokes after a native surface changed its drawing. A surface only knows a brush, a colour, a width and
+ * points, so a stroke whose points it gave back unchanged keeps everything else it was saved with (engine, fill,
+ * layer, tags, id); only strokes it really drew or reshaped are taken from it.
+ */
+fun List<InkStroke>.updatedFrom(drawn: List<NativeStroke>): List<InkStroke> {
+    // A stroke without points is never shown, so it can't have been erased.
+    val unseen = filter { it.points.isEmpty() }
+    val bySize = filter { it.points.isNotEmpty() }.groupBy { it.points.size }.mapValues { it.value.toMutableList() }
+    return unseen + drawn.map { stroke ->
+        val same = bySize[stroke.points.size]
+        val index = same?.indexOfFirst { old -> old.points.indices.all { samePlace(old.points[it], stroke.points[it]) } } ?: -1
+        if (index >= 0) same!!.removeAt(index) else stroke.toInkStroke()
+    }
+}
+
+/** A surface works in its own units and back, so a point returns within a rounding error. */
+private fun samePlace(a: InkPoint, b: InkPoint) = abs(a.x - b.x) < .0005f && abs(a.y - b.y) < .0005f
 
 /** Told by an [InkSurface] when the drawing changes (a stroke was added, erased or undone). */
 interface InkSurfaceListener {

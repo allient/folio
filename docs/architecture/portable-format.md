@@ -22,6 +22,8 @@ The JSON schemas document the current portable contract. Format changes must add
 
 The app can import either a single-notebook archive or a full-library archive. Importing a library backup merges it as fresh copies with new notebook, page, stroke, text, image, attachment, and folder IDs; it keeps the existing library intact.
 
+iPad writes and reads the same archives (`IosArchive.kt`); its ZIP entries are all stored. From a library backup it takes notebooks and folders, not books or reader marks yet.
+
 ## Size limits
 
 Folio writes and reads notebook JSON one page at a time, and `library.json` one reader book or annotation at a time. An archive may hold up to 2 GiB of uncompressed JSON and assets; one page up to 128 MiB; a notebook's fields without its pages, and `library.json` without its reader annotations, up to 32 MiB each; one reader annotation up to 16 Mi characters and one reader book's own fields up to 4 Mi; each asset up to 128 MiB; and 20,000 entries. Reader annotations count only towards the 2 GiB total.

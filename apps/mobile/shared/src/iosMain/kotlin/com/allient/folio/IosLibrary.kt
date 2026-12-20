@@ -34,6 +34,15 @@ class IosLibrary(path: String = documentsPath("knotes.db")) {
     fun trashedNotebooks(): List<Notebook> = core.notebooks.filter { it.deletedAt > 0 }.sortedByDescending { it.deletedAt }
     fun notebook(id: String): Notebook? = core.notebooks.firstOrNull { it.id == id }
 
+    val archives = IosArchives()
+    /** Adds what [IosArchives.read] found. */
+    fun add(imported: ImportedArchive) {
+        if (imported.settings.folders.isNotEmpty() || imported.settings.downloaded.isNotEmpty()) {
+            core.updateLibrary(core.library.copy(folders = core.library.folders + imported.settings.folders, downloaded = core.library.downloaded + imported.settings.downloaded))
+        }
+        save(core.notebooks + imported.notebooks)
+    }
+
     fun createNotebook(title: String, folderId: String?, template: String): String {
         val note = Notebook(title = title.ifBlank { "Untitled" }, pages = listOf(NotebookPage(template = template)), folderId = folderId)
         save(core.notebooks + note)
@@ -127,6 +136,6 @@ class IosLibrary(path: String = documentsPath("knotes.db")) {
     fun strokes(noteId: String, pageId: String): List<NativeStroke> =
         notebook(noteId)?.pages?.firstOrNull { it.id == pageId }?.strokes?.map { it.toNative() }.orEmpty()
     fun saveStrokes(noteId: String, pageId: String, strokes: List<NativeStroke>) = edit(noteId) { note ->
-        note.copy(updatedAt = nowMillis(), pages = note.pages.map { page -> if (page.id == pageId) page.copy(strokes = strokes.map { it.toInkStroke() }) else page })
+        note.copy(updatedAt = nowMillis(), pages = note.pages.map { page -> if (page.id == pageId) page.copy(strokes = page.strokes.updatedFrom(strokes)) else page })
     }
 }

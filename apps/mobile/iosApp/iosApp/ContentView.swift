@@ -11,7 +11,8 @@ private enum Destination: Hashable {
 struct ContentView: View {
     @StateObject private var library = LibraryModel()
     @State private var open: [Destination] = []
-    @State private var picker = PdfPicker()
+    @State private var picker = DocumentPicker()
+    @State private var notice: String?
     @State private var importFailed = false
     @State private var exportProblem: String?
 
@@ -20,8 +21,9 @@ struct ContentView: View {
             SharedLibrary(core: library.core,
                           onOpen: { open = [.notebook($0)] },
                           onOpenBook: { open = [.book($0)] },
-                          onImportBook: { folder in picker.present { url in importFailed = !importBook(url, folder) } },
-                          onExport: export)
+                          onImportBook: { folder in picker.present([.pdf]) { url in importFailed = !importBook(url, folder) } },
+                          onExport: export,
+                          onImport: { picker.present([.folio, .knotes], importArchive) })
                 .ignoresSafeArea()
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: Destination.self) { destination in
@@ -33,6 +35,7 @@ struct ContentView: View {
         }
         .tint(Color(red: 0x2F / 255, green: 0x7A / 255, blue: 0x68 / 255))
         .alert(exportProblem ?? "", isPresented: Binding(get: { exportProblem != nil }, set: { if !$0 { exportProblem = nil } })) { Button("OK") {} }
+        .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) { Button("OK") {} }
         .alert("Could not import that PDF", isPresented: $importFailed) { Button("OK") {} }
         .alert(library.core.error ?? "", isPresented: Binding(get: { library.core.error != nil }, set: { if !$0 { library.core.clearError() } })) {
             Button("OK") {}
@@ -40,9 +43,45 @@ struct ContentView: View {
     }
 
     private func export(_ id: String, _ format: String) {
-        if format == "folio" { exportProblem = "Folio files cannot be exported on iPad yet"; return }
+        if format == "folio" {
+            guard let note = library.core.notebook(id: id) else { return }
+            let archives = library.core.archives
+            Task.detached {
+                do {
+                    let path = try archives.export(note: note)
+                    await MainActor.run { share([URL(fileURLWithPath: path)]) }
+                } catch {
+                    let message = error.localizedDescription
+                    await MainActor.run { exportProblem = message }
+                }
+            }
+            return
+        }
         let files = exportNotebook(library.core, id, format: format)
         if files.isEmpty { exportProblem = "Could not export the notebook"; return }
+        share(files)
+    }
+
+    private func importArchive(_ url: URL) {
+        let archives = library.core.archives
+        let path = url.path
+        Task.detached {
+            do {
+                let imported = try archives.read(path: path)
+                await MainActor.run {
+                    library.core.add(imported: imported)
+                    if imported.skippedBooks > 0 {
+                        notice = "Notebooks imported. The books in this backup cannot be imported on iPad yet."
+                    }
+                }
+            } catch {
+                let message = error.localizedDescription
+                await MainActor.run { notice = message }
+            }
+        }
+    }
+
+    private func share(_ files: [Any]) {
         // After the Compose dialog that asked for it has closed.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
             guard let top = topController() else { return }
@@ -70,13 +109,18 @@ private func topController() -> UIViewController? {
     return top
 }
 
-/// The system document picker, presented over the Compose library. It hands over a copy of the chosen PDF.
-private final class PdfPicker: NSObject, UIDocumentPickerDelegate {
+private extension UTType {
+    static let folio = UTType(filenameExtension: "folio") ?? .zip
+    static let knotes = UTType(filenameExtension: "knotes") ?? .zip
+}
+
+/// The system document picker, presented over the Compose library. It hands over a copy of the chosen file.
+private final class DocumentPicker: NSObject, UIDocumentPickerDelegate {
     private var picked: (URL) -> Void = { _ in }
 
-    func present(_ picked: @escaping (URL) -> Void) {
+    func present(_ types: [UTType], _ picked: @escaping (URL) -> Void) {
         self.picked = picked
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.pdf], asCopy: true)
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
         picker.delegate = self
         // After the Compose menu that asked for it has closed.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
@@ -95,9 +139,10 @@ private struct SharedLibrary: UIViewControllerRepresentable {
     let onOpenBook: (String) -> Void
     let onImportBook: (String?) -> Void
     let onExport: (String, String) -> Void
+    let onImport: () -> Void
 
     func makeUIViewController(context: Self.Context) -> UIViewController {
-        IosLibraryScreenKt.LibraryViewController(library: core, onOpen: onOpen, onOpenBook: onOpenBook, onImportBook: onImportBook, onExport: onExport)
+        IosLibraryScreenKt.LibraryViewController(library: core, onOpen: onOpen, onOpenBook: onOpenBook, onImportBook: onImportBook, onExport: onExport, onImport: onImport)
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Self.Context) {}

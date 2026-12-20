@@ -19,11 +19,11 @@ import platform.UIKit.UIViewController
 
 /** The library on iOS: the shared Compose screen. Opening a notebook is left to the native navigation. */
 fun LibraryViewController(library: IosLibrary, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit,
-                          onExport: (String, String) -> Unit): UIViewController =
-    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook, onExport) }
+                          onExport: (String, String) -> Unit, onImport: () -> Unit): UIViewController =
+    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook, onExport, onImport) }
 
 @Composable
-private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onExport: (String, String) -> Unit) {
+private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onExport: (String, String) -> Unit, onImport: () -> Unit) {
     val store = remember { IosPreferences() }
     var preferences by remember { mutableStateOf(store.read()) }
     val dates = remember { NSDateFormatter().apply { dateStyle = NSDateFormatterMediumStyle } }
@@ -39,8 +39,7 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                     ) },
                     settings = core.library, isSaving = core.isSaving,
                     onSettingsChange = core::updateLibrary,
-                    // Files are not on iOS yet (odd/tasks/ios-parity.md, P5).
-                    onImport = {},
+                    onImport = onImport,
                     books = books.documents.map { book -> HomeBook(
                         book.id, book.title, book.author, book.format, book.folderId, book.favorite, book.openedAt, book.createdAt,
                         dates.stringFromDate(NSDate.dateWithTimeIntervalSince1970(book.createdAt / 1000.0)),

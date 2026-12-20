@@ -111,14 +111,21 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
 
     func strokes() -> [NativeStroke] {
         let size = self.size
-        return canvas.drawing.strokes.map { stroke in
-            let points: [InkPoint] = stroke.path.map { point in
-                InkPoint(x: Float(point.location.x / size.width), y: Float(point.location.y / size.height),
-                         pressure: Float(min(max(point.force, 0), 1)), elapsedMillis: Int64(point.timeOffset * 1000))
+        // A stroke the lasso moved carries a transform, and one the eraser cut carries a mask.
+        return canvas.drawing.strokes.flatMap { stroke -> [NativeStroke] in
+            let pieces: [[PKStrokePoint]] = stroke.mask == nil
+                ? [Array(stroke.path)]
+                : stroke.maskedPathRanges.map { Array(stroke.path.interpolatedPoints(in: $0, by: .parametricStep(1))) }
+            return pieces.filter { !$0.isEmpty }.map { piece in
+                let points: [InkPoint] = piece.map { point in
+                    let location = point.location.applying(stroke.transform)
+                    return InkPoint(x: Float(location.x / size.width), y: Float(location.y / size.height),
+                                    pressure: Float(min(max(point.force, 0), 1)), elapsedMillis: Int64(point.timeOffset * 1000))
+                }
+                let width = piece.first.map { Float($0.size.width / scale) } ?? 2.5
+                return NativeStroke(brush: stroke.ink.inkType == .marker ? "Highlighter" : "Pen",
+                                    color: Self.argb(stroke.ink.color), width: width, points: points)
             }
-            let width = stroke.path.first.map { Float($0.size.width / scale) } ?? 2.5
-            return NativeStroke(brush: stroke.ink.inkType == .marker ? "Highlighter" : "Pen",
-                                color: Self.argb(stroke.ink.color), width: width, points: points)
         }
     }
 

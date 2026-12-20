@@ -1,0 +1,236 @@
+package com.allient.folio
+
+import com.allient.folio.home.LibrarySettings
+import com.squareup.zstd.okio.zstdCompress
+import com.squareup.zstd.okio.zstdDecompress
+import okio.BufferedSink
+import okio.BufferedSource
+import okio.FileSystem
+import okio.HashingSink
+import okio.Path
+import okio.Path.Companion.toPath
+import okio.SYSTEM
+import okio.Sink
+import okio.Source
+import okio.blackholeSink
+import okio.buffer
+import okio.openZip
+import okio.use
+import platform.Foundation.NSTemporaryDirectory
+
+/** What a `.folio` archive held, ready to join the library. Its files are already in the media folder. */
+class ImportedArchive(val notebooks: List<Notebook>, val settings: LibrarySettings, val skippedBooks: Int, internal val files: List<String>)
+
+/** A notebook, or a whole library, that can't be written or read. The message is for the person. */
+class ArchiveException(message: String) : Exception(message)
+
+/**
+ * Reads and writes the `.folio` archives Android writes: a ZIP with `manifest.json`, Zstandard JSON and the files it
+ * names (see docs/architecture/portable-format.md). Safe to call off the main thread.
+ */
+class IosArchives(private val media: String = documentsPath("media"), private val scratch: String = NSTemporaryDirectory() + "folio-archive") {
+    private val files = FileSystem.SYSTEM
+    private val limits = BackupLimits()
+
+    /** Writes [note] to a new archive and returns its path. */
+    @Throws(Exception::class)
+    fun export(note: Notebook): String {
+        val directory = "$scratch/${newId()}".toPath()
+        files.createDirectories(directory)
+        val assets = linkedMapOf<String, Path>()
+        val names = mutableMapOf<String, String>()
+        fun entry(stored: String): String = names.getOrPut(stored) {
+            // Stored paths are absolute, and the app's folder moves between installs.
+            val file = stored.toPath().takeIf(files::exists) ?: "$media/${stored.substringAfterLast('/')}".toPath().takeIf(files::exists)
+                ?: throw ArchiveException("A picture or file of this notebook is missing")
+            "assets/${names.size}_${stored.substringAfterLast('/')}".also { assets[it] = file }
+        }
+        val json = directory / "notebook.json.zst"
+        files.sink(json).zstdCompress().buffer().use { out ->
+            NotebookJson.notebook(note.copy(attachments = note.attachments.map { it.copy(path = entry(it.path)) }), { out.writeUtf8(it) }) { page ->
+                NotebookJson.page(page.copy(
+                    images = page.images.map { it.copy(path = entry(it.path)) },
+                    texts = page.texts.map { item -> if (item.fontFiles.isEmpty()) item else item.copy(fontFiles = item.fontFiles.map(::entry)) },
+                ))
+            }
+        }
+        val manifest = directory / "manifest.json"
+        files.write(manifest) { writeUtf8(ArchiveJson.manifest("notebook", nowMillis(), 1, "notebookPath", "notebook.json.zst")) }
+        val title = note.title.map { if (it.isLetterOrDigit() || it in " -_()") it else '_' }.joinToString("").trim().take(80).ifEmpty { "Notebook" }
+        val archive = directory / "$title.folio"
+        files.write(archive) {
+            writeStoredZip(listOf("manifest.json" to manifest, "notebook.json.zst" to json) + assets.toList())
+        }
+        files.delete(json)
+        files.delete(manifest)
+        return archive.toString()
+    }
+
+    /** Reads a notebook or library archive. Everything gets new ids, so it never replaces what is already there. */
+    @Throws(Exception::class)
+    fun read(path: String): ImportedArchive {
+        val directory = "$scratch/${newId()}".toPath()
+        val written = mutableListOf<String>()
+        try {
+            files.createDirectories(directory)
+            files.createDirectories(media.toPath())
+            val zip = try { files.openZip(path.toPath()) } catch (_: okio.IOException) { throw ArchiveException("This is not a Folio file") }
+            val entries = zip.listRecursively("/".toPath()).filter { zip.metadata(it).isRegularFile }
+                .associateBy { it.toString().removePrefix("/") }
+            if (entries.size > BackupSizes.MAX_BACKUP_ENTRIES) throw ArchiveException("The file holds too many files")
+            if (!entries.keys.all(ArchivePaths::isSafe)) throw ArchiveException("The file is damaged")
+
+            var total = 0L
+            fun copy(name: String, to: Path, limit: Long): Path {
+                val entry = entries[name] ?: throw ArchiveException("The file is damaged: $name is missing")
+                val raw: Source = zip.source(entry)
+                (if (name.endsWith(".zst")) raw.zstdDecompress() else raw).use { source ->
+                    files.sink(to).use { sink ->
+                        total += copyBounded(source, sink, minOf(limit, limits.totalBytes - total)) { throw ArchiveException("The file is too large to import") }
+                    }
+                }
+                return to
+            }
+            fun text(name: String, limit: Long) = files.read(copy(name, directory / newId(), limit)) { readUtf8() }
+
+            val reader = NotebookJsonReader()
+            val manifest = reader.metadata(text("manifest.json", limits.metadataBytes))
+            if (manifest.optString("format") !in setOf(ArchiveFormat.ARCHIVE, ArchiveFormat.LEGACY_ARCHIVE) || manifest.optInt("formatVersion") != 1) {
+                throw ArchiveException("This Folio file is from a version this app can't read")
+            }
+
+            val assets = mutableMapOf<String, String>()
+            fun asset(name: String): String = assets.getOrPut(name) {
+                if (!name.startsWith("assets/") || name !in entries) throw ArchiveException("The file is damaged: a picture is missing")
+                val target = "$media/${newId()}_${name.substringAfterLast('/').takeLast(80)}"
+                written.add(target)
+                copy(name, target.toPath(), BackupSizes.MAX_ASSET_BYTES)
+                target
+            }
+            fun notebook(name: String): Notebook {
+                val json = copy(name, directory / newId(), limits.totalBytes)
+                val note = reader.read({ Utf8CharSource(files.source(json).buffer()) }, limits.metadataBytes, limits.pageChars,
+                    { throw ArchiveException("The notebook is too large to import") }) { ArchivePaths.visit(it, ::asset) }
+                files.delete(json)
+                return note.withNewIds()
+            }
+
+            val compressed = if ("notebook.json.zst" in entries) "notebook.json.zst" else "notebook.json"
+            if (manifest.optString("archiveType") != "library") {
+                return ImportedArchive(listOf(notebook(compressed).copy(deletedAt = 0, folderId = null)), LibrarySettings(), 0, written)
+            }
+            val libraryText = text(if ("library.json.zst" in entries) "library.json.zst" else "library.json", LIBRARY_LIMIT)
+            val library = reader.metadata(libraryText)
+            val folders = LibrarySettingsJson.read(libraryText).folders
+            val folderIds = folders.associate { it.id to newId() }
+            val records = library.optArray("notebooks") ?: JArray()
+            val notebooks = List(records.length) { index ->
+                val note = notebook(records.getObject(index).getString("path"))
+                note.copy(folderId = folderIds[note.folderId])
+            }
+            val books = library.optObject("reader")?.optArray("documents")?.length ?: 0
+            val moved = folders.map { it.copy(id = folderIds.getValue(it.id), parentId = folderIds[it.parentId]) }
+            val downloaded = library.optArray("downloadedTemplates")?.let { list -> List(list.length) { list.getString(it) }.toSet() }.orEmpty()
+            return ImportedArchive(notebooks, LibrarySettings(folders = moved, downloaded = downloaded), books, written)
+        } catch (error: Exception) {
+            written.forEach { files.delete(it.toPath(), mustExist = false) }
+            if (error is ArchiveException) throw error
+            throw ArchiveException("The file is damaged and was not imported")
+        } finally {
+            files.deleteRecursively(directory, mustExist = false)
+        }
+    }
+
+    private fun Notebook.withNewIds(): Notebook {
+        val pageIds = pages.map { newId() }
+        return copy(
+            id = newId(),
+            lastViewedPageId = pageIds.getOrNull(pages.indexOfFirst { it.id == lastViewedPageId }),
+            pages = pages.mapIndexed { index, page -> page.copy(
+                id = pageIds[index],
+                strokes = page.strokes.map { it.copy(id = newId()) },
+                texts = page.texts.map { it.copy(id = newId()) },
+                images = page.images.map { it.copy(id = newId()) },
+            ) },
+            attachments = attachments.map { it.copy(id = newId()) },
+        )
+    }
+
+    /** A ZIP whose entries are stored as they are: the JSON is already compressed, and media rarely shrinks. */
+    private fun BufferedSink.writeStoredZip(entries: List<Pair<String, Path>>) {
+        class Entry(val name: ByteArray, val crc: Int, val size: Long, val offset: Long)
+        var offset = 0L
+        val written = entries.map { (name, file) ->
+            val crc = crc32(file)
+            val size = files.metadata(file).size ?: 0
+            val bytes = name.encodeToByteArray()
+            writeIntLe(0x04034b50).writeShortLe(20).writeShortLe(UTF8_NAMES).writeShortLe(0).writeIntLe(DOS_DATE)
+            writeIntLe(crc).writeIntLe(size.toInt()).writeIntLe(size.toInt()).writeShortLe(bytes.size).writeShortLe(0).write(bytes)
+            files.source(file).use { writeAll(it) }
+            Entry(bytes, crc, size, offset).also { offset += 30 + bytes.size + size }
+        }
+        var directorySize = 0L
+        written.forEach {
+            writeIntLe(0x02014b50).writeShortLe(20).writeShortLe(20).writeShortLe(UTF8_NAMES).writeShortLe(0).writeIntLe(DOS_DATE)
+            writeIntLe(it.crc).writeIntLe(it.size.toInt()).writeIntLe(it.size.toInt()).writeShortLe(it.name.size)
+            writeShortLe(0).writeShortLe(0).writeShortLe(0).writeShortLe(0).writeIntLe(0).writeIntLe(it.offset.toInt()).write(it.name)
+            directorySize += 46 + it.name.size
+        }
+        if (offset + directorySize > Int.MAX_VALUE) throw ArchiveException("The notebook is too large to export")
+        writeIntLe(0x06054b50).writeShortLe(0).writeShortLe(0).writeShortLe(written.size).writeShortLe(written.size)
+        writeIntLe(directorySize.toInt()).writeIntLe(offset.toInt()).writeShortLe(0)
+    }
+
+    private fun crc32(file: Path): Int {
+        var crc = -1
+        files.read(file) {
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = read(buffer)
+                if (count < 0) break
+                for (i in 0 until count) crc = CRC_TABLE[(crc xor buffer[i].toInt()) and 255] xor (crc ushr 8)
+            }
+        }
+        return crc.inv()
+    }
+
+    private companion object {
+        const val UTF8_NAMES = 0x0800
+        /** 1 January 1980, the first date a ZIP can hold: the manifest carries the real one. */
+        const val DOS_DATE = 0x00210000
+        const val LIBRARY_LIMIT = 256L * 1024 * 1024
+        val CRC_TABLE = IntArray(256) { start ->
+            var value = start
+            repeat(8) { value = if (value and 1 != 0) 0xEDB88320.toInt() xor (value ushr 1) else value ushr 1 }
+            value
+        }
+    }
+}
+
+/** UTF-8 text as the characters [NotebookJsonReader] reads. */
+private class Utf8CharSource(private val source: BufferedSource) : CharSource {
+    private var low: Char? = null
+
+    override fun read(buffer: CharArray, offset: Int, length: Int): Int {
+        var count = 0
+        while (count < length) {
+            val pending = low
+            if (pending != null) {
+                buffer[offset + count++] = pending
+                low = null
+            } else if (source.exhausted()) {
+                break
+            } else {
+                val code = source.readUtf8CodePoint()
+                if (code < 0x10000) buffer[offset + count++] = code.toChar()
+                else {
+                    buffer[offset + count++] = (0xD800 + ((code - 0x10000) shr 10)).toChar()
+                    low = (0xDC00 + ((code - 0x10000) and 0x3FF)).toChar()
+                }
+            }
+        }
+        return if (count == 0 && length > 0) -1 else count
+    }
+
+    override fun close() = source.close()
+}

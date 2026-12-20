@@ -49,6 +49,7 @@ kotlin {
         }
         iosMain.dependencies {
             implementation(libs.androidx.sqlite.bundled)
+            implementation(libs.zstd.kmp.okio)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
