@@ -1,5 +1,10 @@
 package com.allient.folio
 
+import com.allient.folio.reader.ReaderAnnotation
+import com.allient.folio.reader.AnnotationKind
+import com.allient.folio.reader.pdfInkStroke
+import com.allient.folio.reader.pdfInkAnchor
+import com.allient.folio.reader.PdfInkStroke
 import kotlin.test.assertNull
 import com.allient.folio.InkPoint
 import com.allient.folio.reader.PdfMarkRect
