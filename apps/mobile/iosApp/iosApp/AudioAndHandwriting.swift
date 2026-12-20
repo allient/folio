@@ -106,6 +106,15 @@ struct ReadWriting: Identifiable {
 
 /// The page's writing read on the device with Vision.
 enum Handwriting {
+    /// The languages Vision reads on this device.
+    static let languages: [String] = (try? VNRecognizeTextRequest().supportedRecognitionLanguages()) ?? []
+    static func name(_ language: String) -> String { Locale.current.localizedString(forIdentifier: language) ?? language }
+    /// What the person chose, first language first; empty lets Vision decide.
+    static var chosen: [String] {
+        [UserDefaults.standard.string(forKey: "handwriting-language"), UserDefaults.standard.string(forKey: "second-language")]
+            .compactMap { $0 }.filter { !$0.isEmpty }
+    }
+
     static func read(_ strokes: [NativeStroke], aspect: CGFloat, done: @escaping (String, String?) -> Void) {
         let writing = strokes.filter { $0.brush != "Highlighter" }
         guard !writing.isEmpty else { done("", nil); return }
@@ -139,7 +148,9 @@ enum Handwriting {
         DispatchQueue.global(qos: .userInitiated).async {
             let request = VNRecognizeTextRequest()
             request.recognitionLevel = .accurate
-            request.automaticallyDetectsLanguage = true
+            let languages = chosen
+            request.automaticallyDetectsLanguage = languages.isEmpty
+            if !languages.isEmpty { request.recognitionLanguages = languages }
             var text = "", problem: String?
             do {
                 try VNImageRequestHandler(cgImage: picture).perform([request])
@@ -154,7 +165,9 @@ struct ReadWritingSheet: View {
     @State var text: String
     var problem: String?
     var replace: ((String) -> Void)?
+    var again: ((@escaping (String) -> Void) -> Void)?
     let add: (String) -> Void
+    @AppStorage("handwriting-language") private var language = ""
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -163,6 +176,10 @@ struct ReadWritingSheet: View {
                 if let problem { ContentUnavailableView("Could not read the page", systemImage: "exclamationmark.triangle", description: Text(problem)) }
                 else if text.isEmpty { ContentUnavailableView("No writing found", systemImage: "text.viewfinder") }
                 else { TextEditor(text: $text).padding() }
+            }
+            .safeAreaInset(edge: .top) {
+                LanguagePicker(title: "Language", none: "Automatic", selection: $language)
+                    .onChange(of: language) { _, _ in again? { text = $0 } }
             }
             .navigationTitle("Handwriting to text")
             .navigationBarTitleDisplayMode(.inline)
@@ -175,5 +192,20 @@ struct ReadWritingSheet: View {
                 }
             }
         }
+    }
+}
+
+struct LanguagePicker: View {
+    let title: LocalizedStringKey
+    let none: LocalizedStringKey
+    @Binding var selection: String
+
+    var body: some View {
+        Picker(title, selection: $selection) {
+            Text(none).tag("")
+            ForEach(Handwriting.languages, id: \.self) { Text(Handwriting.name($0)).tag($0) }
+        }
+        .pickerStyle(.menu)
+        .padding(.horizontal)
     }
 }

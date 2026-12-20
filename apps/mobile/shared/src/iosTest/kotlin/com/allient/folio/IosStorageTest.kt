@@ -189,7 +189,7 @@ class IosStorageTest {
         FileSystem.SYSTEM.delete(recording.path.toPath())
 
         val ids = library.writingIds(id, page().id)
-        assertTrue(library.replaceWriting(id, page().id, ids, "Heart").isNotEmpty())
+        assertTrue(library.replaceWriting(id, page().id, ids, "Heart", 0f).isNotEmpty())
         assertTrue(page().strokes.isEmpty())
         assertEquals("Heart", page().texts.single().text)
         library.undoReplace()

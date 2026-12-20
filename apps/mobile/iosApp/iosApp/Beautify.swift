@@ -34,7 +34,7 @@ final class Beautify: ObservableObject {
                 // More ink since: the next pause reads it all.
                 guard self.on, ids == library.writingIds(noteId: noteId, pageId: pageId).filter({ !self.kept.contains($0) }) else { return }
                 if text.isEmpty { return }
-                self.replace(library, noteId: noteId, pageId: pageId, ids: ids, text: text, font: "Caveat")
+                self.replace(library, noteId: noteId, pageId: pageId, ids: ids, text: text, font: UserDefaults.standard.string(forKey: "beautify-font") ?? "Caveat")
             }
         }
         pause = work
@@ -42,7 +42,8 @@ final class Beautify: ObservableObject {
     }
 
     func replace(_ library: IosLibrary, noteId: String, pageId: String, ids: [String], text: String, font: String = "") {
-        let id = library.replaceWriting(noteId: noteId, pageId: pageId, ids: ids, text: text)
+        let id = library.replaceWriting(noteId: noteId, pageId: pageId, ids: ids, text: text,
+                                        fixedSize: UserDefaults.standard.float(forKey: "beautify-size"))
         guard !id.isEmpty else { return }
         if !font.isEmpty { library.setTextFont(noteId: noteId, pageId: pageId, id: id, font: font, source: TextFace.source(font)) }
         replaced = true
@@ -112,6 +113,34 @@ struct PlaybackVeil: View {
                 }
             }
             .allowsHitTesting(false)
+        }
+    }
+}
+
+/// The face, size and languages Beautify writes with.
+struct BeautifyOptions: View {
+    @AppStorage("beautify-font") private var font = "Caveat"
+    @AppStorage("beautify-size") private var size = 0.0
+    @AppStorage("handwriting-language") private var language = ""
+    @AppStorage("second-language") private var second = ""
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Picker("Font", selection: $font) {
+                    ForEach(TextFace.system + TextFace.hand + TextFace.own, id: \.self) { Text($0).tag($0) }
+                }
+                Picker("Text size", selection: $size) {
+                    Text("Automatic").tag(0.0)
+                    ForEach([14.0, 18, 24, 32, 44], id: \.self) { Text("\(Int($0))").tag($0) }
+                }
+                LanguagePicker(title: "Language", none: "Automatic", selection: $language)
+                LanguagePicker(title: "Second language", none: "None", selection: $second)
+            }
+            .navigationTitle("Beautify options")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
         }
     }
 }

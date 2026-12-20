@@ -89,6 +89,7 @@ struct NotebookScreen: View {
                                 }
                             }
                             BeautifyToggle(beautify: beautify, library: library.core, noteId: noteId, pageId: page.id)
+                            Button("Beautify options", systemImage: "textformat.alt") { choosingBeautify = true }
                             Button("Handwriting to text", systemImage: "text.viewfinder") {
                                 AppAnalytics.shared.event(name: "handwriting_converted", key: "", value: "")
                                 Handwriting.read(library.core.strokes(noteId: noteId, pageId: page.id), aspect: aspect) { reading = ReadWriting(text: $0, problem: $1) }
@@ -188,6 +189,7 @@ struct NotebookScreen: View {
     @AppStorage("pageScroll") private var pageScroll = false
     @State private var zoom = PageZoom()
     @State private var takingPhoto = false
+    @State private var choosingBeautify = false
 
     var body: some View {
         if let note = library.core.notebook(id: noteId) {
@@ -273,12 +275,15 @@ struct NotebookScreen: View {
                         arranging = true
                     }.ignoresSafeArea()
                 }
+                .sheet(isPresented: $choosingBeautify) { BeautifyOptions() }
                 .sheet(isPresented: $showingRecordings) {
                     RecordingsSheet(library: library, noteId: noteId, recorder: recorder)
                 }
                 .sheet(item: $reading) { found in
                     ReadWritingSheet(text: found.text, problem: found.problem, replace: { words in
                         beautify.replace(library.core, noteId: noteId, pageId: page.id, ids: library.core.writingIds(noteId: noteId, pageId: page.id), text: words)
+                    }, again: { done in
+                        Handwriting.read(library.core.strokes(noteId: noteId, pageId: page.id), aspect: aspect) { words, _ in done(words) }
                     }) { library.core.addText(noteId: noteId, pageId: page.id, text: $0); arranging = true }
                 }
                 .onDisappear { recorder.stop() }

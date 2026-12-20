@@ -373,7 +373,7 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
     private class Replaced(val noteId: String, val pageId: String, val strokes: List<InkStroke>, val textId: String)
 
     /** Writes [text] where the strokes are and removes them. Returns the new text's id, or "" when nothing matched. */
-    fun replaceWriting(noteId: String, pageId: String, ids: List<String>, text: String): String {
+    fun replaceWriting(noteId: String, pageId: String, ids: List<String>, text: String, fixedSize: Float): String {
         val wanted = ids.toSet()
         val strokes = pageOf(noteId, pageId)?.strokes.orEmpty().filter { it.id in wanted && it.points.isNotEmpty() }
         if (strokes.isEmpty() || text.isBlank()) return ""
@@ -381,7 +381,7 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
         val left = boxes.minOf { it.left }
         val top = boxes.minOf { it.top }
         // A text's size is in units of a 960-high page; its lines share the height the writing took.
-        val size = ((boxes.maxOf { it.bottom } - top) * 960f / text.lines().size / 1.3f).coerceIn(12f, 96f)
+        val size = if (fixedSize > 0f) fixedSize else ((boxes.maxOf { it.bottom } - top) * 960f / text.lines().size / 1.3f).coerceIn(12f, 96f)
         val added = InkText(text = text, x = left.coerceIn(0f, .98f), y = top.coerceIn(0f, .98f), size = size, color = strokes.first().color)
         editPage(noteId, pageId) { page -> page.copy(strokes = page.strokes.filterNot { it.id in wanted }, texts = page.texts + added) }
         replaced = Replaced(noteId, pageId, strokes, added.id)
