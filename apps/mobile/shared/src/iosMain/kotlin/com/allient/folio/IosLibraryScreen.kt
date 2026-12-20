@@ -1,5 +1,14 @@
 package com.allient.folio
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import org.jetbrains.compose.resources.stringResource
+import knotes.shared.generated.resources.Res
+import knotes.shared.generated.resources.usage_title
+import knotes.shared.generated.resources.usage_message
+import knotes.shared.generated.resources.usage_allow
+import knotes.shared.generated.resources.usage_decline
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -41,11 +50,12 @@ import platform.UIKit.UIViewController
 /** The library on iOS: the shared Compose screen. Opening a notebook is left to the native navigation. */
 fun LibraryViewController(library: IosLibrary, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit,
                           onExport: (String, String) -> Unit, onImport: () -> Unit,
-                          onExportLibrary: () -> Unit, backups: IosBackups, boards: IosBoards, onOpenBoard: (String) -> Unit, ink: IosInkIndex): UIViewController =
-    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook, onImportNotebook, onExport, onImport, onExportLibrary, backups, boards, onOpenBoard, ink) }
+                          onExportLibrary: () -> Unit, backups: IosBackups, boards: IosBoards, onOpenBoard: (String) -> Unit, ink: IosInkIndex,
+                          analytics: IosAnalytics): UIViewController =
+    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook, onImportNotebook, onExport, onImport, onExportLibrary, backups, boards, onOpenBoard, ink, analytics) }
 
 @Composable
-private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit, onExport: (String, String) -> Unit, onImport: () -> Unit, onExportLibrary: () -> Unit, backups: IosBackups, boards: IosBoards, onOpenBoard: (String) -> Unit, ink: IosInkIndex) {
+private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit, onExport: (String, String) -> Unit, onImport: () -> Unit, onExportLibrary: () -> Unit, backups: IosBackups, boards: IosBoards, onOpenBoard: (String) -> Unit, ink: IosInkIndex, analytics: IosAnalytics) {
     var inkVersion by remember { mutableStateOf(0) }
     DisposableEffect(Unit) {
         ink.observe { inkVersion++ }
@@ -60,10 +70,22 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
     var showingBackups by remember { mutableStateOf(false) }
     val store = remember { IosPreferences() }
     var preferences by remember { mutableStateOf(store.read()) }
+    var collecting by remember { mutableStateOf(analytics.collecting) }
+    var choicePending by remember { mutableStateOf(analytics.choicePending) }
+    fun choose(enabled: Boolean) {
+        analytics.setEnabled(enabled)
+        collecting = enabled
+        choicePending = false
+    }
+    LaunchedEffect(Unit) { analytics.screen("library") }
     LaunchedEffect(preferences.searchHandwriting, core.loading) { if (!core.loading) ink.update(preferences.searchHandwriting) }
     val dates = remember { NSDateFormatter().apply { dateStyle = NSDateFormatterMediumStyle } }
     fun change(id: String, edit: (Notebook) -> Notebook) = core.saveNotes(core.notebooks.map { if (it.id == id) edit(it) else it })
     FolioTheme(preferences) {
+        if (choicePending) AlertDialog(onDismissRequest = {},
+            title = { Text(stringResource(Res.string.usage_title)) }, text = { Text(stringResource(Res.string.usage_message)) },
+            confirmButton = { TextButton({ choose(true) }) { Text(stringResource(Res.string.usage_allow)) } },
+            dismissButton = { TextButton({ choose(false) }) { Text(stringResource(Res.string.usage_decline)) } })
         Box(Modifier.fillMaxSize().background(FolioBrand.Paper), contentAlignment = Alignment.Center) {
             if (core.loading) FolioLoading("") else if (showingBackups) Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                 var state by remember { mutableStateOf(backups.state()) }
@@ -100,7 +122,7 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                     onImportPdfNotebook = onImportNotebook,
                     onMoveBook = books::move,
                     onFavoriteBook = books::setFavorite,
-                    professionPromptReady = false,
+                    professionPromptReady = !choicePending,
                     boards = boardList, onOpenBoard = onOpenBoard,
                     onNewBoard = { onOpenBoard(boards.create(it)) },
                     onRenameBoard = boards::rename, onDeleteBoard = boards::delete,
@@ -110,6 +132,7 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                         val page = NotebookPage(template = template, paperColor = colour)
                         val created = Notebook(title = name, pages = listOf(page), folderId = folder, infiniteCanvas = infinite, pageAspect = aspect)
                         core.saveNotes(core.notebooks + created)
+                        analytics.event("notebook_created", "kind", if (infinite) "canvas" else "pages")
                         done(true)
                         onOpen(created.id)
                     },
@@ -149,7 +172,13 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                     },
                     bookCover = { id, modifier -> books.documents.firstOrNull { it.id == id }?.let { BookCover(books, it, modifier) } },
                     pagePreview = { template, paperColor, _, modifier -> IosPaper(template, paperColor, modifier) },
-                    preferences = preferences, onPreferencesChange = { preferences = it; store.write(it) },
+                    preferences = preferences.copy(shareUsageStats = collecting),
+                    onPreferencesChange = {
+                        if (it.shareUsageStats != collecting) choose(it.shareUsageStats)
+                        if (it.profession != preferences.profession && it.profession.isNotEmpty()) analytics.event("profession_selected", "field", it.profession)
+                        preferences = it
+                        store.write(it)
+                    },
                     now = ::nowMillis,
                 )
             }

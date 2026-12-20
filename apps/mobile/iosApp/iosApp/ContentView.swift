@@ -31,15 +31,19 @@ struct ContentView: View {
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: Destination.self) { destination in
                     switch destination {
-                    case .board(let id): BoardScreen(store: boards, id: id)
+                    case .board(let id): BoardScreen(store: boards, id: id).onAppear { AppAnalytics.shared.screen(name: "live_boards") }
                     case .notebook(let id):
                         NotebookScreen(library: library, noteId: id)
+                            .onAppear { AppAnalytics.shared.screen(name: library.core.notebook(id: id)?.infiniteCanvas == true ? "canvas" : "notebook") }
                             .safeAreaInset(edge: .top, spacing: 0) { NoteTabs(library: library, current: id) { open = [.notebook($0)] } }
                             // Another note is another screen: its page and tool state start over.
                             .id(id)
                     case .book(let id):
-                        if library.core.books.format(id: id) == "epub" { EpubScreen(books: library.core.books, bookId: id) }
-                        else { BookScreen(books: library.core.books, bookId: id) }
+                        Group {
+                            if library.core.books.format(id: id) == "epub" { EpubScreen(books: library.core.books, bookId: id) }
+                            else { BookScreen(books: library.core.books, bookId: id) }
+                        }
+                        .onAppear { AppAnalytics.shared.screen(name: "reader") }
                     }
                 }
         }
@@ -79,6 +83,7 @@ struct ContentView: View {
     }
 
     private func export(_ id: String, _ format: String) {
+        AppAnalytics.shared.event(name: "notebook_exported", key: "format", value: format)
         if format == "folio" {
             guard let note = library.core.notebook(id: id) else { return }
             let archives = library.core.archives
@@ -262,7 +267,7 @@ private struct SharedLibrary: UIViewControllerRepresentable {
     let ink: IosInkIndex
 
     func makeUIViewController(context: Self.Context) -> UIViewController {
-        IosLibraryScreenKt.LibraryViewController(library: core, onOpen: onOpen, onOpenBook: onOpenBook, onImportBook: onImportBook, onImportNotebook: onImportNotebook, onExport: onExport, onImport: onImport, onExportLibrary: onExportLibrary, backups: backups, boards: boards, onOpenBoard: onOpenBoard, ink: ink)
+        IosLibraryScreenKt.LibraryViewController(library: core, onOpen: onOpen, onOpenBook: onOpenBook, onImportBook: onImportBook, onImportNotebook: onImportNotebook, onExport: onExport, onImport: onImport, onExportLibrary: onExportLibrary, backups: backups, boards: boards, onOpenBoard: onOpenBoard, ink: ink, analytics: AppAnalytics.shared)
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Self.Context) {}

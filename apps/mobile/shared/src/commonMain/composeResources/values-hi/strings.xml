@@ -3,4 +3,8 @@
     <string name="pref_language_title">भाषा</string>
     <string name="pref_language_detail">Folio आपके डिवाइस की भाषा का इस्तेमाल करता है। अगर वह उपलब्ध नहीं है, तो Folio अंग्रेज़ी का इस्तेमाल करता है।</string>
     <string name="pref_language_system">डिवाइस की भाषा</string>
+    <string name="usage_title">Folio को बेहतर बनाने में मदद करें</string>
+    <string name="usage_message">Folio, Google Analytics और Crashlytics के ज़रिए अनाम इस्तेमाल के आंकड़े (कौन-सी स्क्रीन और सुविधाएं इस्तेमाल होती हैं) और क्रैश रिपोर्ट शेयर कर सकता है। आपके नोट, किताबें, शीर्षक और फ़ाइलों के नाम कभी शेयर नहीं किए जाते। आप इसे कभी भी सेटिंग › निजता में बदल सकते हैं।</string>
+    <string name="usage_allow">अनुमति दें</string>
+    <string name="usage_decline">नहीं, धन्यवाद</string>
 </resources>

@@ -105,6 +105,7 @@ fileprivate final class BookModel: NSObject, ObservableObject, ReaderListener {
     }
 
     func share() {
+        AppAnalytics.shared.event(name: "book_exported", key: "format", value: "pdf")
         let title = books?.documents.first { $0.id == id }?.title ?? "Book"
         if let url = reader.annotatedCopy(title: title) { shareFiles([url]) }
     }

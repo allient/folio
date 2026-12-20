@@ -84,6 +84,7 @@ struct NotebookScreen: View {
                             }
                             BeautifyToggle(beautify: beautify, library: library.core, noteId: noteId, pageId: page.id)
                             Button("Handwriting to text", systemImage: "text.viewfinder") {
+                                AppAnalytics.shared.event(name: "handwriting_converted", key: "", value: "")
                                 Handwriting.read(library.core.strokes(noteId: noteId, pageId: page.id), aspect: aspect) { reading = ReadWriting(text: $0, problem: $1) }
                             }
                             if !endless { Button("Study", systemImage: "graduationcap") { arranging = false; mode = .study } }
