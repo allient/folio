@@ -126,7 +126,7 @@ class IosStorageTest {
         repeat(100) { if (library.loading) NSRunLoop.mainRunLoop().runUntilDate(NSDate.dateWithTimeIntervalSinceNow(.05)) }
         val id = library.createNotebook("Objects", null, "ruled")
         fun page() = library.notebook(id)!!.pages.single()
-        library.addShape(id, page().id, "Cube")
+        library.addShape(id, page().id, "Cube", 1)
         library.addSticky(id, page().id, "note")
         library.addTable(id, page().id, 2, 3)
         library.saveStrokes(id, page().id, listOf(NativeStroke("Pen", -1, 2f, listOf(InkPoint(.1f, .1f, 1f), InkPoint(.2f, .2f, 1f)))))
@@ -158,6 +158,15 @@ class IosStorageTest {
         library.addCover(id, page, .1f, .1f, .5f, .3f)
         library.gradeCover(id, page, first().blocks.single().id, 2, 100)
         assertTrue(first().blocks.single().review.isNotEmpty())
+        // Graded Good on day 100: asked again the next day, not before.
+        assertTrue(library.dueCards(id, 100).isEmpty())
+        assertEquals(first().blocks.single().id, library.dueCards(id, 101).single().id)
+        // A dimension line says its length (240 of the page's 600 units of 210 mm), label lines number themselves.
+        fun labels() = first().texts.map { it.text }.drop(1)
+        library.addShape(id, page, "Dimension", 1)
+        library.addShape(id, page, "Leader", 1)
+        library.addShape(id, page, "Leader", 1)
+        assertEquals(listOf("84 mm", "1", "2"), labels())
         assertNull(library.createTextNotebook("Empty", null, listOf(emptyList()), 2, .1f))
     }
 }
