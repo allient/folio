@@ -22,6 +22,15 @@ struct NotebookScreen: View {
     @StateObject private var recorder = NoteRecorder()
 
     private enum Mode { case write, cover, study, laser }
+    @State private var queue: [DueCard] = []
+
+    private var today: Int32 { Int32((Date().timeIntervalSince1970 + Double(TimeZone.current.secondsFromGMT())) / 86400) }
+
+    /// Turns to the page of the next card to ask.
+    private func showCard() {
+        guard let next = queue.first, let at = library.core.notebook(id: noteId)?.pages.firstIndex(where: { $0.id == next.pageId }) else { return }
+        index = at
+    }
 
     @ViewBuilder
     private func insertMenu(_ page: NotebookPage) -> some View {
@@ -75,9 +84,14 @@ struct NotebookScreen: View {
                         }
                     case .study:
                         StudyLayer(page: page, grade: { id, grade in
-                            let today = Int32((Date().timeIntervalSince1970 + Double(TimeZone.current.secondsFromGMT())) / 86400)
-                            library.core.gradeCover(noteId: noteId, pageId: page.id, id: id, grade: grade, today: today)
-                        }, done: { mode = .write }).id(page.id)
+                library.core.gradeCover(noteId: noteId, pageId: page.id, id: id, grade: grade, today: today)
+                guard let card = queue.first, card.id == id else { return }
+                queue.removeFirst()
+                if grade == 0 { queue.append(card) }
+                showCard()
+            }, done: { queue = []; mode = .write }, asked: queue.first?.id, left: queue.count,
+               due: library.core.dueCards(noteId: noteId, today: today).count,
+               review: { queue = library.core.dueCards(noteId: noteId, today: today); showCard() }).id(page.id)
                     case .laser: LaserLayer()
                     }
     }
@@ -186,10 +200,8 @@ struct NotebookScreen: View {
                         sideButtons(page, endless: endless)
                     }
                 }
-                .alert(editedText == nil ? "New text" : "Edit text", isPresented: $typing) {
-                    TextField("Text", text: $draft, axis: .vertical)
-                    Button("Cancel", role: .cancel) {}
-                    Button("Save") {
+                .sheet(isPresented: $typing) {
+                    TextSheet(title: editedText == nil ? "New text" : "Edit text", text: $draft) {
                         if let id = editedText { library.core.setText(noteId: noteId, pageId: page.id, id: id, text: draft) }
                         else { library.core.addText(noteId: noteId, pageId: page.id, text: draft); arranging = true }
                     }
@@ -264,4 +276,37 @@ private struct PageCanvas: UIViewRepresentable {
     func updateUIView(_ uiView: UIView, context: Self.Context) {}
 
     static func dismantleUIView(_ uiView: UIView, coordinator: Coordinator) { coordinator.surface.close() }
+}
+
+/// Typed text, with the shorthand of clinical notes one tap away.
+private struct TextSheet: View {
+    let title: LocalizedStringKey
+    @Binding var text: String
+    let save: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                TextEditor(text: $text).focused($focused).padding()
+                ScrollView(.horizontal) {
+                    HStack(spacing: 4) {
+                        ForEach(ClinicalSymbols.shared.all, id: \.self) { symbol in
+                            Button(symbol) { text += symbol }.frame(minWidth: 44, minHeight: 44)
+                        }
+                    }
+                    .padding(.horizontal)
+                }
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Save") { save(); dismiss() } }
+            }
+            .onAppear { focused = true }
+        }
+        .presentationDetents([.medium, .large])
+    }
 }

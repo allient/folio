@@ -39,6 +39,11 @@ struct StudyLayer: View {
     let page: NotebookPage
     let grade: (String, Int32) -> Void
     let done: () -> Void
+    /// The cover being asked in a review, the cards left, and how to start one.
+    var asked: String? = nil
+    var left = 0
+    var due = 0
+    var review: () -> Void = {}
     @State private var revealed: Set<String> = []
     @State private var current: String?
 
@@ -54,7 +59,7 @@ struct StudyLayer: View {
                         .overlay { if !open { Text("?").font(.title.bold()).foregroundStyle(.white.opacity(0.7)) } }
                         .overlay {
                             RoundedRectangle(cornerRadius: min(area.width, area.height) * 0.12)
-                                .stroke(Color.accentColor, lineWidth: current == cover.id ? 3 : 1)
+                                .stroke(cover.id == asked ? Color.orange : Color.accentColor, lineWidth: current == cover.id || cover.id == asked ? 3 : 1)
                         }
                         .frame(width: area.width, height: area.height)
                         .contentShape(Rectangle())
@@ -68,18 +73,22 @@ struct StudyLayer: View {
             }
         }
         .overlay(alignment: .bottom) { bar }
+        // A card is asked covered, even if it was looked at before.
+        .onChange(of: asked) { _, card in if let card { revealed.remove(card); current = nil } }
     }
 
     private var bar: some View {
         HStack(spacing: 16) {
             if let id = current {
                 ForEach(Array(["Again", "Hard", "Good", "Easy"].enumerated()), id: \.offset) { index, title in
-                    Button(title) { grade(id, Int32(index)); current = nil }
+                    Button(LocalizedStringKey(title)) { current = nil; revealed.remove(id); grade(id, Int32(index)) }
                 }
             } else {
                 Text("\(covers(page).filter { revealed.contains($0.id) }.count) / \(covers(page).count)").monospacedDigit()
                 Button("Reveal all") { revealed = Set(covers(page).map(\.id)) }
                 Button("Hide all") { revealed = [] }
+                if asked != nil { Text("\(left) left").monospacedDigit() }
+                else if due > 0 { Button("Review \(due)", action: review).accessibilityIdentifier("review-cards") }
             }
             Button("Done", action: done).bold()
         }

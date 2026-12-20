@@ -209,6 +209,11 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
             else it.copy(review = SpacedRepetition.encode(SpacedRepetition.next(SpacedRepetition.decode(it.review), SpacedRepetition.Grade.entries[grade], today)))
         })
     }
+    /** The cards due on [today] across the whole note, overdue first. */
+    fun dueCards(noteId: String, today: Int): List<DueCard> {
+        val cards = notebook(noteId)?.pages.orEmpty().flatMap { page -> page.blocks.filter { it.kind == InkBlock.Cover }.map { page.id to it } }
+        return SpacedRepetition.queue(cards, { SpacedRepetition.decode(it.second.review) }, today).map { DueCard(it.first, it.second.id) }
+    }
     /** Moves a text, picture, note, table or shape, keeping its anchor on the page. */
     fun moveObject(noteId: String, pageId: String, id: String, dx: Float, dy: Float) = editPage(noteId, pageId) { page ->
         page.copy(
@@ -280,3 +285,6 @@ class IosLibraryCopy internal constructor(private val notebooks: List<Notebook>,
     @Throws(Exception::class)
     fun write(archives: IosArchives): String = archives.exportLibrary(notebooks, settings, books)
 }
+
+/** A study cover waiting for review. */
+data class DueCard(val pageId: String, val id: String)
