@@ -70,8 +70,8 @@ struct ContentView: View {
                 let imported = try archives.read(path: path)
                 await MainActor.run {
                     library.core.add(imported: imported)
-                    if imported.skippedBooks > 0 {
-                        notice = "Notebooks imported. The books in this backup cannot be imported on iPad yet."
+                    if !imported.books.isEmpty {
+                        notice = "Imported. A backup has no book files: import each PDF again to read it with its marks."
                     }
                 }
             } catch {

@@ -1,6 +1,9 @@
 package com.allient.folio
 
 import com.allient.folio.home.LibrarySettings
+import com.allient.folio.reader.ReaderAnnotation
+import com.allient.folio.reader.ReaderDocument
+import com.allient.folio.reader.ReaderJson
 import com.squareup.zstd.okio.zstdCompress
 import com.squareup.zstd.okio.zstdDecompress
 import okio.BufferedSink
@@ -19,7 +22,10 @@ import okio.use
 import platform.Foundation.NSTemporaryDirectory
 
 /** What a `.folio` archive held, ready to join the library. Its files are already in the media folder. */
-class ImportedArchive(val notebooks: List<Notebook>, val settings: LibrarySettings, val skippedBooks: Int, internal val files: List<String>)
+class ImportedArchive(val notebooks: List<Notebook>, val settings: LibrarySettings, val books: List<ImportedBook>)
+
+/** A book of a library backup: its details and marks, never its file. */
+data class ImportedBook(val document: ReaderDocument, val annotations: List<ReaderAnnotation>)
 
 /** A notebook, or a whole library, that can't be written or read. The message is for the person. */
 class ArchiveException(message: String) : Exception(message)
@@ -117,7 +123,7 @@ class IosArchives(private val media: String = documentsPath("media"), private va
 
             val compressed = if ("notebook.json.zst" in entries) "notebook.json.zst" else "notebook.json"
             if (manifest.optString("archiveType") != "library") {
-                return ImportedArchive(listOf(notebook(compressed).copy(deletedAt = 0, folderId = null)), LibrarySettings(), 0, written)
+                return ImportedArchive(listOf(notebook(compressed).copy(deletedAt = 0, folderId = null)), LibrarySettings(), emptyList())
             }
             val libraryText = text(if ("library.json.zst" in entries) "library.json.zst" else "library.json", LIBRARY_LIMIT)
             val library = reader.metadata(libraryText)
@@ -128,10 +134,17 @@ class IosArchives(private val media: String = documentsPath("media"), private va
                 val note = notebook(records.getObject(index).getString("path"))
                 note.copy(folderId = folderIds[note.folderId])
             }
-            val books = library.optObject("reader")?.optArray("documents")?.length ?: 0
+            // Version 1 reader data pointed at files of the phone that wrote it.
+            val shelf = library.optObject("reader")?.takeIf { it.optInt("version") == 2 }?.optArray("documents") ?: JArray()
+            val books = List(shelf.length) { index ->
+                val json = shelf.getObject(index)
+                val marks = json.optArray("annotations") ?: JArray()
+                val document = ReaderJson.readDocument(json)
+                ImportedBook(document.copy(folderId = folderIds[document.folderId]), List(marks.length) { ReaderJson.readAnnotation(marks.getObject(it)) })
+            }
             val moved = folders.map { it.copy(id = folderIds.getValue(it.id), parentId = folderIds[it.parentId]) }
             val downloaded = library.optArray("downloadedTemplates")?.let { list -> List(list.length) { list.getString(it) }.toSet() }.orEmpty()
-            return ImportedArchive(notebooks, LibrarySettings(folders = moved, downloaded = downloaded), books, written)
+            return ImportedArchive(notebooks, LibrarySettings(folders = moved, downloaded = downloaded), books)
         } catch (error: Exception) {
             written.forEach { files.delete(it.toPath(), mustExist = false) }
             if (error is ArchiveException) throw error
@@ -157,7 +170,7 @@ class IosArchives(private val media: String = documentsPath("media"), private va
     }
 
     /** A ZIP whose entries are stored as they are: the JSON is already compressed, and media rarely shrinks. */
-    private fun BufferedSink.writeStoredZip(entries: List<Pair<String, Path>>) {
+    internal fun BufferedSink.writeStoredZip(entries: List<Pair<String, Path>>) {
         class Entry(val name: ByteArray, val crc: Int, val size: Long, val offset: Long)
         var offset = 0L
         val written = entries.map { (name, file) ->

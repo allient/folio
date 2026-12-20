@@ -39,6 +39,13 @@ struct BookScreen: View {
                 }
             }
             .sheet(isPresented: $showingContents) { ContentsSheet(model: model) }
+            .overlay {
+                if books.filePath(id: bookId) == nil {
+                    ContentUnavailableView("File not on this iPad", systemImage: "book.closed",
+                                           description: Text("Import the same file again to read this book with its bookmarks and marks."))
+                        .background(.background)
+                }
+            }
             .onAppear { model.open(books: books, id: bookId) }
     }
 }

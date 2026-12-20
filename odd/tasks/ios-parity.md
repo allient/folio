@@ -11,7 +11,7 @@ Branch `feature/ios-port`; delivery: ask-on-risk; runner: `bun run test:android`
 - P2 (S1) Notebook editor, core. Done: PencilKit, pages (add, reorder, duplicate, delete), all page templates and paper colours from shared code. Pending: infinite canvas, own templates, page tabs.
 - P3 (S1) Objects and tools. Started: typed text and pictures (add, move, resize, delete; same fields as Android). Pending: fonts and styles, tables, sticky notes, shapes, lasso on objects, stickers, stamps, laser, recordings, study covers.
 - P4 (S1) Reader. Done: PDF import, reading, search, saved page, contents, bookmarks, highlight and underline in Android's anchor format. Pending: pen annotations, notes, covers, display adjustments, export, EPUB (Readium Swift).
-- P5 (S1) Files. Done: PDF/PNG export; `.folio` notebook export and import, and import of a library backup (notebooks and folders), checked both ways with Android. Pending: books and reader marks from a library backup, whole-library export, automatic backups, import of Word/PDF as notebook, open-with.
+- P5 (S1) Files. Done: PDF/PNG export; `.folio` notebook export and import, and import of a library backup (notebooks and folders), checked both ways with Android. Books and marks of a library backup are restored, and a book gets its file back when the same PDF is imported. Pending: whole-library export, automatic backups, import of Word/PDF as notebook, open-with.
 - P6 (S1) Live boards, handwriting recognition and Beautify, Office import, analytics, updates. Pending.
 
 ## Log
@@ -20,3 +20,4 @@ Branch `feature/ios-port`; delivery: ask-on-risk; runner: `bun run test:android`
 - L2 2026-12-19: "en ui respecta look and fee de ios native compoentes"; user chose the mix: Compose content, native navigation, tool picker and reader ("prefiero al opciond e mexcla"). "contunua y acaba de protar todo".
 - L3 2026-12-19: "continuia hasta migrar todo". Templates moved to shared code; the Android output was compared pixel by pixel with the old renderer on the MNP1095 (every template, five papers, three sizes: identical).
 - L4 2026-12-19: "commit and push and contineu". `.folio` added with `com.squareup.zstd:zstd-kmp-okio` (iOS only). Fixed before enabling import: saving ink on iPad rewrote every stroke of the page as a plain pen and ignored lasso moves and eraser cuts (`updatedFrom`, PencilKit transform and mask). Lasso move and pixel eraser on the simulator: not exercised.
+- L5 2026-12-19: "commit and push and continue". Fixed iPad book records to match Android (SHA-256 content hash, `pdf`, `{"page":n}` locator). Library restore tested with an archive built by the shared writers, not with one exported by an Android device.

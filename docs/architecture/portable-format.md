@@ -22,7 +22,7 @@ The JSON schemas document the current portable contract. Format changes must add
 
 The app can import either a single-notebook archive or a full-library archive. Importing a library backup merges it as fresh copies with new notebook, page, stroke, text, image, attachment, and folder IDs; it keeps the existing library intact.
 
-iPad writes and reads the same archives (`IosArchive.kt`); its ZIP entries are all stored. From a library backup it takes notebooks and folders, not books or reader marks yet.
+iPad writes and reads the same archives (`IosArchive.kt`); its ZIP entries are all stored. From a library backup it takes notebooks, folders, and book details with their marks; as on Android, the file of a book comes back when the same file is imported.
 
 ## Size limits
 

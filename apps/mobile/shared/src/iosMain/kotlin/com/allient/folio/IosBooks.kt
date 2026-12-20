@@ -13,6 +13,10 @@ import com.allient.folio.reader.pdfAnchor
 import com.allient.folio.reader.pdfAnchorRects
 import com.allient.folio.reader.ReaderJson
 import okio.FileSystem
+import okio.HashingSource
+import okio.blackholeSink
+import okio.buffer
+import okio.use
 import okio.Path.Companion.toPath
 import okio.SYSTEM
 
@@ -27,6 +31,17 @@ class IosBooks(private val directory: String = documentsPath("books"), database:
     }
     var documents: List<ReaderDocument> by mutableStateOf(load())
         private set
+
+    init {
+        // The first iPad builds wrote their own id as the hash and "PDF" as the format, which Android can't match.
+        documents.filter { it.format == "PDF" }.forEach { document ->
+            val file = "$directory/${document.path}".toPath()
+            val page = document.locator.toIntOrNull()
+            put(document.copy(format = "pdf",
+                contentHash = if (document.contentHash == document.id && FileSystem.SYSTEM.exists(file)) sha256(file) else document.contentHash,
+                locator = if (page != null) pageLocator(page) else document.locator))
+        }
+    }
 
     private fun load(): List<ReaderDocument> {
         val statement = db.prepare("SELECT payload FROM documents")
@@ -50,26 +65,50 @@ class IosBooks(private val directory: String = documentsPath("books"), database:
         documents = documents.filterNot { it.id == document.id } + document
     }
 
-    fun filePath(id: String): String? = documents.firstOrNull { it.id == id }?.let { "$directory/${it.path}" }
+    /** Null when the library knows the book but not its file, as after restoring a backup: backups carry no books. */
+    fun filePath(id: String): String? = documents.firstOrNull { it.id == id && it.path.isNotBlank() }?.let { "$directory/${it.path}" }
 
-    /** Copies the PDF at [source] into the library; returns false when it could not. */
+    /**
+     * Copies the PDF at [source] into the library; returns false when it could not. A book the library already knows,
+     * by the content of its file, gets the file back and keeps its place, marks and folder.
+     */
     fun import(source: String, title: String, pageCount: Int, folderId: String?): Boolean = try {
-        val id = newId()
+        val hash = sha256(source.toPath())
+        val existing = documents.firstOrNull { it.contentHash == hash }
+        val id = existing?.id ?: newId()
         FileSystem.SYSTEM.createDirectories(directory.toPath())
         FileSystem.SYSTEM.copy(source.toPath(), "$directory/$id.pdf".toPath())
-        put(ReaderDocument(id = id, title = title, format = "PDF", path = "$id.pdf", contentHash = id, pageCount = pageCount, folderId = folderId, createdAt = nowMillis()))
+        put(existing?.copy(path = "$id.pdf", pageCount = pageCount, folderId = folderId ?: existing.folderId, deletedAt = 0)
+            ?: ReaderDocument(id = id, title = title, format = "pdf", path = "$id.pdf", contentHash = hash, pageCount = pageCount, folderId = folderId, createdAt = nowMillis()))
         true
     } catch (_: okio.IOException) {
         false
     }
+
+    /** Adds the books and marks of a library backup, matching books already here by the content of their file. */
+    fun restore(books: List<ImportedBook>) = books.forEach { (incoming, annotations) ->
+        val found = documents.firstOrNull { it.contentHash == incoming.contentHash }
+        val id = found?.id ?: newId()
+        if (found == null) put(incoming.copy(id = id, path = "", coverPath = "", deletedAt = if (incoming.deletedAt > 0) nowMillis() else 0))
+        else put(found.copy(folderId = incoming.folderId))
+        val known = annotations(id).map { it.id }.toSet()
+        annotations.filterNot { it.id in known }.forEach { save(it.copy(documentId = id)) }
+    }
+
+    private fun sha256(file: okio.Path): String = HashingSource.sha256(FileSystem.SYSTEM.source(file)).use { hashing ->
+        hashing.buffer().readAll(blackholeSink())
+        hashing.hash.hex()
+    }
+    private fun pageLocator(page: Int) = "{\"page\":$page}"
 
     private fun change(id: String, edit: (ReaderDocument) -> ReaderDocument) {
         documents.firstOrNull { it.id == id }?.let { put(edit(it)) }
     }
     fun opened(id: String) = change(id) { it.copy(openedAt = nowMillis()) }
     fun progress(id: String, page: Int, pageCount: Int) =
-        change(id) { it.copy(locator = page.toString(), progress = if (pageCount > 1) page.toDouble() / (pageCount - 1) else 1.0) }
-    fun savedPage(id: String): Int = documents.firstOrNull { it.id == id }?.locator?.toIntOrNull() ?: 0
+        change(id) { it.copy(locator = pageLocator(page), progress = if (pageCount > 1) page.toDouble() / (pageCount - 1) else 1.0) }
+    fun savedPage(id: String): Int = documents.firstOrNull { it.id == id }?.locator?.takeIf { it.startsWith("{") }
+        ?.let { NotebookJsonReader().metadata(it).optInt("page") } ?: 0
     fun move(id: String, folderId: String?) = change(id) { it.copy(folderId = folderId) }
     fun setFavorite(id: String, favorite: Boolean) = change(id) { it.copy(favorite = favorite) }
     fun trash(id: String) = change(id) { it.copy(deletedAt = nowMillis()) }
@@ -126,7 +165,7 @@ class IosBooks(private val directory: String = documentsPath("books"), database:
             val statement = db.prepare("DELETE FROM documents WHERE id = ?")
             try { statement.bindText(1, document.id); statement.step() } finally { statement.close() }
             annotations(document.id).forEach { removeAnnotation(it.id) }
-            FileSystem.SYSTEM.delete("$directory/${document.path}".toPath(), mustExist = false)
+            if (document.path.isNotBlank()) FileSystem.SYSTEM.delete("$directory/${document.path}".toPath(), mustExist = false)
             documents = documents.filterNot { it.id == document.id }
         }
     }

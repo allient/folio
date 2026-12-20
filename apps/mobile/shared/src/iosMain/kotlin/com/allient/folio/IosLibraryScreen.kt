@@ -43,7 +43,7 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                     books = books.documents.map { book -> HomeBook(
                         book.id, book.title, book.author, book.format, book.folderId, book.favorite, book.openedAt, book.createdAt,
                         dates.stringFromDate(NSDate.dateWithTimeIntervalSince1970(book.createdAt / 1000.0)),
-                        book.progress.toFloat(), book.pageCount, missing = false, deletedAt = book.deletedAt,
+                        book.progress.toFloat(), book.pageCount, missing = book.path.isBlank(), deletedAt = book.deletedAt,
                     ) },
                     onOpenBook = { id -> books.opened(id); onOpenBook(id) },
                     onImportBook = onImportBook,

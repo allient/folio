@@ -40,6 +40,7 @@ class IosLibrary(path: String = documentsPath("knotes.db")) {
         if (imported.settings.folders.isNotEmpty() || imported.settings.downloaded.isNotEmpty()) {
             core.updateLibrary(core.library.copy(folders = core.library.folders + imported.settings.folders, downloaded = core.library.downloaded + imported.settings.downloaded))
         }
+        books.restore(imported.books)
         save(core.notebooks + imported.notebooks)
     }
 

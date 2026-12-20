@@ -1,5 +1,15 @@
 package com.allient.folio
 
+import okio.use
+import okio.buffer
+import okio.Path
+import com.squareup.zstd.okio.zstdCompress
+import com.allient.folio.reader.ReaderJson
+import com.allient.folio.reader.ReaderDocument
+import com.allient.folio.reader.ReaderAnnotation
+import com.allient.folio.reader.AnnotationKind
+import com.allient.folio.home.NoteFolder
+import com.allient.folio.home.LibrarySettings
 import okio.ByteString.Companion.decodeBase64
 import okio.FileSystem
 import okio.Path.Companion.toPath
@@ -42,6 +52,45 @@ class IosArchiveTest {
         val copied = read.pages[0].images.single().path
         assertNotEquals(picture, copied)
         assertContentEquals(bytes, FileSystem.SYSTEM.read(copied.toPath()) { readByteArray() })
+    }
+
+    @Test fun aLibraryBackupBringsNotebooksInTheirFoldersAndBooksWithTheirMarks() {
+        archives
+        val folder = NoteFolder("f", "Cardiology")
+        val note = Notebook(title = "Heart", folderId = "f", pages = listOf(NotebookPage()))
+        val book = ReaderDocument(id = "b", title = "Atlas", format = "pdf", path = "", contentHash = "h", folderId = "f")
+        val mark = ReaderAnnotation("m", "b", AnnotationKind.HIGHLIGHT, "{\"page\":1}", quote = "atrium", createdAt = 1, updatedAt = 1)
+        val library = StringBuilder(ArchiveJson.libraryHead(LibrarySettings(folders = listOf(folder)), listOf(note.id to "notebooks/n/notebook.json.zst")).dropLast(1))
+        library.append(",\"reader\":")
+        ReaderJson.writeLibrary(listOf(book), { _, each -> each(mark) }) { _, text -> library.append(text) }
+        library.append("}")
+        fun file(name: String, text: String, compressed: Boolean): Path {
+            val path = "$directory/$name".toPath()
+            val sink = FileSystem.SYSTEM.sink(path)
+            (if (compressed) sink.zstdCompress() else sink).buffer().use { it.writeUtf8(text) }
+            return path
+        }
+        val archive = "$directory/library.folio".toPath()
+        FileSystem.SYSTEM.write(archive) {
+            with(archives) {
+                writeStoredZip(listOf(
+                    "manifest.json" to file("manifest", ArchiveJson.manifest("library", 1, 1, "libraryPath", "library.json.zst"), false),
+                    "notebooks/n/notebook.json.zst" to file("note", NotebookJson.notebook(note), true),
+                    "library.json.zst" to file("index", library.toString(), true),
+                ))
+            }
+        }
+
+        val imported = archives.read(archive.toString())
+
+        val moved = imported.settings.folders.single()
+        assertEquals("Cardiology", moved.name)
+        assertNotEquals("f", moved.id)
+        assertEquals(moved.id, imported.notebooks.single().folderId)
+        val (restored, marks) = imported.books.single()
+        assertEquals(moved.id, restored.folderId)
+        assertEquals("h", restored.contentHash)
+        assertEquals("atrium", marks.single().quote)
     }
 
     @Test fun aFileThatIsNotAnArchiveImportsNothing() {

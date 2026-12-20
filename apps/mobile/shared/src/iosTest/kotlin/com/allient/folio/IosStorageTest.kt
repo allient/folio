@@ -3,6 +3,8 @@ package com.allient.folio
 import com.allient.folio.home.LibrarySettings
 import com.allient.folio.reader.AnnotationKind
 import com.allient.folio.reader.PdfMarkRect
+import com.allient.folio.reader.ReaderDocument
+import com.allient.folio.reader.ReaderAnnotation
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import okio.SYSTEM
@@ -60,6 +62,35 @@ class IosStorageTest {
         assertTrue(books.annotations(id).isEmpty())
         assertFalse(FileSystem.SYSTEM.exists(path.toPath()))
         assertNull(books.filePath(id))
+    }
+
+    @Test fun aRestoredBookGetsItsFileBackWhenTheSameFileIsImported() {
+        val books = books()
+        val hash = "d9ed31d8c7b1c5c9a04e5d0e74c2a8a0b0c3b3c0f2a1a1f0a5b5b1c2d3e4f506"
+        val source = sourcePdf()
+        // The hash Android would have written for these bytes.
+        books.import(source, "Probe", 1, null)
+        val real = books.documents.single().contentHash
+        assertEquals(64, real.length)
+        books.trash(books.documents.single().id)
+        books.deleteForever(books.documents.map { it.id })
+
+        val book = ReaderDocument(id = "a", title = "Anatomy", format = "pdf", path = "", contentHash = real, locator = "{\"page\":3}", progress = .75)
+        val mark = ReaderAnnotation("m", "a", AnnotationKind.BOOKMARK, "{\"page\":3}", createdAt = 1, updatedAt = 1)
+        val other = book.copy(id = "b", contentHash = hash)
+        books.restore(listOf(ImportedBook(book, listOf(mark)), ImportedBook(other, emptyList())))
+        books.restore(listOf(ImportedBook(book, listOf(mark))))
+
+        assertEquals(2, books.documents.size, "Restoring twice must not duplicate a book")
+        val restored = books.documents.first { it.contentHash == real }
+        assertNull(books.filePath(restored.id))
+        assertTrue(books.import(source, "Renamed", 5, null))
+
+        assertEquals(2, books.documents.size)
+        assertEquals("Anatomy", books.documents.first { it.contentHash == real }.title)
+        assertTrue(books.filePath(restored.id) != null)
+        assertEquals(3, books.savedPage(restored.id))
+        assertEquals(1, books.annotations(restored.id).size)
     }
 
     @Test fun aMissingSourceImportsNothing() {
