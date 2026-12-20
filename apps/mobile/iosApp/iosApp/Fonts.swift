@@ -56,3 +56,69 @@ enum TextFace {
         return CTFontCreateWithFontDescriptor(found, size, nil) as UIFont
     }
 }
+
+/// The outlines of typed letters, for Beautify when it keeps them as ink.
+enum LetterOutlines {
+    /// One entry per letter as it is read (a consonant with its vowel sign is one), each its closed outlines in page
+    /// fractions. [size] is a text block's size, in units of a 600-wide page.
+    static func of(_ text: String, font name: String, size: CGFloat, x: CGFloat, y: CGFloat, aspect: CGFloat) -> [[[CGPoint]]] {
+        let width: CGFloat = 1200, height = width / aspect
+        let points = size * width / 600
+        let file = TextFace.source(name)
+        var font = CTFontCreateWithName((name == "Serif" ? "Times New Roman" : name == "Mono" ? "Courier" : "Helvetica") as CFString, points, nil)
+        if !file.isEmpty, let faces = CTFontManagerCreateFontDescriptorsFromURL(URL(fileURLWithPath: file) as CFURL) as? [CTFontDescriptor], let face = faces.first {
+            font = CTFontCreateWithFontDescriptor(face, points, nil)
+        }
+        var letters: [[[CGPoint]]] = []
+        for (row, line) in text.components(separatedBy: "\n").enumerated() {
+            let typed = CTLineCreateWithAttributedString(NSAttributedString(string: line, attributes: [.init(kCTFontAttributeName as String): font]))
+            let baseline = y * height + points * (0.8 + CGFloat(row) * 1.25)
+            let whole = line as NSString
+            var clusters: [Int: [[CGPoint]]] = [:]
+            for run in CTLineGetGlyphRuns(typed) as? [CTRun] ?? [] {
+                let count = CTRunGetGlyphCount(run)
+                var glyphs = [CGGlyph](repeating: 0, count: count), places = [CGPoint](repeating: .zero, count: count)
+                var indices = [CFIndex](repeating: 0, count: count)
+                CTRunGetGlyphs(run, CFRange(), &glyphs)
+                CTRunGetPositions(run, CFRange(), &places)
+                CTRunGetStringIndices(run, CFRange(), &indices)
+                // A script the face lacks is drawn with another one.
+                let used = (CTRunGetAttributes(run) as NSDictionary)[kCTFontAttributeName as String] as! CTFont
+                for i in 0..<count {
+                    guard let path = CTFontCreatePathForGlyph(used, glyphs[i], nil) else { continue }
+                    let start = whole.rangeOfComposedCharacterSequence(at: indices[i]).location
+                    let origin = CGPoint(x: x * width + places[i].x, y: baseline - places[i].y)
+                    clusters[start, default: []] += flatten(path).map { $0.map { CGPoint(x: (origin.x + $0.x) / width, y: (origin.y - $0.y) / height) } }
+                }
+            }
+            letters += clusters.keys.sorted().compactMap { clusters[$0] }
+        }
+        return letters
+    }
+
+    private static func flatten(_ path: CGPath) -> [[CGPoint]] {
+        var contours: [[CGPoint]] = [], current: [CGPoint] = []
+        func curve(_ points: Int, _ at: (CGFloat) -> CGPoint) { for i in 1...points { current.append(at(CGFloat(i) / CGFloat(points))) } }
+        path.applyWithBlock { element in
+            let p = element.pointee.points
+            let last = current.last ?? .zero
+            switch element.pointee.type {
+            case .moveToPoint: if current.count >= 3 { contours.append(current) }; current = [p[0]]
+            case .addLineToPoint: current.append(p[0])
+            case .addQuadCurveToPoint:
+                let c = p[0], end = p[1]
+                curve(8) { t in let u = 1 - t; return CGPoint(x: u * u * last.x + 2 * u * t * c.x + t * t * end.x, y: u * u * last.y + 2 * u * t * c.y + t * t * end.y) }
+            case .addCurveToPoint:
+                let a = p[0], b = p[1], end = p[2]
+                curve(10) { t in let u = 1 - t
+                    return CGPoint(x: u * u * u * last.x + 3 * u * u * t * a.x + 3 * u * t * t * b.x + t * t * t * end.x,
+                                   y: u * u * u * last.y + 3 * u * u * t * a.y + 3 * u * t * t * b.y + t * t * t * end.y)
+                }
+            case .closeSubpath: if current.count >= 3 { contours.append(current) }; current = []
+            @unknown default: break
+            }
+        }
+        if current.count >= 3 { contours.append(current) }
+        return contours
+    }
+}

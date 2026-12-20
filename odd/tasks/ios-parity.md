@@ -18,7 +18,7 @@ Branch `feature/ios-port`; delivery: ask-on-risk; runner: `bun run test:android`
 - [x] G1 Pinch zoom on notebook pages (single-page layout; the scrolling layout does not zoom yet). Seen on the simulator.
 - [x] G2 Insert, Take photo (builds; not tried: the simulator has no camera).
 - [x] G3 New note sheet: own templates shelf (camera, gallery, first page of a PDF; centre crop, no crop dialog; also listed in the page Paper sheet), remembered paper/size/orientation, custom paper colour (also in the page Paper sheet), app version on About.
-- [ ] G4 Keep letters as ink (pending). Done: language choice in Convert to text; Beautify font, text size, language and second language (Vision; not tried with real writing).
+- [x] G4 Language choice in Convert to text; Beautify font, text size, language, second language and keep letters as ink (fill-cut shapes; data covered by a test). Vision recognition and the letters not tried with real writing.
 - [x] G5 Move a sticky note (or any object) to the previous or next page from its menu; covered by a test.
 - [x] G6 Focus mode, and Tools → Customize toolbar (text, recordings, timer, arrange, paper; hidden ones stay in Tools). Customize menu not tried.
 - [x] G7 PDF marks: Android's 11 colours, note and colour editing from Contents → Marks, dashed and wavy underlines (drawn as PDF ink; same `underlineStyle` anchor field). No custom colour picker; EPUB marks unchanged.

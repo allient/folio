@@ -233,6 +233,24 @@ class IosStorageTest {
         assertEquals(1, pages()[1].strokes.size)
     }
 
+    @Test fun writingBecomesLettersOfInkAndComesBackOnUndo() {
+        val core = IosLibrary("$directory/letters.db", books())
+        core.start()
+        repeat(100) { if (core.loading) NSRunLoop.mainRunLoop().runUntilDate(NSDate.dateWithTimeIntervalSinceNow(.05)) }
+        val noteId = core.createNotebook("Letters", null, "ruled")
+        val page = { core.notebook(noteId)!!.pages.single() }
+        core.saveStrokes(noteId, page().id, listOf(NativeStroke("Pen", -1, 2f, listOf(InkPoint(.1f, .1f, 1f), InkPoint(.3f, .2f, 1f)))))
+        val written = page().strokes.map { it.id }
+        fun square(a: Float, b: Float) = listOf(InkPoint(a, a, 1f), InkPoint(b, a, 1f), InkPoint(b, b, 1f), InkPoint(a, b, 1f))
+        assertTrue(core.replaceWithLetters(noteId, page().id, written, listOf(listOf(square(.1f, .4f), square(.2f, .3f)))))
+        val letter = page().strokes.single()
+        assertEquals("fill-cut-v1", letter.engine)
+        assertTrue(letter.filled)
+        assertEquals(12, letter.points.size)
+        core.undoReplace()
+        assertEquals(written, page().strokes.map { it.id })
+    }
+
     @Test fun findPagesReadsTextNotesAndOutline() {
         val core = IosLibrary("$directory/find.db", books())
         core.start()

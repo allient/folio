@@ -409,7 +409,24 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
     }
 
     private var replaced: Replaced? = null
-    private class Replaced(val noteId: String, val pageId: String, val strokes: List<InkStroke>, val textId: String)
+    private class Replaced(val noteId: String, val pageId: String, val strokes: List<InkStroke>, val textId: String, val letterIds: Set<String> = emptySet())
+
+    /**
+     * Puts typed letters, still as ink, where the strokes are: one filled shape per letter, in the writing's colour.
+     * Each letter is the closed outlines of its glyphs, in page fractions. False when nothing matched.
+     */
+    fun replaceWithLetters(noteId: String, pageId: String, ids: List<String>, letters: List<List<List<InkPoint>>>): Boolean {
+        val wanted = ids.toSet()
+        val strokes = pageOf(noteId, pageId)?.strokes.orEmpty().filter { it.id in wanted && it.points.isNotEmpty() }
+        val like = strokes.firstOrNull() ?: return false
+        val shapes = letters.mapNotNull { filledPolygon(it) }.map {
+            like.copy(id = newId(), points = it, engine = "fill-cut-v1", filled = true, fillColor = like.color)
+        }
+        if (shapes.isEmpty()) return false
+        editPage(noteId, pageId) { page -> page.copy(strokes = page.strokes.filterNot { it.id in wanted } + shapes) }
+        replaced = Replaced(noteId, pageId, strokes, "", shapes.map { it.id }.toSet())
+        return true
+    }
 
     /** Writes [text] where the strokes are and removes them. Returns the new text's id, or "" when nothing matched. */
     fun replaceWriting(noteId: String, pageId: String, ids: List<String>, text: String, fixedSize: Float): String {
@@ -431,7 +448,7 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
         val last = replaced ?: return emptyList()
         replaced = null
         edit(last.noteId) { note -> note.copy(updatedAt = nowMillis(), pages = note.pages.map { page ->
-            if (page.id != last.pageId) page else page.copy(strokes = page.strokes + last.strokes, texts = page.texts.filterNot { it.id == last.textId })
+            if (page.id != last.pageId) page else page.copy(strokes = page.strokes.filterNot { it.id in last.letterIds } + last.strokes, texts = page.texts.filterNot { it.id == last.textId })
         }) }
         return last.strokes.map { it.id }
     }
@@ -506,3 +523,28 @@ class IosLibraryCopy internal constructor(private val notebooks: List<Notebook>,
 
 /** A study cover waiting for review. */
 data class DueCard(val pageId: String, val id: String)
+
+/**
+ * Closed outlines as the one polygon a fill-cut stroke stores, as Android builds it: a hole runs against the outline
+ * around it, and the outlines are joined by bridges that cover no area.
+ */
+internal fun filledPolygon(contours: List<List<InkPoint>>): List<InkPoint>? {
+    val closed = contours.filter { it.size >= 3 }
+    if (closed.isEmpty()) return null
+    fun area(c: List<InkPoint>) = c.indices.sumOf { i -> val a = c[i]; val b = c[(i + 1) % c.size]; (a.x * b.y - b.x * a.y).toDouble() }
+    fun inside(p: InkPoint, c: List<InkPoint>): Boolean {
+        var inside = false
+        var previous = c.last()
+        for (current in c) {
+            if ((current.y > p.y) != (previous.y > p.y) && p.x < (previous.x - current.x) * (p.y - current.y) / (previous.y - current.y) + current.x) inside = !inside
+            previous = current
+        }
+        return inside
+    }
+    val wound = closed.mapIndexed { index, contour ->
+        val depth = closed.indices.count { it != index && inside(contour.first(), closed[it]) }
+        if ((area(contour) > 0.0) == (depth % 2 == 0)) contour else contour.asReversed()
+    }
+    val anchor = wound.first().first()
+    return buildList { wound.forEach { add(it.first()); addAll(it.drop(1)); add(it.first()); add(anchor) } }
+}
