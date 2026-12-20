@@ -18,12 +18,14 @@ import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.UIKit.UIViewController
 
 /** The library on iOS: the shared Compose screen. Opening a notebook is left to the native navigation. */
-fun LibraryViewController(library: IosLibrary, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit): UIViewController =
-    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook) }
+fun LibraryViewController(library: IosLibrary, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit,
+                          onExport: (String, String) -> Unit): UIViewController =
+    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook, onExport) }
 
 @Composable
-private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit) {
-    var preferences by remember { mutableStateOf(HomePreferences()) }
+private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onExport: (String, String) -> Unit) {
+    val store = remember { IosPreferences() }
+    var preferences by remember { mutableStateOf(store.read()) }
     val dates = remember { NSDateFormatter().apply { dateStyle = NSDateFormatterMediumStyle } }
     fun change(id: String, edit: (Notebook) -> Notebook) = core.saveNotes(core.notebooks.map { if (it.id == id) edit(it) else it })
     FolioTheme(preferences) {
@@ -73,7 +75,7 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                                 pages = source.pages.map { it.copy(id = newId()) }, createdAt = now, updatedAt = now))
                         }
                     },
-                    onExport = { _, _ -> },
+                    onExport = onExport,
                     thumbnail = { id, modifier -> core.notebooks.firstOrNull { it.id == id }?.let { PageInk(it.pages.first(), modifier) } },
                     onRestore = { kind, id ->
                         if (kind == "note") core.saveNotes(LibraryTrash.restoreNotebook(core.notebooks, id))
@@ -92,7 +94,7 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                         core.saveAll(LibraryTrash.deleteNotebooksForever(kept, kept.filter { it.deletedAt > 0 }.map { it.id }.toSet()), library)
                     },
                     pagePreview = { template, paperColor, _, modifier -> IosPaper(template, paperColor, modifier) },
-                    preferences = preferences, onPreferencesChange = { preferences = it },
+                    preferences = preferences, onPreferencesChange = { preferences = it; store.write(it) },
                     now = ::nowMillis,
                 )
             }

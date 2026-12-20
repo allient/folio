@@ -63,6 +63,16 @@ class IosLibrary(path: String = documentsPath("knotes.db")) {
     fun trashFolder(id: String) { core.updateLibrary(LibraryTrash.trashFolder(core.library, id, nowMillis())); onChange?.invoke() }
 
     fun addPage(noteId: String) = edit(noteId) { it.copy(updatedAt = nowMillis(), pages = it.pages + it.pages.last().blankLike()) }
+    private fun editPages(noteId: String, change: (Notebook) -> Notebook) = edit(noteId) { change(it).copy(updatedAt = nowMillis()) }
+    fun movePage(noteId: String, pageId: String, to: Int) = editPages(noteId) { it.withPageMoved(pageId, to) }
+    /** A notebook always keeps one page. */
+    fun deletePage(noteId: String, pageId: String) = editPages(noteId) { note ->
+        if (note.pages.size < 2) note else note.copy(pages = note.pages.filterNot { it.id == pageId })
+    }
+    fun duplicatePage(noteId: String, pageId: String) = editPages(noteId) { note ->
+        val at = note.pages.indexOfFirst { it.id == pageId }
+        if (at < 0) note else note.withPageInserted(at + 1, note.pages[at].copy(id = newId()))
+    }
     fun setPaper(noteId: String, pageId: String, template: String, paperColor: String) = edit(noteId) { note ->
         note.copy(updatedAt = nowMillis(), pages = note.pages.map { page -> if (page.id == pageId) page.copy(template = template, paperColor = PagePaper.stored(paperColor)) else page })
     }

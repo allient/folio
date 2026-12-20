@@ -7,6 +7,7 @@ struct NotebookScreen: View {
     let noteId: String
     @State private var index = 0
     @State private var choosingPaper = false
+    @State private var showingPages = false
 
     var body: some View {
         if let note = library.core.notebook(id: noteId) {
@@ -29,8 +30,10 @@ struct NotebookScreen: View {
                         Button("Next page", systemImage: "chevron.right") { index += 1 }.disabled(index >= note.pages.count - 1)
                         Button("Add page", systemImage: "plus") { library.core.addPage(noteId: noteId); index = note.pages.count }
                         Button("Paper", systemImage: "doc.text") { choosingPaper = true }
+                        Button("Pages", systemImage: "square.grid.2x2") { showingPages = true }
                     }
                 }
+                .sheet(isPresented: $showingPages) { PagesSheet(library: library, noteId: noteId, index: $index) }
                 .sheet(isPresented: $choosingPaper) {
                     PaperSheet(template: page.template_, paperColor: page.paperColor) { template, color in
                         library.core.setPaper(noteId: noteId, pageId: page.id, template: template, paperColor: color)

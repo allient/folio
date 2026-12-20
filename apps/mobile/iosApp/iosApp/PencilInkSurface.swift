@@ -87,8 +87,15 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
 
     func show(strokes: [NativeStroke]) {
         guard canvas.bounds.width > 0 else { pending = strokes; return }
-        let size = self.size
-        let drawing = PKDrawing(strokes: strokes.compactMap { stroke -> PKStroke? in
+        silent = true
+        canvas.drawing = Self.drawing(strokes, size: size)
+        silent = false
+    }
+
+    /// Stored strokes as a PencilKit drawing of a page of [size].
+    static func drawing(_ strokes: [NativeStroke], size: CGSize) -> PKDrawing {
+        let scale = max(size.width, 1) / 600
+        return PKDrawing(strokes: strokes.compactMap { stroke -> PKStroke? in
             guard !stroke.points.isEmpty else { return nil }
             let width = CGFloat(stroke.width) * scale
             let points = stroke.points.map { point in
@@ -100,9 +107,6 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
             let kind: PKInk.InkType = stroke.brush == "Highlighter" ? .marker : .pen
             return PKStroke(ink: PKInk(kind, color: Self.color(stroke.color)), path: path)
         })
-        silent = true
-        canvas.drawing = drawing
-        silent = false
     }
 
     func strokes() -> [NativeStroke] {
