@@ -32,11 +32,13 @@ struct PagesSheet: View {
     let noteId: String
     @Binding var index: Int
     @Environment(\.dismiss) private var dismiss
+    @State private var selected: Set<String> = []
+    @State private var confirming = false
 
     var body: some View {
         NavigationStack {
             if let note = library.core.notebook(id: noteId) {
-                List {
+                List(selection: $selected) {
                     ForEach(Array(note.pages.enumerated()), id: \.element.id) { number, page in
                         Button { index = number; dismiss() } label: {
                             HStack(spacing: 16) {
@@ -66,12 +68,34 @@ struct PagesSheet: View {
                     }
                 }
                 .navigationTitle("Pages")
+                .confirmationDialog("Delete the selected pages?", isPresented: $confirming) {
+                    Button("Delete", role: .destructive) { selected.forEach(delete); selected = [] }
+                }
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { EditButton() }
                     ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
+                    if !selected.isEmpty {
+                        ToolbarItemGroup(placement: .bottomBar) {
+                            Menu("Page colour", systemImage: "paintpalette") {
+                                ForEach(IosPaperKt.paperPresets(), id: \.id) { preset in
+                                    Button("Paper \(preset.id)") { colour(preset.id == "white" ? "" : preset.id, note) }
+                                }
+                            }
+                            Spacer()
+                            // A notebook always keeps one page.
+                            Button("Delete", systemImage: "trash", role: .destructive) { confirming = true }
+                                .disabled(selected.count >= note.pages.count)
+                        }
+                    }
                 }
             }
+        }
+    }
+
+    private func colour(_ colour: String, _ note: Notebook) {
+        for page in note.pages where selected.contains(page.id) {
+            library.core.setPaper(noteId: noteId, pageId: page.id, template: page.template_, paperColor: colour, allPages: false)
         }
     }
 

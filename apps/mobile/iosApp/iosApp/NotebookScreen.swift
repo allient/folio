@@ -32,6 +32,7 @@ struct NotebookScreen: View {
     }
     @State private var queue: [DueCard] = []
     @AppStorage("drawing-scale") private var drawingScale = 1
+    @AppStorage("note-tabs-shown") private var noteTabs = true
 
     private var today: Int32 { Int32((Date().timeIntervalSince1970 + Double(TimeZone.current.secondsFromGMT())) / 86400) }
 
@@ -73,6 +74,7 @@ struct NotebookScreen: View {
         Menu("Tools", systemImage: "wand.and.stars") {
                             Button("Stamps and stickers", systemImage: "seal") { stamping = true }
                             PenGesturesMenu()
+                            Toggle("Show recent note tabs", systemImage: "rectangle.on.rectangle", isOn: $noteTabs)
                             Button("Code block", systemImage: "chevron.left.forwardslash.chevron.right") { draft = ""; writingCode = true }
                             if !endless {
                                 Button(mode == .cover ? "Stop covering" : "Draw study covers", systemImage: "rectangle.dashed") {

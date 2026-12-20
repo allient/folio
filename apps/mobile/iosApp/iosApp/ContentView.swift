@@ -31,7 +31,11 @@ struct ContentView: View {
                 .navigationDestination(for: Destination.self) { destination in
                     switch destination {
                     case .board(let id): BoardScreen(store: boards, id: id)
-                    case .notebook(let id): NotebookScreen(library: library, noteId: id)
+                    case .notebook(let id):
+                        NotebookScreen(library: library, noteId: id)
+                            .safeAreaInset(edge: .top, spacing: 0) { NoteTabs(library: library, current: id) { open = [.notebook($0)] } }
+                            // Another note is another screen: its page and tool state start over.
+                            .id(id)
                     case .book(let id):
                         if library.core.books.format(id: id) == "epub" { EpubScreen(books: library.core.books, bookId: id) }
                         else { BookScreen(books: library.core.books, bookId: id) }
