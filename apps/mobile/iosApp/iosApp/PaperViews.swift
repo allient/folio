@@ -30,6 +30,19 @@ struct PaperSheet: View {
     let apply: (String, String, Bool) -> Void
     @Environment(\.dismiss) private var dismiss
 
+    /// A custom paper colour is stored as "#RRGGBB", as on Android.
+    private static func stored(_ color: Color) -> String {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
+        let byte = { (v: CGFloat) in Int((min(max(v, 0), 1) * 255).rounded()) }
+        return String(format: "#%02X%02X%02X", byte(r), byte(g), byte(b))
+    }
+
+    private static func color(of stored: String) -> Color {
+        guard stored.hasPrefix("#"), let value = Int32(exactly: Int(stored.dropFirst(), radix: 16) ?? -1) else { return .white }
+        return Color(red: Double(value >> 16 & 255) / 255, green: Double(value >> 8 & 255) / 255, blue: Double(value & 255) / 255)
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -59,6 +72,11 @@ struct PaperSheet: View {
                             }
                             .accessibilityLabel("Paper \(preset.id)")
                         }
+                        ColorPicker("Custom colour", selection: Binding(get: { Self.color(of: paperColor) }, set: {
+                            paperColor = Self.stored($0)
+                            apply(template, paperColor, everyPage)
+                        }), supportsOpacity: false)
+                        .labelsHidden()
                     }
                     .padding(.horizontal)
                 }

@@ -42,6 +42,8 @@ import platform.UIKit.UIImagePNGRepresentation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.window.ComposeUIViewController
 import com.allient.folio.home.*
+import platform.Foundation.NSBundle
+import com.allient.folio.NewNoteMemory
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSDateFormatterMediumStyle
@@ -72,6 +74,7 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
     val store = remember { IosPreferences() }
     var openingZoom by remember { mutableStateOf(NSUserDefaults.standardUserDefaults.floatForKey("canvas-opening-zoom").takeIf { it > 0f } ?: 1f) }
     var preferences by remember { mutableStateOf(store.read()) }
+    var newNote by remember { mutableStateOf(NewNoteMemory.decode(NSUserDefaults.standardUserDefaults.stringForKey("new_note").orEmpty())) }
     var collecting by remember { mutableStateOf(analytics.collecting) }
     var choicePending by remember { mutableStateOf(analytics.choicePending) }
     fun choose(enabled: Boolean) {
@@ -184,6 +187,13 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                         store.write(it)
                     },
                     now = ::nowMillis,
+                    newNoteMemory = newNote,
+                    onNewNoteMemory = { change ->
+                        newNote = change(newNote)
+                        NSUserDefaults.standardUserDefaults.setObject(NewNoteMemory.encode(newNote), "new_note")
+                    },
+                    colourPicker = IosColourPicker,
+                    appVersion = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "",
                 )
             }
         }
