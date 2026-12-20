@@ -17,6 +17,9 @@ struct NotebookScreen: View {
     @State private var mode = Mode.write
     @State private var stamping = false
     @State private var writingCode = false
+    @State private var showingRecordings = false
+    @State private var reading: ReadWriting?
+    @StateObject private var recorder = NoteRecorder()
 
     private enum Mode { case write, cover, study, laser }
 
@@ -90,12 +93,20 @@ struct NotebookScreen: View {
                             Button(mode == .cover ? "Stop covering" : "Draw study covers", systemImage: "rectangle.dashed") {
                                 arranging = false; mode = mode == .cover ? .write : .cover
                             }
+                            Button("Handwriting to text", systemImage: "text.viewfinder") {
+                                Handwriting.read(library.core.strokes(noteId: noteId, pageId: page.id), aspect: aspect) { reading = ReadWriting(text: $0, problem: $1) }
+                            }
                             Button("Study", systemImage: "graduationcap") { arranging = false; mode = .study }
                             Button(mode == .laser ? "Put the laser away" : "Laser pointer", systemImage: "dot.radiowaves.left.and.right") {
                                 arranging = false; mode = mode == .laser ? .write : .laser
                             }
                         }
                         if mode == .cover || mode == .laser { Button("Done") { mode = .write } }
+                        if recorder.recording {
+                            Button("Stop recording", systemImage: "stop.circle.fill") { recorder.stop() }.tint(.red)
+                        } else {
+                            Button("Recordings", systemImage: "mic") { showingRecordings = true }
+                        }
                         FocusTimerButton()
                         Toggle("Arrange", systemImage: "hand.draw", isOn: $arranging)
                         Button("Paper", systemImage: "doc.text") { choosingPaper = true }
@@ -122,6 +133,13 @@ struct NotebookScreen: View {
                         photo = nil
                     }
                 }
+                .sheet(isPresented: $showingRecordings) {
+                    RecordingsSheet(library: library, noteId: noteId, recorder: recorder)
+                }
+                .sheet(item: $reading) { found in
+                    ReadWritingSheet(text: found.text, problem: found.problem) { library.core.addText(noteId: noteId, pageId: page.id, text: $0); arranging = true }
+                }
+                .onDisappear { recorder.stop() }
                 .sheet(isPresented: $stamping) {
                     StampSheet(stamp: { library.core.addStamp(noteId: noteId, pageId: page.id, stampId: $0); arranging = true },
                                sticker: { picture in

@@ -84,6 +84,18 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
         save(core.notebooks + note)
         return note.id
     }
+    /** Keeps a recording with the notebook: the file moves into the media folder, as Android stores it. */
+    fun addRecording(noteId: String, source: String, name: String) {
+        val note = notebook(noteId) ?: return
+        val directory = "${NSHomeDirectory()}/Documents/media"
+        FileSystem.SYSTEM.createDirectories(directory.toPath())
+        val file = "$directory/${newId()}.m4a"
+        FileSystem.SYSTEM.atomicMove(source.toPath(), file.toPath())
+        save(core.notebooks.map { if (it.id == note.id) it.copy(attachments = it.attachments + NoteAttachment(name = name, path = file, mimeType = "audio/mp4"), updatedAt = nowMillis()) else it })
+    }
+    fun recordings(noteId: String): List<NoteAttachment> = notebook(noteId)?.attachments.orEmpty().filter { it.mimeType.startsWith("audio/") }
+    fun removeAttachment(noteId: String, id: String) =
+        save(core.notebooks.map { note -> if (note.id == noteId) note.copy(attachments = note.attachments.filterNot { it.id == id }, updatedAt = nowMillis()) else note })
     fun createNotebook(title: String, folderId: String?, template: String): String {
         val note = Notebook(title = title.ifBlank { "Untitled" }, pages = listOf(NotebookPage(template = template)), folderId = folderId)
         save(core.notebooks + note)

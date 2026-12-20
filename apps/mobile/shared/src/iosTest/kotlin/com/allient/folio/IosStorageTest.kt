@@ -31,7 +31,8 @@ class IosStorageTest {
 
     private fun sourcePdf() = "$directory/source.pdf".also { FileSystem.SYSTEM.write(it.toPath()) { writeUtf8("%PDF-1.4") } }
 
-    @AfterTest fun clean() = FileSystem.SYSTEM.deleteRecursively(directory.toPath())
+    // A library saves on its own queue, which may still be writing: the scratch directory is left to the system then.
+    @AfterTest fun clean() { runCatching { FileSystem.SYSTEM.deleteRecursively(directory.toPath()) } }
 
     @Test fun anImportedBookItsPageAndItsMarksSurviveReopening() {
         val first = books()

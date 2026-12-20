@@ -7,7 +7,28 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.readBytes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import platform.CoreGraphics.CGSizeMake
+import platform.Foundation.NSURL
+import platform.PDFKit.PDFDocument
+import platform.PDFKit.kPDFDisplayBoxCropBox
+import com.allient.folio.reader.ReaderDocument
+import platform.Foundation.NSData
+import platform.UIKit.UIImage
+import platform.UIKit.UIImagePNGRepresentation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.window.ComposeUIViewController
 import com.allient.folio.home.*
@@ -95,6 +116,7 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                         books.deleteForever(books.documents.map { it.id })
                         core.saveAll(LibraryTrash.deleteNotebooksForever(kept, kept.filter { it.deletedAt > 0 }.map { it.id }.toSet()), library)
                     },
+                    bookCover = { id, modifier -> books.documents.firstOrNull { it.id == id }?.let { BookCover(books, it, modifier) } },
                     pagePreview = { template, paperColor, _, modifier -> IosPaper(template, paperColor, modifier) },
                     preferences = preferences, onPreferencesChange = { preferences = it; store.write(it) },
                     now = ::nowMillis,
@@ -109,6 +131,8 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
 private fun PageInk(page: NotebookPage, modifier: Modifier) {
     Box(modifier) {
         IosPaper(page.template, page.paperColor, Modifier.fillMaxSize())
+        page.images.forEach { PictureInPlace(it) }
+        PageWords(page)
         Canvas(Modifier.fillMaxSize()) {
             page.strokes.forEach { stroke ->
                 val width = (stroke.width / 600f * size.width).coerceAtLeast(1f)
@@ -120,4 +144,61 @@ private fun PageInk(page: NotebookPage, modifier: Modifier) {
             }
         }
     }
+}
+
+/** Covers already drawn, so scrolling the library does not open the same PDF again. */
+private val bookCovers = mutableMapOf<String, ImageBitmap>()
+
+/** A PDF's first page; an EPUB keeps the plain card. */
+@OptIn(ExperimentalForeignApi::class)
+@Composable
+private fun BookCover(books: IosBooks, book: ReaderDocument, modifier: Modifier) {
+    if (book.format != "pdf" || book.path.isBlank()) return
+    val cover by produceState(bookCovers[book.id], book.id) {
+        if (value != null) return@produceState
+        val path = books.filePath(book.id) ?: return@produceState
+        value = withContext(Dispatchers.Default) {
+            val page = PDFDocument(NSURL.fileURLWithPath(path)).pageAtIndex(0u) ?: return@withContext null
+            val data = UIImagePNGRepresentation(page.thumbnailOfSize(CGSizeMake(300.0, 420.0), kPDFDisplayBoxCropBox)) ?: return@withContext null
+            skiaImage(data)
+        }?.also { bookCovers[book.id] = it }
+    }
+    cover?.let { Image(it, null, modifier.background(Color.White), contentScale = ContentScale.Fit) }
+}
+
+/** A page's picture at its place, decoded small: an imported page is one large image. */
+@OptIn(ExperimentalForeignApi::class)
+@Composable
+private fun PictureInPlace(image: InkImage) {
+    val picture by produceState<ImageBitmap?>(null, image.path) {
+        value = withContext(Dispatchers.Default) {
+            val small = UIImage.imageWithContentsOfFile(image.path)?.imageByPreparingThumbnailOfSize(CGSizeMake(320.0 * image.width, 512.0 * image.height)) ?: return@withContext null
+            skiaImage(UIImagePNGRepresentation(small))
+        }
+    }
+    picture?.let { bitmap ->
+        Canvas(Modifier.fillMaxSize()) {
+            drawImage(bitmap, dstOffset = IntOffset((image.x * size.width).toInt(), (image.y * size.height).toInt()),
+                dstSize = IntSize((image.width * size.width).toInt(), (image.height * size.height).toInt()))
+        }
+    }
+}
+
+/** Typed text, small: enough to tell pages apart. */
+@Composable
+private fun PageWords(page: NotebookPage) {
+    val measurer = rememberTextMeasurer()
+    Canvas(Modifier.fillMaxSize()) {
+        page.texts.forEach { text ->
+            val size = (text.size / 600f * this.size.width).coerceAtLeast(1f)
+            val layout = measurer.measure(text.text, TextStyle(color = Color(PagePaper.inkOn(page.paperColor, text.color)), fontSize = size.toSp(), lineHeight = (size * 1.3f).toSp()), softWrap = false)
+            drawText(layout, topLeft = Offset(text.x * this.size.width, text.y * this.size.height - layout.firstBaseline))
+        }
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun skiaImage(data: NSData?): ImageBitmap? {
+    val bytes = data?.bytes?.readBytes(data.length.toInt()) ?: return null
+    return org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap()
 }
