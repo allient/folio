@@ -21,7 +21,7 @@ struct ContentView: View {
             SharedLibrary(core: library.core,
                           onOpen: { open = [.notebook($0)] },
                           onOpenBook: { open = [.book($0)] },
-                          onImportBook: { folder in picker.present([.pdf]) { url in importFailed = !importBook(url, folder) } },
+                          onImportBook: { folder in picker.present([.pdf, .epub]) { url in importFailed = !importBook(url, folder) } },
                           onExport: export,
                           onImport: { picker.present([.folio, .knotes], importArchive) },
                           onExportLibrary: exportLibrary)
@@ -30,14 +30,16 @@ struct ContentView: View {
                 .navigationDestination(for: Destination.self) { destination in
                     switch destination {
                     case .notebook(let id): NotebookScreen(library: library, noteId: id)
-                    case .book(let id): BookScreen(books: library.core.books, bookId: id)
+                    case .book(let id):
+                        if library.core.books.format(id: id) == "epub" { EpubScreen(books: library.core.books, bookId: id) }
+                        else { BookScreen(books: library.core.books, bookId: id) }
                     }
                 }
         }
         .tint(Color(red: 0x2F / 255, green: 0x7A / 255, blue: 0x68 / 255))
         .alert(exportProblem ?? "", isPresented: Binding(get: { exportProblem != nil }, set: { if !$0 { exportProblem = nil } })) { Button("OK") {} }
         .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) { Button("OK") {} }
-        .alert("Could not import that PDF", isPresented: $importFailed) { Button("OK") {} }
+        .alert("Could not import that book", isPresented: $importFailed) { Button("OK") {} }
         .alert(library.core.error ?? "", isPresented: Binding(get: { library.core.error != nil }, set: { if !$0 { library.core.clearError() } })) {
             Button("OK") {}
         }
@@ -99,6 +101,11 @@ struct ContentView: View {
     private func share(_ files: [Any]) { shareFiles(files) }
 
     private func importBook(_ url: URL, _ folder: String?) -> Bool {
+        if url.pathExtension.lowercased() == "epub" {
+            guard IosEpubKt.unpackEpub(path: url.path, id: "import") != nil else { return false }
+            return library.core.books.import(source: url.path, title: url.deletingPathExtension().lastPathComponent,
+                                             pageCount: 0, folderId: folder)
+        }
         let reader = PdfKitReader()
         defer { reader.close() }
         guard reader.open(path: url.path) else { return false }
@@ -129,6 +136,7 @@ private func topController() -> UIViewController? {
 
 private extension UTType {
     static let folio = UTType(filenameExtension: "folio") ?? .zip
+    static let epub = UTType(filenameExtension: "epub") ?? .zip
     static let knotes = UTType(filenameExtension: "knotes") ?? .zip
 }
 

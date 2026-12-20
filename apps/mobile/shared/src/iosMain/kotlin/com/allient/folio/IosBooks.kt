@@ -6,6 +6,9 @@ import androidx.compose.runtime.setValue
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import com.allient.folio.reader.AnnotationKind
+import com.allient.folio.reader.EpubPosition
+import com.allient.folio.reader.epubLocator
+import com.allient.folio.reader.epubPosition
 import com.allient.folio.reader.PdfInkStroke
 import com.allient.folio.reader.pdfInkAnchor
 import com.allient.folio.reader.pdfInkStroke
@@ -73,7 +76,7 @@ class IosBooks(private val directory: String = documentsPath("books"), database:
     fun filePath(id: String): String? = documents.firstOrNull { it.id == id && it.path.isNotBlank() }?.let { "$directory/${it.path}" }
 
     /**
-     * Copies the PDF at [source] into the library; returns false when it could not. A book the library already knows,
+     * Copies the PDF or EPUB at [source] into the library; returns false when it could not. A book the library already knows,
      * by the content of its file, gets the file back and keeps its place, marks and folder.
      */
     fun import(source: String, title: String, pageCount: Int, folderId: String?): Boolean = try {
@@ -81,9 +84,10 @@ class IosBooks(private val directory: String = documentsPath("books"), database:
         val existing = documents.firstOrNull { it.contentHash == hash }
         val id = existing?.id ?: newId()
         FileSystem.SYSTEM.createDirectories(directory.toPath())
-        FileSystem.SYSTEM.copy(source.toPath(), "$directory/$id.pdf".toPath())
-        put(existing?.copy(path = "$id.pdf", pageCount = pageCount, folderId = folderId ?: existing.folderId, deletedAt = 0)
-            ?: ReaderDocument(id = id, title = title, format = "pdf", path = "$id.pdf", contentHash = hash, pageCount = pageCount, folderId = folderId, createdAt = nowMillis()))
+        val format = if (source.endsWith(".epub", ignoreCase = true)) "epub" else "pdf"
+        FileSystem.SYSTEM.copy(source.toPath(), "$directory/$id.$format".toPath())
+        put(existing?.copy(path = "$id.$format", pageCount = pageCount, folderId = folderId ?: existing.folderId, deletedAt = 0)
+            ?: ReaderDocument(id = id, title = title, format = format, path = "$id.$format", contentHash = hash, pageCount = pageCount, folderId = folderId, createdAt = nowMillis()))
         true
     } catch (_: okio.IOException) {
         false
@@ -116,6 +120,10 @@ class IosBooks(private val directory: String = documentsPath("books"), database:
         change(id) { it.copy(locator = pageLocator(page), progress = if (pageCount > 1) page.toDouble() / (pageCount - 1) else 1.0) }
     fun savedPage(id: String): Int = documents.firstOrNull { it.id == id }?.locator?.takeIf { it.startsWith("{") }
         ?.let { NotebookJsonReader().metadata(it).optInt("page") } ?: 0
+    fun format(id: String): String = documents.firstOrNull { it.id == id }?.format.orEmpty()
+    fun epubPlace(id: String): EpubPosition? = documents.firstOrNull { it.id == id }?.let { epubPosition(it.locator) }
+    fun epubProgress(id: String, href: String, progression: Double, total: Double) =
+        change(id) { it.copy(locator = epubLocator(href, progression, total), progress = total.coerceIn(0.0, 1.0)) }
     fun move(id: String, folderId: String?) = change(id) { it.copy(folderId = folderId) }
     fun setFavorite(id: String, favorite: Boolean) = change(id) { it.copy(favorite = favorite) }
     fun trash(id: String) = change(id) { it.copy(deletedAt = nowMillis()) }

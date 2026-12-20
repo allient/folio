@@ -23,3 +23,4 @@ Branch `feature/ios-port`; delivery: ask-on-risk; runner: `bun run test:android`
 - L5 2026-12-19: "commit and push and continue". Fixed iPad book records to match Android (SHA-256 content hash, `pdf`, `{"page":n}` locator). Library restore tested with an archive built by the shared writers, not with one exported by an Android device.
 - L6 2026-12-19: the iPad library backup was restored on the MNP1095 (isolated files and databases): two notebooks, one book with page, bookmark and highlight.
 - L7 2026-12-19: "temrina todo lo que queda no necesita spreguntarme continua". A PKCanvasView must not be its own delegate (endless recursion, crash on first stroke).
+- L8 2026-12-19: sticky notes, tables, shapes and a basic EPUB reader done. Pending: EPUB highlights and search, audio, infinite canvas, stamps, study covers, laser, fonts, import as notebook, open-with, automatic backups, handwriting recognition, live boards, Office import, Swift localisation.
