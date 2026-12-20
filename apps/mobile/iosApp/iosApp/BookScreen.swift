@@ -11,9 +11,18 @@ struct BookScreen: View {
     @State private var showingContents = false
     @State private var display = PdfDisplay()
     @State private var showingDisplay = false
+    @State private var beside: String?
+    @State private var laser = false
 
     var body: some View {
-        PdfDisplayView(pdf: model.reader.nativeView as! UIView, display: display)
+        HStack(spacing: 0) {
+            PdfDisplayView(pdf: model.reader.nativeView as! UIView, display: display)
+                .overlay { if laser { LaserLayer() } }
+            if let beside {
+                Divider()
+                SplitBook(path: beside)
+            }
+        }
             .ignoresSafeArea(edges: .bottom)
             .navigationTitle(books.documents.first { $0.id == bookId }?.title ?? "")
             .navigationBarTitleDisplayMode(.inline)
@@ -39,6 +48,7 @@ struct BookScreen: View {
                     Button("Contents", systemImage: "list.bullet") { showingContents = true }
                     Button("Display", systemImage: "circle.lefthalf.filled") { showingDisplay = true }
                         .popover(isPresented: $showingDisplay) { PdfDisplayPanel(display: $display) }
+                    ReaderExtrasMenu(books: books, bookId: bookId, beside: $beside, laser: $laser)
                     Button("Previous page", systemImage: "chevron.left") { model.reader.goTo(page: model.page - 1) }.disabled(model.page == 0)
                     Text("\(model.page + 1) of \(model.count)").monospacedDigit()
                     Button("Next page", systemImage: "chevron.right") { model.reader.goTo(page: model.page + 1) }.disabled(model.page >= model.count - 1)
