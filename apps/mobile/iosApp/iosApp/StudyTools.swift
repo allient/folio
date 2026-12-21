@@ -147,7 +147,7 @@ struct FocusTimerButton: View {
 
 /// Stamps (editable ink) and stickers (pictures): anatomy diagrams and emoji.
 struct StampSheet: View {
-    @State var group: String
+    @Binding var group: String
     let stamp: (String) -> Void
     let sticker: (UIImage) -> Void
     @Environment(\.dismiss) private var dismiss

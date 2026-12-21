@@ -333,7 +333,7 @@ struct NotebookScreen: View {
                 }
                 .onDisappear { recorder.stop() }
                 .sheet(isPresented: $stamping) {
-                    StampSheet(group: stickerGroup, stamp: { library.core.addStamp(noteId: noteId, pageId: page.id, stampId: $0); arranging = true },
+                    StampSheet(group: $stickerGroup, stamp: { library.core.addStamp(noteId: noteId, pageId: page.id, stampId: $0); arranging = true },
                                sticker: { picture in
                         let file = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString + ".png")
                         guard (try? picture.pngData()?.write(to: file)) != nil else { return }
