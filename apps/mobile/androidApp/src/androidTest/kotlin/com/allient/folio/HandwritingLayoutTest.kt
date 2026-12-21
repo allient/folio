@@ -41,4 +41,12 @@ class HandwritingLayoutTest {
         assertEquals("This is a\nnew movie\nfor all\nmy friends", fitted.text)
         assertEquals(.12f, fitted.boxWidth, .001f)
     }
+
+    @Test
+    fun writingWithNothingToMeasureGetsAUsualSizeNotANumberThatCrashesTheTextEditor() {
+        // A single dot: no height and no length, which made 0/0 and a NaN size (its Slider then closed the app).
+        val dot = listOf(InkStroke(brush = "Pen", id = "dot", color = 0, width = 2f, points = listOf(InkPoint(.3f, .3f, 1f), InkPoint(.3f, .3f, 1f))))
+        val size = HandwritingLayout.size(dot, "a", InkText(text = "a", x = 0f, y = 0f), 1.6f)
+        org.junit.Assert.assertTrue("size $size", size.isFinite() && size in 12f..200f)
+    }
 }

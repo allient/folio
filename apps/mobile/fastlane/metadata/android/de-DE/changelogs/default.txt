@@ -1,4 +1,2 @@
-Folio 1.0.49
-- Dunkle PDF-Seiten behalten jetzt die Farben von Fotos und Abbildungen (Kontrast → Bildfarben beibehalten).
-- Stifttasten: Jede Taste kann ein eigenes Werkzeug halten, auch Verschieben; radieren oder verschieben mit dem Stift über dem Bildschirm.
-- Unterstützung für OnePlus Stylo, HONOR Magic-Pencil 4s und das Doppeltippen des Huawei M-Pencil.
+Folio 1.0.50
+- Behebt mehrere Abstürze auf Android-Tablets: Notizbuch öffnen mit Mali-GPU, Bildschirm drehen bei geöffnetem Notizbuch, PDF schließen während Seiten laden, EPUB-Fortschritt, Datei aus einer anderen App importieren und manche Handschrift in Text umwandeln.

@@ -1526,7 +1526,7 @@ internal fun NotebookEditor(
                     OutlinedTextField(field, { field = it; draft = it.text }, modifier = Modifier.fillMaxWidth().testTag("text-field-$dialog"), label = { Text(when(dialog) { "edit text" -> stringResource(R.string.editor_field_text); "rename" -> stringResource(R.string.editor_field_notebook_name); "outline" -> stringResource(R.string.editor_field_outline); else -> stringResource(R.string.editor_field_tag) }) }, singleLine = dialog != "edit text")
                     if (dialog == "edit text") {
                         val baseText = editingText
-                        var size by remember(baseText?.id) { mutableFloatStateOf(baseText?.size ?: 22f) }
+                        var size by remember(baseText?.id) { mutableFloatStateOf(baseText?.size?.takeIf { it.isFinite() } ?: 22f) }
                         var textColor by remember(baseText?.id) { mutableIntStateOf(baseText?.color ?: 0xFF252525.toInt()) }
                         var font by remember(baseText?.id) { mutableStateOf(baseText?.font ?: "Sans") }
                         // An imported document's own font files stay until a built-in font is picked.
@@ -1535,7 +1535,7 @@ internal fun NotebookEditor(
                         var italic by remember(baseText?.id) { mutableStateOf(baseText?.italic ?: false) }
                         var underline by remember(baseText?.id) { mutableStateOf(baseText?.underline ?: false) }
                         var alignment by remember(baseText?.id) { mutableStateOf(baseText?.alignment ?: "Start") }
-                        var lineSpacing by remember(baseText?.id) { mutableFloatStateOf(baseText?.lineSpacing ?: 1f) }
+                        var lineSpacing by remember(baseText?.id) { mutableFloatStateOf(baseText?.lineSpacing?.takeIf { it.isFinite() } ?: 1f) }
                         var showTextColors by remember(baseText?.id) { mutableStateOf(false) }
                         val chosenFont = FontChoice.of(font, fontFiles)
                         // An imported document's own face stays on offer after trying another one.

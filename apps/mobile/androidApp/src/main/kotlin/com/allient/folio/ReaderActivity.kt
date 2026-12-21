@@ -462,7 +462,7 @@ class ReaderActivity : AppCompatActivity() {
             if (nav != null) {
                 @OptIn(FlowPreview::class)
                 nav.currentLocator.debounce(350).collect { locator ->
-                    epubProgress = locator.locations.totalProgression ?: locator.locations.progression ?: 0.0
+                    epubProgress = epubFraction(locator.locations.totalProgression, locator.locations.progression)
                     model.position(locator.toJSON().toString(), epubProgress)
                 }
             }

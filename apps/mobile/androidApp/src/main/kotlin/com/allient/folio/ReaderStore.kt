@@ -285,13 +285,33 @@ private fun SQLiteDatabase.forEachPayload(table: String, where: String, args: Ar
     }
 }
 
+/**
+ * Whether [uri] is a PDF or EPUB. The app that provides the file can fail in its own process (a NullPointerException
+ * in its provider reached Folio through the binder and closed it): a step that fails counts as "not known", and the
+ * file then goes through the notebook import, which reports what went wrong.
+ */
 internal fun isReaderDocument(context: Context, uri: Uri): Boolean {
-    val mime = context.contentResolver.getType(uri)
+    val resolver = context.contentResolver
+    val mime = providerCall { resolver.getType(uri) }
     if (mime == "application/pdf" || mime == "application/epub+zip") return true
-    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-        if (it.moveToFirst() && it.getString(0)?.substringAfterLast('.')?.lowercase() in setOf("pdf", "epub")) return true
+    val named = providerCall {
+        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            it.moveToFirst() && it.getString(0)?.substringAfterLast('.')?.lowercase() in setOf("pdf", "epub")
+        }
     }
-    return context.contentResolver.openInputStream(uri)?.use { input ->
-        val header=ByteArray(5); input.read(header)==5 && String(header, Charsets.US_ASCII)=="%PDF-"
+    if (named == true) return true
+    return providerCall {
+        resolver.openInputStream(uri)?.use { input ->
+            val header = ByteArray(5); input.read(header) == 5 && String(header, Charsets.US_ASCII) == "%PDF-"
+        }
     } ?: false
+}
+
+/** [block] against another app's content provider; its failures (any exception from the binder) become null. */
+private inline fun <T> providerCall(block: () -> T): T? = try {
+    block()
+} catch (error: kotlinx.coroutines.CancellationException) {
+    throw error
+} catch (error: Exception) {
+    null
 }
