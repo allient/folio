@@ -17,14 +17,14 @@ The cost is per page, not per notebook: a notebook view draws one page (the Scro
 |---|---|
 | Spatial index (traces 3 and 4) | **Done** in 1.0.39: an R-tree, see [The R-tree](#the-r-tree) |
 | Tiles drawn on worker threads (traces 1, 2 and 5) | **TODO** |
-| Thumbnails with a spray budget | TODO, part of tiles |
+| Page thumbnails drawn off the main thread | Done (`ThumbnailCache.render`) |
 
 ## The five traces
 
 | # | Main thread stuck in | Cause |
 |---|---|---|
 | 1 | `NaturalMediaRenderer` spray, while `CompletedInkPageCache` records the page | Spray paints 12 circles per dab, dabs spaced at 8 % of the width: a long spray stroke is tens of thousands of `drawCircle`. `SPRAY_DAB_BUDGET` (100,000 dabs, 1.2 million circles) was far too high: Play kept reporting `draw$spray` ANRs up to 1.0.47 (34 events, 14 users). Now 10,000, and past it a dab has 2 circles at 4 times the spacing (a twenty-fourth of the cost). Still open: it bounds the cost, not the main thread; tiles are the real fix. |
-| 2 | The same spray code, from `NotebookPageThumbnail` (`NotebookPanels.kt`) | Page manager thumbnails call `NotebookRenderer.drawPage` with no spray budget. |
+| 2 | The same spray code, from `NotebookPageThumbnail` (`NotebookPanels.kt`) | Page manager and library thumbnails drew the whole page inside Compose's draw pass (every stroke builds a native Ink mesh: `Stroke.<init>` in the 1.0.48 ANRs). Fixed: `NotebookPageThumbnail` shows the paper and `ThumbnailCache.render` draws the page on a worker (2 at a time), then the tile shows the cached picture. |
 | 3 | `InkGeometry.erase` → `boundsFor`, while erasing | `boundsFor` keeps its own LRU cache of about 40,000 points; on a big page it thrashes, and every eraser move walks the points of every stroke five times. `InkStroke.bounds` (computed once per stroke) is not used there. |
 | 4 | `StickyConnectors.follow`, while dragging lassoed shapes | Every move rebuilds a map of every stroke (`associateBy`) and visits all of them, though almost none is a line or arrow. |
 | 5 | Jetpack Ink `StrokeNative.createWithBrushAndInputs` during drawing | Stroke meshes are built on the main thread (the open item "building meshes off the main thread" in the issue 22 notes). |
@@ -59,7 +59,7 @@ Quadtree and R-tree are two forms of the same thing, a **spatial index**: they m
 
 1. **Spatial index.** Done, as an R-tree rather than the grid first planned: a ported RBush is a few hundred lines with tests against a linear scan, works the same for notebook pages and the infinite canvas (where a grid needs a cell size for every zoom), and is what tldraw uses. Details below.
 2. **TODO: dry-ink tiles drawn on worker threads** with a software `Canvas(bitmap)`: visible tiles first, a memory budget like `PdfPageCache`, redraw when the zoom changes past a threshold, the previous tile scaled until the new one is ready. Thumbnails come from the same worker. The stroke being written stays on Ink's wet layer as today.
-3. The small patches: `InkGeometry` uses `InkStroke.bounds` (done, with the R-tree); thumbnails with a spray budget (TODO).
+3. The small patches: `InkGeometry` uses `InkStroke.bounds` (done, with the R-tree); thumbnails drawn on a worker (done).
 
 Measure each step with `HeavyInfiniteCanvasTest`, `StrokeIndexProbe` and a heavy spray page; no automatic test catches a performance regression.
 
