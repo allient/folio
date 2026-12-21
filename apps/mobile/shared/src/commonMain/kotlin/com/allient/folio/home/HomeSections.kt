@@ -89,10 +89,10 @@ internal fun LibraryTile(
             if (selected != null) SelectionMark(selected, Modifier.align(Alignment.TopEnd).padding(7.dp))
         }
         Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, color = HomeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, Modifier.weight(1f), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = HomeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (selected == null) MenuCaret(menuLabel, onMenu, Modifier.offset(x = 10.dp))
         }
-        Text(subtitle, fontSize = 10.sp, lineHeight = 13.sp, color = subtitleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(subtitle, fontSize = 11.sp, lineHeight = 14.sp, color = subtitleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
     } else {
         val shape = RoundedCornerShape(style.item)
         Row(Modifier.fillMaxWidth().clip(shape).background(if (marked) style.soft else com.allient.folio.FolioColors.SurfaceRaised).then(modifier).padding(horizontal = 10.dp, vertical = 8.dp),

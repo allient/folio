@@ -437,7 +437,8 @@ fun NotebookHome(
                             val compact = maxWidth < 480.dp
                             val pad = if (compact) 16.dp else 28.dp
                             val gap = if (!grid) 12.dp else if (compact) 14.dp else 22.dp
-                            val cell = if (compact) 100.dp else 112.dp
+                            // Tablet cards are at least 136 dp: 4 columns beside the sidebar on a 13" iPad instead of 5 small ones with an empty last column.
+                            val cell = if (compact) 100.dp else 136.dp
                             val columns = if (grid) ((maxWidth - pad * 2 + gap) / (cell + gap)).toInt().coerceAtLeast(2) else if (maxWidth >= 720.dp) 2 else 1
                             val itemSections = sections.count { it.key != "folders" && it.key != "parent" }
                             if (segment == "boards" && onOpenBoard != null) BoardsGrid(boards.filter { query.isEmpty() || it.title.contains(query, true) },
