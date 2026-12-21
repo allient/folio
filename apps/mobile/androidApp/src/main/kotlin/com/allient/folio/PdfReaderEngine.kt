@@ -361,6 +361,19 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     var penButtons = PenButtonSettings()
     var onPenButton: (PenClickAction) -> Unit = {}
     private val penButtonTracker = PenButtonTracker()
+    /**
+     * Moves the pages by a pen pan (a button held for Pan): set by the continuous list, whose own scrolling is off while a pen
+     * is picked. Null on a single page, which pans itself.
+     */
+    var onPenPan: ((dx: Float, dy: Float) -> Unit)? = null
+    private var penPanning = false
+    private var penPanLast = PointF()
+    private var hoverErasing = false
+    private fun penPanTo(x: Float, y: Float) {
+        val dx = x - penPanLast.x; val dy = y - penPanLast.y
+        penPanLast.set(x, y)
+        onPenPan?.invoke(dx, dy) ?: run { panX += dx; panY += dy; clampPan(); invalidate() }
+    }
     var onShowControls: () -> Unit = {}
     /** A short finger tap in the middle of the page while a pen or the eraser is active: shows or hides the drawing bar. */
     var onDrawingTap: () -> Unit = {}
@@ -961,6 +974,15 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
             penState.proximity.hovered(event.eventTime) // the hand is about to rest on the glass
             if (event.actionMasked == MotionEvent.ACTION_HOVER_ENTER) keepPenKeys()
             penButtonTracker.update(event, penButtons)?.let(onPenButton)
+            // "Work while hovering": a held button set to erase or pan works without the nib on the screen (pen tools only).
+            val hover = if (penOnly && !penInContact) penButtonTracker.hoverHoldAt(event, penButtons) else PenHoldAction.None
+            if (hover != PenHoldAction.Pan) penPanning = false
+            if (hover != PenHoldAction.Erase) hoverErasing = false
+            when (hover) {
+                PenHoldAction.Pan -> { if (penPanning) penPanTo(event.rawX, event.rawY) else { penPanning = true; penPanLast.set(event.rawX, event.rawY) }; return true }
+                PenHoldAction.Erase -> { if (!hoverErasing) { hoverErasing = true; erasedInGesture.clear() }; eraseAt(event.x, event.y); return true }
+                else -> {}
+            }
         }
         return super.dispatchGenericMotionEvent(event)
     }
@@ -1039,9 +1061,21 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
             if (!fingerDrawing && (tool == "Pen" || tool == "Eraser") && !FingerDrawing.isPen(event, 0)) "Pan" else null
         // Pen buttons: a click runs its action; a button held as the pen touches down erases with this stroke (pen tool only).
         if (FingerDrawing.isPen(event, 0)) {
-            if (event.actionMasked == MotionEvent.ACTION_DOWN) keepPenKeys()
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) { keepPenKeys(); hoverErasing = false; penPanning = false }
             penButtonTracker.update(event, penButtons)?.let(onPenButton)
-            if (event.actionMasked == MotionEvent.ACTION_DOWN && penButtonTracker.holdAt(event, penButtons) == PenHoldAction.Erase && tool == "Pen") gestureToolOverride = "Eraser"
+            if (event.actionMasked == MotionEvent.ACTION_DOWN && (tool == "Pen" || tool == "Eraser")) when (penButtonTracker.holdAt(event, penButtons)) {
+                PenHoldAction.Erase -> if (tool == "Pen") gestureToolOverride = "Eraser"
+                // Held for Pan: the pen moves the pages until it lifts, and never writes.
+                PenHoldAction.Pan -> { penPanning = true; penPanLast.set(event.rawX, event.rawY); parent?.requestDisallowInterceptTouchEvent(true); return true }
+                else -> {}
+            }
+            if (penPanning) {
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_MOVE -> penPanTo(event.rawX, event.rawY)
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> penPanning = false
+                }
+                return true
+            }
         }
         // Nothing is drawn unless a pen was picked: reading mode never inks, whatever touches the page.
         val tool = gestureToolOverride ?: this.tool

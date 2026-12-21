@@ -582,6 +582,58 @@ class InkCanvasViewTest {
         assertEquals("The loop selected, it didn't write", 1, canvas.strokes.size)
     }
 
+    @Test fun holdingThePenButtonForPanMovesTheCanvasAndWritesNothing() = onCanvas { canvas ->
+        canvas.infiniteCanvas = true
+        canvas.penButtons = PenButtonSettings(hold = PenHoldAction.Pan)
+        val clicks = mutableListOf<PenClickAction>(); canvas.onPenButton = { clicks += it }
+        val startX = canvas.viewportCenterX; val startY = canvas.viewportCenterY
+        val button = MotionEvent.BUTTON_STYLUS_PRIMARY
+        canvas.penWithButtons(MotionEvent.ACTION_DOWN, 600f, 900f, button)
+        canvas.penWithButtons(MotionEvent.ACTION_MOVE, 900f, 1100f, button)
+        canvas.penWithButtons(MotionEvent.ACTION_UP, 900f, 1100f, 0)
+        assertTrue("The page moved with the pen", canvas.viewportCenterX < startX && canvas.viewportCenterY < startY)
+        assertTrue(canvas.strokes.isEmpty())
+        assertTrue(clicks.isEmpty())
+    }
+
+    @Test fun penPanInTheScrollLayoutScrollsThePageList() = onCanvas { canvas ->
+        canvas.penState = DocumentPenState()
+        canvas.penButtons = PenButtonSettings(secondaryHold = PenHoldAction.Pan)
+        val scrolled = mutableListOf<Float>(); canvas.onVerticalFingerScroll = { scrolled += it }
+        val button = MotionEvent.BUTTON_STYLUS_SECONDARY
+        canvas.penWithButtons(MotionEvent.ACTION_DOWN, 600f, 1200f, button)
+        canvas.penWithButtons(MotionEvent.ACTION_MOVE, 600f, 900f, button)
+        canvas.penWithButtons(MotionEvent.ACTION_UP, 600f, 900f, 0)
+        assertEquals("Pen up 300 px: the list goes 300 px on", 300f, scrolled.sum(), .5f)
+        assertTrue(canvas.strokes.isEmpty())
+    }
+
+    @Test fun hoveringWithTheButtonHeldErasesWhenWorkWhileHoveringIsOn() = onCanvas { canvas ->
+        canvas.send(MotionEvent.ACTION_DOWN, 100f, 800f, .5f); canvas.send(MotionEvent.ACTION_MOVE, 1100f, 800f, .5f); canvas.send(MotionEvent.ACTION_UP, 1100f, 800f, 0f)
+        val line = canvas.strokes.single().id
+        val clicks = mutableListOf<PenClickAction>(); canvas.onPenButton = { clicks += it }
+        val button = MotionEvent.BUTTON_STYLUS_PRIMARY
+        val now = SystemClock.uptimeMillis()
+        // Off (the default): hovering never erases.
+        canvas.penWithButtons(MotionEvent.ACTION_HOVER_MOVE, 600f, 500f, button, now)
+        canvas.penWithButtons(MotionEvent.ACTION_HOVER_MOVE, 600f, 1100f, button, now + 600)
+        canvas.penWithButtons(MotionEvent.ACTION_HOVER_MOVE, 600f, 1100f, 0, now + 700)
+        assertTrue(canvas.strokes.any { it.id == line })
+        canvas.penButtons = PenButtonSettings(holdWhileHovering = true)
+        val later = now + 2000
+        canvas.penWithButtons(MotionEvent.ACTION_HOVER_MOVE, 600f, 500f, button, later)
+        canvas.penWithButtons(MotionEvent.ACTION_HOVER_MOVE, 600f, 600f, button, later + PenButtonSettings.CLICK_MS + 50)
+        canvas.penWithButtons(MotionEvent.ACTION_HOVER_MOVE, 600f, 800f, button, later + PenButtonSettings.CLICK_MS + 80)
+        canvas.penWithButtons(MotionEvent.ACTION_HOVER_MOVE, 600f, 1100f, button, later + PenButtonSettings.CLICK_MS + 110)
+        canvas.penWithButtons(MotionEvent.ACTION_HOVER_MOVE, 600f, 1100f, 0, later + PenButtonSettings.CLICK_MS + 140)
+        assertTrue("The hovering pen erased the line", canvas.strokes.none { it.id == line })
+        assertTrue("Nothing was written", canvas.strokes.isEmpty())
+        assertTrue(clicks.isEmpty())
+        // The pen writes again once the button is let go.
+        canvas.send(MotionEvent.ACTION_DOWN, 100f, 300f, .5f); canvas.send(MotionEvent.ACTION_MOVE, 500f, 300f, .5f); canvas.send(MotionEvent.ACTION_UP, 500f, 300f, 0f)
+        assertEquals(1, canvas.strokes.size)
+    }
+
     @Test fun shortPenButtonPressWhileHoveringRunsTheClickAction() = onCanvas { canvas ->
         val clicks = mutableListOf<PenClickAction>(); canvas.onPenButton = { clicks += it }
         val now = SystemClock.uptimeMillis()

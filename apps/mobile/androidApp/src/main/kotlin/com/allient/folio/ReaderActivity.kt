@@ -567,6 +567,13 @@ class ReaderActivity : AppCompatActivity() {
                             if (onDocumentZoom != null) { view.onDocumentZoom = onDocumentZoom; view.applyDocumentViewport(pdfLiveZoom, pdfPanX, baseHeightPx) }
                             view.gestures = gestures; view.fingerDrawing = fingerDrawing; view.straightHighlighter = straightHighlighter
                             view.penButtons = penButtons; view.onPenButton = { penClick(it) }
+                            // A pen button held for Pan moves the continuous list (its own scrolling is off while a pen is picked).
+                            view.onPenPan = if (onDocumentZoom == null) null else { dx, dy ->
+                                pdfListHolder[0]?.dispatchRawDelta(-dy)
+                                val paneWidthPx = view.width.toFloat()
+                                val limit = (paneWidthPx * (pdfLiveZoom - 1f) / 2f).coerceAtLeast(0f)
+                                pdfPanX = (pdfPanX + dx).coerceIn(-limit, limit)
+                            }
                             view.onPenDown = { if (FingerDrawing.penUsed(editorPrefs)) { fingerDrawing = false; android.widget.Toast.makeText(this@ReaderActivity, R.string.pen_detected_finger_writing_off, android.widget.Toast.LENGTH_LONG).show() } }
                             view.onShowControls = { chromeVisible = true }
                             view.onZoomChange = { pdfZoom = it }

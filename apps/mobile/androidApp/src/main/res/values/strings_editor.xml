@@ -367,10 +367,14 @@
     <string name="pen_buttons_title">Pen buttons</string>
     <string name="pen_button_primary_click">Primary button (click)</string>
     <string name="pen_button_secondary_click">Secondary button (click)</string>
-    <string name="pen_button_long_press">Button (long press)</string>
+    <string name="pen_button_long_press">Primary button (hold)</string>
     <string name="pen_button_primary_away">Primary button (Bluetooth pen)</string>
     <string name="pen_button_secondary_away">Secondary button (Bluetooth pen)</string>
     <string name="pen_button_long_away">Long press (Bluetooth pen)</string>
+    <string name="pen_button_secondary_hold">Secondary button (hold)</string>
+    <string name="pen_button_double_tap">Double-tap (Huawei pen)</string>
+    <string name="pen_button_hover">Work while hovering</string>
+    <string name="pen_button_hover_detail">A held button set to erase or pan works with the pen just above the screen. A quick click still runs its click action.</string>
     <string name="pen_action_none">Nothing</string>
     <string name="pen_action_switch_eraser">Switch pen and eraser</string>
     <string name="pen_action_previous_tool">Previous tool</string>
@@ -380,6 +384,7 @@
     <string name="pen_action_pen_picker">Pen settings</string>
     <string name="pen_action_hold_erase">Erase while held</string>
     <string name="pen_action_hold_lasso">Lasso while held</string>
+    <string name="pen_action_hold_pan">Pan while held</string>
     <string name="pen_action_next_page">Next page</string>
     <string name="pen_action_previous_page">Previous page</string>
     <string name="editor_take_photo">Take photo</string>
