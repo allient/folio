@@ -115,8 +115,10 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
                               opacity: 1, force: CGFloat(point.pressure), azimuth: 0, altitude: .pi / 2)
             }
             let path = PKStrokePath(controlPoints: points, creationDate: Date())
-            let kind = Pen.named(stroke.brush).ink
-            return PKStroke(ink: PKInk(kind, color: Self.color(stroke.color)), path: path)
+            let seed = UInt32.random(in: 1...UInt32.max)
+            StrokeBrushes.names[seed] = stroke.brush
+            return PKStroke(ink: PKInk(Pen.named(stroke.brush).ink, color: Self.color(stroke.color)), path: path,
+                            transform: .identity, mask: nil, randomSeed: seed)
         })
     }
 
@@ -135,7 +137,7 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
                                     pressure: Float(min(max(point.force, 0), 1)), elapsedMillis: Int64(point.timeOffset * 1000))
                 }
                 let width = piece.first.map { Float($0.size.width / scale) } ?? 2.5
-                return NativeStroke(brush: Pen.of(stroke.ink.inkType).rawValue,
+                return NativeStroke(brush: StrokeBrushes.names[stroke.randomSeed] ?? Pen.of(stroke.ink.inkType).rawValue,
                                     color: Self.argb(stroke.ink.color), width: width, points: points)
             }
         }
@@ -156,6 +158,9 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
         strokeCount = canvas.drawing.strokes.count
         // Undo and redo also add strokes; a gesture only answers the pen.
         let replaying = canvas.undoManager?.isUndoing == true || canvas.undoManager?.isRedoing == true
+        if written, !replaying, canvas.tool is PKInkingTool, let last = canvas.drawing.strokes.last {
+            StrokeBrushes.names[last.randomSeed] = PenBox.shared.pen.rawValue
+        }
         if written, !replaying, !(canvas.tool is PKEraserTool),
            let result = PenGestures.apply(to: canvas.drawing, held: hold.held, zoom: canvas.zoomScale) {
             replace(with: result)

@@ -2,23 +2,25 @@ import PencilKit
 import SwiftUI
 import Shared
 
-/// Folio's pens on PencilKit: Apple draws them, so writing is as quick as with its own picker. Each keeps the brush
-/// name Android saves, its colour and its width.
+/// Folio's pens on PencilKit: Apple draws them, so writing is as quick as with its own picker. Each is one of
+/// Android's brushes, saved under the same name, drawn with the closest PencilKit ink (PencilKit takes no custom brushes).
 enum Pen: String, CaseIterable, Identifiable {
-    case pen = "Pen", fineliner = "Fineliner", fountain = "Fountain pen", pencil = "Pencil"
-    case highlighter = "Highlighter", chalk = "Chalk", paint = "Paint brush"
+    case pen = "Pen", gel = "Gel pen", fineliner = "Fineliner", fountain = "Fountain pen", calligraphy = "Calligraphy"
+    case brushPen = "Brush pen", pencil = "Pencil", marker = "Marker", highlighter = "Highlighter", chalk = "Chalk"
+    case spray = "Spray", paint = "Paint brush"
 
     var id: String { rawValue }
     var title: LocalizedStringKey { LocalizedStringKey(rawValue) }
 
     var ink: PKInk.InkType {
         switch self {
-        case .pen: .pen
-        case .fineliner: .monoline
-        case .fountain: .fountainPen
+        case .pen, .gel: .pen
+        case .fineliner, .marker: .monoline
+        case .fountain, .brushPen: .fountainPen
+        case .calligraphy: if #available(iOS 26.0, *) { .reed } else { .fountainPen }
         case .pencil: .pencil
         case .highlighter: .marker
-        case .chalk: .crayon
+        case .chalk, .spray: .crayon
         case .paint: .watercolor
         }
     }
@@ -26,59 +28,130 @@ enum Pen: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .pen: "pencil.tip"
+        case .gel: "pencil.and.scribble"
         case .fineliner: "pencil.line"
         case .fountain: "paintbrush.pointed"
+        case .calligraphy: "signature"
+        case .brushPen: "paintbrush.pointed.fill"
         case .pencil: "pencil"
+        case .marker: "pencil.and.outline"
         case .highlighter: "highlighter"
         case .chalk: "scribble.variable"
+        case .spray: "aqi.medium"
         case .paint: "paintbrush"
         }
     }
 
     /// In the notebook's 600-unit page width.
-    var widths: ClosedRange<Double> { self == .highlighter || self == .paint ? 6...40 : 0.8...14 }
-    var startWidth: Double { self == .highlighter ? 16 : self == .paint ? 14 : self == .chalk ? 6 : 2.5 }
-    var startColor: UInt32 { self == .highlighter ? 0xFFFF_D85A : self == .pencil ? 0xFF4B_4742 : 0xFF1E_2B28 }
-
-    /// The pen that draws a stored stroke; Android's other brushes take the nearest one.
-    static func named(_ brush: String) -> Pen {
-        if let pen = Pen(rawValue: brush) { return pen }
-        switch brush {
-        case "Brush pen", "Calligraphy": return .fountain
-        case "Spray": return .chalk
-        default: return brush.contains("Highlighter") ? .highlighter : .pen
+    var widths: ClosedRange<Double> { [.highlighter, .paint, .marker, .spray].contains(self) ? 4...40 : 0.8...16 }
+    var startWidth: Double {
+        switch self {
+        case .highlighter: 16
+        case .paint, .spray: 14
+        case .marker: 8
+        case .chalk, .brushPen, .calligraphy: 6
+        default: 2.5
+        }
+    }
+    var startColor: UInt32 {
+        switch self {
+        case .highlighter: 0xFFFF_D85A
+        case .pencil: 0xFF4B_4742
+        case .gel: 0xFF19_2A45
+        default: 0xFF1E_2B28
         }
     }
 
+    /// The pen that draws a stored stroke.
+    static func named(_ brush: String) -> Pen {
+        Pen(rawValue: brush) ?? (brush.contains("Highlighter") ? .highlighter : .pen)
+    }
+
     static func of(_ ink: PKInk.InkType) -> Pen { allCases.first { $0.ink == ink } ?? .pen }
+}
+
+/// A pen on the bar: a brush with its own colour and width. Several can share a brush (two highlighters).
+struct PenPreset: Codable, Identifiable, Equatable {
+    var id = UUID().uuidString
+    var brush: String
+    var color: Int
+    var width: Double
+
+    var pen: Pen { Pen.named(brush) }
+
+    init(_ pen: Pen) { brush = pen.rawValue; color = Int(pen.startColor); width = pen.startWidth }
+}
+
+/// Which brush drew each stroke, by PencilKit's per-stroke seed, since several brushes share an ink.
+enum StrokeBrushes {
+    static var names: [UInt32: String] = [:]
 }
 
 /// The tool in the hand, one for every page.
 final class PenBox: ObservableObject {
     enum Choice: String { case ink, eraser, lasso }
     static let shared = PenBox()
-    private let store = UserDefaults.standard
+    private static let store = UserDefaults.standard
 
     @Published var choice = Choice.ink
-    @Published var pen = Pen(rawValue: UserDefaults.standard.string(forKey: "pen") ?? "") ?? .pen { didSet { store.set(pen.rawValue, forKey: "pen") } }
-    @Published var colors: [String: Int] = (UserDefaults.standard.dictionary(forKey: "pen-colors") as? [String: Int]) ?? [:] { didSet { store.set(colors, forKey: "pen-colors") } }
-    @Published var widths: [String: Double] = (UserDefaults.standard.dictionary(forKey: "pen-widths") as? [String: Double]) ?? [:] { didSet { store.set(widths, forKey: "pen-widths") } }
-    @Published var wholeStrokes = UserDefaults.standard.bool(forKey: "eraser-strokes") { didSet { store.set(wholeStrokes, forKey: "eraser-strokes") } }
+    @Published var presets: [PenPreset] = PenBox.load() { didSet { save() } }
+    @Published var selected = UserDefaults.standard.string(forKey: "pen-selected") ?? "" { didSet { Self.store.set(selected, forKey: "pen-selected") } }
+    @Published var wholeStrokes = UserDefaults.standard.bool(forKey: "eraser-strokes") { didSet { Self.store.set(wholeStrokes, forKey: "eraser-strokes") } }
     @Published var ruler = false
     /// The surface written on last, which Undo and Redo act on.
     weak var active: PencilInkSurface?
 
-    func color(of pen: Pen) -> UInt32 { colors[pen.rawValue].map { UInt32(truncatingIfNeeded: $0) } ?? pen.startColor }
-    func width(of pen: Pen) -> Double { widths[pen.rawValue] ?? pen.startWidth }
+    static let starters: [Pen] = [.pen, .fineliner, .fountain, .pencil, .highlighter, .chalk, .paint]
 
-    func pick(_ pen: Pen) { self.pen = pen; choice = .ink }
+    private static func load() -> [PenPreset] {
+        if let data = store.data(forKey: "pen-presets"), let saved = try? JSONDecoder().decode([PenPreset].self, from: data), !saved.isEmpty { return saved }
+        return starters.map(PenPreset.init)
+    }
+    private func save() { if let data = try? JSONEncoder().encode(presets) { Self.store.set(data, forKey: "pen-presets") } }
+
+    var current: PenPreset { presets.first { $0.id == selected } ?? presets[0] }
+    var pen: Pen { current.pen }
+
+    func pick(_ preset: PenPreset) { selected = preset.id; choice = .ink }
+
+    func update(_ change: (inout PenPreset) -> Void) {
+        guard let index = presets.firstIndex(where: { $0.id == current.id }) else { return }
+        change(&presets[index])
+        choice = .ink
+    }
+
+    func add(_ pen: Pen) {
+        let preset = PenPreset(pen)
+        presets.insert(preset, at: (presets.firstIndex { $0.id == current.id } ?? presets.count - 1) + 1)
+        pick(preset)
+    }
+
+    func duplicate() {
+        var copy = current
+        copy.id = UUID().uuidString
+        presets.insert(copy, at: (presets.firstIndex { $0.id == current.id } ?? presets.count - 1) + 1)
+        pick(copy)
+    }
+
+    func delete() {
+        guard presets.count > 1, let index = presets.firstIndex(where: { $0.id == current.id }) else { return }
+        presets.remove(at: index)
+        selected = presets[min(index, presets.count - 1)].id
+    }
+
+    /// Puts the pen [id] where [target] is.
+    func move(_ id: String, to target: String) {
+        guard id != target, let from = presets.firstIndex(where: { $0.id == id }), let to = presets.firstIndex(where: { $0.id == target }) else { return }
+        let preset = presets.remove(at: from)
+        presets.insert(preset, at: to)
+    }
 
     /// The PencilKit tool for a page [scale] times 600 points wide.
     func tool(scale: CGFloat) -> PKTool {
         switch choice {
         case .eraser: PKEraserTool(wholeStrokes ? .vector : .bitmap)
         case .lasso: PKLassoTool()
-        case .ink: PKInkingTool(pen.ink, color: Color.argb(color(of: pen)), width: CGFloat(width(of: pen)) * scale)
+        case .ink: PKInkingTool(pen.ink, color: Color.argb(UInt32(truncatingIfNeeded: current.color)), width: CGFloat(current.width) * scale)
         }
     }
 }
@@ -90,7 +163,8 @@ extension Color {
     }
 }
 
-/// The pens, eraser, colours and undo across the top, as on Android. A tap on the pen in use opens its settings.
+/// The pens, eraser, colours and undo across the top, as on Android. A tap on the pen in use opens its settings;
+/// holding one and dragging it moves it along the bar.
 struct PenBar: View {
     @ObservedObject private var box = PenBox.shared
     @State private var settings = false
@@ -100,11 +174,24 @@ struct PenBar: View {
         HStack(spacing: 4) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 4) {
-                    ForEach(Pen.allCases) { pen in
-                        tool(pen.title, pen.symbol, selected: box.choice == .ink && box.pen == pen, mark: Color(Color.argb(box.color(of: pen)))) {
-                            if box.choice == .ink && box.pen == pen { settings = true } else { box.pick(pen) }
+                    ForEach(box.presets) { preset in
+                        tool(preset.pen.title, preset.pen.symbol, selected: box.choice == .ink && box.current.id == preset.id,
+                             mark: Color(Color.argb(UInt32(truncatingIfNeeded: preset.color)))) {
+                            if box.choice == .ink && box.current.id == preset.id { settings = true } else { box.pick(preset) }
+                        }
+                        .draggable(preset.id)
+                        .dropDestination(for: String.self) { ids, _ in
+                            guard let id = ids.first else { return false }
+                            withAnimation { box.move(id, to: preset.id) }
+                            return true
                         }
                     }
+                    Menu {
+                        ForEach(Pen.allCases) { pen in Button(pen.title, systemImage: pen.symbol) { box.add(pen) } }
+                    } label: {
+                        Image(systemName: "plus.circle").font(.system(size: 20)).frame(width: 40, height: 44)
+                    }
+                    .accessibilityLabel("Add pen")
                     Divider().frame(height: 28)
                     tool("Eraser", "eraser", selected: box.choice == .eraser) {
                         if box.choice == .eraser { settings = true } else { box.choice = .eraser }
@@ -113,19 +200,18 @@ struct PenBar: View {
                     tool("Ruler", "ruler", selected: box.ruler) { box.ruler.toggle() }
                     Divider().frame(height: 28)
                     ForEach(swatches, id: \.self) { value in
-                        Button { box.colors[box.pen.rawValue] = Int(value); box.choice = .ink } label: {
+                        Button { box.update { $0.color = Int(value) } } label: {
                             Circle().fill(Color(Color.argb(value))).frame(width: 24, height: 24)
-                                .overlay(Circle().stroke(Color.accentColor, lineWidth: box.color(of: box.pen) == value ? 3 : 0).padding(-3))
+                                .overlay(Circle().stroke(Color.accentColor, lineWidth: UInt32(truncatingIfNeeded: box.current.color) == value ? 3 : 0).padding(-3))
                                 .frame(width: 36, height: 44)
                         }
                         .accessibilityLabel("Colour")
                     }
-                    ColorPicker("Colour", selection: Binding(get: { Color(Color.argb(box.color(of: box.pen))) }, set: { picked in
+                    ColorPicker("Colour", selection: Binding(get: { Color(Color.argb(UInt32(truncatingIfNeeded: box.current.color))) }, set: { picked in
                         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
                         UIColor(picked).getRed(&r, green: &g, blue: &b, alpha: &a)
                         func byte(_ part: CGFloat) -> UInt32 { UInt32((min(max(part, 0), 1) * 255).rounded()) }
-                        box.colors[box.pen.rawValue] = Int(0xFF00_0000 | byte(r) << 16 | byte(g) << 8 | byte(b))
-                        box.choice = .ink
+                        box.update { $0.color = Int(0xFF00_0000 | byte(r) << 16 | byte(g) << 8 | byte(b)) }
                     }), supportsOpacity: false)
                     .labelsHidden()
                 }
@@ -156,20 +242,28 @@ struct PenBar: View {
 
 private struct PenSettings: View {
     @ObservedObject private var box = PenBox.shared
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         Form {
             if box.choice == .eraser {
                 Toggle("Erase whole strokes", isOn: $box.wholeStrokes)
             } else {
-                Section(box.pen.title) {
-                    LabeledContent("Width") {
-                        Slider(value: Binding(get: { box.width(of: box.pen) }, set: { box.widths[box.pen.rawValue] = $0 }), in: box.pen.widths)
+                Picker("Pen", selection: Binding(get: { box.pen }, set: { pen in box.update { $0.brush = pen.rawValue; $0.width = min(max($0.width, pen.widths.lowerBound), pen.widths.upperBound) } })) {
+                    ForEach(Pen.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+                }
+                LabeledContent("Width") {
+                    Slider(value: Binding(get: { box.current.width }, set: { value in box.update { $0.width = value } }), in: box.pen.widths)
+                }
+                Section {
+                    Button("Duplicate pen", systemImage: "plus.square.on.square") { box.duplicate(); dismiss() }
+                    if box.presets.count > 1 {
+                        Button("Delete pen", systemImage: "trash", role: .destructive) { box.delete(); dismiss() }
                     }
                 }
             }
         }
-        .frame(minWidth: 320, minHeight: 160)
+        .frame(minWidth: 340, minHeight: box.choice == .eraser ? 120 : 300)
     }
 }
 
