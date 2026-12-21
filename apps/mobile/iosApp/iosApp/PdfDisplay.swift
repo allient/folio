@@ -11,6 +11,15 @@ struct PdfDisplay: Equatable {
     var fit = UserDefaults.standard.string(forKey: "pdfFit") ?? "normal"
     /// The part of each page chosen by hand as "x,y,width,height" shares of the page; empty shows it all.
     var crop = ""
+    /// Embolden and sharpen 0 to 5, watermark bleaching 0 to 100, as on Android.
+    var embolden = UserDefaults.standard.integer(forKey: "pdfEmbolden")
+    var sharpen = UserDefaults.standard.integer(forKey: "pdfSharpen")
+    var bleach = UserDefaults.standard.integer(forKey: "pdfBleach")
+    /// Smooths the pages when they are scaled; off shows the pixels as they are.
+    var smooth = UserDefaults.standard.object(forKey: "pdfSmooth") as? Bool ?? true
+
+    var filters: PageFilters { PageFilters(embolden: embolden, sharpen: sharpen, bleach: bleach) }
+    var adjusted: Bool { brightness != 0 || contrast > 0 || theme == "sepia" || theme == "dark" || filters.active }
 
     func save() {
         UserDefaults.standard.set(theme, forKey: "pdfTheme")
@@ -18,6 +27,10 @@ struct PdfDisplay: Equatable {
         UserDefaults.standard.set(brightness, forKey: "pdfBrightness")
         UserDefaults.standard.set(contrast, forKey: "pdfContrast")
         UserDefaults.standard.set(fit, forKey: "pdfFit")
+        UserDefaults.standard.set(embolden, forKey: "pdfEmbolden")
+        UserDefaults.standard.set(sharpen, forKey: "pdfSharpen")
+        UserDefaults.standard.set(bleach, forKey: "pdfBleach")
+        UserDefaults.standard.set(smooth, forKey: "pdfSmooth")
     }
 }
 
@@ -62,6 +75,8 @@ final class PdfContainer: UIView {
         invert.isHidden = !(display.theme == "dark" || (display.theme == "auto" && dark))
         light.backgroundColor = (display.brightness < 0 ? UIColor.black : UIColor.white).withAlphaComponent(min(abs(display.brightness), 0.6))
         guard let view = pdf as? PDFView else { return }
+        view.interpolationQuality = display.smooth ? .high : .none
+        (view.pageOverlayViewProvider as? PdfInkOverlay)?.filters = display.filters
         let mode: PDFDisplayMode = display.layout == "single" ? .singlePage : display.layout == "two" ? .twoUpContinuous : .singlePageContinuous
         if view.displayMode != mode {
             let page = view.currentPage
@@ -172,7 +187,7 @@ func adjustedPdf(_ source: URL, display: PdfDisplay, dark: Bool) -> URL? {
                     let turned = page.rotation % 180 != 0
                     let shown = turned ? CGSize(width: size.height, height: size.width) : size
                     let scale = 2000 / max(shown.width, shown.height, 1)
-                    let picture = page.thumbnail(of: CGSize(width: shown.width * scale, height: shown.height * scale), for: .cropBox)
+                    let picture = display.filters.applied(to: page.thumbnail(of: CGSize(width: shown.width * scale, height: shown.height * scale), for: .cropBox))
                     let area = CGRect(origin: .zero, size: shown)
                     context.beginPage(withBounds: area, pageInfo: [:])
                     let jpeg = picture.jpegData(compressionQuality: 0.8).flatMap(UIImage.init)
@@ -226,6 +241,12 @@ struct PdfDisplayPanel: View {
             }
             LabeledContent("Brightness") { Slider(value: $display.brightness, in: -0.5...0.5) }
             LabeledContent("Darker text") { Slider(value: $display.contrast, in: 0...0.5) }
+            Stepper("Embolden: \(display.embolden)", value: $display.embolden, in: 0...5)
+            Stepper("Sharpen: \(display.sharpen)", value: $display.sharpen, in: 0...5)
+            LabeledContent("Watermark bleaching") {
+                Slider(value: Binding(get: { Double(display.bleach) }, set: { display.bleach = Int($0.rounded()) }), in: 0...100)
+            }
+            Toggle("Smoothing", isOn: $display.smooth)
             if display.crop.isEmpty {
                 Picker("Fit", selection: $display.fit) {
                     Text("Normal").tag("normal")
@@ -234,10 +255,13 @@ struct PdfDisplayPanel: View {
                 }
             }
             Button("Crop margins") { dismiss(); crop() }
-            if display.brightness != 0 || display.contrast > 0 || display.theme == "sepia" || display.theme == "dark" {
+            if display.adjusted {
                 Button("Export adjusted PDF (as pictures)") { dismiss(); export() }
             }
-            Button("Reset") { display = PdfDisplay(theme: "auto", layout: "scroll", brightness: 0, contrast: 0, fit: "normal", crop: "") }
+            Button("Reset") {
+                display = PdfDisplay(theme: "auto", layout: "scroll", brightness: 0, contrast: 0, fit: "normal", crop: "",
+                                     embolden: 0, sharpen: 0, bleach: 0, smooth: true)
+            }
         }
         .frame(minWidth: 360, minHeight: 300)
         .onChange(of: display) { _, value in value.save() }

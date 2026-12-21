@@ -11,6 +11,11 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
     private let picker = PKToolPicker()
     private var canvases: [Int: PageInkCanvas] = [:]
 
+    /// The reader's pixel filters, drawn on each page under its ink.
+    var filters = PageFilters() {
+        didSet { if filters != oldValue { canvases.values.forEach { $0.backdrop.show(filters) } } }
+    }
+
     var writing = false {
         didSet {
             canvases.values.forEach { $0.writing = writing }
@@ -38,12 +43,14 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
             books.saveInk(documentId: id, page: Int32(index), strokes: saved.strokes, colors: saved.colors.map { KotlinInt(int: $0) })
         }
         canvas.writing = writing
+        canvas.backdrop.show(filters)
         picker.addObserver(canvas)
         canvases[index] = canvas
         return canvas
     }
 
     func pdfView(_ pdfView: PDFView, willDisplayOverlayView overlayView: UIView, for page: PDFPage) {
+        if let canvas = overlayView as? PageInkCanvas { canvas.backdrop.show(filters) }
         if writing, let canvas = overlayView as? PageInkCanvas { show(on: canvas) }
     }
 
@@ -162,9 +169,12 @@ final class PageInkCanvas: PKCanvasView {
     var writing = false { didSet { isUserInteractionEnabled = writing } }
     private var loadedSize = CGSize.zero
     private var loading = false
+    let backdrop: FilteredBackdrop
 
     init(page: PDFPage) {
+        backdrop = FilteredBackdrop(page: page)
         super.init(frame: .zero)
+        insertSubview(backdrop, at: 0)
         backgroundColor = .clear
         isOpaque = false
         isScrollEnabled = false
@@ -181,6 +191,8 @@ final class PageInkCanvas: PKCanvasView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        backdrop.frame = CGRect(origin: .zero, size: bounds.size)
+        sendSubviewToBack(backdrop)
         guard bounds.width > 0, bounds.size != loadedSize, let load else { return }
         loading = true
         loadedSize = bounds.size
