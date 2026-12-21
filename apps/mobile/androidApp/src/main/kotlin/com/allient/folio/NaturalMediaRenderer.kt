@@ -41,7 +41,8 @@ internal class NaturalMediaRenderer {
     /**
      * Spray dabs this renderer may still draw ([UNLIMITED] = no limit, the default). The page cache sets it while it records a
      * whole page on the main thread: once spent, the remaining spray is laid down at [OVER_BUDGET_STRIDE] times the spacing
-     * (lighter, same colour and dab shape) so a page of very dense spray cannot hold the main thread for seconds (ANR).
+     * with [OVER_BUDGET_DOTS] dots per dab instead of 12 (lighter, same colour and dot shape), so what is left costs about
+     * a twenty-fourth and a page of very dense spray cannot hold the main thread for seconds (ANR).
      * Dabs outside the clip are not counted.
      */
     var sprayDabBudget = UNLIMITED
@@ -86,9 +87,10 @@ internal class NaturalMediaRenderer {
             fun spray(x: Float, y: Float, pressure: Float) {
                 val seed = 81281L + dab++ * 8191L
                 if (culled && (x < left || x > right || y < top || y > bottom)) return
+                val overBudget = sprayDabBudget <= 0
                 if (sprayDabBudget != UNLIMITED) sprayDabBudget--
                 random.setSeed(seed)
-                repeat(12) {
+                repeat(if (overBudget) OVER_BUDGET_DOTS else 12) {
                     val angle = random.nextFloat() * PI * 2; val radius = sqrt(random.nextFloat()) * half
                     val size = dot * (.6f + random.nextFloat() * .8f)
                     val alpha = (baseAlpha * (.5f + pressure * .5f) * (1f - radius / style.width)).toInt().coerceIn(0, 255)
@@ -175,6 +177,7 @@ internal class NaturalMediaRenderer {
     companion object {
         const val UNLIMITED = Int.MAX_VALUE
         const val OVER_BUDGET_STRIDE = 4f
+        const val OVER_BUDGET_DOTS = 2
         fun supports(name: String) = name in setOf("Pencil", "Chalk", "Spray", "Paint brush")
     }
 }

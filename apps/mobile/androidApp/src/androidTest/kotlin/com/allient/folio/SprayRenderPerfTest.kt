@@ -141,4 +141,31 @@ class SprayRenderPerfTest {
             org.junit.Assert.assertTrue("a spent budget must cost less", limited < unlimited)
         } finally { engine.release() }
     }
+
+    /** A canvas that counts its circles: the native calls are what held the main thread in the ANRs. */
+    private class CountingCanvas(bitmap: Bitmap) : Canvas(bitmap) {
+        var circles = 0
+        override fun drawCircle(cx: Float, cy: Float, radius: Float, paint: Paint) { circles++; super.drawCircle(cx, cy, radius, paint) }
+    }
+
+    @Test fun dabsPastTheBudgetCostAFractionOfWhatTheyDid() {
+        val list = strokes(60, 200, 14f)
+        val engine = JetpackInkEngine()
+        try {
+            val measure = Bitmap.createBitmap(600, 960, Bitmap.Config.ARGB_8888)
+            // How many dabs the page holds: the budget goes down by one for each.
+            engine.sprayDabBudget = 1_000_000
+            list.forEach { engine.draw(Canvas(measure), it, 600f, 960f) }
+            val dabs = 1_000_000 - engine.sprayDabBudget
+            val budget = 1_000
+            org.junit.Assert.assertTrue("the page needs more dabs than the budget ($dabs)", dabs > budget * 10)
+            val counting = CountingCanvas(Bitmap.createBitmap(600, 960, Bitmap.Config.ARGB_8888))
+            engine.sprayDabBudget = budget
+            list.forEach { engine.draw(counting, it, 600f, 960f) }
+            // Full dabs (12 circles) up to the budget, then a quarter of the dabs with 2 circles each, whatever the page holds.
+            val allowed = budget * 12 + (dabs - budget) / 4 * 2 + 12 * list.size
+            Log.i("SprayPerf", "dabs=$dabs circles=${counting.circles} allowed=$allowed")
+            org.junit.Assert.assertTrue("circles ${counting.circles} > $allowed", counting.circles <= allowed)
+        } finally { engine.release() }
+    }
 }

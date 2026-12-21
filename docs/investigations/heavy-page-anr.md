@@ -23,7 +23,7 @@ The cost is per page, not per notebook: a notebook view draws one page (the Scro
 
 | # | Main thread stuck in | Cause |
 |---|---|---|
-| 1 | `NaturalMediaRenderer` spray, while `CompletedInkPageCache` records the page | Spray paints 12 circles per dab, dabs spaced at 8 % of the width: a long spray stroke is tens of thousands of `drawCircle`. `SPRAY_DAB_BUDGET` only widens the spacing 4 times once spent. |
+| 1 | `NaturalMediaRenderer` spray, while `CompletedInkPageCache` records the page | Spray paints 12 circles per dab, dabs spaced at 8 % of the width: a long spray stroke is tens of thousands of `drawCircle`. `SPRAY_DAB_BUDGET` (100,000 dabs, 1.2 million circles) was far too high: Play kept reporting `draw$spray` ANRs up to 1.0.47 (34 events, 14 users). Now 10,000, and past it a dab has 2 circles at 4 times the spacing (a twenty-fourth of the cost). Still open: it bounds the cost, not the main thread; tiles are the real fix. |
 | 2 | The same spray code, from `NotebookPageThumbnail` (`NotebookPanels.kt`) | Page manager thumbnails call `NotebookRenderer.drawPage` with no spray budget. |
 | 3 | `InkGeometry.erase` → `boundsFor`, while erasing | `boundsFor` keeps its own LRU cache of about 40,000 points; on a big page it thrashes, and every eraser move walks the points of every stroke five times. `InkStroke.bounds` (computed once per stroke) is not used there. |
 | 4 | `StickyConnectors.follow`, while dragging lassoed shapes | Every move rebuilds a map of every stroke (`associateBy`) and visits all of them, though almost none is a line or arrow. |
