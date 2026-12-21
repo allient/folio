@@ -1,6 +1,86 @@
 {
  "sourceLanguage": "en",
  "strings": {
+  "Add %@ to the toolbar": {
+   "localizations": {
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Añadir %@ a la barra"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Adicionar %@ à barra"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Ajouter %@ à la barre"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ zur Leiste hinzufügen"
+     }
+    },
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ को टूलबार में जोड़ें"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "将%@添加到工具栏"
+     }
+    }
+   }
+  },
+  "Drag to change the order. Tools taken off the toolbar stay in More.": {
+   "localizations": {
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Arrastra para cambiar el orden. Las herramientas que quites de la barra siguen en Más."
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Arraste para mudar a ordem. As ferramentas tiradas da barra continuam em Mais."
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Faites glisser pour changer l'ordre. Les outils retirés de la barre restent dans Plus."
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zum Umsortieren ziehen. Aus der Leiste entfernte Werkzeuge bleiben unter Mehr."
+     }
+    },
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "क्रम बदलने के लिए खींचें। टूलबार से हटाए गए टूल 'और' में रहते हैं।"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "拖动以更改顺序。从工具栏移除的工具仍在“更多”中。"
+     }
+    }
+   }
+  },
   "Embolden: %lld": {
    "localizations": {
     "es": {
@@ -37,6 +117,126 @@
      "stringUnit": {
       "state": "translated",
       "value": "加粗：%lld"
+     }
+    }
+   }
+  },
+  "More tools": {
+   "localizations": {
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Más herramientas"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Mais ferramentas"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Autres outils"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Weitere Werkzeuge"
+     }
+    },
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "और टूल"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "更多工具"
+     }
+    }
+   }
+  },
+  "On the toolbar": {
+   "localizations": {
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "En la barra"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Na barra"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Dans la barre"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "In der Leiste"
+     }
+    },
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "टूलबार पर"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "在工具栏上"
+     }
+    }
+   }
+  },
+  "Page": {
+   "localizations": {
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Página"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Página"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Page"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Seite"
+     }
+    },
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "पेज"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "页面"
      }
     }
    }
@@ -437,6 +637,46 @@
      "stringUnit": {
       "state": "translated",
       "value": "图像平滑"
+     }
+    }
+   }
+  },
+  "Take %@ off the toolbar": {
+   "localizations": {
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Quitar %@ de la barra"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Tirar %@ da barra"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Retirer %@ de la barre"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ aus der Leiste entfernen"
+     }
+    },
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%@ को टूलबार से हटाएँ"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "从工具栏移除%@"
      }
     }
    }
@@ -10197,6 +10437,46 @@
      "stringUnit": {
       "state": "translated",
       "value": "移到下一页"
+     }
+    }
+   }
+  },
+  "Writing": {
+   "localizations": {
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Escritura"
+     }
+    },
+    "pt-BR": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Escrita"
+     }
+    },
+    "fr": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Écriture"
+     }
+    },
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Schreiben"
+     }
+    },
+    "hi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "लेखन"
+     }
+    },
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "书写"
      }
     }
    }

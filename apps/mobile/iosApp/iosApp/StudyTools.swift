@@ -55,7 +55,7 @@ struct StudyLayer: View {
                     let area = coverFrame(cover, space.size)
                     let open = revealed.contains(cover.id)
                     RoundedRectangle(cornerRadius: min(area.width, area.height) * 0.12)
-                        .fill(open ? Color.clear : Color(red: 0x2F / 255, green: 0x7A / 255, blue: 0x68 / 255))
+                        .fill(open ? Color.clear : Color.sage)
                         .overlay { if !open { Text("?").font(.title.bold()).foregroundStyle(.white.opacity(0.7)) } }
                         .overlay {
                             RoundedRectangle(cornerRadius: min(area.width, area.height) * 0.12)

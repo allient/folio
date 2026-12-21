@@ -66,7 +66,7 @@ struct ContentView: View {
             ink = InkIndex(library: library)
         }
         .onChange(of: scenePhase) { _, phase in if phase == .background { backups?.backUpIfChanged() } }
-        .tint(Color(red: 0x2F / 255, green: 0x7A / 255, blue: 0x68 / 255))
+        .tint(Color.sage)
         .confirmationDialog("Import as notebook", isPresented: Binding(get: { officeChoice != nil }, set: { if !$0 { officeChoice = nil } }), presenting: officeChoice) { choice in
             Button("Editable text") { importOffice(choice, editable: true) }
             Button("Pictures") { importOffice(choice, editable: false) }

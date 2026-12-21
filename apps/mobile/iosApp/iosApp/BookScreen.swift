@@ -20,12 +20,36 @@ struct BookScreen: View {
 
     @AppStorage("reader-toolbar-hidden") private var hiddenTools = ""
     private func hidden(_ tool: String) -> Bool { hiddenTools.split(separator: ",").contains(Substring(tool)) }
-    private func shownToggle(_ title: LocalizedStringKey, _ tool: String) -> some View {
-        Toggle(title, isOn: Binding(get: { !hidden(tool) }, set: { shown in
-            var tools = hiddenTools.split(separator: ",").map(String.init).filter { $0 != tool }
-            if !shown { tools.append(tool) }
-            hiddenTools = tools.joined(separator: ",")
-        }))
+    @AppStorage("reader-toolbar-order") private var toolOrder = ""
+    @State private var customizing = false
+
+    /// The bar tools that can be hidden and reordered, as Android's Customize toolbar offers them.
+    private static let barTools: [ToolChoice] = [
+        ToolChoice(id: "share", title: "Share with marks", symbol: "square.and.arrow.up"),
+        ToolChoice(id: "highlight", title: "Highlight", symbol: "highlighter"),
+        ToolChoice(id: "underline", title: "Underline", symbol: "underline"),
+        ToolChoice(id: "bookmark", title: "Bookmark", symbol: "bookmark"),
+    ]
+
+    @ViewBuilder
+    private func barTool(_ id: String) -> some View {
+        switch id {
+        case "share": Button("Share with marks", systemImage: "square.and.arrow.up") { model.share() }
+        case "highlight":
+            Menu("Highlight", systemImage: "highlighter") {
+                ForEach(MarkColor.all) { item in
+                    Button { markColor = Int(item.value); model.mark(underline: false, color: item.value) } label: { item.label }
+                }
+            } primaryAction: { model.mark(underline: false, color: Int32(markColor)) }
+        case "underline":
+            Menu("Underline", systemImage: "underline") {
+                Button("Solid") { model.mark(underline: true, color: Int32(markColor)) }
+                Button("Dashed") { model.mark(underline: true, color: Int32(markColor), style: "dashed") }
+                Button("Wavy") { model.mark(underline: true, color: Int32(markColor), style: "wavy") }
+            } primaryAction: { model.mark(underline: true, color: Int32(markColor)) }
+        case "bookmark": Button("Bookmark", systemImage: model.bookmarked ? "bookmark.fill" : "bookmark") { model.toggleBookmark() }
+        default: EmptyView()
+        }
     }
 
     private var shownDisplay: PdfDisplay {
@@ -86,18 +110,7 @@ struct BookScreen: View {
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button("Write", systemImage: model.writing ? "pencil.tip.crop.circle.fill" : "pencil.tip.crop.circle") { model.toggleWriting() }
-                    if !hidden("share") { Button("Share with marks", systemImage: "square.and.arrow.up") { model.share() } }
-                    if !hidden("highlight") { Menu("Highlight", systemImage: "highlighter") {
-                        ForEach(MarkColor.all) { item in
-                            Button { markColor = Int(item.value); model.mark(underline: false, color: item.value) } label: { item.label }
-                        }
-                    } primaryAction: { model.mark(underline: false, color: Int32(markColor)) } }
-                    if !hidden("underline") { Menu("Underline", systemImage: "underline") {
-                        Button("Solid") { model.mark(underline: true, color: Int32(markColor)) }
-                        Button("Dashed") { model.mark(underline: true, color: Int32(markColor), style: "dashed") }
-                        Button("Wavy") { model.mark(underline: true, color: Int32(markColor), style: "wavy") }
-                    } primaryAction: { model.mark(underline: true, color: Int32(markColor)) } }
-                    if !hidden("bookmark") { Button("Bookmark", systemImage: model.bookmarked ? "bookmark.fill" : "bookmark") { model.toggleBookmark() } }
+                    ForEach(ToolOrder.ordered(Self.barTools.map(\.id), saved: toolOrder).filter { !hidden($0) }, id: \.self) { barTool($0) }
                     Button("Contents", systemImage: "list.bullet") { showingContents = true }
                     Button("Display", systemImage: "circle.lefthalf.filled") { showingDisplay = true }
                         .popover(isPresented: $showingDisplay) { PdfDisplayPanel(display: $display, crop: { display.crop = ""; savedCrop = ""; cropping = true }, export: exportAdjusted) }
@@ -106,16 +119,8 @@ struct BookScreen: View {
                         guard let picture = model.reader.pagePicture() else { return }
                         Handwriting.recognize(picture) { recognized = ReadWriting(text: $0, problem: $1) }
                     } extra: {
-                        if hidden("share") { Button("Share with marks", systemImage: "square.and.arrow.up") { model.share() } }
-                        if hidden("highlight") { Button("Highlight", systemImage: "highlighter") { model.mark(underline: false, color: Int32(markColor)) } }
-                        if hidden("underline") { Button("Underline", systemImage: "underline") { model.mark(underline: true, color: Int32(markColor)) } }
-                        if hidden("bookmark") { Button("Bookmark", systemImage: "bookmark") { model.toggleBookmark() } }
-                        Menu("Customize toolbar", systemImage: "slider.horizontal.3") {
-                            shownToggle("Share with marks", "share")
-                            shownToggle("Highlight", "highlight")
-                            shownToggle("Underline", "underline")
-                            shownToggle("Bookmark", "bookmark")
-                        }
+                        ForEach(ToolOrder.ordered(Self.barTools.map(\.id), saved: toolOrder).filter(hidden), id: \.self) { barTool($0) }
+                        Button("Customize toolbar", systemImage: "slider.horizontal.3") { customizing = true }
                     }
                     Button("Previous page", systemImage: "chevron.left") { model.reader.goTo(page: model.page - 1) }.disabled(model.page == 0)
                     Text("\(model.page + 1) of \(model.count)").monospacedDigit()
@@ -123,6 +128,9 @@ struct BookScreen: View {
                 }
             }
             .sheet(isPresented: $showingContents) { ContentsSheet(model: model) }
+            .sheet(isPresented: $customizing) {
+                ToolbarCustomizer(title: "Customize toolbar", tools: Self.barTools, order: $toolOrder, hidden: $hiddenTools)
+            }
             .sheet(item: $recognized) { RecognizedSheet(found: $0) }
             .toolbar(hideBar && model.writing ? .hidden : .visible, for: .navigationBar)
             .overlay(alignment: .topTrailing) {
