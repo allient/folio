@@ -54,4 +54,14 @@ class ReaderCrashTest {
         assertEquals(1.0, epubFraction(1.2, null), 0.0)
         assertEquals(0.0, epubFraction(null, null), 0.0)
     }
+
+    @Test
+    fun aFileWhoseProviderFailsIsNotAReaderDocumentInsteadOfACrash() {
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        // Folio's own FileProvider refuses a path it does not serve: the same kind of failure another app's provider sent.
+        val broken = android.net.Uri.parse("content://${context.packageName}.files/nowhere/missing.pdf")
+        org.junit.Assert.assertFalse(isReaderDocument(context, broken))
+        // An app that is not installed at all.
+        org.junit.Assert.assertFalse(isReaderDocument(context, android.net.Uri.parse("content://com.allient.missing.provider/file")))
+    }
 }
