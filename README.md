@@ -71,6 +71,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Select handwriting with the lasso → **Convert to text** to turn it into a typed text box, in 300+ languages, on your device. Line breaks are kept and the language is detected.
 - Give the text a handwritten look with ten free fonts.
 - Write with the pen straight into any text field (Android 14+ with Gboard's stylus handwriting).
+- Pen buttons (Gestures → Pen buttons): a click runs an action, and each button can be held for erase, lasso or pan, also with the pen just above the screen. Works with the S Pen, OnePlus Stylo, Xiaomi Focus Pen Pro, Redmi Smart Pen, Lenovo Tab Pen Plus, HONOR Magic-Pencil 4s, Huawei M-Pencil (double-tap) and many others.
 
 **Live boards for calls**
 - A **Live** tab with whiteboards built on [Excalidraw](https://excalidraw.com), written with your pen and Folio's pressure settings.
@@ -84,6 +85,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Highlight, underline, add notes and bookmarks. Long-press a word (finger or stylus) to select it and drag the large handles to extend; the selection toolbar is one small row you can drag out of the way.
 - 11 highlight colours plus a custom colour picker. Long-press a word inside a saved mark, then tap the palette button to change its type or colour (with a live preview) or delete it.
 - Adjust PDF text weight, sharpness, pale backgrounds and dark tones; keep time, battery and reading position in view.
+- Dark PDF pages that keep photos and figures in their own colours (Contrast → Page theme → Keep picture colours).
 - Search, browse expandable chapters and subchapters, jump to any page and recognize text in scanned pages, all on the device.
 - Browser-style open-book tabs that keep their order; the tab menu switches, closes other tabs or hides the bar (bring it back from **More → Show book tabs**). Customize reading gestures.
 - Study view: a book and a notebook side by side.

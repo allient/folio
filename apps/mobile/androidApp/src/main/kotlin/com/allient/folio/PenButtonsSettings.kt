@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,6 +43,7 @@ internal fun penHoldActionLabel(action: PenHoldAction): String = stringResource(
     PenHoldAction.None -> R.string.pen_action_none
     PenHoldAction.Erase -> R.string.pen_action_hold_erase
     PenHoldAction.Lasso -> R.string.pen_action_hold_lasso
+    PenHoldAction.Pan -> R.string.pen_action_hold_pan
 })
 
 @Composable
@@ -66,9 +70,19 @@ internal fun PenButtonsSettings(settings: PenButtonSettings, onChange: (PenButto
         PenChoice(stringResource(R.string.pen_button_primary_click), "pen-button-primary", settings.primaryClick, PenClickAction.entries, { penClickActionLabel(it) }) { onChange(settings.copy(primaryClick = it)) }
         PenChoice(stringResource(R.string.pen_button_secondary_click), "pen-button-secondary", settings.secondaryClick, PenClickAction.entries, { penClickActionLabel(it) }) { onChange(settings.copy(secondaryClick = it)) }
         PenChoice(stringResource(R.string.pen_button_long_press), "pen-button-hold", settings.hold, PenHoldAction.entries, { penHoldActionLabel(it) }) { onChange(settings.copy(hold = it)) }
+        PenChoice(stringResource(R.string.pen_button_secondary_hold), "pen-button-secondary-hold", settings.secondaryHold, PenHoldAction.entries, { penHoldActionLabel(it) }) { onChange(settings.copy(secondaryHold = it)) }
+        val hover = stringResource(R.string.pen_button_hover)
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                Text(hover, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.pen_button_hover_detail), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(settings.holdWhileHovering, { onChange(settings.copy(holdWhileHovering = it)) }, modifier = Modifier.testTag("pen-button-hover").semantics { contentDescription = hover })
+        }
         PenChoice(stringResource(R.string.pen_button_primary_away), "pen-away-primary", settings.awayPrimary, PenAwayAction.entries, { penAwayActionLabel(it) }) { onChange(settings.copy(awayPrimary = it)) }
         PenChoice(stringResource(R.string.pen_button_secondary_away), "pen-away-secondary", settings.awaySecondary, PenAwayAction.entries, { penAwayActionLabel(it) }) { onChange(settings.copy(awaySecondary = it)) }
         PenChoice(stringResource(R.string.pen_button_long_away), "pen-away-long", settings.awayLong, PenAwayAction.entries, { penAwayActionLabel(it) }) { onChange(settings.copy(awayLong = it)) }
+        PenChoice(stringResource(R.string.pen_button_double_tap), "pen-away-double-tap", settings.awayDoubleTap, PenAwayAction.entries, { penAwayActionLabel(it) }) { onChange(settings.copy(awayDoubleTap = it)) }
     }
 }
 

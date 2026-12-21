@@ -373,10 +373,14 @@
     <string name="pen_buttons_title">Botões da caneta</string>
     <string name="pen_button_primary_click">Botão principal (clique)</string>
     <string name="pen_button_secondary_click">Botão secundário (clique)</string>
-    <string name="pen_button_long_press">Botão (toque longo)</string>
+    <string name="pen_button_long_press">Botão principal (segurar)</string>
     <string name="pen_button_primary_away">Botão principal (caneta Bluetooth)</string>
     <string name="pen_button_secondary_away">Botão secundário (caneta Bluetooth)</string>
     <string name="pen_button_long_away">Toque longo (caneta Bluetooth)</string>
+    <string name="pen_button_secondary_hold">Botão secundário (segurar)</string>
+    <string name="pen_button_double_tap">Toque duplo (caneta Huawei)</string>
+    <string name="pen_button_hover">Funcionar ao pairar</string>
+    <string name="pen_button_hover_detail">Um botão segurado para apagar ou mover funciona com a caneta logo acima da tela. Um clique rápido continua fazendo sua ação.</string>
     <string name="pen_action_none">Nada</string>
     <string name="pen_action_switch_eraser">Alternar caneta e borracha</string>
     <string name="pen_action_previous_tool">Ferramenta anterior</string>
@@ -386,6 +390,7 @@
     <string name="pen_action_pen_picker">Ajustes da caneta</string>
     <string name="pen_action_hold_erase">Apagar enquanto segura</string>
     <string name="pen_action_hold_lasso">Laço enquanto segura</string>
+    <string name="pen_action_hold_pan">Mover enquanto segura</string>
     <string name="pen_action_next_page">Próxima página</string>
     <string name="pen_action_previous_page">Página anterior</string>
     <string name="editor_take_photo">Tirar foto</string>

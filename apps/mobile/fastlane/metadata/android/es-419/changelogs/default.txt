@@ -1,2 +1,4 @@
-Folio 1.0.48
-- Actualizamos las librerías con las que se construye la app, para mayor estabilidad y seguridad.
+Folio 1.0.49
+- Las páginas PDF oscuras ahora mantienen los colores de fotos y figuras (Contraste → Mantener los colores de las imágenes).
+- Botones del lápiz: cada botón puede tener su herramienta al mantenerlo, incluido Desplazar; borra o desplaza con el lápiz sobre la pantalla.
+- Compatibilidad con OnePlus Stylo, HONOR Magic-Pencil 4s y el doble toque del Huawei M-Pencil.

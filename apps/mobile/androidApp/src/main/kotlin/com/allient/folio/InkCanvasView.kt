@@ -531,6 +531,35 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     var onPenButton: ((PenClickAction) -> Unit)? = null
     private val penButtonTracker = PenButtonTracker()
     private fun penButtonsChanged(event: MotionEvent) { penButtonTracker.update(event, penButtons)?.let { onPenButton?.invoke(it) } }
+    /** A pen button held for Pan moves the page with the pen (touching, or hovering with "Work while hovering"). */
+    private var penPanning = false
+    private var penPanLast = Offset.Zero
+    /** "Work while hovering" with a button held for the eraser: the hovering pen erases through touch events made from it. */
+    private var hoverErasing = false
+    private var hoverStroke = false
+    private fun penPanTo(x: Float, y: Float) {
+        val dx = x - penPanLast.x; val dy = y - penPanLast.y
+        penPanLast = Offset(x, y)
+        panX += dx
+        // In the scroll layout the page list moves, not the page inside its box.
+        if (penState == null) panY += dy else onVerticalFingerScroll?.invoke(-dy)
+        constrainPan(); onZoomChanged(zoomValue); postInvalidateOnAnimation()
+    }
+    private fun endPenPan() {
+        if (!penPanning) return
+        penPanning = false
+        if (penState != null) onVerticalFingerScrollEnd?.invoke()
+    }
+    /** Feeds the hovering pen to the touch path as a stroke, so it erases exactly as the touching eraser does (one undo step). */
+    private fun hoverStroke(event: MotionEvent, action: Int) {
+        val touch = MotionEvent.obtain(event).apply { this.action = action }
+        hoverStroke = true
+        try { onTouchEvent(touch) } finally { hoverStroke = false; touch.recycle() }
+    }
+    private fun endHoverActions(event: MotionEvent) {
+        if (hoverErasing) { hoverErasing = false; hoverStroke(event, MotionEvent.ACTION_UP) }
+        endPenPan()
+    }
     var longPressSelectEnabled: Boolean = false
     var onLongPressSelection: ((Boolean) -> Unit)? = null
     var pinchToZoomEnabled: Boolean = true
@@ -1104,6 +1133,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     override fun onDetachedFromWindow() {
         penState?.let { it.fingers -= this; if (it.contact === this) it.contact = null }
         removeCallbacks(addPinRunnable)
+        penPanning = false; hoverErasing = false
         endPageDrag(false)
         cancelLongPressPicker()
         finishGesture()
@@ -1307,7 +1337,14 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (event.pointerCount == 0) return true
         val penTouching = (0 until event.pointerCount).any { isStylus(event.getToolType(it)) }
         if (penTouching) { penProximity.touched(event.eventTime); penButtonsChanged(event) }
-        if (penTouching && event.actionMasked == MotionEvent.ACTION_DOWN) keepPenKeys()
+        if (penTouching && event.actionMasked == MotionEvent.ACTION_DOWN && !hoverStroke) { endHoverActions(event); keepPenKeys() }
+        if (penPanning && penTouching && !hoverStroke) {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_MOVE -> penPanTo(event.rawX, event.rawY)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { endPenPan(); activePointerId = MotionEvent.INVALID_POINTER_ID }
+            }
+            return true
+        }
         if (event.actionMasked == MotionEvent.ACTION_DOWN) palmGesture = !penTouching && penProximity.near(event.eventTime)
         penState?.let { if (shareGesture(it, event, penTouching)) return true }
         if (palmGesture && !penTouching) {
@@ -1565,7 +1602,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 val pageSwipeGesture = singlePageFingerSwipeEnabled && !fingerDrawing && swipeMode
                 val panByFinger = !stylus && !mouse && !fingerDrawing && !selectionDrag && !objectGrab && (infiniteCanvas || zoomValue > 1.01f || pageScrolls)
                 if (!stylus && !mouse && !fingerDrawing && !selectionDrag && !objectGrab && !pageSwipeGesture && mode != CanvasMode.Pan && !panByFinger) return true
-                if (stylus || fingerDrawing) requestUnbufferedDispatch(event)
+                if ((stylus || fingerDrawing) && !hoverStroke) requestUnbufferedDispatch(event)
                 activePointerId = event.getPointerId(index); activeBrush = brush
                 gestureMode = if (objectGrab) CanvasMode.Objects else if (selectionDrag) CanvasMode.MoveSelection else if (panByFinger) CanvasMode.Pan else mode
                 horizontalSwipeTracking = pageSwipeGesture && !stylus && !mouse
@@ -1583,6 +1620,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 }
                 // Holding the pen's button for the lasso selects with this stroke, then the tool stays as it was.
                 if (hold == PenHoldAction.Lasso) gestureMode = CanvasMode.Lasso
+                // Holding it for Pan moves the page with the pen until it lifts.
+                if (hold == PenHoldAction.Pan) { penPanning = true; penPanLast = Offset(event.rawX, event.rawY); return true }
                 if ((gestureMode == CanvasMode.Write && activeBrush.eraser) || (gestureMode == CanvasMode.Shape && !selectionDrag)) { selectedStrokeIds = emptySet(); onSelectionChanged(emptySet()) }
                 engageRuler(event.getX(index), event.getY(index))
                 lastPosition = gesturePosition(event.getX(index), event.getY(index))
@@ -1674,7 +1713,16 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             penProximity.hovered(event.eventTime) // the hand is about to rest on the screen
             if (event.actionMasked == MotionEvent.ACTION_HOVER_ENTER) keepPenKeys()
             penButtonsChanged(event)
-            if (activePointerId != MotionEvent.INVALID_POINTER_ID) return true
+            if (activePointerId != MotionEvent.INVALID_POINTER_ID && !hoverErasing) return true
+            // "Work while hovering": a held button set to erase or pan works without the nib on the screen.
+            val hoverHold = if (mode == CanvasMode.Write) penButtonTracker.hoverHoldAt(event, penButtons) else PenHoldAction.None
+            if (hoverHold != PenHoldAction.Pan) endPenPan()
+            if (hoverHold != PenHoldAction.Erase && hoverErasing) { hoverErasing = false; hoverStroke(event, MotionEvent.ACTION_UP) }
+            when (hoverHold) {
+                PenHoldAction.Pan -> if (penPanning) penPanTo(event.rawX, event.rawY) else { penPanning = true; penPanLast = Offset(event.rawX, event.rawY) }
+                PenHoldAction.Erase -> if (hoverErasing) hoverStroke(event, MotionEvent.ACTION_MOVE) else { hoverErasing = true; hoverStroke(event, MotionEvent.ACTION_DOWN) }
+                else -> {}
+            }
             eraserCursor = if (event.actionMasked == MotionEvent.ACTION_HOVER_EXIT) null else position(event.x, event.y)
             postInvalidateOnAnimation()
             return true

@@ -151,6 +151,7 @@
     <string name="reader_page_theme">पेज थीम</string>
     <string name="reader_page_theme_auto">ऐप जैसी</string>
     <string name="reader_image_smoothing">इमेज स्मूदिंग</string>
+    <string name="reader_keep_image_colours">चित्रों के रंग बनाए रखें</string>
 
     <!-- Split view -->
     <string name="reader_split_current_doc">मौजूदा दस्तावेज़</string>

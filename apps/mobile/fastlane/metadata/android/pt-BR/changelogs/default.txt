@@ -1,2 +1,4 @@
-Folio 1.0.48
-- Atualizamos as bibliotecas do app, para mais estabilidade e segurança.
+Folio 1.0.49
+- Páginas PDF escuras agora mantêm as cores de fotos e figuras (Contraste → Manter as cores das imagens).
+- Botões da caneta: cada botão pode ter sua ferramenta ao segurar, incluindo Mover; apague ou mova com a caneta sobre a tela.
+- Suporte à OnePlus Stylo, HONOR Magic-Pencil 4s e ao toque duplo da Huawei M-Pencil.

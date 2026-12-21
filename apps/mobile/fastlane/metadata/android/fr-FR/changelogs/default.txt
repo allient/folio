@@ -1,2 +1,4 @@
-Folio 1.0.48
-- Mise à jour des bibliothèques de l'application pour plus de stabilité et de sécurité.
+Folio 1.0.49
+- Les pages PDF sombres gardent les couleurs des photos et figures (Contraste → Conserver les couleurs des images).
+- Boutons du stylet : chaque bouton peut avoir son outil maintenu, dont Déplacer ; effacez ou déplacez avec le stylet en survol.
+- Prise en charge du OnePlus Stylo, du HONOR Magic-Pencil 4s et de la double tape du Huawei M-Pencil.

@@ -361,10 +361,14 @@
     <string name="pen_buttons_title">笔按键</string>
     <string name="pen_button_primary_click">主按键（单击）</string>
     <string name="pen_button_secondary_click">副按键（单击）</string>
-    <string name="pen_button_long_press">按键（长按）</string>
+    <string name="pen_button_long_press">主按键（按住）</string>
     <string name="pen_button_primary_away">主按键（蓝牙笔）</string>
     <string name="pen_button_secondary_away">副按键（蓝牙笔）</string>
     <string name="pen_button_long_away">长按（蓝牙笔）</string>
+    <string name="pen_button_secondary_hold">副按键（按住）</string>
+    <string name="pen_button_double_tap">双击（华为笔）</string>
+    <string name="pen_button_hover">悬停时生效</string>
+    <string name="pen_button_hover_detail">按住设为擦除或平移的按键时，笔悬在屏幕上方也能使用。快速单击仍执行其单击操作。</string>
     <string name="pen_action_none">无</string>
     <string name="pen_action_switch_eraser">切换笔和橡皮擦</string>
     <string name="pen_action_previous_tool">上一个工具</string>
@@ -374,6 +378,7 @@
     <string name="pen_action_pen_picker">笔设置</string>
     <string name="pen_action_hold_erase">按住时擦除</string>
     <string name="pen_action_hold_lasso">按住时套索</string>
+    <string name="pen_action_hold_pan">按住时平移</string>
     <string name="pen_action_next_page">下一页</string>
     <string name="pen_action_previous_page">上一页</string>
     <string name="editor_take_photo">拍照</string>
