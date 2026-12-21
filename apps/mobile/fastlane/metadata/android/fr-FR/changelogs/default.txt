@@ -1,2 +1,2 @@
-Folio 1.0.51
-- Corrige les blocages (ANR) : les miniatures des cahiers dans la bibliothèque et le gestionnaire de pages sont dessinées en arrière-plan, et les pages très chargées en spray s'affichent bien plus vite.
+Folio 1.0.52
+- Corrige le menu Plus de la sélection (Couper, Déplacer, Plus grand, Plus petit…), illisible dans le thème sombre.
