@@ -77,6 +77,7 @@ final class PdfContainer: UIView {
         guard let view = pdf as? PDFView else { return }
         view.interpolationQuality = display.smooth ? .high : .none
         (view.pageOverlayViewProvider as? PdfInkOverlay)?.filters = display.filters
+        (view.pageOverlayViewProvider as? PdfInkOverlay)?.darkPages = !invert.isHidden
         let mode: PDFDisplayMode = display.layout == "single" ? .singlePage : display.layout == "two" ? .twoUpContinuous : .singlePageContinuous
         if view.displayMode != mode {
             let page = view.currentPage
@@ -200,7 +201,16 @@ func adjustedPdf(_ source: URL, display: PdfDisplay, dark: Bool) -> URL? {
                     }
                     if display.contrast > 0 { wash(UIColor(white: 1 - display.contrast, alpha: 1), .colorBurn) }
                     if display.theme == "sepia" { wash(UIColor(red: 0.96, green: 0.90, blue: 0.78, alpha: 1), .multiply) }
-                    if display.theme == "dark" || display.theme == "auto" && dark { wash(.white, .difference) }
+                    if display.theme == "dark" || display.theme == "auto" && dark {
+                        wash(.white, .difference)
+                        // Pictures keep their colours: inverting them twice gives them back.
+                        let pictures = page.pageRef.map { PdfImageRegions.fractions(PdfImageRegions.boxes($0), crop: page.bounds(for: .cropBox), rotation: page.rotation) } ?? []
+                        target.setBlendMode(.difference)
+                        target.setFillColor(UIColor.white.cgColor)
+                        for rect in pictures {
+                            target.fill(CGRect(x: rect.minX * area.width, y: rect.minY * area.height, width: rect.width * area.width, height: rect.height * area.height))
+                        }
+                    }
                     if display.brightness != 0 {
                         wash((display.brightness < 0 ? UIColor.black : UIColor.white).withAlphaComponent(min(abs(display.brightness), 0.6)), .normal)
                     }

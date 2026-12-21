@@ -16,6 +16,11 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
         didSet { if filters != oldValue { canvases.values.forEach { $0.backdrop.show(filters) } } }
     }
 
+    /// The page theme inverts the pages; their pictures keep their colours.
+    var darkPages = false {
+        didSet { if darkPages != oldValue { canvases.values.forEach { $0.pictures.on = darkPages } } }
+    }
+
     var writing = false {
         didSet {
             canvases.values.forEach { $0.writing = writing }
@@ -44,6 +49,7 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
         }
         canvas.writing = writing
         canvas.backdrop.show(filters)
+        canvas.pictures.on = darkPages
         picker.addObserver(canvas)
         canvases[index] = canvas
         return canvas
@@ -170,10 +176,13 @@ final class PageInkCanvas: PKCanvasView {
     private var loadedSize = CGSize.zero
     private var loading = false
     let backdrop: FilteredBackdrop
+    let pictures: PictureColours
 
     init(page: PDFPage) {
         backdrop = FilteredBackdrop(page: page)
+        pictures = PictureColours(page: page)
         super.init(frame: .zero)
+        insertSubview(pictures, at: 0)
         insertSubview(backdrop, at: 0)
         backgroundColor = .clear
         isOpaque = false
@@ -192,6 +201,8 @@ final class PageInkCanvas: PKCanvasView {
     override func layoutSubviews() {
         super.layoutSubviews()
         backdrop.frame = CGRect(origin: .zero, size: bounds.size)
+        pictures.frame = backdrop.frame
+        sendSubviewToBack(pictures)
         sendSubviewToBack(backdrop)
         guard bounds.width > 0, bounds.size != loadedSize, let load else { return }
         loading = true
