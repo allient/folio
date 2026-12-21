@@ -3,6 +3,10 @@ package com.allient.folio
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import java.io.File
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Library thumbnails kept in memory, so a tile scrolled back into view (a sideways section row, the grid) shows at once
@@ -37,5 +41,27 @@ internal object ThumbnailCache {
         val bitmap = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
         covers.put(key, bitmap)
         return bitmap
+    }
+
+    /** Two at a time: a library full of heavy pages must not take every core, or the memory of many bitmaps and Ink meshes at once. */
+    private val renderer: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(2)
+
+    /** The thread the last [render] drew on (a test checks it is never the main one). */
+    @Volatile internal var lastRenderThread: Thread? = null
+
+    /**
+     * Draws [page] at [width]×[height] off the main thread and keeps it. A page of thousands of strokes builds a native Ink
+     * mesh for each, which drawn inside Compose's draw pass (as it was) held the main thread for seconds: ANRs in the library
+     * and the page manager. Returns the cached picture when this exact page was drawn before.
+     */
+    suspend fun render(page: NotebookPage, width: Int, height: Int, filesDir: File?, images: Map<String, Bitmap>): Bitmap {
+        page(page, width, height)?.let { return it }
+        return withContext(renderer) {
+            lastRenderThread = Thread.currentThread()
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            NotebookRenderer.drawPage(android.graphics.Canvas(bitmap), page, width, height, filesDir, allowImageDecode = false, imageBitmaps = images)
+            putPage(page, width, height, bitmap)
+            bitmap
+        }
     }
 }
