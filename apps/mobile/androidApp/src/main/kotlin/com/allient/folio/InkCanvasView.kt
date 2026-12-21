@@ -1105,7 +1105,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow(); loadImages()
-        if (Build.VERSION.SDK_INT >= 29 && isHardwareAccelerated) {
+        // Not on Mali GPUs before Android 14: the layer's surface made libhwui abort (LowLatencyInk).
+        if (Build.VERSION.SDK_INT >= 29 && isHardwareAccelerated && LowLatencyInk.safe(context)) {
             frontInk = FrontBufferedInkController(this, ink, {
                 cachedPage = null
                 contentRevision++

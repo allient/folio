@@ -1,4 +1,2 @@
-Folio 1.0.49
-- Dark PDF pages now keep photos and figures in their own colours (Contrast → Keep picture colours).
-- Pen buttons: each button can hold its own tool, including Pan; erase or pan with the pen just above the screen (Work while hovering).
-- Support for the OnePlus Stylo, HONOR Magic-Pencil 4s and the Huawei M-Pencil double-tap.
+Folio 1.0.50
+- Fixes several crashes reported on Android tablets: opening a notebook on Mali GPUs, rotating the screen with a notebook open, closing a PDF while its pages load, EPUB progress, importing a file from another app and converting some handwriting to text.

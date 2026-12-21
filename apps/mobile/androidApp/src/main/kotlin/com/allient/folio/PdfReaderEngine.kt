@@ -45,6 +45,9 @@ internal data class ReaderSearchResult(val label: String, val anchor: String, va
 internal data class PdfTextLine(val selection: PdfSelection, val bounds: RectF)
 
 /** Native pages/text handles are scoped to one operation; no full-document bitmap conversion. */
+/** Thrown by a [PdfReaderSession] used after [PdfReaderSession.close]; coroutines treat it as cancellation. */
+internal class PdfSessionClosedException : CancellationException("The PDF was closed")
+
 internal class PdfReaderSession(file: File, password: String? = null) : Closeable {
     private val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
     private val document = try { PdfiumCore().newDocument(descriptor, password) } catch (error: Throwable) {
@@ -54,12 +57,17 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
     }
     val pageCount = document.getPageCount().also { if (it <= 0) { document.close(); descriptor.close(); throw UserInputException(R.string.error_pdf_no_pages, "This PDF has no pages.") } }
     private var closed = false
+    /**
+     * A closed session ends the work that asked for it as a cancellation, not a crash: the reader or split pane can close
+     * the book while a page's shape or picture is still being read on a worker (Lenovo Idea Tab Plus, "Check failed" in aspect).
+     */
+    private fun ensureOpen() { if (closed) throw PdfSessionClosedException() }
     /** Where the pages draw their pictures, for dark pages that keep picture colours; own lock, so reading never waits on rendering. */
     private val images = PdfImageRegions(file, password)
     fun knownImageRegions(page: Int): List<RectF>? = images.known(page)
     fun imageRegions(page: Int): List<RectF> = images.regions(page)
     @Synchronized fun contents(): List<ReaderContentsEntry> {
-        check(!closed)
+        ensureOpen()
         var count = 0
         fun convert(items: List<io.legere.pdfiumandroid.api.Bookmark>, parent: String = "pdf", depth: Int = 0): List<ReaderContentsEntry> {
             if (depth > 32) return emptyList()
@@ -145,7 +153,7 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
     private val aspects = java.util.concurrent.ConcurrentHashMap<Int, Float>()
     /** A page's aspect if it was read before; lets a view that scrolled back in look the page up without leaving the main thread. */
     fun knownAspect(page: Int): Float? = aspects[page]
-    @Synchronized fun aspect(page: Int): Float { check(!closed); return aspects.getOrPut(page) { document.openPage(page)!!.use { it.getPageWidthPoint().toFloat() / it.getPageHeightPoint().coerceAtLeast(1) } } }
+    @Synchronized fun aspect(page: Int): Float { ensureOpen(); return aspects.getOrPut(page) { document.openPage(page)!!.use { it.getPageWidthPoint().toFloat() / it.getPageHeightPoint().coerceAtLeast(1) } } }
     /** Cache identity: entries of this session in the shared page caches. */
     private val cacheOwner = nextCacheOwner.incrementAndGet()
     private fun sharpKey(page: Int, width: Int, adjustments: ReaderImageAdjustments) = PdfPageCache.Key(cacheOwner, page, width, adjustments.pixelSignature())
@@ -188,7 +196,7 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
         return RectF(result)
     }
     @Synchronized fun render(page: Int, width: Int, config: Bitmap.Config = Bitmap.Config.ARGB_8888): Bitmap {
-        check(!closed)
+        ensureOpen()
         return document.openPage(page)!!.use { p ->
             val aspect = p.getPageWidthPoint().toDouble() / p.getPageHeightPoint().coerceAtLeast(1)
             val w = min(width.coerceIn(if (config == Bitmap.Config.ARGB_8888) 64 else 16, 2560), (4096 * aspect).toInt().coerceAtLeast(64))
@@ -198,7 +206,7 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
         }
     }
     @Synchronized fun select(page: Int, start: PointF, end: PointF): PdfSelection? {
-        check(!closed)
+        ensureOpen()
         if (ocrPages.containsKey(page)) return selectOcr(page,start,end)
         return document.openPage(page)!!.use { p -> p.openTextPage().use { text ->
             fun position(point: PointF) = p.mapDeviceCoordsToPage(0, 0, 10000, 10000, 0, (point.x * 10000).toInt(), (point.y * 10000).toInt())
@@ -258,7 +266,7 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
     }
 
     @Synchronized fun inkAnchor(page: Int, points: List<PointF>, width: Float): String {
-        check(!closed)
+        ensureOpen()
         return document.openPage(page)!!.use { p ->
             val coordinates = JSONArray()
             points.forEach { point -> val pt = p.mapDeviceCoordsToPage(0, 0, 10000, 10000, 0, (point.x * 10000).toInt(), (point.y * 10000).toInt()); coordinates.put(JSONArray(listOf(pt.x, pt.y))) }
@@ -266,7 +274,7 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
         }
     }
     @Synchronized fun searchPage(page: Int, query: String): List<ReaderSearchResult> {
-        check(!closed)
+        ensureOpen()
         return document.openPage(page)!!.use { p -> p.openTextPage().use { text ->
             val results = mutableListOf<ReaderSearchResult>()
             text.findStart(query, emptySet(), 0)?.use { find ->

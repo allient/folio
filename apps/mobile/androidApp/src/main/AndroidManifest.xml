@@ -56,8 +56,11 @@
             android:name=".ReaderActivity"
             android:exported="false"
             android:theme="@style/ReaderTheme" />
+        <!-- Rotating or resizing must not rebuild the window: rebuilding it with a notebook open crashed the render
+             thread on Mali tablets (SkSurface::getCanvas on a null surface). uiMode is left out so the theme still applies. -->
         <activity
             android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density"
             android:name=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

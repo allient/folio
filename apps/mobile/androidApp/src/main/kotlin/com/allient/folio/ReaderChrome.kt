@@ -309,6 +309,13 @@ internal fun readerBrushes(presets: List<BrushStyle>, selected: BrushStyle): Lis
 }
 
 /** A share (0.0–1.0) as a percentage in the app language ("45%", "45 %"). */
+/**
+ * How far through an EPUB, 0..1, from Readium's locator: the whole book's progression, else the chapter's. Readium gives NaN
+ * for some books (a resource of length 0), and NaN crashed the progress bar ("current must not be NaN") and cannot be saved.
+ */
+internal fun epubFraction(total: Double?, chapter: Double?): Double =
+    listOfNotNull(total, chapter).firstOrNull { it.isFinite() }?.coerceIn(0.0, 1.0) ?: 0.0
+
 internal fun readerPercent(fraction: Double): String = java.text.NumberFormat.getPercentInstance().format(fraction)
 
 /** The translated name of a bottom tab; the English [name] stays the state key and test tag. */
