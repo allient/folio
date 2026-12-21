@@ -378,7 +378,7 @@ private fun ToolChip(label: String, selected: Boolean = false, enabled: Boolean 
 internal fun TableStructureControls(block: InkBlock, cells: List<Int>?, onChange: (InkBlock) -> Unit, onCells: (List<Int>?) -> Unit) {
     if (cells != null && cells.size == 4) {
         val first = cells[0]; val last = cells[2]; val left = cells[1]; val right = cells[3]
-        Text(stringResource(R.string.block_selected_cells), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color(0xFF666670))
+        Text(stringResource(R.string.block_selected_cells), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = FolioColors.Muted)
         // Pairs read as one decision each: where to add, what to delete, merge or split. The flag marks destructive actions.
         val actions: List<TableAction> = listOf(
             TableAction(R.string.block_row_above, true) { onChange(block.insertRow(first)); onCells(listOf(first + 1, left, first + 1, right)) },
@@ -402,7 +402,7 @@ internal fun TableStructureControls(block: InkBlock, cells: List<Int>?, onChange
         }
         HorizontalDivider(Modifier.padding(vertical = 12.dp), color = FolioColors.SurfaceRaised)
     } else Text(stringResource(R.string.block_table_tip),
-        fontSize = 12.sp, color = Color(0xFF666670), modifier = Modifier.padding(bottom = 8.dp))
+        fontSize = 12.sp, color = FolioColors.Muted, modifier = Modifier.padding(bottom = 8.dp))
     TableStepper(stringResource(R.string.block_rows), stringResource(R.string.block_fewer_rows), stringResource(R.string.block_more_rows),
         block.rows.size.coerceAtLeast(1), { onChange(block.copy(rows = resizeFractions(block.rows, it))) })
     TableStepper(stringResource(R.string.block_columns), stringResource(R.string.block_fewer_columns), stringResource(R.string.block_more_columns),

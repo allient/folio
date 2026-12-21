@@ -31,6 +31,6 @@ internal fun BookCover(doc: ReaderDocument, modifier: Modifier) {
     else Column(modifier.padding(10.dp)) {
         Text(doc.format.uppercase(), fontSize = 9.sp, color = ChromeMuted, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(10.dp))
-        Text(doc.title, fontSize = 12.sp, lineHeight = 15.sp, color = Color(0xFF292929), maxLines = 5, overflow = TextOverflow.Ellipsis)
+        Text(doc.title, fontSize = 12.sp, lineHeight = 15.sp, color = FolioColors.Ink, maxLines = 5, overflow = TextOverflow.Ellipsis)
     }
 }
