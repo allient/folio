@@ -114,12 +114,18 @@ struct PenGesturesMenu: View {
     @AppStorage(PenGestures.holdForShapes) private var shapes = false
     @AppStorage(PenGestures.straightHighlighter) private var straight = false
     @AppStorage(PenGestures.scribbleErases) private var scribble = false
+    @AppStorage(PencilAction.tapKey) private var tap = PencilAction.system.rawValue
+    @AppStorage(PencilAction.squeezeKey) private var squeeze = PencilAction.system.rawValue
 
     var body: some View {
         Menu("Pen gestures", systemImage: "scribble.variable") {
             Toggle("Hold to perfect shapes", isOn: $shapes)
             Toggle("Straight highlighter", isOn: $straight)
             Toggle("Scribble to erase", isOn: $scribble)
+            Picker("Pencil double tap", selection: $tap) { ForEach(PencilAction.allCases) { Text($0.title).tag($0.rawValue) } }
+                .pickerStyle(.menu)
+            Picker("Pencil squeeze", selection: $squeeze) { ForEach(PencilAction.allCases) { Text($0.title).tag($0.rawValue) } }
+                .pickerStyle(.menu)
         }
     }
 }

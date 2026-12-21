@@ -43,6 +43,7 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
         super.init()
         canvas.delegate = self
         canvas.addGestureRecognizer(hold)
+        canvas.addInteraction(PencilButtons.interaction())
         canvas.drawingPolicy = .anyInput
         canvas.backgroundColor = .clear
         canvas.isOpaque = false

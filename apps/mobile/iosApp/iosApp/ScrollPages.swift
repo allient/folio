@@ -8,28 +8,46 @@ struct ScrollPages: View {
     @Binding var index: Int
     let aspect: CGFloat
     @State private var shown = 0
+    /// The zoom every page shares, applied when the fingers lift (Android's issue #13: resizing every page on each
+    /// frame froze heavy documents). While pinching the list is scaled as one picture.
+    @State private var zoom: CGFloat = 1
+    @GestureState private var pinch: CGFloat = 1
+    @State private var pinchAnchor = UnitPoint.center
 
     var body: some View {
         let pages = library.core.notebook(id: noteId)?.pages ?? []
         // Every page gets a fixed size from the width: a lazy stack that has to ask each canvas for one never settles.
         GeometryReader { space in
-        let width = max(space.size.width - 16, 1)
+        let width = max(space.size.width - 16, 1) * zoom
         ScrollViewReader { scroller in
-        ScrollView {
+        ScrollView(zoom > 1 ? [.vertical, .horizontal] : .vertical) {
             LazyVStack(spacing: 8) {
                 ForEach(pages, id: \.id) { page in
                     // A canvas has no size of its own inside a scroll view: the clear sheet gives it one.
                     Color.clear.frame(width: width, height: width / aspect).overlay {
                         PenPage(library: library, noteId: noteId, pageId: page.id, dark: IosPaperKt.paperIsDark(paperColor: page.paperColor), pencilOnly: true)
-                            .id(page.id + page.paperColor + layerKey(page))
+                            // A canvas places its strokes for one size: a new zoom draws the page again.
+                            .id(page.id + page.paperColor + layerKey(page) + "\(zoom)")
                             .background(PageObjectsLayer(page: page).id(library.revision))
                             .background(PaperBackground(template: page.template_, paperColor: page.paperColor))
                     }
                 }
             }
             .scrollTargetLayout()
-            .frame(maxWidth: .infinity)
+            .frame(minWidth: space.size.width)
         }
+        .scaleEffect(pinch, anchor: pinchAnchor)
+        // Two fingers zoom; the Pencil writes and one finger scrolls.
+        .simultaneousGesture(MagnifyGesture()
+            .updating($pinch) { value, state, _ in state = value.magnification }
+            .onChanged { value in pinchAnchor = value.startAnchor }
+            .onEnded { value in
+                let next = min(max(zoom * value.magnification, 0.5), 4)
+                guard abs(next - zoom) > 0.01 else { return }
+                zoom = abs(next - 1) < 0.05 ? 1 : next
+                let page = shown
+                DispatchQueue.main.async { if pages.indices.contains(page) { scroller.scrollTo(pages[page].id, anchor: .top) } }
+            })
         // The page in the middle becomes the current one; choosing a page elsewhere scrolls to it.
         .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.5) { visible in
             guard let id = visible.first, let found = pages.firstIndex(where: { $0.id == id }) else { return }

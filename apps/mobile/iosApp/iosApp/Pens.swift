@@ -93,9 +93,16 @@ final class PenBox: ObservableObject {
     static let shared = PenBox()
     private static let store = UserDefaults.standard
 
-    @Published var choice = Choice.ink
+    @Published var choice = Choice.ink { didSet { if oldValue != choice { previous = (oldValue, selected) } } }
     @Published var presets: [PenPreset] = PenBox.load() { didSet { save() } }
-    @Published var selected = UserDefaults.standard.string(forKey: "pen-selected") ?? "" { didSet { Self.store.set(selected, forKey: "pen-selected") } }
+    @Published var selected = UserDefaults.standard.string(forKey: "pen-selected") ?? "" {
+        didSet {
+            Self.store.set(selected, forKey: "pen-selected")
+            if oldValue != selected { previous = (choice, oldValue) }
+        }
+    }
+    /// The tool held before the one in the hand, for the Pencil's "previous tool".
+    private var previous: (Choice, String)?
     @Published var wholeStrokes = UserDefaults.standard.bool(forKey: "eraser-strokes") { didSet { Self.store.set(wholeStrokes, forKey: "eraser-strokes") } }
     @Published var ruler = false
     /// The surface written on last, which Undo and Redo act on.
@@ -113,6 +120,23 @@ final class PenBox: ObservableObject {
     var pen: Pen { current.pen }
 
     func pick(_ preset: PenPreset) { selected = preset.id; choice = .ink }
+
+    /// A Pencil double tap or squeeze, as Android's pen button actions.
+    func perform(_ action: PencilAction) {
+        switch action {
+        case .eraser: choice = choice == .eraser ? .ink : .eraser
+        case .previous:
+            guard let (lastChoice, lastPen) = previous else { return }
+            let back = (choice, selected)
+            selected = lastPen
+            choice = lastChoice
+            previous = back
+        case .lasso: choice = choice == .lasso ? .ink : .lasso
+        case .undo: active?.undo()
+        case .redo: active?.redo()
+        case .system, .nothing: break
+        }
+    }
 
     func update(_ change: (inout PenPreset) -> Void) {
         guard let index = presets.firstIndex(where: { $0.id == current.id }) else { return }
@@ -276,5 +300,60 @@ struct RailLabelStyle: LabelStyle {
         }
         .frame(width: 62, height: 50)
         .contentShape(Rectangle())
+    }
+}
+
+/// What a Pencil double tap or squeeze does; stored by these English ids.
+enum PencilAction: String, CaseIterable, Identifiable {
+    case system, eraser, previous, lasso, undo, redo, nothing
+    var id: String { rawValue }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .system: "As in Settings"
+        case .eraser: "Switch pen and eraser"
+        case .previous: "Previous tool"
+        case .lasso: "Lasso"
+        case .undo: "Undo"
+        case .redo: "Redo"
+        case .nothing: "Nothing"
+        }
+    }
+
+    static let tapKey = "pencil-double-tap"
+    static let squeezeKey = "pencil-squeeze"
+}
+
+/// Apple Pencil double tap (2nd generation, Pro) and squeeze (Pro) on the notebook canvas. "As in Settings" follows the
+/// choice made in the iPad's Apple Pencil settings.
+final class PencilButtons: NSObject, UIPencilInteractionDelegate {
+    static let shared = PencilButtons()
+
+    static func interaction() -> UIPencilInteraction {
+        let interaction = UIPencilInteraction()
+        interaction.delegate = shared
+        return interaction
+    }
+
+    private func saved(_ key: String, default value: PencilAction) -> PencilAction {
+        UserDefaults.standard.string(forKey: key).flatMap(PencilAction.init) ?? value
+    }
+
+    private func run(_ action: PencilAction, preferred: UIPencilPreferredAction) {
+        guard action == .system else { return PenBox.shared.perform(action) }
+        switch preferred {
+        case .switchEraser: PenBox.shared.perform(.eraser)
+        case .switchPrevious: PenBox.shared.perform(.previous)
+        default: break
+        }
+    }
+
+    func pencilInteraction(_ interaction: UIPencilInteraction, didReceiveTap tap: UIPencilInteraction.Tap) {
+        run(saved(PencilAction.tapKey, default: .system), preferred: UIPencilInteraction.preferredTapAction)
+    }
+
+    func pencilInteraction(_ interaction: UIPencilInteraction, didReceiveSqueeze squeeze: UIPencilInteraction.Squeeze) {
+        guard squeeze.phase == .ended else { return }
+        run(saved(PencilAction.squeezeKey, default: .system), preferred: UIPencilInteraction.preferredSqueezeAction)
     }
 }
