@@ -1,2 +1,2 @@
-Folio 1.0.52
-- Corrige le menu Plus de la sélection (Couper, Déplacer, Plus grand, Plus petit…), illisible dans le thème sombre.
+Folio 1.0.53
+- Thème sombre : les textes difficiles à lire suivent désormais le thème (rappel de sauvegarde, aperçu des marques, titres de livres, réinitialisation du zoom, aides des tableaux).

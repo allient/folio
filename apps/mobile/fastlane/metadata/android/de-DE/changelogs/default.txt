@@ -1,2 +1,2 @@
-Folio 1.0.52
-- Behebt das Mehr-Menü der Auswahl (Ausschneiden, Verschieben, Größer, Kleiner…), das im dunklen Design unleserlich war.
+Folio 1.0.53
+- Dunkles Design: schwer lesbare Texte folgen jetzt dem Design (Backup-Hinweis, Markierungsvorschau, Buchtitel, Zoom zurücksetzen, Tabellenhinweise).
