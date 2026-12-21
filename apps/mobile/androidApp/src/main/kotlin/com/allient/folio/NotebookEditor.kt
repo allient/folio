@@ -2326,7 +2326,7 @@ internal fun NotebookEditor(
                             Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text("${(zoom * 100).toInt()}%", fontSize = 12.sp, color = ChromeInk)
                                 Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.editor_reset), fontSize = 12.sp, color = Color(0xFF315B83))
+                                Text(stringResource(R.string.editor_reset), fontSize = 12.sp, color = FolioColors.Sage)
                             }
                         }
                         Surface(

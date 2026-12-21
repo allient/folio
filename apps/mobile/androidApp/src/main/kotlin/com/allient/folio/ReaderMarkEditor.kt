@@ -106,7 +106,7 @@ internal fun ReaderMarkEditor(
                 // Preview
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(FolioColors.Surface).border(1.dp, ink.copy(alpha = .1f), RoundedCornerShape(14.dp)).padding(16.dp)) {
                     val tint = Color(color)
-                    Text(stringResource(R.string.reader_mark_preview), fontSize = 17.sp, color = Color(0xFF1E2B28), fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                    Text(stringResource(R.string.reader_mark_preview), fontSize = 17.sp, color = FolioColors.Ink, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                         modifier = if (kind == AnnotationKind.HIGHLIGHT) Modifier.background(tint.copy(alpha = .55f), RoundedCornerShape(3.dp)).padding(horizontal = 2.dp)
                         else Modifier.drawBehind { drawLine(tint, Offset(0f, size.height), Offset(size.width, size.height), 2.5.dp.toPx()) })
                 }

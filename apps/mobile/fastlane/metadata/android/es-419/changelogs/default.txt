@@ -1,2 +1,2 @@
-Folio 1.0.52
-- Corrige el menú Más de la selección (Cortar, Mover, Más grande, Más pequeño…), que no se leía en el tema oscuro.
+Folio 1.0.53
+- Tema oscuro: los textos que costaba leer ahora siguen el tema (aviso de copia, vista previa de marcas, títulos de libros, restablecer zoom, ayudas de tablas).
