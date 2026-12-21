@@ -251,6 +251,24 @@ class IosStorageTest {
         assertEquals(written, page().strokes.map { it.id })
     }
 
+    @Test fun fillColoursTheClosedShapeUnderTheTapOnly() {
+        val core = IosLibrary("$directory/fill.db", books())
+        core.start()
+        repeat(100) { if (core.loading) NSRunLoop.mainRunLoop().runUntilDate(NSDate.dateWithTimeIntervalSinceNow(.05)) }
+        val noteId = core.createNotebook("Fill", null, "ruled")
+        val page = { core.notebook(noteId)!!.pages.single() }
+        val closed = listOf(InkPoint(.1f, .1f, 1f), InkPoint(.4f, .1f, 1f), InkPoint(.4f, .4f, 1f), InkPoint(.1f, .4f, 1f), InkPoint(.1f, .101f, 1f))
+        val open = listOf(InkPoint(.6f, .6f, 1f), InkPoint(.9f, .6f, 1f), InkPoint(.9f, .9f, 1f))
+        core.saveStrokes(noteId, page().id, listOf(NativeStroke("Pen", -1, 2f, closed), NativeStroke("Pen", -1, 2f, open)))
+        assertFalse(core.fillAt(noteId, page().id, .5f, .2f, 0x7F00FF00))
+        assertFalse(core.fillAt(noteId, page().id, .85f, .7f, 0x7F00FF00))
+        assertTrue(core.fillAt(noteId, page().id, .2f, .2f, 0x7F00FF00))
+        val (square, line) = page().strokes
+        assertTrue(square.filled)
+        assertEquals(0x7F00FF00, square.fillColor)
+        assertFalse(line.filled)
+    }
+
     @Test fun findPagesReadsTextNotesAndOutline() {
         val core = IosLibrary("$directory/find.db", books())
         core.start()

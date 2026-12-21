@@ -99,6 +99,10 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
         guard canvas.bounds.width > 0 else { pending = strokes; return }
         silent = true
         canvas.drawing = Self.drawing(strokes, size: size, origin: world?.origin ?? .zero)
+        // PencilKit's undo steps describe the drawing that was just replaced; undoing one now would take away the
+        // wrong strokes.
+        canvas.undoManager?.removeAllActions(withTarget: canvas)
+        canvas.undoManager?.removeAllActions(withTarget: self)
         strokeCount = canvas.drawing.strokes.count
         silent = false
     }

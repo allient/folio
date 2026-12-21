@@ -1,5 +1,7 @@
 package com.allient.folio
 
+import kotlin.math.hypot
+
 import androidx.compose.ui.geometry.Offset
 import com.allient.folio.home.LibrarySettings
 import com.allient.folio.home.NoteFolder
@@ -364,6 +366,40 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
      * Moves objects to the page before (-1) or after (1). A sticky note takes along the ink, text and pictures
      * whose middle rests on it. False when there is no such page.
      */
+    /**
+     * The Fill tool, as on Android: the topmost closed shape on the active layer under ([x], [y]) takes [color] as
+     * its fill. A drawn shape uses its outline; a hand-drawn stroke counts when it ends where it began.
+     */
+    fun fillAt(noteId: String, pageId: String, x: Float, y: Float, color: Int): Boolean {
+        val page = notebook(noteId)?.pages?.firstOrNull { it.id == pageId } ?: return false
+        val layer = activeLayerId(pageId, page)
+        val tall = 1f / pageAspect(noteId)
+        val target = page.strokes.lastOrNull { stroke ->
+            if (stroke.layerId != layer && !(layer == "ink" && stroke.layerId.isEmpty())) return@lastOrNull false
+            val outline = if (SolidPen.isCoded(stroke)) SolidPen.silhouette(stroke.points) else stroke.points.takeIf { points ->
+                points.size >= 3 && hypot(points.first().x - points.last().x, (points.first().y - points.last().y) * tall) < .03f
+            }
+            outline != null && outline.size >= 3 && insidePolygon(x, y, outline)
+        } ?: return false
+        if (target.filled && (target.fillColor ?: target.color) == color) return true
+        edit(noteId) { note ->
+            note.copy(updatedAt = nowMillis(), pages = note.pages.map { p ->
+                if (p.id != pageId) p else p.copy(strokes = p.strokes.map { if (it.id == target.id) it.copy(filled = true, fillColor = color) else it })
+            })
+        }
+        return true
+    }
+
+    private fun insidePolygon(x: Float, y: Float, polygon: List<InkPoint>): Boolean {
+        var inside = false
+        var previous = polygon.last()
+        for (current in polygon) {
+            if ((current.y > y) != (previous.y > y) && x < (previous.x - current.x) * (y - current.y) / (previous.y - current.y) + current.x) inside = !inside
+            previous = current
+        }
+        return inside
+    }
+
     fun moveToPage(noteId: String, pageId: String, ids: List<String>, direction: Int): Boolean {
         val note = notebook(noteId) ?: return false
         val from = note.pages.indexOfFirst { it.id == pageId }

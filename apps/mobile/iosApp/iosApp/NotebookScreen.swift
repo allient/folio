@@ -23,7 +23,7 @@ struct NotebookScreen: View {
     @StateObject private var recorder = NoteRecorder()
     @StateObject private var beautify = Beautify()
 
-    private enum Mode { case write, cover, study, laser }
+    private enum Mode { case write, cover, study, laser, fill }
 
     /// The face of the text being edited; empty for one the app does not offer, which is then left as it is.
     private func face(of page: NotebookPage) -> String {
@@ -126,6 +126,14 @@ struct NotebookScreen: View {
                due: library.core.dueCards(noteId: noteId, today: today).count,
                review: { queue = library.core.dueCards(noteId: noteId, today: today); showCard() }).id(page.id)
                     case .laser: LaserLayer()
+                    case .fill:
+                        GeometryReader { box in
+                            Color.clear.contentShape(Rectangle()).onTapGesture { point in
+                                let color = Int32(truncatingIfNeeded: PenBox.shared.current.color)
+                                if library.core.fillAt(noteId: noteId, pageId: page.id, x: Float(point.x / box.size.width),
+                                                       y: Float(point.y / box.size.height), color: color) { filled += 1 }
+                            }
+                        }
                     }
     }
 
@@ -144,7 +152,7 @@ struct NotebookScreen: View {
     private func rail(_ page: NotebookPage, aspect: CGFloat, endless: Bool) -> some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 2) {
-                if mode == .cover || mode == .laser { Button("Done", systemImage: "checkmark.circle.fill") { mode = .write } }
+                if mode != .write && mode != .study { Button("Done", systemImage: "checkmark.circle.fill") { mode = .write } }
                 writingTools(page, aspect: aspect, endless: endless)
                 studyTools(page, endless: endless)
             }
@@ -180,6 +188,7 @@ struct NotebookScreen: View {
             Button("Study", systemImage: "graduationcap") { arranging = false; mode = .study }
             Button("Cover", systemImage: "rectangle.dashed") { arranging = false; mode = mode == .cover ? .write : .cover }
         }
+        if !endless { Button("Fill", systemImage: "drop.halffull") { arranging = false; mode = mode == .fill ? .write : .fill } }
         Button("Laser", systemImage: "dot.radiowaves.left.and.right") { arranging = false; mode = mode == .laser ? .write : .laser }
         BeautifyToggle(beautify: beautify, library: library.core, noteId: noteId, pageId: page.id)
         if recorder.recording {
@@ -225,6 +234,8 @@ struct NotebookScreen: View {
     @State private var choosingBeautify = false
     @State private var focused = false
     @State private var stickerGroup = "medical"
+    /// Counts fills, so the canvas reloads the page a fill changed.
+    @State private var filled = 0
     @AppStorage("note-toolbar-hidden") private var hiddenTools = ""
 
     var body: some View {
@@ -244,7 +255,7 @@ struct NotebookScreen: View {
                         .overlay(alignment: .bottomTrailing) { CanvasNavigator(library: library.core, noteId: noteId, pageId: page.id, viewport: viewport) }
                 } else {
                     PenPage(library: library, noteId: noteId, pageId: page.id, dark: IosPaperKt.paperIsDark(paperColor: page.paperColor),
-                               version: beautify.version, wrote: { beautify.wrote(library.core, noteId: noteId, pageId: page.id, aspect: aspect) },
+                               version: beautify.version + filled, wrote: { beautify.wrote(library.core, noteId: noteId, pageId: page.id, aspect: aspect) },
                                zoomLocked: arranging || mode != .write || recorder.playing != nil, onZoom: { zoom = $0 })
                         .allowsHitTesting(!arranging && mode == .write)
                         .id(page.id + page.paperColor + layerKey(page))
