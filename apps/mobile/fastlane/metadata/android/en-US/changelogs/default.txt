@@ -1,2 +1,2 @@
-Folio 1.0.51
-- Fixes freezes (ANR): notebook thumbnails in the library and page manager are drawn in the background, and pages with a lot of spray draw much faster.
+Folio 1.0.52
+- Fixes the selection's More menu (Cut, Move, Larger, Smaller…), which was unreadable in the dark theme.

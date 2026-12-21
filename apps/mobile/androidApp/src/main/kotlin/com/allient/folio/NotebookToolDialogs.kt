@@ -77,7 +77,7 @@ internal fun ToolAction(icon: InkIcon, label: String, description: String? = nul
 /** A square-ish action: icon over its name, for panels where several short actions sit side by side. */
 @Composable
 internal fun ToolTile(icon: InkIcon, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.height(76.dp).clip(RoundedCornerShape(14.dp)).background(Color.White).border(1.dp, ChromeLine, RoundedCornerShape(14.dp))
+    Column(modifier.height(76.dp).clip(RoundedCornerShape(14.dp)).background(FolioColors.Surface).border(1.dp, ChromeLine, RoundedCornerShape(14.dp))
         .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
         InkSymbol(icon)
