@@ -1,2 +1,2 @@
-Folio 1.0.50
-- Corrige varios cierres inesperados en tabletas Android: abrir un cuaderno con GPU Mali, girar la pantalla con un cuaderno abierto, cerrar un PDF mientras cargan sus páginas, el progreso de un EPUB, importar un archivo desde otra app y convertir algunas escrituras a texto.
+Folio 1.0.51
+- Corrige congelamientos (ANR): las miniaturas de cuadernos en la biblioteca y el gestor de páginas se dibujan en segundo plano, y las páginas con mucho spray se dibujan mucho más rápido.

@@ -1,2 +1,2 @@
-Folio 1.0.50
-- Corrige plusieurs plantages sur les tablettes Android : ouverture d'un cahier avec un GPU Mali, rotation de l'écran avec un cahier ouvert, fermeture d'un PDF pendant le chargement de ses pages, progression d'un EPUB, import d'un fichier depuis une autre appli et conversion de certaines écritures en texte.
+Folio 1.0.51
+- Corrige les blocages (ANR) : les miniatures des cahiers dans la bibliothèque et le gestionnaire de pages sont dessinées en arrière-plan, et les pages très chargées en spray s'affichent bien plus vite.
