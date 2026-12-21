@@ -148,8 +148,12 @@ internal class CompletedInkPageCache {
 
     private companion object {
         const val MAX_LAYER_SIDE = 4096
-        /** Spray dabs (12 circles each) one page recording may draw before the rest is laid down sparser: about 0.2 s on a fast machine. */
-        const val SPRAY_DAB_BUDGET = 100_000
+        /**
+         * Spray dabs (12 circles each) one page recording may draw before the rest is laid down sparser (see
+         * [NaturalMediaRenderer.sprayDabBudget]): 120,000 circles, a tenth of the old 0.2 s measured on a fast machine for 100,000 dabs.
+         * It was 100,000, which Play still reported as ANRs of seconds on tablets (1.0.35 to 1.0.47).
+         */
+        const val SPRAY_DAB_BUDGET = 10_000
     }
 
     fun release() {

@@ -1,2 +1,2 @@
-Folio 1.0.50
-- Behebt mehrere Abstürze auf Android-Tablets: Notizbuch öffnen mit Mali-GPU, Bildschirm drehen bei geöffnetem Notizbuch, PDF schließen während Seiten laden, EPUB-Fortschritt, Datei aus einer anderen App importieren und manche Handschrift in Text umwandeln.
+Folio 1.0.51
+- Behebt Hänger (ANR): Notizbuch-Vorschaubilder in der Bibliothek und in der Seitenverwaltung werden im Hintergrund gezeichnet, und Seiten mit viel Spray werden deutlich schneller dargestellt.

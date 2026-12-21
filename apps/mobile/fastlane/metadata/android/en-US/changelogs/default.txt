@@ -1,2 +1,2 @@
-Folio 1.0.50
-- Fixes several crashes reported on Android tablets: opening a notebook on Mali GPUs, rotating the screen with a notebook open, closing a PDF while its pages load, EPUB progress, importing a file from another app and converting some handwriting to text.
+Folio 1.0.51
+- Fixes freezes (ANR): notebook thumbnails in the library and page manager are drawn in the background, and pages with a lot of spray draw much faster.
