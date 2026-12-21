@@ -267,6 +267,9 @@ class ReaderActivity : AppCompatActivity() {
         var pdfNight by rememberSaveable { mutableStateOf(settings.getString("pdfNight", "auto") ?: "auto") }
         val nightPages = pdfNight == "on" || (pdfNight == "auto" && FolioColors.dark)
         LaunchedEffect(pdfNight) { settings.edit().putString("pdfNight", pdfNight).apply() }
+        // Dark pages keep the colours of pictures (issue #31); on by default.
+        var pdfNightImages by rememberSaveable { mutableStateOf(settings.getBoolean("pdfNightImages", true)) }
+        LaunchedEffect(pdfNightImages) { settings.edit().putBoolean("pdfNightImages", pdfNightImages).apply() }
         val imageAdjustments = ReaderImageAdjustments(pdfEmbolden, pdfSharpen, pdfBleach, pdfDarken, pdfSmoothing)
         LaunchedEffect(imageAdjustments) {
             settings.edit().putInt("pdfEmbolden", pdfEmbolden).putInt("pdfSharpen", pdfSharpen)
@@ -558,6 +561,7 @@ class ReaderActivity : AppCompatActivity() {
                             view.setLayout(pdfContentFit && pdfFitWidth, cropRect ?: fittedContent, pdfEnhancement, pdfList || (pdfSpread && tool == "Read"), pdfRtl, alignTop = pdfContentFit && cropRect == null, clipCrop = cropRect != null)
                             view.setDisplay(pdfZoom, pdfMargin, pdfContrast, pdfBrightness)
                             view.nightPages = nightPages
+                            view.keepImageColours = pdfNightImages
                             view.setImageAdjustments(imageAdjustments)
                             view.documentZoom = onDocumentZoom != null
                             if (onDocumentZoom != null) { view.onDocumentZoom = onDocumentZoom; view.applyDocumentViewport(pdfLiveZoom, pdfPanX, baseHeightPx) }
@@ -1181,13 +1185,18 @@ class ReaderActivity : AppCompatActivity() {
                                 FilterChip(pdfNight == id, { pdfNight = id }, { Text(label) }, Modifier.padding(end = 8.dp).testTag("reader-page-theme-$id"))
                             }
                         }
+                        if (pdfNight != "off") Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val keepImages = stringResource(R.string.reader_keep_image_colours)
+                            Text(keepImages, Modifier.weight(1f), fontSize = 14.sp)
+                            Switch(pdfNightImages, { pdfNightImages = it }, modifier = Modifier.testTag("reader-keep-image-colours").semantics { contentDescription = keepImages })
+                        }
                         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
                             val smoothing = stringResource(R.string.reader_image_smoothing)
                             Text(smoothing, Modifier.weight(1f), fontSize = 14.sp)
                             Switch(pdfSmoothing, { pdfSmoothing = it }, modifier = Modifier.testTag("reader-image-smoothing").semantics { contentDescription = smoothing })
                         }
                         TextButton(onClick = {
-                            pdfEmbolden = 0; pdfSharpen = 0; pdfBleach = 0; pdfDarken = 0; pdfSmoothing = true; pdfNight = "auto"
+                            pdfEmbolden = 0; pdfSharpen = 0; pdfBleach = 0; pdfDarken = 0; pdfSmoothing = true; pdfNight = "auto"; pdfNightImages = true
                             pdfContrast = 1f; pdfBrightness = 0f; pdfEnhancement = 0f
                         }, Modifier.align(Alignment.End).padding(end = 16.dp).testTag("reader-reset-contrast")) { Text(stringResource(R.string.reader_reset)) }
                     } else {

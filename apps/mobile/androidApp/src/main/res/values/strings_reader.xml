@@ -151,6 +151,7 @@
     <string name="reader_page_theme">Page theme</string>
     <string name="reader_page_theme_auto">Same as the app</string>
     <string name="reader_image_smoothing">Image Smoothing</string>
+    <string name="reader_keep_image_colours">Keep picture colours</string>
 
     <!-- Split view -->
     <string name="reader_split_current_doc">Current Doc</string>

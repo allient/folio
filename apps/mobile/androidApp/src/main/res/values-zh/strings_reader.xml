@@ -151,6 +151,7 @@
     <string name="reader_page_theme">页面主题</string>
     <string name="reader_page_theme_auto">与应用一致</string>
     <string name="reader_image_smoothing">图像平滑</string>
+    <string name="reader_keep_image_colours">保留图片颜色</string>
 
     <!-- Split view -->
     <string name="reader_split_current_doc">当前文档</string>
