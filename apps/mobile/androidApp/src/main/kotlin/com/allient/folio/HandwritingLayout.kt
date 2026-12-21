@@ -7,6 +7,9 @@ import kotlin.math.sqrt
 
 /** Turning handwriting into a text block that keeps its lines and stays on the page. */
 internal object HandwritingLayout {
+    /** The size of a text box when the writing gives nothing to measure, as for a new text box. */
+    const val DEFAULT_SIZE = 22f
+
     private class Box(val stroke: InkStroke, val top: Float, val bottom: Float, val left: Float = 0f, val right: Float = 0f) {
         val center = (top + bottom) / 2f
         val height = bottom - top
@@ -132,7 +135,9 @@ internal object HandwritingLayout {
         // Limited, so widely spaced or crammed letters don't blow the text up or shrink it away.
         // The text never ends past where the writing did: what is written right after it would be covered, and it would
         // not be where the writer put it.
-        return minOf(tall * sqrt((long / tall).coerceIn(.6f, 1.8f)), long * 1.03f).coerceIn(12f, 200f)
+        // Writing with no height or length (dots, one flat stroke) makes 0/0: coerceIn keeps a NaN, so give a usual size.
+        val size = minOf(tall * sqrt((long / tall).coerceIn(.6f, 1.8f)), long * 1.03f)
+        return if (size.isFinite()) size.coerceIn(12f, 200f) else DEFAULT_SIZE
     }
 
     /** The ranges of [line] that are one visible letter each: grapheme clusters, so signs stay with their base letter. */
