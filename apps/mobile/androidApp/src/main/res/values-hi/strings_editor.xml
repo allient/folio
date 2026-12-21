@@ -367,10 +367,14 @@
     <string name="pen_buttons_title">पेन बटन</string>
     <string name="pen_button_primary_click">मुख्य बटन (क्लिक)</string>
     <string name="pen_button_secondary_click">दूसरा बटन (क्लिक)</string>
-    <string name="pen_button_long_press">बटन (लंबा दबाएँ)</string>
+    <string name="pen_button_long_press">मुख्य बटन (दबाए रखें)</string>
     <string name="pen_button_primary_away">मुख्य बटन (ब्लूटूथ पेन)</string>
     <string name="pen_button_secondary_away">दूसरा बटन (ब्लूटूथ पेन)</string>
     <string name="pen_button_long_away">देर तक दबाएँ (ब्लूटूथ पेन)</string>
+    <string name="pen_button_secondary_hold">दूसरा बटन (दबाए रखें)</string>
+    <string name="pen_button_double_tap">डबल-टैप (Huawei पेन)</string>
+    <string name="pen_button_hover">हवा में रहते हुए काम करे</string>
+    <string name="pen_button_hover_detail">मिटाने या खिसकाने के लिए दबाया गया बटन पेन को स्क्रीन के ठीक ऊपर रखने पर भी काम करता है। एक छोटा क्लिक अपना काम करता रहता है।</string>
     <string name="pen_action_none">कुछ नहीं</string>
     <string name="pen_action_switch_eraser">पेन और इरेज़र बदलें</string>
     <string name="pen_action_previous_tool">पिछला टूल</string>
@@ -380,6 +384,7 @@
     <string name="pen_action_pen_picker">पेन सेटिंग</string>
     <string name="pen_action_hold_erase">दबाए रखने तक मिटाएँ</string>
     <string name="pen_action_hold_lasso">दबाए रखने तक लासो</string>
+    <string name="pen_action_hold_pan">दबाए रखने तक खिसकाएँ</string>
     <string name="pen_action_next_page">अगला पेज</string>
     <string name="pen_action_previous_page">पिछला पेज</string>
     <string name="editor_take_photo">फ़ोटो लें</string>

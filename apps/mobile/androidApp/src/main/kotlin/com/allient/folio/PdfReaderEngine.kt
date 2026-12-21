@@ -54,6 +54,10 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
     }
     val pageCount = document.getPageCount().also { if (it <= 0) { document.close(); descriptor.close(); throw UserInputException(R.string.error_pdf_no_pages, "This PDF has no pages.") } }
     private var closed = false
+    /** Where the pages draw their pictures, for dark pages that keep picture colours; own lock, so reading never waits on rendering. */
+    private val images = PdfImageRegions(file, password)
+    fun knownImageRegions(page: Int): List<RectF>? = images.known(page)
+    fun imageRegions(page: Int): List<RectF> = images.regions(page)
     @Synchronized fun contents(): List<ReaderContentsEntry> {
         check(!closed)
         var count = 0
@@ -282,7 +286,7 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
             results
         } }
     }
-    @Synchronized override fun close() { if (!closed) { closed = true; PdfPageCache.sharp.clearOwner(cacheOwner); try { document.close() } finally { descriptor.close() } } }
+    @Synchronized override fun close() { if (!closed) { closed = true; PdfPageCache.sharp.clearOwner(cacheOwner); images.close(); try { document.close() } finally { descriptor.close() } } }
     companion object { private val nextCacheOwner = java.util.concurrent.atomic.AtomicLong() }
 }
 
@@ -357,6 +361,19 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     var penButtons = PenButtonSettings()
     var onPenButton: (PenClickAction) -> Unit = {}
     private val penButtonTracker = PenButtonTracker()
+    /**
+     * Moves the pages by a pen pan (a button held for Pan): set by the continuous list, whose own scrolling is off while a pen
+     * is picked. Null on a single page, which pans itself.
+     */
+    var onPenPan: ((dx: Float, dy: Float) -> Unit)? = null
+    private var penPanning = false
+    private var penPanLast = PointF()
+    private var hoverErasing = false
+    private fun penPanTo(x: Float, y: Float) {
+        val dx = x - penPanLast.x; val dy = y - penPanLast.y
+        penPanLast.set(x, y)
+        onPenPan?.invoke(dx, dy) ?: run { panX += dx; panY += dy; clampPan(); invalidate() }
+    }
     var onShowControls: () -> Unit = {}
     /** A short finger tap in the middle of the page while a pen or the eraser is active: shows or hides the drawing bar. */
     var onDrawingTap: () -> Unit = {}
@@ -471,12 +488,38 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     }
     private fun updateFilter() {
         pageFilter = readerPageColorFilter(displayContrast, displayBrightness, enhancement, nightPages)
+        imageFilter = if (darkImages) readerPageColorFilter(displayContrast, displayBrightness, enhancement) else null
         invalidate()
     }
     /** Dark pages: the page is drawn inverted with its hues kept (display only); see [readerPageColorFilter]. */
     var nightPages = false
-        set(value) { if (field != value) { field = value; updateFilter() } }
+        set(value) { if (field != value) { field = value; updateFilter(); loadImageRegions() } }
     private var pageFilter: ColorMatrixColorFilter? = null
+    /** Dark pages with picture colours kept (issue #31): pictures are drawn again over the page through this filter, without the inversion. */
+    private var imageFilter: ColorMatrixColorFilter? = null
+    var keepImageColours = false
+        set(value) {
+            if (field == value) return
+            field = value
+            if (value) com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(context.applicationContext)
+            updateFilter(); loadImageRegions()
+        }
+    private val darkImages get() = nightPages && keepImageColours
+    private var imageRegions: List<RectF> = emptyList()
+    private var imageRegionsJob: Job? = null
+    private val imagePath = Path()
+    private val imageRect = RectF()
+    private fun loadImageRegions() {
+        val current = session ?: return
+        if (!darkImages) return
+        val index = page
+        current.knownImageRegions(index)?.let { if (imageRegions !== it) { imageRegions = it; invalidate() }; return }
+        imageRegionsJob?.cancel()
+        imageRegionsJob = scope.launch {
+            val found = withContext(Dispatchers.IO) { current.imageRegions(index) }
+            if (session === current && page == index) { imageRegions = found; invalidate() }
+        }
+    }
     /** The colour at the page's corners, when they agree: the paper of a page that is not pure white. */
     private var matte = Color.WHITE
     private fun pageMatte(page: Bitmap): Int {
@@ -674,7 +717,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         val pageChanged = this.session !== session || this.page != page
         if (pageChanged) {
             removeCallbacks(longPress); selectionJob?.cancel(); selecting = false; draggingHandle = -1; preview = null; previewGroups = emptyList()
-            this.session = session; this.page = page; bitmap = null; projections = emptyList(); projectionCache = emptyMap(); pendingInk.clear(); textLines = emptyList(); accessibility.invalidateRoot(); clearStroke(); zoom = displayZoom; panX = 0f; panY = 0f
+            this.session = session; this.page = page; bitmap = null; imageRegionsJob?.cancel(); imageRegions = session.knownImageRegions(page) ?: emptyList(); projections = emptyList(); projectionCache = emptyMap(); pendingInk.clear(); textLines = emptyList(); accessibility.invalidateRoot(); clearStroke(); zoom = displayZoom; panX = 0f; panY = 0f
             // Where the marks and ink go is worked out at the same time as the page renders, not after it, so they
             // appear together with the page instead of a moment later.
             this.annotations = annotations; updateProjections(); scheduleRender()
@@ -733,6 +776,8 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                 // The page and its marks appear together: wait for this page's marks (usually ready by now) before showing it.
                 // Only a page with marks waits for them; one without shows the moment its bitmap is known.
                 if (annotations.any { it.page == index }) projectionJob?.join()
+                // With picture colours kept, the page waits for where its pictures are, so they never flash inverted.
+                if (darkImages) imageRegions = current.knownImageRegions(index) ?: withContext(Dispatchers.IO) { current.imageRegions(index) }
                 ensureActive(); bitmap = rendered; matte = pageMatte(rendered); invalidate()
                 prerenderNeighbours()
                 textLines = withContext(Dispatchers.IO) { current.textLines(index) }
@@ -851,6 +896,14 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         val pageClip = canvas.save()
         clipPage(canvas, b)
         bitmap?.let { paint.alpha = 255; paint.colorFilter = pageFilter; canvas.drawBitmap(it, null, b, paint); paint.colorFilter = null }
+        bitmap?.takeIf { darkImages && imageRegions.isNotEmpty() }?.let { shown ->
+            imagePath.rewind()
+            imageRegions.forEach { r -> imageRect.set(b.left + r.left * b.width(), b.top + r.top * b.height(), b.left + r.right * b.width(), b.top + r.bottom * b.height()); imagePath.addRect(imageRect, Path.Direction.CW) }
+            val pictures = canvas.save()
+            canvas.clipPath(imagePath)
+            paint.colorFilter = imageFilter; canvas.drawBitmap(shown, null, b, paint); paint.colorFilter = null
+            canvas.restoreToCount(pictures)
+        }
         // Marks wait for the page image, so they never show on a blank page ahead of it. While a stroke is written they
         // come from one cached image, so each pen move costs the same however many marks the page holds.
         if (bitmap != null) {
@@ -921,6 +974,15 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
             penState.proximity.hovered(event.eventTime) // the hand is about to rest on the glass
             if (event.actionMasked == MotionEvent.ACTION_HOVER_ENTER) keepPenKeys()
             penButtonTracker.update(event, penButtons)?.let(onPenButton)
+            // "Work while hovering": a held button set to erase or pan works without the nib on the screen (pen tools only).
+            val hover = if (penOnly && !penInContact) penButtonTracker.hoverHoldAt(event, penButtons) else PenHoldAction.None
+            if (hover != PenHoldAction.Pan) penPanning = false
+            if (hover != PenHoldAction.Erase) hoverErasing = false
+            when (hover) {
+                PenHoldAction.Pan -> { if (penPanning) penPanTo(event.rawX, event.rawY) else { penPanning = true; penPanLast.set(event.rawX, event.rawY) }; return true }
+                PenHoldAction.Erase -> { if (!hoverErasing) { hoverErasing = true; erasedInGesture.clear() }; eraseAt(event.x, event.y); return true }
+                else -> {}
+            }
         }
         return super.dispatchGenericMotionEvent(event)
     }
@@ -999,9 +1061,21 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
             if (!fingerDrawing && (tool == "Pen" || tool == "Eraser") && !FingerDrawing.isPen(event, 0)) "Pan" else null
         // Pen buttons: a click runs its action; a button held as the pen touches down erases with this stroke (pen tool only).
         if (FingerDrawing.isPen(event, 0)) {
-            if (event.actionMasked == MotionEvent.ACTION_DOWN) keepPenKeys()
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) { keepPenKeys(); hoverErasing = false; penPanning = false }
             penButtonTracker.update(event, penButtons)?.let(onPenButton)
-            if (event.actionMasked == MotionEvent.ACTION_DOWN && penButtonTracker.holdAt(event, penButtons) == PenHoldAction.Erase && tool == "Pen") gestureToolOverride = "Eraser"
+            if (event.actionMasked == MotionEvent.ACTION_DOWN && (tool == "Pen" || tool == "Eraser")) when (penButtonTracker.holdAt(event, penButtons)) {
+                PenHoldAction.Erase -> if (tool == "Pen") gestureToolOverride = "Eraser"
+                // Held for Pan: the pen moves the pages until it lifts, and never writes.
+                PenHoldAction.Pan -> { penPanning = true; penPanLast.set(event.rawX, event.rawY); parent?.requestDisallowInterceptTouchEvent(true); return true }
+                else -> {}
+            }
+            if (penPanning) {
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_MOVE -> penPanTo(event.rawX, event.rawY)
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> penPanning = false
+                }
+                return true
+            }
         }
         // Nothing is drawn unless a pen was picked: reading mode never inks, whatever touches the page.
         val tool = gestureToolOverride ?: this.tool

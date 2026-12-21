@@ -151,6 +151,7 @@
     <string name="reader_page_theme">Seitendesign</string>
     <string name="reader_page_theme_auto">Wie die App</string>
     <string name="reader_image_smoothing">Bildglättung</string>
+    <string name="reader_keep_image_colours">Bildfarben beibehalten</string>
 
     <!-- Split view -->
     <string name="reader_split_current_doc">Aktuelles Dok.</string>

@@ -151,6 +151,7 @@
     <string name="reader_page_theme">Thème de la page</string>
     <string name="reader_page_theme_auto">Comme l’app</string>
     <string name="reader_image_smoothing">Lissage d\'image</string>
+    <string name="reader_keep_image_colours">Conserver les couleurs des images</string>
 
     <!-- Écran partagé -->
     <string name="reader_split_current_doc">Doc actuel</string>

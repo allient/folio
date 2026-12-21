@@ -373,10 +373,14 @@
     <string name="pen_buttons_title">Boutons du stylet</string>
     <string name="pen_button_primary_click">Bouton principal (clic)</string>
     <string name="pen_button_secondary_click">Bouton secondaire (clic)</string>
-    <string name="pen_button_long_press">Bouton (appui long)</string>
+    <string name="pen_button_long_press">Bouton principal (maintenir)</string>
     <string name="pen_button_primary_away">Bouton principal (stylet Bluetooth)</string>
     <string name="pen_button_secondary_away">Bouton secondaire (stylet Bluetooth)</string>
     <string name="pen_button_long_away">Appui long (stylet Bluetooth)</string>
+    <string name="pen_button_secondary_hold">Bouton secondaire (maintenir)</string>
+    <string name="pen_button_double_tap">Double tape (stylet Huawei)</string>
+    <string name="pen_button_hover">Agir en survol</string>
+    <string name="pen_button_hover_detail">Un bouton maintenu pour effacer ou déplacer agit avec le stylet juste au-dessus de l’écran. Un clic rapide garde son action.</string>
     <string name="pen_action_none">Rien</string>
     <string name="pen_action_switch_eraser">Basculer stylo et gomme</string>
     <string name="pen_action_previous_tool">Outil précédent</string>
@@ -386,6 +390,7 @@
     <string name="pen_action_pen_picker">Réglages du stylo</string>
     <string name="pen_action_hold_erase">Gommer tant qu’il est maintenu</string>
     <string name="pen_action_hold_lasso">Lasso tant qu’il est maintenu</string>
+    <string name="pen_action_hold_pan">Déplacer tant qu’il est maintenu</string>
     <string name="pen_action_next_page">Page suivante</string>
     <string name="pen_action_previous_page">Page précédente</string>
     <string name="editor_take_photo">Prendre une photo</string>

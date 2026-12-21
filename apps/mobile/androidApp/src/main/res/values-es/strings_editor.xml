@@ -373,10 +373,14 @@
     <string name="pen_buttons_title">Botones del lápiz</string>
     <string name="pen_button_primary_click">Botón principal (clic)</string>
     <string name="pen_button_secondary_click">Botón secundario (clic)</string>
-    <string name="pen_button_long_press">Botón (pulsación larga)</string>
+    <string name="pen_button_long_press">Botón principal (mantener)</string>
     <string name="pen_button_primary_away">Botón principal (lápiz Bluetooth)</string>
     <string name="pen_button_secondary_away">Botón secundario (lápiz Bluetooth)</string>
     <string name="pen_button_long_away">Pulsación larga (lápiz Bluetooth)</string>
+    <string name="pen_button_secondary_hold">Botón secundario (mantener)</string>
+    <string name="pen_button_double_tap">Doble toque (lápiz Huawei)</string>
+    <string name="pen_button_hover">Funcionar al pasar por encima</string>
+    <string name="pen_button_hover_detail">Un botón mantenido para borrar o desplazar funciona con el lápiz justo sobre la pantalla. Un clic rápido sigue haciendo su acción.</string>
     <string name="pen_action_none">Nada</string>
     <string name="pen_action_switch_eraser">Cambiar lápiz y borrador</string>
     <string name="pen_action_previous_tool">Herramienta anterior</string>
@@ -386,6 +390,7 @@
     <string name="pen_action_pen_picker">Ajustes del lápiz</string>
     <string name="pen_action_hold_erase">Borrar mientras se mantiene</string>
     <string name="pen_action_hold_lasso">Lazo mientras se mantiene</string>
+    <string name="pen_action_hold_pan">Desplazar mientras se mantiene</string>
     <string name="pen_action_next_page">Página siguiente</string>
     <string name="pen_action_previous_page">Página anterior</string>
     <string name="editor_take_photo">Tomar foto</string>

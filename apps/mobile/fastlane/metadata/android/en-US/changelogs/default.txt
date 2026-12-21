@@ -1,2 +1,4 @@
-Folio 1.0.48
-- Updated the libraries the app is built with, for stability and security.
+Folio 1.0.49
+- Dark PDF pages now keep photos and figures in their own colours (Contrast → Keep picture colours).
+- Pen buttons: each button can hold its own tool, including Pan; erase or pan with the pen just above the screen (Work while hovering).
+- Support for the OnePlus Stylo, HONOR Magic-Pencil 4s and the Huawei M-Pencil double-tap.
