@@ -4,6 +4,22 @@ import PencilKit
 import Combine
 import Shared
 
+/// Dark pages are the light ones under an inversion that covers marks and ink too, so those are drawn in the colour that
+/// comes out right: yellow stays yellow. The default dark inks are left to turn light, or they could not be read.
+/// Its own inverse, so what is saved is always the real colour.
+enum NightColour {
+    private static let inks: Set<UInt32> = [0x000000, 0x1E2B28, 0x232927, 0x252525]
+
+    static func swap(_ argb: Int32) -> Int32 {
+        let value = UInt32(bitPattern: argb)
+        let colour = value & 0xFF_FFFF, opposite = colour ^ 0xFF_FFFF
+        if inks.contains(colour) { return argb }
+        // The opposite of a dark ink takes the colour next to it, since that ink keeps its own.
+        let shown = inks.contains(opposite) || inks.contains(colour ^ 1) ? opposite ^ 1 : inks.contains(opposite ^ 1) ? colour : opposite
+        return Int32(bitPattern: value & 0xFF00_0000 | shown)
+    }
+}
+
 /// A PencilKit canvas over each PDF page. Strokes are kept as the ink annotations Android's reader writes,
 /// in PDF page space, so they survive backups in both directions.
 final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
@@ -22,6 +38,16 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
     var darkPages = false {
         didSet { if darkPages != oldValue { canvases.values.forEach { $0.pictures.on = darkPages } } }
     }
+
+    /// The page theme inverts the pages: marks and ink are drawn in the colours that come out right.
+    var inverted = false {
+        didSet {
+            guard inverted != oldValue else { return }
+            canvases.values.forEach { $0.dark = inverted }
+            onInvert()
+        }
+    }
+    var onInvert: () -> Void = {}
 
     var writing = false {
         didSet {
@@ -46,13 +72,14 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
         guard let index = view.document?.index(for: page) else { return nil }
         if let canvas = canvases[index] { return canvas }
         let canvas = PageInkCanvas(page: page)
-        canvas.load = { [unowned self] size in
+        canvas.dark = inverted
+        canvas.load = { [unowned self, unowned canvas] size in
             PKDrawing(strokes: Self.strokes(books.ink(documentId: id, page: Int32(index)),
                                             colors: books.inkColors(documentId: id, page: Int32(index)).map { $0.int32Value },
-                                            page: page, size: size))
+                                            page: page, size: size, dark: canvas.dark))
         }
-        canvas.save = { [unowned self] drawing, size in
-            let saved = Self.saved(drawing, page: page, size: size)
+        canvas.save = { [unowned self, unowned canvas] drawing, size in
+            let saved = Self.saved(drawing, page: page, size: size, dark: canvas.dark)
             books.saveInk(documentId: id, page: Int32(index), strokes: saved.strokes, colors: saved.colors.map { KotlinInt(int: $0) })
         }
         canvas.writing = writing
@@ -67,7 +94,7 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
     }
 
     /// Writes every page's ink into [document] as PDF ink annotations.
-    func draw(into document: PDFDocument) {
+    func draw(into document: PDFDocument, inverted: Bool = false) {
         for index in 0..<document.pageCount {
             let strokes = books.ink(documentId: id, page: Int32(index))
             let colors = books.inkColors(documentId: id, page: Int32(index))
@@ -85,20 +112,20 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
                 let border = PDFBorder()
                 border.lineWidth = width
                 annotation.border = border
-                annotation.color = Self.color(color.int32Value).withAlphaComponent(stroke.brush.contains("Highlighter") ? 0.4 : 1)
+                annotation.color = Self.color(inverted ? NightColour.swap(color.int32Value) : color.int32Value).withAlphaComponent(stroke.brush.contains("Highlighter") ? 0.4 : 1)
                 annotation.add(path)
                 page.addAnnotation(annotation)
             }
         }
     }
 
-    private static func color(_ argb: Int32) -> UIColor {
+    static func color(_ argb: Int32) -> UIColor {
         let value = UInt32(bitPattern: argb)
         return UIColor(red: CGFloat((value >> 16) & 255) / 255, green: CGFloat((value >> 8) & 255) / 255,
                        blue: CGFloat(value & 255) / 255, alpha: CGFloat((value >> 24) & 255) / 255)
     }
 
-    private static func argb(_ color: UIColor) -> Int32 {
+    static func argb(_ color: UIColor) -> Int32 {
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
         color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         func byte(_ part: CGFloat) -> UInt32 { UInt32((min(max(part, 0), 1) * 255).rounded()) }
@@ -117,7 +144,7 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
             .concatenating(CGAffineTransform(translationX: 0, y: height * scale))
     }
 
-    private static func strokes(_ saved: [PdfInkStroke], colors: [Int32], page: PDFPage, size: CGSize) -> [PKStroke] {
+    private static func strokes(_ saved: [PdfInkStroke], colors: [Int32], page: PDFPage, size: CGSize, dark: Bool) -> [PKStroke] {
         let transform = toCanvas(page, size: size)
         let scale = sqrt(abs(transform.a * transform.d - transform.b * transform.c))
         return zip(saved, colors).compactMap { stroke, color in
@@ -128,12 +155,12 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
                                         width: width, pen: Pen.named(stroke.brush))
             let seed = UInt32.random(in: 1...UInt32.max)
             StrokeBrushes.names[seed] = stroke.brush
-            return PKStroke(ink: PKInk(Pen.named(stroke.brush).ink, color: Self.color(Pen.shown(color, stroke.brush))), path: PKStrokePath(controlPoints: points, creationDate: Date()),
+            return PKStroke(ink: PKInk(Pen.named(stroke.brush).ink, color: Self.color(Pen.shown(dark ? NightColour.swap(color) : color, stroke.brush))), path: PKStrokePath(controlPoints: points, creationDate: Date()),
                             transform: .identity, mask: nil, randomSeed: seed)
         }
     }
 
-    private static func saved(_ drawing: PKDrawing, page: PDFPage, size: CGSize) -> (strokes: [PdfInkStroke], colors: [Int32]) {
+    private static func saved(_ drawing: PKDrawing, page: PDFPage, size: CGSize, dark: Bool) -> (strokes: [PdfInkStroke], colors: [Int32]) {
         let transform = toCanvas(page, size: size)
         let scale = sqrt(abs(transform.a * transform.d - transform.b * transform.c))
         let back = transform.inverted()
@@ -157,7 +184,8 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
                 let width = look.width / max(scale, 0.01)
                 strokes.append(PdfInkStroke(points: points, width: Float(width), normalizedWidth: Float(width / max(pageWidth, 1)),
                                             brush: brush))
-                colors.append(Pen.stored(argb(stroke.ink.color), brush))
+                let color = argb(stroke.ink.color)
+                colors.append(Pen.stored(dark ? NightColour.swap(color) : color, brush))
             }
         }
         return (strokes, colors)
@@ -178,6 +206,14 @@ final class PageInkCanvas: PKCanvasView, InkSteps {
     var load: ((CGSize) -> PKDrawing)?
     var save: ((PKDrawing, CGSize) -> Void)?
     var writing = false { didSet { isUserInteractionEnabled = writing; follow() } }
+    /// The page is shown inverted (see [NightColour]).
+    var dark = false {
+        didSet {
+            guard dark != oldValue else { return }
+            reload()
+            follow()
+        }
+    }
     private var strokeCount = 0
     private var loadedSize = CGSize.zero
     private var loading = false
@@ -219,19 +255,31 @@ final class PageInkCanvas: PKCanvasView, InkSteps {
         pictures.frame = backdrop.frame
         sendSubviewToBack(pictures)
         sendSubviewToBack(backdrop)
-        guard bounds.width > 0, bounds.size != loadedSize, let load else { return }
-        loading = true
+        guard bounds.width > 0, bounds.size != loadedSize, load != nil else { return }
         loadedSize = bounds.size
-        drawing = load(bounds.size)
+        reload()
+        follow()
+    }
+
+    private func reload() {
+        guard loadedSize.width > 0, let load else { return }
+        loading = true
+        drawing = load(loadedSize)
+        // The steps hold strokes in the colours they had.
+        undoManager?.removeAllActions(withTarget: self)
         strokeCount = drawing.strokes.count
         loading = false
-        follow()
     }
 
     /// Pen widths are in the notebook's 600-unit page width, as Android's reader uses them.
     func follow() {
         guard writing, bounds.width > 0 else { return }
-        tool = PenBox.shared.readerTool(scale: bounds.width / 600)
+        let chosen = PenBox.shared.readerTool(scale: bounds.width / 600)
+        if dark, let pen = chosen as? PKInkingTool {
+            tool = PKInkingTool(pen.inkType, color: PdfInkOverlay.color(NightColour.swap(PdfInkOverlay.argb(pen.color))), width: pen.width)
+        } else {
+            tool = chosen
+        }
         isRulerActive = PenBox.shared.ruler
         let policy: PKCanvasViewDrawingPolicy = PenBox.shared.fingersWrite ? .anyInput : .pencilOnly
         if drawingPolicy != policy { drawingPolicy = policy }

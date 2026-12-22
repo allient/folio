@@ -87,6 +87,7 @@ final class PdfContainer: UIView {
         view.interpolationQuality = display.smooth ? .high : .none
         (view.pageOverlayViewProvider as? PdfInkOverlay)?.filters = display.filters
         (view.pageOverlayViewProvider as? PdfInkOverlay)?.darkPages = !invert.isHidden && display.keepsPictures
+        (view.pageOverlayViewProvider as? PdfInkOverlay)?.inverted = !invert.isHidden
         if view.displaysRTL != display.rightToLeft { view.displaysRTL = display.rightToLeft }
         let mode: PDFDisplayMode = display.layout == "single" ? .singlePage : display.layout == "two" ? .twoUpContinuous : .singlePageContinuous
         if view.displayMode != mode {
@@ -287,7 +288,7 @@ struct PdfDisplayPanel: View {
                                      embolden: 0, sharpen: 0, bleach: 0, smooth: true, keepsPictures: true, rightToLeft: false)
             }
         }
-        .frame(minWidth: 360, minHeight: 300)
+        .frame(minWidth: 360, minHeight: 600)
         .onChange(of: display) { _, value in value.save() }
     }
 }

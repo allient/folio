@@ -11,6 +11,8 @@ final class PdfKitReader: NSObject, ReaderEngine {
     private var drawn: [PDFAnnotation] = []
     /// The saved mark each drawn annotation belongs to.
     private var markIds: [ObjectIdentifier: String] = [:]
+    typealias Mark = (id: String, page: Int32, rects: [PdfMarkRect], color: Int32, underline: Bool, style: String)
+    private var marks: [Mark] = []
     /// A tap on marked text.
     var onMark: (String) -> Void = { _ in }
     private var ink: PdfInkOverlay?
@@ -45,7 +47,10 @@ final class PdfKitReader: NSObject, ReaderEngine {
     }
 
     /// Puts a pen canvas over every page; call before [open].
-    func keepInk(books: IosBooks, id: String) { ink = PdfInkOverlay(books: books, id: id) }
+    func keepInk(books: IosBooks, id: String) {
+        ink = PdfInkOverlay(books: books, id: id)
+        ink?.onInvert = { [weak self] in if let self { show(marks: marks) } }
+    }
 
     /// While writing, the pen draws on the pages instead of selecting and scrolling them.
     var writing: Bool {
@@ -54,14 +59,15 @@ final class PdfKitReader: NSObject, ReaderEngine {
     }
 
     /// A copy of the book with its marks and ink drawn into it, for sharing; the stored file is never written.
-    func annotatedCopy(title: String) -> URL? {
+    /// [inverted]: the copy is going to be inverted, so its colours are the ones that come out right.
+    func annotatedCopy(title: String, inverted: Bool = false) -> URL? {
         guard let source = view.document?.documentURL, let copy = PDFDocument(url: source) else { return nil }
-        for mark in drawn {
-            guard let page = mark.page, let index = view.document?.index(for: page), let target = copy.page(at: index),
-                  let clone = mark.copy() as? PDFAnnotation else { continue }
-            target.addAnnotation(clone)
+        // Made anew: a copied annotation still belongs to the page on screen, and the file is written without it.
+        for mark in marks {
+            guard let page = copy.page(at: Int(mark.page)) else { continue }
+            Self.annotations(mark, inverted: inverted).forEach(page.addAnnotation)
         }
-        ink?.draw(into: copy)
+        ink?.draw(into: copy, inverted: inverted)
         let name = title.components(separatedBy: CharacterSet(charactersIn: "/\\:")).joined(separator: "_")
         let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(name + " (annotated).pdf")
         return copy.write(to: url) ? url : nil
@@ -119,46 +125,60 @@ final class PdfKitReader: NSObject, ReaderEngine {
         return page.thumbnail(of: CGSize(width: bounds.width * scale, height: bounds.height * scale), for: .cropBox).cgImage
     }
 
+    private static func color(_ argb: Int32, underline: Bool) -> UIColor { PdfInkOverlay.color(argb).withAlphaComponent(underline ? 1 : 0.5) }
+
+    func show(_ annotations: [ReaderAnnotation], books: IosBooks) {
+        show(marks: annotations.filter { $0.kind == .highlight || $0.kind == .underline }.map {
+            ($0.id, $0.page, books.rects(annotation: $0), $0.color, $0.kind == .underline, books.underlineStyle(annotation: $0))
+        })
+    }
+
     /// Draws the saved marks over the pages; the PDF file itself is never written.
-    func show(marks: [(id: String, page: Int32, rects: [PdfMarkRect], color: Int32, underline: Bool, style: String)]) {
+    func show(marks: [Mark]) {
+        self.marks = marks
         drawn.forEach { $0.page?.removeAnnotation($0) }
         drawn = []
         markIds = [:]
         for mark in marks {
             guard let page = view.document?.page(at: Int(mark.page)) else { continue }
-            let value = UInt32(bitPattern: mark.color)
-            let color = UIColor(red: CGFloat((value >> 16) & 255) / 255, green: CGFloat((value >> 8) & 255) / 255,
-                                blue: CGFloat(value & 255) / 255, alpha: mark.underline ? 1 : 0.5)
-            for rect in mark.rects {
-                let bounds = CGRect(x: CGFloat(rect.left), y: CGFloat(rect.bottom),
-                                    width: CGFloat(rect.right - rect.left), height: CGFloat(rect.top - rect.bottom))
-                let annotation: PDFAnnotation
-                if mark.underline && mark.style != "solid" {
-                    // PDF has no dashed or wavy underline: they are drawn as ink, which the shared copy keeps.
-                    annotation = PDFAnnotation(bounds: bounds.insetBy(dx: 0, dy: -3), forType: .ink, withProperties: nil)
-                    let line = UIBezierPath()
-                    let base = CGFloat(3)
-                    if mark.style == "wavy" {
-                        line.move(to: CGPoint(x: 0, y: base))
-                        for x in stride(from: CGFloat(1), through: bounds.width, by: 1) { line.addLine(to: CGPoint(x: x, y: base + sin(x / 6 * 2 * .pi) * 1.5)) }
-                    } else {
-                        for x in stride(from: CGFloat(0), to: bounds.width, by: 6) {
-                            line.move(to: CGPoint(x: x, y: base))
-                            line.addLine(to: CGPoint(x: min(x + 4, bounds.width), y: base))
-                        }
-                    }
-                    let border = PDFBorder()
-                    border.lineWidth = 1.2
-                    annotation.border = border
-                    annotation.add(line)
-                } else {
-                    annotation = PDFAnnotation(bounds: bounds, forType: mark.underline ? .underline : .highlight, withProperties: nil)
-                }
-                annotation.color = color
+            for annotation in Self.annotations(mark, inverted: ink?.inverted == true) {
                 page.addAnnotation(annotation)
                 drawn.append(annotation)
                 markIds[ObjectIdentifier(annotation)] = mark.id
             }
+        }
+    }
+
+    /// One annotation for each line of a mark. [inverted]: in the colours that come out right under the dark page theme.
+    private static func annotations(_ mark: Mark, inverted: Bool) -> [PDFAnnotation] {
+        let color = Self.color(inverted ? NightColour.swap(mark.color) : mark.color, underline: mark.underline)
+        return mark.rects.map { rect in
+            let bounds = CGRect(x: CGFloat(rect.left), y: CGFloat(rect.bottom),
+                                width: CGFloat(rect.right - rect.left), height: CGFloat(rect.top - rect.bottom))
+            let annotation: PDFAnnotation
+            if mark.underline && mark.style != "solid" {
+                // PDF has no dashed or wavy underline: they are drawn as ink, which the shared copy keeps.
+                annotation = PDFAnnotation(bounds: bounds.insetBy(dx: 0, dy: -3), forType: .ink, withProperties: nil)
+                let line = UIBezierPath()
+                let base = CGFloat(3)
+                if mark.style == "wavy" {
+                    line.move(to: CGPoint(x: 0, y: base))
+                    for x in stride(from: CGFloat(1), through: bounds.width, by: 1) { line.addLine(to: CGPoint(x: x, y: base + sin(x / 6 * 2 * .pi) * 1.5)) }
+                } else {
+                    for x in stride(from: CGFloat(0), to: bounds.width, by: 6) {
+                        line.move(to: CGPoint(x: x, y: base))
+                        line.addLine(to: CGPoint(x: min(x + 4, bounds.width), y: base))
+                    }
+                }
+                let border = PDFBorder()
+                border.lineWidth = 1.2
+                annotation.border = border
+                annotation.add(line)
+            } else {
+                annotation = PDFAnnotation(bounds: bounds, forType: mark.underline ? .underline : .highlight, withProperties: nil)
+            }
+            annotation.color = color
+            return annotation
         }
     }
 

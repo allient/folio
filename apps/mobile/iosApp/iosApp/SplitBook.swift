@@ -61,7 +61,7 @@ struct SplitReader<Book: View>: View {
         case .book(let id):
             if core.books.format(id: id) == "epub" { EpubScreen(library: library, bookId: id, second: true) }
             else if let path = core.books.filePath(id: id) {
-                SplitBook(id: id, path: path, start: Int(core.books.savedPage(id: id)))
+                SplitBook(books: core.books, id: id, path: path, start: Int(core.books.savedPage(id: id)))
                     .modifier(ScreenBar(title: core.books.documents.first { $0.id == id }?.title ?? "") {})
             } else { missing }
         case .notebook(let id):
@@ -92,7 +92,8 @@ struct ScreenBar<Buttons: View>: ViewModifier {
                 if !hidden {
                     HStack(spacing: 4) {
                         Button("Close split view", systemImage: "xmark", action: closePane).frame(width: 40, height: 44)
-                        Text(title).font(.headline).lineLimit(1)
+                        // First in line for the room: the buttons scroll, and would take all of it.
+                        Text(title).font(.headline).lineLimit(1).frame(maxWidth: 180, alignment: .leading).layoutPriority(2)
                         Spacer(minLength: 4)
                         ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 14) { buttons() }.frame(minHeight: 44) }
                             .defaultScrollAnchor(.trailing).fixedSize(horizontal: false, vertical: true)
@@ -111,14 +112,16 @@ struct ScreenBar<Buttons: View>: ViewModifier {
     }
 }
 
-/// A second PDF to read. It only reads: the book's marks and place are not changed, and it keeps a place of its own.
+/// A second PDF to read. It shows the book's marks and ink but changes neither them nor its place: it keeps its own.
 private struct SplitBook: UIViewRepresentable {
+    let books: IosBooks
     let id: String
     let path: String
     let start: Int
 
     final class Place: NSObject {
         var id = ""
+        let reader = PdfKitReader()
         @objc func turned(_ note: Notification) {
             guard let view = note.object as? PDFView, let page = view.currentPage, let index = view.document?.index(for: page) else { return }
             UserDefaults.standard.set(index, forKey: "split-page." + id)
@@ -128,10 +131,11 @@ private struct SplitBook: UIViewRepresentable {
     func makeCoordinator() -> Place { Place() }
 
     func makeUIView(context: Context) -> PDFView {
-        let view = PDFView()
-        view.autoScales = true
+        let reader = context.coordinator.reader
+        let view = reader.nativeView as! PDFView
         view.backgroundColor = .secondarySystemBackground
-        view.document = PDFDocument(url: URL(fileURLWithPath: path))
+        reader.keepInk(books: books, id: id)
+        if reader.open(path: path) { reader.show(books.annotations(documentId: id), books: books) }
         context.coordinator.id = id
         let saved = UserDefaults.standard.object(forKey: "split-page." + id) as? Int ?? start
         // PDFKit can only jump once the view has been laid out.
@@ -144,7 +148,10 @@ private struct SplitBook: UIViewRepresentable {
 
     func updateUIView(_ view: PDFView, context: Context) {}
 
-    static func dismantleUIView(_ view: PDFView, coordinator: Place) { NotificationCenter.default.removeObserver(coordinator) }
+    static func dismantleUIView(_ view: PDFView, coordinator: Place) {
+        NotificationCenter.default.removeObserver(coordinator)
+        coordinator.reader.close()
+    }
 }
 
 /// Typed notes tied to places in the book. A draft is kept until it is saved.

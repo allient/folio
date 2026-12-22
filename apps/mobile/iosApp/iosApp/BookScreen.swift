@@ -76,8 +76,9 @@ struct BookScreen: View {
     }
 
     private func exportAdjusted() {
-        guard let marked = model.reader.annotatedCopy(title: books.documents.first { $0.id == bookId }?.title ?? "Book") else { return }
         let display = shownDisplay, dark = scheme == .dark
+        let inverted = display.theme == "dark" || display.theme == "auto" && dark
+        guard let marked = model.reader.annotatedCopy(title: books.documents.first { $0.id == bookId }?.title ?? "Book", inverted: inverted) else { return }
         DispatchQueue.global(qos: .userInitiated).async {
             let url = adjustedPdf(marked, display: display, dark: dark)
             DispatchQueue.main.async { if let url { shareFiles([url]) } }
@@ -222,9 +223,7 @@ fileprivate final class BookModel: NSObject, ObservableObject, ReaderListener {
     private func refresh() {
         guard let books else { return }
         annotations = books.annotations(documentId: id)
-        reader.show(marks: annotations.filter { $0.kind == .highlight || $0.kind == .underline }.map {
-            ($0.id, $0.page, books.rects(annotation: $0), $0.color, $0.kind == .underline, books.underlineStyle(annotation: $0))
-        })
+        reader.show(annotations, books: books)
     }
 
     func toggleWriting() {
