@@ -13,8 +13,18 @@ struct NotebookScreen: View {
     var open: (String) -> Void = { _ in }
     /// Shares the notebook as "pdf" or "folio", or the page at an index as "png".
     var export: (_ format: String, _ page: Int) -> Void = { _, _ in }
-    @State private var index = 0
+    /// Opens on the page it was left on.
+    @State private var index: Int
     @State private var choosingPaper = false
+
+    init(library: LibraryModel, noteId: String, open: @escaping (String) -> Void = { _ in }, export: @escaping (_ format: String, _ page: Int) -> Void = { _, _ in }) {
+        self.library = library
+        self.noteId = noteId
+        self.open = open
+        self.export = export
+        _index = State(initialValue: Int(library.core.lastPage(id: noteId)))
+    }
+
     @State private var showingPages = false
     @State private var arranging = false
     @State private var photo: PhotosPickerItem?
@@ -603,7 +613,7 @@ struct NotebookScreen: View {
                 // Ink still held by the lasso would be a second selection.
                 .onChange(of: arranging) { if arranging { (PenBox.shared.active as? PencilInkSurface)?.letGo() } }
                 .onDisappear { recorder.stop(); library.forgetSteps() }
-                .onChange(of: page.id) { if !scrolling { library.forgetSteps() } }
+                .onChange(of: page.id) { if !scrolling { library.forgetSteps() }; library.core.pageSeen(id: noteId, pageId: page.id) }
                 .sheet(isPresented: $stamping) {
                     StampSheet(group: $stickerGroup, stamp: { id in insert(page) { library.core.addStamp(noteId: noteId, pageId: page.id, stampId: id) } },
                                sticker: { picture in

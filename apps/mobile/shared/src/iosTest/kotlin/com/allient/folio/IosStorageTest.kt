@@ -475,6 +475,13 @@ class IosStorageTest {
         assertEquals(id, core.readingNotebook("Notizen · A", "Notas · A", "From A · PDF page 2"))
         assertEquals(listOf("From A · PDF page 1", "From A · PDF page 2"), core.notebook(id)!!.pages.map { it.outline })
         assertEquals(core.notebook(id)!!.pages.last().id, core.notebook(id)!!.lastViewedPageId)
+        assertEquals(1, core.lastPage(id))
+        val changed = core.notebook(id)!!.updatedAt
+        core.pageSeen(id, core.notebook(id)!!.pages.first().id)
+        assertEquals(0, core.lastPage(id))
+        core.pageSeen(id, "gone")
+        assertEquals(0, core.lastPage(id))
+        assertEquals(changed, core.notebook(id)!!.updatedAt)
     }
 
     @Test fun picturesBecomePagesAndSeveralPagesAreColouredOrDeletedAtOnce() {

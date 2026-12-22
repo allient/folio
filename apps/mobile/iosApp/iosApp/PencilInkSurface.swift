@@ -197,6 +197,7 @@ final class PencilInkSurface: NSObject, InkSurface, InkSteps, PKCanvasViewDelega
     func show(strokes: [NativeStroke]) {
         guard canvas.bounds.width > 0 else { pending = strokes; return }
         replaceAll(Self.drawing(strokes, size: size, origin: world?.origin ?? .zero))
+        repaint()
     }
 
     private func replaceAll(_ drawing: PKDrawing) {
@@ -260,14 +261,43 @@ final class PencilInkSurface: NSObject, InkSurface, InkSteps, PKCanvasViewDelega
     private func step(_ run: () -> Void) {
         let old = canvas.drawing
         run()
-        if canvas.drawing != old { changed() }
+        if canvas.drawing != old { changed(); repaint() }
+    }
+    private var repainting = false
+    private var repaintWork: DispatchWorkItem?
+    /// PencilKit can leave parts of a page blank after a change, with the ink still there. A zoom too small to see makes
+    /// it draw every part again. Only at rest: never under a pen, a pinch or a scroll.
+    /// The save that follows a change is what upsets it (7 of 41 undo steps cut, none without saving). Soon after the change
+    /// this cures it; 0.2 s later it does not.
+    private func repaint() {
+        guard world == nil else { return }
+        repaintWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, canvas.window != nil, canvas.zoomScale == 1, idle else { return }
+            let offset = canvas.contentOffset, most = canvas.maximumZoomScale
+            repainting = true
+            canvas.maximumZoomScale = max(most, 1.01)
+            canvas.zoomScale = 1.01
+            DispatchQueue.main.async {
+                self.canvas.zoomScale = 1
+                self.canvas.maximumZoomScale = most
+                self.canvas.contentOffset = offset
+                self.repainting = false
+            }
+        }
+        repaintWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: work)
+    }
+    private var idle: Bool {
+        beforeErasing == nil && !canvas.isTracking && !canvas.isZooming && !canvas.isDragging && !canvas.isDecelerating
+            && ![.began, .changed].contains(canvas.drawingGestureRecognizer.state)
     }
     func canUndo() -> Bool { canvas.undoManager?.canUndo ?? false }
     func canRedo() -> Bool { canvas.undoManager?.canRedo ?? false }
     func close() { finishErasing(); listener = nil; canvas.delegate = nil; following = nil }
 
-    func scrollViewDidScroll(_ scrollView: UIScrollView) { onViewportChange() }
-    func scrollViewDidZoom(_ scrollView: UIScrollView) { onViewportChange() }
+    func scrollViewDidScroll(_ scrollView: UIScrollView) { if !repainting { onViewportChange() } }
+    func scrollViewDidZoom(_ scrollView: UIScrollView) { if !repainting { onViewportChange() } }
     func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
         guard !silent else { return }
         PenBox.shared.active = self
@@ -297,6 +327,7 @@ final class PencilInkSurface: NSObject, InkSurface, InkSteps, PKCanvasViewDelega
             replace(with: result)
         }
         changed()
+        repaint()
     }
 
     func canvasViewDidBeginUsingTool(_ canvasView: PKCanvasView) {

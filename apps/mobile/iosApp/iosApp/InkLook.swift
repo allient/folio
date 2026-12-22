@@ -10,15 +10,20 @@ enum InkLook {
         case .highlighter: 1.5
         case .chalk, .spray: 1.62
         case .paint: 1.65
-        case .fountain, .brushPen: 1.24
         default: 1
         }
     }
 
-    /// PencilKit's point size for a line [width] wide, and back. A pencil's points grow slower than its line: the rest
-    /// is its grain, thrown further to the sides.
-    private static func side(_ width: CGFloat, _ pen: Pen) -> CGFloat { pen == .pencil ? 0.706 + 0.206 * width : width / spread(pen) }
-    private static func line(_ side: CGFloat, _ pen: Pen) -> CGFloat { pen == .pencil ? max((side - 0.706) / 0.206, 0.5) : side * spread(pen) }
+    /// PencilKit's point size for a line [width] wide, and back. The solid pens draw twice their points' size less 4, so
+    /// a point of 2 draws nothing. A pencil's points grow slower than its line: the rest is its grain, thrown further to
+    /// the sides. The reed is measured across its nib.
+    private static func side(_ width: CGFloat, _ pen: Pen) -> CGFloat {
+        pen == .pencil ? 0.706 + 0.206 * width : pen == .calligraphy ? 0.6 + 0.55 * width : solid(pen) ? width / 2 + 2 : width / spread(pen)
+    }
+    private static func line(_ side: CGFloat, _ pen: Pen) -> CGFloat {
+        pen == .pencil ? max((side - 0.706) / 0.206, 0.5) : pen == .calligraphy ? max((side - 0.6) / 0.55, 0.1) : solid(pen) ? max(side * 2 - 4, 0.1) : side * spread(pen)
+    }
+    private static func solid(_ pen: Pen) -> Bool { [.pen, .gel, .fineliner, .marker, .fountain, .brushPen].contains(pen) }
 
     /// The width at no pressure and at full pressure, as shares of the stroke's; the pens' are Android's.
     private static func swell(_ pen: Pen) -> (low: CGFloat, high: CGFloat)? {

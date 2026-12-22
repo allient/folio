@@ -158,6 +158,14 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
         if (last?.outline != context) edit(existing.id) { it.copy(pages = it.pages + page, lastViewedPageId = page.id, updatedAt = nowMillis()) }
         return existing.id
     }
+    /** The page the notebook was left on, where it opens again. */
+    fun lastPage(id: String): Int = notebook(id)?.let { note -> note.pages.indexOfFirst { it.id == note.lastViewedPageId } }?.coerceAtLeast(0) ?: 0
+    /** Notes the page being looked at. Looking is not a change, so the notebook keeps its date; a canvas keeps its pin. */
+    fun pageSeen(id: String, pageId: String) {
+        val note = notebook(id) ?: return
+        if (note.infiniteCanvas || note.lastViewedPageId == pageId || note.pages.none { it.id == pageId }) return
+        edit(id) { it.copy(lastViewedPageId = pageId) }
+    }
     fun rename(id: String, title: String) { if (title.isNotBlank()) edit(id) { it.copy(title = title.trim(), updatedAt = nowMillis()) } }
     fun toggleFavorite(id: String) = edit(id) { it.copy(favorite = !it.favorite, updatedAt = nowMillis()) }
     fun move(id: String, folderId: String?) = edit(id) { it.copy(folderId = folderId, updatedAt = nowMillis()) }

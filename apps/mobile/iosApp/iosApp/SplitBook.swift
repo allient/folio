@@ -212,7 +212,9 @@ struct SplitMenu: View {
                 let title = core.books.documents.first { $0.id == bookId }?.title ?? ""
                 let notebook = core.readingNotebook(title: String(localized: "Notes · \(title)"), legacyTitle: "Notes · " + title,
                                                     context: String(localized: "From \(title) · \(place())"))
-                beside = .notebook(notebook)
+                // Already open: opened again, so it goes to the page just added.
+                if beside == .notebook(notebook) { beside = nil }
+                DispatchQueue.main.async { beside = .notebook(notebook) }
             }
             Button("Text notes", systemImage: "text.alignleft") { beside = .notes }
             Picker("Split screen style", selection: $horizontal) {
