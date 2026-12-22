@@ -14,10 +14,24 @@ final class PageCanvasView: PKCanvasView {
         super.willMove(toWindow: newWindow)
         if newWindow == nil { onLeave() }
     }
+    /// The lasso makes the canvas a place to type (iPadOS 27): the keyboard came up over the page with the next panel.
+    private let noKeyboard = UIView()
+    override var inputView: UIView? { noKeyboard }
+    private var typing: AnyCancellable?
+    /// The ink a loop holds counts as a text field too, and brought a bar of suggested words over the page.
+    private func hideSuggestions() {
+        func focused(in view: UIView) -> UIView? { view.isFirstResponder ? view : view.subviews.lazy.compactMap { focused(in: $0) }.first }
+        guard let field = focused(in: self), !(field.inputAssistantItem.leadingBarButtonGroups.isEmpty && field.inputAssistantItem.trailingBarButtonGroups.isEmpty) else { return }
+        field.inputAssistantItem.leadingBarButtonGroups = []
+        field.inputAssistantItem.trailingBarButtonGroups = []
+        field.reloadInputViews()
+    }
     /// From iPadOS 26 a drag to the right anywhere goes back a screen, and took strokes and page turns with it. A drag
     /// from the edge still goes back.
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        typing = window == nil ? nil : NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)
+            .sink { [weak self] _ in self?.hideSuggestions() }
         guard window != nil, #available(iOS 26.0, *) else { return }
         var next: UIResponder? = self
         while let responder = next {
@@ -81,7 +95,9 @@ final class PencilInkSurface: NSObject, InkSurface, InkSteps, PKCanvasViewDelega
 
     private func follow() {
         guard wantsPicker else { return }
-        canvas.tool = PenBox.shared.tool(scale: scale)
+        let tool = PenBox.shared.tool(scale: scale)
+        // Setting the lasso again lets go of what it holds.
+        if !(tool is PKLassoTool && canvas.tool is PKLassoTool) { canvas.tool = tool }
         canvas.isRulerActive = PenBox.shared.ruler
         // With the Pan tool nothing writes and every finger, or the Pencil, moves the page.
         let panning = PenBox.shared.choice == .pan
@@ -96,6 +112,7 @@ final class PencilInkSurface: NSObject, InkSurface, InkSteps, PKCanvasViewDelega
     }
 
     private var resizing = false
+    private var settling: DispatchWorkItem?
 
     private func laidOut() {
         guard canvas.bounds.width > 0 else { return }
@@ -122,8 +139,21 @@ final class PencilInkSurface: NSObject, InkSurface, InkSteps, PKCanvasViewDelega
         guard now.width > 0, placed != .zero, placed != now else { return }
         canvas.zoomScale = 1
         canvas.contentSize = now
-        let grow = CGAffineTransform(scaleX: now.width / placed.width, y: now.height / placed.height)
-        // New strokes, not the same ones transformed: PencilKit takes those for unchanged and leaves the old picture.
+        refit(CGAffineTransform(scaleX: now.width / placed.width, y: now.height / placed.height))
+        // While a change of size is animated PencilKit can still leave parts of the page blank: once it has settled, again.
+        let count = strokeCount
+        settling?.cancel()
+        let settle = DispatchWorkItem { [weak self] in
+            guard let self, placed == canvas.bounds.size, strokeCount == count, canvas.zoomScale == 1, beforeErasing == nil,
+                  ![.began, .changed].contains(canvas.drawingGestureRecognizer.state) else { return }
+            refit(.identity)
+        }
+        settling = settle
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: settle)
+    }
+
+    /// New strokes, not the same ones transformed: PencilKit takes those for unchanged and leaves the old picture.
+    private func refit(_ grow: CGAffineTransform) {
         replaceAll(PKDrawing(strokes: canvas.drawing.strokes.map {
             PKStroke(ink: $0.ink, path: $0.path, transform: $0.transform.concatenating(grow), mask: $0.mask, randomSeed: $0.randomSeed)
         }))

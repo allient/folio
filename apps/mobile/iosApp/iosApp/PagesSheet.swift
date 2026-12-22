@@ -50,6 +50,9 @@ struct PagesSheet: View {
                     case .tags: tagList(note)
                     }
                 }
+                // On every tab, or the tabs would jump under the finger; searching shows the pages found.
+                .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find in notebook")
+                .onChange(of: query) { if !query.isEmpty { tab = .pages } }
                 .background(Color(.systemGroupedBackground))
                 .overlay { if working { ProgressView().controlSize(.large).padding(32).background(.regularMaterial, in: .rect(cornerRadius: 16)) } }
                 .disabled(working)
@@ -142,7 +145,6 @@ struct PagesSheet: View {
                 }
             }
         }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find in notebook")
         .overlay { if shown.isEmpty { ContentUnavailableView.search(text: query) } }
     }
 

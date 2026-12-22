@@ -604,6 +604,8 @@ extension NotebookScreen {
 
         func body(content: Content) -> some View {
             content
+                // A dialog's keyboard covers the page; it must not make it smaller.
+                .ignoresSafeArea(.keyboard)
                 .sheet(item: screen.$sheet) { sheet in
                     switch sheet {
                     case .text(let id, let code):

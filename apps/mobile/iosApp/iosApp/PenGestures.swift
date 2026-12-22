@@ -121,7 +121,7 @@ struct PenGesturesMenu: View {
     @ObservedObject private var box = PenBox.shared
 
     var body: some View {
-        Menu("Pen gestures", systemImage: "scribble.variable") {
+        Menu {
             Toggle("Write with finger", isOn: $box.fingersWrite)
             Toggle("Hold to perfect shapes", isOn: $shapes)
             Toggle("Straight highlighter", isOn: $straight)
@@ -130,6 +130,9 @@ struct PenGesturesMenu: View {
                 .pickerStyle(.menu)
             Picker("Pencil squeeze", selection: $squeeze) { ForEach(PencilAction.allCases) { Text($0.title).tag($0.rawValue) } }
                 .pickerStyle(.menu)
+        } label: {
+            // The whole row opens it, not only its words.
+            Label("Pen gestures", systemImage: "scribble.variable").frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
         }
     }
 }

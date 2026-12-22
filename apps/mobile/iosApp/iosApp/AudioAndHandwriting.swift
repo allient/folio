@@ -201,10 +201,12 @@ struct ReadWritingSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItemGroup(placement: .confirmationAction) {
-                    if let replace { Button("Replace writing") { replace(text); dismiss() }.disabled(text.isEmpty) }
+                ToolbarItem(placement: .confirmationAction) { Button("Add to page") { add(text); dismiss() }.disabled(text.isEmpty) }
+                // Below, or the title is cut.
+                ToolbarItemGroup(placement: .bottomBar) {
                     Button("Copy") { UIPasteboard.general.string = text; dismiss() }.disabled(text.isEmpty)
-                    Button("Add to page") { add(text); dismiss() }.disabled(text.isEmpty)
+                    Spacer()
+                    if let replace { Button("Replace writing") { replace(text); dismiss() }.disabled(text.isEmpty) }
                 }
             }
         }
