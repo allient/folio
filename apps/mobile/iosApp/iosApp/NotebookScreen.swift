@@ -556,6 +556,8 @@ struct NotebookScreen: View {
                         Handwriting.read(found.ids.isEmpty ? library.core.strokes(noteId: noteId, pageId: page.id) : library.core.strokesWithIds(noteId: noteId, pageId: page.id, ids: found.ids), aspect: aspect) { words, _ in done(words) }
                     }) { words in insert(page) { _ = library.core.addText(noteId: noteId, pageId: page.id, text: words) } }
                 }
+                // Ink still held by the lasso would be a second selection.
+                .onChange(of: arranging) { if arranging { (PenBox.shared.active as? PencilInkSurface)?.letGo() } }
                 .onDisappear { recorder.stop(); library.forgetSteps() }
                 .onChange(of: page.id) { if !scrolling { library.forgetSteps() } }
                 .sheet(isPresented: $stamping) {
@@ -630,6 +632,8 @@ extension NotebookScreen {
                 }
                 .fileImporter(isPresented: screen.$pickingFile, allowedContentTypes: [.item]) { if case .success(let url) = $0 { screen.attach(url, page) } }
                 .quickLookPreview(screen.$preview)
+                // Alerts are glass over the page: sage on them could not be read in the dark theme.
+                .tint(Color.sage)
                 .alert("Link to a website", isPresented: screen.$linkingSite) {
                     TextField("Address", text: screen.$draft).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     Button("Cancel", role: .cancel) {}
@@ -652,6 +656,7 @@ extension NotebookScreen {
                     }
                 }
                 .alert(screen.problem.map { Text($0) } ?? Text(verbatim: ""), isPresented: Binding(get: { screen.problem != nil }, set: { if !$0 { screen.problem = nil } })) { Button("OK") {} }
+                .tint(Color.primary)
         }
 
         private var others: [Notebook] { core.allNotes().filter { $0.id != noteId } }

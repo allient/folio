@@ -159,6 +159,13 @@ final class PencilInkSurface: NSObject, InkSurface, InkSteps, PKCanvasViewDelega
         }))
     }
 
+    /// Drops what the lasso holds: only a change of tool does that.
+    func letGo() {
+        guard let lasso = canvas.tool as? PKLassoTool else { return }
+        canvas.tool = PKInkingTool(.pen)
+        canvas.tool = lasso
+    }
+
     private var scale: CGFloat { size.width / pageUnits }
     private var size: CGSize { world?.page ?? CGSize(width: max(canvas.bounds.width, 1), height: max(canvas.bounds.height, 1)) }
 

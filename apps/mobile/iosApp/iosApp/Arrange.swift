@@ -125,11 +125,13 @@ struct ArrangeLayer: View {
             .overlay(alignment: .bottom) { bar(frames.filter { chosen.contains($0.0) }.map(\.1).reduce(inkFrame(place) ?? .null) { $0.union($1) }, place) }
         }
         .onChange(of: page.id) { picked = [] }
+        .tint(Color.sage)
         .alert("Tag selection", isPresented: Binding(get: { !tagging.isEmpty }, set: { if !$0 { tagging = [] } })) {
             TextField("Tag", text: $tag)
             Button("Cancel", role: .cancel) {}
             Button("Save") { core.tagInk(noteId: noteId, pageId: page.id, ids: tagging, tag: tag) }
         } message: { Text("Search in the page manager finds the page by its tags.") }
+        .tint(Color.primary) // The alert is glass over the page.
     }
 
     // MARK: What is chosen
@@ -249,8 +251,11 @@ struct ArrangeLayer: View {
             chosen = []
         }
         if viewport == nil {
+            let pages = core.notebook(id: noteId)?.pages ?? []
             Button("Move to previous page", systemImage: "arrow.up.doc") { _ = core.moveToPage(noteId: noteId, pageId: page.id, ids: ids, direction: -1); chosen = [] }
+                .disabled(pages.first?.id == page.id)
             Button("Move to next page", systemImage: "arrow.down.doc") { _ = core.moveToPage(noteId: noteId, pageId: page.id, ids: ids, direction: 1); chosen = [] }
+                .disabled(pages.last?.id == page.id)
         }
         Button("Delete", systemImage: "trash", role: .destructive) { remove(ids) }
     }

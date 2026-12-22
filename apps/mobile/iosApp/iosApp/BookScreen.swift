@@ -141,11 +141,13 @@ struct BookScreen: View {
             .sheet(isPresented: $showingContents) { ContentsSheet(model: model) }
             .sheet(isPresented: $choosingColour, onDismiss: { model.mark(underline: false, color: Int32(truncatingIfNeeded: markColor)) }) { MarkColorSheet(color: $markColor) }
             .sheet(item: $model.editing) { MarkEditor(mark: $0, save: model.edit, remove: model.remove) }
+            .tint(Color.sage)
             .alert("Go to page", isPresented: $goingTo) {
                 TextField("1–\(Int(model.count))", text: $pageDraft).keyboardType(.numberPad)
                 Button("Cancel", role: .cancel) {}
                 Button("Go") { if let page = Int32(pageDraft) { model.reader.goTo(page: min(max(page, 1), model.count) - 1) } }
             }
+            .tint(Color.primary) // The alert is glass over the page.
             .sheet(isPresented: $customizing) {
                 ToolbarCustomizer(title: "Customize toolbar", tools: Self.barTools, order: $toolOrder, hidden: $hiddenTools)
             }

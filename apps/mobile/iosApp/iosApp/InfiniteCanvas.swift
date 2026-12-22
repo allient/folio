@@ -66,11 +66,13 @@ struct PinsMenu: View {
                 }
             }
         }
+        .tint(Color.sage)
         .alert("Pin name", isPresented: $naming) {
             TextField("Pin name", text: $name)
             Button("Cancel", role: .cancel) {}
             Button("Save") { save() }
         }
+        .tint(Color.primary) // The alert is glass over the page.
     }
 
     private func save() {

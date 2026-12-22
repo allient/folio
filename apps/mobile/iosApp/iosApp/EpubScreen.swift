@@ -54,11 +54,13 @@ struct EpubScreen: View {
         })
         .sheet(isPresented: $showingContents) { EpubPanel(model: model) { showingContents = false } }
         .sheet(item: $model.editing) { MarkEditor(mark: $0, save: model.edit, remove: model.remove) }
+        .tint(Color.sage)
         .alert("Note", isPresented: Binding(get: { model.noting != nil }, set: { if !$0 { model.noting = nil } })) {
             TextField("Note", text: $note)
             Button("Save") { model.saveNote(note); note = "" }
             Button("Cancel", role: .cancel) { note = "" }
         } message: { Text(model.noting?.quote ?? "") }
+        .tint(Color.primary) // The alert is glass over the page.
         .overlay {
             if let problem = model.problem {
                 ContentUnavailableView(problem, systemImage: "book.closed",
