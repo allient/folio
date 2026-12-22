@@ -101,69 +101,23 @@ struct StudyLayer: View {
     }
 }
 
-/// A pointer for showing things to others: the trail fades and nothing is saved.
-struct LaserLayer: View {
-    @State private var points: [(CGPoint, Date, Int)] = []
-    @State private var stroke = 0
-
-    var body: some View {
-        TimelineView(.animation) { timeline in
-            Canvas { context, _ in
-                for (previous, next) in zip(points, points.dropFirst()) where previous.2 == next.2 {
-                    let left = 1 - timeline.date.timeIntervalSince(next.1)
-                    guard left > 0 else { continue }
-                    var path = Path()
-                    path.move(to: previous.0); path.addLine(to: next.0)
-                    context.stroke(path, with: .color(.red.opacity(left)), style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                }
-            }
-        }
-        .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 0)
-            .onChanged {
-                points.removeAll { Date().timeIntervalSince($0.1) > 1.2 }
-                points.append(($0.location, Date(), stroke))
-            }
-            .onEnded { _ in stroke += 1 })
-    }
-}
-
-/// A focus timer in the toolbar.
-struct FocusTimerButton: View {
-    @State private var end: Date?
-
-    var body: some View {
-        if let end {
-            TimelineView(.periodic(from: .now, by: 1)) { timeline in
-                let left = max(Int(end.timeIntervalSince(timeline.date).rounded()), 0)
-                Button(left == 0 ? "Time is up" : String(format: "%d:%02d", left / 60, left % 60)) { self.end = nil }.monospacedDigit()
-            }
-        } else {
-            Menu("Timer", systemImage: "timer") {
-                ForEach([5, 15, 25, 45], id: \.self) { minutes in
-                    Button("\(minutes) minutes") { end = Date().addingTimeInterval(Double(minutes) * 60) }
-                }
-            }
-        }
-    }
-}
-
-/// Stamps (editable ink) and stickers (pictures): anatomy diagrams and emoji.
+/// Stamps (editable ink) and stickers (pictures): anatomy diagrams and emoji. Those of the person's field come first.
 struct StampSheet: View {
+    /// "emoji:N", "anatomy" or a stamp group; empty opens the stamps, "emoji" the stickers.
     @Binding var group: String
     let stamp: (String) -> Void
     let sticker: (UIImage) -> Void
     @Environment(\.dismiss) private var dismiss
-    /// Android's sticker sets.
-    private static let emoji = [
-        "😀😃😄😁😆😅😂🤣😊😇🙂😉😍🥰😘😋😎🤓🤔😴🥳😭😡🤯😱🤗🙄😬🤩",
-        "🐶🐱🐭🐹🐰🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🐔🐧🐦🦉🦄🐝🦋🐢🐙🐬🐳🦒🐾",
-        "🍎🍊🍋🍌🍉🍇🍓🍒🥑🍕🍔🍟🌮🍣🍦🍩🍪🎂☕🍵🥤🍷",
-        "📚📖✏️🖊️📝📎📌✂️📏🧮💡🔬🔭🧪🎒🎓🏆🥇⏰📅💻📱🎧🎨🎸🎯",
-        "⭐🌟✨💫🔥💥💯✅❌❗❓💬💭🚀🌈☀️🌙⚡❄️🌸🌻🍀❤️🧡💛💚💙💜🖤👍👏🙌",
-        "🩺💊💉🩸🧬🦠🫀🫁🧠🦷🦴👁️👂👃🩻🩹🩼🧫🧪🔬🌡️⚕️🏥🚑😷🤒🤕🤧🥼🧴⏱️📋",
-        "🎨🖌️🖍️✏️📐📏🧩🖼️🔍🏗️🏛️🏠🧱🪟🚪⚙️🔧🔩🛠️🔨🧰🔌🔋🔦🧲⚗️⚛️🌍🪐💼📈📉📊💰🏦🤝🎵🎶🎼🎹🎻🎺🎷🥁🎤",
-    ].map { $0.map(String.init) }
+    @AppStorage("recentStamps") private var recentSaved = ""
+    @AppStorage("profession") private var profession = ""
+    @State private var query = ""
+    @State private var search = StickerWords()
+
+    private var sets: [StickerSets.Set] { StickerSets.shared.general + StickerSets.shared.fieldsFor(profession: profession) }
+    private var stampGroups: [String] { (recentSaved.isEmpty ? [] : ["recent"]) + Professions.shared.stampGroups(profession: profession) }
+    private var showsStamps: Bool { !group.hasPrefix("emoji") && group != "anatomy" }
+    private var stampGroup: String { stampGroups.contains(group) ? group : stampGroups[0] }
+    private var recent: [Stamps.Stamp] { recentSaved.split(separator: ",").compactMap { Stamps.shared.byId(id: String($0)) } }
 
     /// An outline diagram drawn in the editor's ink, on nothing.
     static func diagram(_ id: String) -> UIImage? {
@@ -199,41 +153,92 @@ struct StampSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack {
-                Picker("Group", selection: $group) {
-                    Text("Emoji").tag("emoji")
-                    Text("Anatomy").tag("anatomy")
-                    ForEach(Stamps.shared.groups, id: \.self) { Text($0.capitalized).tag($0) }
+            VStack(spacing: 8) {
+                Picker("Group", selection: Binding(get: { showsStamps }, set: { group = $0 ? "" : "emoji" })) {
+                    Text("Stamps").tag(true)
+                    Text("Stickers").tag(false)
                 }
-                .pickerStyle(.menu)
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+                if query.isEmpty { groups }
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 80))], spacing: 12) {
-                        if group == "emoji" {
-                            ForEach(Self.emoji.flatMap { $0 }, id: \.self) { value in
-                                Button { sticker(Self.picture(value)); dismiss() } label: { Text(value).font(.system(size: 48)) }
-                            }
-                        } else if group == "anatomy" {
-                            ForEach(AnatomyDiagrams.shared.ids, id: \.self) { id in
-                                let drawn = Self.diagram(AnatomyDiagrams.shared.PREFIX + id)
-                                Button { if let drawn { sticker(drawn) }; dismiss() } label: {
-                                    if let drawn { Image(uiImage: drawn).resizable().scaledToFit().frame(height: 80).background(.white, in: RoundedRectangle(cornerRadius: 8)) }
-                                }
-                                .accessibilityLabel(id)
-                            }
-                        } else {
-                            ForEach(Stamps.shared.inGroup(group: group), id: \.id) { item in
-                                Button { stamp(item.id); dismiss() } label: { StampPreview(stamp: item) }
-                                    .accessibilityLabel(item.id)
-                            }
-                        }
+                        if showsStamps { stamps } else { stickers }
                     }
                     .padding()
                 }
             }
-            .navigationTitle("Stamps and stickers")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: showsStamps ? Text("Search stamps") : Text("Search stickers"))
+            .navigationTitle(showsStamps ? "Stamps" : "Stickers")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        }
+        .task { search = await StickerWords.load() }
+    }
+
+    private var groups: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                if showsStamps {
+                    ForEach(stampGroups, id: \.self) { id in
+                        chip(stampGroup == id) { group = id } label: { Text(StickerWords.name("group." + id)).font(.subheadline) }
+                    }
+                } else {
+                    ForEach(Array(sets.enumerated()), id: \.offset) { index, set in
+                        chip(group == "emoji:\(index)" || (group == "emoji" && index == 0)) { group = "emoji:\(index)" } label: { Text(set.icon).font(.title3) }
+                        if set.field == "medical" {
+                            chip(group == "anatomy") { group = "anatomy" } label: { Text("Anatomy").font(.subheadline) }
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal)
         }
     }
+
+    private func chip(_ selected: Bool, action: @escaping () -> Void, @ViewBuilder label: () -> some View) -> some View {
+        Button(action: action) {
+            label().padding(.horizontal, 14).frame(minHeight: 40)
+                .background(selected ? Color.accentColor.opacity(0.2) : Color(.secondarySystemFill), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private var stamps: some View {
+        let shown = !query.isEmpty ? search.stamps(query) : stampGroup == "recent" ? recent : Stamps.shared.inGroup(group: stampGroup)
+        if shown.isEmpty { nothing }
+        ForEach(shown, id: \.id) { item in
+            Button {
+                recentSaved = Stamps.shared.withRecent(recent: recent.map(\.id), id: item.id, limit: 8).joined(separator: ",")
+                stamp(item.id)
+                dismiss()
+            } label: { StampPreview(stamp: item) }
+            .accessibilityLabel(StickerWords.name("stamp." + item.id))
+        }
+    }
+
+    @ViewBuilder
+    private var stickers: some View {
+        let all = sets.map { $0.emoji.map(String.init) }
+        let chosen = Int(group.dropFirst("emoji:".count)) ?? 0
+        let emoji = !query.isEmpty ? search.emoji(query, in: all.flatMap { $0 }) : group == "anatomy" ? [] : all[min(chosen, all.count - 1)]
+        let drawings = !query.isEmpty ? search.diagrams(query) : group == "anatomy" ? AnatomyDiagrams.shared.ids : []
+        if emoji.isEmpty && drawings.isEmpty { nothing }
+        ForEach(emoji, id: \.self) { value in
+            Button { sticker(Self.picture(value)); dismiss() } label: { Text(value).font(.system(size: 48)) }
+        }
+        ForEach(drawings, id: \.self) { id in
+            let drawn = Self.diagram(AnatomyDiagrams.shared.PREFIX + id)
+            Button { if let drawn { sticker(drawn) }; dismiss() } label: {
+                if let drawn { Image(uiImage: drawn).resizable().scaledToFit().frame(height: 80).background(.white, in: RoundedRectangle(cornerRadius: 8)) }
+            }
+            .accessibilityLabel(StickerWords.name("diagram." + id))
+        }
+    }
+
+    private var nothing: some View { Text("No results for “\(query)”").foregroundStyle(.secondary).gridCellColumns(3) }
 
     private static func picture(_ emoji: String) -> UIImage {
         let format = UIGraphicsImageRendererFormat()

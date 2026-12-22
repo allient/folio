@@ -50,6 +50,7 @@ struct LayersSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .presentationBackground(Color(.systemGroupedBackground))
     }
 
     private func row(_ layer: InkLayer, active: String) -> some View {

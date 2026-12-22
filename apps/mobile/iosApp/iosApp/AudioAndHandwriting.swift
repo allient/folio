@@ -6,6 +6,7 @@ import Shared
 /// Records and plays a notebook's audio. A recording is stored with the notebook when it stops.
 final class NoteRecorder: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published private(set) var recording = false
+    @Published private(set) var paused = false
     @Published private(set) var playing: String?
     @Published var problem: String?
     private var recorder: AVAudioRecorder?
@@ -35,8 +36,16 @@ final class NoteRecorder: NSObject, ObservableObject, AVAudioPlayerDelegate {
         }
     }
 
+    /// Pauses or goes on; whether it is paused now.
+    func togglePause() -> Bool {
+        guard let recorder, recording else { return false }
+        if paused { paused = !recorder.record() } else { recorder.pause(); paused = true }
+        return paused
+    }
+
     func stop() {
         guard let recorder, recording else { return }
+        paused = false
         recorder.stop()
         recording = false
         self.recorder = nil

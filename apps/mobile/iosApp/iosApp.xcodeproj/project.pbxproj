@@ -39,6 +39,12 @@
 			path = Configuration;
 			sourceTree = "<group>";
 		};
+		5E10C0DE00000000000000A1 /* emoji-keywords */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = "emoji-keywords";
+			path = "../androidApp/src/main/assets/emoji-keywords";
+			sourceTree = SOURCE_ROOT;
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -59,6 +65,7 @@
 			children = (
 				180771A4379294455F727860 /* Configuration */,
 				28F3B0F649B55234730AD581 /* iosApp */,
+				5E10C0DE00000000000000A1 /* emoji-keywords */,
 				3BAC9D8998EA098425C6EDBA /* Products */,
 			);
 			sourceTree = "<group>";
@@ -90,6 +97,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				28F3B0F649B55234730AD581 /* iosApp */,
+				5E10C0DE00000000000000A1 /* emoji-keywords */,
 			);
 			name = iosApp;
 			packageProductDependencies = (

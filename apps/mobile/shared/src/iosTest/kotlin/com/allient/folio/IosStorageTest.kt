@@ -380,4 +380,42 @@ class IosStorageTest {
         assertEquals(listOf(top), current().layers.map { it.id })
         assertTrue(current().strokes.isEmpty())
     }
+
+    @Test fun erasedPiecesKeepTheirLayerAndNewInkGoesOnTheActiveOne() {
+        val core = IosLibrary("$directory/pieces.db", books())
+        core.start()
+        repeat(100) { if (core.loading) NSRunLoop.mainRunLoop().runUntilDate(NSDate.dateWithTimeIntervalSinceNow(.05)) }
+        val noteId = core.createNotebook("Pieces", null, "ruled")
+        fun current() = core.notebook(noteId)!!.pages.first()
+        fun line(y: Float, end: Float = .8f) = NativeStroke("Pen", -1, 2f, listOf(InkPoint(.1f, y, 1f), InkPoint(end, y, 1f)))
+        val page = current().id
+        core.saveStrokes(noteId, page, listOf(line(.1f)))
+        core.addLayer(noteId, page)
+        val top = current().layers.last().id
+        assertEquals("ink", core.strokes(noteId, page).single().layerId)
+
+        val piece = line(.1f, end = .3f).also { it.layerId = "ink" }
+        core.saveStrokes(noteId, page, listOf(piece, line(.5f)))
+        assertEquals(listOf("ink", top), current().strokes.sortedBy { it.points.first().y }.map { it.layerId })
+    }
+
+    @Test fun timePausedIsNotCountedInARecording() {
+        val core = IosLibrary("$directory/paused.db", books())
+        core.start()
+        fun wait(seconds: Double) = NSRunLoop.mainRunLoop().runUntilDate(NSDate.dateWithTimeIntervalSinceNow(seconds))
+        repeat(100) { if (core.loading) wait(.05) }
+        val id = core.createNotebook("Paused", null, "ruled")
+        val page = core.notebook(id)!!.pages.single().id
+        core.recordingStarted()
+        core.recordingPaused(true)
+        wait(1.0)
+        core.recordingPaused(false)
+        core.saveStrokes(id, page, listOf(NativeStroke("Pen", -1, 2f, listOf(InkPoint(.1f, .2f, 1f), InkPoint(.3f, .25f, 1f)))))
+        val source = "$directory/paused.m4a"
+        FileSystem.SYSTEM.write(source.toPath()) { writeUtf8("x") }
+        core.addRecording(id, source, "take")
+        val recording = core.recordings(id).single()
+        assertTrue(recording.inkTimes.values.single() < 900)
+        FileSystem.SYSTEM.delete(recording.path.toPath())
+    }
 }

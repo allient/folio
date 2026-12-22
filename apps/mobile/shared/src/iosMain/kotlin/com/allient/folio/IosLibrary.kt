@@ -522,9 +522,15 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
     }
 
     private var recordingSince = 0L
+    private var recordingPausedAt = 0L
     private val inkTimes = mutableMapOf<String, Long>()
     /** From now until the recording is added, each stroke the pen adds is timed against it. */
-    fun recordingStarted() { recordingSince = nowMillis(); inkTimes.clear() }
+    fun recordingStarted() { recordingSince = nowMillis(); recordingPausedAt = 0; inkTimes.clear() }
+    /** Paused time is not in the recording, so the ink written meanwhile belongs to the moment it stopped. */
+    fun recordingPaused(paused: Boolean) {
+        if (recordingSince == 0L || paused == recordingPausedAt > 0) return
+        if (paused) recordingPausedAt = nowMillis() else { recordingSince += nowMillis() - recordingPausedAt; recordingPausedAt = 0 }
+    }
     /** The strokes of a page written after [millis] into the recording. */
     fun unwritten(noteId: String, pageId: String, recordingId: String, millis: Long): List<NativeStroke> {
         val times = notebook(noteId)?.attachments?.firstOrNull { it.id == recordingId }?.inkTimes.orEmpty()
@@ -564,7 +570,7 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
         val before = if (recordingSince > 0) pageOf(noteId, pageId)?.strokes.orEmpty().map { it.id }.toSet() else emptySet()
         writeStrokes(noteId, pageId, strokes)
         if (recordingSince > 0) pageOf(noteId, pageId)?.strokes.orEmpty().filterNot { it.id in before }.singleOrNull()
-            ?.let { inkTimes[it.id] = nowMillis() - recordingSince }
+            ?.let { inkTimes[it.id] = (if (recordingPausedAt > 0) recordingPausedAt else nowMillis()) - recordingSince }
     }
     private fun writeStrokes(noteId: String, pageId: String, strokes: List<NativeStroke>) = edit(noteId) { note ->
         note.copy(updatedAt = nowMillis(), pages = note.pages.map { page -> if (page.id != pageId) page else {
@@ -572,7 +578,10 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
                 // It never shows locked or hidden layers either.
                 val fixed = page.layers.filter { !it.visible || it.locked }.map { it.id }.toSet()
                 val (kept, ink) = page.strokes.partition { isDrawnShape(it) || it.layerId in fixed }
-                onActiveLayer(page, page.copy(strokes = kept + ink.updatedFrom(strokes)))
+                // New ink goes on the active layer; what the eraser left of a stroke says its own.
+                val active = activeLayerId(page.id, page)
+                strokes.forEach { if (it.layerId.isEmpty()) it.layerId = active }
+                page.copy(strokes = kept + ink.updatedFrom(strokes))
             } })
     }
 }

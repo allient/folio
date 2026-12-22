@@ -24,6 +24,7 @@ struct NotebookScreen: View {
     @State private var showingRecordings = false
     @State private var reading: ReadWriting?
     @StateObject private var recorder = NoteRecorder()
+    @StateObject private var timer = NoteTimer()
     @StateObject private var beautify = Beautify()
 
     private enum Mode { case write, cover, study, laser, fill }
@@ -276,7 +277,12 @@ struct NotebookScreen: View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 2) {
                 if mode != .write && mode != .study { Button("Done", systemImage: "checkmark.circle.fill") { mode = .write } }
-                if recorder.recording { Button("Stop", systemImage: "stop.circle.fill") { recorder.stop() }.tint(.red) }
+                if recorder.recording {
+                    Button("Stop", systemImage: "stop.circle.fill") { recorder.stop() }.tint(.red)
+                    Button(recorder.paused ? "Resume" : "Pause", systemImage: recorder.paused ? "record.circle" : "pause.circle.fill") {
+                        library.core.recordingPaused(paused: recorder.togglePause())
+                    }
+                }
                 ForEach(railOrder.filter { !hidden($0) }, id: \.self) { id in
                     railTool(id, page, aspect: aspect, endless: endless) { $0() }
                 }
@@ -312,7 +318,7 @@ struct NotebookScreen: View {
         case "image": PhotosPicker(selection: $photo, matching: .images) { Label("Image", systemImage: "photo") }
         case "insert": insertMenu(page, run: run)
         case "stickers": Button("Stickers", systemImage: "face.smiling") { run { stickerGroup = "emoji"; stamping = true } }
-        case "stamps": Button("Stamps", systemImage: "seal") { run { stickerGroup = "medical"; stamping = true } }
+        case "stamps": Button("Stamps", systemImage: "seal") { run { stickerGroup = ""; stamping = true } }
         case "sticky":
             Button("Sticky note", systemImage: "note.text") { run { insert(page) { library.core.addSticky(noteId: noteId, pageId: page.id, text: "") } } }
         case "arrange":
@@ -320,10 +326,12 @@ struct NotebookScreen: View {
         case "study": Button("Study", systemImage: "graduationcap") { run { arranging = false; mode = .study } }
         case "cover": Button("Cover", systemImage: "rectangle.dashed") { run { arranging = false; mode = mode == .cover ? .write : .cover } }
         case "fill": Button("Fill", systemImage: "drop.halffull") { run { arranging = false; mode = mode == .fill ? .write : .fill } }
-        case "laser": Button("Laser", systemImage: "dot.radiowaves.left.and.right") { run { arranging = false; mode = mode == .laser ? .write : .laser } }
+        case "laser":
+            // As on Android: one tap turns it on, another opens its options.
+            LaserButton(on: mode == .laser, start: { run { arranging = false; mode = .laser } }, stop: { run { mode = .write } })
         case "beautify": BeautifyToggle(beautify: beautify, library: library.core, noteId: noteId, pageId: page.id)
         case "recordings": if !recorder.recording { Button("Recordings", systemImage: "mic") { run { showingRecordings = true } } }
-        case "timer": FocusTimerButton()
+        case "timer": FocusTimerButton(timer: timer)
         default: EmptyView()
         }
     }
@@ -420,6 +428,7 @@ struct NotebookScreen: View {
                     if !scrolling { studyLayer(page, on: endless ? viewport : nil) }
                 }
                 .overlay { if !scrolling { PlaybackVeil(library: library.core, noteId: noteId, page: page, recorder: recorder) } }
+                .overlay(alignment: .topTrailing) { TimerChip(timer: timer) }
                 .overlay(alignment: .bottom) { ReplaceBar(beautify: beautify, library: library.core, recorder: recorder) }
                 .modifier(PageShape(aspect: endless || scrolling ? nil : aspect))
                 .shadow(color: .black.opacity(endless ? 0 : 0.15), radius: 6)
@@ -427,7 +436,11 @@ struct NotebookScreen: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(.secondarySystemBackground))
                 .safeAreaInset(edge: .leading, spacing: 0) { if !focused { rail(page, aspect: aspect, endless: endless) } }
-                .safeAreaInset(edge: .top, spacing: 0) { if !focused { PenBar() } }
+                .safeAreaInset(edge: .top, spacing: 0) { if !focused {
+                    PenBar { activeOnly in
+                        library.core.clearPage(noteId: noteId, pageId: page.id, layerId: activeOnly ? library.core.activeLayer(noteId: noteId, pageId: page.id) : "")
+                    }
+                } }
                 .navigationTitle(note.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -609,6 +622,7 @@ struct PenPage: UIViewRepresentable {
         coordinator.version = version
         coordinator.save = { library.core.saveStrokes(noteId: noteId, pageId: pageId, strokes: $0); wrote() }
         coordinator.surface.listener = coordinator
+        coordinator.surface.activeLayer = { library.core.activeLayer(noteId: noteId, pageId: pageId) }
         // On dark paper PencilKit shows dark ink as light; the stored colour stays.
         coordinator.surface.canvas.overrideUserInterfaceStyle = dark ? .dark : .light
         coordinator.surface.show(strokes: library.core.strokes(noteId: noteId, pageId: pageId))
@@ -696,5 +710,6 @@ private struct TextSheet: View {
             .onAppear { focused = true }
         }
         .presentationDetents([.medium, .large])
+        .presentationBackground(Color(.systemGroupedBackground))
     }
 }

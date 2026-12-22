@@ -32,6 +32,10 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
     /// Set on an infinite canvas, where a page is a region of a much larger surface: its size and where its corner is.
     var world: (page: CGSize, origin: CGPoint)?
     var onViewportChange: () -> Void = {}
+    /// The layer new ink goes on.
+    var activeLayer: () -> String = { "ink" }
+    /// The drawing as it was when the eraser touched down.
+    private var beforeErasing: PKDrawing?
 
     var nativeView: Any { canvas }
     var listener: InkSurfaceListener?
@@ -122,6 +126,7 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
             let path = PKStrokePath(controlPoints: points, creationDate: Date())
             let seed = UInt32.random(in: 1...UInt32.max)
             StrokeBrushes.names[seed] = stroke.brush
+            StrokeBrushes.layers[seed] = stroke.layerId
             return PKStroke(ink: PKInk(Pen.named(stroke.brush).ink, color: Self.color(stroke.color)), path: path,
                             transform: .identity, mask: nil, randomSeed: seed)
         })
@@ -142,8 +147,10 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
                                     pressure: Float(min(max(point.force, 0), 1)), elapsedMillis: Int64(point.timeOffset * 1000))
                 }
                 let width = piece.first.map { Float($0.size.width / scale) } ?? 2.5
-                return NativeStroke(brush: StrokeBrushes.names[stroke.randomSeed] ?? Pen.of(stroke.ink.inkType).rawValue,
-                                    color: Self.argb(stroke.ink.color), width: width, points: points)
+                let result = NativeStroke(brush: StrokeBrushes.names[stroke.randomSeed] ?? Pen.of(stroke.ink.inkType).rawValue,
+                                          color: Self.argb(stroke.ink.color), width: width, points: points)
+                result.layerId = StrokeBrushes.layers[stroke.randomSeed] ?? ""
+                return result
             }
         }
     }
@@ -159,25 +166,105 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
     }
     func canUndo() -> Bool { canvas.undoManager?.canUndo ?? false }
     func canRedo() -> Bool { canvas.undoManager?.canRedo ?? false }
-    func close() { listener = nil; canvas.delegate = nil; following = nil }
+    func close() { finishErasing(); listener = nil; canvas.delegate = nil; following = nil }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) { onViewportChange() }
     func scrollViewDidZoom(_ scrollView: UIScrollView) { onViewportChange() }
     func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
         guard !silent else { return }
         PenBox.shared.active = self
+        // The eraser's changes are looked at once it lifts.
+        if beforeErasing != nil { return }
         let written = canvas.drawing.strokes.count == strokeCount + 1
         strokeCount = canvas.drawing.strokes.count
         // Undo and redo also add strokes; a gesture only answers the pen.
         let replaying = canvas.undoManager?.isUndoing == true || canvas.undoManager?.isRedoing == true
         if written, !replaying, canvas.tool is PKInkingTool, let last = canvas.drawing.strokes.last {
             StrokeBrushes.names[last.randomSeed] = PenBox.shared.pen.rawValue
+            StrokeBrushes.layers[last.randomSeed] = activeLayer()
         }
         if written, !replaying, !(canvas.tool is PKEraserTool),
            let result = PenGestures.apply(to: canvas.drawing, held: hold.held, zoom: canvas.zoomScale) {
+            if result.strokes.count < canvas.drawing.strokes.count {
+                // A scribble that erased is one step: the stroke itself is taken back first, once PencilKit has noted it.
+                DispatchQueue.main.async { [self] in
+                    silent = true
+                    canvas.undoManager?.undo()
+                    silent = false
+                    replace(with: result)
+                    changed()
+                }
+                return
+            }
             replace(with: result)
         }
         changed()
+    }
+
+    func canvasViewDidBeginUsingTool(_ canvasView: PKCanvasView) {
+        guard PenBox.shared.choice == .eraser, beforeErasing == nil else { return }
+        beforeErasing = canvas.drawing
+        // The step back is registered here once it is known what goes: PencilKit's own would bring back the lasso's
+        // loop, or redo what was taken from a layer that is not being erased.
+        canvas.undoManager?.disableUndoRegistration()
+    }
+    func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) {
+        guard beforeErasing != nil else { return }
+        // PencilKit can hand over the changed drawing just after the tool lifts.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.finishErasing() }
+    }
+
+    private func finishErasing() {
+        guard let old = beforeErasing else { return }
+        beforeErasing = nil
+        canvas.undoManager?.enableUndoRegistration()
+        let now = canvas.drawing
+        guard now != old else { return }
+        let looped = canvas.tool is PKInkingTool
+        let result = looped ? loopErased(old, loop: now.strokes.last) : protected(old, now) ?? now
+        if result != now {
+            silent = true
+            canvas.drawing = result
+            silent = false
+        }
+        strokeCount = result.strokes.count
+        guard result != old else { return }
+        canvas.undoManager?.registerUndo(withTarget: self) { surface in
+            surface.replace(with: old)
+            surface.changed()
+        }
+        changed()
+        if PenBox.shared.returnsToPen { PenBox.shared.choice = .ink }
+    }
+
+    /// [erased] with the strokes of the other layers as they were in [old]; nil when nothing has to come back.
+    private func protected(_ old: PKDrawing, _ erased: PKDrawing) -> PKDrawing? {
+        guard PenBox.shared.erasesActiveLayer else { return nil }
+        let active = activeLayer()
+        func erasable(_ stroke: PKStroke) -> Bool { (StrokeBrushes.layers[stroke.randomSeed] ?? active) == active }
+        guard old.strokes.contains(where: { !erasable($0) }) else { return nil }
+        let left = Dictionary(grouping: erased.strokes, by: \.randomSeed)
+        var used = Set<UInt32>()
+        let strokes = old.strokes.flatMap { stroke -> [PKStroke] in
+            if !erasable(stroke) { return [stroke] }
+            return used.insert(stroke.randomSeed).inserted ? left[stroke.randomSeed] ?? [] : []
+        }
+        return PKDrawing(strokes: strokes)
+    }
+
+    /// The lasso eraser: what [loop] touches or encloses goes.
+    private func loopErased(_ old: PKDrawing, loop: PKStroke?) -> PKDrawing {
+        guard let loop else { return old }
+        let active = activeLayer()
+        let edge = CGMutablePath()
+        edge.addLines(between: loop.path.interpolatedPoints(by: .distance(4)).map { $0.location.applying(loop.transform) })
+        edge.closeSubpath()
+        let area = edge.boundingBox
+        return PKDrawing(strokes: old.strokes.filter { stroke in
+            if PenBox.shared.erasesActiveLayer, (StrokeBrushes.layers[stroke.randomSeed] ?? active) != active { return true }
+            guard stroke.renderBounds.intersects(area) else { return true }
+            return !stroke.path.interpolatedPoints(by: .distance(3)).contains { edge.contains($0.location.applying(stroke.transform), using: .evenOdd) }
+        })
     }
 
     /// Puts [drawing] on the canvas as one undoable step.

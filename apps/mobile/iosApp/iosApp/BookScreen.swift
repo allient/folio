@@ -109,6 +109,7 @@ struct BookScreen: View {
             }
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
+                    if laser { LaserButton(on: true, start: {}, stop: { laser = false }) }
                     Button("Write", systemImage: model.writing ? "pencil.tip.crop.circle.fill" : "pencil.tip.crop.circle") { model.toggleWriting() }
                     ForEach(ToolOrder.ordered(Self.barTools.map(\.id), saved: toolOrder).filter { !hidden($0) }, id: \.self) { barTool($0) }
                     Button("Contents", systemImage: "list.bullet") { showingContents = true }

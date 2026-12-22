@@ -15,10 +15,12 @@ class InkTool(val kind: InkToolKind, /** ARGB. */ val color: Int, /** In page un
 
 /** A stroke as a native canvas hands it over: the colour, width and points, in page fractions (0..1 across and down). */
 class NativeStroke(val brush: String, val color: Int, val width: Float, val points: List<InkPoint>) {
-    fun toInkStroke(id: String = newId()) = InkStroke(brush, color, width, points, id = id)
+    /** The layer it is on; empty when the surface does not know. What an eraser leaves of a stroke stays on its layer. */
+    var layerId: String = ""
+    fun toInkStroke(id: String = newId()) = InkStroke(brush, color, width, points, id = id, layerId = layerId.ifEmpty { "ink" })
 }
 
-fun InkStroke.toNative() = NativeStroke(brush, color, width, points)
+fun InkStroke.toNative() = NativeStroke(brush, color, width, points).also { it.layerId = layerId.ifEmpty { "ink" } }
 
 /**
  * The page's strokes after a native surface changed its drawing. A surface only knows a brush, a colour, a width and

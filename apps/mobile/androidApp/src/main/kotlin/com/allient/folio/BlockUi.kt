@@ -113,16 +113,11 @@ internal fun drawDiagram(canvas: android.graphics.Canvas, diagram: AnatomyDiagra
 /** Medical emoji that this device's font can draw (newer ones such as the anatomical heart are missing before Android 11). */
 private val MedicalEmoji: List<String> = run {
     val paint = Paint()
-    "🩺💊💉🩸🧬🦠🫀🫁🧠🦷🦴👁️👂👃🩻🩹🩼🧫🧪🔬🌡️⚕️🏥🚑😷🤒🤕🤧🥼🧴⏱️📋".chunkedEmoji().filter { paint.hasGlyph(it) }
+    StickerSets.medical.emoji.chunkedEmoji().filter { paint.hasGlyph(it) }
 }
 
-internal val StickerCategories: List<Pair<String, List<String>>> = listOf(
-    "😀" to "😀😃😄😁😆😅😂🤣😊😇🙂😉😍🥰😘😋😎🤓🤔😴🥳😭😡🤯😱🤗🙄😬🤩".chunkedEmoji(),
-    "🐶" to "🐶🐱🐭🐹🐰🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🐔🐧🐦🦉🦄🐝🦋🐢🐙🐬🐳🦒🐾".chunkedEmoji(),
-    "🍎" to "🍎🍊🍋🍌🍉🍇🍓🍒🥑🍕🍔🍟🌮🍣🍦🍩🍪🎂☕🍵🥤🍷".chunkedEmoji(),
-    "📚" to "📚📖✏️🖊️📝📎📌✂️📏🧮💡🔬🔭🧪🎒🎓🏆🥇⏰📅💻📱🎧🎨🎸🎯".chunkedEmoji(),
-    "⭐" to "⭐🌟✨💫🔥💥💯✅❌❗❓💬💭🚀🌈☀️🌙⚡❄️🌸🌻🍀❤️🧡💛💚💙💜🖤👍👏🙌".chunkedEmoji(),
-    "🩺" to MedicalEmoji,
+internal val StickerCategories: List<Pair<String, List<String>>> = StickerSets.general.map { it.icon to it.emoji.chunkedEmoji() } + listOf(
+    StickerSets.medical.icon to MedicalEmoji,
     AnatomyDiagrams.PREFIX + "body-front" to AnatomyDiagrams.ids.map { AnatomyDiagrams.PREFIX + it },
 )
 
@@ -132,17 +127,7 @@ internal val StickerCategories: List<Pair<String, List<String>>> = listOf(
  */
 private val FieldStickers: List<Pair<String, Pair<String, List<String>>>> by lazy {
     val paint = Paint()
-    fun field(id: String, icon: String, emoji: String) = id to (icon to emoji.chunkedEmoji().filter { paint.hasGlyph(it) })
-    listOf(
-        field("design", "🎨", "🎨🖌️🖍️✏️📐📏🧩🖼️🔍💡🧠🎯📱💻🖥️⌨️🖱️✂️📌🧵🔲🔳🔶🔷🌈👁️🗂️✨🪄"),
-        field("software", "💻", "💻🖥️⌨️🖱️🐛🐞⚙️🔧🔨🔒🔓🔑☁️🌐📡🔌🔋💾📀📁📂🗄️📊📈📉🧪🚀🛠️✅❌⚠️🔥"),
-        field("architecture", "🏗️", "🏗️🏛️🏠🏡🏢🏬🏭🏘️🏚️🧱🪟🚪📐📏🪜🛠️🔨🧰🚧🌳🌲🪴🛋️🛏️🚿🛁🚽🔑🗺️🧭"),
-        field("engineering", "⚙️", "⚙️🔧🔩🛠️🔨🧰🔌🔋💡🔦⚡🧲🧮📐📏🏗️🚧🛢️🏭🚂✈️🚗🚀🛰️🔭🌡️📡🔬💻🧪"),
-        field("science", "🔭", "🔭🔬🧪🧫🧬🦠⚗️🧲⚛️🌍🌎🌌🪐🌙☀️⭐☄️🌡️💧🔥⚡🧮📐📏🌱🍃🦴🐜🐛🧊"),
-        field("teaching", "🍎", "🍎📚📖✏️🖍️📝📋✅❌⭐🏆🥇🎓🎒🧮🔢🔤🗣️💬🔔⏰📅🖼️🎨🎵🏫🙋👏💯"),
-        field("business", "⚖️", "⚖️💼📈📉📊💰💵💳🏦🤝📝📄📑🗂️📁📌📎🖋️🔒🔑📞📧🗓️⏰🎯🏢📣💡✅❌⚠️"),
-        field("music", "🎵", "🎵🎶🎼🎹🎸🎻🎺🎷🥁🪕🪗🎤🎧📻🔔🎙️🎚️🎛️🎬🎭💃🕺🪘📯🔊🔉🔈🔇"),
-    ).filter { it.second.second.isNotEmpty() }
+    StickerSets.fields.map { set -> set.field to (set.icon to set.emoji.chunkedEmoji().filter { paint.hasGlyph(it) }) }.filter { it.second.second.isNotEmpty() }
 }
 
 /**

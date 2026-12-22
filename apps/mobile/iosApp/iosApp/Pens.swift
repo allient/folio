@@ -85,6 +85,8 @@ struct PenPreset: Codable, Identifiable, Equatable {
 /// Which brush drew each stroke, by PencilKit's per-stroke seed, since several brushes share an ink.
 enum StrokeBrushes {
     static var names: [UInt32: String] = [:]
+    /// The layer each stroke is on, the same way.
+    static var layers: [UInt32: String] = [:]
 }
 
 /// The tool in the hand, one for every page.
@@ -103,7 +105,13 @@ final class PenBox: ObservableObject {
     }
     /// The tool held before the one in the hand, for the Pencil's "previous tool".
     private var previous: (Choice, String)?
-    @Published var wholeStrokes = UserDefaults.standard.bool(forKey: "eraser-strokes") { didSet { Self.store.set(wholeStrokes, forKey: "eraser-strokes") } }
+    enum Eraser: String, CaseIterable { case pixel, stroke, lasso }
+    @Published var eraser = Eraser(rawValue: UserDefaults.standard.string(forKey: "eraser-mode") ?? "")
+        ?? (UserDefaults.standard.bool(forKey: "eraser-strokes") ? .stroke : .pixel) { didSet { Self.store.set(eraser.rawValue, forKey: "eraser-mode") } }
+    /// The pixel eraser's diameter, in the notebook's 600-unit page width.
+    @Published var eraserWidth = UserDefaults.standard.object(forKey: "eraser-width") as? Double ?? 22 { didSet { Self.store.set(eraserWidth, forKey: "eraser-width") } }
+    @Published var erasesActiveLayer = UserDefaults.standard.object(forKey: "eraser-active-layer") as? Bool ?? true { didSet { Self.store.set(erasesActiveLayer, forKey: "eraser-active-layer") } }
+    @Published var returnsToPen = UserDefaults.standard.bool(forKey: "eraser-returns") { didSet { Self.store.set(returnsToPen, forKey: "eraser-returns") } }
     @Published var ruler = false
     /// The surface written on last, which Undo and Redo act on.
     weak var active: PencilInkSurface?
@@ -173,7 +181,13 @@ final class PenBox: ObservableObject {
     /// The PencilKit tool for a page [scale] times 600 points wide.
     func tool(scale: CGFloat) -> PKTool {
         switch choice {
-        case .eraser: PKEraserTool(wholeStrokes ? .vector : .bitmap)
+        case .eraser:
+            switch eraser {
+            case .stroke: PKEraserTool(.vector)
+            case .pixel: PKEraserTool(.fixedWidthBitmap, width: CGFloat(eraserWidth) * scale)
+            // The loop is drawn as ink, which the canvas takes away again with what it encloses.
+            case .lasso: PKInkingTool(.monoline, color: UIColor.systemGray, width: 2)
+            }
         case .lasso: PKLassoTool()
         case .ink: PKInkingTool(pen.ink, color: Color.argb(UInt32(truncatingIfNeeded: current.color)), width: CGFloat(current.width) * scale)
         }
@@ -190,6 +204,7 @@ extension Color {
 /// The pens, eraser, colours and undo across the top, as on Android. A tap on the pen in use opens its settings;
 /// holding one and dragging it moves it along the bar.
 struct PenBar: View {
+    let clear: (Bool) -> Void
     @ObservedObject private var box = PenBox.shared
     @State private var settings = false
     private let swatches: [UInt32] = [0xFF1E_2B28, 0xFF00_50A0, 0xFFC6_3D2F, 0xFF2F_7A68, 0xFFFF_D85A]
@@ -247,7 +262,7 @@ struct PenBar: View {
         }
         .padding(.vertical, 4)
         .background(.bar)
-        .popover(isPresented: $settings) { PenSettings().presentationBackground(Color(.systemGroupedBackground)) }
+        .popover(isPresented: $settings) { PenSettings(clear: clear).presentationBackground(Color(.systemGroupedBackground)) }
     }
 
     private func tool(_ title: LocalizedStringKey, _ symbol: String, selected: Bool, mark: Color? = nil, action: @escaping () -> Void) -> some View {
@@ -265,13 +280,15 @@ struct PenBar: View {
 }
 
 private struct PenSettings: View {
+    /// Clears the page: its active layer only, or every layer.
+    let clear: (Bool) -> Void
     @ObservedObject private var box = PenBox.shared
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         Form {
             if box.choice == .eraser {
-                Toggle("Erase whole strokes", isOn: $box.wholeStrokes)
+                eraser
             } else {
                 Picker("Pen", selection: Binding(get: { box.pen }, set: { pen in box.update { $0.brush = pen.rawValue; $0.width = min(max($0.width, pen.widths.lowerBound), pen.widths.upperBound) } })) {
                     ForEach(Pen.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
@@ -287,7 +304,42 @@ private struct PenSettings: View {
                 }
             }
         }
-        .frame(minWidth: 340, minHeight: box.choice == .eraser ? 120 : 300)
+        .frame(minWidth: 380, minHeight: box.choice == .eraser ? 520 : 300)
+    }
+
+    @ViewBuilder
+    private var eraser: some View {
+        Section {
+            Picker("Eraser", selection: $box.eraser) {
+                Text("Pixel").tag(PenBox.Eraser.pixel)
+                Text("Stroke").tag(PenBox.Eraser.stroke)
+                Text("Lasso").tag(PenBox.Eraser.lasso)
+            }
+            .pickerStyle(.segmented)
+            if box.eraser == .pixel {
+                LabeledContent("Eraser diameter") { Slider(value: $box.eraserWidth, in: 4...80).accessibilityLabel("Eraser diameter") }
+                Circle().stroke(Color.secondary, lineWidth: 1.5)
+                    .frame(width: box.eraserWidth, height: box.eraserWidth)
+                    .frame(maxWidth: .infinity, minHeight: 84)
+                    .accessibilityHidden(true)
+            }
+        } footer: {
+            switch box.eraser {
+            case .pixel: Text("Drag across the area you want to erase.")
+            case .stroke: Text("Touch any part of a stroke to erase the whole stroke.")
+            case .lasso: Text("Draw a loop around ink to erase the selected strokes.")
+            }
+        }
+        Section {
+            Toggle("Active layer only", isOn: $box.erasesActiveLayer)
+        } footer: { Text("Off erases across visible, unlocked layers.") }
+        Section {
+            Toggle("Back to the pen after erasing", isOn: $box.returnsToPen)
+        }
+        Section {
+            Button("Erase current layer", role: .destructive) { clear(true); dismiss() }
+            Button("Erase all layers", role: .destructive) { clear(false); dismiss() }
+        } footer: { Text("Templates are kept. Undo brings the page back.") }
     }
 }
 

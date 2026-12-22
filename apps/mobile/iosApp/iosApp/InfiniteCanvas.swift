@@ -164,6 +164,7 @@ struct InfiniteCanvas: UIViewRepresentable {
         coordinator.inkVersion = library.inkVersion
         coordinator.save = { library.core.saveStrokes(noteId: noteId, pageId: page.id, strokes: $0) }
         surface.listener = coordinator
+        surface.activeLayer = { library.core.activeLayer(noteId: noteId, pageId: page.id) }
 
         let strokes = library.core.strokes(noteId: noteId, pageId: page.id)
         // Room for what is there already, and four reference pages more on every side.

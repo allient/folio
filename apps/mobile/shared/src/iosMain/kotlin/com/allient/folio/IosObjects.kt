@@ -223,3 +223,6 @@ private fun IosLibrary.insert(noteId: String, pageId: String, where: String, pag
     editNote(noteId) { it.withPageInserted(to, page) }
     return to
 }
+
+/** The layer new ink goes on. */
+fun IosLibrary.activeLayer(noteId: String, pageId: String): String = pageOf(noteId, pageId)?.let { activeLayerId(pageId, it) } ?: "ink"
