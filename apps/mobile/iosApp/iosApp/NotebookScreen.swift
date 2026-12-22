@@ -308,11 +308,7 @@ struct NotebookScreen: View {
                           run: @escaping (@escaping () -> Void) -> Void) -> some View {
         switch id {
         case "paper":
-            if endless {
-                CanvasPaperMenu(template: page.template_) { library.core.setPaper(noteId: noteId, pageId: page.id, template: $0, paperColor: "", allPages: false) }
-            } else {
-                Button("Template", systemImage: "doc.text") { run { choosingPaper = true } }
-            }
+            Button(endless ? "Paper" : "Template", systemImage: "doc.text") { run { choosingPaper = true } }
         case "layers": Button("Layers", systemImage: "square.3.layers.3d") { run { layering = true } }
         case "text": Button("Text", systemImage: "textformat") { run { draft = ""; sheet = .text(nil, code: false) } }
         case "image": PhotosPicker(selection: $photo, matching: .images) { Label("Image", systemImage: "photo") }
@@ -401,7 +397,7 @@ struct NotebookScreen: View {
                 } else if endless {
                     InfiniteCanvas(library: library, noteId: noteId, page: page, revision: library.revision, viewport: viewport)
                         .allowsHitTesting(mode == .write && !arranging)
-                        .id(page.id + page.template_ + layerKey(page))
+                        .id(page.id + layerKey(page))
                         .overlay(alignment: .bottomTrailing) { CanvasNavigator(library: library.core, noteId: noteId, pageId: page.id, viewport: viewport) }
                 } else {
                     PenPage(library: library, noteId: noteId, pageId: page.id, dark: IosPaperKt.paperIsDark(paperColor: page.paperColor),
@@ -498,7 +494,13 @@ struct NotebookScreen: View {
                 .sheet(isPresented: $layering) { LayersSheet(library: library, noteId: noteId, pageId: page.id) }
                 .sheet(isPresented: $showingPages) { PagesSheet(library: library, noteId: noteId, index: $index) }
                 .sheet(isPresented: $choosingPaper) {
-                    paperSheet(page)
+                    if library.core.notebook(id: noteId)?.infiniteCanvas == true {
+                        CanvasPaperPanel(template: page.template_) {
+                            library.core.setPaper(noteId: noteId, pageId: page.id, template: $0, paperColor: "", allPages: false)
+                        }
+                    } else {
+                        paperSheet(page)
+                    }
                 }
         }
     }

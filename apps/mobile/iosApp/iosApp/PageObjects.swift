@@ -326,9 +326,10 @@ struct PageObjectsLayer: View {
     }
 }
 
-/// Every object that can be arranged with its box on a page of [size]: nothing of a hidden or locked layer.
-func objectFrames(_ page: NotebookPage, size: CGSize) -> [(id: String, frame: CGRect)] {
-    let fixed = page.hiddenLayers().union(page.lockedLayers())
+/// Every object that can be arranged with its box on a page of [size]: nothing of a hidden layer, nor of a locked one
+/// unless [locked] asks for all that shows.
+func objectFrames(_ page: NotebookPage, size: CGSize, locked: Bool = false) -> [(id: String, frame: CGRect)] {
+    let fixed = locked ? page.hiddenLayers() : page.hiddenLayers().union(page.lockedLayers())
     return page.images.filter { !fixed.contains($0.layerId) }.map { ($0.id, imageFrame($0, size: size)) }
         + page.blocks.filter { !fixed.contains($0.layerId) }.map { ($0.id, blockFrame($0, size: size)) }
         + page.strokes.filter { IosLibraryKt.isDrawnShape(stroke: $0) && !fixed.contains($0.layerId) }.map { ($0.id, shapeFrame($0, size: size)) }

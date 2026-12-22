@@ -217,9 +217,10 @@ struct ContentView: View {
 
 /// The system share sheet, over whatever is on screen.
 func shareFiles(_ files: [Any]) {
-    // After the Compose dialog or menu that asked for it has closed.
+    // After the dialog, menu or sheet that asked for it has closed: UIKit drops what is presented over a closing one.
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
         guard let top = topController() else { return }
+        guard !top.isBeingDismissed else { return shareFiles(files) }
         let share = UIActivityViewController(activityItems: files, applicationActivities: nil)
         share.popoverPresentationController?.sourceView = top.view
         share.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 1, height: 1)

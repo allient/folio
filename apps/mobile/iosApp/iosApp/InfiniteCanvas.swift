@@ -7,6 +7,8 @@ final class CanvasViewport {
     weak var canvas: PKCanvasView?
     var size = CGSize(width: 1000, height: 1600)
     var origin = CGPoint.zero
+    /// The box around the ink and the objects, in reference pages; null when there is nothing.
+    var content: () -> CGRect = { .null }
 
     var current: (x: Float, y: Float, zoom: Float)? {
         guard let canvas, canvas.bounds.width > 0 else { return nil }
@@ -24,6 +26,18 @@ final class CanvasViewport {
         let scale = canvas.zoomScale
         canvas.contentOffset = CGPoint(x: (origin.x + x * size.width) * scale - canvas.bounds.width / 2,
                                        y: (origin.y + y * size.height) * scale - canvas.bounds.height / 2)
+    }
+}
+
+extension CanvasViewport {
+    /// Shows everything on the canvas, or the first page when it is empty.
+    func locate() {
+        guard let canvas, canvas.bounds.width > 0 else { return }
+        let box = content()
+        guard !box.isNull else { return go(x: 0.5, y: 0.5, zoom: 1) }
+        let page = CGSize(width: box.width * size.width, height: box.height * size.height)
+        let fit = min(canvas.bounds.width / max(page.width, 1), canvas.bounds.height / max(page.height, 1)) * 0.9
+        go(x: box.midX, y: box.midY, zoom: min(fit * size.width / canvas.bounds.width, 1))
     }
 }
 
@@ -75,23 +89,22 @@ struct CanvasNavigator: View {
     let pageId: String
     let viewport: CanvasViewport
     @AppStorage("canvas-map-shown") private var shown = true
+    @State private var zooming = false
 
     private static let side: CGFloat = 160
 
     var body: some View {
-        let lines = shown ? drawn() : []
+        let map = shown ? drawn() : CanvasMap()
         TimelineView(.periodic(from: .now, by: 0.4)) { _ in
             let view = viewport.current
             VStack(alignment: .trailing, spacing: 6) {
-                if shown, let view, let canvas = viewport.canvas { map(lines, view: view, canvas: canvas) }
+                if shown, let view, let canvas = viewport.canvas { picture(map, view: view, canvas: canvas) }
                 HStack(spacing: 8) {
                     Button("Map", systemImage: "map") { shown.toggle() }.labelStyle(.iconOnly)
-                    Menu("\(Int(((view?.zoom ?? 1) * 100).rounded())) %") {
-                        ForEach([12, 50, 100, 200, 500], id: \.self) { level in
-                            Button("\(level) %") { if let view { viewport.go(x: CGFloat(view.x), y: CGFloat(view.y), zoom: CGFloat(level) / 100) } }
-                        }
-                    }
-                    .monospacedDigit()
+                    Button("Back to content", systemImage: "scope") { viewport.locate() }.labelStyle(.iconOnly)
+                    Button { zooming = true } label: { Text(verbatim: "\(Int(((view?.zoom ?? 1) * 100).rounded())) %").monospacedDigit() }
+                        .accessibilityLabel("Zoom")
+                        .popover(isPresented: $zooming) { CanvasZoomPanel(viewport: viewport) }
                 }
                 .padding(8).background(.bar, in: Capsule())
             }
@@ -99,41 +112,127 @@ struct CanvasNavigator: View {
         .padding()
     }
 
-    /// A few points of up to 500 strokes, in reference pages.
-    private func drawn() -> [[CGPoint]] {
-        let strokes = library.strokes(noteId: noteId, pageId: pageId)
+    /// A few points of up to 500 strokes, the pictures, notes and texts, and the pins, in reference pages.
+    private func drawn() -> CanvasMap {
+        var map = CanvasMap()
+        let note = library.notebook(id: noteId)
+        map.pins = (note?.pins ?? []).map { CGPoint(x: CGFloat($0.x), y: CGFloat($0.y)) }
+        guard let page = note?.pages.first(where: { $0.id == pageId }) else { return map }
+        let strokes = library.visibleStrokes(noteId: noteId, pageId: pageId)
         let every = max(strokes.count / 500, 1)
-        return stride(from: 0, to: strokes.count, by: every).map { index in
-            let points = strokes[index].points
-            return stride(from: 0, to: points.count, by: max(points.count / 16, 1)).map { CGPoint(x: CGFloat(points[$0].x), y: CGFloat(points[$0].y)) }
+        var lines: [Int32: Path] = [:]
+        for index in stride(from: 0, to: strokes.count, by: every) {
+            let stroke = strokes[index]
+            let points = stroke.points
+            lines[stroke.color, default: Path()].addLines(Swift.stride(from: 0, to: points.count, by: max(points.count / 16, 1)).map {
+                CGPoint(x: CGFloat(points[$0].x), y: CGFloat(points[$0].y))
+            })
         }
+        map.lines = lines.map { (Color(argb: $0.key), $0.value) }
+        map.objects = objectFrames(page, size: CGSize(width: 1, height: 1), locked: true).map(\.frame)
+        return map
     }
 
-    private func map(_ lines: [[CGPoint]], view: (x: Float, y: Float, zoom: Float), canvas: PKCanvasView) -> some View {
+    private func picture(_ map: CanvasMap, view: (x: Float, y: Float, zoom: Float), canvas: PKCanvasView) -> some View {
         // In page widths, so that both directions share one scale.
         let tall = viewport.size.height / viewport.size.width
         let width = 1 / CGFloat(view.zoom)
         let height = width * canvas.bounds.height / max(canvas.bounds.width, 1)
         let screen = CGRect(x: CGFloat(view.x) - width / 2, y: CGFloat(view.y) * tall - height / 2, width: width, height: height)
+        let stretch = CGAffineTransform(scaleX: 1, y: tall)
         var all = screen
-        for line in lines { for point in line { all = all.union(CGRect(x: point.x, y: point.y * tall, width: 0.01, height: 0.01)) } }
+        for (_, line) in map.lines where !line.isEmpty { all = all.union(line.boundingRect.applying(stretch)) }
+        for box in map.objects { all = all.union(box.applying(stretch)) }
+        for pin in map.pins { all = all.union(CGRect(origin: pin.applying(stretch), size: CGSize(width: 0.01, height: 0.01))) }
         let scale = Self.side / max(all.width, all.height)
-        func place(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: (x - all.minX) * scale, y: (y - all.minY) * scale) }
+        let place = stretch.concatenating(CGAffineTransform(translationX: -all.minX, y: -all.minY)).concatenating(CGAffineTransform(scaleX: scale, y: scale))
         return Canvas { context, _ in
-            for line in lines {
-                var path = Path()
-                path.addLines(line.map { place($0.x, $0.y * tall) })
-                context.stroke(path, with: .color(.primary), lineWidth: 1)
+            for box in map.objects { context.fill(Path(box.applying(place)), with: .color(.gray.opacity(0.4))) }
+            for (color, line) in map.lines { context.stroke(line.applying(place), with: .color(color), lineWidth: 1) }
+            for pin in map.pins {
+                let at = pin.applying(place)
+                context.fill(Path(ellipseIn: CGRect(x: at.x - 3, y: at.y - 3, width: 6, height: 6)), with: .color(.sage))
             }
-            context.stroke(Path(CGRect(origin: place(screen.minX, screen.minY), size: CGSize(width: screen.width * scale, height: screen.height * scale))),
-                           with: .color(.accentColor), lineWidth: 2)
+            let frame = Path(CGRect(x: (screen.minX - all.minX) * scale, y: (screen.minY - all.minY) * scale, width: screen.width * scale, height: screen.height * scale))
+            context.fill(frame, with: .color(.accentColor.opacity(0.12)))
+            context.stroke(frame, with: .color(.accentColor), lineWidth: 2)
         }
         .frame(width: all.width * scale, height: all.height * scale)
         .contentShape(Rectangle())
         .onTapGesture { at in
             viewport.go(x: at.x / scale + all.minX, y: (at.y / scale + all.minY) / tall, zoom: CGFloat(view.zoom))
         }
-        .padding(6).background(.bar, in: RoundedRectangle(cornerRadius: 10))
+        // The canvas's own paper, or dark ink could not be seen in the dark theme.
+        .padding(6).background(Color(argb: InfinitePaper.companion.parse(template: library.notebook(id: noteId)?.pages.first?.template_ ?? "")?.background ?? -1),
+                               in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(.separator)))
+    }
+}
+
+private struct CanvasMap {
+    var lines: [(Color, Path)] = []
+    var objects: [CGRect] = []
+    var pins: [CGPoint] = []
+}
+
+/// Zoom of the canvas, with Android's steps and levels, and the zoom every canvas opens at.
+private struct CanvasZoomPanel: View {
+    let viewport: CanvasViewport
+    @State private var zoom: Double
+    @AppStorage("canvas-opening-zoom") private var opening = 1.0
+    private static let levels = [0.01, 0.12, 0.5, 1, 2, 5]
+    private static let range = 0.01...5.0
+
+    init(viewport: CanvasViewport) {
+        self.viewport = viewport
+        _zoom = State(initialValue: Double(viewport.current?.zoom ?? 1))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                // Below 50 % a step halves or doubles the zoom; above it moves 25 points.
+                Button("Zoom out", systemImage: "minus") { set(zoom > 0.5 ? zoom - 0.25 : zoom / 2) }.disabled(zoom <= Self.range.lowerBound * 1.01)
+                Spacer()
+                Text(verbatim: percent(zoom)).font(.title.weight(.semibold)).monospacedDigit()
+                Spacer()
+                Button("Zoom in", systemImage: "plus") { set(zoom < 0.5 ? zoom * 2 : zoom + 0.25) }.disabled(zoom >= Self.range.upperBound * 0.99)
+            }
+            .labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle).controlSize(.large)
+            // Logarithmic: 1 % to 10 % takes as much travel as 10 % to 100 %.
+            Slider(value: Binding(get: { log(zoom) }, set: { set(exp($0)) }), in: log(Self.range.lowerBound)...log(Self.range.upperBound))
+                .accessibilityLabel("Zoom").accessibilityValue(percent(zoom))
+            levels(zoom, set)
+            Divider()
+            Text("Zoom when a canvas opens").font(.subheadline)
+            levels(opening) { opening = $0 }
+        }
+        .padding(20)
+        .frame(width: 400)
+        .presentationBackground(Color(.systemGroupedBackground))
+    }
+
+    private func percent(_ value: Double) -> String { "\(Int((value * 100).rounded())) %" }
+
+    private func levels(_ current: Double, _ pick: @escaping (Double) -> Void) -> some View {
+        HStack(spacing: 6) {
+            ForEach(Self.levels, id: \.self) { level in
+                let chosen = abs(current - level) <= level * 0.02
+                Button { pick(level) } label: {
+                    Text(verbatim: percent(level)).font(.footnote).lineLimit(1).frame(maxWidth: .infinity, minHeight: 36)
+                        .foregroundStyle(chosen ? Color.white : .primary)
+                        .background(chosen ? Color.paperSage : Color(.tertiarySystemFill), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(chosen ? .isSelected : [])
+            }
+        }
+    }
+
+    private func set(_ value: Double) {
+        zoom = min(max(value, Self.range.lowerBound), Self.range.upperBound)
+        guard let view = viewport.current else { return }
+        viewport.go(x: CGFloat(view.x), y: CGFloat(view.y), zoom: zoom)
     }
 }
 
@@ -181,6 +280,14 @@ struct InfiniteCanvas: UIViewRepresentable {
         viewport.canvas = canvas
         viewport.origin = origin
         viewport.size = size
+        viewport.content = {
+            var box = CGRect.null
+            for stroke in library.core.visibleStrokes(noteId: noteId, pageId: page.id) {
+                for point in stroke.points { box = box.union(CGRect(x: CGFloat(point.x), y: CGFloat(point.y), width: 0, height: 0)) }
+            }
+            guard let now = library.core.notebook(id: noteId)?.pages.first else { return box }
+            return objectFrames(now, size: CGSize(width: 1, height: 1), locked: true).reduce(box) { $0.union($1.frame) }
+        }
         canvas.contentSize = CGSize(width: (right - left) * size.width, height: (bottom - top) * size.height)
         canvas.minimumZoomScale = 0.01
         canvas.maximumZoomScale = 5
@@ -217,7 +324,12 @@ struct InfiniteCanvas: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: UIView, context: Self.Context) {
-        context.coordinator.paper.page = library.core.notebook(id: noteId)?.pages.first
+        let now = library.core.notebook(id: noteId)?.pages.first
+        let paper = InfinitePaper.companion.parse(template: now?.template_ ?? "")
+        context.coordinator.paper.page = now
+        // The paper changes in place: a new canvas would lose the view the person was on.
+        context.coordinator.paper.paper = paper
+        context.coordinator.surface.canvas.overrideUserInterfaceStyle = paper?.dark == true ? .dark : .light
         context.coordinator.paper.setNeedsDisplay()
         guard context.coordinator.inkVersion != library.inkVersion else { return }
         context.coordinator.inkVersion = library.inkVersion
@@ -267,22 +379,29 @@ final class CanvasPaperView: UIView {
         let pattern = paper?.pattern ?? "dots"
         var gap = CGFloat(paper?.gapFraction ?? 0.03) * pageSize.width * zoom
         while gap > 0 && gap < 8 { gap *= 2 }
-        let ink = (paper?.dark == true ? UIColor.white : UIColor.black).withAlphaComponent(0.18)
-        ink.setFill()
+        // Android's greys, and its major lines on every fifth of a sheet.
+        let marks = PagePaper.shared.canvasMarks(color: paper?.color ?? "white", preview: false)
+        let dot = UIColor(Color(argb: marks.dot)), rule = UIColor(Color(argb: marks.rule)), major = UIColor(Color(argb: marks.major))
         let firstX = corner.x - ceil(corner.x / gap) * gap, firstY = corner.y - ceil(corner.y / gap) * gap
+        func line(_ at: CGFloat, from start: CGFloat) -> UIColor { pattern == "sheet" && Int(((at - start) / gap).rounded()) % 5 == 0 ? major : rule }
         if pattern == "dots" {
+            dot.setFill()
             for x in stride(from: firstX, through: bounds.width, by: gap) {
                 for y in stride(from: firstY, through: bounds.height, by: gap) {
                     context.fillEllipse(in: CGRect(x: x - 1.5, y: y - 1.5, width: 3, height: 3))
                 }
             }
-        } else if pattern == "lines" || pattern == "grid" || pattern == "graph" {
-            for y in stride(from: firstY, through: bounds.height, by: gap) { context.fill(CGRect(x: 0, y: y, width: bounds.width, height: 1)) }
-            if pattern != "lines" {
-                for x in stride(from: firstX, through: bounds.width, by: gap) { context.fill(CGRect(x: x, y: 0, width: 1, height: bounds.height)) }
+        } else if pattern != "blank" {
+            for y in stride(from: firstY, through: bounds.height, by: gap) {
+                line(y, from: corner.y).setFill()
+                context.fill(CGRect(x: 0, y: y, width: bounds.width, height: 1))
             }
-        } else if pattern == "sheet" {
-            context.stroke(CGRect(x: corner.x, y: corner.y, width: pageSize.width * zoom, height: pageSize.height * zoom))
+            if pattern != "lines" {
+                for x in stride(from: firstX, through: bounds.width, by: gap) {
+                    line(x, from: corner.x).setFill()
+                    context.fill(CGRect(x: x, y: 0, width: 1, height: bounds.height))
+                }
+            }
         }
         if let page {
             context.saveGState()
@@ -293,19 +412,54 @@ final class CanvasPaperView: UIView {
     }
 }
 
-struct CanvasPaperMenu: View {
-    let template: String
+/// The canvas's paper: pattern, colour (its own or any other) and spacing.
+struct CanvasPaperPanel: View {
+    @State var paper: InfinitePaper
     let apply: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    init(template: String, apply: @escaping (String) -> Void) {
+        _paper = State(initialValue: InfinitePaper.companion.parse(template: template) ?? InfinitePaper(pattern: "blank", color: "white", spacing: 3))
+        self.apply = apply
+    }
 
     var body: some View {
-        let paper = InfinitePaper.companion.parse(template: template) ?? InfinitePaper(pattern: "dots", color: "white", spacing: 3)
-        Menu("Paper", systemImage: "doc.text") {
-            Picker("Pattern", selection: Binding(get: { paper.pattern }, set: { apply(InfinitePaper(pattern: $0, color: paper.color, spacing: paper.spacing).template_) })) {
-                ForEach([("blank", "Blank"), ("dots", "Dots"), ("lines", "Lines"), ("grid", "Wide grid"), ("graph", "Graph"), ("sheet", "Sheet")], id: \.0) { Text($0.1).tag($0.0) }
+        NavigationStack {
+            Form {
+                Picker("Pattern", selection: Binding(get: { paper.pattern }, set: { set(pattern: $0) })) {
+                    ForEach([("blank", "Blank"), ("dots", "Dots"), ("lines", "Lines"), ("grid", "Wide grid"), ("graph", "Graph"), ("sheet", "Sheet")], id: \.0) {
+                        Text(LocalizedStringKey($0.1)).tag($0.0)
+                    }
+                }
+                Section("Colour") {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 44))]) {
+                        ForEach(IosPaperKt.paperPresets(), id: \.id) { preset in
+                            Button { set(color: preset.id) } label: {
+                                Circle().fill(Color(argb: InfinitePaper.companion.colorArgb(id: preset.id))).frame(width: 34, height: 34)
+                                    .overlay(Circle().stroke(paper.color == preset.id ? Color.accentColor : Color(.separator), lineWidth: paper.color == preset.id ? 3 : 1))
+                                    .frame(width: 44, height: 44)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(paperName(preset.id))
+                            .accessibilityAddTraits(paper.color == preset.id ? .isSelected : [])
+                        }
+                    }
+                    ColorPicker("Custom colour", selection: Binding(get: { Color(argb: paper.background) }, set: { set(color: PaperSheet.stored($0)) }), supportsOpacity: false)
+                }
+                if paper.pattern != "blank" {
+                    Stepper("Spacing \(Int(paper.spacing))", value: Binding(get: { Int(paper.spacing) }, set: { set(spacing: Int32($0)) }), in: 1...8)
+                }
             }
-            Picker("Colour", selection: Binding(get: { paper.color }, set: { apply(InfinitePaper(pattern: paper.pattern, color: $0, spacing: paper.spacing).template_) })) {
-                ForEach([("white", "White"), ("beige", "Beige"), ("dark", "Dark gray")], id: \.0) { Text($0.1).tag($0.0) }
-            }
+            .navigationTitle("Paper")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
         }
+        .presentationDetents([.medium, .large])
+        .presentationBackground(Color(.systemGroupedBackground))
+    }
+
+    private func set(pattern: String? = nil, color: String? = nil, spacing: Int32? = nil) {
+        paper = InfinitePaper(pattern: pattern ?? paper.pattern, color: color ?? paper.color, spacing: spacing ?? paper.spacing)
+        apply(paper.template_)
     }
 }
