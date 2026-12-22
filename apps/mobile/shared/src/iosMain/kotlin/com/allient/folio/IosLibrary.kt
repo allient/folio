@@ -142,6 +142,22 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
         save(core.notebooks + note)
         return note.id
     }
+    /**
+     * The notebook for handwritten notes on a book, made the first time. As on Android it opens on a page that says
+     * where the book was being read ([context]), added when the last page seen is about another place.
+     */
+    fun readingNotebook(title: String, legacyTitle: String, context: String): String {
+        val page = NotebookPage(texts = listOf(InkText(text = context, x = .08f, y = .06f, size = 17f, color = 0xFF626262.toInt(), bold = true)), outline = context)
+        val existing = core.notebooks.firstOrNull { (it.title == title || it.title == legacyTitle) && it.deletedAt == 0L }
+        if (existing == null) {
+            val note = Notebook(title = title, pages = listOf(page), lastViewedPageId = page.id)
+            save(core.notebooks + note)
+            return note.id
+        }
+        val last = existing.pages.firstOrNull { it.id == existing.lastViewedPageId } ?: existing.pages.lastOrNull()
+        if (last?.outline != context) edit(existing.id) { it.copy(pages = it.pages + page, lastViewedPageId = page.id, updatedAt = nowMillis()) }
+        return existing.id
+    }
     fun rename(id: String, title: String) { if (title.isNotBlank()) edit(id) { it.copy(title = title.trim(), updatedAt = nowMillis()) } }
     fun toggleFavorite(id: String) = edit(id) { it.copy(favorite = !it.favorite, updatedAt = nowMillis()) }
     fun move(id: String, folderId: String?) = edit(id) { it.copy(folderId = folderId, updatedAt = nowMillis()) }

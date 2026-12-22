@@ -19,6 +19,7 @@ import com.allient.folio.reader.ReaderDocument
 import com.allient.folio.reader.pdfAnchor
 import com.allient.folio.reader.pdfAnchorRects
 import com.allient.folio.reader.ReaderJson
+import com.allient.folio.reader.readingNotes
 import okio.FileSystem
 import okio.HashingSource
 import okio.blackholeSink
@@ -183,11 +184,16 @@ class IosBooks(private val directory: String = documentsPath("books"), database:
     }
 
     /** Marks and bookmarks of an EPUB; [anchor] is the locator Android's reader stores. */
-    fun epubMark(documentId: String, anchor: String, quote: String, note: String, underline: Boolean) =
+    fun epubMark(documentId: String, anchor: String, quote: String, note: String, underline: Boolean, color: Int) =
         save(ReaderAnnotation(newId(), documentId, if (underline) AnnotationKind.UNDERLINE else AnnotationKind.HIGHLIGHT,
-            anchor, quote = quote, note = note, createdAt = nowMillis()))
+            anchor, quote = quote, note = note, color = color, createdAt = nowMillis()))
     fun epubBookmark(documentId: String, anchor: String, label: String) =
         save(ReaderAnnotation(newId(), documentId, AnnotationKind.BOOKMARK, anchor, note = label, createdAt = nowMillis()))
+    /** A note on a place of the book rather than on some words. */
+    fun addNote(documentId: String, anchor: String, note: String) {
+        if (note.isNotBlank()) save(ReaderAnnotation(newId(), documentId, AnnotationKind.NOTE, anchor, note = note, createdAt = nowMillis()))
+    }
+    fun readingNotes(id: String): String = readingNotes(documents.firstOrNull { it.id == id }?.title.orEmpty(), annotations(id))
     fun setNote(id: String, documentId: String, note: String) {
         annotations(documentId).firstOrNull { it.id == id }?.let { save(it.copy(note = note, updatedAt = nowMillis())) }
     }

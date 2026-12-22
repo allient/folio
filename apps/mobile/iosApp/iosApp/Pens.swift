@@ -89,6 +89,12 @@ enum StrokeBrushes {
     static var layers: [UInt32: String] = [:]
 }
 
+/// A page of ink whose last step can be taken back: a notebook's or a book's.
+protocol InkSteps: AnyObject {
+    func undo()
+    func redo()
+}
+
 /// The tool in the hand, one for every page.
 final class PenBox: ObservableObject {
     enum Choice: String { case ink, eraser, lasso }
@@ -114,7 +120,7 @@ final class PenBox: ObservableObject {
     @Published var returnsToPen = UserDefaults.standard.bool(forKey: "eraser-returns") { didSet { Self.store.set(returnsToPen, forKey: "eraser-returns") } }
     @Published var ruler = false
     /// The surface written on last, which Undo and Redo act on.
-    weak var active: PencilInkSurface?
+    weak var active: InkSteps?
 
     static let starters: [Pen] = [.pen, .fineliner, .fountain, .pencil, .highlighter, .chalk, .paint]
 
@@ -178,6 +184,11 @@ final class PenBox: ObservableObject {
         presets.insert(preset, at: to)
     }
 
+    /// The tool on a book's page, which has no lasso eraser: that one takes whole strokes there.
+    func readerTool(scale: CGFloat) -> PKTool {
+        choice == .eraser && eraser == .lasso ? PKEraserTool(.vector) : tool(scale: scale)
+    }
+
     /// The PencilKit tool for a page [scale] times 600 points wide.
     func tool(scale: CGFloat) -> PKTool {
         switch choice {
@@ -204,6 +215,8 @@ extension Color {
 /// The pens, eraser, colours and undo across the top, as on Android. A tap on the pen in use opens its settings;
 /// holding one and dragging it moves it along the bar.
 struct PenBar: View {
+    /// On a book's page: no layers and no lasso eraser.
+    var reader = false
     let clear: (Bool) -> Void
     @ObservedObject private var box = PenBox.shared
     @State private var settings = false
@@ -262,7 +275,7 @@ struct PenBar: View {
         }
         .padding(.vertical, 4)
         .background(.bar)
-        .popover(isPresented: $settings) { PenSettings(clear: clear).presentationBackground(Color(.systemGroupedBackground)) }
+        .popover(isPresented: $settings) { PenSettings(reader: reader, clear: clear).presentationBackground(Color(.systemGroupedBackground)) }
     }
 
     private func tool(_ title: LocalizedStringKey, _ symbol: String, selected: Bool, mark: Color? = nil, action: @escaping () -> Void) -> some View {
@@ -280,6 +293,7 @@ struct PenBar: View {
 }
 
 private struct PenSettings: View {
+    let reader: Bool
     /// Clears the page: its active layer only, or every layer.
     let clear: (Bool) -> Void
     @ObservedObject private var box = PenBox.shared
@@ -310,10 +324,10 @@ private struct PenSettings: View {
     @ViewBuilder
     private var eraser: some View {
         Section {
-            Picker("Eraser", selection: $box.eraser) {
+            Picker("Eraser", selection: Binding(get: { reader && box.eraser == .lasso ? .stroke : box.eraser }, set: { box.eraser = $0 })) {
                 Text("Pixel").tag(PenBox.Eraser.pixel)
                 Text("Stroke").tag(PenBox.Eraser.stroke)
-                Text("Lasso").tag(PenBox.Eraser.lasso)
+                if !reader { Text("Lasso").tag(PenBox.Eraser.lasso) }
             }
             .pickerStyle(.segmented)
             if box.eraser == .pixel {
@@ -327,19 +341,25 @@ private struct PenSettings: View {
             switch box.eraser {
             case .pixel: Text("Drag across the area you want to erase.")
             case .stroke: Text("Touch any part of a stroke to erase the whole stroke.")
-            case .lasso: Text("Draw a loop around ink to erase the selected strokes.")
+            case .lasso: reader ? Text("Touch any part of a stroke to erase the whole stroke.") : Text("Draw a loop around ink to erase the selected strokes.")
             }
         }
-        Section {
-            Toggle("Active layer only", isOn: $box.erasesActiveLayer)
-        } footer: { Text("Off erases across visible, unlocked layers.") }
+        if !reader {
+            Section {
+                Toggle("Active layer only", isOn: $box.erasesActiveLayer)
+            } footer: { Text("Off erases across visible, unlocked layers.") }
+        }
         Section {
             Toggle("Back to the pen after erasing", isOn: $box.returnsToPen)
         }
         Section {
-            Button("Erase current layer", role: .destructive) { clear(true); dismiss() }
-            Button("Erase all layers", role: .destructive) { clear(false); dismiss() }
-        } footer: { Text("Templates are kept. Undo brings the page back.") }
+            if reader {
+                Button("Erase all ink on this page", role: .destructive) { clear(false); dismiss() }
+            } else {
+                Button("Erase current layer", role: .destructive) { clear(true); dismiss() }
+                Button("Erase all layers", role: .destructive) { clear(false); dismiss() }
+            }
+        } footer: { if !reader { Text("Templates are kept. Undo brings the page back.") } }
     }
 }
 

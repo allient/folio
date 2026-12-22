@@ -104,14 +104,7 @@ internal class ReaderViewModel(application: Application) : AndroidViewModel(appl
             }
         }
     }
-    fun exportNotes(): String = buildString {
-        append("# ${current?.title.orEmpty()}\n\n")
-        annotations.forEach { a ->
-            append("## ${a.kind.name.lowercase().replaceFirstChar { it.uppercase() }}\n\n")
-            if (a.quote.isNotBlank()) append(a.quote.lineSequence().joinToString("\n") { "> $it" } + "\n\n")
-            if (a.note.isNotBlank()) append(a.note + "\n\n")
-        }
-    }
+    fun exportNotes(): String = com.allient.folio.reader.readingNotes(current?.title.orEmpty(), annotations)
     private fun task(action: suspend () -> Unit) = viewModelScope.launch {
         try { action() } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) { error = failure.userMessage(resources(), R.string.reader_error_operation); loading = false }

@@ -22,10 +22,10 @@ final class LibraryModel: ObservableObject {
     /// While undoing, the change it makes comes back here and becomes the Redo step.
     private func edited(_ noteId: String, _ before: NotebookPage, _ after: NotebookPage) {
         if core.inkChanged(before: before, after: after) { inkVersion += 1 }
-        PenBox.shared.active?.canvas.undoManager?.registerUndo(withTarget: self) { model in
+        (PenBox.shared.active as? PencilInkSurface)?.canvas.undoManager?.registerUndo(withTarget: self) { model in
             model.core.undoPageEdit(noteId: noteId, before: before, after: after)
         }
     }
 
-    func forgetSteps() { PenBox.shared.active?.canvas.undoManager?.removeAllActions(withTarget: self) }
+    func forgetSteps() { (PenBox.shared.active as? PencilInkSurface)?.canvas.undoManager?.removeAllActions(withTarget: self) }
 }

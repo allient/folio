@@ -4,13 +4,24 @@ import Shared
 
 /// An EPUB, chapter by chapter in a web view that runs none of the book's scripts and loads nothing from the network.
 struct EpubScreen: View {
-    let books: IosBooks
+    @ObservedObject var library: LibraryModel
     let bookId: String
+    /// Beside another book: it keeps a place of its own and offers no second split.
+    var second = false
     @StateObject private var model = EpubModel()
+    @State private var beside: Beside?
+    @State private var showingDisplay = false
+    private var books: IosBooks { library.core.books }
     @State private var showingContents = false
     @State private var note = ""
 
     var body: some View {
+        if second { screen } else {
+            SplitReader(library: library, bookId: bookId, beside: $beside, addNote: model.addNote, notes: model.marks, openNote: model.open) { screen }
+        }
+    }
+
+    private var screen: some View {
         VStack(spacing: 0) {
             if let web = model.web { WebPage(view: web) }
             if model.chapters.count > 0 {
@@ -27,19 +38,22 @@ struct EpubScreen: View {
                 .padding(.horizontal).padding(.vertical, 6)
             }
         }
-        .navigationTitle(books.documents.first { $0.id == bookId }?.title ?? "")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button("Smaller text", systemImage: "textformat.size.smaller") { model.resizeText(by: -10) }
-                Button("Larger text", systemImage: "textformat.size.larger") { model.resizeText(by: 10) }
-                Button("Bookmark", systemImage: model.bookmark == nil ? "bookmark" : "bookmark.fill") { model.toggleBookmark() }
-                Button("Contents", systemImage: "list.bullet") { showingContents = true }
-                Button("Previous chapter", systemImage: "chevron.left") { model.show(model.index - 1, at: 0) }.disabled(model.index == 0)
-                Button("Next chapter", systemImage: "chevron.right") { model.show(model.index + 1, at: 0) }.disabled(model.index >= model.chapters.count - 1)
+        .modifier(ScreenBar(title: books.documents.first { $0.id == bookId }?.title ?? "") {
+            Button("Display", systemImage: "textformat.size") { showingDisplay = true }
+                .popover(isPresented: $showingDisplay) { EpubDisplayPanel(display: $model.display).presentationBackground(Color(.systemGroupedBackground)) }
+            Button("Bookmark", systemImage: model.bookmark == nil ? "bookmark" : "bookmark.fill") { model.toggleBookmark() }
+            Button("Contents", systemImage: "list.bullet") { showingContents = true }
+            Button("Previous chapter", systemImage: "chevron.left") { model.show(model.index - 1, at: 0) }.disabled(model.index == 0)
+            Button("Next chapter", systemImage: "chevron.right") { model.show(model.index + 1, at: 0) }.disabled(model.index >= model.chapters.count - 1)
+            if !second {
+                Menu("More", systemImage: "ellipsis.circle") {
+                    SplitMenu(library: library, bookId: bookId, beside: $beside) { "EPUB · \(Int((model.total * 100).rounded()))%" }
+                    Button("Export notes", systemImage: "square.and.arrow.up.on.square") { shareNotes(books, bookId) }
+                }
             }
-        }
+        })
         .sheet(isPresented: $showingContents) { EpubPanel(model: model) { showingContents = false } }
+        .sheet(item: $model.editing) { MarkEditor(mark: $0, save: model.edit, remove: model.remove) }
         .alert("Note", isPresented: Binding(get: { model.noting != nil }, set: { if !$0 { model.noting = nil } })) {
             TextField("Note", text: $note)
             Button("Save") { model.saveNote(note); note = "" }
@@ -52,7 +66,7 @@ struct EpubScreen: View {
                     .background(.background)
             }
         }
-        .onAppear { model.open(books: books, id: bookId) }
+        .onAppear { model.open(books: books, id: bookId, second: second) }
     }
 }
 
@@ -71,6 +85,10 @@ final class EpubModel: NSObject, ObservableObject, WKNavigationDelegate, UIScrol
     @Published var marks: [ReaderAnnotation] = []
     @Published var hits: [EpubHit] = []
     @Published var noting: EpubSelection?
+    /// The mark whose colour and note are being changed.
+    @Published var editing: ReaderAnnotation?
+    @Published var display = EpubDisplay() { didSet { if display != oldValue { display.save(); applyStyle() } } }
+    private var second = false
     private var reveal: String?
     private var found: EpubHit?
     private var books: IosBooks?
@@ -78,9 +96,8 @@ final class EpubModel: NSObject, ObservableObject, WKNavigationDelegate, UIScrol
     private var directory = ""
     private var progression = 0.0
     private var restoring = true
-    private var textSize = UserDefaults.standard.object(forKey: "epubTextSize") as? Int ?? 120
 
-    func open(books: IosBooks, id: String) {
+    func open(books: IosBooks, id: String, second: Bool) {
         guard self.books == nil else { return }
         guard let path = books.filePath(id: id), let book = IosEpubKt.unpackEpub(path: path, id: id) else {
             problem = String(localized: "This book can't be opened")
@@ -88,11 +105,15 @@ final class EpubModel: NSObject, ObservableObject, WKNavigationDelegate, UIScrol
         }
         self.books = books
         self.id = id
+        self.second = second
         marks = books.annotations(documentId: id)
         directory = book.directory
         chapters = book.chapters
         let saved = books.epubPlace(id: id)
-        let start = chapters.firstIndex { $0.href == saved?.href } ?? 0
+        let own = second ? UserDefaults.standard.array(forKey: "split-place." + id) : nil
+        let href = own?.first as? String ?? saved?.href
+        let place = own?.last as? Double ?? saved?.progression ?? 0
+        let start = chapters.firstIndex { $0.href == href } ?? 0
         // A book is untrusted: nothing in it may reach the network.
         // WebKit's filters have no "|", so there is one rule per scheme.
         let rules = "[" + ["^https?:", "^wss?:", "^ftp:"].map { "{\"trigger\":{\"url-filter\":\"\($0)\"},\"action\":{\"type\":\"block\"}}" }.joined(separator: ",") + "]"
@@ -106,9 +127,10 @@ final class EpubModel: NSObject, ObservableObject, WKNavigationDelegate, UIScrol
             let view = MarkingWebView(frame: .zero, configuration: configuration)
             view.onMark = { [weak self] in self?.mark($0) }
             view.navigationDelegate = self
+            view.onTap = { [weak self] in self?.tapped($0) }
             view.scrollView.delegate = self
             web = view
-            show(start, at: saved?.progression ?? 0)
+            show(start, at: place)
         }
     }
 
@@ -139,36 +161,54 @@ final class EpubModel: NSObject, ObservableObject, WKNavigationDelegate, UIScrol
         else { show(chapter, at: place) }
     }
 
-    func resizeText(by step: Int) {
-        textSize = min(max(textSize + step, 80), 220)
-        UserDefaults.standard.set(textSize, forKey: "epubTextSize")
-        applyStyle()
-    }
-
     private func applyStyle() {
+        guard let web else { return }
+        restoring = true
+        let css = display.css.replacingOccurrences(of: "\n", with: " ")
+        web.backgroundColor = display.paper
+        web.scrollView.backgroundColor = display.paper
+        web.underPageBackgroundColor = display.paper
+        web.scrollView.isPagingEnabled = !display.scrolls
+        web.scrollView.alwaysBounceHorizontal = !display.scrolls
+        web.scrollView.alwaysBounceVertical = display.scrolls
         let script = """
         var s = document.getElementById('folio-style') || document.head.appendChild(document.createElement('style'));
         s.id = 'folio-style';
-        s.textContent = 'html { -webkit-text-size-adjust: \(textSize)% } body { margin: 24px auto !important; padding: 0 24px !important; max-width: 42em; line-height: 1.5; overflow-wrap: break-word } img, svg { max-width: 100% !important; height: auto }';
+        s.textContent = '\(css)';
         var m = document.querySelector('meta[name=viewport]') || document.head.appendChild(document.createElement('meta'));
         m.name = 'viewport'; m.content = 'width=device-width, initial-scale=1';
         """
-        web?.evaluateJavaScript(script) { [weak self] _, _ in
+        web.evaluateJavaScript(script) { [weak self] _, _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { self?.scrollToPlace(); self?.paint(); self?.restoring = false }
         }
     }
 
+    /// How far the chapter scrolls: down, or across when it is read page by page.
     private var scrollRange: CGFloat {
         guard let scroll = web?.scrollView else { return 0 }
+        if !display.scrolls { return scroll.contentSize.width - scroll.bounds.width }
         return scroll.contentSize.height + scroll.adjustedContentInset.top + scroll.adjustedContentInset.bottom - scroll.bounds.height
     }
 
     private func scrollToPlace() {
         guard let scroll = web?.scrollView else { return }
-        scroll.setContentOffset(CGPoint(x: 0, y: max(scrollRange, 0) * progression - scroll.adjustedContentInset.top), animated: false)
+        let offset = max(scrollRange, 0) * progression
+        if display.scrolls { scroll.setContentOffset(CGPoint(x: 0, y: offset - scroll.adjustedContentInset.top), animated: false) }
+        else {
+            let page = max(scroll.bounds.width, 1)
+            scroll.setContentOffset(CGPoint(x: (offset / page).rounded() * page, y: -scroll.adjustedContentInset.top), animated: false)
+        }
+    }
+
+    /// A swipe past the last page of a chapter opens the next one, and before the first the one before.
+    func scrollViewWillEndDragging(_ scrollView: UIScrollView, withVelocity velocity: CGPoint, targetContentOffset: UnsafeMutablePointer<CGPoint>) {
+        guard !display.scrolls, !restoring else { return }
+        if scrollView.contentOffset.x > scrollRange + 40, index < chapters.count - 1 { show(index + 1, at: 0) }
+        else if scrollView.contentOffset.x < -40, index > 0 { show(index - 1, at: 1) }
     }
 
     private func save() {
+        if second { UserDefaults.standard.set([href, progression], forKey: "split-place." + id); return }
         books?.epubProgress(id: id, href: chapters[index].href, progression: progression, total: total)
     }
 
@@ -204,7 +244,8 @@ final class EpubModel: NSObject, ObservableObject, WKNavigationDelegate, UIScrol
 
     private func add(_ selection: EpubSelection, underline: Bool, note: String) {
         books?.epubMark(documentId: id, anchor: EpubAnchor.json(href: href, progression: progression, total: total, selection: selection),
-                        quote: selection.quote, note: note, underline: underline)
+                        quote: selection.quote, note: note, underline: underline,
+                        color: Int32(truncatingIfNeeded: UserDefaults.standard.object(forKey: "mark-color") as? Int ?? Int(MarkColor.all[0].value)))
         refresh()
     }
 
@@ -215,6 +256,28 @@ final class EpubModel: NSObject, ObservableObject, WKNavigationDelegate, UIScrol
 
     func setNote(_ mark: ReaderAnnotation, _ note: String) { books?.setNote(id: mark.id, documentId: id, note: note); refresh() }
     func remove(_ mark: ReaderAnnotation) { books?.removeAnnotation(id: mark.id); refresh() }
+
+    func edit(_ mark: ReaderAnnotation, _ color: Int32, _ note: String) {
+        if color != mark.color { books?.setMarkColor(id: mark.id, documentId: id, color: color) }
+        books?.setNote(id: mark.id, documentId: id, note: note)
+        refresh()
+    }
+    func rename(_ bookmark: ReaderAnnotation, _ title: String) { books?.renameBookmark(id: bookmark.id, documentId: id, title: title); refresh() }
+
+    /// A note on this place rather than on some words.
+    func addNote(_ text: String) {
+        guard chapters.indices.contains(index) else { return }
+        books?.addNote(documentId: id, anchor: EpubAnchor.json(href: href, progression: progression, total: total, selection: nil), note: text)
+        refresh()
+    }
+
+    /// A tap on marked words opens the mark.
+    private func tapped(_ point: CGPoint) {
+        web?.evaluateJavaScript("(function () { var e = document.elementFromPoint(\(point.x), \(point.y)), m = e && e.closest('[data-folio]'); return m && m.getAttribute('data-folio'); })()") { [weak self] result, _ in
+            guard let self, let mark = result as? String else { return }
+            editing = marks.first { $0.id == mark }
+        }
+    }
 
     /// The bookmark at this place, if there is one.
     var bookmark: ReaderAnnotation? {
@@ -284,8 +347,82 @@ final class EpubModel: NSObject, ObservableObject, WKNavigationDelegate, UIScrol
     private func scrolled(_ scroll: UIScrollView) {
         guard !restoring else { return }
         let range = scrollRange
-        progression = range > 1 ? min(max((scroll.contentOffset.y + scroll.adjustedContentInset.top) / range, 0), 1) : 1
+        let offset = display.scrolls ? scroll.contentOffset.y + scroll.adjustedContentInset.top : scroll.contentOffset.x
+        progression = range > 1 ? min(max(offset / range, 0), 1) : 1
         updateTotal()
         save()
+    }
+}
+
+/// How an EPUB looks, one choice for every book.
+struct EpubDisplay: Equatable {
+    var size = UserDefaults.standard.object(forKey: "epubTextSize") as? Int ?? 120
+    /// Hundredths of the letters' height.
+    var spacing = UserDefaults.standard.object(forKey: "epubLineHeight") as? Int ?? 150
+    var theme = UserDefaults.standard.string(forKey: "epubTheme") ?? "Light"
+    /// Chapters scroll down; off, they are read page by page.
+    var scrolls = UserDefaults.standard.object(forKey: "epubScroll") as? Bool ?? true
+
+    func save() {
+        UserDefaults.standard.set(size, forKey: "epubTextSize")
+        UserDefaults.standard.set(spacing, forKey: "epubLineHeight")
+        UserDefaults.standard.set(theme, forKey: "epubTheme")
+        UserDefaults.standard.set(scrolls, forKey: "epubScroll")
+    }
+
+    private var colors: (paper: String, ink: String) {
+        switch theme {
+        case "Dark": ("#000000", "#FEFEFE")
+        case "Sepia": ("#FAF4E8", "#121212")
+        default: ("#FFFFFF", "#121212")
+        }
+    }
+
+    var paper: UIColor {
+        switch theme {
+        case "Dark": .black
+        case "Sepia": UIColor(red: 0xFA / 255, green: 0xF4 / 255, blue: 0xE8 / 255, alpha: 1)
+        default: .white
+        }
+    }
+
+    var css: String {
+        let layout = scrolls
+            ? "body { margin: 24px auto !important; padding: 0 24px !important; max-width: 42em }"
+            : """
+              html { height: calc(100vh - 48px) !important; margin: 0 !important; padding: 24px 0 !important; box-sizing: content-box; column-width: calc(100vw - 48px); column-gap: 48px; column-fill: auto }
+              body { margin: 0 !important; padding: 0 !important; width: auto !important; height: auto !important }
+              html { padding-left: 24px !important; padding-right: 24px !important; width: calc(100vw - 48px) }
+              img, svg { max-height: calc(100vh - 60px) !important }
+              """
+        // A book's own backgrounds would hide the theme.
+        let recolour = theme == "Light" ? "" : "body, body *:not(img):not(svg):not([data-folio]) { background-color: transparent !important; color: inherit !important }"
+        return """
+        html { -webkit-text-size-adjust: \(size)%; background: \(colors.paper) !important; color: \(colors.ink) !important }
+        body { background: transparent !important; color: \(colors.ink) !important; line-height: \(Double(spacing) / 100) !important; overflow-wrap: break-word }
+        p, li, blockquote, div { line-height: inherit !important }
+        \(layout)
+        img, svg { max-width: 100% !important; height: auto }
+        \(recolour)
+        """
+    }
+}
+
+private struct EpubDisplayPanel: View {
+    @Binding var display: EpubDisplay
+
+    var body: some View {
+        Form {
+            Stepper("Text size: \(display.size)%", value: $display.size, in: 70...220, step: 10)
+            Stepper("Line spacing: \(display.spacing)%", value: $display.spacing, in: 120...220, step: 10)
+            Picker("Page theme", selection: $display.theme) {
+                Text("Light").tag("Light")
+                Text("Sepia").tag("Sepia")
+                Text("Dark").tag("Dark")
+            }
+            .pickerStyle(.segmented)
+            Toggle("Continuous scroll", isOn: $display.scrolls)
+        }
+        .frame(minWidth: 360, minHeight: 280)
     }
 }

@@ -441,16 +441,12 @@ struct NotebookScreen: View {
                         library.core.clearPage(noteId: noteId, pageId: page.id, layerId: activeOnly ? library.core.activeLayer(noteId: noteId, pageId: page.id) : "")
                     }
                 } }
-                .navigationTitle(note.title)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItemGroup(placement: .topBarTrailing) {
-                        if note.infiniteCanvas { PinsMenu(library: library, noteId: noteId, viewport: viewport) }
-                        pageButtons(note, endless: endless)
-                        if !endless { Button("Pages", systemImage: "square.grid.2x2") { showingPages = true } }
-                        shareMenu(index)
-                    }
-                }
+                .modifier(ScreenBar(title: note.title, hidden: focused) {
+                    if note.infiniteCanvas { PinsMenu(library: library, noteId: noteId, viewport: viewport) }
+                    pageButtons(note, endless: endless)
+                    if !endless { Button("Pages", systemImage: "square.grid.2x2") { showingPages = true } }
+                    shareMenu(index)
+                })
                 .modifier(NoteDialogs(screen: self, page: page, endless: endless))
                 .onChange(of: photo) { _, item in
                     guard let item else { return }
@@ -471,7 +467,6 @@ struct NotebookScreen: View {
                         try? FileManager.default.removeItem(atPath: file.path)
                     }.ignoresSafeArea()
                 }
-                .toolbar(focused ? .hidden : .visible, for: .navigationBar)
                 .overlay(alignment: .topTrailing) {
                     if focused {
                         Button("Leave focus mode", systemImage: "arrow.down.right.and.arrow.up.left") { focused = false }

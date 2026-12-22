@@ -11,7 +11,27 @@ struct EpubSelection {
 
 /// The web view of a book, with Folio's marks in the menu of a text selection.
 final class MarkingWebView: WKWebView {
+    /// Lets the tap on a mark work beside the web view's own gestures.
+    private final class Alongside: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    }
+    private let alongside = Alongside()
+
     var onMark: (String) -> Void = { _ in }
+    var onTap: (CGPoint) -> Void = { _ in } {
+        didSet {
+            guard gestureRecognizers?.contains(where: { $0.delegate === alongside }) != true else { return }
+            let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
+            tap.cancelsTouchesInView = false
+            tap.delegate = alongside
+            addGestureRecognizer(tap)
+        }
+    }
+
+    @objc private func tapped(_ tap: UITapGestureRecognizer) {
+        let point = tap.location(in: self)
+        onTap(CGPoint(x: point.x, y: point.y - scrollView.adjustedContentInset.top))
+    }
 
     override func buildMenu(with builder: UIMenuBuilder) {
         super.buildMenu(with: builder)
@@ -118,63 +138,98 @@ struct EpubHit: Identifiable {
     let after: String
 }
 
-/// Contents, marks and search of a book.
+/// Contents, bookmarks, marks and search of a book.
 struct EpubPanel: View {
     @ObservedObject var model: EpubModel
     let done: () -> Void
     @State private var tab = 0
     @State private var query = ""
     @State private var editing: ReaderAnnotation?
-    @State private var note = ""
+    @State private var renaming: ReaderAnnotation?
+    @State private var title = ""
+    @State private var filter = 0
+    @State private var reversed = false
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 Picker("Section", selection: $tab) {
                     Text("Chapters").tag(0)
-                    Text("Marks").tag(1)
-                    Text("Search").tag(2)
+                    Text("Bookmarks").tag(1)
+                    Text("Marks").tag(2)
+                    Text("Search").tag(3)
                 }
                 .pickerStyle(.segmented).padding()
                 switch tab {
                 case 0: chapters
-                case 1: marks
+                case 1: bookmarks
+                case 2: marks
                 default: search
                 }
             }
             .navigationTitle("Contents")
             .navigationBarTitleDisplayMode(.inline)
-            .alert("Note", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
-                TextField("Note", text: $note)
-                Button("Save") { if let editing { model.setNote(editing, note) } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    if tab < 3 { Button("Reverse order", systemImage: "arrow.up.arrow.down") { reversed.toggle() } }
+                }
+                ToolbarItem(placement: .confirmationAction) { Button("Done", action: done) }
+            }
+            .sheet(item: $editing) { MarkEditor(mark: $0, save: model.edit, remove: model.remove) }
+            .alert("Rename bookmark", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+                TextField("Bookmark name", text: $title)
                 Button("Cancel", role: .cancel) {}
+                Button("Save") { if let renaming { model.rename(renaming, title) } }
             }
         }
     }
 
+    private func ordered<T>(_ items: [T]) -> [T] { reversed ? items.reversed() : items }
+
     private var chapters: some View {
-        List(Array(model.chapters.enumerated()), id: \.offset) { index, chapter in
+        List(ordered(Array(model.chapters.enumerated())), id: \.offset) { index, chapter in
             Button(chapter.title) { model.show(index, at: 0); done() }.fontWeight(index == model.index ? .semibold : .regular)
         }
     }
 
-    private var marks: some View {
-        List {
-            ForEach(model.marks, id: \.id) { mark in
-                Button { model.open(mark); done() } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(mark.quote.isEmpty ? mark.note : mark.quote).lineLimit(3)
-                        if !mark.quote.isEmpty && !mark.note.isEmpty { Text(mark.note).font(.footnote).foregroundStyle(.secondary) }
-                        Text(LocalizedStringKey(mark.kind.name.capitalized)).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
+    private var bookmarks: some View {
+        let items = ordered(model.marks.filter { $0.kind == .bookmark })
+        return List(items, id: \.id) { mark in
+            Button(mark.quote.isEmpty ? mark.note : mark.quote) { model.open(mark); done() }
                 .swipeActions {
                     Button("Delete", role: .destructive) { model.remove(mark) }
-                    Button("Note") { note = mark.note; editing = mark }
+                    Button("Rename") { title = mark.quote; renaming = mark }
+                }
+        }
+        .overlay { if items.isEmpty { ContentUnavailableView("No bookmarks yet", systemImage: "bookmark") } }
+    }
+
+    private var marks: some View {
+        let items = ordered(model.marks.filter {
+            guard $0.kind != .bookmark && $0.kind != .ink else { return false }
+            return filter == 0 || filter == 1 && $0.kind == .highlight || filter == 2 && $0.kind == .underline || filter == 3 && !$0.note.isEmpty
+        })
+        return List {
+            Picker("Filter", selection: $filter) { Text("All").tag(0); Text("Highlight").tag(1); Text("Underline").tag(2); Text("Notes").tag(3) }
+                .pickerStyle(.segmented)
+            ForEach(items, id: \.id) { mark in
+                Button { model.open(mark); done() } label: {
+                    HStack {
+                        if mark.kind != .note { Circle().fill(Color(MarkColor.color(mark.color))).frame(width: 12, height: 12) }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(mark.quote.isEmpty ? mark.note : mark.quote).lineLimit(3)
+                            if !mark.quote.isEmpty && !mark.note.isEmpty { Text(mark.note).font(.footnote).foregroundStyle(.secondary) }
+                        }
+                    }
+                }
+                .contextMenu { Button("Edit mark", systemImage: "pencil") { editing = mark } }
+                .swipeActions {
+                    Button("Delete", role: .destructive) { model.remove(mark) }
+                    Button("Edit mark") { editing = mark }
                 }
             }
         }
-        .overlay { if model.marks.isEmpty { ContentUnavailableView("No marks yet", systemImage: "highlighter", description: Text("Select text to highlight it, or bookmark your place.")) } }
+        .overlay { if items.isEmpty { ContentUnavailableView("No marks yet", systemImage: "highlighter", description: Text("Select text to highlight it, or bookmark your place.")) } }
     }
 
     private var search: some View {

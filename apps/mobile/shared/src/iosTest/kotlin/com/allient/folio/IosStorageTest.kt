@@ -419,6 +419,32 @@ class IosStorageTest {
         FileSystem.SYSTEM.delete(recording.path.toPath())
     }
 
+    @Test fun aNoteOnAPlaceIsSavedAndExportedWithTheBooksMarks() {
+        val books = books()
+        books.import(sourcePdf(), "Anatomy", 5, null)
+        val id = books.documents.single().id
+        books.epubMark(id, "{\"href\":\"a.xhtml\"}", "The heart", "Ask", underline = false, color = 0xFF112233.toInt())
+        books.addNote(id, "{\"page\":3}", "Read again")
+        books.addNote(id, "{\"page\":3}", "  ")
+        assertEquals(2, books.annotations(id).size)
+        assertEquals(0xFF112233.toInt(), books.annotations(id).first { it.quote.isNotEmpty() }.color)
+        assertEquals(3, books.annotations(id).first { it.note == "Read again" }.page)
+        val text = books.readingNotes(id)
+        assertTrue(text.startsWith("# Anatomy\n\n") && "## Highlight\n\n> The heart\n\nAsk\n\n" in text && "## Note\n\nRead again\n\n" in text)
+    }
+
+    @Test fun theNotebookForABookIsMadeOnceAndGetsAPageForEachPlace() {
+        val core = IosLibrary("$directory/reading.db", books())
+        core.start()
+        repeat(100) { if (core.loading) NSRunLoop.mainRunLoop().runUntilDate(NSDate.dateWithTimeIntervalSinceNow(.05)) }
+        val id = core.readingNotebook("Notas · A", "Notes · A", "From A · PDF page 1")
+        assertEquals(id, core.readingNotebook("Notas · A", "Notes · A", "From A · PDF page 1"))
+        assertEquals(1, core.notebook(id)!!.pages.size)
+        assertEquals(id, core.readingNotebook("Notizen · A", "Notas · A", "From A · PDF page 2"))
+        assertEquals(listOf("From A · PDF page 1", "From A · PDF page 2"), core.notebook(id)!!.pages.map { it.outline })
+        assertEquals(core.notebook(id)!!.pages.last().id, core.notebook(id)!!.lastViewedPageId)
+    }
+
     @Test fun picturesBecomePagesAndSeveralPagesAreColouredOrDeletedAtOnce() {
         val core = IosLibrary("$directory/several.db", books())
         core.start()

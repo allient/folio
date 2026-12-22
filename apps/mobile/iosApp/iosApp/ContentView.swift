@@ -46,8 +46,8 @@ struct ContentView: View {
                             .id(id)
                     case .book(let id):
                         Group {
-                            if library.core.books.format(id: id) == "epub" { EpubScreen(books: library.core.books, bookId: id) }
-                            else { BookScreen(books: library.core.books, bookId: id) }
+                            if library.core.books.format(id: id) == "epub" { EpubScreen(library: library, bookId: id) }
+                            else { BookScreen(library: library, bookId: id) }
                         }
                         .onAppear { AppAnalytics.shared.screen(name: "reader") }
                         .safeAreaInset(edge: .top, spacing: 0) { NoteTabs(library: library, current: id, open: show) }

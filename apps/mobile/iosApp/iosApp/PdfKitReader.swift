@@ -9,6 +9,10 @@ final class PdfKitReader: NSObject, ReaderEngine {
     var nativeView: Any { view }
     var listener: ReaderListener?
     private var drawn: [PDFAnnotation] = []
+    /// The saved mark each drawn annotation belongs to.
+    private var markIds: [ObjectIdentifier: String] = [:]
+    /// A tap on marked text.
+    var onMark: (String) -> Void = { _ in }
     private var ink: PdfInkOverlay?
 
     override init() {
@@ -17,7 +21,20 @@ final class PdfKitReader: NSObject, ReaderEngine {
         view.displayMode = .singlePageContinuous
         view.displayDirection = .vertical
         NotificationCenter.default.addObserver(self, selector: #selector(pageChanged), name: .PDFViewPageChanged, object: view)
+        let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
+        tap.cancelsTouchesInView = false
+        tap.delegate = self
+        view.addGestureRecognizer(tap)
     }
+
+    @objc private func tapped(_ tap: UITapGestureRecognizer) {
+        let point = tap.location(in: view)
+        guard !writing, view.currentSelection == nil, let page = view.page(for: point, nearest: false) else { return }
+        let place = view.convert(point, to: page)
+        if let mark = drawn.last(where: { $0.page == page && $0.bounds.contains(place) }), let id = markIds[ObjectIdentifier(mark)] { onMark(id) }
+    }
+
+    func clearInk() { ink?.clear(page: Int(page())) }
 
     func open(path: String) -> Bool {
         guard let document = PDFDocument(url: URL(fileURLWithPath: path)), document.pageCount > 0 else { return false }
@@ -103,9 +120,10 @@ final class PdfKitReader: NSObject, ReaderEngine {
     }
 
     /// Draws the saved marks over the pages; the PDF file itself is never written.
-    func show(marks: [(page: Int32, rects: [PdfMarkRect], color: Int32, underline: Bool, style: String)]) {
+    func show(marks: [(id: String, page: Int32, rects: [PdfMarkRect], color: Int32, underline: Bool, style: String)]) {
         drawn.forEach { $0.page?.removeAnnotation($0) }
         drawn = []
+        markIds = [:]
         for mark in marks {
             guard let page = view.document?.page(at: Int(mark.page)) else { continue }
             let value = UInt32(bitPattern: mark.color)
@@ -139,18 +157,19 @@ final class PdfKitReader: NSObject, ReaderEngine {
                 annotation.color = color
                 page.addAnnotation(annotation)
                 drawn.append(annotation)
+                markIds[ObjectIdentifier(annotation)] = mark.id
             }
         }
     }
 
     /// The document's table of contents, flattened with each entry's depth.
-    func chapters() -> [(title: String, depth: Int, page: Int32)] {
+    func chapters() -> [Chapter] {
         guard let document = view.document, let root = document.outlineRoot else { return [] }
-        var result: [(String, Int, Int32)] = []
+        var result: [Chapter] = []
         func walk(_ node: PDFOutline, _ depth: Int) {
             for index in 0..<node.numberOfChildren {
                 guard let child = node.child(at: index) else { continue }
-                if let page = child.destination?.page { result.append((child.label ?? "", depth, Int32(document.index(for: page)))) }
+                if let page = child.destination?.page { result.append(Chapter(id: result.count, title: child.label ?? "", depth: depth, page: Int32(document.index(for: page)))) }
                 walk(child, depth + 1)
             }
         }
@@ -163,4 +182,15 @@ final class PdfKitReader: NSObject, ReaderEngine {
     @objc private func pageChanged() {
         listener?.pageChanged(page: page(), pageCount: pageCount())
     }
+}
+
+extension PdfKitReader: UIGestureRecognizerDelegate {
+    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+}
+
+struct Chapter: Identifiable {
+    let id: Int
+    let title: String
+    let depth: Int
+    let page: Int32
 }

@@ -18,6 +18,11 @@ struct PdfDisplay: Equatable {
     /// Smooths the pages when they are scaled; off shows the pixels as they are.
     var smooth = UserDefaults.standard.object(forKey: "pdfSmooth") as? Bool ?? true
 
+    /// On a dark page the pictures keep their colours, as on Android.
+    var keepsPictures = UserDefaults.standard.object(forKey: "pdfNightImages") as? Bool ?? true
+    /// Two pages side by side read from right to left.
+    var rightToLeft = UserDefaults.standard.bool(forKey: "pdfRtl")
+
     var filters: PageFilters { PageFilters(embolden: embolden, sharpen: sharpen, bleach: bleach) }
     var adjusted: Bool { brightness != 0 || contrast > 0 || theme == "sepia" || theme == "dark" || filters.active }
 
@@ -31,6 +36,8 @@ struct PdfDisplay: Equatable {
         UserDefaults.standard.set(sharpen, forKey: "pdfSharpen")
         UserDefaults.standard.set(bleach, forKey: "pdfBleach")
         UserDefaults.standard.set(smooth, forKey: "pdfSmooth")
+        UserDefaults.standard.set(keepsPictures, forKey: "pdfNightImages")
+        UserDefaults.standard.set(rightToLeft, forKey: "pdfRtl")
     }
 }
 
@@ -75,9 +82,12 @@ final class PdfContainer: UIView {
         invert.isHidden = !(display.theme == "dark" || (display.theme == "auto" && dark))
         light.backgroundColor = (display.brightness < 0 ? UIColor.black : UIColor.white).withAlphaComponent(min(abs(display.brightness), 0.6))
         guard let view = pdf as? PDFView else { return }
+        // Under the inversion a light desk is what comes out dark.
+        view.backgroundColor = invert.isHidden ? .secondarySystemBackground : UIColor(white: 0.9, alpha: 1)
         view.interpolationQuality = display.smooth ? .high : .none
         (view.pageOverlayViewProvider as? PdfInkOverlay)?.filters = display.filters
-        (view.pageOverlayViewProvider as? PdfInkOverlay)?.darkPages = !invert.isHidden
+        (view.pageOverlayViewProvider as? PdfInkOverlay)?.darkPages = !invert.isHidden && display.keepsPictures
+        if view.displaysRTL != display.rightToLeft { view.displaysRTL = display.rightToLeft }
         let mode: PDFDisplayMode = display.layout == "single" ? .singlePage : display.layout == "two" ? .twoUpContinuous : .singlePageContinuous
         if view.displayMode != mode {
             let page = view.currentPage
@@ -204,7 +214,7 @@ func adjustedPdf(_ source: URL, display: PdfDisplay, dark: Bool) -> URL? {
                     if display.theme == "dark" || display.theme == "auto" && dark {
                         wash(.white, .difference)
                         // Pictures keep their colours: inverting them twice gives them back.
-                        let pictures = page.pageRef.map { PdfImageRegions.fractions(PdfImageRegions.boxes($0), crop: page.bounds(for: .cropBox), rotation: page.rotation) } ?? []
+                        let pictures = !display.keepsPictures ? [] : page.pageRef.map { PdfImageRegions.fractions(PdfImageRegions.boxes($0), crop: page.bounds(for: .cropBox), rotation: page.rotation) } ?? []
                         target.setBlendMode(.difference)
                         target.setFillColor(UIColor.white.cgColor)
                         for rect in pictures {
@@ -224,6 +234,8 @@ func adjustedPdf(_ source: URL, display: PdfDisplay, dark: Bool) -> URL? {
 struct PdfDisplayView: UIViewRepresentable {
     let pdf: UIView
     let display: PdfDisplay
+    /// Changes when the book opens, so a saved fit or crop is applied to it.
+    let pageCount: Int32
     @Environment(\.colorScheme) private var scheme
 
     func makeUIView(context: Context) -> PdfContainer { PdfContainer(pdf: pdf) }
@@ -244,11 +256,13 @@ struct PdfDisplayPanel: View {
                 Text("Sepia").tag("sepia")
                 Text("Dark").tag("dark")
             }
+            if display.theme == "auto" || display.theme == "dark" { Toggle("Keep picture colours", isOn: $display.keepsPictures) }
             Picker("Layout", selection: $display.layout) {
                 Text("Continuous scroll").tag("scroll")
                 Text("One page").tag("single")
                 Text("Two pages").tag("two")
             }
+            if display.layout != "scroll" { Toggle("Right to left", isOn: $display.rightToLeft) }
             LabeledContent("Brightness") { Slider(value: $display.brightness, in: -0.5...0.5) }
             LabeledContent("Darker text") { Slider(value: $display.contrast, in: 0...0.5) }
             Stepper("Embolden: \(display.embolden)", value: $display.embolden, in: 0...5)
@@ -270,7 +284,7 @@ struct PdfDisplayPanel: View {
             }
             Button("Reset") {
                 display = PdfDisplay(theme: "auto", layout: "scroll", brightness: 0, contrast: 0, fit: "normal", crop: "",
-                                     embolden: 0, sharpen: 0, bleach: 0, smooth: true)
+                                     embolden: 0, sharpen: 0, bleach: 0, smooth: true, keepsPictures: true, rightToLeft: false)
             }
         }
         .frame(minWidth: 360, minHeight: 300)

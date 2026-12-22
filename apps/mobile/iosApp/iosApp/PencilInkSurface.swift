@@ -16,7 +16,7 @@ final class PageCanvasView: PKCanvasView {
     }
 }
 
-final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
+final class PencilInkSurface: NSObject, InkSurface, InkSteps, PKCanvasViewDelegate {
     let canvas = PageCanvasView()
     /// The pens are Folio's own bar; this keeps the canvas on the one in the hand.
     private var following: AnyCancellable?

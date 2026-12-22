@@ -1,6 +1,7 @@
 import UIKit
 import PDFKit
 import PencilKit
+import Combine
 import Shared
 
 /// A PencilKit canvas over each PDF page. Strokes are kept as the ink annotations Android's reader writes,
@@ -8,7 +9,8 @@ import Shared
 final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
     private let books: IosBooks
     private let id: String
-    private let picker = PKToolPicker()
+    /// Keeps the pages on the pen in the hand, the same one as in notebooks.
+    private var following: AnyCancellable?
     private var canvases: [Int: PageInkCanvas] = [:]
 
     /// The reader's pixel filters, drawn on each page under its ink.
@@ -24,7 +26,7 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
     var writing = false {
         didSet {
             canvases.values.forEach { $0.writing = writing }
-            if let canvas = canvases.values.first(where: { $0.window != nil }) { show(on: canvas) }
+            if writing { PenBox.shared.active = canvases.values.first { $0.window != nil } }
         }
     }
 
@@ -32,7 +34,13 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
         self.books = books
         self.id = id
         super.init()
+        // The change is published before it is made.
+        following = PenBox.shared.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in
+            self?.canvases.values.forEach { $0.follow() }
+        }
     }
+
+    func clear(page: Int) { canvases[page]?.clear() }
 
     func pdfView(_ view: PDFView, overlayViewFor page: PDFPage) -> UIView? {
         guard let index = view.document?.index(for: page) else { return nil }
@@ -50,19 +58,12 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
         canvas.writing = writing
         canvas.backdrop.show(filters)
         canvas.pictures.on = darkPages
-        picker.addObserver(canvas)
         canvases[index] = canvas
         return canvas
     }
 
     func pdfView(_ pdfView: PDFView, willDisplayOverlayView overlayView: UIView, for page: PDFPage) {
         if let canvas = overlayView as? PageInkCanvas { canvas.backdrop.show(filters) }
-        if writing, let canvas = overlayView as? PageInkCanvas { show(on: canvas) }
-    }
-
-    private func show(on canvas: PageInkCanvas) {
-        picker.setVisible(writing, forFirstResponder: canvas)
-        if writing { canvas.becomeFirstResponder() } else { canvas.resignFirstResponder() }
     }
 
     /// Writes every page's ink into [document] as PDF ink annotations.
@@ -127,8 +128,10 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
                               timeOffset: TimeInterval(point.elapsedMillis) / 1000, size: CGSize(width: width, height: width),
                               opacity: 1, force: CGFloat(point.pressure), azimuth: 0, altitude: .pi / 2)
             }
-            let kind: PKInk.InkType = stroke.brush.contains("Highlighter") ? .marker : .pen
-            return PKStroke(ink: PKInk(kind, color: Self.color(color)), path: PKStrokePath(controlPoints: points, creationDate: Date()))
+            let seed = UInt32.random(in: 1...UInt32.max)
+            StrokeBrushes.names[seed] = stroke.brush
+            return PKStroke(ink: PKInk(Pen.named(stroke.brush).ink, color: Self.color(color)), path: PKStrokePath(controlPoints: points, creationDate: Date()),
+                            transform: .identity, mask: nil, randomSeed: seed)
         }
     }
 
@@ -153,7 +156,7 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
                 }
                 let width = (piece.first?.size.width ?? 2) / max(scale, 0.01)
                 strokes.append(PdfInkStroke(points: points, width: Float(width), normalizedWidth: Float(width / max(pageWidth, 1)),
-                                            brush: stroke.ink.inkType == .marker ? "Highlighter" : "Pen"))
+                                            brush: StrokeBrushes.names[stroke.randomSeed] ?? Pen.of(stroke.ink.inkType).rawValue))
                 colors.append(argb(stroke.ink.color))
             }
         }
@@ -162,17 +165,20 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
 }
 
 /// One page's canvas. PDFKit sizes it to the page; the drawing is loaded once the size is known.
-final class PageInkCanvas: PKCanvasView {
+final class PageInkCanvas: PKCanvasView, InkSteps {
     /// A canvas must not be its own delegate: PencilKit forwards each call back to itself until the stack runs out.
     private final class Changes: NSObject, PKCanvasViewDelegate {
         var changed: () -> Void = {}
+        var lifted: () -> Void = {}
         func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) { changed() }
+        func canvasViewDidEndUsingTool(_ canvasView: PKCanvasView) { lifted() }
     }
     private let changes = Changes()
 
     var load: ((CGSize) -> PKDrawing)?
     var save: ((PKDrawing, CGSize) -> Void)?
-    var writing = false { didSet { isUserInteractionEnabled = writing } }
+    var writing = false { didSet { isUserInteractionEnabled = writing; follow() } }
+    private var strokeCount = 0
     private var loadedSize = CGSize.zero
     private var loading = false
     let backdrop: FilteredBackdrop
@@ -190,9 +196,18 @@ final class PageInkCanvas: PKCanvasView {
         drawingPolicy = .anyInput
         // PDF pages are paper: dark mode must not turn black ink white.
         overrideUserInterfaceStyle = .light
+        addInteraction(PencilButtons.interaction())
         changes.changed = { [unowned self] in
-            if !loading, loadedSize.width > 0 { save?(drawing, loadedSize) }
+            guard !loading, loadedSize.width > 0 else { return }
+            PenBox.shared.active = self
+            let replaying = undoManager?.isUndoing == true || undoManager?.isRedoing == true
+            if drawing.strokes.count == strokeCount + 1, !replaying, tool is PKInkingTool, let last = drawing.strokes.last {
+                StrokeBrushes.names[last.randomSeed] = PenBox.shared.pen.rawValue
+            }
+            strokeCount = drawing.strokes.count
+            save?(drawing, loadedSize)
         }
+        changes.lifted = { if PenBox.shared.choice == .eraser && PenBox.shared.returnsToPen { PenBox.shared.choice = .ink } }
         delegate = changes
     }
 
@@ -208,6 +223,26 @@ final class PageInkCanvas: PKCanvasView {
         loading = true
         loadedSize = bounds.size
         drawing = load(bounds.size)
+        strokeCount = drawing.strokes.count
         loading = false
+        follow()
+    }
+
+    /// Pen widths are in the notebook's 600-unit page width, as Android's reader uses them.
+    func follow() {
+        guard writing, bounds.width > 0 else { return }
+        tool = PenBox.shared.readerTool(scale: bounds.width / 600)
+        isRulerActive = PenBox.shared.ruler
+    }
+
+    func undo() { undoManager?.undo() }
+    func redo() { undoManager?.redo() }
+
+    func clear() { replace(with: PKDrawing()) }
+
+    private func replace(with new: PKDrawing) {
+        let old = drawing
+        undoManager?.registerUndo(withTarget: self) { $0.replace(with: old) }
+        drawing = new
     }
 }
