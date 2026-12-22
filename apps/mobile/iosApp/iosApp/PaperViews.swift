@@ -31,14 +31,14 @@ struct PaperSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     /// A custom paper colour is stored as "#RRGGBB", as on Android.
-    private static func stored(_ color: Color) -> String {
+    static func stored(_ color: Color) -> String {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
         let byte = { (v: CGFloat) in Int((min(max(v, 0), 1) * 255).rounded()) }
         return String(format: "#%02X%02X%02X", byte(r), byte(g), byte(b))
     }
 
-    private static func color(of stored: String) -> Color {
+    static func color(of stored: String) -> Color {
         guard stored.hasPrefix("#"), let value = Int32(exactly: Int(stored.dropFirst(), radix: 16) ?? -1) else { return .white }
         return Color(red: Double(value >> 16 & 255) / 255, green: Double(value >> 8 & 255) / 255, blue: Double(value & 255) / 255)
     }
@@ -94,7 +94,7 @@ struct PaperSheet: View {
                                     .overlay(Circle().stroke(paperColor == stored ? Color.accentColor : Color(.separator), lineWidth: paperColor == stored ? 3 : 1))
                                     .frame(width: 44, height: 44)
                             }
-                            .accessibilityLabel("Paper \(preset.id)")
+                            .accessibilityLabel(paperName(preset.id))
                         }
                         ColorPicker("Custom colour", selection: Binding(get: { Self.color(of: paperColor) }, set: {
                             paperColor = Self.stored($0)
@@ -125,9 +125,25 @@ struct PaperSheet: View {
     }
 }
 
-private extension Color {
+extension Color {
     init(argb: Int32) {
         let value = UInt32(bitPattern: argb)
         self.init(red: Double((value >> 16) & 255) / 255, green: Double((value >> 8) & 255) / 255, blue: Double(value & 255) / 255)
+    }
+}
+
+/// The name of a paper preset, as the library's colour menu shows it.
+func paperName(_ id: String) -> Text {
+    switch id {
+    case "", "white": Text("White")
+    case "beige": Text("Beige")
+    case "dark": Text("Dark")
+    case "#ECECEC": Text("Light gray")
+    case "#FFF9D6": Text("Cream yellow")
+    case "#E4F2E4": Text("Pale green")
+    case "#E3EEF8": Text("Pale blue")
+    case "#FBE6EA": Text("Pale pink")
+    case "#111111": Text("Black")
+    default: Text(verbatim: id)
     }
 }

@@ -10,26 +10,22 @@ import knotes.shared.generated.resources.usage_title
 import knotes.shared.generated.resources.usage_message
 import knotes.shared.generated.resources.usage_allow
 import knotes.shared.generated.resources.usage_decline
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readBytes
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import platform.CoreGraphics.CGSizeMake
 import platform.Foundation.NSURL
@@ -39,7 +35,6 @@ import com.allient.folio.reader.ReaderDocument
 import platform.Foundation.NSData
 import platform.UIKit.UIImage
 import platform.UIKit.UIImagePNGRepresentation
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.window.ComposeUIViewController
 import com.allient.folio.home.*
 import platform.Foundation.NSBundle
@@ -54,11 +49,11 @@ import platform.UIKit.UIViewController
 fun LibraryViewController(library: IosLibrary, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit,
                           onExport: (String, String) -> Unit, onImport: () -> Unit,
                           onExportLibrary: () -> Unit, backups: IosBackups, boards: IosBoards, onOpenBoard: (String) -> Unit, ink: IosInkIndex,
-                          analytics: IosAnalytics, templates: IosTemplates, onAddTemplate: (String, Double) -> Unit): UIViewController =
-    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook, onImportNotebook, onExport, onImport, onExportLibrary, backups, boards, onOpenBoard, ink, analytics, templates, onAddTemplate) }
+                          analytics: IosAnalytics, templates: IosTemplates, onAddTemplate: (String, Double) -> Unit, pagePicture: (Notebook) -> UIImage?): UIViewController =
+    ComposeUIViewController { IosLibraryContent(library.core, library.books, onOpen, onOpenBook, onImportBook, onImportNotebook, onExport, onImport, onExportLibrary, backups, boards, onOpenBoard, ink, analytics, templates, onAddTemplate, pagePicture) }
 
 @Composable
-private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit, onExport: (String, String) -> Unit, onImport: () -> Unit, onExportLibrary: () -> Unit, backups: IosBackups, boards: IosBoards, onOpenBoard: (String) -> Unit, ink: IosInkIndex, analytics: IosAnalytics, templates: IosTemplates, onAddTemplate: (String, Double) -> Unit) {
+private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (String) -> Unit, onOpenBook: (String) -> Unit, onImportBook: (String?) -> Unit, onImportNotebook: (String?) -> Unit, onExport: (String, String) -> Unit, onImport: () -> Unit, onExportLibrary: () -> Unit, backups: IosBackups, boards: IosBoards, onOpenBoard: (String) -> Unit, ink: IosInkIndex, analytics: IosAnalytics, templates: IosTemplates, onAddTemplate: (String, Double) -> Unit, pagePicture: (Notebook) -> UIImage?) {
     var ownList by remember { mutableStateOf(templates.list()) }
     DisposableEffect(Unit) {
         templates.observe { ownList = templates.list() }
@@ -168,7 +163,7 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                         }
                     },
                     onExport = onExport,
-                    thumbnail = { id, modifier -> core.notebooks.firstOrNull { it.id == id }?.let { PageInk(it.pages.first(), modifier) } },
+                    thumbnail = { id, modifier -> core.notebooks.firstOrNull { it.id == id }?.let { FirstPage(it, pagePicture, modifier) } },
                     onRestore = { kind, id ->
                         if (kind == "note") core.saveNotes(LibraryTrash.restoreNotebook(core.notebooks, id))
                         else if (kind == "book") books.restore(id)
@@ -226,24 +221,28 @@ private fun TemplatePicture(path: String, modifier: Modifier) {
     picture?.let { Image(it, null, modifier, contentScale = ContentScale.Crop) }
 }
 
-/** A page's paper and ink as a small picture. */
+/** First pages already drawn, with the [Notebook.updatedAt] they show. */
+private val firstPages = mutableMapOf<String, Pair<Long, ImageBitmap>>()
+private val drawingPage = Mutex()
+
+/** A notebook's first page as it looks when open. The app draws it on the main thread (PencilKit), one at a time. */
 @Composable
-private fun PageInk(page: NotebookPage, modifier: Modifier) {
+private fun FirstPage(note: Notebook, picture: (Notebook) -> UIImage?, modifier: Modifier) {
+    val page = note.pages.first()
+    val shown by produceState(firstPages[note.id]?.second, note.id, note.updatedAt) {
+        if (firstPages[note.id]?.first == note.updatedAt) { value = firstPages[note.id]?.second; return@produceState }
+        val drawn = drawingPage.withLock {
+            // Lets a frame through between two pages.
+            delay(16)
+            picture(note)
+        } ?: return@produceState
+        val bitmap = withContext(Dispatchers.Default) { skiaImage(UIImagePNGRepresentation(drawn)) } ?: return@produceState
+        firstPages[note.id] = note.updatedAt to bitmap
+        value = bitmap
+    }
     Box(modifier) {
         IosPaper(page.template, page.paperColor, Modifier.fillMaxSize())
-        val hidden = page.hiddenLayers()
-        page.images.filterNot { it.layerId in hidden }.forEach { PictureInPlace(it) }
-        PageWords(page.copy(texts = page.texts.filterNot { it.layerId in hidden }))
-        Canvas(Modifier.fillMaxSize()) {
-            page.strokes.filterNot { it.layerId in hidden }.forEach { stroke ->
-                val width = (stroke.width / 600f * size.width).coerceAtLeast(1f)
-                val ink = Color(PagePaper.inkOn(page.paperColor, stroke.color))
-                for (i in 1 until stroke.points.size) {
-                    val a = stroke.points[i - 1]; val b = stroke.points[i]
-                    drawLine(ink, Offset(a.x * size.width, a.y * size.height), Offset(b.x * size.width, b.y * size.height), width, StrokeCap.Round)
-                }
-            }
-        }
+        shown?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = if (note.pageAspect > 0f) ContentScale.Fit else ContentScale.FillBounds) }
     }
 }
 
@@ -265,37 +264,6 @@ private fun BookCover(books: IosBooks, book: ReaderDocument, modifier: Modifier)
         }?.also { bookCovers[book.id] = it }
     }
     cover?.let { Image(it, null, modifier.background(Color.White), contentScale = ContentScale.Fit) }
-}
-
-/** A page's picture at its place, decoded small: an imported page is one large image. */
-@OptIn(ExperimentalForeignApi::class)
-@Composable
-private fun PictureInPlace(image: InkImage) {
-    val picture by produceState<ImageBitmap?>(null, image.path) {
-        value = withContext(Dispatchers.Default) {
-            val small = UIImage.imageWithContentsOfFile(image.path)?.imageByPreparingThumbnailOfSize(CGSizeMake(320.0 * image.width, 512.0 * image.height)) ?: return@withContext null
-            skiaImage(UIImagePNGRepresentation(small))
-        }
-    }
-    picture?.let { bitmap ->
-        Canvas(Modifier.fillMaxSize()) {
-            drawImage(bitmap, dstOffset = IntOffset((image.x * size.width).toInt(), (image.y * size.height).toInt()),
-                dstSize = IntSize((image.width * size.width).toInt(), (image.height * size.height).toInt()))
-        }
-    }
-}
-
-/** Typed text, small: enough to tell pages apart. */
-@Composable
-private fun PageWords(page: NotebookPage) {
-    val measurer = rememberTextMeasurer()
-    Canvas(Modifier.fillMaxSize()) {
-        page.texts.forEach { text ->
-            val size = (text.size / 600f * this.size.width).coerceAtLeast(1f)
-            val layout = measurer.measure(text.text, TextStyle(color = Color(PagePaper.inkOn(page.paperColor, text.color)), fontSize = size.toSp(), lineHeight = (size * 1.3f).toSp()), softWrap = false)
-            drawText(layout, topLeft = Offset(text.x * this.size.width, text.y * this.size.height - layout.firstBaseline))
-        }
-    }
 }
 
 @OptIn(ExperimentalForeignApi::class)

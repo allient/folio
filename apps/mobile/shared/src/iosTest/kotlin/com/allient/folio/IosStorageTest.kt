@@ -418,4 +418,29 @@ class IosStorageTest {
         assertTrue(recording.inkTimes.values.single() < 900)
         FileSystem.SYSTEM.delete(recording.path.toPath())
     }
+
+    @Test fun picturesBecomePagesAndSeveralPagesAreColouredOrDeletedAtOnce() {
+        val core = IosLibrary("$directory/several.db", books())
+        core.start()
+        repeat(100) { if (core.loading) NSRunLoop.mainRunLoop().runUntilDate(NSDate.dateWithTimeIntervalSinceNow(.05)) }
+        val id = core.createNotebook("Several", null, "ruled")
+        fun pages() = core.notebook(id)!!.pages
+        val source = "$directory/one.jpg"
+        FileSystem.SYSTEM.write(source.toPath()) { writeUtf8("x") }
+        val first = core.addPicturePages(id, listOf(source, source), listOf(1f, .5f), listOf(.4f, 1f))
+        assertEquals(3, pages().size)
+        assertEquals(first, pages()[1].id)
+        val pictures = pages().drop(1).map { it.images.single() }
+        assertTrue(pictures.all { it.path.endsWith(".jpg") && FileSystem.SYSTEM.exists(it.path.toPath()) })
+        assertEquals(.25f, pictures[1].x)
+        pictures.forEach { FileSystem.SYSTEM.delete(it.path.toPath()) }
+
+        core.colourPages(id, pages().drop(1).map { it.id }, "#e4f2e4")
+        assertEquals(listOf("", "#E4F2E4", "#E4F2E4"), pages().map { it.paperColor })
+        core.deletePages(id, pages().map { it.id })
+        assertEquals(3, pages().size)
+        core.deletePages(id, pages().drop(1).map { it.id })
+        assertEquals(1, pages().size)
+        assertNull(core.addPicturePages(id, emptyList(), emptyList(), emptyList()))
+    }
 }

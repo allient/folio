@@ -278,7 +278,8 @@ private struct SharedLibrary: UIViewControllerRepresentable {
 
     func makeUIViewController(context: Self.Context) -> UIViewController {
         IosLibraryScreenKt.LibraryViewController(library: core, onOpen: onOpen, onOpenBook: onOpenBook, onImportBook: onImportBook, onImportNotebook: onImportNotebook, onExport: onExport, onImport: onImport, onExportLibrary: onExportLibrary, backups: backups, boards: boards, onOpenBoard: onOpenBoard, ink: ink, analytics: AppAnalytics.shared, templates: templates.templates,
-            onAddTemplate: { source, aspect in templates.add(from: source, aspect: CGFloat(truncating: aspect)) })
+            onAddTemplate: { source, aspect in templates.add(from: source, aspect: CGFloat(truncating: aspect)) },
+            pagePicture: { note in note.pages.first.map { pageImage(core, note, $0, width: 200, scale: 2) } })
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Self.Context) {}

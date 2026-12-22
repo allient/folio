@@ -87,17 +87,25 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
      * A notebook with one picture per page, as Android imports a PDF: [pictures] are image files already drawn to fit
      * the page, [widths] and [heights] their size as page fractions. [pageAspect] is 0 for portrait pages.
      */
-    fun createPictureNotebook(title: String, folderId: String?, pictures: List<String>, widths: List<Float>, heights: List<Float>, pageAspect: Float): String? {
-        if (pictures.isEmpty()) return null
+    fun createPictureNotebook(title: String, folderId: String?, pictures: List<String>, widths: List<Float>, heights: List<Float>, pageAspect: Float): String? =
+        if (pictures.isEmpty()) null else addNotebook(title, folderId, picturePages(pictures, widths, heights), pageAspect)
+    /** The same pages after the last one of a notebook (not a canvas); the id of the first added. */
+    fun addPicturePages(noteId: String, pictures: List<String>, widths: List<Float>, heights: List<Float>): String? {
+        val note = notebook(noteId) ?: return null
+        if (pictures.isEmpty() || note.infiniteCanvas) return null
+        val pages = picturePages(pictures, widths, heights)
+        editPages(noteId) { it.copy(pages = it.pages + pages) }
+        return pages.first().id
+    }
+    private fun picturePages(pictures: List<String>, widths: List<Float>, heights: List<Float>): List<NotebookPage> {
         val directory = "${NSHomeDirectory()}/Documents/media"
         FileSystem.SYSTEM.createDirectories(directory.toPath())
-        val pages = pictures.indices.map { index ->
-            val file = "$directory/${newId()}.png"
+        return pictures.indices.map { index ->
+            val file = "$directory/${newId()}.${pictures[index].substringAfterLast('.', "png")}"
             FileSystem.SYSTEM.copy(pictures[index].toPath(), file.toPath())
             val width = widths[index].coerceIn(.01f, 1f); val height = heights[index].coerceIn(.01f, 1f)
             NotebookPage(images = listOf(InkImage(path = file, x = (1f - width) / 2f, y = (1f - height) / 2f, width = width, height = height)))
         }
-        return addNotebook(title, folderId, pages, pageAspect)
     }
     /**
      * A notebook of typed pages from text already wrapped into lines, one list per chapter. [firstBaseline] is in page
@@ -176,6 +184,8 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
         query.isBlank() || (page.outline + " " + (page.texts.map { it.text } + page.blocks.map { it.text }).joinToString(" ") + " " + page.strokes.flatMap { it.tags }.joinToString(" "))
             .contains(query.trim(), ignoreCase = true)
     }.map { it.id }
+    /** The tags given to handwriting on any page. */
+    fun inkTags(noteId: String): List<String> = notebook(noteId)?.pages.orEmpty().flatMap { page -> page.strokes.flatMap { it.tags } }.distinct().sorted()
     /** Adds the pin, or replaces the one with the same id. */
     fun savePin(noteId: String, id: String, name: String, x: Float, y: Float, zoom: Float) = editPages(noteId) { note ->
         val pin = CanvasPin(id.ifEmpty { newId() }, name.trim(), x, y, zoom)
@@ -183,8 +193,12 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
     }
     fun deletePin(noteId: String, id: String) = editPages(noteId) { note -> note.copy(pins = note.pins.filterNot { it.id == id }) }
     /** A notebook always keeps one page. */
-    fun deletePage(noteId: String, pageId: String) = editPages(noteId) { note ->
-        if (note.pages.size < 2) note else note.copy(pages = note.pages.filterNot { it.id == pageId })
+    fun deletePages(noteId: String, pageIds: List<String>) = editPages(noteId) { note ->
+        val kept = note.pages.filterNot { it.id in pageIds }
+        if (kept.isEmpty()) note else note.copy(pages = kept)
+    }
+    fun colourPages(noteId: String, pageIds: List<String>, paperColor: String) = editPages(noteId) { note ->
+        note.copy(pages = note.pages.map { if (it.id in pageIds) it.copy(paperColor = PagePaper.stored(paperColor)) else it })
     }
     fun duplicatePage(noteId: String, pageId: String) = editPages(noteId) { note ->
         val at = note.pages.indexOfFirst { it.id == pageId }

@@ -572,7 +572,7 @@ extension NotebookScreen {
                 .alert("Delete this page?", isPresented: screen.$deletingPage) {
                     Button("Cancel", role: .cancel) {}
                     Button("Delete", role: .destructive) {
-                        core.deletePage(noteId: noteId, pageId: page.id)
+                        core.deletePages(noteId: noteId, pageIds: [page.id])
                         screen.index = min(screen.index, (core.notebook(id: noteId)?.pages.count ?? 1) - 1)
                     }
                 }

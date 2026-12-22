@@ -6,12 +6,46 @@ import Shared
 enum NotebookImport {
     /// One page per PDF page (500 at most), each drawn as a picture that fits the notebook's page.
     static func pdf(_ core: IosLibrary, url: URL, title: String, folder: String?) -> String? {
-        guard let document = PDFDocument(url: url), !document.isLocked, document.pageCount > 0, document.pageCount <= 500,
-              let first = document.page(at: 0) else { return nil }
+        guard let document = PDFDocument(url: url), let first = document.page(at: 0) else { return nil }
         let shape = size(of: first)
         let aspect: CGFloat = shape.width > shape.height ? min(max(shape.height / shape.width, 0.25), 1) : 0
+        return drawn(document, on: sheet(aspect)) {
+            core.createPictureNotebook(title: title, folderId: folder, pictures: $0, widths: $1, heights: $2, pageAspect: Float(aspect))
+        }
+    }
+
+    /// The PDF's pages after the last page of a notebook. Returns the first one's id.
+    static func pdfPages(_ core: IosLibrary, url: URL, noteId: String) -> String? {
+        guard let document = PDFDocument(url: url), let note = core.notebook(id: noteId) else { return nil }
+        return drawn(document, on: sheet(CGFloat(note.pageAspect))) {
+            core.addPicturePages(noteId: noteId, pictures: $0, widths: $1, heights: $2)
+        }
+    }
+
+    /// One page per picture after the last page of a notebook. Returns the first one's id.
+    static func picturePages(_ core: IosLibrary, files: [URL], noteId: String) -> String? {
+        guard let note = core.notebook(id: noteId) else { return nil }
+        let page = sheet(CGFloat(note.pageAspect))
+        var kept: [String] = [], widths: [KotlinFloat] = [], heights: [KotlinFloat] = []
+        for file in files {
+            guard let natural = UIImage(contentsOfFile: file.path)?.size, natural.width > 0, natural.height > 0 else { continue }
+            let scale = min(page.width / natural.width, page.height / natural.height)
+            kept.append(file.path)
+            widths.append(KotlinFloat(value: Float(natural.width * scale / page.width)))
+            heights.append(KotlinFloat(value: Float(natural.height * scale / page.height)))
+        }
+        return kept.isEmpty ? nil : core.addPicturePages(noteId: noteId, pictures: kept, widths: widths, heights: heights)
+    }
+
+    /// The pixels a page is drawn at; [aspect] is a notebook's page shape, 0 for portrait.
+    private static func sheet(_ aspect: CGFloat) -> CGSize {
         let width: CGFloat = aspect > 0 ? 1920 : 1200
-        let page = CGSize(width: width, height: width * (aspect > 0 ? aspect : 1.6))
+        return CGSize(width: width, height: width * (aspect > 0 ? aspect : 1.6))
+    }
+
+    /// Hands [use] a picture of each page, with its size as fractions of [page]; the files are gone afterwards.
+    private static func drawn(_ document: PDFDocument, on page: CGSize, use: ([String], [KotlinFloat], [KotlinFloat]) -> String?) -> String? {
+        guard !document.isLocked, document.pageCount > 0, document.pageCount <= 500 else { return nil }
         let work = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("import-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: work) }
@@ -41,7 +75,7 @@ enum NotebookImport {
             }
             if !written { return nil }
         }
-        return core.createPictureNotebook(title: title, folderId: folder, pictures: files, widths: widths, heights: heights, pageAspect: Float(aspect))
+        return use(files, widths, heights)
     }
 
     private static func size(of page: PDFPage) -> CGSize {
