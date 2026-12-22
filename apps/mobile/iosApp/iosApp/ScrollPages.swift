@@ -8,6 +8,7 @@ struct ScrollPages: View {
     @Binding var index: Int
     let aspect: CGFloat
     @State private var shown = 0
+    @AppStorage("page-boundary") private var boundary = false
     /// The zoom every page shares, applied when the fingers lift (Android's issue #13: resizing every page on each
     /// frame froze heavy documents). While pinching the list is scaled as one picture.
     @State private var zoom: CGFloat = 1
@@ -30,6 +31,7 @@ struct ScrollPages: View {
                             .id(page.id + page.paperColor + layerKey(page) + "\(zoom)")
                             .background(PageObjectsLayer(page: page).id(library.revision))
                             .background(PaperBackground(template: page.template_, paperColor: page.paperColor))
+                            .overlay(Rectangle().stroke(boundary ? Color.gray : Color(.separator), lineWidth: boundary ? 2 : 0.5).allowsHitTesting(false))
                     }
                 }
             }

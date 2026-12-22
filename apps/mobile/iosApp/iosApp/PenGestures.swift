@@ -52,8 +52,9 @@ enum PenGestures {
             CGPoint(x: CGFloat(shape.get(index: Int32($0 * 2))), y: CGFloat(shape.get(index: Int32($0 * 2 + 1))))
         }
         let drawn = Array(stroke.path)
-        let width = drawn.map(\.size.width).reduce(0, +) / CGFloat(max(drawn.count, 1))
-        let force = drawn.map(\.force).reduce(0, +) / CGFloat(max(drawn.count, 1))
+        let pen = Pen.named(StrokeBrushes.names[stroke.randomSeed] ?? Pen.of(stroke.ink.inkType).rawValue)
+        let look = InkLook.stored(drawn, transform: .identity, pen: pen)
+        let pressure = look.pressures.reduce(0, +) / Float(max(drawn.count, 1))
         var locations: [CGPoint] = []
         for (from, to) in zip(corners, corners.dropFirst()) {
             let steps = max(Int(hypot(to.x - from.x, to.y - from.y) / 8), 1)
@@ -64,11 +65,10 @@ enum PenGestures {
             }
         }
         if let end = corners.last { locations += [end, end, end] }
-        let points = locations.enumerated().map { index, location in
-            PKStrokePoint(location: location, timeOffset: TimeInterval(index) * 0.004, size: CGSize(width: width, height: width),
-                          opacity: 1, force: force, azimuth: 0, altitude: .pi / 2)
-        }
-        return PKStroke(ink: stroke.ink, path: PKStrokePath(controlPoints: points, creationDate: Date()))
+        let points = InkLook.points(locations, times: locations.indices.map { TimeInterval($0) * 0.004 },
+                                    pressures: locations.map { _ in pressure }, width: look.width, pen: pen)
+        // The same seed: it says which brush and layer the stroke is on.
+        return PKStroke(ink: stroke.ink, path: PKStrokePath(controlPoints: points, creationDate: Date()), transform: .identity, mask: nil, randomSeed: stroke.randomSeed)
     }
 }
 
@@ -88,6 +88,7 @@ final class HoldWatcher: UIGestureRecognizer, UIGestureRecognizerDelegate {
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         held = false
         guard let touch = touches.first else { return }
+        if touch.type == .pencil { PenBox.shared.pencilTouched() }
         anchor = touch.location(in: nil)
         since = touch.timestamp
     }
@@ -117,8 +118,11 @@ struct PenGesturesMenu: View {
     @AppStorage(PencilAction.tapKey) private var tap = PencilAction.system.rawValue
     @AppStorage(PencilAction.squeezeKey) private var squeeze = PencilAction.system.rawValue
 
+    @ObservedObject private var box = PenBox.shared
+
     var body: some View {
         Menu("Pen gestures", systemImage: "scribble.variable") {
+            Toggle("Write with finger", isOn: $box.fingersWrite)
             Toggle("Hold to perfect shapes", isOn: $shapes)
             Toggle("Straight highlighter", isOn: $straight)
             Toggle("Scribble to erase", isOn: $scribble)

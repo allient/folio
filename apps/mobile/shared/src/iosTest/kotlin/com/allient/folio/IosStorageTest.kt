@@ -280,6 +280,38 @@ class IosStorageTest {
         assertEquals(2, page().texts.size)
     }
 
+    @Test fun penInkIsChosenTaggedScaledAndTurnedTogether() {
+        val core = IosLibrary("$directory/ink.db", books())
+        core.start()
+        repeat(100) { if (core.loading) NSRunLoop.mainRunLoop().runUntilDate(NSDate.dateWithTimeIntervalSinceNow(.05)) }
+        val id = core.createNotebook("Ink", null, "ruled")
+        fun page() = core.notebook(id)!!.pages.single()
+        fun line(y: Float) = NativeStroke("Pen", -1, 2f, listOf(InkPoint(.2f, y, 1f), InkPoint(.4f, y, 1f)))
+        core.saveStrokes(id, page().id, listOf(line(.2f), line(.4f), line(.8f)))
+        core.addShape(id, page().id, "Rectangle", 1)
+
+        assertEquals(3, core.allPenInk(id, page().id).size, "Drawn shapes are objects, not ink")
+        val chosen = core.penInkInside(id, page().id, floatArrayOf(.1f, .1f, .5f, .1f, .5f, .5f, .1f, .5f))
+        assertEquals(page().strokes.take(2).map { it.id }, chosen)
+        assertTrue(core.penInkInside(id, page().id, floatArrayOf(.1f, .1f)).isEmpty())
+        assertTrue(loopHolds(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f), .2f, .2f) && !loopHolds(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f), .8f, .8f))
+
+        core.tagInk(id, page().id, chosen, " exam ")
+        core.tagInk(id, page().id, chosen, "exam")
+        assertEquals(listOf(listOf("exam"), listOf("exam"), emptyList()), page().strokes.take(3).map { it.tags })
+
+        core.scaleGroup(id, page().id, chosen, 2f, .3f, .3f)
+        page().strokes[0].let { assertEquals(.1f, it.points[0].x, .001f); assertEquals(.1f, it.points[0].y, .001f); assertEquals(4f, it.width, .001f) }
+        assertEquals(.8f, page().strokes[2].points[0].y, .001f)
+
+        // Half a turn about the middle of both lines swaps them; each about its own middle would leave them in place.
+        core.turn(id, page().id, chosen, 180f)
+        assertEquals(.5f, page().strokes[0].points[0].y, .001f)
+        assertEquals(.1f, page().strokes[1].points[0].y, .001f)
+        core.mirror(id, page().id, chosen, true)
+        assertEquals(.1f, page().strokes[0].points[0].y, .001f)
+    }
+
     @Test fun aStickyNoteMovesToTheNextPageWithWhatRestsOnIt() {
         val core = IosLibrary("$directory/move.db", books())
         core.start()

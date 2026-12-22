@@ -111,6 +111,8 @@ struct ReadWriting: Identifiable {
     let id = UUID()
     let text: String
     var problem: String?
+    /// The strokes that were read; empty for the whole page.
+    var ids: [String] = []
 }
 
 /// The page's writing read on the device with Vision.

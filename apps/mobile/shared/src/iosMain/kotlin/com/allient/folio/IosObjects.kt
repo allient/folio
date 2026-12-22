@@ -57,7 +57,7 @@ fun IosLibrary.styleShape(noteId: String, pageId: String, id: String, color: Int
         })
     }
 
-/** Turns objects by [degrees], each about its own middle. A note or a table does not turn, as on Android. */
+/** Turns objects by [degrees], each about its own middle; pen strokes turn together, as one drawing. A note or a table does not turn, as on Android. */
 fun IosLibrary.turn(noteId: String, pageId: String, ids: List<String>, degrees: Float) {
     val chosen = ids.toSet()
     val height = 600f / pageAspect(noteId)
@@ -65,7 +65,7 @@ fun IosLibrary.turn(noteId: String, pageId: String, ids: List<String>, degrees: 
     editPage(noteId, pageId) { page ->
         page.copy(texts = page.texts.map { if (it.id in chosen && it.kind == "plain") it.copy(rotation = (it.rotation + degrees).mod(360f)) else it },
             images = page.images.map { if (it.id in chosen) it.copy(rotation = (it.rotation + degrees).mod(360f)) else it },
-            strokes = page.strokes.map { if (it.id in chosen) it.mapped(height) { x, y -> x * cos(angle) - y * sin(angle) to x * sin(angle) + y * cos(angle) } else it })
+            strokes = page.inkMiddle(chosen).let { middle -> page.strokes.map { if (it.id in chosen) it.mapped(height, middle) { x, y -> x * cos(angle) - y * sin(angle) to x * sin(angle) + y * cos(angle) } else it } })
     }
 }
 
@@ -75,14 +75,19 @@ fun IosLibrary.mirror(noteId: String, pageId: String, ids: List<String>, vertica
     editPage(noteId, pageId) { page ->
         page.copy(texts = page.texts.map { if (it.id !in chosen || it.kind != "plain") it else if (vertical) it.copy(flipY = !it.flipY) else it.copy(flipX = !it.flipX) },
             images = page.images.map { if (it.id !in chosen) it else if (vertical) it.copy(flipY = !it.flipY) else it.copy(flipX = !it.flipX) },
-            strokes = page.strokes.map { if (it.id in chosen) it.mapped(1f) { x, y -> if (vertical) x to -y else -x to y } else it })
+            strokes = page.inkMiddle(chosen).let { middle -> page.strokes.map { if (it.id in chosen) it.mapped(1f, middle) { x, y -> if (vertical) x to -y else -x to y } else it } })
     }
 }
 
-/** The stroke with its points moved about its middle, in page units: 600 across and [height] down. */
-private fun InkStroke.mapped(height: Float, move: (Float, Float) -> Pair<Float, Float>): InkStroke {
-    val x = (bounds.left + bounds.right) / 2
-    val y = (bounds.top + bounds.bottom) / 2
+/** The middle of the chosen pen strokes together; null without any. */
+private fun NotebookPage.inkMiddle(chosen: Set<String>): Pair<Float, Float>? = strokes.filter { it.id in chosen && !isDrawnShape(it) && it.points.isNotEmpty() }.let { ink ->
+    if (ink.isEmpty()) null else (ink.minOf { it.bounds.left } + ink.maxOf { it.bounds.right }) / 2 to (ink.minOf { it.bounds.top } + ink.maxOf { it.bounds.bottom }) / 2
+}
+
+/** The stroke with its points moved about its middle, or about [middle] for pen ink, in page units: 600 across and [height] down. */
+private fun InkStroke.mapped(height: Float, middle: Pair<Float, Float>?, move: (Float, Float) -> Pair<Float, Float>): InkStroke {
+    val own = (bounds.left + bounds.right) / 2 to (bounds.top + bounds.bottom) / 2
+    val (x, y) = if (middle == null || isDrawnShape(this)) own else middle
     return copy(points = points.map { point ->
         val (dx, dy) = move((point.x - x) * 600f, (point.y - y) * height)
         point.copy(x = x + dx / 600f, y = y + dy / height)

@@ -30,15 +30,48 @@ struct ArrangeLayer: View {
     let edit: (_ id: String, _ text: String) -> Void
     let editDate: (_ card: InkText) -> Void
     let open: (_ card: InkText) -> Void
+    /// Reads the pen strokes with these ids as text.
+    let read: (_ ids: [String]) -> Void
 
-    @State private var box: CGRect?
+    /// The loop being drawn, in screen points.
+    @State private var loop: [CGPoint] = []
+    @AppStorage("lasso-shape") private var lasso = "freehand"
+    @State private var tagging: [String] = []
+    @State private var tag = ""
     @State private var styling = false
 
     private var core: IosLibrary { library.core }
 
     private var chosen: Set<String> {
-        get { picked.intersection(objectFrames(page, size: CGSize(width: 1, height: 1)).map(\.id)) }
+        get { picked.intersection(objectFrames(page, size: CGSize(width: 1, height: 1)).map(\.id)).union(ink) }
         nonmutating set { picked = newValue }
+    }
+
+    /// The chosen pen strokes, moved and turned together.
+    private var ink: [String] { picked.isEmpty ? [] : core.penInk(noteId: noteId, pageId: page.id, ids: Array(picked)) }
+
+    /// The box around the chosen pen strokes, on screen.
+    private func inkFrame(_ place: PagePlace) -> CGRect? {
+        guard !picked.isEmpty else { return nil }
+        let box = core.penInkBox(noteId: noteId, pageId: page.id, ids: Array(picked)).map { CGFloat($0.floatValue) }
+        guard box.count == 4 else { return nil }
+        return CGRect(x: box[0] * place.size.width + place.origin.x, y: box[1] * place.size.height + place.origin.y,
+                      width: (box[2] - box[0]) * place.size.width, height: (box[3] - box[1]) * place.size.height)
+    }
+
+    /// Chooses the ink the loop touches and the objects whose middle it holds.
+    private func choose(_ frames: [(String, CGRect)], _ place: PagePlace) {
+        let points = loop.map(place.fraction)
+        let flat = KotlinFloatArray(size: Int32(points.count * 2))
+        for (index, point) in points.enumerated() {
+            flat.set(index: Int32(index * 2), value: Float(point.x))
+            flat.set(index: Int32(index * 2 + 1), value: Float(point.y))
+        }
+        let objects = frames.filter { _, frame in
+            let middle = place.fraction(CGPoint(x: frame.midX, y: frame.midY))
+            return IosInkSelectionKt.loopHolds(loop: flat, x: Float(middle.x), y: Float(middle.y))
+        }
+        picked = Set(objects.map(\.0)).union(core.penInkInside(noteId: noteId, pageId: page.id, loop: flat))
     }
 
     var body: some View {
@@ -51,15 +84,27 @@ struct ArrangeLayer: View {
                     .contentShape(Rectangle())
                     .onTapGesture { picked = [] }
                     .gesture(DragGesture().onChanged { drag in
-                        box = CGRect(x: min(drag.startLocation.x, drag.location.x), y: min(drag.startLocation.y, drag.location.y),
-                                     width: abs(drag.translation.width), height: abs(drag.translation.height))
+                        let from = drag.startLocation, to = drag.location
+                        if lasso == "rectangle" { loop = [from, CGPoint(x: to.x, y: from.y), to, CGPoint(x: from.x, y: to.y)] }
+                        else if loop.isEmpty { loop = [from, to] }
+                        else { loop.append(to) }
                     }.onEnded { _ in
-                        if let box { picked = Set(frames.filter { box.contains(CGPoint(x: $0.1.midX, y: $0.1.midY)) }.map(\.0)) }
-                        box = nil
+                        choose(frames, place)
+                        loop = []
                     })
-                if let box {
-                    Rectangle().stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                        .frame(width: box.width, height: box.height).position(x: box.midX, y: box.midY)
+                if !loop.isEmpty {
+                    Path { path in path.addLines(loop); path.closeSubpath() }
+                        .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                        .allowsHitTesting(false)
+                }
+                if let frame = inkFrame(place) {
+                    ObjectHandle(frame: frame, chosen: true, resizes: false, tapped: { picked = [] }, moved: { move in
+                        core.moveObjects(noteId: noteId, pageId: page.id, ids: Array(chosen), dx: Float(move.width / place.size.width), dy: Float(move.height / place.size.height))
+                    }, resized: { _ in })
+                    .contextMenu { actions(Array(chosen), frame: frame, place: place) }
+                    .accessibilityLabel("Ink")
+                    .accessibilityAddTraits([.isButton, .isSelected])
+                    .position(x: frame.midX, y: frame.midY)
                 }
                 ForEach(frames, id: \.0) { id, frame in
                     ObjectHandle(frame: frame, chosen: chosen.contains(id), resizes: chosen == [id], tapped: {
@@ -77,9 +122,14 @@ struct ArrangeLayer: View {
                     .position(x: frame.midX, y: frame.midY)
                 }
             }
-            .overlay(alignment: .bottom) { bar(frames.filter { chosen.contains($0.0) }.map(\.1).reduce(CGRect.null) { $0.union($1) }, place) }
+            .overlay(alignment: .bottom) { bar(frames.filter { chosen.contains($0.0) }.map(\.1).reduce(inkFrame(place) ?? .null) { $0.union($1) }, place) }
         }
         .onChange(of: page.id) { picked = [] }
+        .alert("Tag selection", isPresented: Binding(get: { !tagging.isEmpty }, set: { if !$0 { tagging = [] } })) {
+            TextField("Tag", text: $tag)
+            Button("Cancel", role: .cancel) {}
+            Button("Save") { core.tagInk(noteId: noteId, pageId: page.id, ids: tagging, tag: tag) }
+        } message: { Text("Search in the page manager finds the page by its tags.") }
     }
 
     // MARK: What is chosen
@@ -98,7 +148,7 @@ struct ArrangeLayer: View {
     private func styled(_ id: String) -> Bool {
         if let text = text(id) { return text.kind == "plain" }
         if let block = block(id) { return block.kind != "cover" }
-        return page.strokes.contains { $0.id == id }
+        return page.strokes.contains { $0.id == id && IosLibraryKt.isDrawnShape(stroke: $0) }
     }
 
     @ViewBuilder
@@ -106,7 +156,14 @@ struct ArrangeLayer: View {
         let one = chosen.count == 1 ? chosen.first : nil
         HStack(spacing: 4) {
             if chosen.isEmpty {
-                Text("Tap an object to change it, or drag a box around several").font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 8)
+                Text("Tap an object to change it, or draw around ink and objects").font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 8)
+                Button("Freehand", systemImage: "lasso") { lasso = "freehand" }
+                    .foregroundStyle(lasso == "rectangle" ? Color.primary : .accentColor).accessibilityAddTraits(lasso == "rectangle" ? [] : .isSelected)
+                Button("Rectangle", systemImage: "rectangle.dashed") { lasso = "rectangle" }
+                    .foregroundStyle(lasso == "rectangle" ? Color.accentColor : .primary).accessibilityAddTraits(lasso == "rectangle" ? .isSelected : [])
+                Button("Select all", systemImage: "checkmark.circle") {
+                    picked = Set(objectFrames(page, size: CGSize(width: 1, height: 1)).map(\.id)).union(core.allPenInk(noteId: noteId, pageId: page.id))
+                }
             } else {
                 if let one { editButtons(one) }
                 if let one, styled(one) {
@@ -160,6 +217,15 @@ struct ArrangeLayer: View {
             Button("Larger", systemImage: "plus.magnifyingglass") { core.scaleObject(noteId: noteId, pageId: page.id, id: id, factor: 1.1) }
             Button("Smaller", systemImage: "minus.magnifyingglass") { core.scaleObject(noteId: noteId, pageId: page.id, id: id, factor: 1 / 1.1) }
         }
+        if ids.count > 1, !frame.isNull {
+            Button("Larger", systemImage: "plus.magnifyingglass") { grow(ids, 1.1, frame, place) }
+            Button("Smaller", systemImage: "minus.magnifyingglass") { grow(ids, 1 / 1.1, frame, place) }
+        }
+        let written = core.penInk(noteId: noteId, pageId: page.id, ids: ids)
+        if !written.isEmpty {
+            Button("Handwriting to text", systemImage: "text.viewfinder") { read(written) }
+            Button("Tag selection", systemImage: "tag") { tag = ""; tagging = written }
+        }
         let layers = page.layers.filter { $0.visible && !$0.locked }
         if layers.count > 1 {
             Menu("Move to layer", systemImage: "square.3.layers.3d") {
@@ -191,6 +257,11 @@ struct ArrangeLayer: View {
 
     /// Notes, tables and cards stay upright, as on Android.
     private func turns(_ id: String) -> Bool { block(id) == nil && (text(id)?.kind ?? "plain") == "plain" }
+
+    private func grow(_ ids: [String], _ factor: Float, _ frame: CGRect, _ place: PagePlace) {
+        let middle = place.fraction(CGPoint(x: frame.midX, y: frame.midY))
+        core.scaleGroup(noteId: noteId, pageId: page.id, ids: ids, factor: factor, x: Float(middle.x), y: Float(middle.y))
+    }
 
     private func remove(_ ids: [String]) { core.removeObjects(noteId: noteId, pageId: page.id, ids: ids); chosen = [] }
     private func duplicate(_ ids: [String]) { chosen = Set(core.duplicateObjects(noteId: noteId, pageId: page.id, ids: ids)) }

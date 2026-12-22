@@ -14,6 +14,20 @@ final class PageCanvasView: PKCanvasView {
         super.willMove(toWindow: newWindow)
         if newWindow == nil { onLeave() }
     }
+    /// From iPadOS 26 a drag to the right anywhere goes back a screen, and took strokes and page turns with it. A drag
+    /// from the edge still goes back.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil, #available(iOS 26.0, *) else { return }
+        var next: UIResponder? = self
+        while let responder = next {
+            if let screen = responder as? UIViewController, let stack = screen.navigationController {
+                stack.interactiveContentPopGestureRecognizer?.isEnabled = false
+                return
+            }
+            next = responder.next
+        }
+    }
 }
 
 final class PencilInkSurface: NSObject, InkSurface, InkSteps, PKCanvasViewDelegate {
@@ -34,6 +48,10 @@ final class PencilInkSurface: NSObject, InkSurface, InkSteps, PKCanvasViewDelega
     var onViewportChange: () -> Void = {}
     /// The layer new ink goes on.
     var activeLayer: () -> String = { "ink" }
+    /// Fingers never write here, whatever the setting: they scroll the pages.
+    var pencilOnly = false
+    /// The size the strokes were placed for: a page that changes size places them again.
+    private var placed = CGSize.zero
     /// The drawing as it was when the eraser touched down.
     private var beforeErasing: PKDrawing?
 
@@ -65,15 +83,50 @@ final class PencilInkSurface: NSObject, InkSurface, InkSteps, PKCanvasViewDelega
         guard wantsPicker else { return }
         canvas.tool = PenBox.shared.tool(scale: scale)
         canvas.isRulerActive = PenBox.shared.ruler
+        // With the Pan tool nothing writes and every finger, or the Pencil, moves the page.
+        let panning = PenBox.shared.choice == .pan
+        // Only on a change: setting any of these while a stroke is being drawn calls it off.
+        let policy: PKCanvasViewDrawingPolicy = pencilOnly || panning || !PenBox.shared.fingersWrite ? .pencilOnly : .anyInput
+        if canvas.drawingPolicy != policy { canvas.drawingPolicy = policy }
+        if canvas.drawingGestureRecognizer.isEnabled == panning {
+            canvas.drawingGestureRecognizer.isEnabled = !panning
+            let touches: [UITouch.TouchType] = panning ? [.direct, .indirectPointer, .pencil] : [.direct, .indirectPointer]
+            canvas.panGestureRecognizer.allowedTouchTypes = touches.map { NSNumber(value: $0.rawValue) }
+        }
     }
+
+    private var resizing = false
 
     private func laidOut() {
         guard canvas.bounds.width > 0 else { return }
         // A page is as large as its view at zoom 1; an infinite canvas sets its own content size.
+        if world == nil, pending == nil, placed != .zero, placed != canvas.bounds.size {
+            if !resizing {
+                // After the layout: PencilKit has not resized its own tiles yet and would leave the old ones blank.
+                // Nothing is saved until then, as the ink still has the old size.
+                resizing = true
+                silent = true
+                DispatchQueue.main.async { [weak self] in self?.resize() }
+            }
+        }
         if world == nil, canvas.zoomScale == 1, canvas.contentSize != canvas.bounds.size { canvas.contentSize = canvas.bounds.size }
         if let strokes = pending { pending = nil; show(strokes: strokes) }
         follow()
         if wantsPicker, canvas.window != nil, PenBox.shared.active == nil { PenBox.shared.active = self }
+    }
+
+    private func resize() {
+        resizing = false
+        silent = false
+        let now = canvas.bounds.size
+        guard now.width > 0, placed != .zero, placed != now else { return }
+        canvas.zoomScale = 1
+        canvas.contentSize = now
+        let grow = CGAffineTransform(scaleX: now.width / placed.width, y: now.height / placed.height)
+        // New strokes, not the same ones transformed: PencilKit takes those for unchanged and leaves the old picture.
+        replaceAll(PKDrawing(strokes: canvas.drawing.strokes.map {
+            PKStroke(ink: $0.ink, path: $0.path, transform: $0.transform.concatenating(grow), mask: $0.mask, randomSeed: $0.randomSeed)
+        }))
     }
 
     private var scale: CGFloat { size.width / pageUnits }
@@ -96,14 +149,20 @@ final class PencilInkSurface: NSObject, InkSurface, InkSteps, PKCanvasViewDelega
     private static func argb(_ color: UIColor) -> Int32 {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         color.getRed(&r, green: &g, blue: &b, alpha: &a)
-        let value = (UInt32(a * 255) << 24) | (UInt32(r * 255) << 16) | (UInt32(g * 255) << 8) | UInt32(b * 255)
+        func byte(_ part: CGFloat) -> UInt32 { UInt32((min(max(part, 0), 1) * 255).rounded()) }
+        let value = (byte(a) << 24) | (byte(r) << 16) | (byte(g) << 8) | byte(b)
         return Int32(bitPattern: value)
     }
 
     func show(strokes: [NativeStroke]) {
         guard canvas.bounds.width > 0 else { pending = strokes; return }
+        replaceAll(Self.drawing(strokes, size: size, origin: world?.origin ?? .zero))
+    }
+
+    private func replaceAll(_ drawing: PKDrawing) {
+        placed = canvas.bounds.size
         silent = true
-        canvas.drawing = Self.drawing(strokes, size: size, origin: world?.origin ?? .zero)
+        canvas.drawing = drawing
         // PencilKit's undo steps describe the drawing that was just replaced; undoing one now would take away the
         // wrong strokes.
         canvas.undoManager?.removeAllActions(withTarget: canvas)
@@ -118,37 +177,36 @@ final class PencilInkSurface: NSObject, InkSurface, InkSteps, PKCanvasViewDelega
         return PKDrawing(strokes: strokes.compactMap { stroke -> PKStroke? in
             guard !stroke.points.isEmpty else { return nil }
             let width = CGFloat(stroke.width) * scale
-            let points = stroke.points.map { point in
-                PKStrokePoint(location: CGPoint(x: origin.x + CGFloat(point.x) * size.width, y: origin.y + CGFloat(point.y) * size.height),
-                              timeOffset: TimeInterval(point.elapsedMillis) / 1000, size: CGSize(width: width, height: width),
-                              opacity: 1, force: CGFloat(point.pressure), azimuth: 0, altitude: .pi / 2)
-            }
+            let points = InkLook.points(stroke.points.map { CGPoint(x: origin.x + CGFloat($0.x) * size.width, y: origin.y + CGFloat($0.y) * size.height) },
+                                        times: stroke.points.map { TimeInterval($0.elapsedMillis) / 1000 }, pressures: stroke.points.map(\.pressure),
+                                        width: width, pen: Pen.named(stroke.brush))
             let path = PKStrokePath(controlPoints: points, creationDate: Date())
             let seed = UInt32.random(in: 1...UInt32.max)
             StrokeBrushes.names[seed] = stroke.brush
             StrokeBrushes.layers[seed] = stroke.layerId
-            return PKStroke(ink: PKInk(Pen.named(stroke.brush).ink, color: Self.color(stroke.color)), path: path,
+            return PKStroke(ink: PKInk(Pen.named(stroke.brush).ink, color: Self.color(Pen.shown(stroke.color, stroke.brush))), path: path,
                             transform: .identity, mask: nil, randomSeed: seed)
         })
     }
 
     func strokes() -> [NativeStroke] {
-        let size = self.size
+        let size = world?.page ?? (placed == .zero ? self.size : placed)
+        let scale = size.width / pageUnits
         let origin = world?.origin ?? .zero
         // A stroke the lasso moved carries a transform, and one the eraser cut carries a mask.
         return canvas.drawing.strokes.flatMap { stroke -> [NativeStroke] in
+            let brush = StrokeBrushes.names[stroke.randomSeed] ?? Pen.of(stroke.ink.inkType).rawValue
             let pieces: [[PKStrokePoint]] = stroke.mask == nil
                 ? [Array(stroke.path)]
                 : stroke.maskedPathRanges.map { Array(stroke.path.interpolatedPoints(in: $0, by: .parametricStep(1))) }
             return pieces.filter { !$0.isEmpty }.map { piece in
-                let points: [InkPoint] = piece.map { point in
+                let look = InkLook.stored(piece, transform: stroke.transform, pen: Pen.named(brush))
+                let points: [InkPoint] = zip(piece, look.pressures).map { point, pressure in
                     let location = point.location.applying(stroke.transform)
                     return InkPoint(x: Float((location.x - origin.x) / size.width), y: Float((location.y - origin.y) / size.height),
-                                    pressure: Float(min(max(point.force, 0), 1)), elapsedMillis: Int64(point.timeOffset * 1000))
+                                    pressure: pressure, elapsedMillis: Int64(point.timeOffset * 1000))
                 }
-                let width = piece.first.map { Float($0.size.width / scale) } ?? 2.5
-                let result = NativeStroke(brush: StrokeBrushes.names[stroke.randomSeed] ?? Pen.of(stroke.ink.inkType).rawValue,
-                                          color: Self.argb(stroke.ink.color), width: width, points: points)
+                let result = NativeStroke(brush: brush, color: Pen.stored(Self.argb(stroke.ink.color), brush), width: Float(look.width / scale), points: points)
                 result.layerId = StrokeBrushes.layers[stroke.randomSeed] ?? ""
                 return result
             }

@@ -43,7 +43,7 @@ enum Pen: String, CaseIterable, Identifiable {
     }
 
     /// In the notebook's 600-unit page width.
-    var widths: ClosedRange<Double> { [.highlighter, .paint, .marker, .spray].contains(self) ? 4...40 : 0.8...16 }
+    var widths: ClosedRange<Double> { [.highlighter, .paint, .marker, .spray, .chalk].contains(self) ? 4...40 : self == .pencil || self == .calligraphy ? 0.8...24 : 0.8...16 }
     var startWidth: Double {
         switch self {
         case .highlighter: 16
@@ -60,6 +60,38 @@ enum Pen: String, CaseIterable, Identifiable {
         case .gel: 0xFF19_2A45
         default: 0xFF1E_2B28
         }
+    }
+
+    /// Android's ready-made sizes. Hardness and grain are left out: PencilKit's inks do not have them.
+    var styles: [(name: String, width: Double, opacity: Double)] {
+        switch self {
+        case .pencil: [("2H · Technical", 2, 1), ("HB · Everyday", 3, 1), ("2B · Sketch", 5, 1), ("4B · Soft", 9, 1), ("6B · Shading", 16, 1)]
+        case .pen: [("Ballpoint · Fine", 2, 1), ("Ballpoint · Medium", 3.5, 1), ("Ballpoint · Bold", 5, 1)]
+        case .gel: [("Gel · Smooth", 3, 1), ("Gel · Bold", 4.5, 1)]
+        case .fineliner: [("Fineliner · 1 px", 1, 1), ("Fineliner · 2 px", 2, 1)]
+        case .fountain: [("Fountain · Fine", 3, 1), ("Fountain · Broad", 6, 1)]
+        case .calligraphy: [("Italic · 35°", 8, 1), ("Broad edge · 45°", 14, 1)]
+        case .brushPen: [("Brush · Lettering", 8, 1), ("Brush · Bold", 12, 1)]
+        case .marker: [("Marker · Fine", 10, 0.8), ("Marker · Broad", 22, 0.67)]
+        case .highlighter: [("Highlighter · Text", 20, 1), ("Highlighter · Wide", 32, 1)]
+        case .chalk: [("Chalk · Soft", 14, 1), ("Chalk · Block", 28, 1)]
+        case .paint: [("Round · Wet", 10, 1), ("Dry brush", 18, 1)]
+        case .spray: [("Spray · Fine mist", 24, 0.67), ("Spray · Coarse", 36, 0.67)]
+        }
+    }
+
+    /// PencilKit's marker is see-through by itself, while Android draws a highlighter with the colour's own alpha,
+    /// 0x55 by default. Without this an iPad highlight would cover the words on Android.
+    private static let highlight = 85.0
+    static func stored(_ color: Int32, _ brush: String) -> Int32 {
+        guard named(brush) == .highlighter else { return color }
+        let value = UInt32(bitPattern: color)
+        return Int32(bitPattern: UInt32((Double(value >> 24) / 255 * highlight).rounded()) << 24 | value & 0xFF_FFFF)
+    }
+    static func shown(_ color: Int32, _ brush: String) -> Int32 {
+        guard named(brush) == .highlighter else { return color }
+        let value = UInt32(bitPattern: color)
+        return Int32(bitPattern: UInt32((min(Double(value >> 24) / highlight, 1) * 255).rounded()) << 24 | value & 0xFF_FFFF)
     }
 
     /// The pen that draws a stored stroke.
@@ -79,6 +111,12 @@ struct PenPreset: Codable, Identifiable, Equatable {
 
     var pen: Pen { Pen.named(brush) }
 
+    /// The colour's own see-through part, as Android keeps it.
+    var opacity: Double {
+        get { Double((UInt32(truncatingIfNeeded: color) >> 24) & 255) / 255 }
+        set { color = Int(UInt32((min(max(newValue, 0.1), 1) * 255).rounded()) << 24 | UInt32(truncatingIfNeeded: color) & 0xFF_FFFF) }
+    }
+
     init(_ pen: Pen) { brush = pen.rawValue; color = Int(pen.startColor); width = pen.startWidth }
 }
 
@@ -97,7 +135,7 @@ protocol InkSteps: AnyObject {
 
 /// The tool in the hand, one for every page.
 final class PenBox: ObservableObject {
-    enum Choice: String { case ink, eraser, lasso }
+    enum Choice: String { case ink, eraser, lasso, pan }
     static let shared = PenBox()
     private static let store = UserDefaults.standard
 
@@ -119,6 +157,20 @@ final class PenBox: ObservableObject {
     @Published var erasesActiveLayer = UserDefaults.standard.object(forKey: "eraser-active-layer") as? Bool ?? true { didSet { Self.store.set(erasesActiveLayer, forKey: "eraser-active-layer") } }
     @Published var returnsToPen = UserDefaults.standard.bool(forKey: "eraser-returns") { didSet { Self.store.set(returnsToPen, forKey: "eraser-returns") } }
     @Published var ruler = false
+    /// With it off only the Pencil writes; fingers move the page and turn it.
+    @Published var fingersWrite = UserDefaults.standard.object(forKey: "write-with-finger") as? Bool ?? true { didSet { Self.store.set(fingersWrite, forKey: "write-with-finger") } }
+    /// Set for a moment when the first Pencil touch turned finger writing off.
+    @Published var pencilNotice = false
+
+    /// As on Android, the first touch of a pen on this device turns finger writing off, once.
+    func pencilTouched() {
+        guard !Self.store.bool(forKey: "pencil-seen") else { return }
+        Self.store.set(true, forKey: "pencil-seen")
+        guard fingersWrite else { return }
+        fingersWrite = false
+        pencilNotice = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { self.pencilNotice = false }
+    }
     /// The surface written on last, which Undo and Redo act on.
     weak var active: InkSteps?
 
@@ -200,7 +252,7 @@ final class PenBox: ObservableObject {
             case .lasso: PKInkingTool(.monoline, color: UIColor.systemGray, width: 2)
             }
         case .lasso: PKLassoTool()
-        case .ink: PKInkingTool(pen.ink, color: Color.argb(UInt32(truncatingIfNeeded: current.color)), width: CGFloat(current.width) * scale)
+        case .ink, .pan: PKInkingTool(pen.ink, color: Color.argb(UInt32(truncatingIfNeeded: current.color)), width: CGFloat(current.width) * scale)
         }
     }
 }
@@ -249,21 +301,22 @@ struct PenBar: View {
                         if box.choice == .eraser { settings = true } else { box.choice = .eraser }
                     }
                     tool("Lasso", "lasso", selected: box.choice == .lasso) { box.choice = .lasso }
+                    if !reader { tool("Pan", "hand.raised", selected: box.choice == .pan) { box.choice = box.choice == .pan ? .ink : .pan } }
                     tool("Ruler", "ruler", selected: box.ruler) { box.ruler.toggle() }
                     Divider().frame(height: 28)
                     ForEach(swatches, id: \.self) { value in
-                        Button { box.update { $0.color = Int(value) } } label: {
+                        Button { box.update { $0.color = Int(UInt32(truncatingIfNeeded: $0.color) & 0xFF00_0000 | value & 0xFF_FFFF) } } label: {
                             Circle().fill(Color(Color.argb(value))).frame(width: 24, height: 24)
-                                .overlay(Circle().stroke(Color.accentColor, lineWidth: UInt32(truncatingIfNeeded: box.current.color) == value ? 3 : 0).padding(-3))
+                                .overlay(Circle().stroke(Color.accentColor, lineWidth: UInt32(truncatingIfNeeded: box.current.color) & 0xFF_FFFF == value & 0xFF_FFFF ? 3 : 0).padding(-3))
                                 .frame(width: 36, height: 44)
                         }
                         .accessibilityLabel("Colour")
                     }
-                    ColorPicker("Colour", selection: Binding(get: { Color(Color.argb(UInt32(truncatingIfNeeded: box.current.color))) }, set: { picked in
+                    ColorPicker("Colour", selection: Binding(get: { Color(Color.argb(UInt32(truncatingIfNeeded: box.current.color) | 0xFF00_0000)) }, set: { picked in
                         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
                         UIColor(picked).getRed(&r, green: &g, blue: &b, alpha: &a)
                         func byte(_ part: CGFloat) -> UInt32 { UInt32((min(max(part, 0), 1) * 255).rounded()) }
-                        box.update { $0.color = Int(0xFF00_0000 | byte(r) << 16 | byte(g) << 8 | byte(b)) }
+                        box.update { $0.color = Int(UInt32(truncatingIfNeeded: $0.color) & 0xFF00_0000 | byte(r) << 16 | byte(g) << 8 | byte(b)) }
                     }), supportsOpacity: false)
                     .labelsHidden()
                 }
@@ -275,6 +328,7 @@ struct PenBar: View {
         }
         .padding(.vertical, 4)
         .background(.bar)
+        .onAppear { if reader, box.choice == .pan { box.choice = .ink } }
         .popover(isPresented: $settings) { PenSettings(reader: reader, clear: clear).presentationBackground(Color(.systemGroupedBackground)) }
     }
 
@@ -307,8 +361,32 @@ private struct PenSettings: View {
                 Picker("Pen", selection: Binding(get: { box.pen }, set: { pen in box.update { $0.brush = pen.rawValue; $0.width = min(max($0.width, pen.widths.lowerBound), pen.widths.upperBound) } })) {
                     ForEach(Pen.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
                 }
-                LabeledContent("Width") {
+                HStack(spacing: 12) {
+                    Text("Width").accessibilityHidden(true)
                     Slider(value: Binding(get: { box.current.width }, set: { value in box.update { $0.width = value } }), in: box.pen.widths)
+                        .accessibilityLabel("Width")
+                    Text(verbatim: box.current.width.formatted(.number.precision(.fractionLength(1)))).monospacedDigit().frame(width: 40, alignment: .trailing).foregroundStyle(.secondary).accessibilityHidden(true)
+                }
+                HStack(spacing: 12) {
+                    Text("Opacity").accessibilityHidden(true)
+                    Slider(value: Binding(get: { box.current.opacity }, set: { value in box.update { $0.opacity = value } }), in: 0.1...1)
+                        .accessibilityLabel("Opacity")
+                    Text(box.current.opacity, format: .percent.precision(.fractionLength(0))).monospacedDigit().frame(width: 48, alignment: .trailing).foregroundStyle(.secondary).accessibilityHidden(true)
+                }
+                Section("Ready-made") {
+                    ForEach(box.pen.styles, id: \.name) { style in
+                        Button { box.update { $0.width = style.width; $0.opacity = style.opacity } } label: {
+                            HStack {
+                                Text(LocalizedStringKey(style.name)).foregroundStyle(Color.primary)
+                                Spacer()
+                                // On white like a page: dark ink would not show on the dark panel.
+                                Capsule().fill(Color(Color.argb(UInt32(truncatingIfNeeded: box.current.color) | 0xFF00_0000))).opacity(style.opacity)
+                                    .frame(width: 64, height: min(max(style.width, 1), 20))
+                                    .frame(width: 84, height: 28).background(.white, in: RoundedRectangle(cornerRadius: 8))
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                    }
                 }
                 Section {
                     Button("Duplicate pen", systemImage: "plus.square.on.square") { box.duplicate(); dismiss() }
@@ -318,7 +396,7 @@ private struct PenSettings: View {
                 }
             }
         }
-        .frame(minWidth: 380, minHeight: box.choice == .eraser ? 520 : 300)
+        .frame(minWidth: 380, minHeight: 520)
     }
 
     @ViewBuilder

@@ -95,14 +95,14 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
     private static func color(_ argb: Int32) -> UIColor {
         let value = UInt32(bitPattern: argb)
         return UIColor(red: CGFloat((value >> 16) & 255) / 255, green: CGFloat((value >> 8) & 255) / 255,
-                       blue: CGFloat(value & 255) / 255, alpha: 1)
+                       blue: CGFloat(value & 255) / 255, alpha: CGFloat((value >> 24) & 255) / 255)
     }
 
     private static func argb(_ color: UIColor) -> Int32 {
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
         color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         func byte(_ part: CGFloat) -> UInt32 { UInt32((min(max(part, 0), 1) * 255).rounded()) }
-        return Int32(bitPattern: 0xFF00_0000 | byte(red) << 16 | byte(green) << 8 | byte(blue))
+        return Int32(bitPattern: byte(alpha) << 24 | byte(red) << 16 | byte(green) << 8 | byte(blue))
     }
 
     /// Canvas points of a [size] that shows the page: PDF space has its origin at the bottom and may be rotated.
@@ -123,14 +123,12 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
         return zip(saved, colors).compactMap { stroke, color in
             guard !stroke.points.isEmpty else { return nil }
             let width = CGFloat(stroke.width) * scale
-            let points = stroke.points.map { point in
-                PKStrokePoint(location: CGPoint(x: CGFloat(point.x), y: CGFloat(point.y)).applying(transform),
-                              timeOffset: TimeInterval(point.elapsedMillis) / 1000, size: CGSize(width: width, height: width),
-                              opacity: 1, force: CGFloat(point.pressure), azimuth: 0, altitude: .pi / 2)
-            }
+            let points = InkLook.points(stroke.points.map { CGPoint(x: CGFloat($0.x), y: CGFloat($0.y)).applying(transform) },
+                                        times: stroke.points.map { TimeInterval($0.elapsedMillis) / 1000 }, pressures: stroke.points.map(\.pressure),
+                                        width: width, pen: Pen.named(stroke.brush))
             let seed = UInt32.random(in: 1...UInt32.max)
             StrokeBrushes.names[seed] = stroke.brush
-            return PKStroke(ink: PKInk(Pen.named(stroke.brush).ink, color: Self.color(color)), path: PKStrokePath(controlPoints: points, creationDate: Date()),
+            return PKStroke(ink: PKInk(Pen.named(stroke.brush).ink, color: Self.color(Pen.shown(color, stroke.brush))), path: PKStrokePath(controlPoints: points, creationDate: Date()),
                             transform: .identity, mask: nil, randomSeed: seed)
         }
     }
@@ -149,15 +147,17 @@ final class PdfInkOverlay: NSObject, PDFPageOverlayViewProvider {
             let pieces: [[PKStrokePoint]] = stroke.mask == nil ? [Array(stroke.path)]
                 : stroke.maskedPathRanges.map { Array(stroke.path.interpolatedPoints(in: $0, by: .parametricStep(1))) }
             for piece in pieces where !piece.isEmpty {
-                let points = piece.map { point -> InkPoint in
+                let brush = StrokeBrushes.names[stroke.randomSeed] ?? Pen.of(stroke.ink.inkType).rawValue
+                let look = InkLook.stored(piece, transform: stroke.transform, pen: Pen.named(brush))
+                let points = zip(piece, look.pressures).map { point, pressure -> InkPoint in
                     let location = point.location.applying(stroke.transform).applying(back)
-                    return InkPoint(x: Float(location.x), y: Float(location.y), pressure: Float(min(max(point.force, 0), 1)),
+                    return InkPoint(x: Float(location.x), y: Float(location.y), pressure: pressure,
                                     elapsedMillis: Int64(point.timeOffset * 1000))
                 }
-                let width = (piece.first?.size.width ?? 2) / max(scale, 0.01)
+                let width = look.width / max(scale, 0.01)
                 strokes.append(PdfInkStroke(points: points, width: Float(width), normalizedWidth: Float(width / max(pageWidth, 1)),
-                                            brush: StrokeBrushes.names[stroke.randomSeed] ?? Pen.of(stroke.ink.inkType).rawValue))
-                colors.append(argb(stroke.ink.color))
+                                            brush: brush))
+                colors.append(Pen.stored(argb(stroke.ink.color), brush))
             }
         }
         return (strokes, colors)
@@ -233,6 +233,8 @@ final class PageInkCanvas: PKCanvasView, InkSteps {
         guard writing, bounds.width > 0 else { return }
         tool = PenBox.shared.readerTool(scale: bounds.width / 600)
         isRulerActive = PenBox.shared.ruler
+        let policy: PKCanvasViewDrawingPolicy = PenBox.shared.fingersWrite ? .anyInput : .pencilOnly
+        if drawingPolicy != policy { drawingPolicy = policy }
     }
 
     func undo() { undoManager?.undo() }

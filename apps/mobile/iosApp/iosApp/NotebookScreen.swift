@@ -168,7 +168,24 @@ struct NotebookScreen: View {
                     }
                 }
                 Section("Page") {
-                    if !endless { Toggle("Scroll pages", systemImage: "arrow.up.and.down.text.horizontal", isOn: $pageScroll) }
+                    if !endless {
+                        Toggle("Scroll pages", systemImage: "arrow.up.and.down.text.horizontal", isOn: $pageScroll)
+                        if pageScroll { Toggle("Page boundary line", systemImage: "rectangle.split.1x2", isOn: $boundary) }
+                        else {
+                            Menu {
+                                ForEach([1, 1.5, 2, 3, 4], id: \.self) { level in
+                                    Button(level == 1 ? "Fit page" : "\(Int(level * 100)) %") { afterMore { zoomPage(level) } }
+                                }
+                            } label: {
+                                // The whole row opens it, not only its words.
+                                Label("Zoom", systemImage: "plus.magnifyingglass").frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                            }
+                            Button("Zoom window", systemImage: "rectangle.bottomthird.inset.filled") { afterMore { arranging = false; mode = .write; zoomWindow = true } }
+                        }
+                    }
+                    // The panel hangs from the toolbar: it closes before the toolbar changes sides.
+                    Toggle("Toolbar on the right", systemImage: "sidebar.right",
+                           isOn: Binding(get: { toolbarRight }, set: { right in afterMore { toolbarRight = right } }))
                     Toggle("Show recent note tabs", systemImage: "rectangle.on.rectangle", isOn: $noteTabs)
                     Button("Focus mode", systemImage: "arrow.up.left.and.arrow.down.right") { afterMore { focused = true } }
                 }
@@ -201,6 +218,36 @@ struct NotebookScreen: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .frame(width: 380, height: spare.isEmpty ? 470 : 600)
+    }
+
+    private func zoomPage(_ level: Double) {
+        guard let canvas = (pens.active as? PencilInkSurface)?.canvas else { return }
+        let middle = CGPoint(x: canvas.contentOffset.x + canvas.bounds.width / 2, y: canvas.contentOffset.y + canvas.bounds.height / 2)
+        let by = level / canvas.zoomScale
+        canvas.zoomScale = level
+        func held(_ at: CGFloat, _ side: CGFloat) -> CGFloat { min(max(at, 0), side * (level - 1)) }
+        canvas.contentOffset = CGPoint(x: held(middle.x * by - canvas.bounds.width / 2, canvas.bounds.width),
+                                       y: held(middle.y * by - canvas.bounds.height / 2, canvas.bounds.height))
+    }
+
+    /// A sideways drag on the page: it follows, and past [turn] the next page comes, or a new one after the last.
+    private func swiped(_ by: CGFloat, _ ended: Bool) {
+        let last = (library.core.notebook(id: noteId)?.pages.count ?? 1) - 1
+        guard ended else { swipe = by > 0 && index == 0 ? by / 4 : by; return }
+        if by < -Self.turn {
+            if index >= last { library.core.addPage(noteId: noteId) }
+            index += 1
+        } else if by > Self.turn, index > 0 { index -= 1 }
+        withAnimation(.easeOut(duration: 0.2)) { swipe = 0 }
+    }
+
+    @ViewBuilder
+    private func swipeHint(_ last: Bool) -> some View {
+        if swipe < -20, last {
+            Label(swipe < -Self.turn ? "Release to add page" : "Swipe to add page", systemImage: "plus")
+                .font(.callout).padding(.horizontal, 16).padding(.vertical, 10)
+                .background(.regularMaterial, in: Capsule()).padding(24)
+        }
     }
 
     /// Closes More, then runs what was picked in it: a sheet cannot open while the popover is still on screen.
@@ -287,7 +334,7 @@ struct NotebookScreen: View {
                     railTool(id, page, aspect: aspect, endless: endless) { $0() }
                 }
                 Button("More", systemImage: "ellipsis.circle") { showingMore = true }
-                    .popover(isPresented: $showingMore, arrowEdge: .leading) { morePanel(page, aspect: aspect, endless: endless).presentationBackground(Color(.systemGroupedBackground)) }
+                    .popover(isPresented: $showingMore, arrowEdge: toolbarRight ? .trailing : .leading) { morePanel(page, aspect: aspect, endless: endless).presentationBackground(Color(.systemGroupedBackground)) }
             }
             .padding(.vertical, 8)
         }
@@ -359,6 +406,16 @@ struct NotebookScreen: View {
     }
 
     @State private var viewport = CanvasViewport()
+    @AppStorage("toolbar-right") private var toolbarRight = false
+    @AppStorage("page-boundary") private var boundary = false
+    @ObservedObject private var pens = PenBox.shared
+    @State private var zoomWindow = false
+    /// How many times the page itself saved ink, so that the zoom window reads it again.
+    @State private var writes = 0
+    /// The page following a sideways drag.
+    @State private var swipe: CGFloat = 0
+    /// A drag this long turns the page or adds one.
+    private static let turn: CGFloat = 110
     @State private var layering = false
     @AppStorage("pageScroll") private var pageScroll = false
     @State private var zoom = PageZoom()
@@ -401,9 +458,9 @@ struct NotebookScreen: View {
                         .overlay(alignment: .bottomTrailing) { CanvasNavigator(library: library.core, noteId: noteId, pageId: page.id, viewport: viewport) }
                 } else {
                     PenPage(library: library, noteId: noteId, pageId: page.id, dark: IosPaperKt.paperIsDark(paperColor: page.paperColor),
-                               version: beautify.version + library.inkVersion, wrote: { beautify.wrote(library.core, noteId: noteId, pageId: page.id, aspect: aspect) },
-                               zoomLocked: arranging || mode != .write || recorder.playing != nil, onZoom: { zoom = $0 })
-                        .allowsHitTesting(!arranging && mode == .write)
+                               version: beautify.version + library.inkVersion, wrote: { writes += 1; beautify.wrote(library.core, noteId: noteId, pageId: page.id, aspect: aspect) },
+                               zoomLocked: arranging || mode != .write || recorder.playing != nil || zoomWindow, onZoom: { zoom = $0 }, onSwipe: swiped)
+                        .allowsHitTesting(!arranging && mode == .write && !zoomWindow)
                         .id(page.id + page.paperColor + layerKey(page))
                         .background(PageObjectsLayer(page: page).id(library.revision).zoomed(zoom))
                         .background(PaperBackground(template: page.template_, paperColor: page.paperColor).zoomed(zoom))
@@ -417,21 +474,40 @@ struct NotebookScreen: View {
                                          draft = words
                                          sheet = .text(id, code: page.blocks.contains { $0.id == id && $0.code })
                                      },
-                                     editDate: { sheet = .date($0) }, open: openCard)
+                                     editDate: { sheet = .date($0) }, open: openCard,
+                                     read: { ids in
+                                         Handwriting.read(library.core.strokesWithIds(noteId: noteId, pageId: page.id, ids: ids), aspect: aspect) {
+                                             reading = ReadWriting(text: $0, problem: $1, ids: ids)
+                                         }
+                                     })
                     }
                 }
                 .overlay {
                     if !scrolling { studyLayer(page, on: endless ? viewport : nil) }
                 }
                 .overlay { if !scrolling { PlaybackVeil(library: library.core, noteId: noteId, page: page, recorder: recorder) } }
+                .overlay {
+                    if zoomWindow && !scrolling && !endless && !arranging && mode == .write {
+                        ZoomWindow(library: library, noteId: noteId, page: page, aspect: aspect, version: library.inkVersion + beautify.version + writes) { zoomWindow = false }
+                    }
+                }
                 .overlay(alignment: .topTrailing) { TimerChip(timer: timer) }
                 .overlay(alignment: .bottom) { ReplaceBar(beautify: beautify, library: library.core, recorder: recorder) }
                 .modifier(PageShape(aspect: endless || scrolling ? nil : aspect))
                 .shadow(color: .black.opacity(endless ? 0 : 0.15), radius: 6)
+                .offset(x: swipe)
                 .padding(endless || scrolling ? 0 : 16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color(.secondarySystemBackground))
-                .safeAreaInset(edge: .leading, spacing: 0) { if !focused { rail(page, aspect: aspect, endless: endless) } }
+                .overlay(alignment: .trailing) { swipeHint(index >= note.pages.count - 1) }
+                .overlay(alignment: .top) {
+                    if pens.pencilNotice {
+                        Text("Pencil detected: your fingers and palm no longer write, they scroll and zoom. You can turn “Write with finger” back on in Pen gestures.")
+                            .font(.callout).padding(14).frame(maxWidth: 460).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14)).padding()
+                    }
+                }
+                .clipped()
+                .safeAreaInset(edge: toolbarRight ? .trailing : .leading, spacing: 0) { if !focused { rail(page, aspect: aspect, endless: endless) } }
                 .safeAreaInset(edge: .top, spacing: 0) { if !focused {
                     PenBar { activeOnly in
                         library.core.clearPage(noteId: noteId, pageId: page.id, layerId: activeOnly ? library.core.activeLayer(noteId: noteId, pageId: page.id) : "")
@@ -475,9 +551,9 @@ struct NotebookScreen: View {
                 }
                 .sheet(item: $reading) { found in
                     ReadWritingSheet(text: found.text, problem: found.problem, replace: { words in
-                        beautify.replace(library.core, noteId: noteId, pageId: page.id, ids: library.core.writingIds(noteId: noteId, pageId: page.id), text: words)
+                        beautify.replace(library.core, noteId: noteId, pageId: page.id, ids: found.ids.isEmpty ? library.core.writingIds(noteId: noteId, pageId: page.id) : found.ids, text: words)
                     }, again: { done in
-                        Handwriting.read(library.core.strokes(noteId: noteId, pageId: page.id), aspect: aspect) { words, _ in done(words) }
+                        Handwriting.read(found.ids.isEmpty ? library.core.strokes(noteId: noteId, pageId: page.id) : library.core.strokesWithIds(noteId: noteId, pageId: page.id, ids: found.ids), aspect: aspect) { words, _ in done(words) }
                     }) { words in insert(page) { _ = library.core.addText(noteId: noteId, pageId: page.id, text: words) } }
                 }
                 .onDisappear { recorder.stop(); library.forgetSteps() }
@@ -604,9 +680,32 @@ struct PenPage: UIViewRepresentable {
     /// Pinch to zoom; the layers over the page do not follow it, so it goes back to 1 while one is in use.
     var zoomLocked = false
     var onZoom: ((PageZoom) -> Void)?
+    /// A sideways drag at zoom 1, of one finger while only the Pencil writes and of two otherwise: how far, and whether it ended.
+    var onSwipe: ((CGFloat, Bool) -> Void)?
 
-    final class Coordinator: NSObject, InkSurfaceListener {
+    final class Coordinator: NSObject, InkSurfaceListener, UIGestureRecognizerDelegate {
         let surface = PencilInkSurface()
+        var swiped: ((CGFloat, Bool) -> Void)?
+        let pan = UIPanGestureRecognizer()
+
+        @objc func panned(_ pan: UIPanGestureRecognizer) {
+            // In the window: the page itself moves under the finger.
+            let by = pan.translation(in: pan.view?.window).x
+            switch pan.state {
+            case .changed: swiped?(by, false)
+            case .ended: swiped?(by, true)
+            case .cancelled, .failed: swiped?(0, true)
+            default: break
+            }
+        }
+
+        func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+            let speed = pan.velocity(in: pan.view)
+            let writes = PenBox.shared.fingersWrite && PenBox.shared.choice != .pan
+            return surface.canvas.zoomScale <= 1.01 && abs(speed.x) > abs(speed.y) * 1.5 && pan.numberOfTouches >= (writes ? 2 : 1)
+        }
+
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
         var save: ([NativeStroke]) -> Void = { _ in }
         var version = 0
         func strokesChanged(strokes: [NativeStroke]) { save(strokes) }
@@ -623,8 +722,16 @@ struct PenPage: UIViewRepresentable {
         // On dark paper PencilKit shows dark ink as light; the stored colour stays.
         coordinator.surface.canvas.overrideUserInterfaceStyle = dark ? .dark : .light
         coordinator.surface.show(strokes: library.core.strokes(noteId: noteId, pageId: pageId))
+        coordinator.surface.pencilOnly = pencilOnly
         coordinator.surface.showToolPicker()
-        if pencilOnly { coordinator.surface.canvas.drawingPolicy = .pencilOnly }
+        if let onSwipe {
+            coordinator.swiped = onSwipe
+            coordinator.pan.addTarget(coordinator, action: #selector(Coordinator.panned))
+            coordinator.pan.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+            coordinator.pan.maximumNumberOfTouches = 2
+            coordinator.pan.delegate = coordinator
+            coordinator.surface.canvas.addGestureRecognizer(coordinator.pan)
+        }
         if let onZoom {
             let canvas = coordinator.surface.canvas
             canvas.minimumZoomScale = 1
@@ -650,6 +757,7 @@ struct PenPage: UIViewRepresentable {
             canvas.contentOffset = .zero
         }
         if onZoom != nil, let canvas = uiView as? PKCanvasView { canvas.maximumZoomScale = zoomLocked ? 1 : 4 }
+        context.coordinator.swiped = onSwipe
         guard context.coordinator.version != version else { return }
         context.coordinator.version = version
         context.coordinator.surface.show(strokes: library.core.strokes(noteId: noteId, pageId: pageId))
