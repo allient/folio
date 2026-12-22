@@ -2,7 +2,12 @@ import SwiftUI
 
 extension Color {
     /// Folio's sage, the app's tint.
-    static let sage = Color(red: 0x2F / 255, green: 0x7A / 255, blue: 0x68 / 255)
+    /// Folio's green for controls: lifted in the dark theme so icons read on dark bars, as `FolioColors.Sage` does.
+    static let sage = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 0x4F / 255, green: 0x9A / 255, blue: 0x86 / 255, alpha: 1)
+        : UIColor(red: 0x2F / 255, green: 0x7A / 255, blue: 0x68 / 255, alpha: 1) })
+    /// The same green on a page, which keeps its colours in every theme.
+    static let paperSage = Color(red: 0x2F / 255, green: 0x7A / 255, blue: 0x68 / 255)
 }
 
 /// A tool that can sit on a bar: its stored English id, the name people see and its SF Symbol.

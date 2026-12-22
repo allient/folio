@@ -113,7 +113,7 @@ struct BookScreen: View {
                     ForEach(ToolOrder.ordered(Self.barTools.map(\.id), saved: toolOrder).filter { !hidden($0) }, id: \.self) { barTool($0) }
                     Button("Contents", systemImage: "list.bullet") { showingContents = true }
                     Button("Display", systemImage: "circle.lefthalf.filled") { showingDisplay = true }
-                        .popover(isPresented: $showingDisplay) { PdfDisplayPanel(display: $display, crop: { display.crop = ""; savedCrop = ""; cropping = true }, export: exportAdjusted) }
+                        .popover(isPresented: $showingDisplay) { PdfDisplayPanel(display: $display, crop: { display.crop = ""; savedCrop = ""; cropping = true }, export: exportAdjusted).presentationBackground(Color(.systemGroupedBackground)) }
                         .onChange(of: display) { _, value in if value.fit == "normal" && value.contrast == 0 && value.brightness == 0 && value.theme == "auto" && value.layout == "scroll" { savedCrop = "" } }
                     ReaderExtrasMenu(books: books, bookId: bookId, beside: $beside, laser: $laser) {
                         guard let picture = model.reader.pagePicture() else { return }

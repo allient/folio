@@ -247,7 +247,7 @@ struct PenBar: View {
         }
         .padding(.vertical, 4)
         .background(.bar)
-        .popover(isPresented: $settings) { PenSettings() }
+        .popover(isPresented: $settings) { PenSettings().presentationBackground(Color(.systemGroupedBackground)) }
     }
 
     private func tool(_ title: LocalizedStringKey, _ symbol: String, selected: Bool, mark: Color? = nil, action: @escaping () -> Void) -> some View {

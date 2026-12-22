@@ -131,16 +131,17 @@ struct PagesSheet: View {
 }
 
 /// A notebook as a PDF, or its first page as a PNG, in the temporary folder, ready to share.
-func exportNotebook(_ library: IosLibrary, _ id: String, format: String) -> [URL] {
+/// A PDF of every page, or a picture of the page at [page].
+func exportNotebook(_ library: IosLibrary, _ id: String, format: String, page: Int = 0) -> [URL] {
     guard let note = library.notebook(id: id) else { return [] }
     let name = note.title.components(separatedBy: CharacterSet(charactersIn: "/:\\")).joined(separator: "-")
     let folder = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("export-\(UUID().uuidString)")
     do {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         if format == "png" {
-            // The library keeps no open page, so this is the first one.
-            let url = folder.appendingPathComponent("\(name).png")
-            try pageImage(library, note, note.pages[0], width: 800, scale: 2).pngData()?.write(to: url)
+            let at = min(max(page, 0), note.pages.count - 1)
+            let url = folder.appendingPathComponent(at == 0 ? "\(name).png" : "\(name) \(at + 1).png")
+            try pageImage(library, note, note.pages[at], width: 800, scale: 2).pngData()?.write(to: url)
             return [url]
         }
         let url = folder.appendingPathComponent("\(name).pdf")

@@ -24,8 +24,39 @@ private func attributes(_ text: InkText, paperColor: String, scale: CGFloat) -> 
     return result
 }
 
+/// Links, files and dates are cards with the same geometry as Android's.
+private func cardFrame(_ text: InkText, size: CGSize) -> CGRect {
+    CGRect(x: CGFloat(text.x) * size.width, y: CGFloat(text.y) * size.height, width: CGFloat(min(max(text.boxWidth, 0.08), 1)) * size.width,
+           height: size.height * min(max(0.055 * CGFloat(text.size) / 22, 0.035), 0.16))
+}
+
+private func drawCard(_ text: InkText, size: CGSize) {
+    let card = cardFrame(text, size: size)
+    let high = card.height
+    let gray = UIColor(red: 105 / 255, green: 111 / 255, blue: 116 / 255, alpha: 1)
+    let edge = UIBezierPath(roundedRect: card, cornerRadius: high * 0.18)
+    UIColor.white.setFill(); edge.fill()
+    gray.setStroke(); edge.lineWidth = max(size.width * 0.0017, 1); edge.stroke()
+    func icon(_ name: String, x: CGFloat, side: CGFloat) {
+        guard let image = UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: max(side, 1)))?.withTintColor(gray) else { return }
+        image.draw(at: CGPoint(x: x - image.size.width / 2, y: card.midY - image.size.height / 2))
+    }
+    let dated = text.kind == "timestamp"
+    icon(["audio": "play.fill", "timestamp": "calendar", "link-file": "doc"][text.kind] ?? "link", x: card.minX + high * 0.48, side: high * 0.36)
+    if !dated { icon(text.kind == "audio" ? "play.circle" : "arrow.up.right", x: card.maxX - high * 0.45, side: high * 0.3) }
+    let face = UIFont.systemFont(ofSize: max(high * 0.39, 1))
+    let line = NSMutableParagraphStyle()
+    line.lineBreakMode = .byTruncatingTail
+    let left = card.minX + high * 0.83
+    let width = card.maxX - high * (dated ? 0.2 : 0.83) - left
+    guard width > 0 else { return }
+    (text.text.replacingOccurrences(of: "\n", with: " ") as NSString)
+        .draw(in: CGRect(x: left, y: card.midY - face.lineHeight / 2, width: width, height: face.lineHeight), withAttributes: [.font: face, .foregroundColor: gray, .paragraphStyle: line])
+}
+
 /// The box a text or picture takes on a page of [size]. A text's `y` is the baseline of its first line, as on Android.
 private func textFrame(_ text: InkText, size: CGSize) -> CGRect {
+    if text.kind != "plain" { return cardFrame(text, size: size) }
     let scale = size.width / 600
     let face = font(text, scale: scale)
     let lines = text.text.components(separatedBy: "\n")
@@ -59,7 +90,7 @@ private func mediaImage(_ path: String) -> UIImage? {
     return image
 }
 
-private func uiColor(_ argb: Int32) -> UIColor {
+func uiColor(_ argb: Int32) -> UIColor {
     let value = UInt32(bitPattern: argb)
     return UIColor(red: CGFloat((value >> 16) & 255) / 255, green: CGFloat((value >> 8) & 255) / 255,
                    blue: CGFloat(value & 255) / 255, alpha: CGFloat((value >> 24) & 255) / 255)
@@ -82,8 +113,14 @@ private func drawBlock(_ block: InkBlock, size: CGSize, context: CGContext) {
     let frame = blockFrame(block, size: size)
     let scale = size.width / 600
     if block.kind == "cover" {
-        uiColor(block.fill == 0 ? Int32(bitPattern: 0xFF2F7A68) : block.fill).withAlphaComponent(0.22).setFill()
-        UIBezierPath(roundedRect: frame, cornerRadius: min(frame.width, frame.height) * 0.12).fill()
+        let color = uiColor(block.fill == 0 ? Int32(bitPattern: 0xFF6F9F92) : block.fill)
+        let edge = UIBezierPath(roundedRect: frame, cornerRadius: min(frame.width, frame.height) * 0.12)
+        color.withAlphaComponent(0.22).setFill(); edge.fill()
+        edge.lineWidth = max(size.width * 0.003, 1)
+        edge.setLineDash([size.width * 0.012, size.width * 0.008], count: 2, phase: 0)
+        color.setStroke(); edge.stroke()
+    } else if block.kind == "sticky" && block.code {
+        drawCode(block, frame: frame, width: size.width, context: context)
     } else if block.kind == "sticky" {
         uiColor(block.fill == 0 ? Int32(bitPattern: 0xFFFDDC8C) : block.fill).setFill()
         context.saveGState()
@@ -92,10 +129,10 @@ private func drawBlock(_ block: InkBlock, size: CGSize, context: CGContext) {
         UIBezierPath(rect: frame).fill()
         context.restoreGState()
         let points = CGFloat(block.textSize) * scale
-        let face = block.code ? UIFont.monospacedSystemFont(ofSize: points, weight: .regular) : UIFont.systemFont(ofSize: points)
+        let face = UIFont.systemFont(ofSize: points)
         let inside = frame.insetBy(dx: size.width * 0.018, dy: size.width * 0.018)
         (block.text as NSString).draw(with: inside, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: [
-            .font: face, .foregroundColor: uiColor(block.textColor == 0 ? Int32(bitPattern: 0xFF232927) : block.textColor)], context: nil)
+            .font: face, .foregroundColor: uiColor(block.textColor == 0 ? Int32(bitPattern: 0xFF3A3326) : block.textColor)], context: nil)
     } else if block.kind == "table" {
         func shares(_ values: [KotlinFloat]) -> [CGFloat] {
             let all = values.isEmpty ? [1] : values.map { CGFloat($0.floatValue) }
@@ -126,6 +163,46 @@ private func drawBlock(_ block: InkBlock, size: CGSize, context: CGContext) {
         lines.lineWidth = max(CGFloat(block.borderWidth) * size.width / 1200, 1)
         lines.stroke()
     }
+}
+
+/// A code block: line numbers in a gutter, and keywords, strings, comments and numbers in Android's colours.
+private func drawCode(_ block: InkBlock, frame: CGRect, width: CGFloat, context: CGContext) {
+    let panel = UIBezierPath(roundedRect: frame, cornerRadius: width * 0.01)
+    uiColor(block.fill == 0 ? Int32(bitPattern: 0xFFF3F4F1) : block.fill).setFill(); panel.fill()
+    UIColor.black.withAlphaComponent(0.16).setStroke(); panel.lineWidth = max(width * 0.0015, 1); panel.stroke()
+    let code = CodeHighlight.shared.expandTabs(code: block.text) as NSString
+    let face = UIFont.monospacedSystemFont(ofSize: CGFloat(block.textSize) * width / 600, weight: .regular)
+    let ink = uiColor(block.textColor == 0 ? Int32(bitPattern: 0xFF3A3326) : block.textColor)
+    let muted = uiColor(Int32(bitPattern: 0xFF8A918E))
+    let painted = NSMutableAttributedString(string: code as String, attributes: [.font: face, .foregroundColor: ink])
+    for span in CodeHighlight.shared.spans(code: code as String) where Int(span.end) <= code.length {
+        let color: UIColor = switch span.kind {
+        case .keyword: uiColor(Int32(bitPattern: 0xFF2F7A68))
+        case .text: uiColor(Int32(bitPattern: 0xFFAE6140))
+        case .number: uiColor(Int32(bitPattern: 0xFF5A5A9C))
+        default: muted
+        }
+        painted.addAttribute(.foregroundColor, value: color, range: NSRange(location: Int(span.start), length: Int(span.end - span.start)))
+    }
+    let lines = code.components(separatedBy: "\n")
+    let digit = ("0" as NSString).size(withAttributes: [.font: face]).width
+    let pad = width * 0.014
+    let gutter = frame.minX + pad * 2 + digit * CGFloat(max(String(lines.count).count, 2))
+    context.saveGState()
+    context.clip(to: frame)
+    UIColor.black.withAlphaComponent(0.12).setFill()
+    context.fill(CGRect(x: gutter, y: frame.minY + pad / 2, width: max(width * 0.0015, 1), height: frame.height - pad))
+    var start = 0
+    for (index, line) in lines.enumerated() {
+        let y = frame.minY + pad + face.lineHeight * CGFloat(index)
+        if y > frame.maxY { break }
+        let number = String(index + 1) as NSString
+        number.draw(at: CGPoint(x: gutter - pad - digit * CGFloat(number.length), y: y), withAttributes: [.font: face, .foregroundColor: muted])
+        let length = (line as NSString).length
+        painted.attributedSubstring(from: NSRange(location: start, length: length)).draw(at: CGPoint(x: gutter + pad, y: y))
+        start += length + 1
+    }
+    context.restoreGState()
 }
 
 /// A shape or fill from its points. Solids carry a code per point in the pressure: 0 lifts the pen, 0.25 is the
@@ -181,40 +258,58 @@ private func drawShape(_ stroke: InkStroke, paperColor: String, size: CGSize, pe
     }
 }
 
-/// Draws the page's pictures and text into the current UIKit context, under the ink as on Android.
+private func drawImage(_ image: InkImage, size: CGSize, context: CGContext) {
+    let frame = imageFrame(image, size: size)
+    context.saveGState()
+    context.translateBy(x: frame.midX, y: frame.midY)
+    context.rotate(by: CGFloat(image.rotation) * .pi / 180)
+    context.scaleBy(x: image.flipX ? -1 : 1, y: image.flipY ? -1 : 1)
+    mediaImage(image.path)?.draw(in: frame.offsetBy(dx: -frame.midX, dy: -frame.midY))
+    context.restoreGState()
+}
+
+private func drawText(_ text: InkText, paperColor: String, size: CGSize, context: CGContext) {
+    let scale = size.width / 600
+    let face = font(text, scale: scale)
+    let spacing = face.lineHeight * CGFloat(min(max(text.lineSpacing, 0.6), 2.5))
+    let style = attributes(text, paperColor: paperColor, scale: scale)
+    context.saveGState()
+    context.translateBy(x: CGFloat(text.x) * size.width, y: CGFloat(text.y) * size.height)
+    context.rotate(by: CGFloat(text.rotation) * .pi / 180)
+    context.scaleBy(x: text.flipX ? -1 : 1, y: text.flipY ? -1 : 1)
+    for (index, line) in text.text.components(separatedBy: "\n").enumerated() {
+        let width = (line as NSString).size(withAttributes: style).width
+        let x: CGFloat = text.alignment == "Center" ? -width / 2 : (text.alignment == "End" ? -width : 0)
+        (line as NSString).draw(at: CGPoint(x: x, y: spacing * CGFloat(index) - face.ascender), withAttributes: style)
+    }
+    context.restoreGState()
+}
+
+/// Draws everything but the pen ink the canvas holds, in Android's order: layer by layer, each layer's objects by their
+/// place in the stack with its shapes at the ink's level, then the study covers.
 /// [locked] adds the pen ink of locked layers, which the canvas on screen does not show.
 func drawPageObjects(_ page: NotebookPage, size: CGSize, locked: Bool = false) {
     guard let context = UIGraphicsGetCurrentContext() else { return }
-    let scale = size.width / 600
-    let hidden = page.hiddenLayers()
-    let fixed = locked ? page.lockedLayers() : []
-    for image in page.images.filter { !hidden.contains($0.layerId) }.sorted(by: { $0.z < $1.z }) {
-        let frame = imageFrame(image, size: size)
-        context.saveGState()
-        context.translateBy(x: frame.midX, y: frame.midY)
-        context.rotate(by: CGFloat(image.rotation) * .pi / 180)
-        context.scaleBy(x: image.flipX ? -1 : 1, y: image.flipY ? -1 : 1)
-        mediaImage(image.path)?.draw(in: frame.offsetBy(dx: -frame.midX, dy: -frame.midY))
-        context.restoreGState()
-    }
-    for block in page.blocks.filter { !hidden.contains($0.layerId) }.sorted(by: { $0.z < $1.z }) { drawBlock(block, size: size, context: context) }
-    for text in page.texts where !hidden.contains(text.layerId) {
-        let face = font(text, scale: scale)
-        let spacing = face.lineHeight * CGFloat(min(max(text.lineSpacing, 0.6), 2.5))
-        let style = attributes(text, paperColor: page.paperColor, scale: scale)
-        let anchor = CGPoint(x: CGFloat(text.x) * size.width, y: CGFloat(text.y) * size.height)
-        context.saveGState()
-        context.translateBy(x: anchor.x, y: anchor.y)
-        context.rotate(by: CGFloat(text.rotation) * .pi / 180)
-        context.scaleBy(x: text.flipX ? -1 : 1, y: text.flipY ? -1 : 1)
-        for (index, line) in text.text.components(separatedBy: "\n").enumerated() {
-            let width = (line as NSString).size(withAttributes: style).width
-            let x: CGFloat = text.alignment == "Center" ? -width / 2 : (text.alignment == "End" ? -width : 0)
-            (line as NSString).draw(at: CGPoint(x: x, y: spacing * CGFloat(index) - face.ascender), withAttributes: style)
+    let order = PageOrder.shared
+    func draw(_ item: Any) {
+        if let image = item as? InkImage { drawImage(image, size: size, context: context) }
+        else if let block = item as? InkBlock { if block.kind != "cover" { drawBlock(block, size: size, context: context) } }
+        else if let text = item as? InkText {
+            if text.kind == "plain" { drawText(text, paperColor: page.paperColor, size: size, context: context) } else { drawCard(text, size: size) }
         }
-        context.restoreGState()
     }
-    for stroke in page.strokes where !hidden.contains(stroke.layerId) && (IosLibraryKt.isDrawnShape(stroke: stroke) || fixed.contains(stroke.layerId)) { drawShape(stroke, paperColor: page.paperColor, size: size, pencil: !IosLibraryKt.isDrawnShape(stroke: stroke)) }
+    let shown = page.layers.filter(\.visible)
+    for layer in shown {
+        let objects = order.objects(page: page, layerId: layer.id)
+        for item in objects where order.z(item: item) < order.INK { draw(item) }
+        for stroke in page.strokes where stroke.layerId == layer.id {
+            let shape = IosLibraryKt.isDrawnShape(stroke: stroke)
+            if shape || (locked && layer.locked) { drawShape(stroke, paperColor: page.paperColor, size: size, pencil: !shape) }
+        }
+        for item in objects where order.z(item: item) >= order.INK { draw(item) }
+    }
+    let ids = Set(shown.map(\.id))
+    for cover in page.blocks.filter({ $0.kind == "cover" && ids.contains($0.layerId) }).sorted(by: { $0.z < $1.z }) { drawBlock(cover, size: size, context: context) }
 }
 
 struct PageObjectsLayer: View {
@@ -231,104 +326,13 @@ struct PageObjectsLayer: View {
     }
 }
 
-/// While arranging, every text and picture has a frame: drag to move, long press for more.
-struct ArrangeLayer: View {
-    let library: IosLibrary
-    let noteId: String
-    let page: NotebookPage
-    let edit: (_ id: String, _ text: String) -> Void
-
-    /// Objects chosen by dragging a box around them: they move and are deleted together.
-    @State private var chosen: Set<String> = []
-    @State private var box: CGRect?
-
-    /// The page as it can be arranged: nothing of a hidden or locked layer.
-    private var open: (images: [InkImage], blocks: [InkBlock], strokes: [InkStroke], texts: [InkText]) {
-        let fixed = page.hiddenLayers().union(page.lockedLayers())
-        return (page.images.filter { !fixed.contains($0.layerId) }, page.blocks.filter { !fixed.contains($0.layerId) },
-                page.strokes.filter { IosLibraryKt.isDrawnShape(stroke: $0) && !fixed.contains($0.layerId) }, page.texts.filter { !fixed.contains($0.layerId) })
-    }
-
-    private func frames(_ size: CGSize) -> [(String, CGRect)] {
-        open.images.map { ($0.id, imageFrame($0, size: size)) } + open.blocks.map { ($0.id, blockFrame($0, size: size)) }
-            + open.strokes.map { ($0.id, shapeFrame($0, size: size)) } + open.texts.map { ($0.id, textFrame($0, size: size)) }
-    }
-
-    var body: some View {
-        GeometryReader { space in
-            ZStack(alignment: .topLeading) {
-                Color.clear
-                    .contentShape(Rectangle())
-                    .onTapGesture { chosen = [] }
-                    .gesture(DragGesture().onChanged { drag in
-                        box = CGRect(x: min(drag.startLocation.x, drag.location.x), y: min(drag.startLocation.y, drag.location.y),
-                                     width: abs(drag.translation.width), height: abs(drag.translation.height))
-                    }.onEnded { _ in
-                        if let box { chosen = Set(frames(space.size).filter { box.contains(CGPoint(x: $0.1.midX, y: $0.1.midY)) }.map(\.0)) }
-                        box = nil
-                    })
-                if let box {
-                    Rectangle().stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                        .frame(width: box.width, height: box.height).position(x: box.midX, y: box.midY)
-                }
-                ForEach(open.images, id: \.id) { image in
-                    handle(image.id, frame: imageFrame(image, size: space.size), size: space.size, text: nil)
-                }
-                ForEach(open.blocks, id: \.id) { block in
-                    handle(block.id, frame: blockFrame(block, size: space.size), size: space.size, text: nil,
-                           note: block.kind == "sticky" ? block.text : nil, label: block.kind == "table" ? "Table" : "Note")
-                }
-                ForEach(open.strokes, id: \.id) { stroke in
-                    handle(stroke.id, frame: shapeFrame(stroke, size: space.size), size: space.size, text: nil, label: "Shape")
-                }
-                ForEach(open.texts, id: \.id) { text in
-                    handle(text.id, frame: textFrame(text, size: space.size), size: space.size, text: text)
-                }
-                if !chosen.isEmpty {
-                    Button("Delete selection", systemImage: "trash", role: .destructive) {
-                        library.removeObjects(noteId: noteId, pageId: page.id, ids: Array(chosen)); chosen = []
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .padding(8)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                }
-            }
-        }
-    }
-
-    private func handle(_ id: String, frame: CGRect, size: CGSize, text: InkText?, note: String? = nil, label: String = "Picture") -> some View {
-        ObjectHandle(frame: frame, chosen: chosen.contains(id)) { move in
-            library.moveObjects(noteId: noteId, pageId: page.id, ids: chosen.contains(id) ? Array(chosen) : [id],
-                                dx: Float(move.width / size.width), dy: Float(move.height / size.height))
-        }
-        .contextMenu {
-            if let words = text?.text ?? note { Button("Edit text", systemImage: "pencil") { edit(id, words) } }
-            Button("Larger", systemImage: "plus.magnifyingglass") { library.scaleObject(noteId: noteId, pageId: page.id, id: id, factor: 1.25) }
-            Button("Smaller", systemImage: "minus.magnifyingglass") { library.scaleObject(noteId: noteId, pageId: page.id, id: id, factor: 0.8) }
-            Button("Move to previous page", systemImage: "arrow.up.doc") { _ = library.moveToPage(noteId: noteId, pageId: page.id, ids: [id], direction: -1) }
-            Button("Move to next page", systemImage: "arrow.down.doc") { _ = library.moveToPage(noteId: noteId, pageId: page.id, ids: [id], direction: 1) }
-            Button("Delete", systemImage: "trash", role: .destructive) { library.removeObject(noteId: noteId, pageId: page.id, id: id) }
-        }
-        .accessibilityLabel(text?.text ?? label)
-        .position(x: frame.midX, y: frame.midY)
-    }
-}
-
-private struct ObjectHandle: View {
-    let frame: CGRect
-    var chosen = false
-    let moved: (CGSize) -> Void
-    @State private var drag = CGSize.zero
-
-    var body: some View {
-        Rectangle()
-            .fill(Color.accentColor.opacity(chosen ? 0.3 : 0.08))
-            .overlay(Rectangle().stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
-            .frame(width: max(frame.width + 12, 44), height: max(frame.height + 12, 44))
-            .contentShape(Rectangle())
-            .offset(drag)
-            .gesture(DragGesture().onChanged { drag = $0.translation }.onEnded { drag = .zero; moved($0.translation) })
-    }
+/// Every object that can be arranged with its box on a page of [size]: nothing of a hidden or locked layer.
+func objectFrames(_ page: NotebookPage, size: CGSize) -> [(id: String, frame: CGRect)] {
+    let fixed = page.hiddenLayers().union(page.lockedLayers())
+    return page.images.filter { !fixed.contains($0.layerId) }.map { ($0.id, imageFrame($0, size: size)) }
+        + page.blocks.filter { !fixed.contains($0.layerId) }.map { ($0.id, blockFrame($0, size: size)) }
+        + page.strokes.filter { IosLibraryKt.isDrawnShape(stroke: $0) && !fixed.contains($0.layerId) }.map { ($0.id, shapeFrame($0, size: size)) }
+        + page.texts.filter { !fixed.contains($0.layerId) }.map { ($0.id, textFrame($0, size: size)) }
 }
 
 /// Writes a picked photo to a temporary JPEG, no larger than 2560 px, and returns its path and shape.

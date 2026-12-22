@@ -10,6 +10,7 @@ private func coverFrame(_ block: InkBlock, _ size: CGSize) -> CGRect {
 
 /// Drag on the page to lay a study cover over it.
 struct CoverDrawingLayer: View {
+    var viewport: CanvasViewport?
     let add: (CGPoint, CGPoint) -> Void
     @State private var box: (CGPoint, CGPoint)?
 
@@ -27,8 +28,8 @@ struct CoverDrawingLayer: View {
                 .onChanged { box = ($0.startLocation, $0.location) }
                 .onEnded {
                     box = nil
-                    add(CGPoint(x: $0.startLocation.x / space.size.width, y: $0.startLocation.y / space.size.height),
-                        CGPoint(x: $0.location.x / space.size.width, y: $0.location.y / space.size.height))
+                    let place = PagePlace(space.size, viewport)
+                    add(place.fraction($0.startLocation), place.fraction($0.location))
                 })
         }
     }
@@ -37,6 +38,7 @@ struct CoverDrawingLayer: View {
 /// Hide and reveal: every cover hides its part until tapped, and can be rated as a flashcard.
 struct StudyLayer: View {
     let page: NotebookPage
+    var viewport: CanvasViewport?
     let grade: (String, Int32) -> Void
     let done: () -> Void
     /// The cover being asked in a review, the cards left, and how to start one.
@@ -52,10 +54,11 @@ struct StudyLayer: View {
             ZStack(alignment: .topLeading) {
                 Color.clear.contentShape(Rectangle())
                 ForEach(covers(page), id: \.id) { cover in
-                    let area = coverFrame(cover, space.size)
+                    let place = PagePlace(space.size, viewport)
+                    let area = coverFrame(cover, place.size).offsetBy(dx: place.origin.x, dy: place.origin.y)
                     let open = revealed.contains(cover.id)
                     RoundedRectangle(cornerRadius: min(area.width, area.height) * 0.12)
-                        .fill(open ? Color.clear : Color.sage)
+                        .fill(open ? Color.clear : Color.paperSage)
                         .overlay { if !open { Text("?").font(.title.bold()).foregroundStyle(.white.opacity(0.7)) } }
                         .overlay {
                             RoundedRectangle(cornerRadius: min(area.width, area.height) * 0.12)

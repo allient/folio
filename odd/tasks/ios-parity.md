@@ -26,7 +26,18 @@ Branch `feature/ios-port`; delivery: ask-on-risk; runner: `bun run test:android`
 - [x] G9 Reader: Fit screen/width (trims margins per page), manual margin crop, export adjusted PDF as pictures. Display adjustments stay theme, brightness and darker text: sharpen, watermark bleaching, embolden and smoothing are not ported. Crop and export not tried by hand.
 - [x] G10 Reader: tabs shared by notebooks, canvases and books; More → Customize toolbar (share, highlight, underline, bookmark; not tried); footer, hide bar while writing, contents filters and reverse order. Landscape lock is not ported (iPad multitasking ignores it).
 - [x] G11 Canvas map (tap to go there) and zoom level menu.
-- Platform differences, not ported: Play in-app updates; pen pressure curves and saved pen presets (PencilKit tool picker); S Pen/stylus buttons (Pencil double tap is the system's). Firebase needs `GoogleService-Info.plist`.
+- Platform differences, not ported: Play in-app updates; brush textures and pressure curves (PencilKit sets both); landscape lock.
+
+## Gaps (audit of 2026-12-21, menus and options compared one by one)
+- [x] H1 Object menus: style (text, sticky note, table, shape), order, layer, rotate and mirror, copy, cut, paste, duplicate, flashcard; objects on the infinite canvas; undo and redo of object changes.
+- [x] H2 Insert and notebook menus: table, date, code (several lines), links, files, attachments, page from another notebook, rename, clear, delete page, share this page.
+- [ ] H3 Eraser: diameter, lasso eraser, active layer only, back to the pen, erase layer or all.
+- [ ] H4 Laser colours, dot and fade; timer rounds and pause; recorder pause; sticker and stamp search and recents.
+- [ ] H5 Page manager: grid view, select all, page from images or PDF.
+- [ ] H6 Reader: go to page, custom mark colour, Keep picture colours switch, expand/collapse all, export reading notes, split direction, Folio pens.
+- [ ] H7 EPUB: mark colours, theme, line spacing, font, bookmark list and filters.
+- [ ] H8 Live boards: rename inside, fingers on/off, live session. Canvas: paper spacing, opening zoom, objects on the map.
+- [ ] H9 To check in code: pen opacity, hex colour, colour from the page, rectangle lasso, select all, tags on pen ink, zoom window, write with finger, toolbar side, page boundary, swipe pages, right-to-left reading.
 
 ## Log
 - L1 2026-12-19: "si crea todas las mistas de tal mera que ambos ios ay android porte toda la fucnionaidad que folio aready have"
@@ -59,3 +70,4 @@ Branch `feature/ios-port`; delivery: ask-on-risk; runner: `bun run test:android`
 - L21 2026-12-21: "si no se puedo no importnat contnu acon el resto oor cierto ese ciustomia toolbbar nos e ve tan vbien como en androdi revisa los emnus y la ui ux de lis mimos.." Pressure panel dropped. Customize toolbar on iPad rebuilt as an edit list covering every rail tool (before: five toggles in a submenu), with reorder; the reader bar uses the same sheet. More became a popover: off-rail tools as a grid, then grouped rows. Seen on the simulator: two tools taken off and shown in More, a drag reorder reflected on the rail, a tile in More opening its sheet, the reader sheet. Not tried: PhotosPicker and Insert from More, reorder in the reader.
 - L22 2026-12-21: "continue con la 3 que si se euden hacer". Pencil double tap and squeeze actions (setting in Pen gestures; hardware not testable on the simulator). Two-finger zoom in the scroll layout: seen on the simulator, pinch in redraws pages sharp at 2x with sideways scroll, pinch out returns. Landscape lock: not applicable on iPadOS (orientation locks ignored for multitasking apps).
 - L23 2026-12-21: "yes" (port dark PDF pages keeping picture colours, Android #31). Seen on the simulator with a generated PDF (text and a colour picture, dark theme): text white, the picture in its own colours. A blend-mode patch inside the page overlay did not work (it blends only within the overlay); the overlay shows a negative of the page masked to the pictures instead. Export with the dark theme re-inverts the picture boxes (not tried).
+- L24 2026-12-21: "commit and push. now do a deep analisis that port kipu features that work on android also work on ios as expected  ans menus and options ..." ("kipu" read as Folio). Audit above; H1 and H2 done. Page order and table edits moved from `androidApp` to shared code. Seen on the simulator: table cells merged, notes on the canvas, date card, code of three lines, a shape filled then undone and redone, all in the dark theme too; Clear page and its undo (a locked layer stays). Found on the way: controls used the light theme's green on dark bars (now lifted, as on Android), and panels let the page show through. Tests: `iosSimulatorArm64Test`, Android build, lint and host tests. Not tried by hand: links, files, attachments, share, rename, delete page, flashcard, order, adding a page from another notebook (its list opens).

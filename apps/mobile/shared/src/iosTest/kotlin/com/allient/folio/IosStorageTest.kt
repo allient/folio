@@ -214,6 +214,72 @@ class IosStorageTest {
         assertEquals(ids, page().strokes.map { it.id })
     }
 
+    @Test fun objectsLeaveTheFirstPageOnlyOnACanvas() {
+        val core = IosLibrary("$directory/edges.db", books())
+        core.start()
+        repeat(100) { if (core.loading) NSRunLoop.mainRunLoop().runUntilDate(NSDate.dateWithTimeIntervalSinceNow(.05)) }
+        for (endless in listOf(false, true)) {
+            val id = core.createNotebook("Edges", null, "ruled")
+            core.editNote(id) { it.copy(infiniteCanvas = endless) }
+            fun block() = core.notebook(id)!!.pages.single().blocks.single()
+            core.addSticky(id, core.notebook(id)!!.pages.single().id, "")
+            val start = block()
+            core.moveObjects(id, core.notebook(id)!!.pages.single().id, listOf(start.id), -2f, 3f)
+            assertEquals(if (endless) start.x - 2 else 0f, block().x, .001f)
+            assertEquals(if (endless) start.y + 3 else 1 - start.height, block().y, .001f)
+        }
+    }
+
+    @Test fun objectMenusStyleReorderPasteAndUndo() {
+        val core = IosLibrary("$directory/menus.db", books())
+        core.start()
+        repeat(100) { if (core.loading) NSRunLoop.mainRunLoop().runUntilDate(NSDate.dateWithTimeIntervalSinceNow(.05)) }
+        val id = core.createNotebook("Menus", null, "ruled")
+        fun page() = core.notebook(id)!!.pages.single()
+        val steps = mutableListOf<Pair<NotebookPage, NotebookPage>>()
+        core.onPageEdited = { _, before, after -> steps += before to after }
+        fun undo() = steps.removeAt(steps.lastIndex).let { (before, after) -> core.undoPageEdit(id, before, after); steps.removeAt(steps.lastIndex); Unit }
+
+        val text = core.addText(id, page().id, "Hi")
+        core.styleText(id, page().id, text, 30f, -1, true, false, true, "Center", 1.5f)
+        page().texts.single().let { assertTrue(it.bold && it.underline && !it.italic); assertEquals("Center", it.alignment); assertEquals(30f, it.size) }
+
+        core.addTable(id, page().id, 2, 2)
+        val table = page().blocks.single().id
+        core.changeCells(id, page().id, table, "row-below", 1, 0, 1, 1)
+        core.changeCells(id, page().id, table, "merge", 0, 0, 1, 1)
+        assertEquals(3, page().blocks.single().rows.size)
+        assertEquals(listOf(listOf(0, 0, 1, 1)), page().blocks.single().merges)
+        undo()
+        assertTrue(page().blocks.single().merges.isEmpty(), "Undo takes back only the last change")
+
+        core.reorder(id, page().id, text, "Back")
+        assertEquals(text, (PageOrder.objects(page(), "ink").first() as InkText).id)
+
+        core.addShape(id, page().id, "Rectangle", 1)
+        val shape = page().strokes.single().id
+        core.styleShape(id, page().id, shape, 0xFFFF0000.toInt(), 5f, "dashed", false, false, 0xFF00FF00.toInt())
+        page().strokes.single().let { assertTrue(it.filled, "No border leaves the fill on"); assertEquals("dashed", it.lineStyle); assertEquals(0, it.color ushr 24) }
+
+        core.clipObjects(id, page().id, listOf(text, shape))
+        val pasted = core.pasteObjects(id, page().id)
+        assertEquals(2, pasted.size)
+        assertEquals(2, page().texts.size)
+        core.removeObjects(id, page().id, pasted)
+        undo()
+        assertEquals(2, page().texts.size)
+
+        // Ink written after a page was cleared stays when the clearing is undone.
+        fun line(y: Float) = NativeStroke("Pen", -1, 2f, listOf(InkPoint(.1f, y, 1f), InkPoint(.3f, y, 1f)))
+        core.saveStrokes(id, page().id, listOf(line(.1f)))
+        core.clearPage(id, page().id, "")
+        assertTrue(core.strokes(id, page().id).isEmpty() && page().texts.isEmpty() && page().blocks.isNotEmpty())
+        core.saveStrokes(id, page().id, listOf(line(.5f)))
+        undo()
+        assertEquals(2, core.strokes(id, page().id).size)
+        assertEquals(2, page().texts.size)
+    }
+
     @Test fun aStickyNoteMovesToTheNextPageWithWhatRestsOnIt() {
         val core = IosLibrary("$directory/move.db", books())
         core.start()

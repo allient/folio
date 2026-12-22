@@ -148,8 +148,15 @@ final class PencilInkSurface: NSObject, InkSurface, PKCanvasViewDelegate {
         }
     }
 
-    func undo() { canvas.undoManager?.undo(); changed() }
-    func redo() { canvas.undoManager?.redo(); changed() }
+    func undo() { step { canvas.undoManager?.undo() } }
+    func redo() { step { canvas.undoManager?.redo() } }
+    /// A step can also be a change to the page's objects; the canvas is saved only when its own ink changed, or it would
+    /// write back ink the page no longer has.
+    private func step(_ run: () -> Void) {
+        let old = canvas.drawing
+        run()
+        if canvas.drawing != old { changed() }
+    }
     func canUndo() -> Bool { canvas.undoManager?.canUndo ?? false }
     func canRedo() -> Bool { canvas.undoManager?.canRedo ?? false }
     func close() { listener = nil; canvas.delegate = nil; following = nil }

@@ -28,7 +28,31 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
     fun clearError() { core.clearSaveError(); onChange?.invoke() }
 
     private fun save(notes: List<Notebook>) { core.saveNotes(notes); onChange?.invoke() }
-    private fun edit(id: String, change: (Notebook) -> Notebook) = save(core.notebooks.map { if (it.id == id) change(it) else it })
+    private fun edit(id: String, change: (Notebook) -> Notebook) {
+        val before = notebook(id)
+        save(core.notebooks.map { if (it.id == id) change(it) else it })
+        // Undo steps hold whole pages: once objects change some other way (moved to another page), an old one would
+        // bring back what has gone elsewhere.
+        val after = notebook(id)?.pages.orEmpty().associateBy { it.id }
+        if (!stepping && before?.pages.orEmpty().any { page -> after[page.id].let { it == null || it.texts !== page.texts || it.images !== page.images || it.blocks !== page.blocks } }) onStepsLost?.invoke()
+    }
+
+    /** Told the page as it was before and after each change made to it outside the canvas, so the screen can offer to undo it. */
+    var onPageEdited: ((noteId: String, before: NotebookPage, after: NotebookPage) -> Unit)? = null
+    var onStepsLost: (() -> Unit)? = null
+    private var stepping = false
+
+    /** Takes back the change that made [after] of [before], keeping what the pen has written or erased since. */
+    fun undoPageEdit(noteId: String, before: NotebookPage, after: NotebookPage) = editPage(noteId, before.id, asIs = true) { now ->
+        val changed = after.strokes.associateBy { it.id }
+        val current = now.strokes.associateBy { it.id }
+        val old = before.strokes.map { it.id }.toSet()
+        before.copy(template = now.template, paperColor = now.paperColor, strokes =
+            before.strokes.mapNotNull { if (changed[it.id] == it) current[it.id] else it } + now.strokes.filter { it.id !in old && it.id !in changed })
+    }
+    /** Whether a change touched the pen ink the canvas shows, which then has to read the page again. */
+    fun inkChanged(before: NotebookPage, after: NotebookPage): Boolean = before.strokes !== after.strokes &&
+        before.strokes.filterNot(::isDrawnShape) != after.strokes.filterNot(::isDrawnShape)
 
     /** Notebooks of a folder (null: the root), or every match of [query] by title; newest first. */
     fun notebooks(folderId: String?, query: String): List<Notebook> {
@@ -136,6 +160,7 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
     fun trashFolder(id: String) { core.updateLibrary(LibraryTrash.trashFolder(core.library, id, nowMillis())); onChange?.invoke() }
 
     fun addPage(noteId: String) = edit(noteId) { it.copy(updatedAt = nowMillis(), pages = it.pages + it.pages.last().blankLike()) }
+    internal fun editNote(noteId: String, change: (Notebook) -> Notebook) = editPages(noteId, change)
     private fun editPages(noteId: String, change: (Notebook) -> Notebook) = edit(noteId) { change(it).copy(updatedAt = nowMillis()) }
     fun movePage(noteId: String, pageId: String, to: Int) = editPages(noteId) { it.withPageMoved(pageId, to) }
     /** A blank page on the same paper, before or after [pageId]. */
@@ -165,8 +190,14 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
         val at = note.pages.indexOfFirst { it.id == pageId }
         if (at < 0) note else note.withPageInserted(at + 1, note.pages[at].copy(id = newId()))
     }
-    private fun editPage(noteId: String, pageId: String, change: (NotebookPage) -> NotebookPage) = edit(noteId) { note ->
-        note.copy(updatedAt = nowMillis(), pages = note.pages.map { if (it.id == pageId) onActiveLayer(it, change(it)) else it })
+    internal fun editPage(noteId: String, pageId: String, undoable: Boolean = true, asIs: Boolean = false, change: (NotebookPage) -> NotebookPage) {
+        val before = pageOf(noteId, pageId) ?: return
+        val after = change(before).let { if (asIs) it else onActiveLayer(before, it) }
+        if (after == before) return
+        stepping = true
+        edit(noteId) { note -> note.copy(updatedAt = nowMillis(), pages = note.pages.map { if (it.id == pageId) after else it }) }
+        stepping = false
+        if (undoable) onPageEdited?.invoke(noteId, before, after)
     }
 
     private val activeLayers = mutableMapOf<String, String>()
@@ -259,8 +290,8 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
         it.copy(blocks = it.blocks + InkBlock(kind = InkBlock.Table, x = .1f, y = .2f, width = .8f, height = .05f * rows,
             rows = List(rows) { 1f / rows }, columns = List(columns) { 1f / columns }))
     }
-    /** Places a shape in the middle of the page as Android stores one; [kind] is a [ShapeKind] name. */
-    /** [scale] is the n of the 1:n a dimension line labels itself in. */
+    /** Places a shape in the middle of the page as Android stores one; [kind] is a [ShapeKind] name, [scale] the n of
+     *  the 1:n a dimension line labels itself in. */
     fun addShape(noteId: String, pageId: String, kind: String, scale: Int) {
         val shape = ShapeKind.entries.firstOrNull { it.name == kind } ?: return
         val height = 600f / (notebook(noteId)?.pageAspect?.takeIf { it > 0 } ?: .625f)
@@ -293,11 +324,11 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
     }
     /** A study cover over the box dragged between two corners, in page fractions; a tap or a tiny drag adds nothing. */
     fun addCover(noteId: String, pageId: String, x0: Float, y0: Float, x1: Float, y1: Float) {
-        val box = StudyCovers.dragged(x0, y0, x1, y1) ?: return
-        editPage(noteId, pageId) { it.copy(blocks = it.blocks + InkBlock(kind = InkBlock.Cover, x = box[0], y = box[1], width = box[2], height = box[3])) }
+        val box = StudyCovers.dragged(x0, y0, x1, y1, clampY = notebook(noteId)?.infiniteCanvas != true) ?: return
+        editPage(noteId, pageId) { it.withCover(box[0], box[1], box[2], box[3]) }
     }
     /** Rates a cover as a flashcard: 0 Again, 1 Hard, 2 Good, 3 Easy. [today] counts days since 1970 where the person is. */
-    fun gradeCover(noteId: String, pageId: String, id: String, grade: Int, today: Int) = editPage(noteId, pageId) { page ->
+    fun gradeCover(noteId: String, pageId: String, id: String, grade: Int, today: Int) = editPage(noteId, pageId, undoable = false) { page ->
         page.copy(blocks = page.blocks.map {
             if (it.id != id) it
             else it.copy(review = SpacedRepetition.encode(SpacedRepetition.next(SpacedRepetition.decode(it.review), SpacedRepetition.Grade.entries[grade], today)))
@@ -312,7 +343,10 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
     fun moveObject(noteId: String, pageId: String, id: String, dx: Float, dy: Float) = moveObjects(noteId, pageId, listOf(id), dx, dy)
     /** Moves objects together. Dragged shapes snap to other shapes, and lines and arrows touching them follow. */
     fun moveObjects(noteId: String, pageId: String, ids: List<String>, dx: Float, dy: Float) {
-        val height = 600f / (notebook(noteId)?.pageAspect?.takeIf { it > 0 } ?: .625f)
+        val note = notebook(noteId) ?: return
+        val height = 600f / (note.pageAspect.takeIf { it > 0 } ?: .625f)
+        // Objects stay on a page; an infinite canvas has no edges to keep them inside.
+        fun held(at: Float, last: Float) = if (note.infiniteCanvas) at else at.coerceIn(0f, maxOf(0f, last))
         editPage(noteId, pageId) { page ->
             val chosen = ids.toSet()
             fun box(s: InkStroke) = floatArrayOf(s.bounds.left * 600f, s.bounds.top * height, s.bounds.right * 600f, s.bounds.bottom * height)
@@ -329,19 +363,20 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
             }
             val strokes = page.strokes.map { stroke -> if (stroke.id in chosen) stroke.copy(points = stroke.points.map { it.copy(x = it.x + sx, y = it.y + sy) }) else stroke }
             page.copy(
-                texts = page.texts.map { if (it.id in chosen) it.copy(x = (it.x + sx).coerceIn(0f, .98f), y = (it.y + sy).coerceIn(0f, .98f)) else it },
-                images = page.images.map { if (it.id in chosen) it.copy(x = (it.x + sx).coerceIn(0f, maxOf(0f, 1 - it.width)), y = (it.y + sy).coerceIn(0f, maxOf(0f, 1 - it.height))) else it },
-                blocks = page.blocks.map { if (it.id in chosen) it.copy(x = (it.x + sx).coerceIn(0f, maxOf(0f, 1 - it.width)), y = (it.y + sy).coerceIn(0f, maxOf(0f, 1 - it.height))) else it },
+                texts = page.texts.map { if (it.id in chosen) it.copy(x = held(it.x + sx, .98f), y = held(it.y + sy, .98f)) else it },
+                images = page.images.map { if (it.id in chosen) it.copy(x = held(it.x + sx, 1 - it.width), y = held(it.y + sy, 1 - it.height)) else it },
+                blocks = page.blocks.map { if (it.id in chosen) it.copy(x = held(it.x + sx, 1 - it.width), y = held(it.y + sy, 1 - it.height)) else it },
                 strokes = StickyConnectors.follow(page.strokes, strokes, chosen, sx, sy, 600f, height, 12f, false) { true })
         }
     }
     /** Grows or shrinks a picture about its corner, or a text's size. */
     fun scaleObject(noteId: String, pageId: String, id: String, factor: Float) = editPage(noteId, pageId) { page ->
+        val endless = notebook(noteId)?.infiniteCanvas == true
         page.copy(
             texts = page.texts.map { if (it.id == id) it.copy(size = (it.size * factor).coerceIn(8f, 96f)) else it },
             images = page.images.map { image ->
                 if (image.id != id) image else {
-                    val scale = minOf(factor, (1 - image.x) / image.width, (1 - image.y) / image.height).coerceAtLeast(.05f / image.width)
+                    val scale = (if (endless) factor else minOf(factor, (1 - image.x) / image.width, (1 - image.y) / image.height)).coerceAtLeast(.05f / image.width)
                     image.copy(width = image.width * scale, height = image.height * scale)
                 }
             },
@@ -382,11 +417,7 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
             outline != null && outline.size >= 3 && insidePolygon(x, y, outline)
         } ?: return false
         if (target.filled && (target.fillColor ?: target.color) == color) return true
-        edit(noteId) { note ->
-            note.copy(updatedAt = nowMillis(), pages = note.pages.map { p ->
-                if (p.id != pageId) p else p.copy(strokes = p.strokes.map { if (it.id == target.id) it.copy(filled = true, fillColor = color) else it })
-            })
-        }
+        editPage(noteId, pageId) { p -> p.copy(strokes = p.strokes.map { if (it.id == target.id) it.copy(filled = true, fillColor = color) else it }) }
         return true
     }
 
@@ -435,7 +466,7 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
         return true
     }
 
-    private fun pageOf(noteId: String, pageId: String) = notebook(noteId)?.pages?.firstOrNull { it.id == pageId }
+    internal fun pageOf(noteId: String, pageId: String) = notebook(noteId)?.pages?.firstOrNull { it.id == pageId }
     /** The page's handwriting: pen ink that is neither a shape nor a highlighter. */
     fun writingIds(noteId: String, pageId: String): List<String> =
         pageOf(noteId, pageId)?.strokes.orEmpty().filter { !isDrawnShape(it) && !it.brush.contains("Highlighter") }.map { it.id }
@@ -459,7 +490,7 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
             like.copy(id = newId(), points = it, engine = "fill-cut-v1", filled = true, fillColor = like.color)
         }
         if (shapes.isEmpty()) return false
-        editPage(noteId, pageId) { page -> page.copy(strokes = page.strokes.filterNot { it.id in wanted } + shapes) }
+        editPage(noteId, pageId, undoable = false) { page -> page.copy(strokes = page.strokes.filterNot { it.id in wanted } + shapes) }
         replaced = Replaced(noteId, pageId, strokes, "", shapes.map { it.id }.toSet())
         return true
     }
@@ -472,10 +503,11 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
         val boxes = strokes.map { it.bounds }
         val left = boxes.minOf { it.left }
         val top = boxes.minOf { it.top }
+        val endless = notebook(noteId)?.infiniteCanvas == true
         // A text's size is in units of a 960-high page; its lines share the height the writing took.
         val size = if (fixedSize > 0f) fixedSize else ((boxes.maxOf { it.bottom } - top) * 960f / text.lines().size / 1.3f).coerceIn(12f, 96f)
-        val added = InkText(text = text, x = left.coerceIn(0f, .98f), y = top.coerceIn(0f, .98f), size = size, color = strokes.first().color)
-        editPage(noteId, pageId) { page -> page.copy(strokes = page.strokes.filterNot { it.id in wanted }, texts = page.texts + added) }
+        val added = InkText(text = text, x = if (endless) left else left.coerceIn(0f, .98f), y = if (endless) top else top.coerceIn(0f, .98f), size = size, color = strokes.first().color)
+        editPage(noteId, pageId, undoable = false) { page -> page.copy(strokes = page.strokes.filterNot { it.id in wanted }, texts = page.texts + added) }
         replaced = Replaced(noteId, pageId, strokes, added.id)
         return added.id
     }

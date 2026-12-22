@@ -25,7 +25,7 @@ struct ScrollPages: View {
                 ForEach(pages, id: \.id) { page in
                     // A canvas has no size of its own inside a scroll view: the clear sheet gives it one.
                     Color.clear.frame(width: width, height: width / aspect).overlay {
-                        PenPage(library: library, noteId: noteId, pageId: page.id, dark: IosPaperKt.paperIsDark(paperColor: page.paperColor), pencilOnly: true)
+                        PenPage(library: library, noteId: noteId, pageId: page.id, dark: IosPaperKt.paperIsDark(paperColor: page.paperColor), version: library.inkVersion, pencilOnly: true)
                             // A canvas places its strokes for one size: a new zoom draws the page again.
                             .id(page.id + page.paperColor + layerKey(page) + "\(zoom)")
                             .background(PageObjectsLayer(page: page).id(library.revision))

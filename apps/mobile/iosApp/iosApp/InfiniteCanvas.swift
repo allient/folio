@@ -148,6 +148,7 @@ struct InfiniteCanvas: UIViewRepresentable {
 
     final class Coordinator: NSObject, InkSurfaceListener {
         let surface = PencilInkSurface()
+        var inkVersion = 0
         let paper = CanvasPaperView()
         var save: ([NativeStroke]) -> Void = { _ in }
         func strokesChanged(strokes: [NativeStroke]) { save(strokes) }
@@ -160,17 +161,19 @@ struct InfiniteCanvas: UIViewRepresentable {
         let surface = coordinator.surface
         let canvas = surface.canvas
         let paper = coordinator.paper
+        coordinator.inkVersion = library.inkVersion
         coordinator.save = { library.core.saveStrokes(noteId: noteId, pageId: page.id, strokes: $0) }
         surface.listener = coordinator
 
         let strokes = library.core.strokes(noteId: noteId, pageId: page.id)
         // Room for what is there already, and four reference pages more on every side.
         let points = strokes.flatMap { $0.points }
+        let objects = objectFrames(page, size: CGSize(width: 1, height: 1)).map(\.frame)
         let pins = library.core.notebook(id: noteId)?.pins ?? []
-        let left = floor(Double((points.map(\.x) + pins.map(\.x)).min() ?? 0).clamped) - 4
-        let top = floor(Double((points.map(\.y) + pins.map(\.y)).min() ?? 0).clamped) - 4
-        let right = ceil(Double((points.map(\.x) + pins.map(\.x)).max() ?? 1).clamped) + 4
-        let bottom = ceil(Double((points.map(\.y) + pins.map(\.y)).max() ?? 1).clamped) + 4
+        let left = floor(Double((points.map(\.x) + pins.map(\.x) + objects.map { Float($0.minX) }).min() ?? 0).clamped) - 4
+        let top = floor(Double((points.map(\.y) + pins.map(\.y) + objects.map { Float($0.minY) }).min() ?? 0).clamped) - 4
+        let right = ceil(Double((points.map(\.x) + pins.map(\.x) + objects.map { Float($0.maxX) }).max() ?? 1).clamped) + 4
+        let bottom = ceil(Double((points.map(\.y) + pins.map(\.y) + objects.map { Float($0.maxY) }).max() ?? 1).clamped) + 4
         let size = CGSize(width: 1000, height: 1600)
         let origin = CGPoint(x: -left * size.width, y: -top * size.height)
         surface.world = (size, origin)
@@ -178,7 +181,7 @@ struct InfiniteCanvas: UIViewRepresentable {
         viewport.origin = origin
         viewport.size = size
         canvas.contentSize = CGSize(width: (right - left) * size.width, height: (bottom - top) * size.height)
-        canvas.minimumZoomScale = 0.05
+        canvas.minimumZoomScale = 0.01
         canvas.maximumZoomScale = 5
         canvas.contentInsetAdjustmentBehavior = .never
 
@@ -215,6 +218,9 @@ struct InfiniteCanvas: UIViewRepresentable {
     func updateUIView(_ uiView: UIView, context: Self.Context) {
         context.coordinator.paper.page = library.core.notebook(id: noteId)?.pages.first
         context.coordinator.paper.setNeedsDisplay()
+        guard context.coordinator.inkVersion != library.inkVersion else { return }
+        context.coordinator.inkVersion = library.inkVersion
+        context.coordinator.surface.show(strokes: library.core.strokes(noteId: noteId, pageId: page.id))
     }
 
     static func dismantleUIView(_ uiView: UIView, coordinator: Coordinator) { coordinator.surface.close() }

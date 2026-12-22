@@ -39,7 +39,7 @@ struct ContentView: View {
                     switch destination {
                     case .board(let id): BoardScreen(store: boards, id: id).onAppear { AppAnalytics.shared.screen(name: "live_boards") }
                     case .notebook(let id):
-                        NotebookScreen(library: library, noteId: id)
+                        NotebookScreen(library: library, noteId: id, open: show, export: { export(id, $0, page: $1) })
                             .onAppear { AppAnalytics.shared.screen(name: library.core.notebook(id: id)?.infiniteCanvas == true ? "canvas" : "notebook") }
                             .safeAreaInset(edge: .top, spacing: 0) { NoteTabs(library: library, current: id, open: show) }
                             // Another note is another screen: its page and tool state start over.
@@ -85,13 +85,13 @@ struct ContentView: View {
                       onOpenBook: { open = [.book($0)] },
                       onImportBook: { folder in picker.present([.pdf, .epub] + UTType.office) { url in openBook(url, folder) } },
                       onImportNotebook: { folder in picker.present([.pdf, .epub] + UTType.office) { importNotebook($0, folder) } },
-                      onExport: export,
+                      onExport: { export($0, $1) },
                       onImport: { picker.present([.folio, .knotes], importArchive) },
                       onExportLibrary: exportLibrary, backups: backups, boards: boards, onOpenBoard: { open = [.board($0)] }, ink: ink,
                       templates: templates)
     }
 
-    private func export(_ id: String, _ format: String) {
+    private func export(_ id: String, _ format: String, page: Int = 0) {
         AppAnalytics.shared.event(name: "notebook_exported", key: "format", value: format)
         if format == "folio" {
             guard let note = library.core.notebook(id: id) else { return }
@@ -107,7 +107,7 @@ struct ContentView: View {
             }
             return
         }
-        let files = exportNotebook(library.core, id, format: format)
+        let files = exportNotebook(library.core, id, format: format, page: page)
         if files.isEmpty { exportProblem = "Could not export the notebook"; return }
         share(files)
     }
