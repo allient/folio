@@ -36,11 +36,15 @@ enum ToolOrder {
 
 /// Shows or hides a bar's tools and puts them in order, with the system's edit list: drag the handles, − takes a tool off
 /// the bar (it stays in More), + puts it back.
-struct ToolbarCustomizer: View {
+struct ToolbarCustomizer<Lead: View>: View {
     let title: LocalizedStringKey
     let tools: [ToolChoice]
     @Binding var order: String
     @Binding var hidden: String
+    /// Back to the start, for a bar that does not start with every tool on it.
+    var reset: (() -> Void)?
+    /// Settings of the bar itself, above its tools.
+    @ViewBuilder var lead: () -> Lead
     @Environment(\.dismiss) private var dismiss
 
     private var ordered: [ToolChoice] {
@@ -53,6 +57,7 @@ struct ToolbarCustomizer: View {
         let spare = ordered.filter { off.contains($0.id) }
         NavigationStack {
             List {
+                lead()
                 Section {
                     ForEach(shown) { tool in
                         row(tool, adding: false) { hidden = (off.union([tool.id])).sorted().joined(separator: ",") }
@@ -84,8 +89,8 @@ struct ToolbarCustomizer: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Reset") { order = ""; hidden = "" }
-                        .disabled(order.isEmpty && hidden.isEmpty)
+                    Button("Reset") { if let reset { reset() } else { order = ""; hidden = "" } }
+                        .disabled(reset == nil && order.isEmpty && hidden.isEmpty)
                 }
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
@@ -110,6 +115,18 @@ struct ToolbarCustomizer: View {
         .accessibilityLabel(Text(tool.title))
         .accessibilityIdentifier("customize-\(tool.id)")
     }
+}
+
+extension ToolbarCustomizer where Lead == EmptyView {
+    init(title: LocalizedStringKey, tools: [ToolChoice], order: Binding<String>, hidden: Binding<String>) {
+        self.init(title: title, tools: tools, order: order, hidden: hidden, reset: nil) { EmptyView() }
+    }
+}
+
+/// A menu's items with their icons in the colour of the text: green ones could not be read on its glass over a page.
+struct MenuInk<Items: View>: View {
+    @ViewBuilder let items: () -> Items
+    var body: some View { Group { items() }.tint(Color.primary) }
 }
 
 /// A tool's symbol in Folio's sage square, as Settings shows its rows.

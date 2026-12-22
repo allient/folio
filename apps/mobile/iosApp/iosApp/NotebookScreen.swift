@@ -52,25 +52,13 @@ struct NotebookScreen: View {
 
     @ViewBuilder
     private func insertMenu(_ page: NotebookPage, run: @escaping (@escaping () -> Void) -> Void) -> some View {
-        Menu("Insert", systemImage: "square.on.circle") {
+        Menu("Insert", systemImage: "square.on.circle") { MenuInk {
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
                 Button("Take photo", systemImage: "camera") { run { takingPhoto = true } }
             }
             Button("Sticky note", systemImage: "note.text") { run { insert(page) { library.core.addSticky(noteId: noteId, pageId: page.id, text: "") } } }
-            Menu("Table", systemImage: "tablecells") {
-                ForEach([(2, 2), (3, 3), (4, 3), (6, 4)], id: \.0) { rows, columns in
-                    Button("\(rows) × \(columns)") { run { insert(page) { library.core.addTable(noteId: noteId, pageId: page.id, rows: Int32(rows), columns: Int32(columns)) } } }
-                }
-            }
-            Menu("Shape", systemImage: "triangle") {
-                Picker("Drawing scale", selection: $drawingScale) {
-                    ForEach(DrawingScale.shared.scales.map(\.intValue), id: \.self) { Text(verbatim: "1:\($0)").tag($0) }
-                }
-                .pickerStyle(.menu)
-                ForEach(ShapeKind.entries, id: \.name) { kind in
-                    Button(LocalizedStringKey(kind.label)) { run { insert(page) { library.core.addShape(noteId: noteId, pageId: page.id, kind: kind.name, scale: Int32(drawingScale)) } } }
-                }
-            }
+            tableMenu(page, run: run)
+            shapeMenu(page, run: run)
             Button("Code block", systemImage: "chevron.left.forwardslash.chevron.right") { run { draft = ""; sheet = .text(nil, code: true) } }
             Button("Date and time", systemImage: "calendar") { run { sheet = .date(nil) } }
             Section("Links and files") {
@@ -78,6 +66,26 @@ struct NotebookScreen: View {
                 Button("Link to a website", systemImage: "link") { run { draft = "https://"; linkingSite = true } }
                 Button("File on the page", systemImage: "doc.badge.plus") { run { linksFile = true; pickingFile = true } }
                 Button("Attach a file", systemImage: "paperclip") { run { linksFile = false; pickingFile = true } }
+            }
+        } }
+    }
+
+    private func tableMenu(_ page: NotebookPage, run: @escaping (@escaping () -> Void) -> Void) -> some View {
+        Menu("Table", systemImage: "tablecells") {
+            ForEach([(2, 2), (3, 3), (4, 3), (6, 4)], id: \.0) { rows, columns in
+                Button("\(rows) × \(columns)") { run { insert(page) { library.core.addTable(noteId: noteId, pageId: page.id, rows: Int32(rows), columns: Int32(columns)) } } }
+            }
+        }
+    }
+
+    private func shapeMenu(_ page: NotebookPage, run: @escaping (@escaping () -> Void) -> Void) -> some View {
+        Menu("Shape", systemImage: "triangle") {
+            Picker("Drawing scale", selection: $drawingScale) {
+                ForEach(DrawingScale.shared.scales.map(\.intValue), id: \.self) { Text(verbatim: "1:\($0)").tag($0) }
+            }
+            .pickerStyle(.menu)
+            ForEach(ShapeKind.entries, id: \.name) { kind in
+                Button(LocalizedStringKey(kind.label)) { run { insert(page) { library.core.addShape(noteId: noteId, pageId: page.id, kind: kind.name, scale: Int32(drawingScale)) } } }
             }
         }
     }
@@ -143,11 +151,11 @@ struct NotebookScreen: View {
 
     /// Share, as in Android's Share and export panel.
     private func shareMenu(_ page: Int) -> some View {
-        Menu("Share", systemImage: "square.and.arrow.up") {
+        Menu("Share", systemImage: "square.and.arrow.up") { MenuInk {
             Button("PDF of the notebook", systemImage: "doc.richtext") { export("pdf", page) }
             Button("Picture of this page", systemImage: "photo") { export("png", page) }
             Button("Folio file", systemImage: "archivebox") { export("folio", page) }
-        }
+        } }
     }
 
     /// More: the tools that are not on the rail as a grid, as on Android, then the notebook's settings and actions.
@@ -172,14 +180,7 @@ struct NotebookScreen: View {
                         Toggle("Scroll pages", systemImage: "arrow.up.and.down.text.horizontal", isOn: $pageScroll)
                         if pageScroll { Toggle("Page boundary line", systemImage: "rectangle.split.1x2", isOn: $boundary) }
                         else {
-                            Menu {
-                                ForEach([1, 1.5, 2, 3, 4], id: \.self) { level in
-                                    Button(level == 1 ? "Fit page" : "\(Int(level * 100)) %") { afterMore { zoomPage(level) } }
-                                }
-                            } label: {
-                                // The whole row opens it, not only its words.
-                                Label("Zoom", systemImage: "plus.magnifyingglass").frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-                            }
+                            zoomMenu(run: afterMore)
                             Button("Zoom window", systemImage: "rectangle.bottomthird.inset.filled") { afterMore { arranging = false; mode = .write; zoomWindow = true } }
                         }
                     }
@@ -257,7 +258,7 @@ struct NotebookScreen: View {
     }
 
     /// The rail's tools in Android's default order; `paper` is the template button or, on a canvas, its paper menu.
-    private static let railTools: [ToolChoice] = [
+    static let railTools: [ToolChoice] = [
         ToolChoice(id: "paper", title: "Template", symbol: "doc.text"),
         ToolChoice(id: "layers", title: "Layers", symbol: "square.3.layers.3d"),
         ToolChoice(id: "text", title: "Text", symbol: "textformat"),
@@ -325,10 +326,7 @@ struct NotebookScreen: View {
             VStack(spacing: 2) {
                 if mode != .write && mode != .study { Button("Done", systemImage: "checkmark.circle.fill") { mode = .write } }
                 if recorder.recording {
-                    Button("Stop", systemImage: "stop.circle.fill") { recorder.stop() }.tint(.red)
-                    Button(recorder.paused ? "Resume" : "Pause", systemImage: recorder.paused ? "record.circle" : "pause.circle.fill") {
-                        library.core.recordingPaused(paused: recorder.togglePause())
-                    }
+                    recordingButtons
                 }
                 ForEach(railOrder.filter { !hidden($0) }, id: \.self) { id in
                     railTool(id, page, aspect: aspect, endless: endless) { $0() }
@@ -379,6 +377,54 @@ struct NotebookScreen: View {
         }
     }
 
+    /// Whatever tool has the page lets it go, and the pen writes again.
+    private func backToWriting() {
+        queue = []
+        arranging = false
+        mode = .write
+    }
+
+    private func focusBar(_ page: NotebookPage, aspect: CGFloat, endless: Bool) -> some View {
+        FocusToolbar(away: arranging || (mode != .write && mode != .study), back: backToWriting, leave: { focused = false }, clear: { activeOnly in
+            library.core.clearPage(noteId: noteId, pageId: page.id, layerId: activeOnly ? library.core.activeLayer(noteId: noteId, pageId: page.id) : "")
+        }) { id in
+            switch id {
+            case "shapes": shapeMenu(page) { $0() }
+            case "table": tableMenu(page) { $0() }
+            case "addPage":
+                if !endless { Button("Add page", systemImage: "plus") { library.core.addPage(noteId: noteId); index = library.core.notebook(id: noteId).map { $0.pages.count - 1 } ?? index } }
+            case "pages":
+                if endless { PinsMenu(library: library, noteId: noteId, viewport: viewport) }
+                else { Button("Pages", systemImage: "square.grid.2x2") { showingPages = true } }
+            case "share": shareMenu(index)
+            case "gestures": PenGesturesMenu()
+            case "zoom": if !endless && !pageScroll { zoomMenu { $0() } }
+            default: railTool(id, page, aspect: aspect, endless: endless) { $0() }
+            }
+        } stop: {
+            if recorder.recording { recordingButtons }
+        }
+    }
+
+    @ViewBuilder
+    private var recordingButtons: some View {
+        Button("Stop", systemImage: "stop.circle.fill") { recorder.stop() }.tint(.red)
+        Button(recorder.paused ? "Resume" : "Pause", systemImage: recorder.paused ? "record.circle" : "pause.circle.fill") {
+            library.core.recordingPaused(paused: recorder.togglePause())
+        }
+    }
+
+    private func zoomMenu(run: @escaping (@escaping () -> Void) -> Void) -> some View {
+        Menu {
+            ForEach([1, 1.5, 2, 3, 4], id: \.self) { level in
+                Button(level == 1 ? "Fit page" : "\(Int(level * 100)) %") { run { zoomPage(level) } }
+            }
+        } label: {
+            // The whole row opens it, not only its words.
+            Label("Zoom", systemImage: "plus.magnifyingglass").frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+        }
+    }
+
     private func paperSheet(_ page: NotebookPage) -> some View {
         PaperSheet(picture: { image, everyPage in
                         setTemplate(image, page: page.id, aspect: CGFloat(library.core.pageAspect(noteId: noteId)), everyPage: everyPage)
@@ -422,6 +468,8 @@ struct NotebookScreen: View {
     @State private var takingPhoto = false
     @State private var choosingBeautify = false
     @State private var focused = false
+    /// Goes up when the page has changed size (a turned iPad), for a new canvas.
+    @State private var canvasTurn = 0
     @State private var stickerGroup = "medical"
     /// The objects chosen in Arrange.
     @State private var chosen: Set<String> = []
@@ -459,9 +507,10 @@ struct NotebookScreen: View {
                 } else {
                     PenPage(library: library, noteId: noteId, pageId: page.id, dark: IosPaperKt.paperIsDark(paperColor: page.paperColor),
                                version: beautify.version + library.inkVersion, wrote: { writes += 1; beautify.wrote(library.core, noteId: noteId, pageId: page.id, aspect: aspect) },
-                               zoomLocked: arranging || mode != .write || recorder.playing != nil || zoomWindow, onZoom: { zoom = $0 }, onSwipe: swiped)
+                               zoomLocked: arranging || mode != .write || recorder.playing != nil || zoomWindow, onZoom: { zoom = $0 }, onSwipe: swiped, onResized: { canvasTurn += 1 })
                         .allowsHitTesting(!arranging && mode == .write && !zoomWindow)
-                        .id(page.id + page.paperColor + layerKey(page))
+                        // A new canvas for the other size: PencilKit now and then leaves parts of a resized one blank.
+                        .id(page.id + page.paperColor + layerKey(page) + (focused ? "focus" : "") + "\(canvasTurn)")
                         .background(PageObjectsLayer(page: page).id(library.revision).zoomed(zoom))
                         .background(PaperBackground(template: page.template_, paperColor: page.paperColor).zoomed(zoom))
                         .clipped()
@@ -509,7 +558,7 @@ struct NotebookScreen: View {
                 .clipped()
                 .safeAreaInset(edge: toolbarRight ? .trailing : .leading, spacing: 0) { if !focused { rail(page, aspect: aspect, endless: endless) } }
                 .safeAreaInset(edge: .top, spacing: 0) { if !focused {
-                    PenBar { activeOnly in
+                    PenBar(away: arranging || mode != .write, back: backToWriting) { activeOnly in
                         library.core.clearPage(noteId: noteId, pageId: page.id, layerId: activeOnly ? library.core.activeLayer(noteId: noteId, pageId: page.id) : "")
                     }
                 } }
@@ -539,12 +588,7 @@ struct NotebookScreen: View {
                         try? FileManager.default.removeItem(atPath: file.path)
                     }.ignoresSafeArea()
                 }
-                .overlay(alignment: .topTrailing) {
-                    if focused {
-                        Button("Leave focus mode", systemImage: "arrow.down.right.and.arrow.up.left") { focused = false }
-                            .labelStyle(.iconOnly).buttonStyle(.bordered).padding()
-                    }
-                }
+                .overlay { if focused { focusBar(page, aspect: aspect, endless: endless) } }
                 .sheet(isPresented: $choosingBeautify) { BeautifyOptions() }
                 .sheet(isPresented: $showingRecordings) {
                     RecordingsSheet(library: library, noteId: noteId, recorder: recorder)
@@ -689,6 +733,8 @@ struct PenPage: UIViewRepresentable {
     var onZoom: ((PageZoom) -> Void)?
     /// A sideways drag at zoom 1, of one finger while only the Pencil writes and of two otherwise: how far, and whether it ended.
     var onSwipe: ((CGFloat, Bool) -> Void)?
+    /// The page has another size now and wants a new canvas.
+    var onResized: (() -> Void)?
 
     final class Coordinator: NSObject, InkSurfaceListener, UIGestureRecognizerDelegate {
         let surface = PencilInkSurface()
@@ -730,6 +776,7 @@ struct PenPage: UIViewRepresentable {
         coordinator.surface.canvas.overrideUserInterfaceStyle = dark ? .dark : .light
         coordinator.surface.show(strokes: library.core.strokes(noteId: noteId, pageId: pageId))
         coordinator.surface.pencilOnly = pencilOnly
+        coordinator.surface.resized = onResized
         coordinator.surface.showToolPicker()
         if let onSwipe {
             coordinator.swiped = onSwipe

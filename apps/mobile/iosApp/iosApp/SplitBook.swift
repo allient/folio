@@ -233,13 +233,13 @@ struct ReaderExtrasMenu<Extra: View>: View {
     @AppStorage("reader-hide-bar") private var hideBar = false
 
     var body: some View {
-        Menu("More", systemImage: "ellipsis.circle") {
+        Menu("More", systemImage: "ellipsis.circle") { MenuInk {
             extra()
             Button("Recognize scanned page", systemImage: "text.viewfinder", action: recognize)
             Toggle("Footer", systemImage: "rectangle.bottomthird.inset.filled", isOn: $footer)
             Toggle("Hide the bar while writing", systemImage: "eye.slash", isOn: $hideBar)
             Toggle("Laser pointer", systemImage: "dot.radiowaves.left.and.right", isOn: $laser)
-        }
+        } }
     }
 }
 

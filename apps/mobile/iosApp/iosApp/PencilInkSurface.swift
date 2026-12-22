@@ -113,6 +113,9 @@ final class PencilInkSurface: NSObject, InkSurface, InkSteps, PKCanvasViewDelega
 
     private var resizing = false
     private var settling: DispatchWorkItem?
+    /// The page has settled in another size. Drawing the ink again leaves parts blank about one time in twenty, so whoever
+    /// can puts a new canvas here instead.
+    var resized: (() -> Void)?
 
     private func laidOut() {
         guard canvas.bounds.width > 0 else { return }
@@ -146,7 +149,7 @@ final class PencilInkSurface: NSObject, InkSurface, InkSteps, PKCanvasViewDelega
         let settle = DispatchWorkItem { [weak self] in
             guard let self, placed == canvas.bounds.size, strokeCount == count, canvas.zoomScale == 1, beforeErasing == nil,
                   ![.began, .changed].contains(canvas.drawingGestureRecognizer.state) else { return }
-            refit(.identity)
+            if let resized { resized() } else { refit(.identity) }
         }
         settling = settle
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: settle)

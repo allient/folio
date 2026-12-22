@@ -52,7 +52,7 @@ struct PinsMenu: View {
 
     var body: some View {
         let pins = library.core.notebook(id: noteId)?.pins ?? []
-        Menu("Pins", systemImage: "pin") {
+        Menu("Pins", systemImage: "pin") { MenuInk {
             Button("Pin current view", systemImage: "plus") {
                 editing = nil
                 name = String(localized: "Pin \(pins.count + 1)")
@@ -65,7 +65,7 @@ struct PinsMenu: View {
                     Button("Delete", systemImage: "trash", role: .destructive) { library.core.deletePin(noteId: noteId, id: pin.id) }
                 }
             }
-        }
+        } }
         .tint(Color.sage)
         .alert("Pin name", isPresented: $naming) {
             TextField("Pin name", text: $name)

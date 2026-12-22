@@ -269,19 +269,21 @@ extension Color {
 struct PenBar: View {
     /// On a book's page: no layers and no lasso eraser.
     var reader = false
+    /// Another tool has the page (the laser, Arrange…): picking anything here goes back to writing first, as on Android.
+    var away = false
+    var back: () -> Void = {}
     let clear: (Bool) -> Void
     @ObservedObject private var box = PenBox.shared
     @State private var settings = false
-    private let swatches: [UInt32] = [0xFF1E_2B28, 0xFF00_50A0, 0xFFC6_3D2F, 0xFF2F_7A68, 0xFFFF_D85A]
 
     var body: some View {
         HStack(spacing: 4) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 4) {
                     ForEach(box.presets) { preset in
-                        tool(preset.pen.title, preset.pen.symbol, selected: box.choice == .ink && box.current.id == preset.id,
+                        tool(preset.pen.title, preset.pen.symbol, selected: !away && box.choice == .ink && box.current.id == preset.id,
                              mark: Color(Color.argb(UInt32(truncatingIfNeeded: preset.color)))) {
-                            if box.choice == .ink && box.current.id == preset.id { settings = true } else { box.pick(preset) }
+                            if !away && box.choice == .ink && box.current.id == preset.id { settings = true } else { back(); box.pick(preset) }
                         }
                         .draggable(preset.id)
                         .dropDestination(for: String.self) { ids, _ in
@@ -297,28 +299,14 @@ struct PenBar: View {
                     }
                     .accessibilityLabel("Add pen")
                     Divider().frame(height: 28)
-                    tool("Eraser", "eraser", selected: box.choice == .eraser) {
-                        if box.choice == .eraser { settings = true } else { box.choice = .eraser }
+                    tool("Eraser", "eraser", selected: !away && box.choice == .eraser) {
+                        if !away && box.choice == .eraser { settings = true } else { back(); box.choice = .eraser }
                     }
-                    tool("Lasso", "lasso", selected: box.choice == .lasso) { box.choice = .lasso }
-                    if !reader { tool("Pan", "hand.raised", selected: box.choice == .pan) { box.choice = box.choice == .pan ? .ink : .pan } }
+                    tool("Lasso", "lasso", selected: !away && box.choice == .lasso) { back(); box.choice = .lasso }
+                    if !reader { tool("Pan", "hand.raised", selected: !away && box.choice == .pan) { back(); box.choice = box.choice == .pan ? .ink : .pan } }
                     tool("Ruler", "ruler", selected: box.ruler) { box.ruler.toggle() }
                     Divider().frame(height: 28)
-                    ForEach(swatches, id: \.self) { value in
-                        Button { box.update { $0.color = Int(UInt32(truncatingIfNeeded: $0.color) & 0xFF00_0000 | value & 0xFF_FFFF) } } label: {
-                            Circle().fill(Color(Color.argb(value))).frame(width: 24, height: 24)
-                                .overlay(Circle().stroke(Color.accentColor, lineWidth: UInt32(truncatingIfNeeded: box.current.color) & 0xFF_FFFF == value & 0xFF_FFFF ? 3 : 0).padding(-3))
-                                .frame(width: 36, height: 44)
-                        }
-                        .accessibilityLabel("Colour")
-                    }
-                    ColorPicker("Colour", selection: Binding(get: { Color(Color.argb(UInt32(truncatingIfNeeded: box.current.color) | 0xFF00_0000)) }, set: { picked in
-                        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-                        UIColor(picked).getRed(&r, green: &g, blue: &b, alpha: &a)
-                        func byte(_ part: CGFloat) -> UInt32 { UInt32((min(max(part, 0), 1) * 255).rounded()) }
-                        box.update { $0.color = Int(UInt32(truncatingIfNeeded: $0.color) & 0xFF00_0000 | byte(r) << 16 | byte(g) << 8 | byte(b)) }
-                    }), supportsOpacity: false)
-                    .labelsHidden()
+                    PenColours()
                 }
                 .padding(.horizontal, 12)
             }
@@ -346,8 +334,36 @@ struct PenBar: View {
     }
 }
 
-private struct PenSettings: View {
+/// The ready colours and the colour picker of the pen in the hand.
+struct PenColours: View {
+    @ObservedObject private var box = PenBox.shared
+    private let swatches: [UInt32] = [0xFF1E_2B28, 0xFF00_50A0, 0xFFC6_3D2F, 0xFF2F_7A68, 0xFFFF_D85A]
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(swatches, id: \.self) { value in
+                Button { box.update { $0.color = Int(UInt32(truncatingIfNeeded: $0.color) & 0xFF00_0000 | value & 0xFF_FFFF) } } label: {
+                    Circle().fill(Color(Color.argb(value))).frame(width: 24, height: 24)
+                        .overlay(Circle().stroke(Color.accentColor, lineWidth: UInt32(truncatingIfNeeded: box.current.color) & 0xFF_FFFF == value & 0xFF_FFFF ? 3 : 0).padding(-3))
+                        .frame(width: 36, height: 44)
+                }
+                .accessibilityLabel("Colour")
+            }
+            ColorPicker("Colour", selection: Binding(get: { Color(Color.argb(UInt32(truncatingIfNeeded: box.current.color) | 0xFF00_0000)) }, set: { picked in
+                var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+                UIColor(picked).getRed(&r, green: &g, blue: &b, alpha: &a)
+                func byte(_ part: CGFloat) -> UInt32 { UInt32((min(max(part, 0), 1) * 255).rounded()) }
+                box.update { $0.color = Int(UInt32(truncatingIfNeeded: $0.color) & 0xFF00_0000 | byte(r) << 16 | byte(g) << 8 | byte(b)) }
+            }), supportsOpacity: false)
+            .labelsHidden()
+        }
+    }
+}
+
+struct PenSettings: View {
     let reader: Bool
+    /// With the pen bar hidden, its colours are here.
+    var colours = false
     /// Clears the page: its active layer only, or every layer.
     let clear: (Bool) -> Void
     @ObservedObject private var box = PenBox.shared
@@ -361,6 +377,7 @@ private struct PenSettings: View {
                 Picker("Pen", selection: Binding(get: { box.pen }, set: { pen in box.update { $0.brush = pen.rawValue; $0.width = min(max($0.width, pen.widths.lowerBound), pen.widths.upperBound) } })) {
                     ForEach(Pen.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
                 }
+                if colours { PenColours().buttonStyle(.plain) }
                 HStack(spacing: 12) {
                     Text("Width").accessibilityHidden(true)
                     Slider(value: Binding(get: { box.current.width }, set: { value in box.update { $0.width = value } }), in: box.pen.widths)

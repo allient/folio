@@ -176,7 +176,7 @@ struct ArrangeLayer: View {
                         }
                 }
                 Button("Duplicate", systemImage: "plus.square.on.square") { duplicate(Array(chosen)) }
-                Menu("More", systemImage: "ellipsis.circle") { actions(Array(chosen), frame: frame, place: place) }
+                Menu("More", systemImage: "ellipsis.circle") { MenuInk { actions(Array(chosen), frame: frame, place: place) } }
                 Button("Delete", systemImage: "trash", role: .destructive) { remove(Array(chosen)) }.tint(.red)
             }
             if core.canPaste { Button("Paste", systemImage: "doc.on.clipboard") { chosen = Set(core.pasteObjects(noteId: noteId, pageId: page.id)) } }
@@ -184,7 +184,8 @@ struct ArrangeLayer: View {
         .labelStyle(BarLabelStyle())
         .padding(.horizontal, 8)
         .frame(minHeight: 52)
-        .background(.regularMaterial, in: Capsule())
+        // Opaque: green on glass over a white page could not be read in the dark theme.
+        .background(Color(.secondarySystemGroupedBackground), in: Capsule())
         .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
         .padding(12)
     }

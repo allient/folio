@@ -46,10 +46,10 @@ struct EpubScreen: View {
             Button("Previous chapter", systemImage: "chevron.left") { model.show(model.index - 1, at: 0) }.disabled(model.index == 0)
             Button("Next chapter", systemImage: "chevron.right") { model.show(model.index + 1, at: 0) }.disabled(model.index >= model.chapters.count - 1)
             if !second {
-                Menu("More", systemImage: "ellipsis.circle") {
+                Menu("More", systemImage: "ellipsis.circle") { MenuInk {
                     SplitMenu(library: library, bookId: bookId, beside: $beside) { "EPUB · \(Int((model.total * 100).rounded()))%" }
                     Button("Export notes", systemImage: "square.and.arrow.up.on.square") { shareNotes(books, bookId) }
-                }
+                } }
             }
         })
         .sheet(isPresented: $showingContents) { EpubPanel(model: model) { showingContents = false } }
