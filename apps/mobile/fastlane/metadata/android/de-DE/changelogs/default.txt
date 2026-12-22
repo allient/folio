@@ -1,2 +1,2 @@
-Folio 1.0.51
-- Behebt Hänger (ANR): Notizbuch-Vorschaubilder in der Bibliothek und in der Seitenverwaltung werden im Hintergrund gezeichnet, und Seiten mit viel Spray werden deutlich schneller dargestellt.
+Folio 1.0.53
+- Dunkles Design: schwer lesbare Texte folgen jetzt dem Design (Backup-Hinweis, Markierungsvorschau, Buchtitel, Zoom zurücksetzen, Tabellenhinweise).

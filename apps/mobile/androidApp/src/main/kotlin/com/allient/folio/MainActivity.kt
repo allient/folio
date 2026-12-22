@@ -367,7 +367,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).testTag("backup-reminder"), shape = RoundedCornerShape(16.dp), color = FolioColors.WarningContainer) {
                             Row(Modifier.padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(if (backup.state.enabled) R.string.main_reminder_enabled else R.string.main_reminder_disabled),
-                                    Modifier.weight(1f), fontSize = 13.sp, color = Color(0xFF4B3B13))
+                                    Modifier.weight(1f), fontSize = 13.sp, color = FolioColors.Ink)
                                 TextButton(onClick = ::exportFullLibraryBackup, enabled = !repository.isSaving && !backup.running) { Text(stringResource(R.string.main_export_backup)) }
                                 if (backup.state.enabled) TextButton(onClick = { showSettings = true }, Modifier.testTag("backup-reminder-settings")) { Text(stringResource(R.string.main_settings)) }
                                 else Button(onClick = { showSmartBackupGuide = true }, Modifier.testTag("backup-reminder-turn-on"), enabled = !backup.choosingFolder) { Text(stringResource(R.string.main_turn_on)) }

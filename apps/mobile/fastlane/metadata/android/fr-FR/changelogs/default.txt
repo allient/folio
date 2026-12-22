@@ -1,2 +1,2 @@
-Folio 1.0.51
-- Corrige les blocages (ANR) : les miniatures des cahiers dans la bibliothèque et le gestionnaire de pages sont dessinées en arrière-plan, et les pages très chargées en spray s'affichent bien plus vite.
+Folio 1.0.53
+- Thème sombre : les textes difficiles à lire suivent désormais le thème (rappel de sauvegarde, aperçu des marques, titres de livres, réinitialisation du zoom, aides des tableaux).

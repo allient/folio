@@ -1,2 +1,2 @@
-Folio 1.0.51
-- Corrige congelamientos (ANR): las miniaturas de cuadernos en la biblioteca y el gestor de páginas se dibujan en segundo plano, y las páginas con mucho spray se dibujan mucho más rápido.
+Folio 1.0.53
+- Tema oscuro: los textos que costaba leer ahora siguen el tema (aviso de copia, vista previa de marcas, títulos de libros, restablecer zoom, ayudas de tablas).

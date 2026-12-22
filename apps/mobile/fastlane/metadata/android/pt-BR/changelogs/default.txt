@@ -1,2 +1,2 @@
-Folio 1.0.51
-- Corrige travamentos (ANR): as miniaturas dos cadernos na biblioteca e no gerenciador de páginas são desenhadas em segundo plano, e páginas com muito spray são desenhadas bem mais rápido.
+Folio 1.0.53
+- Tema escuro: textos difíceis de ler agora seguem o tema (aviso de backup, prévia de marcas, títulos de livros, redefinir zoom, dicas de tabelas).

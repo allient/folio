@@ -1,2 +1,2 @@
-Folio 1.0.51
-- Fixes freezes (ANR): notebook thumbnails in the library and page manager are drawn in the background, and pages with a lot of spray draw much faster.
+Folio 1.0.53
+- Dark theme: text that was hard to read now follows the theme (backup reminder, mark preview, book titles, zoom reset, table tips).
