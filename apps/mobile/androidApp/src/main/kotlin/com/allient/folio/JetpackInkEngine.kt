@@ -333,6 +333,17 @@ internal class JetpackInkEngine {
         /** v5 = v4 plus translucent strokes drawn in passes, so they darken where they cross themselves. */
         const val FORMAT = "jetpack-ink-v5"
         fun supports(format: String) = format in listOf(FORMAT, V4_FORMAT, V3_FORMAT, V2_FORMAT, LEGACY_FORMAT)
+        private const val PEN_THINNEST = .28f
+        private const val PEN_WIDEST = 1.45f
+
+        /** About how wide [stroke] is drawn, in ink units: the Pen's width follows its pressure, the other pens are close to their own. */
+        fun averageWidth(stroke: InkStroke): Float {
+            if (stroke.brush != "Pen" || stroke.points.isEmpty() || !(current(stroke.engine) || stroke.engine == V3_FORMAT)) return stroke.width
+            var pressure = 0f
+            for (point in stroke.points) pressure += point.pressure.coerceIn(0f, 1f)
+            return stroke.width * (PEN_THINNEST + (PEN_WIDEST - PEN_THINNEST) * pressure / stroke.points.size)
+        }
+
         /** v4 and v5 share brushes; v5 only changes how translucent strokes are composited. */
         fun current(format: String) = format == FORMAT || format == V4_FORMAT
 
@@ -348,7 +359,7 @@ internal class JetpackInkEngine {
             val model = StockBrushes.pressurePen(StockBrushes.PressurePenVersion.V1).inputModel
             mapOf(
                 "Pen" to BrushFamily(
-                    tip = BrushTip(behaviors = listOf(pressureBehavior(TargetNode.Target.SIZE_MULTIPLIER, .28f, 1.45f))),
+                    tip = BrushTip(behaviors = listOf(pressureBehavior(TargetNode.Target.SIZE_MULTIPLIER, PEN_THINNEST, PEN_WIDEST))),
                     inputModel = model, developerComment = "Folio v3 smooth pressure pen"),
                 "Pencil" to BrushFamily(
                     coats = listOf(
