@@ -88,6 +88,10 @@ object PagePaper {
         else -> mark(stored, if (small) .30f else .22f, 1.2f, .5f)
     }
 
+    /** What a sample of [ink] is shown on: [paper], or white or dark paper when the ink would not show there (it was written on a picture). */
+    fun under(ink: Int, paper: String): Int =
+        listOf(paper, "", "dark").map(::argb).let { papers -> papers.firstOrNull { contrast(ink, it) >= 2f } ?: papers.maxBy { contrast(ink, it) } }
+
     /** The minor lines, major lines and dots of an infinite canvas on a paper ([color] is "white", "beige", "dark" or "#RRGGBB"). */
     class CanvasMarks(val rule: Int, val major: Int, val dot: Int)
 

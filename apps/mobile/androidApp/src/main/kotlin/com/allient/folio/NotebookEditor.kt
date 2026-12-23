@@ -1351,7 +1351,7 @@ internal fun NotebookEditor(
                     val strokes = page.strokes.filter { it.id in selectedIds && editableLayer(it.layerId) }
                     fun textBox(text: String, below: Boolean, choice: FontChoice) =
                         handwritingTextBox(context, strokes, text, below, choice, notebook.infiniteCanvas, canvas?.pageShape ?: 1.6f)
-                    ConvertToTextPanel(strokes,
+                    ConvertToTextPanel(strokes, page.paperColor,
                         onReplace = { text, choice ->
                             canvas?.flushInput()
                             applyPage(page.copy(strokes = page.strokes.filterNot { stroke -> strokes.any { it.id == stroke.id } }, texts = page.texts + textBox(text, below = false, choice)))
