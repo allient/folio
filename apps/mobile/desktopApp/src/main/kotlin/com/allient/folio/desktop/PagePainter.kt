@@ -29,6 +29,7 @@ import org.jetbrains.skia.RRect
 import org.jetbrains.skia.Rect
 import kotlin.math.floor
 import kotlin.math.round
+import kotlin.math.roundToInt
 
 /**
  * Draws a page of a note, following Android's `NotebookRenderer` (DrawingRenderer.kt) object by object. The colours of
@@ -161,21 +162,22 @@ internal class PagePainter(private val images: PageImages) {
     }
 
     private fun drawInk(canvas: Canvas, stroke: InkStroke, height: Float) {
-        val nib = nibOf(stroke)
         val points = stroke.points
+        // The oldest format squared the brush pen's pressure.
         val pressure: (InkPoint) -> Float = if (stroke.engine == "jetpack-ink-v1" && stroke.brush == "Brush pen") { { it.pressure * it.pressure } } else { { it.pressure } }
-        val ink = fresh().apply { color = stroke.color }
         // Translucent v5 ink darkens where it crosses itself: it is drawn in passes that end where the pen turns back.
-        if (stroke.engine != "jetpack-ink-v5" || stroke.color.alpha == 255 || stroke.brush == "Brush pen") {
-            canvas.drawPath(inkOutline(points, nib, stroke.width, height, pressure), ink); return
-        }
-        val starts = inkPassStarts(FloatArray(points.size) { points[it].x * INK_WIDTH }, FloatArray(points.size) { points[it].y * height }, (stroke.width * .6f).coerceAtLeast(1f))
-        starts.forEachIndexed { index, start ->
-            val end = if (index + 1 < starts.size) starts[index + 1] + 1 else points.size
-            canvas.save()
-            if (index > 0) canvas.clipPath(PathBuilder().addCircle(points[start].x * INK_WIDTH, points[start].y * height, stroke.width * .55f).detach(), ClipMode.DIFFERENCE, true)
-            canvas.drawPath(inkOutline(points.subList(start, end), nib, stroke.width, height, pressure), ink)
-            canvas.restore()
+        val starts = if (stroke.engine != "jetpack-ink-v5" || stroke.color.alpha == 255 || stroke.brush == "Brush pen") listOf(0)
+            else inkPassStarts(FloatArray(points.size) { points[it].x * INK_WIDTH }, FloatArray(points.size) { points[it].y * height }, (stroke.width * .6f).coerceAtLeast(1f))
+        val mean = points.sumOf { pressure(it).toDouble() }.toFloat() / points.size
+        for (nib in nibsOf(stroke)) {
+            val ink = fresh().apply { color = stroke.color.withAlpha((stroke.color.alpha * nib.opacity(mean)).roundToInt()) }
+            starts.forEachIndexed { index, start ->
+                val end = if (index + 1 < starts.size) starts[index + 1] + 1 else points.size
+                canvas.save()
+                if (index > 0) canvas.clipPath(PathBuilder().addCircle(points[start].x * INK_WIDTH, points[start].y * height, stroke.width * .55f).detach(), ClipMode.DIFFERENCE, true)
+                canvas.drawPath(inkOutline(points.subList(start, end), nib, stroke.width, height, pressure), ink)
+                canvas.restore()
+            }
         }
     }
 

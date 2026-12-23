@@ -20,9 +20,12 @@ Tests: `:shared:jvmTest`, `:shared:testAndroidHostTest`, `:desktopApp:test`. Des
 - [x] T1 S1 S2: JVM target for `shared`, archive reader shared by iPad and desktop. Inline. 289 tests on the desktop, 291 on Android, iPad code compiles.
 - [x] T2 S4 S5 S6: page renderer in `desktopApp` with tests. Inline. 8 tests read the pixels back.
 - [x] T3 S2 S3 S4 S7 S8: the app window. Inline. 5 flow tests; 10,000 strokes at 60 frames a second on Metal (`:desktopApp:measureFrames`).
-- [ ] T4 S5: compare a page with Android's own drawing; docs. Inline.
+- [x] T4 S5: compare a page with Android's own drawing; docs. Inline.
 
 ## Log
 
 - L1 2026-12-23: "ok can you work on the folio desktop app meanwhile".
 - The user's Xcode archives from the main checkout, so all work happens in this worktree.
+- 2026-12-23: compared with Android's drawing of the same strokes (`DesktopReferenceTest`, emulator): 0 % different for pencil, chalk, spray and paint brush, 2 to 6 % for the Ink pens. That comparison found the capsule tip, the nib angle of its own and the see-through old pencils.
+- Checks: desktopApp 15 tests, shared 289 on the desktop and 291 on Android, iPad code and tests compile, Android lint 0 errors. Not done: Windows, a real notebook from a tablet, installers, iPad tests run.
+- Next, with the user: whether notes are stored on the computer, then connecting to the tablet.

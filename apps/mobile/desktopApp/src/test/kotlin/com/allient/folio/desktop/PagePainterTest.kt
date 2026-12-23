@@ -42,6 +42,15 @@ class PagePainterTest {
         fun area(stroke: InkStroke) = draw(NotebookPage(strokes = listOf(stroke))).let { map -> (0 until 960).sumOf { y -> (0 until 600).count { x -> map.getColor(x, y) != WHITE } } }
         // The nib's long side leans 35° from upright, so a stroke along it covers far less than one across it.
         assertTrue(area(stroke(5.7f, 8.2f)) * 2 < area(stroke(8.2f, -5.7f)))
+        // A nib with an angle of its own: upright, so thin along a vertical line.
+        fun upright(stroke: InkStroke) = stroke.copy(variant = "custom", angle = 0f)
+        assertTrue(area(upright(stroke(0f, 10f))) * 2 < area(upright(stroke(10f, 0f))))
+    }
+
+    @Test fun olderPencilsAreLighterThanTheirColour() {
+        fun tone(engine: String) = Color.getR(draw(NotebookPage(strokes = listOf(line("Pencil", 0xFF000000.toInt(), engine = engine, pressure = .4f)))).getColor(300, 480))
+        assertTrue(tone("jetpack-ink-v3") in 90..190, "v3 ${tone("jetpack-ink-v3")}")
+        assertTrue(tone("jetpack-ink-v2") in 90..190, "v2 ${tone("jetpack-ink-v2")}")
     }
 
     @Test fun translucentInkIsEvenAlongAStrokeAndDarkerWhereItGoesBack() {

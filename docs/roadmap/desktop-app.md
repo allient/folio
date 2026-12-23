@@ -1,11 +1,24 @@
 ---
 title: Desktop app
-description: A possible future feature, not started. Folio for Mac, Windows and perhaps Linux to read notes, send books, watch the tablet draw live and let an assistant such as Claude read the notes.
+description: An early first version opens Folio files read-only. Planned next is Folio for Mac, Windows and perhaps Linux to read notes, send books, watch the tablet draw live and let an assistant such as Claude read the notes.
 ---
 
 # Desktop app
 
-**Status: possible future feature, not planned for a version** (first analysis 2026-12-23).
+**Status: early first version, not released** (branch `feature/desktop-app`, 2026-12-23). The rest of this page is the plan.
+
+## What works now
+
+`apps/mobile/desktopApp`, run with `just desktop`:
+
+- Opens a `.folio` or `.knotes` file (a notebook or a whole library backup) with the button, by dropping it on the window or as an argument. A damaged or unsafe file shows a message and changes nothing.
+- Shows folders, notebooks with their first page, and a search over titles, tags, typed text and page outlines.
+- Shows pages and infinite canvases read-only. Keys: Page Up / Page Down or the arrows turn and scroll, Ctrl or Command with + − 0 or the wheel zooms, Esc goes back.
+- Keeps nothing: a file is unpacked to a private temporary folder that is removed when Folio closes.
+
+How it draws: each page is recorded once on a worker (`PagePictures`) and replayed by the GPU at any zoom; an R-tree in the recording skips what is off the screen. On an Apple silicon Mac (Metal), 10,000 strokes move at 60 frames a second (`./gradlew :desktopApp:measureFrames`). `AndroidLookTest` compares every pen with a picture Android drew: pencil, chalk, spray and paint brush are the same; the pens drawn by Jetpack Ink on Android differ in 2 to 6 % of their ink, mostly at the edges.
+
+Not there yet: books of a backup (it holds no book files), recordings, study mode, handwriting search, signed installers and any test on Windows. Typed text uses the computer's nearest font to Android's, so line widths can differ a little.
 
 ## What it is for
 
@@ -30,7 +43,7 @@ GPU: Compose for desktop draws with Skia through Skiko, which has Direct3D (Wind
 
 The iPad branch (`feature/ios-port`) should be merged first: it already moved the storage rules, the JSON reader and more of the library to common code.
 
-**Jetpack Ink is not enough on the desktop.** As of 1.1.0-alpha14 its JVM build has native libraries for Linux and macOS on Apple silicon, none for Windows, and `ink-rendering` has no JVM artifact.
+**Jetpack Ink is not enough on the desktop**, so the app draws the pens itself (`InkOutline.kt`). As of 1.1.0-alpha14 its JVM build has native libraries for Linux and macOS on Apple silicon, none for Windows, and `ink-rendering` has no JVM artifact.
 
 ## Showing the notes
 

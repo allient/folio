@@ -2,7 +2,6 @@ package com.allient.folio.desktop
 
 import com.allient.folio.InkPoint
 import com.allient.folio.InkStroke
-import org.jetbrains.skia.Matrix33
 import org.jetbrains.skia.Path
 import org.jetbrains.skia.PathBuilder
 import org.jetbrains.skia.PathDirection
@@ -21,45 +20,50 @@ private const val PORTRAIT_HEIGHT = 960f
 internal fun inkHeight(width: Float, height: Float) = if (height < width) INK_WIDTH * height / width else PORTRAIT_HEIGHT
 
 /**
- * The tip of a Jetpack Ink pen: an ellipse (or a flat edge, [chisel]) of [scaleX] × [scaleY] pen widths turned by
- * [degrees], [thin] to [wide] times as big from no pressure to full pressure. Ink has no Windows build, so the desktop
- * draws these pens itself, from the numbers in Android's `JetpackInkEngine`.
+ * One coat of a Jetpack Ink pen. Its tip is a bar with round ends, [scaleX] × [scaleY] pen widths turned by [degrees],
+ * [thin] to [wide] times as big from no pressure to full pressure; its paint goes from [faint] to [full] opacity. Ink has
+ * no Windows build, so the desktop draws these pens itself, from the numbers in Android's `JetpackInkEngine`.
  */
-internal class Nib(val scaleX: Float = 1f, val scaleY: Float = 1f, val degrees: Float = 0f, val thin: Float = 1f, val wide: Float = 1f, val chisel: Boolean = false) {
+internal class Nib(val scaleX: Float = 1f, val scaleY: Float = 1f, val degrees: Float = 0f, val thin: Float = 1f, val wide: Float = 1f, private val faint: Float = 1f, private val full: Float = 1f) {
     fun size(pressure: Float) = thin + (wide - thin) * pressure.coerceIn(0f, 1f)
+    fun opacity(pressure: Float) = faint + (full - faint) * pressure.coerceIn(0f, 1f)
 }
 
-internal fun nibOf(stroke: InkStroke): Nib {
+/** The coats of a pen, in the order they are drawn. */
+internal fun nibsOf(stroke: InkStroke): List<Nib> {
     val current = stroke.engine == "jetpack-ink-v5" || stroke.engine == "jetpack-ink-v4"
     val natural = current || stroke.engine == "jetpack-ink-v3"
-    val pressurePen = Nib(thin = .35f)
+    val v2 = stroke.engine == "jetpack-ink-v2"
+    val plain = Nib(thin = .35f)
+    val slant = if (stroke.variant.isBlank()) -35f else stroke.angle
     return when (stroke.brush) {
-        "Fineliner", "Marker" -> Nib()
-        "Highlighter" -> if (stroke.variant == "straight" || stroke.variant == "round") Nib() else Nib(.05f, 1f, -30f, chisel = true)
-        "Gel pen" -> if (current) Nib() else pressurePen
-        "Calligraphy" -> if (current) Nib(.2f, 1f, -35f, .8f, 1.1f) else pressurePen
-        "Fountain pen" -> when {
-            current -> Nib(.5f, 1f, -35f, .8f, 1.1f)
+        "Fineliner", "Marker" -> listOf(Nib())
+        // Ink's flat tip is one pen width long with nearly square corners; measured against Android, a round-ended bar this long covers the same.
+        "Highlighter" -> listOf(if (stroke.variant == "straight" || stroke.variant == "round") Nib() else Nib(.05f, 1.06f, -30f))
+        "Gel pen" -> listOf(if (current) Nib() else plain)
+        "Calligraphy" -> listOf(if (current) Nib(.2f, 1f, slant, .8f, 1.1f) else plain)
+        "Fountain pen" -> listOf(when {
+            current -> Nib(.5f, 1f, slant, .8f, 1.1f)
             natural -> Nib(.55f, 1.35f, -35f, .3f, 1.65f)
-            stroke.engine == "jetpack-ink-v2" -> Nib(thin = .15f, wide = 2.1f)
-            else -> pressurePen
-        }
+            v2 -> Nib(thin = .15f, wide = 2.1f)
+            else -> plain
+        })
         "Brush pen" -> when {
-            natural -> Nib(1.12f, .86f, thin = .12f, wide = 2.2f)
-            stroke.engine == "jetpack-ink-v2" -> Nib(thin = .08f, wide = 2.6f)
-            else -> pressurePen
+            natural -> listOf(Nib(.28f, 1.05f, -12f, .15f, 2.1f, .24f, .24f), Nib(1.12f, .86f, thin = .12f, wide = 2.2f))
+            v2 -> listOf(Nib(thin = .08f, wide = 2.6f))
+            else -> listOf(plain)
         }
         "Pencil" -> when { // v4 and later pencils are drawn by NaturalMedia
-            natural -> Nib(1.1f, .72f, -22f, .24f, 1.25f)
-            stroke.engine == "jetpack-ink-v2" -> Nib(thin = .15f, wide = 1.45f)
-            else -> pressurePen
+            natural -> listOf(Nib(1.1f, .72f, -22f, .24f, 1.25f, .55f * .35f, .55f * .9f), Nib(.53f, .42f, -22f, .32f, 1.45f, .42f * .3f, .42f))
+            v2 -> listOf(Nib(thin = .15f, wide = 1.45f, faint = .35f))
+            else -> listOf(plain)
         }
-        "Pen" -> when {
+        "Pen" -> listOf(when {
             natural -> Nib(thin = .28f, wide = 1.45f)
-            stroke.engine == "jetpack-ink-v2" -> Nib(thin = .2f, wide = 1.8f)
-            else -> pressurePen
-        }
-        else -> pressurePen
+            v2 -> Nib(thin = .2f, wide = 1.8f)
+            else -> plain
+        })
+        else -> listOf(plain)
     }
 }
 
@@ -68,33 +72,42 @@ internal fun nibOf(stroke: InkStroke): Nib {
  * same way, so a translucent stroke does not darken where its own pieces meet.
  */
 internal fun inkOutline(points: List<InkPoint>, nib: Nib, width: Float, height: Float, pressure: (InkPoint) -> Float = { it.pressure }): Path {
-    val turn = Math.toRadians(nib.degrees.toDouble())
-    val c = cos(turn).toFloat(); val s = sin(turn).toFloat()
-    val n = points.size
-    // In the nib's own axes, stretched so an ellipse is a circle, a stroke is only circles joined by their tangents.
-    val scaleX = if (nib.chisel) 1f else nib.scaleX
-    val scaleY = if (nib.chisel) 1f else nib.scaleY
-    val xs = FloatArray(n); val ys = FloatArray(n); val radius = FloatArray(n)
-    for (i in 0 until n) {
-        val x = points[i].x * INK_WIDTH; val y = points[i].y * height
-        xs[i] = (x * c + y * s) / scaleX; ys[i] = (-x * s + y * c) / scaleY
-        radius[i] = (width * nib.size(pressure(points[i])) / 2f).coerceAtLeast(.05f)
-    }
-    val builder = PathBuilder()
-    if (nib.chisel) {
-        val hw = nib.scaleX; val hh = nib.scaleY
-        for (i in 0 until maxOf(1, n - 1)) builder.sweptEdge(xs[i], ys[i], radius[i], xs[minOf(i + 1, n - 1)], ys[minOf(i + 1, n - 1)], radius[minOf(i + 1, n - 1)], hw, hh)
-    } else {
-        for (i in 0 until n) {
-            val r = radius[i]
-            if (i > 0) builder.tangents(xs[i - 1], ys[i - 1], radius[i - 1], xs[i], ys[i], r)
-            builder.addOval(Rect(xs[i] - r, ys[i] - r, xs[i] + r, ys[i] + r), PathDirection.CLOCKWISE)
+    val path = PathBuilder()
+    // The tip is what lies between two circles: one at each end of the bar.
+    val turn = Math.toRadians(nib.degrees.toDouble() + if (nib.scaleX > nib.scaleY) 0.0 else 90.0)
+    val short = minOf(nib.scaleX, nib.scaleY) / 2f; val reach = maxOf(nib.scaleX, nib.scaleY) / 2f - short
+    val ux = cos(turn).toFloat() * reach; val uy = sin(turn).toFloat() * reach
+    val bar = reach > 1e-3f
+    var x0 = 0f; var y0 = 0f; var r0 = 0f; var dx0 = 0f; var dy0 = 0f
+    points.forEachIndexed { i, point ->
+        val size = width * nib.size(pressure(point))
+        val x = point.x * INK_WIDTH; val y = point.y * height
+        val r = (size * short).coerceAtLeast(.05f); val dx = ux * size; val dy = uy * size
+        path.circle(x + dx, y + dy, r)
+        if (bar) { path.circle(x - dx, y - dy, r); path.tangents(x - dx, y - dy, r, x + dx, y + dy, r) }
+        if (i > 0) {
+            path.tangents(x0 + dx0, y0 + dy0, r0, x + dx, y + dy, r)
+            if (bar) {
+                path.tangents(x0 - dx0, y0 - dy0, r0, x - dx, y - dy, r)
+                path.quad(x0 - dx0, y0 - dy0, x0 + dx0, y0 + dy0, x + dx, y + dy, x - dx, y - dy)
+            }
         }
+        x0 = x; y0 = y; r0 = r; dx0 = dx; dy0 = dy
     }
-    return builder.transform(Matrix33(c * scaleX, -s * scaleY, 0f, s * scaleX, c * scaleY, 0f, 0f, 0f, 1f)).detach()
+    return path.detach()
 }
 
-/** The four-sided piece between two circles, along the lines that touch both. Clockwise on screen, like the circles. */
+private fun PathBuilder.circle(x: Float, y: Float, r: Float) = addOval(Rect(x - r, y - r, x + r, y + r), PathDirection.CLOCKWISE)
+
+/** Four corners as a shape that turns clockwise on screen, like the circles, whichever way they are given. */
+private fun PathBuilder.quad(ax: Float, ay: Float, bx: Float, by: Float, cx: Float, cy: Float, dx: Float, dy: Float) {
+    moveTo(ax, ay)
+    if ((cx - ax) * (dy - by) - (cy - ay) * (dx - bx) >= 0f) { lineTo(bx, by); lineTo(cx, cy); lineTo(dx, dy) }
+    else { lineTo(dx, dy); lineTo(cx, cy); lineTo(bx, by) }
+    closePath()
+}
+
+/** The piece between two circles, along the lines that touch both. */
 private fun PathBuilder.tangents(x0: Float, y0: Float, r0: Float, x1: Float, y1: Float, r1: Float) {
     val dx = x1 - x0; val dy = y1 - y0
     val length = hypot(dx, dy)
@@ -104,30 +117,5 @@ private fun PathBuilder.tangents(x0: Float, y0: Float, r0: Float, x1: Float, y1:
     val across = sqrt(1f - along * along)
     val ax = ux * along + uy * across; val ay = uy * along - ux * across
     val bx = ux * along - uy * across; val by = uy * along + ux * across
-    moveTo(x0 + ax * r0, y0 + ay * r0)
-    lineTo(x1 + ax * r1, y1 + ay * r1)
-    lineTo(x1 + bx * r1, y1 + by * r1)
-    lineTo(x0 + bx * r0, y0 + by * r0)
-    closePath()
-}
-
-/** What a flat edge covers between two places: the convex hull of both. */
-private fun PathBuilder.sweptEdge(x0: Float, y0: Float, r0: Float, x1: Float, y1: Float, r1: Float, hw: Float, hh: Float) {
-    val corners = ArrayList<Pair<Float, Float>>(8)
-    for ((x, y, r) in listOf(Triple(x0, y0, r0), Triple(x1, y1, r1))) for (sx in intArrayOf(-1, 1)) for (sy in intArrayOf(-1, 1)) corners += (x + sx * r * hw) to (y + sy * r * hh)
-    corners.sortWith(compareBy({ it.first }, { it.second }))
-    fun half(from: List<Pair<Float, Float>>): List<Pair<Float, Float>> {
-        val hull = ArrayList<Pair<Float, Float>>()
-        for (p in from) {
-            while (hull.size >= 2) {
-                val a = hull[hull.size - 2]; val b = hull.last()
-                if ((b.first - a.first) * (p.second - a.second) - (b.second - a.second) * (p.first - a.first) > 0f) break
-                hull.removeAt(hull.size - 1)
-            }
-            hull += p
-        }
-        return hull.dropLast(1)
-    }
-    (half(corners) + half(corners.asReversed())).forEachIndexed { i, p -> if (i == 0) moveTo(p.first, p.second) else lineTo(p.first, p.second) }
-    closePath()
+    quad(x0 + ax * r0, y0 + ay * r0, x1 + ax * r1, y1 + ay * r1, x1 + bx * r1, y1 + by * r1, x0 + bx * r0, y0 + by * r0)
 }
