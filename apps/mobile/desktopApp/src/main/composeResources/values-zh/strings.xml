@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="open_file">打开 Folio 文件…</string>
+    <string name="file_menu">文件</string>
+    <string name="welcome_title">在这台电脑上查看你的笔记</string>
+    <string name="welcome_body">打开或拖入 .folio 文件：在平板电脑上用 Folio 导出的笔记本或整个资料库备份。笔记仅供查看，不会被修改；关闭 Folio 后，这里不会保留任何内容。</string>
+    <string name="all_notes">所有笔记</string>
+    <string name="search">搜索笔记</string>
+    <string name="nothing_found">未找到笔记</string>
+    <string name="infinite_canvas">无限画布</string>
+    <string name="back">返回</string>
+    <string name="previous_page">上一页</string>
+    <string name="next_page">下一页</string>
+    <string name="zoom_in">放大</string>
+    <string name="zoom_out">缩小</string>
+    <string name="zoom_fit">适应窗口</string>
+    <string name="open_failed">Folio 无法打开此文件。文件已损坏或不是 Folio 文件。</string>
+    <string name="ok">确定</string>
+    <plurals name="pages">
+        <item quantity="other">%1$d 页</item>
+    </plurals>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="open_file">Abrir arquivo do Folio…</string>
+    <string name="file_menu">Arquivo</string>
+    <string name="welcome_title">Suas notas, neste computador</string>
+    <string name="welcome_body">Abra ou solte um arquivo .folio: um caderno ou um backup de toda a biblioteca feito no Folio no seu tablet. As notas são apenas exibidas, nunca alteradas, e nada fica aqui quando você fecha o Folio.</string>
+    <string name="all_notes">Todas as notas</string>
+    <string name="search">Buscar notas</string>
+    <string name="nothing_found">Nenhuma nota encontrada</string>
+    <string name="infinite_canvas">Tela infinita</string>
+    <string name="back">Voltar</string>
+    <string name="previous_page">Página anterior</string>
+    <string name="next_page">Próxima página</string>
+    <string name="zoom_in">Aumentar zoom</string>
+    <string name="zoom_out">Diminuir zoom</string>
+    <string name="zoom_fit">Ajustar</string>
+    <string name="open_failed">O Folio não consegue abrir este arquivo. Ele está danificado ou não é um arquivo do Folio.</string>
+    <string name="ok">OK</string>
+    <plurals name="pages">
+        <item quantity="one">%1$d página</item>
+        <item quantity="many">%1$d páginas</item>
+        <item quantity="other">%1$d páginas</item>
+    </plurals>
+</resources>

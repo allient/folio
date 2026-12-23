@@ -1,0 +1,89 @@
+package com.allient.folio.desktop
+
+import com.allient.folio.Notebook
+import com.allient.folio.NotebookPage
+import com.allient.folio.pageHeightRatio
+import com.allient.folio.worldContentBox
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
+import org.jetbrains.skia.Image
+import org.jetbrains.skia.Picture
+import org.jetbrains.skia.PictureRecorder
+import org.jetbrains.skia.RTreeFactory
+import org.jetbrains.skia.Rect
+import org.jetbrains.skia.Surface
+import kotlin.math.roundToInt
+
+/** Every page is recorded this many units wide and scaled when shown. */
+internal const val PAGE_UNITS = 1200f
+
+/** Height / width of the pages of a notebook. */
+internal val Notebook.pageRatio get() = if (infiniteCanvas) 1.6f else pageHeightRatio(pageAspect)
+
+/**
+ * Recorded drawings of pages. Working out the ink's shapes happens once, on a worker; showing the page, at any zoom, is
+ * the GPU replaying the recording. An R-tree in it skips what is off the screen.
+ */
+internal class PagePictures {
+    private val images = PageImages()
+    private val workers = Semaphore(maxOf(1, Runtime.getRuntime().availableProcessors() / 2))
+    private val pictures = lru<String, Picture>(48)
+    private val thumbnails = lru<String, Image>(400)
+
+    private fun <K, V> lru(limit: Int) = object : LinkedHashMap<K, V>(16, .75f, true) {
+        override fun removeEldestEntry(eldest: Map.Entry<K, V>) = size > limit
+    }
+
+    fun ready(page: NotebookPage): Picture? = synchronized(pictures) { pictures[page.id] }
+
+    suspend fun picture(page: NotebookPage, ratio: Float): Picture = ready(page) ?: withContext(Dispatchers.Default) {
+        workers.withPermit { ready(page) ?: record(page, ratio).also { synchronized(pictures) { pictures[page.id] = it } } }
+    }
+
+    private fun record(page: NotebookPage, ratio: Float): Picture {
+        val recorder = PictureRecorder()
+        val canvas = recorder.beginRecording(bounds(page, ratio), RTreeFactory())
+        PagePainter(images).drawPage(canvas, page, PAGE_UNITS, PAGE_UNITS * ratio)
+        return recorder.finishRecordingAsPicture()
+    }
+
+    /** The first page of [note] as a small picture, [width] pixels wide. */
+    suspend fun thumbnail(note: Notebook, width: Int): Image? {
+        val page = note.pages.firstOrNull() ?: return null
+        synchronized(thumbnails) { thumbnails["${page.id}/$width"] }?.let { return it }
+        return withContext(Dispatchers.Default) {
+            workers.withPermit {
+                val height = (width * THUMBNAIL_RATIO).roundToInt()
+                val surface = Surface.makeRasterN32Premul(width, height)
+                val canvas = surface.canvas
+                // Not kept as a page picture: a library shows many first pages and opens few.
+                val picture = ready(page) ?: record(page, note.pageRatio)
+                canvas.clear(com.allient.folio.PagePaper.argb(page.paperColor))
+                if (note.infiniteCanvas) {
+                    val box = bounds(page, note.pageRatio)
+                    val scale = minOf(width / box.width, height / box.height) * .92f
+                    canvas.translate((width - box.width * scale) / 2f - box.left * scale, (height - box.height * scale) / 2f - box.top * scale)
+                    canvas.scale(scale, scale)
+                    PagePainter(images).drawInfinitePaper(canvas, page.template, PAGE_UNITS, box.left - width / scale, box.top - height / scale, box.right + width / scale, box.bottom + height / scale, scale)
+                } else canvas.scale(width / PAGE_UNITS, width / PAGE_UNITS)
+                canvas.drawPicture(picture)
+                surface.makeImageSnapshot()
+            }.also { synchronized(thumbnails) { thumbnails["${page.id}/$width"] = it } }
+        }
+    }
+
+    companion object {
+        /** Height / width of a thumbnail: the top of a page. */
+        const val THUMBNAIL_RATIO = 1.25f
+
+        /** What a page covers, in page units: the page itself, or everything on an infinite canvas. */
+        fun bounds(page: NotebookPage, ratio: Float): Rect {
+            if (!page.template.startsWith("inf-")) return Rect(0f, 0f, PAGE_UNITS, PAGE_UNITS * ratio)
+            val box = worldContentBox(page)
+            val margin = PAGE_UNITS * .02f
+            return Rect(box.left * PAGE_UNITS - margin, box.top * PAGE_UNITS * ratio - margin, box.right * PAGE_UNITS + margin, box.bottom * PAGE_UNITS * ratio + margin)
+        }
+    }
+}

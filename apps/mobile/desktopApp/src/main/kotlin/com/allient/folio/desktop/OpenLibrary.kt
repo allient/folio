@@ -1,0 +1,62 @@
+package com.allient.folio.desktop
+
+import com.allient.folio.FolioArchives
+import com.allient.folio.InkBlock
+import com.allient.folio.Notebook
+import com.allient.folio.home.NoteFolder
+import com.allient.folio.home.folderTree
+import com.allient.folio.home.withSubfolders
+import com.allient.folio.matchesAll
+import com.allient.folio.migrateInfiniteCanvas
+import java.io.File
+import java.nio.file.Files
+
+/** The notes of one opened file. Its pictures and fonts are in [directory] until [close]. */
+internal class OpenLibrary(val name: String, notebooks: List<Notebook>, val folders: List<NoteFolder>, private val directory: File) {
+    val notebooks = notebooks.filter { it.deletedAt == 0L }.sortedByDescending { it.updatedAt }
+    val tree = folders.folderTree()
+    private val searched: Map<String, List<String>> = this.notebooks.associate { note ->
+        note.id to listOf(note.title) + note.tags + note.pages.flatMap { page ->
+            page.texts.map { it.text } + page.blocks.filter { it.kind == InkBlock.Sticky }.map { it.text } + page.outline
+        }
+    }
+
+    /** The notebooks of [folder] and the folders inside it (null: all) that hold every word of [query]. */
+    fun find(query: String, folder: String?): List<Notebook> {
+        val inside = folder?.let { folders.withSubfolders(setOf(it)) }
+        return notebooks.filter { (inside == null || it.folderId in inside) && matchesAll(query, searched.getValue(it.id)) }
+    }
+
+    fun close() { directory.deleteRecursively() }
+}
+
+/**
+ * Where opened files are unpacked: a private folder of this run, removed when Folio closes. Nothing of the notes stays on
+ * the computer. What a killed run left behind is removed by the next one.
+ */
+internal class Workspace(parent: File = File(System.getProperty("java.io.tmpdir"))) {
+    private val root = parent.let {
+        it.listFiles { file -> file.isDirectory && file.name.startsWith(PREFIX) }.orEmpty().forEach { left ->
+            val process = left.name.removePrefix(PREFIX).substringBefore('-').toLongOrNull() ?: return@forEach
+            if (ProcessHandle.of(process).isEmpty) left.deleteRecursively()
+        }
+        Files.createTempDirectory(it.toPath(), "$PREFIX${ProcessHandle.current().pid()}-").toFile()
+    }
+
+    /** Reads a `.folio` or `.knotes` file; the file itself is never changed. Throws when it is damaged or unsafe. */
+    fun open(file: File): OpenLibrary {
+        val directory = Files.createTempDirectory(root.toPath(), "library").toFile()
+        try {
+            val media = File(directory, "media").apply { mkdirs() }
+            val read = FolioArchives(media.path, File(directory, "scratch").path).read(file.path)
+            return OpenLibrary(file.nameWithoutExtension, read.notebooks.map(::migrateInfiniteCanvas), read.settings.activeFolders, directory)
+        } catch (error: Throwable) {
+            directory.deleteRecursively()
+            throw error
+        }
+    }
+
+    fun close() { root.deleteRecursively() }
+
+    private companion object { const val PREFIX = "folio-desktop-" }
+}

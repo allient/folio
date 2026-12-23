@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="open_file">Open Folio file…</string>
+    <string name="file_menu">File</string>
+    <string name="welcome_title">Your notes, on this computer</string>
+    <string name="welcome_body">Open or drop a .folio file: a notebook or a whole library backup made in Folio on your tablet. Notes are only shown, never changed, and nothing is kept here when you close Folio.</string>
+    <string name="all_notes">All notes</string>
+    <string name="search">Search notes</string>
+    <string name="nothing_found">No notes found</string>
+    <string name="infinite_canvas">Infinite canvas</string>
+    <string name="back">Back</string>
+    <string name="previous_page">Previous page</string>
+    <string name="next_page">Next page</string>
+    <string name="zoom_in">Zoom in</string>
+    <string name="zoom_out">Zoom out</string>
+    <string name="zoom_fit">Fit</string>
+    <string name="open_failed">Folio can't open this file. It is damaged or it is not a Folio file.</string>
+    <string name="ok">OK</string>
+    <plurals name="pages">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+</resources>
