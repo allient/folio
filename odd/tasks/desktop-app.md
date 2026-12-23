@@ -1,0 +1,28 @@
+# Desktop app
+
+Objective: a first Folio for Mac and Windows that opens Folio files and shows the notes read-only. Branch `feature/desktop-app`, worktree `../folio-desktop`, from `development` 5c42afc. Delivery: `ask-on-risk`; nothing is pushed without the user's word.
+Tests: `:shared:jvmTest`, `:shared:testAndroidHostTest`, `:desktopApp:test`. Design notes: `docs/roadmap/desktop-app.md`.
+
+## Specs
+
+- S1 "work on the folio desktop app": Kotlin with Compose Multiplatform for desktop, sharing Folio's code (the choice recommended to the user on 2026-12-23).
+- S2 Opens a `.folio` file (one notebook or a library backup), old `.knotes` files too, by a button or by dropping it on the window. A damaged or unsafe file shows a message and changes nothing.
+- S3 Shows the notebooks with their folders and first pages, and finds them by title, tag and typed text.
+- S4 Shows a notebook read-only: every page kind and object of the format, pages turned with keys and buttons, zoom; an infinite canvas can be moved and zoomed.
+- S5 Pages look as on the tablet. Pencil, chalk, spray and paint brush use the same drawing as Android; the Jetpack Ink pens are approximated, because Ink has no Windows build.
+- S6 Drawing uses the GPU (Skia).
+- S7 Assumption: nothing is kept on the computer. Files are unpacked to a temporary folder that is removed when Folio closes. Whether notes are stored is an open question for the user.
+- S8 Texts in the seven languages.
+- Out of scope now: connection with the tablet, sending books, live view, MCP, editing, signed installers.
+
+## Tasks
+
+- [x] T1 S1 S2: JVM target for `shared`, archive reader shared by iPad and desktop. Inline. 289 tests on the desktop, 291 on Android, iPad code compiles.
+- [ ] T2 S4 S5 S6: page renderer in `desktopApp` with tests. Inline.
+- [ ] T3 S2 S3 S4 S7 S8: the app window. Inline.
+- [ ] T4 S5: compare a page with Android's own drawing; docs. Inline.
+
+## Log
+
+- L1 2026-12-23: "ok can you work on the folio desktop app meanwhile".
+- The user's Xcode archives from the main checkout, so all work happens in this worktree.
