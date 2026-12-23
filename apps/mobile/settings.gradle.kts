@@ -29,5 +29,6 @@ dependencyResolutionManagement {
 
 include(":androidApp")
 include(":shared")
+include(":link")
 include(":spatial")
 include(":desktopApp")

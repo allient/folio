@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Show on a computer": the screen that sends the notes to Folio for Mac and Windows. -->
+<resources>
+    <string name="link_title">Show on a computer</string>
+    <string name="link_back">Back</string>
+    <string name="link_intro">Folio for Mac and Windows can show your notes. They go straight from this device to your computer over your own Wi-Fi, encrypted, and only while this screen is open.</string>
+    <string name="link_waiting">Waiting for your computer</string>
+    <string name="link_steps">On the computer, open Folio and choose Get notes from tablet, then %1$s. If it is not listed, type %2$s there.</string>
+    <string name="link_no_network">Connect this device to the same Wi-Fi as your computer, then open this screen again.</string>
+    <string name="link_ask_title">Is %1$s your computer?</string>
+    <string name="link_ask_body">Allow it only if the computer shows this same code. It will get a copy of all your notes.</string>
+    <string name="link_yes">Same code</string>
+    <string name="link_no">Don’t allow</string>
+    <string name="link_sending">Sending your notes to %1$s…</string>
+    <string name="link_sent">%1$s has your notes</string>
+    <string name="link_failed">Your notes were not sent</string>
+    <string name="link_permission_title">Folio needs your local network</string>
+    <string name="link_permission_body">Android asks before an app can talk to other devices on your Wi-Fi. Folio uses it only on this screen.</string>
+    <string name="link_allow">Allow</string>
+    <string name="link_known">Computers that can get your notes from this screen</string>
+    <string name="link_forget">Forget</string>
+    <string name="link_blocked_title">Too many attempts</string>
+    <string name="link_blocked_body">Computers called several times without your approval, so Folio stopped answering new ones. Go back and open this screen again to continue.</string>
+</resources>

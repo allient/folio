@@ -12,6 +12,7 @@ description: An early first version opens Folio files read-only. Planned next is
 `apps/mobile/desktopApp`, run with `just desktop`:
 
 - Opens a `.folio` or `.knotes` file (a notebook or a whole library backup) with the button, by dropping it on the window or, once installed, with a double click. A damaged or unsafe file shows a message and changes nothing.
+- **Get notes from tablet**: gets the whole library from an Android device whose **Preferences → Show on a computer** screen is open, on the same network. See [Getting notes from the tablet](#getting-notes-from-the-tablet).
 - Shows folders, notebooks with their first page, and a search over titles, tags, typed text and page outlines.
 - Shows pages and infinite canvases read-only. Keys: Page Up / Page Down or the arrows turn and scroll, Ctrl or Command with + − 0 or the wheel zooms, Esc goes back.
 - Keeps the last opened library on the computer, encrypted, and shows it at the next start. **Remove from this computer** deletes the copy and its key.
@@ -59,7 +60,16 @@ The iPad branch (`feature/ios-port`) should be merged first: it already moved th
 
 Start with the first. DOCX is possible only for typed text: ink and shapes would be pictures in it, so PDF is the better read-only form.
 
-## Connecting the two
+## Getting notes from the tablet
+
+- The tablet answers only while **Show on a computer** is open; leaving the screen or the app ends it. It is announced with mDNS (`_folio._tcp`); where a network blocks that, the address on the tablet's screen is typed on the computer. `./gradlew :desktopApp:findTablets` lists what a computer finds.
+- The first time, both show the same six digits and the person agrees on the tablet. The two then share a secret, so later calls need no code. **Forget** on the tablet ends that.
+- Everything after the greeting is encrypted (P-256 key agreement, AES-256-GCM, new keys for every call). Each side commits to its key before the digits are known, so somebody in the middle has one guess in a million per call, and after five calls without a yes the tablet answers no new computer until the screen is opened again. The greeting itself shows the two device names to the network.
+- What is sent is the ordinary library backup, in one direction. Every call sends all of it; sending only what changed is not done yet. Books are not part of a backup.
+- Android 17 asks for the local network permission on that screen; macOS asks once too.
+- Before a release with this: publish the privacy policy text, and review the store listing and the Data safety form.
+
+## Connecting the two: the plan
 
 - The devices find each other on the local network (mDNS) and are paired once with a QR code or a short code.
 - Everything between them is encrypted, and only paired devices are answered.

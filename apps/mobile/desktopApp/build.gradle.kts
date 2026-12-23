@@ -11,6 +11,8 @@ kotlin { jvmToolchain(17) }
 
 dependencies {
     implementation(project(":shared"))
+    implementation(project(":link"))
+    implementation(libs.jmdns)
     implementation(compose.desktop.currentOs)
     implementation(libs.compose.material3)
     implementation(libs.compose.components.resources)
@@ -37,6 +39,11 @@ compose.desktop {
             macOS {
                 bundleID = "com.allient.folio.desktop"
                 iconFile = file("icons/Folio.icns")
+                // macOS asks before an app may look for devices on the network, and shows this reason.
+                infoPlist { extraKeysRawXml = """
+                    <key>NSLocalNetworkUsageDescription</key><string>Folio looks for your tablet on this network to get your notes.</string>
+                    <key>NSBonjourServices</key><array><string>_folio._tcp</string></array>
+                """ }
             }
             windows {
                 iconFile = file("icons/Folio.ico")
@@ -60,4 +67,10 @@ tasks.register<JavaExec>("sampleLibrary") {
     mainClass = "com.allient.folio.desktop.SampleLibraryKt"
     classpath = sourceSets["test"].runtimeClasspath
     args(layout.buildDirectory.file("sample/Sample.folio").get().asFile.path)
+}
+
+// Lists the tablets found on this network for ten seconds.
+tasks.register<JavaExec>("findTablets") {
+    mainClass = "com.allient.folio.desktop.FindTabletsKt"
+    classpath = sourceSets["test"].runtimeClasspath
 }

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Show on a computer": the screen that sends the notes to Folio for Mac and Windows. -->
+<resources>
+    <string name="link_title">Auf einem Computer zeigen</string>
+    <string name="link_back">Zurück</string>
+    <string name="link_intro">Folio für Mac und Windows kann deine Notizen zeigen. Sie gehen direkt von diesem Gerät über dein eigenes WLAN an deinen Computer, verschlüsselt und nur, solange dieser Bildschirm geöffnet ist.</string>
+    <string name="link_waiting">Warten auf deinen Computer</string>
+    <string name="link_steps">Öffne Folio auf dem Computer, wähle „Notizen vom Tablet holen“ und dann %1$s. Wenn es nicht erscheint, gib dort %2$s ein.</string>
+    <string name="link_no_network">Verbinde dieses Gerät mit demselben WLAN wie deinen Computer und öffne diesen Bildschirm erneut.</string>
+    <string name="link_ask_title">Ist %1$s dein Computer?</string>
+    <string name="link_ask_body">Erlaube es nur, wenn der Computer denselben Code zeigt. Er erhält eine Kopie aller deiner Notizen.</string>
+    <string name="link_yes">Gleicher Code</string>
+    <string name="link_no">Nicht erlauben</string>
+    <string name="link_sending">Notizen werden an %1$s gesendet…</string>
+    <string name="link_sent">%1$s hat deine Notizen</string>
+    <string name="link_failed">Deine Notizen wurden nicht gesendet</string>
+    <string name="link_permission_title">Folio braucht dein lokales Netzwerk</string>
+    <string name="link_permission_body">Android fragt, bevor eine App mit anderen Geräten in deinem WLAN kommunizieren darf. Folio nutzt das nur auf diesem Bildschirm.</string>
+    <string name="link_allow">Erlauben</string>
+    <string name="link_known">Computer, die deine Notizen über diesen Bildschirm holen können</string>
+    <string name="link_forget">Vergessen</string>
+    <string name="link_blocked_title">Zu viele Versuche</string>
+    <string name="link_blocked_body">Mehrere Verbindungsversuche endeten ohne deine Zustimmung, deshalb antwortet Folio neuen Computern nicht mehr. Geh zurück und öffne diesen Bildschirm erneut, um fortzufahren.</string>
+</resources>

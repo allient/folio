@@ -214,6 +214,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     // The New note sheet's last colour, size and orientation, and the custom colours used lately.
     val paperStore = remember(context) { PaperColourStore(context) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showComputer by rememberSaveable { mutableStateOf(false) }
     var showPenSettings by remember { mutableStateOf(false) }
     if (showPenSettings) GlobalPenSettingsDialog { showPenSettings = false }
     var enableAfterFolderChoice by rememberSaveable { mutableStateOf(true) }
@@ -339,6 +340,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     Text(stringResource(R.string.main_open_failed_message), Modifier.padding(top = 14.dp))
                     Text(repository.loadError.orEmpty(), Modifier.padding(top = 14.dp), color = ChromeMuted, fontSize = 12.sp)
                 }
+                showComputer -> ComputerLinkScreen({ files.exportLibraryBackup(repository.notebooks, repository.library) }) { showComputer = false }
                 showSettings -> {
                     val settings = backup.state
                     com.allient.folio.home.BackupSettingsScreen(
@@ -535,6 +537,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         } },
                         onOpenSettings = { showSettings = true },
                         onOpenPenSettings = { showPenSettings = true },
+                        onOpenComputer = { showComputer = true },
                         onExportLibraryBackup = ::exportFullLibraryBackup,
                         templatePreview = { id, modifier -> NotebookPageThumbnail(NotebookPage(template = id), modifier) },
                         pagePreview = { id, paperColor, pageAspect, modifier ->

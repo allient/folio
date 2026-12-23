@@ -38,7 +38,9 @@ internal class Workspace(parent: File = File(System.getProperty("java.io.tmpdir"
     private val root = parent.let {
         it.listFiles { file -> file.isDirectory && file.name.startsWith(PREFIX) }.orEmpty().forEach { left ->
             val process = left.name.removePrefix(PREFIX).substringBefore('-').toLongOrNull() ?: return@forEach
-            if (ProcessHandle.of(process).isEmpty) left.deleteRecursively()
+            // The number of a process that ended can belong to a newer one.
+            val running = ProcessHandle.of(process).filter { it.info().startInstant().map { start -> start.toEpochMilli() <= left.lastModified() + 1000 }.orElse(true) }
+            if (running.isEmpty) left.deleteRecursively()
         }
         Files.createTempDirectory(it.toPath(), "$PREFIX${ProcessHandle.current().pid()}-").toFile()
     }
@@ -61,6 +63,9 @@ internal class Workspace(parent: File = File(System.getProperty("java.io.tmpdir"
         val file = File(root, "kept.folio")
         try { val name = kept.restore(file); return open(file, name) } finally { file.delete() }
     }
+
+    /** A place for a file that is on its way. */
+    fun incoming(): File = File.createTempFile("incoming", ".folio", root)
 
     fun close() { root.deleteRecursively() }
 

@@ -23,6 +23,14 @@
     <string name="remove_title">Remover deste computador</string>
     <string name="remove_body">A cópia criptografada das suas notas e a chave dela são excluídas deste computador. Seu tablet e seus arquivos não são alterados.</string>
     <string name="remove_failed">O Folio não conseguiu remover as notas deste computador. Tente novamente.</string>
+    <string name="link_title">Trazer notas do tablet</string>
+    <string name="link_steps">No tablet, abra Folio → Preferências → Mostrar em um computador. Os dois devem estar na mesma rede Wi-Fi. Seu tablet aparecerá aqui.</string>
+    <string name="link_address">Ou digite o endereço que o tablet mostra</string>
+    <string name="link_connect">Conectar</string>
+    <string name="link_code">Seu tablet deve mostrar este mesmo código. Se mostrar, toque em “Mesmo código” nele.</string>
+    <string name="link_getting">Trazendo suas notas…</string>
+    <string name="link_refused">O tablet não permitiu este computador.</string>
+    <string name="link_failed">O Folio não conseguiu trazer as notas. Verifique se “Mostrar em um computador” está aberto no tablet e se os dois estão na mesma rede Wi-Fi e tente novamente.</string>
     <plurals name="pages">
         <item quantity="one">%1$d página</item>
         <item quantity="many">%1$d páginas</item>

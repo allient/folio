@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Google Analytics (Firebase) sends anonymous usage statistics. Folio itself works offline. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Preferences → Show on a computer; asked on that screen only (Android 17+). -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- No advertising ID: Folio has no ads. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />

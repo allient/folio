@@ -18,11 +18,19 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.runDesktopComposeUiTest
+import com.allient.folio.desktop.resources.Res
+import com.allient.folio.desktop.resources.link_failed
+import com.allient.folio.desktop.resources.link_refused
 import com.allient.folio.home.HomePreferences
+import com.allient.folio.link.LinkServer
+import com.allient.folio.link.PairedDevice
+import com.allient.folio.link.TabletSide
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import java.io.File
 import java.util.Locale
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -120,6 +128,54 @@ class DesktopAppTest {
         open(File(directory, "bad.folio").apply { writeText("no") })
         waitForIdle()
         assertTrue(shows("problem") && shows("pages"))
+    }
+
+    private fun tablet(allow: Boolean) = object : TabletSide {
+        val devices = mutableListOf<PairedDevice>(); var asked = 0; val compared = CountDownLatch(1)
+        override val name = "My tablet"
+        override fun paired() = devices.toList()
+        override fun remember(device: PairedDevice) { devices += device }
+        override fun blocked() = Unit
+        override fun approve(name: String, code: String, gone: () -> Boolean): Boolean { asked++; compared.await(10, TimeUnit.SECONDS); return allow }
+        override fun library() = SampleLibrary.write(File(directory, "tablet").apply { mkdirs() })
+        override fun sending(name: String, fraction: Float) = Unit
+        override fun sent(name: String) = Unit
+        override fun failed(error: Exception) = throw error
+    }
+
+    @Test fun notesComeFromATabletWithACodeOnlyTheFirstTime() {
+        val tablet = tablet(true)
+        LinkServer(tablet).use { server -> server.start(); app {
+            onNodeWithTag("get-from-tablet").performClick()
+            assertTrue(shows("tablet-dialog"))
+            onNodeWithTag("tablet-address").performTextInput("127.0.0.1:${server.port}")
+            onNodeWithTag("tablet-connect").performClick()
+            waitUntil(timeoutMillis = 10_000) { shows("tablet-code") }
+            shot("tablet-code"); tablet.compared.countDown()
+            waitUntil(timeoutMillis = 10_000) { state.library != null && !state.opening }
+            assertEquals("My tablet", state.library!!.name); assertTrue(state.isKept && !shows("tablet-dialog"))
+            runOnIdle { state.get(FoundTablet("My tablet", "127.0.0.1", server.port)) }
+            val before = state.library
+            waitUntil(timeoutMillis = 10_000) { state.library !== before && !state.opening }
+            assertEquals(1, tablet.asked)
+        } }
+    }
+
+    @Test fun aRefusalAndAMissingTabletLeaveTheNotesAsTheyWere() {
+        val tablet = tablet(false).apply { compared.countDown() }
+        LinkServer(tablet).use { server -> server.start(); app {
+            open(SampleLibrary.write(directory)); val before = state.library
+            runOnIdle { state.get(FoundTablet("t", "127.0.0.1", server.port)) }
+            waitUntil(timeoutMillis = 10_000) { state.problem == Res.string.link_refused }
+            server.close(); runOnIdle { state.problem = null; state.get(FoundTablet("t", "127.0.0.1", server.port)) }
+            waitUntil(timeoutMillis = 10_000) { state.problem == Res.string.link_failed }
+            assertTrue(state.library === before && kept.tablets().isEmpty())
+        } }
+    }
+
+    @Test fun addressesAreReadAsTheTabletShowsThem() {
+        assertEquals(FoundTablet("192.168.1.20", "192.168.1.20", 43817), tabletAt(" 192.168.1.20:43817 "))
+        for (bad in listOf("", "192.168.1.20", "a:0", "a:70000", "http://a:80")) assertEquals(null, tabletAt(bad))
     }
 
     @Test fun notesComeBackNextTimeAndCanBeRemoved() {

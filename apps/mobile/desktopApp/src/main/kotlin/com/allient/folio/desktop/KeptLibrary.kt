@@ -1,6 +1,10 @@
 package com.allient.folio.desktop
 
+import com.allient.folio.link.PairedDevice
+import com.allient.folio.link.hex
+import com.allient.folio.link.unhex
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.File
 import java.io.IOException
@@ -16,16 +20,32 @@ import java.security.SecureRandom
  */
 internal class KeptLibrary(private val directory: File, private val vault: KeyVault?) {
     private val file = File(directory, "library.enc")
+    private val tablets = File(directory, "tablets.enc")
 
     val exists get() = file.exists()
 
+    private fun key(): ByteArray? = vault?.run { load()?.takeIf { it.size == EncryptedFile.KEY_BYTES } ?: ByteArray(EncryptedFile.KEY_BYTES).also { SecureRandom().nextBytes(it); save(it) } }
+
+    /** The tablets this computer is paired with, encrypted with the same key: whoever has their secrets can ask them for the notes. */
+    fun tablets(): List<PairedDevice> = if (!tablets.exists()) emptyList() else runCatching {
+        val key = vault?.load() ?: return emptyList()
+        val lines = ByteArrayOutputStream().also { EncryptedFile.read(tablets, key, it) }.toString(Charsets.UTF_8).lines()
+        lines.map { line -> line.split(' ', limit = 3).let { (id, secret, name) -> PairedDevice(id, name, secret.unhex()) } }
+    }.getOrDefault(emptyList()) // unreadable: the tablet asks again
+
+    @Synchronized fun remember(tablet: PairedDevice) {
+        val key = key() ?: return
+        directory.mkdirs()
+        val all = (tablets().filter { it.id != tablet.id } + tablet).takeLast(16)
+        EncryptedFile.write(tablets, key, all.joinToString("\n") { "${it.id} ${it.secret.hex()} ${it.name}" }.byteInputStream())
+    }
+
     /** Keeps [source] in place of what was kept. False where the system has no place for a key. */
-    fun keep(source: File, name: String): Boolean {
-        if (vault == null) return false
+    @Synchronized fun keep(source: File, name: String): Boolean {
         directory.mkdirs()
         // Encrypted anyway, but nobody else on this computer needs it. Windows' own rules already keep AppData private.
         runCatching { Files.setPosixFilePermissions(directory.toPath(), PosixFilePermissions.fromString("rwx------")) }
-        val key = vault.load()?.takeIf { it.size == EncryptedFile.KEY_BYTES } ?: ByteArray(EncryptedFile.KEY_BYTES).also { SecureRandom().nextBytes(it); vault.save(it) }
+        val key = key() ?: return false
         // The name goes inside too: it can say as much as a note.
         val title = name.toByteArray()
         val head = ByteBuffer.allocate(4 + title.size).putInt(title.size).put(title).array()
@@ -49,8 +69,9 @@ internal class KeptLibrary(private val directory: File, private val vault: KeyVa
         } finally { plain.delete() }
     }
 
-    /** Removes the notes and their key from this computer. */
-    fun remove() {
+    /** Removes the notes, the pairings and their key from this computer. */
+    @Synchronized fun remove() {
+        if (tablets.exists() && !tablets.delete()) throw IOException("The pairings could not be deleted")
         if (file.exists() && !file.delete()) throw IOException("The kept notes could not be deleted")
         vault?.delete()
     }

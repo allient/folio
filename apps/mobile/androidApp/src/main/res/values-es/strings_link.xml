@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Show on a computer": the screen that sends the notes to Folio for Mac and Windows. -->
+<resources>
+    <string name="link_title">Ver en un ordenador</string>
+    <string name="link_back">Atrás</string>
+    <string name="link_intro">Folio para Mac y Windows puede mostrar tus notas. Van directamente de este dispositivo a tu ordenador por tu propia red Wi-Fi, cifradas y solo mientras esta pantalla está abierta.</string>
+    <string name="link_waiting">Esperando a tu ordenador</string>
+    <string name="link_steps">En el ordenador, abre Folio, elige Traer notas de la tableta y luego %1$s. Si no aparece, escribe allí %2$s.</string>
+    <string name="link_no_network">Conecta este dispositivo a la misma red Wi-Fi que tu ordenador y vuelve a abrir esta pantalla.</string>
+    <string name="link_ask_title">¿%1$s es tu ordenador?</string>
+    <string name="link_ask_body">Permítelo solo si el ordenador muestra este mismo código. Recibirá una copia de todas tus notas.</string>
+    <string name="link_yes">Mismo código</string>
+    <string name="link_no">No permitir</string>
+    <string name="link_sending">Enviando tus notas a %1$s…</string>
+    <string name="link_sent">%1$s tiene tus notas</string>
+    <string name="link_failed">Tus notas no se enviaron</string>
+    <string name="link_permission_title">Folio necesita tu red local</string>
+    <string name="link_permission_body">Android pregunta antes de que una app pueda comunicarse con otros dispositivos de tu Wi-Fi. Folio solo lo usa en esta pantalla.</string>
+    <string name="link_allow">Permitir</string>
+    <string name="link_known">Ordenadores que pueden traer tus notas desde esta pantalla</string>
+    <string name="link_forget">Olvidar</string>
+    <string name="link_blocked_title">Demasiados intentos</string>
+    <string name="link_blocked_body">Varios intentos de conexión terminaron sin tu aprobación, así que Folio dejó de responder a ordenadores nuevos. Vuelve atrás y abre esta pantalla otra vez para continuar.</string>
+</resources>

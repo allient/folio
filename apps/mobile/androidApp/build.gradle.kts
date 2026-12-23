@@ -24,6 +24,7 @@ kotlin {
     }
 }
 dependencies {
+    implementation(project(":link"))
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // Handwriting to text (lasso → Convert to text). Language models download on first use.
     implementation("com.google.mlkit:digital-ink-recognition:19.0.0")

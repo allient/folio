@@ -40,6 +40,9 @@ import com.allient.folio.desktop.resources.app_icon
 import com.allient.folio.desktop.resources.file_menu
 import com.allient.folio.desktop.resources.cancel
 import com.allient.folio.desktop.resources.kept_unreadable
+import com.allient.folio.desktop.resources.link_failed
+import com.allient.folio.desktop.resources.link_refused
+import com.allient.folio.desktop.resources.link_title
 import com.allient.folio.desktop.resources.not_kept
 import com.allient.folio.desktop.resources.ok
 import com.allient.folio.desktop.resources.open_failed
@@ -49,6 +52,8 @@ import com.allient.folio.desktop.resources.remove_body
 import com.allient.folio.desktop.resources.remove_failed
 import com.allient.folio.desktop.resources.remove_title
 import com.allient.folio.home.HomePreferences
+import com.allient.folio.link.LinkCall
+import com.allient.folio.link.LinkRefusedException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +61,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -64,6 +70,7 @@ import java.awt.Desktop
 import java.awt.FileDialog
 import java.awt.datatransfer.DataFlavor
 import java.io.File
+import java.net.InetAddress
 
 /** What the window shows. */
 internal class DesktopState(private val workspace: Workspace, private val kept: KeptLibrary, private val scope: CoroutineScope) {
@@ -79,12 +86,47 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
     var folder by mutableStateOf<String?>(null)
 
     /** Opens [file] in place of what is open, which stays when the file can't be read, and keeps it on this computer. */
-    fun open(file: File): Job = working(Res.string.open_failed) {
-        show(withContext(Dispatchers.IO) { workspace.open(file) })
-        isKept = false
+    fun open(file: File): Job = working(Res.string.open_failed) { take(file, file.nameWithoutExtension) }
+
+    private suspend fun take(file: File, name: String) {
+        show(withContext(Dispatchers.IO) { workspace.open(file, name) })
         // The notes show even if the system refuses a place for their key.
-        isKept = withContext(Dispatchers.IO) { runCatching { kept.keep(file, file.nameWithoutExtension) }.getOrDefault(false) }
-        if (!isKept) problem = Res.string.not_kept
+        val saved = withContext(Dispatchers.IO) { runCatching { kept.keep(file, name) }.getOrDefault(false) }
+        // An older copy may still be there, and must stay removable.
+        isKept = saved || kept.exists
+        if (!saved) problem = Res.string.not_kept
+    }
+
+    private val turn = Mutex()
+
+    /** What the dialog for getting notes from a tablet shows; null while it is closed. */
+    var getting by mutableStateOf<Getting?>(null); private set
+    private var call: LinkCall? = null
+
+    fun chooseTablet() { if (!opening) getting = Getting.Choosing }
+    fun stopGetting() { getting = null; call?.close(); call = null }
+
+    /** Gets the library of [tablet], shows it and keeps it. */
+    fun get(tablet: FoundTablet): Job = scope.launch {
+        val mine = LinkCall()
+        call?.close(); call = mine; getting = Getting.Calling
+        // What the call reports counts only while it is the one the person is waiting for.
+        fun report(next: Getting) { scope.launch { if (call === mine) getting = next } }
+        var file: File? = null
+        try {
+            val target = withContext(Dispatchers.IO) { workspace.incoming() }
+            file = target
+            val name = withContext(Dispatchers.IO) { mine.use {
+                it.library(tablet.host, tablet.port, computerName(), kept.tablets(), target, { name, code -> report(Getting.Comparing(name, code)) },
+                    { paired -> runCatching { kept.remember(paired) } }, { fraction -> report(Getting.Receiving(fraction)) })
+            } }
+            if (call !== mine) return@launch
+            call = null; getting = null
+            working(Res.string.open_failed) { take(target, name) }.join()
+        } catch (error: CancellationException) { throw error }
+        catch (error: Exception) {
+            if (call === mine) { call = null; getting = null; problem = if (error is LinkRefusedException) Res.string.link_refused else Res.string.link_failed }
+        } finally { mine.close(); file?.delete() }
     }
 
     /** Shows the notes kept from last time, if any. */
@@ -109,15 +151,19 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
     }
 
     private fun working(failure: StringResource, work: suspend () -> Unit): Job = scope.launch {
-        if (opening) return@launch
+        // One after the other: a second file waits for the first.
+        turn.lock()
         opening = true
         try { work() }
         catch (error: CancellationException) { throw error }
         catch (_: Exception) { problem = failure }
         catch (_: OutOfMemoryError) { problem = failure }
-        finally { opening = false }
+        finally { opening = false; turn.unlock() }
     }
 }
+
+/** How this computer introduces itself to a tablet. */
+private fun computerName(): String = runCatching { InetAddress.getLocalHost().hostName.substringBefore('.') }.getOrNull()?.takeIf { it.isNotBlank() } ?: System.getProperty("os.name")
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -139,15 +185,16 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
         Surface(Modifier.fillMaxSize().dragAndDropTarget({ true }, drop), color = FolioColors.Background, contentColor = FolioColors.Ink) {
             val library = state.library; val note = state.notebook
             when {
-                library == null -> Welcome(chooseFile)
+                library == null -> Welcome(state::chooseTablet, chooseFile)
                 note != null -> NotebookViewer(note, state.pictures) { state.notebook = null }
-                else -> LibraryScreen(library, state.pictures, state.query, state.folder, { state.query = it }, { state.folder = it }, chooseFile, if (state.isKept) { { removing = true } } else null) { state.notebook = it }
+                else -> LibraryScreen(library, state.pictures, state.query, state.folder, { state.query = it }, { state.folder = it }, state::chooseTablet, chooseFile, if (state.isKept) { { removing = true } } else null) { state.notebook = it }
             }
             if (over) Box(Modifier.fillMaxSize().border(3.dp, FolioColors.Sage))
             if (state.opening) Box(Modifier.fillMaxSize().background(FolioColors.Background.copy(alpha = .7f)).testTag("opening"), Alignment.Center) { CircularProgressIndicator() }
             state.problem?.let { problem ->
                 AlertDialog({ state.problem = null }, { TextButton({ state.problem = null }) { Text(stringResource(Res.string.ok)) } }, Modifier.testTag("problem"), text = { Text(stringResource(problem)) })
             }
+            state.getting?.let { TabletDialog(it, { tablet -> state.get(tablet) }, state::stopGetting) }
             if (removing) AlertDialog({ removing = false },
                 { TextButton({ removing = false; state.removeKept() }, Modifier.testTag("remove-confirm")) { Text(stringResource(Res.string.remove), color = FolioColors.Danger) } },
                 dismissButton = { TextButton({ removing = false }) { Text(stringResource(Res.string.cancel)) } },
@@ -187,6 +234,7 @@ fun main(args: Array<String>) {
             }
             MenuBar { Menu(stringResource(Res.string.file_menu)) {
                 val mac = System.getProperty("os.name").startsWith("Mac")
+                Item(stringResource(Res.string.link_title), onClick = state::chooseTablet)
                 Item(open, shortcut = KeyShortcut(Key.O, meta = mac, ctrl = !mac), onClick = ::choose)
             } }
             DesktopApp(state, chooseFile = ::choose)

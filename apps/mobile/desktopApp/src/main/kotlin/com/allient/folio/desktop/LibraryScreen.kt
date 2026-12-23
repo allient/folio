@@ -29,6 +29,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -52,6 +53,7 @@ import com.allient.folio.Notebook
 import com.allient.folio.desktop.resources.Res
 import com.allient.folio.desktop.resources.all_notes
 import com.allient.folio.desktop.resources.infinite_canvas
+import com.allient.folio.desktop.resources.link_title
 import com.allient.folio.desktop.resources.nothing_found
 import com.allient.folio.desktop.resources.open_file
 import com.allient.folio.desktop.resources.pages
@@ -64,13 +66,14 @@ import com.composables.icons.lucide.FolderOpen
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.NotebookText
 import com.composables.icons.lucide.Search
+import com.composables.icons.lucide.TabletSmartphone
 import com.composables.icons.lucide.Trash2
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** What shows before a file is open. */
 @Composable
-internal fun Welcome(onOpen: () -> Unit) {
+internal fun Welcome(onTablet: () -> Unit, onOpen: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
         FolioIcon(Modifier.size(96.dp))
         Spacer(Modifier.height(24.dp))
@@ -78,12 +81,13 @@ internal fun Welcome(onOpen: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         Text(stringResource(Res.string.welcome_body), Modifier.widthIn(max = 460.dp), color = FolioColors.Muted, textAlign = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
-        Button(onOpen, Modifier.testTag("open-file")) { Text(stringResource(Res.string.open_file)) }
+        Button(onTablet, Modifier.testTag("get-from-tablet")) { Text(stringResource(Res.string.link_title)) }
+        TextButton(onOpen, Modifier.padding(top = 4.dp).testTag("open-file")) { Text(stringResource(Res.string.open_file)) }
     }
 }
 
 @Composable
-internal fun LibraryScreen(library: OpenLibrary, pictures: PagePictures, query: String, folder: String?, onQuery: (String) -> Unit, onFolder: (String?) -> Unit, onOpenFile: () -> Unit, onRemove: (() -> Unit)?, onNotebook: (Notebook) -> Unit) {
+internal fun LibraryScreen(library: OpenLibrary, pictures: PagePictures, query: String, folder: String?, onQuery: (String) -> Unit, onFolder: (String?) -> Unit, onTablet: () -> Unit, onOpenFile: () -> Unit, onRemove: (() -> Unit)?, onNotebook: (Notebook) -> Unit) {
     val shown = remember(library, query, folder) { library.find(query, folder) }
     Row(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.width(240.dp).fillMaxHeight().background(FolioColors.Sidebar), contentPadding = PaddingValues(12.dp)) {
@@ -92,6 +96,7 @@ internal fun LibraryScreen(library: OpenLibrary, pictures: PagePictures, query: 
                 SideRow(Lucide.NotebookText, stringResource(Res.string.all_notes), 0, folder == null, "folder-all") { onFolder(null) }
             }
             items(library.tree, key = { it.first.id }) { (each, depth) -> SideRow(Lucide.Folder, each.name, depth, folder == each.id, "folder-${each.name}") { onFolder(each.id) } }
+            item { SideRow(Lucide.TabletSmartphone, stringResource(Res.string.link_title), 0, false, "get-from-tablet", onTablet) }
             item { SideRow(Lucide.FolderOpen, stringResource(Res.string.open_file), 0, false, "open-file", onOpenFile) }
             if (onRemove != null) item { SideRow(Lucide.Trash2, stringResource(Res.string.remove_title), 0, false, "remove-kept", onRemove) }
         }

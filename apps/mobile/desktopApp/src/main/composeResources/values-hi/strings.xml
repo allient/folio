@@ -23,6 +23,14 @@
     <string name="remove_title">इस कंप्यूटर से हटाएँ</string>
     <string name="remove_body">आपके नोट्स की एन्क्रिप्टेड कॉपी और उसकी कुंजी इस कंप्यूटर से मिटा दी जाएँगी। आपके टैबलेट और फ़ाइलों में कोई बदलाव नहीं होगा।</string>
     <string name="remove_failed">Folio इस कंप्यूटर से नोट्स नहीं हटा सका। फिर से कोशिश करें।</string>
+    <string name="link_title">टैबलेट से नोट्स लाएँ</string>
+    <string name="link_steps">अपने टैबलेट पर Folio → प्राथमिकताएँ → कंप्यूटर पर दिखाएँ खोलें। दोनों एक ही Wi-Fi पर होने चाहिए। फिर आपका टैबलेट यहाँ दिखेगा।</string>
+    <string name="link_address">या टैबलेट पर दिख रहा पता लिखें</string>
+    <string name="link_connect">कनेक्ट करें</string>
+    <string name="link_code">आपके टैबलेट पर यही कोड दिखना चाहिए। अगर दिखे, तो वहाँ “वही कोड” पर टैप करें।</string>
+    <string name="link_getting">आपके नोट्स लाए जा रहे हैं…</string>
+    <string name="link_refused">टैबलेट ने इस कंप्यूटर को अनुमति नहीं दी।</string>
+    <string name="link_failed">Folio नोट्स नहीं ला सका। देखें कि टैबलेट पर “कंप्यूटर पर दिखाएँ” खुला है और दोनों एक ही Wi-Fi पर हैं, फिर से कोशिश करें।</string>
     <plurals name="pages">
         <item quantity="one">%1$d पृष्ठ</item>
         <item quantity="other">%1$d पृष्ठ</item>

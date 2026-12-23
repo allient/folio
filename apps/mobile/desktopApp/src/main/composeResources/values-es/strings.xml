@@ -23,6 +23,14 @@
     <string name="remove_title">Quitar de este ordenador</string>
     <string name="remove_body">La copia cifrada de tus notas y su clave se eliminan de este ordenador. Tu tableta y tus archivos no se tocan.</string>
     <string name="remove_failed">Folio no pudo quitar las notas de este ordenador. Inténtalo de nuevo.</string>
+    <string name="link_title">Traer notas de la tableta</string>
+    <string name="link_steps">En tu tableta, abre Folio → Preferencias → Ver en un ordenador. Ambos deben estar en la misma red Wi-Fi. Tu tableta aparecerá aquí.</string>
+    <string name="link_address">O escribe la dirección que muestra la tableta</string>
+    <string name="link_connect">Conectar</string>
+    <string name="link_code">Tu tableta debe mostrar este mismo código. Si es así, toca «Mismo código» en ella.</string>
+    <string name="link_getting">Trayendo tus notas…</string>
+    <string name="link_refused">La tableta no permitió este ordenador.</string>
+    <string name="link_failed">Folio no pudo traer las notas. Comprueba que «Ver en un ordenador» esté abierto en la tableta y que ambos estén en la misma red Wi-Fi, e inténtalo de nuevo.</string>
     <plurals name="pages">
         <item quantity="one">%1$d página</item>
         <item quantity="many">%1$d páginas</item>
