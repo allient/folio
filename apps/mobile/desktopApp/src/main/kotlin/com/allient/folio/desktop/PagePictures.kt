@@ -29,20 +29,22 @@ internal val Notebook.pageRatio get() = if (infiniteCanvas) 1.6f else pageHeight
 internal class PagePictures {
     private val images = PageImages()
     private val workers = Semaphore(maxOf(1, Runtime.getRuntime().availableProcessors() / 2))
-    private val pictures = lru<String, Picture>(48)
-    private val thumbnails = lru<String, Image>(400)
+    /** By page id, with the page they show: after a change on the tablet it is another object. */
+    private val pictures = lru<String, Pair<NotebookPage, Picture>>(48)
+    private val thumbnails = lru<String, Pair<NotebookPage, Image>>(400)
 
     private fun <K, V> lru(limit: Int) = object : LinkedHashMap<K, V>(16, .75f, true) {
         override fun removeEldestEntry(eldest: Map.Entry<K, V>) = size > limit
     }
 
-    fun ready(page: NotebookPage): Picture? = synchronized(pictures) { pictures[page.id] }
+    fun ready(page: NotebookPage): Picture? = synchronized(pictures) { pictures[page.id] }?.takeIf { it.first === page }?.second
 
     suspend fun picture(page: NotebookPage, ratio: Float): Picture = ready(page) ?: withContext(Dispatchers.Default) {
-        workers.withPermit { ready(page) ?: record(page, ratio).also { synchronized(pictures) { pictures[page.id] = it } } }
+        workers.withPermit { ready(page) ?: record(page, ratio).also { synchronized(pictures) { pictures[page.id] = page to it } } }
     }
 
-    private fun record(page: NotebookPage, ratio: Float): Picture {
+    /** A page that is not kept, for something made once. */
+    fun record(page: NotebookPage, ratio: Float): Picture {
         val recorder = PictureRecorder()
         val canvas = recorder.beginRecording(bounds(page, ratio), RTreeFactory())
         PagePainter(images).drawPage(canvas, page, PAGE_UNITS, PAGE_UNITS * ratio)
@@ -52,7 +54,7 @@ internal class PagePictures {
     /** The first page of [note] as a small picture, [width] pixels wide. */
     suspend fun thumbnail(note: Notebook, width: Int): Image? {
         val page = note.pages.firstOrNull() ?: return null
-        synchronized(thumbnails) { thumbnails["${page.id}/$width"] }?.let { return it }
+        synchronized(thumbnails) { thumbnails["${page.id}/$width"] }?.let { if (it.first === page) return it.second }
         return withContext(Dispatchers.Default) {
             workers.withPermit {
                 val height = (width * THUMBNAIL_RATIO).roundToInt()
@@ -70,7 +72,7 @@ internal class PagePictures {
                 } else canvas.scale(width / PAGE_UNITS, width / PAGE_UNITS)
                 canvas.drawPicture(picture)
                 surface.makeImageSnapshot()
-            }.also { synchronized(thumbnails) { thumbnails["${page.id}/$width"] = it } }
+            }.also { synchronized(thumbnails) { thumbnails["${page.id}/$width"] = page to it } }
         }
     }
 
