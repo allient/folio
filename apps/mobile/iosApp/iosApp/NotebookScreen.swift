@@ -837,7 +837,6 @@ private struct TextSheet: View {
     @State var face: String
     /// Plain typing in a fixed-width face: no fonts, symbols or corrections.
     var code = false
-    @State private var adding = false
     let save: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focused: Bool
@@ -846,14 +845,7 @@ private struct TextSheet: View {
         NavigationStack {
             VStack(spacing: 0) {
                 if !code {
-                    Picker("Font", selection: $face) {
-                        if face.isEmpty { Text("Original").tag("") }
-                        ForEach(TextFace.system + TextFace.hand + TextFace.own, id: \.self) { Text($0).tag($0) }
-                    }
-                    Button("Add font") { adding = true }
-                        .fileImporter(isPresented: $adding, allowedContentTypes: [.font]) { result in
-                            if case .success(let url) = result, let name = TextFace.add(url) { face = name }
-                        }
+                    FontRow(font: $face).padding(.horizontal).frame(minHeight: 44)
                 }
                 TextEditor(text: $text).focused($focused).padding()
                     .font(code ? .system(.body, design: .monospaced) : .body)

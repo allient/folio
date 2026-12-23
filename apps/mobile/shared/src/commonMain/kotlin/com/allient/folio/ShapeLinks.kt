@@ -9,10 +9,10 @@ import androidx.compose.ui.geometry.Rect
  * words centred in the shapes. With [plain] the straight lines and arrows of [StickyConnectors] follow too (a plain move
  * has its own path there). Sizes are the page's, in pixels; [boundsOf] measures a text the same way.
  */
-internal class ShapeLinks(
+class ShapeLinks(
     private val baseline: List<InkStroke>, selected: Set<String>, private val texts: List<InkText>,
     private val width: Float, private val height: Float, private val tolerance: Float, private val unbounded: Boolean,
-    private val index: StrokeIndex?, plain: Boolean,
+    private val index: ConnectorIndex?, plain: Boolean,
     private val editable: (InkStroke) -> Boolean, private val textMoves: (InkText) -> Boolean, private val boundsOf: (InkText) -> Rect,
 ) {
     private class Label(val text: InkText, val share: Float, val aside: Offset)
@@ -165,8 +165,35 @@ internal class ShapeLinks(
             }
         }
     }
+
+    companion object {
+        /** [after] with the lines under the words changed since [before] redrawn; [links] reads the page as it is after. */
+        fun relabelled(before: NotebookPage, after: NotebookPage, width: Float, height: Float, boundsOf: (InkText) -> Rect, links: () -> ShapeLinks): NotebookPage {
+            if (before.texts === after.texts || after.strokes.none { it.variant.startsWith("connector:") }) return after
+            val old = before.texts.toSet(); val new = after.texts.toSet()
+            val changed = (before.texts.filter { it !in new } + after.texts.filter { it !in old }).filter { it.kind == "plain" }.map { boundsOf(it).inflate(8f * width / 600f) }
+            if (changed.isEmpty()) return after
+            val found by lazy(LazyThreadSafetyMode.NONE, links)
+            var any = false
+            val strokes = after.strokes.map { s ->
+                val style = ShapeConnections.style(s) ?: return@map s
+                if (changed.none { it.overlaps(ShapeConnections.box(s, width, height).inflate(1f)) }) return@map s
+                found.redraw(s, style).let { if (it == s) s else { any = true; it } }
+            }
+            return if (any) after.copy(strokes = strokes) else after
+        }
+    }
 }
 
 /** This text moved so the centre of its box ([bounds], pixels) is at [center]. */
-internal fun InkText.centredAt(center: Offset, bounds: Rect, width: Float, height: Float) =
+fun InkText.centredAt(center: Offset, bounds: Rect, width: Float, height: Float) =
     copy(x = x + (center.x - bounds.center.x) / width, y = y + (center.y - bounds.center.y) / height)
+
+/** The points of [kind] inside [place] (pixels). Those with a fixed proportion (square, circle) go to its middle, not its corner. */
+fun centredShape(kind: ShapeKind, place: Rect, width: Float, height: Float): List<InkPoint> {
+    val points = ShapeGeometry.coded(kind, Offset(place.left / width, place.top / height), Offset(place.right / width, place.bottom / height), width, height, unbounded = true)
+    if (points.isEmpty()) return emptyList()
+    val dx = place.center.x / width - (points.minOf { it.first.x } + points.maxOf { it.first.x }) / 2f
+    val dy = place.center.y / height - (points.minOf { it.first.y } + points.maxOf { it.first.y }) / 2f
+    return points.map { (p, code) -> InkPoint(p.x + dx, p.y + dy, code) }
+}

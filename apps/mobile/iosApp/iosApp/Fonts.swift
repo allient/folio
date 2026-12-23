@@ -1,11 +1,13 @@
 import CoreText
 import SwiftUI
+import Shared
 
 /// The faces a text can be written in: three system ones and the handwritten fonts Folio ships on both platforms.
 enum TextFace {
     static let system = ["Sans", "Serif", "Mono"]
     static let hand = ["Excalifont", "Caveat", "PatrickHand", "Kalam", "ArchitectsDaughter", "IndieFlower",
-                       "ShadowsIntoLight", "GochiHand", "Handlee", "DancingScript"]
+                       "ShadowsIntoLight", "GochiHand", "Handlee", "DancingScript", "GreatVibes", "Sacramento", "Courgette",
+                       "Pacifico", "Delius", "Neucha", "NothingYouCouldDo", "CoveredByYourGrace"]
 
     static func bundled(_ name: String) -> String { Bundle.main.url(forResource: name, withExtension: "ttf")?.path ?? "" }
 
@@ -23,21 +25,71 @@ enum TextFace {
         return own.contains(name) ? "\(added)/\(name).ttf" : ""
     }
 
-    /// Keeps a copy of a TrueType or OpenType file the person picked. A font file is untrusted: it must be
-    /// at most 20 MB and readable as a font. Returns its name, or nil when it is refused.
-    static func add(_ url: URL) -> String? {
+    /// A face's name as it is shown: "PatrickHand" is Patrick Hand.
+    static func label(_ name: String) -> String {
+        system.contains(name) ? name : FontFiles.shared.familyName(file: name.hasPrefix("own-") ? String(name.dropFirst(4)) : name)
+    }
+
+    /// The person's font called [label], if they have it.
+    static func owned(_ label: String) -> String? { own.first { $0 == "own-" + label } }
+
+    /// A face to show its own name in.
+    static func sample(_ name: String, size: CGFloat) -> Font {
+        let file = source(name)
+        if !file.isEmpty, let face = font(file: file, size: size) { return Font(face) }
+        return .system(size: size, design: name == "Serif" ? .serif : name == "Mono" ? .monospaced : .default)
+    }
+
+    enum Picked { case added(String), refused(LocalizedStringKey) }
+    private static let limit = 20 * 1024 * 1024
+
+    /// Keeps the font in a file the person picked: TrueType, OpenType, or the ZIP font sites hand out, whose families
+    /// each give their regular style. The first one is the one to use.
+    static func add(_ url: URL) -> Picked {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard ["ttf", "otf"].contains(url.pathExtension.lowercased()),
-              let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= 20 * 1024 * 1024,
-              let faces = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor], !faces.isEmpty
-        else { return nil }
-        let name = url.deletingPathExtension().lastPathComponent.filter { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
-        let safe = "own-" + String(name.prefix(48))
-        let target = URL(fileURLWithPath: "\(added)/\(safe).ttf")
+        guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize else { return .refused("Folio couldn't read that file. Try again.") }
+        if url.pathExtension.lowercased() == "zip" {
+            let folder = NSTemporaryDirectory() + "fonts-" + UUID().uuidString
+            defer { try? FileManager.default.removeItem(atPath: folder) }
+            let kept = IosFontsKt.unpackFonts(path: url.path, folder: folder).compactMap { keep(URL(fileURLWithPath: $0.path), as: $0.name) }
+            return kept.first.map { .added($0) } ?? .refused("There is no TTF or OTF font inside that ZIP.")
+        }
+        if size > limit { return .refused("The font is larger than 20 MB.") }
+        guard ["ttf", "otf"].contains(url.pathExtension.lowercased()), let name = keep(url, as: FontFiles.shared.familyName(file: url.lastPathComponent))
+        else { return .refused("That file isn't a TrueType or OpenType font.") }
+        return .added(name)
+    }
+
+    /// Copies a font file into the person's fonts. A font file is untrusted: at most 20 MB, TrueType or OpenType (no web
+    /// font or collection) and readable as a font; its name never becomes a path as it came.
+    static func keep(_ url: URL, as label: String) -> String? {
+        guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= limit,
+              let file = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? file.close() }
+        guard let start = try? file.read(upToCount: 4), [Data([0, 1, 0, 0]), Data("OTTO".utf8), Data("true".utf8)].contains(start),
+              let faces = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor], !faces.isEmpty else { return nil }
+        let name = String(label.filter { $0.isLetter || $0.isNumber || " -_".contains($0) }.prefix(48)).trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return nil }
         try? FileManager.default.createDirectory(atPath: added, withIntermediateDirectories: true)
-        if !FileManager.default.fileExists(atPath: target.path), (try? FileManager.default.copyItem(at: url, to: target)) == nil { return nil }
-        return safe
+        // Another font of the same name stays: this one gets a number.
+        for copy in 1...50 {
+            let kept = "own-" + name + (copy == 1 ? "" : " \(copy)")
+            let target = "\(added)/\(kept).ttf"
+            if FileManager.default.contentsEqual(atPath: url.path, andPath: target) { return kept }
+            // Nor may it take the name of a removed font that notes still carry a copy of.
+            let used = "\((added as NSString).deletingLastPathComponent)/hand-fonts/\(kept).ttf"
+            if FileManager.default.fileExists(atPath: target)
+                || FileManager.default.fileExists(atPath: used) && !FileManager.default.contentsEqual(atPath: url.path, andPath: used) { continue }
+            return (try? FileManager.default.copyItem(at: url, to: URL(fileURLWithPath: target))) == nil ? nil : kept
+        }
+        return nil
+    }
+
+    static func remove(_ name: String) {
+        guard own.contains(name) else { return }
+        faces[source(name)] = nil
+        try? FileManager.default.removeItem(atPath: source(name))
     }
 
     private static var faces: [String: CTFontDescriptor] = [:]

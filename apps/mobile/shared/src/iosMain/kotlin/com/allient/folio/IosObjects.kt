@@ -17,7 +17,7 @@ private fun IosLibrary.editBlock(noteId: String, pageId: String, id: String, cha
 
 fun IosLibrary.styleText(noteId: String, pageId: String, id: String, size: Float, color: Int, bold: Boolean, italic: Boolean,
                          underline: Boolean, alignment: String, lineSpacing: Float) = editText(noteId, pageId, id) {
-    it.copy(size = size.coerceIn(8f, 96f), color = color, bold = bold, italic = italic, underline = underline, alignment = alignment,
+    it.copy(size = size.coerceIn(8f, maxOf(96f, it.size)), color = color, bold = bold, italic = italic, underline = underline, alignment = alignment,
         lineSpacing = lineSpacing.coerceIn(.7f, 2f))
 }
 
@@ -62,7 +62,7 @@ fun IosLibrary.turn(noteId: String, pageId: String, ids: List<String>, degrees: 
     val chosen = ids.toSet()
     val height = 600f / pageAspect(noteId)
     val angle = degrees * PI.toFloat() / 180f
-    editPage(noteId, pageId) { page ->
+    editLinked(noteId, pageId, chosen) { page ->
         page.copy(texts = page.texts.map { if (it.id in chosen && it.kind == "plain") it.copy(rotation = (it.rotation + degrees).mod(360f)) else it },
             images = page.images.map { if (it.id in chosen) it.copy(rotation = (it.rotation + degrees).mod(360f)) else it },
             strokes = page.inkMiddle(chosen).let { middle -> page.strokes.map { if (it.id in chosen) it.mapped(height, middle) { x, y -> x * cos(angle) - y * sin(angle) to x * sin(angle) + y * cos(angle) } else it } })
@@ -72,7 +72,7 @@ fun IosLibrary.turn(noteId: String, pageId: String, ids: List<String>, degrees: 
 /** Mirrors objects sideways, or up and down when [vertical]. */
 fun IosLibrary.mirror(noteId: String, pageId: String, ids: List<String>, vertical: Boolean) {
     val chosen = ids.toSet()
-    editPage(noteId, pageId) { page ->
+    editLinked(noteId, pageId, chosen) { page ->
         page.copy(texts = page.texts.map { if (it.id !in chosen || it.kind != "plain") it else if (vertical) it.copy(flipY = !it.flipY) else it.copy(flipX = !it.flipX) },
             images = page.images.map { if (it.id !in chosen) it else if (vertical) it.copy(flipY = !it.flipY) else it.copy(flipX = !it.flipX) },
             strokes = page.inkMiddle(chosen).let { middle -> page.strokes.map { if (it.id in chosen) it.mapped(1f, middle) { x, y -> if (vertical) x to -y else -x to y } else it } })
@@ -95,7 +95,7 @@ private fun InkStroke.mapped(height: Float, middle: Pair<Float, Float>?, move: (
 }
 
 /** Stretches a picture, note, table or shape so that its box ends [dx], [dy] further on, in page fractions. */
-fun IosLibrary.stretch(noteId: String, pageId: String, id: String, dx: Float, dy: Float) = editPage(noteId, pageId) { page ->
+fun IosLibrary.stretch(noteId: String, pageId: String, id: String, dx: Float, dy: Float) = editLinked(noteId, pageId, setOf(id)) { page ->
     fun wide(value: Float) = (value + dx).coerceAtLeast(.03f)
     fun high(value: Float) = (value + dy).coerceAtLeast(.02f)
     page.copy(
@@ -104,7 +104,7 @@ fun IosLibrary.stretch(noteId: String, pageId: String, id: String, dx: Float, dy
             if (image.id != id) image else maxOf(wide(image.width) / image.width, .05f).let { image.copy(width = image.width * it, height = image.height * it) }
         },
         blocks = page.blocks.map { if (it.id == id) it.copy(width = wide(it.width), height = high(it.height)) else it },
-        texts = page.texts.map { text -> if (text.id == id) text.copy(size = (text.size * (1 + dx * 2)).coerceIn(8f, 96f), boxWidth = wide(text.boxWidth)) else text },
+        texts = page.texts.map { text -> if (text.id == id) text.copy(size = (text.size * (1 + dx * 2)).coerceIn(8f, maxOf(400f, text.size)), boxWidth = wide(text.boxWidth)) else text },
         strokes = page.strokes.map { stroke ->
             if (stroke.id != id) stroke else {
                 val box = stroke.bounds

@@ -41,3 +41,14 @@ fun String.toSafeFileName(fallback: String): String {
     val capped = if (safe.length <= 100) safe else safe.take(100).let { if (it.last().isHighSurrogate()) it.dropLast(1) else it }
     return capped.trim().ifBlank { fallback }
 }
+
+/** [text] with its long lines broken between words so none is wider than [maxWidth], as [widthOf] measures them. A single longer word stays whole. */
+fun wrappedLines(text: String, maxWidth: Float, widthOf: (String) -> Float): List<String> = text.lines().flatMap { paragraph ->
+    val out = mutableListOf<String>()
+    var line = ""
+    paragraph.split(' ').forEach { word ->
+        val longer = if (line.isEmpty()) word else "$line $word"
+        if (line.isNotEmpty() && widthOf(longer) > maxWidth) { out += line; line = word } else line = longer
+    }
+    out + line
+}

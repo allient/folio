@@ -17,7 +17,8 @@ struct ObjectInspector: View {
                 if block.kind == "table" { TableStyle(library: library.core, noteId: noteId, pageId: pageId, table: block) }
                 else { NoteStyle(library: library.core, noteId: noteId, pageId: pageId, note: block) }
             } else if let shape = page?.strokes.first(where: { $0.id == id }) {
-                ShapeStyle(library: library.core, noteId: noteId, pageId: pageId, shape: shape)
+                if IosConnectKt.isArrow(stroke: shape) { ArrowStyle(library: library.core, noteId: noteId, pageId: pageId, arrow: shape) }
+                else { ShapeStyle(library: library.core, noteId: noteId, pageId: pageId, shape: shape) }
             }
         }
         .formStyle(.grouped)
@@ -35,8 +36,9 @@ struct ColorRow: View {
     let colors: [Int32]
     let selected: Int32
     var none = false
+    /// Shows the person's own colours too, and keeps the ones made here.
+    var mine = false
     let pick: (Int32) -> Void
-    @State private var custom: Color?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -50,13 +52,9 @@ struct ColorRow: View {
                     dot(selected: selected == color) { Circle().fill(Color(uiColor(color))).overlay(Circle().stroke(.quaternary)) } action: { pick(color) }
                         .accessibilityLabel("Colour")
                 }
-                ColorPicker("Custom colour", selection: Binding(get: { custom ?? Color(uiColor(selected)) }, set: { custom = $0 }), supportsOpacity: false).labelsHidden()
+                CustomColour(selected: selected, palette: mine ? colors : nil, pick: pick)
             }
-        }
-        // The picker reports every step of a drag; the page takes the colour it rests on.
-        .task(id: custom) {
-            guard let custom, (try? await Task.sleep(for: .milliseconds(250))) != nil else { return }
-            pick(custom.argb)
+            if mine { MyColours(palette: colors, selected: selected == 0 ? nil : selected, pick: pick) }
         }
     }
 
@@ -92,7 +90,7 @@ struct SettledSlider: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            LabeledContent(title) { Text(verbatim: String(format: format, moving ?? value)).monospacedDigit() }
+            LabeledContent(title) { Text(verbatim: String(format: format, locale: .current, moving ?? value)).monospacedDigit() }
             Slider(value: Binding(get: { min(max(moving ?? value, range.lowerBound), range.upperBound) }, set: { moving = $0 }), in: range) { editing in
                 guard !editing, let last = moving else { return }
                 settle(last)
@@ -126,9 +124,9 @@ private struct TextStyle: View {
             }
             .pickerStyle(.segmented)
         }
-        Section { ColorRow(title: "Text colour", colors: textInks, selected: text.color) { change(color: $0) } }
+        Section { ColorRow(title: "Text colour", colors: textInks, selected: text.color, mine: true) { change(color: $0) } }
         Section {
-            SettledSlider(title: "Text size", value: text.size, range: 8...96) { change(size: $0.rounded()) }
+            SettledSlider(title: "Text size", value: text.size, range: 8...max(96, text.size)) { change(size: $0.rounded()) }
             SettledSlider(title: "Line spacing", value: text.lineSpacing, range: 0.7...2, format: "%.1f") { change(spacing: $0) }
         }
     }
@@ -255,13 +253,13 @@ private struct TableStyle: View {
     }
 }
 
-private struct ShapeStyle: View {
+struct ShapeStyle: View {
     let library: IosLibrary
     let noteId: String
     let pageId: String
     let shape: InkStroke
 
-    private static let colors: [Int32] = [0xFF23_2927, 0xFF00_50A0, 0xFFC6_3D2F, 0xFF2F_7A68, 0xFFFF_D85A, 0xFF6A_3E8E, 0xFFFF_FFFF].map(argb)
+    static let colors: [Int32] = [0xFF23_2927, 0xFF00_50A0, 0xFFC6_3D2F, 0xFF2F_7A68, 0xFFFF_D85A, 0xFF6A_3E8E, 0xFFFF_FFFF].map(argb)
     private var border: Bool { UInt32(bitPattern: shape.color) >> 24 != 0 }
     private var opaque: Int32 { Int32(bitPattern: UInt32(bitPattern: shape.color) | 0xFF00_0000) }
     private var fill: Int32 { shape.fillColor?.int32Value ?? opaque }
@@ -273,15 +271,25 @@ private struct ShapeStyle: View {
 
     var body: some View {
         Section {
-            Picker("Line", selection: Binding(get: { shape.lineStyle }, set: { change(line: $0) })) {
-                Text("Solid").tag("solid")
-                Text("Dotted").tag("dotted")
-                Text("Dashed").tag("dashed")
-                Text("Dash dot").tag("dashdot")
-            }
+            LineStylePicker(style: shape.lineStyle) { change(line: $0) }
             SettledSlider(title: "Width", value: shape.width, range: 0.5...20, format: "%.1f") { change(width: $0) }
-            ColorRow(title: "Border colour", colors: Self.colors, selected: border ? shape.color : 0, none: true) { change(color: $0 == 0 ? nil : $0, border: $0 != 0) }
+            ColorRow(title: "Border colour", colors: Self.colors, selected: border ? shape.color : 0, none: true, mine: true) { change(color: $0 == 0 ? nil : $0, border: $0 != 0) }
         }
-        Section { ColorRow(title: "Fill colour", colors: Self.colors, selected: shape.filled ? fill : 0, none: true) { change(border: $0 == 0 ? true : nil, filled: $0 != 0, fill: $0 == 0 ? nil : $0) } }
+        if IosConnectKt.canFill(stroke: shape) { Section { ColorRow(title: "Fill colour", colors: Self.colors, selected: shape.filled ? fill : 0, none: true, mine: true) { change(border: $0 == 0 ? true : nil, filled: $0 != 0, fill: $0 == 0 ? nil : $0) } } }
+    }
+}
+
+/// Solid, dotted, dashed or dash dot, for shapes and arrows.
+struct LineStylePicker: View {
+    let style: String
+    let pick: (String) -> Void
+
+    var body: some View {
+        Picker("Line", selection: Binding(get: { style }, set: pick)) {
+            Text("Solid").tag("solid")
+            Text("Dotted").tag("dotted")
+            Text("Dashed").tag("dashed")
+            Text("Dash dot").tag("dashdot")
+        }
     }
 }

@@ -208,7 +208,7 @@ private func drawCode(_ block: InkBlock, frame: CGRect, width: CGFloat, context:
 /// A shape or fill from its points. Solids carry a code per point in the pressure: 0 lifts the pen, 0.25 is the
 /// filled outline, 0.5 a hidden edge and 1 a visible one.
 /// [pencil] is pen ink drawn here instead of on the canvas: on dark paper PencilKit shows black as white.
-private func drawShape(_ stroke: InkStroke, paperColor: String, size: CGSize, pencil: Bool = false) {
+func drawShape(_ stroke: InkStroke, paperColor: String, size: CGSize, pencil: Bool = false) {
     guard let first = stroke.points.first else { return }
     func at(_ point: InkPoint) -> CGPoint { CGPoint(x: CGFloat(point.x) * size.width, y: CGFloat(point.y) * size.height) }
     let inverted = pencil && stroke.color == Int32(bitPattern: 0xFF00_0000) && IosPaperKt.paperIsDark(paperColor: paperColor)
@@ -227,11 +227,14 @@ private func drawShape(_ stroke: InkStroke, paperColor: String, size: CGSize, pe
     }
     let coded = stroke.engine == "shape-v1" && stroke.points.contains { $0.pressure < 1 }
     if coded {
-        let outline = stroke.points.filter { $0.pressure == 0.25 }
-        if stroke.filled, outline.count >= 3 {
+        if stroke.filled {
+            // A solid's outline, an arrow's tips or every closed line of a stamp: all turn the same way, so none leaves a hole.
             let area = UIBezierPath()
-            area.move(to: at(outline[0]))
-            outline.dropFirst().forEach { area.addLine(to: at($0)) }
+            for outline in SolidPen.shared.fills(points: stroke.points) {
+                area.move(to: at(outline[0]))
+                outline.dropFirst().forEach { area.addLine(to: at($0)) }
+                area.close()
+            }
             fill.setFill(); area.fill()
         }
         let edges = UIBezierPath(), hidden = UIBezierPath()
@@ -324,6 +327,14 @@ struct PageObjectsLayer: View {
             }
         }
     }
+}
+
+/// A text's box on a page 600 wide and [height] tall, for the shared code that finds the words on arrows and in shapes.
+func measureText(_ text: InkText, height: Float) -> KotlinFloatArray {
+    let frame = textFrame(text, size: CGSize(width: 600, height: CGFloat(height)))
+    let box = KotlinFloatArray(size: 4)
+    for (at, side) in [frame.minX, frame.minY, frame.maxX, frame.maxY].enumerated() { box.set(index: Int32(at), value: Float(side)) }
+    return box
 }
 
 /// Every object that can be arranged with its box on a page of [size]: nothing of a hidden layer, nor of a locked one

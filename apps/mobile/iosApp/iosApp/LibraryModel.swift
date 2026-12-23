@@ -9,6 +9,7 @@ final class LibraryModel: ObservableObject {
     @Published var inkVersion = 0
 
     init() {
+        core.measureText = { text, height in measureText(text, height: height.floatValue) }
         core.onChange = { [weak self] in self?.revision += 1 }
         core.onPageEdited = { [weak self] noteId, before, after in self?.edited(noteId, before, after) }
         core.onStepsLost = { [weak self] in

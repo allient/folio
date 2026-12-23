@@ -60,7 +60,7 @@ final class Beautify: ObservableObject {
         guard let left = points.map(\.x).min(), let top = points.map(\.y).min(), let bottom = points.map(\.y).max() else { return }
         let chosen = CGFloat(UserDefaults.standard.float(forKey: "beautify-size"))
         let lines = CGFloat(text.components(separatedBy: "\n").count)
-        let size = chosen > 0 ? chosen : min(max(CGFloat(bottom - top) * 600 / aspect / lines / 1.25, 12), 96)
+        let size = chosen > 0 ? chosen : min(max(CGFloat(bottom - top) * 600 / aspect / lines / 1.25, 12), CGFloat(NotebookJsonReaderKt.LARGEST_TEXT_SIZE))
         let outlines = LetterOutlines.of(text, font: UserDefaults.standard.string(forKey: "beautify-font") ?? "Caveat",
                                          size: size, x: CGFloat(left), y: CGFloat(top), aspect: aspect)
         let letters = outlines.map { letter in letter.map { contour in contour.map { InkPoint(x: Float($0.x), y: Float($0.y), pressure: 1, elapsedMillis: 0) } } }
@@ -148,9 +148,7 @@ struct BeautifyOptions: View {
     var body: some View {
         NavigationStack {
             Form {
-                Picker("Font", selection: $font) {
-                    ForEach(TextFace.system + TextFace.hand + TextFace.own, id: \.self) { Text($0).tag($0) }
-                }
+                FontRow(font: $font)
                 Picker("Text size", selection: $size) {
                     Text("Automatic").tag(0.0)
                     ForEach([14.0, 18, 24, 32, 44], id: \.self) { Text("\(Int($0))").tag($0) }

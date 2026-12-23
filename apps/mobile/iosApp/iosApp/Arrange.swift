@@ -39,6 +39,7 @@ struct ArrangeLayer: View {
     @State private var tagging: [String] = []
     @State private var tag = ""
     @State private var styling = false
+    @State private var writing = false
 
     private var core: IosLibrary { library.core }
 
@@ -106,7 +107,9 @@ struct ArrangeLayer: View {
                     .accessibilityAddTraits([.isButton, .isSelected])
                     .position(x: frame.midX, y: frame.midY)
                 }
-                ForEach(frames, id: \.0) { id, frame in
+                let arrows = page.strokes.filter { IosConnectKt.isArrow(stroke: $0) }
+                let lines = Set(arrows.map(\.id))
+                ForEach(frames.filter { !lines.contains($0.0) }, id: \.0) { id, frame in
                     ObjectHandle(frame: frame, chosen: chosen.contains(id), resizes: chosen == [id], tapped: {
                         picked = chosen == [id] ? [] : [id]
                     }, moved: { move in
@@ -120,6 +123,21 @@ struct ArrangeLayer: View {
                     .accessibilityLabel(name(id))
                     .accessibilityAddTraits(chosen.contains(id) ? [.isButton, .isSelected] : .isButton)
                     .position(x: frame.midX, y: frame.midY)
+                }
+                // Over the shapes, which their ends touch.
+                ForEach(arrows.filter { arrow in frames.contains { $0.0 == arrow.id } }, id: \.id) { arrow in
+                    ArrowHandle(stroke: arrow, place: place, chosen: chosen.contains(arrow.id), tapped: { picked = chosen == [arrow.id] ? [] : [arrow.id] }, moved: { move in
+                        let ids = chosen.contains(arrow.id) ? Array(chosen) : [arrow.id]
+                        if !chosen.contains(arrow.id) { picked = [arrow.id] }
+                        core.moveObjects(noteId: noteId, pageId: page.id, ids: ids, dx: Float(move.width / place.size.width), dy: Float(move.height / place.size.height))
+                    })
+                }
+                if chosen.count == 1, let one = chosen.first, let shape = page.strokes.first(where: { $0.id == one }), IosLibraryKt.isDrawnShape(stroke: shape) {
+                    ConnectLayer(core: core, noteId: noteId, pageId: page.id, id: one, shape: shape, place: place) { id in
+                        picked = [id]
+                        show(id)
+                    }
+                    .id(one)
                 }
             }
             .overlay(alignment: .bottom) { bar(frames.filter { chosen.contains($0.0) }.map(\.1).reduce(inkFrame(place) ?? .null) { $0.union($1) }, place) }
@@ -147,6 +165,17 @@ struct ArrangeLayer: View {
         return page.images.contains { $0.id == id } ? Text("Picture") : Text("Shape")
     }
 
+    private func isArrow(_ id: String) -> Bool { page.strokes.contains { $0.id == id && IosConnectKt.isArrow(stroke: $0) } }
+
+    /// Brings an object added out of view on an infinite canvas onto the screen.
+    private func show(_ id: String) {
+        guard let viewport, let canvas = viewport.canvas, let now = core.notebook(id: noteId)?.pages.first(where: { $0.id == page.id }),
+              let frame = objectFrames(now, size: viewport.size).first(where: { $0.id == id })?.frame else { return }
+        let zoom = canvas.zoomScale
+        let box = CGRect(x: (frame.minX + viewport.origin.x) * zoom, y: (frame.minY + viewport.origin.y) * zoom, width: frame.width * zoom, height: frame.height * zoom)
+        canvas.scrollRectToVisible(box.insetBy(dx: -72, dy: -72), animated: true)
+    }
+
     private func styled(_ id: String) -> Bool {
         if let text = text(id) { return text.kind == "plain" }
         if let block = block(id) { return block.kind != "cover" }
@@ -168,6 +197,12 @@ struct ArrangeLayer: View {
                 }
             } else {
                 if let one { editButtons(one) }
+                if let one, core.takesWords(noteId: noteId, pageId: page.id, id: one) {
+                    Button("Text", systemImage: "character.cursor.ibeam") { writing = true }
+                        .popover(isPresented: $writing) {
+                            WordsPanel(core: core, noteId: noteId, pageId: page.id, id: one, arrow: isArrow(one)).presentationBackground(Color(.systemGroupedBackground))
+                        }
+                }
                 if let one, styled(one) {
                     Button("Style", systemImage: "paintpalette") { styling = true }
                         .popover(isPresented: $styling) {
@@ -303,7 +338,8 @@ private struct ObjectHandle: View {
             .frame(width: max(width + pull.width, 44), height: max(height + pull.height, 44))
             .contentShape(Rectangle())
             .onTapGesture(perform: tapped)
-            .gesture(DragGesture().onChanged { drag = $0.translation }.onEnded { drag = .zero; moved($0.translation) })
+            // Measured on the screen: this view moves with the finger, which halved the distance.
+            .gesture(DragGesture(coordinateSpace: .global).onChanged { drag = $0.translation }.onEnded { drag = .zero; moved($0.translation) })
             .overlay(alignment: .bottomTrailing) {
                 if resizes {
                     Circle().fill(.white).overlay(Circle().stroke(Color.accentColor, lineWidth: 2)).frame(width: 18, height: 18)

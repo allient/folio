@@ -12,6 +12,8 @@ interface ConnectorIndex {
     val ready: Boolean
     fun sync(strokes: List<InkStroke>)
     fun near(left: Float, top: Float, right: Float, bottom: Float): List<InkStroke>
+    /** The same for [strokes], in page order, ready or not. */
+    fun near(strokes: List<InkStroke>, left: Float, top: Float, right: Float, bottom: Float, padding: Float = 0f): List<InkStroke>
 }
 
 object StickyConnectors {

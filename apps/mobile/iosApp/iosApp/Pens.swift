@@ -118,6 +118,32 @@ struct PenPreset: Codable, Identifiable, Equatable {
     }
 
     init(_ pen: Pen) { brush = pen.rawValue; color = Int(pen.startColor); width = pen.startWidth }
+
+    /// The blacks and greys pens come with: the ink of a pen nobody gave a colour.
+    private static let plain = Set(Pen.allCases.map { $0.startColor & 0xFF_FFFF }.filter { rgb in
+        let parts = [rgb >> 16, rgb >> 8 & 255, rgb & 255]
+        return parts.max()! - parts.min()! <= 0x10
+    })
+
+    /// Another kind of pen, keeping the colour in use. Only a pen's own black or grey gives way, to the next pen's or to
+    /// a highlighter's colour (Android's `BrushCatalog.switchTo`).
+    mutating func become(_ pen: Pen) {
+        guard pen != self.pen else { return }
+        let rgb = UInt32(truncatingIfNeeded: color) & 0xFF_FFFF, next = pen.startColor & 0xFF_FFFF
+        let gives = Self.plain.contains(rgb) && (Self.plain.contains(next) || pen == .highlighter)
+        brush = pen.rawValue
+        color = Int(pen.startColor & 0xFF00_0000 | (gives ? next : rgb))
+        width = pen.startWidth
+    }
+
+    /// A ready-made style; an opacity the person set stays.
+    mutating func take(_ style: (name: String, width: Double, opacity: Double)) {
+        let own = !(pen.styles.map(\.opacity) + [1]).contains { abs($0 - opacity) < 0.01 }
+        width = style.width
+        if !own { opacity = style.opacity }
+    }
+
+    mutating func reset() { color = Int(pen.startColor); width = pen.startWidth }
 }
 
 /// Which brush drew each stroke, by PencilKit's per-stroke seed, since several brushes share an ink.
@@ -334,39 +360,70 @@ struct PenBar: View {
     }
 }
 
-/// The ready colours and the colour picker of the pen in the hand.
+/// The ready colours and the colour picker of the pen in the hand; [mine] adds the person's own under them.
 struct PenColours: View {
+    var mine = false
     @ObservedObject private var box = PenBox.shared
-    private let swatches: [UInt32] = [0xFF1E_2B28, 0xFF00_50A0, 0xFFC6_3D2F, 0xFF2F_7A68, 0xFFFF_D85A]
+    static let swatches: [Int32] = [0xFF1E_2B28, 0xFF00_50A0, 0xFFC6_3D2F, 0xFF2F_7A68, 0xFFFF_D85A].map { Int32(bitPattern: $0) }
+
+    private var colour: Int32 { Int32(bitPattern: UInt32(truncatingIfNeeded: box.current.color) | 0xFF00_0000) }
+    private func use(_ value: Int32) {
+        box.update { $0.color = Int(UInt32(truncatingIfNeeded: $0.color) & 0xFF00_0000 | UInt32(bitPattern: value) & 0xFF_FFFF) }
+    }
 
     var body: some View {
-        HStack(spacing: 4) {
-            ForEach(swatches, id: \.self) { value in
-                Button { box.update { $0.color = Int(UInt32(truncatingIfNeeded: $0.color) & 0xFF00_0000 | value & 0xFF_FFFF) } } label: {
-                    Circle().fill(Color(Color.argb(value))).frame(width: 24, height: 24)
-                        .overlay(Circle().stroke(Color.accentColor, lineWidth: UInt32(truncatingIfNeeded: box.current.color) & 0xFF_FFFF == value & 0xFF_FFFF ? 3 : 0).padding(-3))
-                        .frame(width: 36, height: 44)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 4) {
+                ForEach(Self.swatches, id: \.self) { value in
+                    Button { use(value) } label: {
+                        Circle().fill(Color(argb: value)).frame(width: 24, height: 24)
+                            .overlay(Circle().stroke(Color.accentColor, lineWidth: colour == value ? 3 : 0).padding(-3))
+                            .frame(width: 36, height: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Colour")
+                    .accessibilityAddTraits(colour == value ? .isSelected : [])
                 }
-                .accessibilityLabel("Colour")
+                CustomColour(selected: colour, palette: Self.swatches, pick: use)
             }
-            ColorPicker("Colour", selection: Binding(get: { Color(Color.argb(UInt32(truncatingIfNeeded: box.current.color) | 0xFF00_0000)) }, set: { picked in
-                var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-                UIColor(picked).getRed(&r, green: &g, blue: &b, alpha: &a)
-                func byte(_ part: CGFloat) -> UInt32 { UInt32((min(max(part, 0), 1) * 255).rounded()) }
-                box.update { $0.color = Int(UInt32(truncatingIfNeeded: $0.color) & 0xFF00_0000 | byte(r) << 16 | byte(g) << 8 | byte(b)) }
-            }), supportsOpacity: false)
-            .labelsHidden()
+            if mine { MyColours(palette: Self.swatches, selected: colour, pick: use) }
         }
+    }
+}
+
+/// A line of the pen in the hand, drawn by PencilKit on white like a page: dark ink would not show on the dark panel.
+private struct PenSample: View {
+    let preset: PenPreset
+
+    var body: some View {
+        Canvas { context, size in
+            let points = (0...40).map { step -> InkPoint in
+                let part = Float(step) / 40
+                return InkPoint(x: 0.06 + part * 0.88, y: 0.5 + sin(part * 2 * .pi) * 0.22, pressure: 0.35 + 0.6 * sin(part * .pi), elapsedMillis: Int64(step * 12))
+            }
+            // Widths are for a page 600 wide, shown at half a tablet's size.
+            let stroke = NativeStroke(brush: preset.brush, color: Pen.stored(Int32(truncatingIfNeeded: preset.color), preset.brush),
+                                      width: Float(preset.width * 600 / size.width), points: points)
+            // PencilKit turns dark ink light in the dark theme; this sample is on white paper.
+            var image = UIImage()
+            UITraitCollection(userInterfaceStyle: .light).performAsCurrent {
+                image = PencilInkSurface.drawing([stroke], size: size).image(from: CGRect(origin: .zero, size: size), scale: 2)
+            }
+            context.draw(Image(uiImage: image), in: CGRect(origin: .zero, size: size))
+        }
+        .frame(height: 64)
+        .background(.white, in: RoundedRectangle(cornerRadius: 10))
+        .environment(\.colorScheme, .light)
+        .accessibilityHidden(true)
     }
 }
 
 struct PenSettings: View {
     let reader: Bool
-    /// With the pen bar hidden, its colours are here.
-    var colours = false
     /// Clears the page: its active layer only, or every layer.
     let clear: (Bool) -> Void
     @ObservedObject private var box = PenBox.shared
+    @State private var more = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -374,46 +431,62 @@ struct PenSettings: View {
             if box.choice == .eraser {
                 eraser
             } else {
-                Picker("Pen", selection: Binding(get: { box.pen }, set: { pen in box.update { $0.brush = pen.rawValue; $0.width = min(max($0.width, pen.widths.lowerBound), pen.widths.upperBound) } })) {
-                    ForEach(Pen.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
-                }
-                if colours { PenColours().buttonStyle(.plain) }
-                HStack(spacing: 12) {
-                    Text("Width").accessibilityHidden(true)
-                    Slider(value: Binding(get: { box.current.width }, set: { value in box.update { $0.width = value } }), in: box.pen.widths)
-                        .accessibilityLabel("Width")
-                    Text(verbatim: box.current.width.formatted(.number.precision(.fractionLength(1)))).monospacedDigit().frame(width: 40, alignment: .trailing).foregroundStyle(.secondary).accessibilityHidden(true)
-                }
-                HStack(spacing: 12) {
-                    Text("Opacity").accessibilityHidden(true)
-                    Slider(value: Binding(get: { box.current.opacity }, set: { value in box.update { $0.opacity = value } }), in: 0.1...1)
-                        .accessibilityLabel("Opacity")
-                    Text(box.current.opacity, format: .percent.precision(.fractionLength(0))).monospacedDigit().frame(width: 48, alignment: .trailing).foregroundStyle(.secondary).accessibilityHidden(true)
-                }
-                Section("Ready-made") {
-                    ForEach(box.pen.styles, id: \.name) { style in
-                        Button { box.update { $0.width = style.width; $0.opacity = style.opacity } } label: {
-                            HStack {
-                                Text(LocalizedStringKey(style.name)).foregroundStyle(Color.primary)
-                                Spacer()
-                                // On white like a page: dark ink would not show on the dark panel.
-                                Capsule().fill(Color(Color.argb(UInt32(truncatingIfNeeded: box.current.color) | 0xFF00_0000))).opacity(style.opacity)
-                                    .frame(width: 64, height: min(max(style.width, 1), 20))
-                                    .frame(width: 84, height: 28).background(.white, in: RoundedRectangle(cornerRadius: 8))
-                                    .accessibilityHidden(true)
-                            }
-                        }
+                Section {
+                    Picker("Pen", selection: Binding(get: { box.pen }, set: { pen in box.update { $0.become(pen) } })) {
+                        ForEach(Pen.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
                     }
+                    styles
+                    PenSample(preset: box.current)
+                    HStack(spacing: 12) {
+                        Text("Width").accessibilityHidden(true)
+                        Slider(value: Binding(get: { box.current.width }, set: { value in box.update { $0.width = value } }), in: box.pen.widths)
+                            .accessibilityLabel("Width")
+                        Text(verbatim: box.current.width.formatted(.number.precision(.fractionLength(1)))).monospacedDigit().frame(width: 40, alignment: .trailing).foregroundStyle(.secondary).accessibilityHidden(true)
+                    }
+                    PenColours(mine: true)
                 }
                 Section {
-                    Button("Duplicate pen", systemImage: "plus.square.on.square") { box.duplicate(); dismiss() }
-                    if box.presets.count > 1 {
-                        Button("Delete pen", systemImage: "trash", role: .destructive) { box.delete(); dismiss() }
+                    DisclosureGroup(isExpanded: $more) {
+                        HStack(spacing: 12) {
+                            Text("Opacity").accessibilityHidden(true)
+                            Slider(value: Binding(get: { box.current.opacity }, set: { value in box.update { $0.opacity = value } }), in: 0.1...1)
+                                .accessibilityLabel("Opacity")
+                            Text(box.current.opacity, format: .percent.precision(.fractionLength(0))).monospacedDigit().frame(width: 48, alignment: .trailing).foregroundStyle(.secondary).accessibilityHidden(true)
+                        }
+                        Button("Duplicate pen", systemImage: "plus.square.on.square") { box.duplicate(); dismiss() }
+                        Button("Reset pen", systemImage: "arrow.counterclockwise") { box.update { $0.reset() } }
+                        if box.presets.count > 1 {
+                            Button("Delete pen", systemImage: "trash", role: .destructive) { box.delete(); dismiss() }
+                        }
+                    } label: {
+                        LabeledContent("More settings") { if !more { Text("Opacity \(Int((box.current.opacity * 100).rounded())) %") } }
                     }
                 }
             }
         }
-        .frame(minWidth: 380, minHeight: 520)
+        .frame(minWidth: 380, minHeight: 600)
+    }
+
+    /// The chosen pen's ready-made styles.
+    private var styles: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(box.pen.styles, id: \.name) { style in
+                    let on = abs(box.current.width - style.width) < 0.05
+                    Button { box.update { $0.take(style) } } label: {
+                        Text(LocalizedStringKey(style.name)).font(.footnote).foregroundStyle(Color.primary)
+                            .padding(.horizontal, 12).frame(minHeight: 36)
+                            .background(on ? Color.accentColor.opacity(0.18) : Color(.tertiarySystemFill), in: Capsule())
+                            .overlay(Capsule().stroke(Color.accentColor, lineWidth: on ? 1.5 : 0))
+                            .frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, 2)
+        }
+        .accessibilityLabel("Ready-made")
     }
 
     @ViewBuilder

@@ -103,7 +103,7 @@ internal class StrokeIndex : ConnectorIndex {
      * The strokes of [strokes] whose boxes meet the box (page fractions) grown by [padding], in page order: through the
      * tree when it is ready, else by looking at every stroke's box.
      */
-    fun near(strokes: List<InkStroke>, left: Float, top: Float, right: Float, bottom: Float, padding: Float = 0f): List<InkStroke> {
+    override fun near(strokes: List<InkStroke>, left: Float, top: Float, right: Float, bottom: Float, padding: Float): List<InkStroke> {
         val l = left - padding; val t = top - padding; val r = right + padding; val b = bottom + padding
         if (!ready) return strokes.filter { s -> s.points.isNotEmpty() && s.bounds.let { it.left <= r && it.right >= l && it.top <= b && it.bottom >= t } }
         sync(strokes)

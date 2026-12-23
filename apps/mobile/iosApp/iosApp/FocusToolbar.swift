@@ -301,7 +301,7 @@ struct FocusToolbar<Tool: View, Stop: View>: View {
             .onAppear { scroll.scrollTo(pens.current.id) }
         }
         .frame(width: vertical ? side : length, height: vertical ? length : side)
-        .popover(isPresented: $settings) { PenSettings(reader: false, colours: true, clear: clear).presentationBackground(Color(.systemGroupedBackground)) }
+        .popover(isPresented: $settings) { PenSettings(reader: false, clear: clear).presentationBackground(Color(.systemGroupedBackground)) }
     }
 
     private func held(_ title: LocalizedStringKey, _ symbol: String, on: Bool, mark: Color? = nil, action: @escaping () -> Void) -> some View {

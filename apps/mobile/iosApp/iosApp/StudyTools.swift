@@ -181,28 +181,19 @@ struct StampSheet: View {
             HStack(spacing: 8) {
                 if showsStamps {
                     ForEach(stampGroups, id: \.self) { id in
-                        chip(stampGroup == id) { group = id } label: { Text(StickerWords.name("group." + id)).font(.subheadline) }
+                        Chip(selected: stampGroup == id) { group = id } label: { Text(StickerWords.name("group." + id)).font(.subheadline) }
                     }
                 } else {
                     ForEach(Array(sets.enumerated()), id: \.offset) { index, set in
-                        chip(group == "emoji:\(index)" || (group == "emoji" && index == 0)) { group = "emoji:\(index)" } label: { Text(set.icon).font(.title3) }
+                        Chip(selected: group == "emoji:\(index)" || (group == "emoji" && index == 0)) { group = "emoji:\(index)" } label: { Text(set.icon).font(.title3) }
                         if set.field == "medical" {
-                            chip(group == "anatomy") { group = "anatomy" } label: { Text("Anatomy").font(.subheadline) }
+                            Chip(selected: group == "anatomy") { group = "anatomy" } label: { Text("Anatomy").font(.subheadline) }
                         }
                     }
                 }
             }
             .padding(.horizontal)
         }
-    }
-
-    private func chip(_ selected: Bool, action: @escaping () -> Void, @ViewBuilder label: () -> some View) -> some View {
-        Button(action: action) {
-            label().padding(.horizontal, 14).frame(minHeight: 40)
-                .background(selected ? Color.accentColor.opacity(0.2) : Color(.secondarySystemFill), in: Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     @ViewBuilder
@@ -269,5 +260,21 @@ private struct StampPreview: View {
             context.stroke(dashed, with: .color(.primary), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
         }
         .frame(width: 72, height: 72)
+    }
+}
+
+/// One choice in a row that scrolls sideways.
+struct Chip<Label: View>: View {
+    let selected: Bool
+    let action: () -> Void
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        Button(action: action) {
+            label().padding(.horizontal, 14).frame(minHeight: 40)
+                .background(selected ? Color.accentColor.opacity(0.2) : Color(.secondarySystemFill), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

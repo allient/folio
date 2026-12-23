@@ -203,15 +203,7 @@ internal object HandwritingLayout {
      * its box sized to the widest line. Text is drawn only where it has line breaks, so they are written into it.
      */
     fun fit(block: InkText, maxWidth: Float, widthOf: (String) -> Float = { width(it, block) }): InkText {
-        val wrapped = block.text.lines().flatMap { paragraph ->
-            val out = mutableListOf<String>()
-            var line = ""
-            paragraph.split(' ').forEach { word ->
-                val longer = if (line.isEmpty()) word else "$line $word"
-                if (line.isNotEmpty() && widthOf(longer) > maxWidth) { out += line; line = word } else line = longer
-            }
-            out + line
-        }
+        val wrapped = wrappedLines(block.text, maxWidth, widthOf)
         val widest = wrapped.maxOf(widthOf)
         return block.copy(text = wrapped.joinToString("\n"), boxWidth = (widest + .02f).coerceIn(.08f, 1f))
     }
