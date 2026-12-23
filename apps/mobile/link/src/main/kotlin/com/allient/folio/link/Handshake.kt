@@ -30,7 +30,7 @@ internal class Handshake private constructor(val channel: SecureChannel, val pee
     fun pairedDevice() = PairedDevice(sha256("id".toByteArray(), pairing).copyOf(ID).hex(), peer, pairing)
 
     companion object {
-        private val MAGIC = "FOLIOLINK1".toByteArray()
+        private val MAGIC = "FOLIOLINK2".toByteArray()
         /** A browser that wants to see a note ([ViewServer]). */
         val VIEW_MAGIC = "FOLIOVIEW1".toByteArray()
         private const val NONCE = 16

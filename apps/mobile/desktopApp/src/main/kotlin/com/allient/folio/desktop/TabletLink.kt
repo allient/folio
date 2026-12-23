@@ -31,7 +31,6 @@ import com.allient.folio.desktop.resources.cancel
 import com.allient.folio.desktop.resources.link_address
 import com.allient.folio.desktop.resources.link_code
 import com.allient.folio.desktop.resources.link_connect
-import com.allient.folio.desktop.resources.link_getting
 import com.allient.folio.desktop.resources.link_steps
 import com.allient.folio.desktop.resources.link_title
 import com.allient.folio.link.LINK_SERVICE
@@ -85,12 +84,11 @@ internal class TabletSearch(onFound: (FoundTablet) -> Unit, onLost: (String) -> 
     }
 }
 
-/** How far getting the notes from a tablet is. */
+/** How far reaching a tablet is. */
 internal sealed interface Getting {
     data object Choosing : Getting
     data object Calling : Getting
     data class Comparing(val tablet: String, val code: String) : Getting
-    data class Receiving(val fraction: Float) : Getting
 }
 
 /** "192.168.1.20:43817", as the tablet shows it. */
@@ -131,10 +129,6 @@ internal fun TabletDialog(state: Getting, onTablet: (FoundTablet) -> Unit, onClo
                 is Getting.Comparing -> {
                     Text(stringResource(Res.string.link_code))
                     Text(state.code.chunked(3).joinToString(" "), Modifier.padding(top = 16.dp).testTag("tablet-code"), fontSize = 40.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, letterSpacing = 2.sp)
-                }
-                is Getting.Receiving -> {
-                    Text(stringResource(Res.string.link_getting))
-                    if (state.fraction > 0f) LinearProgressIndicator({ state.fraction }, Modifier.padding(top = 16.dp).fillMaxWidth()) else LinearProgressIndicator(Modifier.padding(top = 16.dp).fillMaxWidth())
                 }
             }
         } })

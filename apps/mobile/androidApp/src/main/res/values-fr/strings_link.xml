@@ -3,21 +3,20 @@
 <resources>
     <string name="link_title">Afficher sur un ordinateur</string>
     <string name="link_back">Retour</string>
-    <string name="link_intro">Folio pour Mac et Windows peut afficher vos notes. Elles vont directement de cet appareil à votre ordinateur par votre propre Wi-Fi, chiffrées, et seulement tant que cet écran est ouvert.</string>
+    <string name="link_intro">Folio pour Mac et Windows peut afficher vos notes. Elles vont directement de cet appareil à votre ordinateur par votre propre Wi-Fi, chiffrées, jusqu’à ce que vous arrêtiez ou quittiez Folio.</string>
     <string name="link_waiting">En attente de votre ordinateur</string>
     <string name="link_steps">Sur l’ordinateur, ouvrez Folio, choisissez Récupérer les notes de la tablette, puis %1$s. S’il n’apparaît pas, saisissez-y %2$s.</string>
     <string name="link_no_network">Connectez cet appareil au même Wi-Fi que votre ordinateur, puis rouvrez cet écran.</string>
     <string name="link_ask_title">%1$s est-il votre ordinateur ?</string>
-    <string name="link_ask_body">Autorisez-le seulement si l’ordinateur affiche ce même code. Il recevra une copie de toutes vos notes.</string>
+    <string name="link_ask_body">Autorisez-le seulement si l’ordinateur affiche ce même code. Il recevra une copie de toutes vos notes et pourra envoyer des livres ici.</string>
     <string name="link_yes">Même code</string>
     <string name="link_no">Ne pas autoriser</string>
-    <string name="link_sending">Envoi de vos notes à %1$s…</string>
-    <string name="link_sent">%1$s a reçu vos notes</string>
-    <string name="link_failed">Vos notes n’ont pas été envoyées</string>
+    <string name="link_connected">Connecté à %1$s</string>
+    <string name="link_connected_body">Il affiche vos notes pendant que vous écrivez. Vous pouvez fermer cet écran : le partage continue jusqu’à ce que vous touchiez Arrêter ou quittiez Folio.</string>
     <string name="link_permission_title">Folio a besoin de votre réseau local</string>
-    <string name="link_permission_body">Android demande votre accord avant qu’une application communique avec d’autres appareils de votre Wi-Fi. Folio ne l’utilise que sur cet écran.</string>
+    <string name="link_permission_body">Android demande votre accord avant qu’une application communique avec d’autres appareils de votre Wi-Fi. Folio ne l’utilise que pour afficher vos notes là où vous le demandez.</string>
     <string name="link_allow">Autoriser</string>
-    <string name="link_known">Ordinateurs pouvant recevoir vos notes depuis cet écran</string>
+    <string name="link_known">Ordinateurs qui se connectent sans code</string>
     <string name="link_forget">Oublier</string>
     <string name="link_blocked_title">Trop de tentatives</string>
     <string name="link_blocked_body">Plusieurs tentatives de connexion se sont terminées sans votre accord ; Folio ne répond donc plus aux nouveaux ordinateurs. Revenez en arrière et rouvrez cet écran pour continuer.</string>

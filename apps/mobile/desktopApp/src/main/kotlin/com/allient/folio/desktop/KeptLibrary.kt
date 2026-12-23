@@ -15,14 +15,33 @@ import java.nio.file.attribute.PosixFilePermissions
 import java.security.SecureRandom
 
 /**
- * The notes this computer keeps: the last library opened, encrypted, with its key in [vault]. The original stays with the
- * person (the tablet or the file), so a copy that can't be read is only opened again, never repaired.
+ * The notes this computer keeps, encrypted, with their key in [vault]: the last file opened, or what a tablet sent ([notes]),
+ * whichever came last. The original stays with the person, so a copy that can't be read is only got again, never repaired.
  */
 internal class KeptLibrary(private val directory: File, private val vault: KeyVault?) {
     private val file = File(directory, "library.enc")
     private val tablets = File(directory, "tablets.enc")
 
-    val exists get() = file.exists()
+    private val synced = File(directory, "notes")
+
+    /** Whether notes can be shown from here. */
+    val complete get() = file.exists() || KeptNotes.complete(synced)
+    /** Whether there is anything to remove, also from a tablet that left halfway. */
+    val exists get() = file.exists() || !synced.list().isNullOrEmpty()
+
+    /** The notes of a tablet, kept piece by piece; null where the system has no place for a key. */
+    @Synchronized fun notes(): KeptNotes? { prepare(); return KeptNotes(synced, key() ?: return null) }
+    /** The notes of a tablet, when they are what is kept. */
+    fun keptNotes(): KeptNotes? = if (!KeptNotes.complete(synced) || file.exists() && file.lastModified() > KeptNotes.age(synced)) null
+        else KeptNotes(synced, vault?.load() ?: throw IOException("The key of the kept notes is gone"))
+    /** The notes of a tablet took the place of the file. */
+    @Synchronized fun dropFile() { file.delete() }
+
+    private fun prepare() {
+        directory.mkdirs()
+        // Encrypted anyway, but nobody else on this computer needs it. Windows' own rules already keep AppData private.
+        runCatching { Files.setPosixFilePermissions(directory.toPath(), PosixFilePermissions.fromString("rwx------")) }
+    }
 
     private fun key(): ByteArray? = vault?.run { load()?.takeIf { it.size == EncryptedFile.KEY_BYTES } ?: ByteArray(EncryptedFile.KEY_BYTES).also { SecureRandom().nextBytes(it); save(it) } }
 
@@ -42,14 +61,13 @@ internal class KeptLibrary(private val directory: File, private val vault: KeyVa
 
     /** Keeps [source] in place of what was kept. False where the system has no place for a key. */
     @Synchronized fun keep(source: File, name: String): Boolean {
-        directory.mkdirs()
-        // Encrypted anyway, but nobody else on this computer needs it. Windows' own rules already keep AppData private.
-        runCatching { Files.setPosixFilePermissions(directory.toPath(), PosixFilePermissions.fromString("rwx------")) }
+        prepare()
         val key = key() ?: return false
         // The name goes inside too: it can say as much as a note.
         val title = name.toByteArray()
         val head = ByteBuffer.allocate(4 + title.size).putInt(title.size).put(title).array()
         source.inputStream().use { EncryptedFile.write(file, key, SequenceInputStream(ByteArrayInputStream(head), it)) }
+        synced.deleteRecursively()
         return true
     }
 
@@ -72,7 +90,7 @@ internal class KeptLibrary(private val directory: File, private val vault: KeyVa
     /** Removes the notes, the pairings and their key from this computer. */
     @Synchronized fun remove() {
         if (tablets.exists() && !tablets.delete()) throw IOException("The pairings could not be deleted")
-        if (file.exists() && !file.delete()) throw IOException("The kept notes could not be deleted")
+        if (file.exists() && !file.delete() || !synced.deleteRecursively()) throw IOException("The kept notes could not be deleted")
         vault?.delete()
     }
 

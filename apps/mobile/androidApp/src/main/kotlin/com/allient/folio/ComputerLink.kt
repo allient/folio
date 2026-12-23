@@ -1,11 +1,12 @@
 package com.allient.folio
 
-import android.Manifest
+import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -25,7 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,7 +36,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,15 +49,20 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.allient.folio.home.LibrarySettings
 import com.allient.folio.link.LINK_SERVICE
+import com.allient.folio.link.LinkAsk
+import com.allient.folio.link.LinkReply
 import com.allient.folio.link.LinkServer
 import com.allient.folio.link.PairedDevice
 import com.allient.folio.link.TabletSide
+import com.allient.folio.link.ViewReply
 import com.allient.folio.link.hex
 import com.allient.folio.link.unhex
 import com.composables.icons.lucide.ArrowLeft
@@ -87,8 +91,7 @@ internal sealed interface LinkState {
     data object Waiting : LinkState
     /** [reply] belongs to this question only, so a late tap never answers the next one. */
     data class Asking(val computer: String, val code: String, val reply: CompletableFuture<Boolean> = CompletableFuture()) : LinkState
-    data class Sending(val computer: String, val fraction: Float) : LinkState
-    data class Sent(val computer: String) : LinkState
+    data class Connected(val computer: String) : LinkState
     data object Failed : LinkState
     data object Blocked : LinkState
 }
@@ -100,14 +103,30 @@ internal fun localAddress(): String? = runCatching {
         .flatMap { it.inetAddresses.toList() }.firstOrNull { it is Inet4Address && it.isSiteLocalAddress }?.hostAddress
 }.getOrNull()
 
-/** Shares the library with computers on the same network between [start] and [stop], never otherwise. */
-internal class ComputerLink(private val context: Context, private val post: (() -> Unit) -> Unit, private val pack: () -> File) : TabletSide {
+/**
+ * **Show on a computer**: Folio for Mac and Windows shows all notes, live. New computers are let in only while the screen for it
+ * is [open]; with one connected the sharing goes on without it, until the person stops it or leaves Folio. The computer gets
+ * only what it does not have yet ([LibraryFeed]), can send books, and can change nothing here.
+ *
+ * State and the public functions belong to the main thread; [TabletSide] is called by the server.
+ */
+internal class ComputerLink(private val context: Context, private val post: (() -> Unit) -> Unit, private val importBook: (File) -> Boolean) : TabletSide {
     var state by mutableStateOf<LinkState>(LinkState.Waiting); private set
     var address by mutableStateOf<String?>(null); private set
     var computers by mutableStateOf<List<PairedDevice>>(emptyList()); private set
+    var running by mutableStateOf(false); private set
+    var open by mutableStateOf(false); private set
     private val paired = PairedComputers(context)
     private var server: LinkServer? = null
     private var announced: NsdManager.RegistrationListener? = null
+    private val application = context.applicationContext as Application
+    private val leaving = LeavingFolio(::stop)
+    /** When the question on the screen came up. */
+    private var askedAt = 0L
+
+    /** What the server's threads read: replaced as a whole, never changed. */
+    @Volatile private var shared = SharedLibrary(emptyList(), LibrarySettings(), null)
+    private val feed = LibraryFeed { path -> File(path).takeIf { it.isFile }?.run { "${length()} ${lastModified()}" } }
 
     override val name: String = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() } ?: Build.MODEL
 
@@ -115,7 +134,9 @@ internal class ComputerLink(private val context: Context, private val post: (() 
         if (server != null) return
         computers = paired.all(); state = LinkState.Waiting
         val next = try { LinkServer(this) } catch (_: java.io.IOException) { state = LinkState.Failed; return }
-        next.start(); server = next
+        ReceivedBooks.clean(context)
+        next.start(); server = next; running = true; current = this
+        application.registerActivityLifecycleCallbacks(leaving)
         refreshAddress()
         val listener = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(info: NsdServiceInfo) = Unit
@@ -134,63 +155,108 @@ internal class ComputerLink(private val context: Context, private val post: (() 
     fun stop() {
         announced?.let { runCatching { context.getSystemService(NsdManager::class.java).unregisterService(it) } }
         announced = null
+        if (server != null) application.unregisterActivityLifecycleCallbacks(leaving)
         server?.close(); server = null
+        (state as? LinkState.Asking)?.reply?.complete(false)
+        if (current === this) current = null
+        running = false; state = LinkState.Waiting
     }
 
-    /** The person's answer to [LinkState.Asking]. */
-    fun answer(question: LinkState.Asking, yes: Boolean) { question.reply.complete(yes); if (state == question) state = LinkState.Waiting }
+    fun show() { open = true; if (allowed(context)) start() }
+    /** The screen was closed: that ends a sharing nobody uses. */
+    fun hide() {
+        open = false
+        (state as? LinkState.Asking)?.let { answer(it, false) }
+        if (connected == null) stop()
+    }
+    private var connected: String? = null
+
+    /** Called on every change of the library or of the note on the screen ([live]). */
+    fun update(notes: List<Notebook>, library: LibrarySettings, live: String?) { shared = SharedLibrary(notes, library, live); server?.changed() }
+
+    /** The person's answer to [LinkState.Asking]. A yes counts only once the question was there long enough to read, as in [BrowserShare.answer]. */
+    fun answer(question: LinkState.Asking, yes: Boolean) {
+        if (state !== question || yes && SystemClock.elapsedRealtime() - askedAt < BrowserShare.READING_MS) return
+        question.reply.complete(yes); state = resting()
+    }
+    private fun resting() = connected?.let(LinkState::Connected) ?: LinkState.Waiting
     fun forget(id: String) { paired.forget(id); computers = paired.all() }
 
-    // From here on the server's thread calls.
+    // From here on the server's threads call.
     override fun paired() = paired.all()
     override fun remember(device: PairedDevice) { paired.add(device); post { computers = paired.all() } }
     override fun approve(name: String, code: String, gone: () -> Boolean): Boolean {
         val question = LinkState.Asking(name, code)
-        post { state = question }
+        post { if (running && open) { state = question; askedAt = SystemClock.elapsedRealtime() } else question.reply.complete(false) }
         val yes = question.await(gone)
-        if (!yes) post { if (state == question) state = LinkState.Waiting }
+        post { if (state === question) state = resting() }
         return yes
     }
-    override fun blocked() = post { state = LinkState.Blocked }
-    override fun library() = pack()
-    override fun sending(name: String, fraction: Float) = post { state = LinkState.Sending(name, fraction) }
-    override fun sent(name: String) = post { state = LinkState.Sent(name) }
-    override fun failed(error: Exception) = post { state = LinkState.Failed }
+    override fun blocked() = post { if (running && connected == null) state = LinkState.Blocked }
+    override fun connected(name: String) { feed.begin(); post { if (running) { connected = name; if (state !is LinkState.Asking) state = resting() } } }
+    override fun left(name: String) = post { connected = null; if (state is LinkState.Connected) state = resting() }
+
+    override fun news(): ViewReply? {
+        // A note too big for the memory of the moment is left out until it changes; the next one follows.
+        repeat(MAX_SKIPPED) { try { return feed.next(shared)?.let { ViewReply(it.kind, it.text.toByteArray()) } } catch (error: OutOfMemoryError) { AppAnalytics.recordFailure(error, "computer_link") } }
+        return null
+    }
+
+    override fun answer(ask: Int, body: ByteArray): ViewReply {
+        val now = shared; val what = String(body)
+        return try {
+            when (ask) {
+                LinkAsk.PAGE -> feed.page(now, what.substringBefore('\n'), what.substringAfter('\n'))?.let { ViewReply(LinkReply.PAGE, it) }
+                LinkAsk.FILE -> feed.file(now, what)?.let(::File)?.takeIf { it.isFile && it.length() <= BackupSizes.MAX_ASSET_BYTES }?.let { file -> ViewReply(LinkReply.FILE, file.length()) { file.inputStream().buffered() } }
+                else -> null
+            }
+        } catch (error: OutOfMemoryError) { AppAnalytics.recordFailure(error, "computer_link"); null } ?: ViewReply(LinkReply.NONE)
+    }
+    override fun expectBook(name: String, size: Long) = ReceivedBooks.expect(context, name, size)
+    override fun takeBook(file: File) = ReceivedBooks.take(file, importBook)
 
     companion object {
+        private const val MAX_SKIPPED = 20
+        /** The one that is running, for the reader, which is a screen of its own. */
+        var current by mutableStateOf<ComputerLink?>(null); private set
         /** Android 17 asks before an app may use the local network. */
         const val PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
         fun allowed(context: Context) = Build.VERSION.SDK_INT < 37 || context.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED
     }
 }
 
-/** **Show on a computer**: while it is open, Folio on a computer of the same network can get the notes. */
+/** While [link] runs without its screen, a sign that says so. [browser]'s own sign goes below it. */
 @Composable
-internal fun ComputerLinkScreen(pack: () -> File, onBack: () -> Unit) {
-    val context = LocalContext.current; val view = LocalView.current
-    val latestPack by rememberUpdatedState(pack)
-    val link = remember { ComputerLink(context.applicationContext, { view.post(it) }) { latestPack() } }
+internal fun ComputerLinkSign(link: ComputerLink, aboveBar: Dp = 0.dp, onOpen: (() -> Unit)? = null) {
+    val view = LocalView.current; val browser = BrowserShare.current
+    // A sleeping screen would end the sharing. The browser's sign does the same on this view, so this one looks again when that changes.
+    DisposableEffect(view, link.running, browser) { val before = view.keepScreenOn; if (link.running) view.keepScreenOn = true; onDispose { view.keepScreenOn = before } }
+    if (link.running && !link.open) SharingSign("computer-link", (link.state as? LinkState.Connected)?.let { stringResource(R.string.link_connected, it.computer) } ?: stringResource(R.string.link_waiting),
+        aboveBar + if (browser != null && !browser.open) 64.dp else 0.dp, onOpen, link::stop)
+}
+
+/** The screen of [link]: while it is open, Folio on a computer of the same network can connect. */
+@Composable
+internal fun ComputerLinkScreen(link: ComputerLink, onBack: () -> Unit) {
+    val context = LocalContext.current
     var allowed by remember { mutableStateOf(ComputerLink.allowed(context)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
     val owner = LocalLifecycleOwner.current
     BackHandler(onBack = onBack)
     DisposableEffect(owner, allowed) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_START) { if (allowed) link.start() else allowed = ComputerLink.allowed(context) }
-            if (event == Lifecycle.Event.ON_STOP) link.stop()
-        }
+        // Leaving Folio stopped it.
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_START) { allowed = ComputerLink.allowed(context); link.show() } }
         owner.lifecycle.addObserver(observer)
-        onDispose { owner.lifecycle.removeObserver(observer); link.stop() }
+        onDispose { owner.lifecycle.removeObserver(observer) }
     }
+    DisposableEffect(link) { onDispose(link::hide) }
     LaunchedEffect(link) { while (true) { delay(3000); link.refreshAddress() } }
-    // A sleeping screen would stop the sharing in the middle.
-    DisposableEffect(view) { val before = view.keepScreenOn; view.keepScreenOn = true; onDispose { view.keepScreenOn = before } }
-    ComputerLinkContent(allowed, link.state, link.address, link.computers, link.name, { ask.launch(ComputerLink.PERMISSION) }, link::answer, link::forget, onBack)
+    ComputerLinkContent(allowed, link.state, link.address, link.computers, link.name, { ask.launch(ComputerLink.PERMISSION) }, link::answer, link::forget, onBack, link::stop.takeIf { link.state is LinkState.Connected }?.let { stop -> { stop(); onBack() } })
 }
 
 @Composable
 internal fun ComputerLinkContent(allowed: Boolean, state: LinkState, address: String?, computers: List<PairedDevice>, name: String,
-                                 onAllow: () -> Unit, onAnswer: (LinkState.Asking, Boolean) -> Unit, onForget: (String) -> Unit, onBack: () -> Unit) {
+                                 onAllow: () -> Unit, onAnswer: (LinkState.Asking, Boolean) -> Unit, onForget: (String) -> Unit, onBack: () -> Unit, onStop: (() -> Unit)? = null) {
     val back = stringResource(R.string.link_back)
     Column(Modifier.fillMaxSize().background(FolioColors.Background).testTag("computer-link")) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -215,18 +281,21 @@ internal fun ComputerLinkContent(allowed: Boolean, state: LinkState, address: St
                                 // Spaced for the eye, read digit by digit by TalkBack.
                                 Text(state.code.chunked(3).joinToString(" "), Modifier.padding(vertical = 14.dp).testTag("computer-link-code").semantics { contentDescription = state.code.toList().joinToString(" ") },
                                     fontSize = 40.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, letterSpacing = 2.sp)
+                                var ready by remember(state) { mutableStateOf(false) }
+                                LaunchedEffect(state) { delay(BrowserShare.READING_MS); ready = true }
                                 Row {
-                                    Button({ onAnswer(state, true) }, Modifier.heightIn(min = 48.dp).testTag("computer-link-yes")) { Text(stringResource(R.string.link_yes)) }
+                                    Button({ onAnswer(state, true) }, Modifier.heightIn(min = 48.dp).testTag("computer-link-yes"), enabled = ready) { Text(stringResource(R.string.link_yes)) }
                                     TextButton({ onAnswer(state, false) }, Modifier.padding(start = 8.dp).heightIn(min = 48.dp).testTag("computer-link-no")) { Text(stringResource(R.string.link_no)) }
                                 }
                             }
                             state is LinkState.Blocked -> { Heading(stringResource(R.string.link_blocked_title)); Body(stringResource(R.string.link_blocked_body)) }
-                            state is LinkState.Sending -> {
-                                Heading(stringResource(R.string.link_sending, state.computer))
-                                if (state.fraction > 0f) LinearProgressIndicator({ state.fraction }, Modifier.padding(top = 14.dp).fillMaxWidth()) else LinearProgressIndicator(Modifier.padding(top = 14.dp).fillMaxWidth())
+                            state is LinkState.Connected -> {
+                                Heading(stringResource(R.string.link_connected, state.computer)); Body(stringResource(R.string.link_connected_body))
+                                if (onStop != null) Button(onStop, Modifier.padding(top = 14.dp).heightIn(min = 48.dp).testTag("computer-link-end")) { Text(stringResource(R.string.share_stop)) }
                             }
+                            state is LinkState.Failed -> { Heading(stringResource(R.string.link_title)); Body(stringResource(R.string.share_failed)) }
                             else -> {
-                                Heading(when (state) { is LinkState.Sent -> stringResource(R.string.link_sent, state.computer); LinkState.Failed -> stringResource(R.string.link_failed); else -> stringResource(R.string.link_waiting) })
+                                Heading(stringResource(R.string.link_waiting))
                                 Body(if (address == null) stringResource(R.string.link_no_network) else stringResource(R.string.link_steps, name, address))
                             }
                         }

@@ -11,22 +11,28 @@ import com.allient.folio.migrateInfiniteCanvas
 import java.io.File
 import java.nio.file.Files
 
-/** The notes of one opened file. Its pictures and fonts are in [directory] until [close]. */
-internal class OpenLibrary(val name: String, notebooks: List<Notebook>, val folders: List<NoteFolder>, private val directory: File) {
+/** The notes of one opened file or, with [mirrored], of a tablet. Their pictures and fonts are in [directory] until [close]. */
+internal class OpenLibrary(val name: String, notebooks: List<Notebook>, val folders: List<NoteFolder>, private val directory: File, val mirrored: Mirrored? = null, before: OpenLibrary? = null) {
     val notebooks = notebooks.filter { it.deletedAt == 0L }.sortedByDescending { it.updatedAt }
     val tree = folders.folderTree()
-    private val searched: Map<String, List<String>> = this.notebooks.associate { note ->
-        note.id to listOf(note.title) + note.tags + note.pages.flatMap { page ->
+    val media get() = File(directory, "media")
+    private class Words(val note: Notebook, val all: List<String>)
+    private val searched: Map<String, Words> = this.notebooks.associate { note ->
+        note.id to (before?.searched?.get(note.id)?.takeIf { it.note === note } ?: Words(note, listOf(note.title) + note.tags + note.pages.flatMap { page ->
             page.texts.map { it.text } + page.blocks.filter { it.kind == InkBlock.Sticky }.map { it.text } + page.outline
-        }
+        }))
     }
+
+    /** The same library after the tablet sent something. */
+    fun updated(now: Mirrored) = OpenLibrary(now.name, now.notes.map { it.notebook }, now.folders, directory, now, this)
 
     /** The notebooks of [folder] and the folders inside it (null: all) that hold every word of [query]. */
     fun find(query: String, folder: String?): List<Notebook> {
         val inside = folder?.let { folders.withSubfolders(setOf(it)) }
-        return notebooks.filter { (inside == null || it.folderId in inside) && matchesAll(query, searched.getValue(it.id)) }
+        return notebooks.filter { (inside == null || it.folderId in inside) && matchesAll(query, searched.getValue(it.id).all) }
     }
 
+    fun note(id: String?) = notebooks.firstOrNull { it.id == id }
     fun close() { directory.deleteRecursively() }
 }
 
@@ -47,9 +53,9 @@ internal class Workspace(parent: File = File(System.getProperty("java.io.tmpdir"
 
     /** Reads a `.folio` or `.knotes` file; the file itself is never changed. Throws when it is damaged or unsafe. */
     fun open(file: File, name: String = file.nameWithoutExtension): OpenLibrary {
-        val directory = Files.createTempDirectory(root.toPath(), "library").toFile()
+        val directory = directory()
         try {
-            val media = File(directory, "media").apply { mkdirs() }
+            val media = File(directory, "media")
             val read = FolioArchives(media.path, File(directory, "scratch").path).read(file.path)
             return OpenLibrary(name, read.notebooks.map(::migrateInfiniteCanvas), read.settings.activeFolders, directory)
         } catch (error: Throwable) {
@@ -58,14 +64,23 @@ internal class Workspace(parent: File = File(System.getProperty("java.io.tmpdir"
         }
     }
 
+    /** An empty library for what a tablet will send. */
+    fun mirror(name: String) = OpenLibrary(name, emptyList(), emptyList(), directory(), Mirrored(name))
+
+    private fun directory() = Files.createTempDirectory(root.toPath(), "library").toFile().also { File(it, "media").mkdirs() }
+
     /** Opens the copy this computer keeps. */
     fun open(kept: KeptLibrary): OpenLibrary {
+        kept.keptNotes()?.let { notes ->
+            val empty = mirror("")
+            return try { empty.updated(notes.load(empty.media)) } catch (error: Throwable) { empty.close(); throw error }
+        }
         val file = File(root, "kept.folio")
         try { val name = kept.restore(file); return open(file, name) } finally { file.delete() }
     }
 
-    /** A place for a file that is on its way. */
-    fun incoming(): File = File.createTempFile("incoming", ".folio", root)
+    /** A place for a file that is being made. */
+    fun making(end: String): File = File.createTempFile("making", end, root)
 
     fun close() { root.deleteRecursively() }
 

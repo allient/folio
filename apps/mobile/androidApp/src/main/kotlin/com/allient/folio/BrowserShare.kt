@@ -114,8 +114,7 @@ internal class BrowserShare(private val context: Context, private val post: (() 
         if (server != null) return
         val next = try { ViewServer(this, ViewServer.PORT, SITE, context.packageName.endsWith(".dev")) { context.assets.open("viewer/index.html").use { it.readBytes() } } }
         catch (_: java.io.IOException) { state = ShareState.Failed; return }
-        // Books that never arrived whole because Folio was closed.
-        File(context.cacheDir, "exports/received").listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 3_600_000 }?.forEach { it.deleteRecursively() }
+        ReceivedBooks.clean(context)
         next.offline = offline; next.start(); server = next
         running = true; state = ShareState.Waiting; current = this
         application.registerActivityLifecycleCallbacks(leaving)
@@ -154,17 +153,7 @@ internal class BrowserShare(private val context: Context, private val post: (() 
         if (running && !all && live != shared.only) stop() else server?.changed()
     }
 
-    /** Ends when the last of Folio's screens is gone: the reader is one of its own. */
-    private val leaving = object : Application.ActivityLifecycleCallbacks {
-        private var away = 0
-        override fun onActivityStarted(activity: Activity) { away-- }
-        override fun onActivityStopped(activity: Activity) { if (++away > 0 && !activity.isChangingConfigurations) { away = 0; stop() } }
-        override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
-        override fun onActivityResumed(activity: Activity) = Unit
-        override fun onActivityPaused(activity: Activity) = Unit
-        override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
-        override fun onActivityDestroyed(activity: Activity) = Unit
-    }
+    private val leaving = LeavingFolio(::stop)
 
     // From here on the server's threads call.
 
@@ -257,15 +246,8 @@ internal class BrowserShare(private val context: Context, private val post: (() 
     /** Reads a file made only for this and deletes it. */
     private class Disposable(private val file: File) : java.io.FilterInputStream(file.inputStream().buffered()) { override fun close() { super.close(); file.delete() } }
 
-    override fun expectBook(name: String, size: Long): File? {
-        val kind = name.substringAfterLast('.', "").lowercase()
-        if (shared.only != null || size > ReaderStore.MAX_DOCUMENT_BYTES || kind != "pdf" && kind != "epub") return null
-        val title = name.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.').toSafeFileName("Book") + ".$kind"
-        // It is there twice for a moment: here and in the reader's folder.
-        if (context.cacheDir.usableSpace < size * 2 + 100L * 1024 * 1024) return null
-        return File(context.cacheDir, "exports/received/${UUID.randomUUID()}/$title").apply { parentFile?.mkdirs() }
-    }
-    override fun takeBook(file: File) = try { shared.only == null && importBook(file) } catch (_: Exception) { false } finally { file.delete(); file.parentFile?.delete() }
+    override fun expectBook(name: String, size: Long) = if (shared.only != null) null else ReceivedBooks.expect(context, name, size)
+    override fun takeBook(file: File) = ReceivedBooks.take(file) { shared.only == null && importBook(it) }
 
     companion object {
         const val SITE = "https://folio.allient.io"
@@ -275,6 +257,36 @@ internal class BrowserShare(private val context: Context, private val post: (() 
         /** The one that is running, for the reader, which is a screen of its own. */
         var current by mutableStateOf<BrowserShare?>(null); private set
     }
+}
+
+/** Calls [stop] when the last of Folio's screens is gone: the reader is one of its own. */
+internal class LeavingFolio(private val stop: () -> Unit) : Application.ActivityLifecycleCallbacks {
+    private var away = 0
+    override fun onActivityStarted(activity: Activity) { away-- }
+    override fun onActivityStopped(activity: Activity) { if (++away > 0 && !activity.isChangingConfigurations) { away = 0; stop() } }
+    override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
+    override fun onActivityResumed(activity: Activity) = Unit
+    override fun onActivityPaused(activity: Activity) = Unit
+    override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
+    override fun onActivityDestroyed(activity: Activity) = Unit
+}
+
+/** Books on their way here from a browser or a computer, each in a folder of its own until it is in the reader's library. */
+internal object ReceivedBooks {
+    private fun folder(context: Context) = File(context.cacheDir, "exports/received")
+
+    /** Where to put the book called [name], or null when it is not one, or too big. */
+    fun expect(context: Context, name: String, size: Long): File? {
+        val kind = name.substringAfterLast('.', "").lowercase()
+        if (size > ReaderStore.MAX_DOCUMENT_BYTES || kind != "pdf" && kind != "epub") return null
+        val title = name.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.').toSafeFileName("Book") + ".$kind"
+        // It is there twice for a moment: here and in the reader's folder.
+        if (context.cacheDir.usableSpace < size * 2 + 100L * 1024 * 1024) return null
+        return File(folder(context), "${UUID.randomUUID()}/$title").apply { parentFile?.mkdirs() }
+    }
+    fun take(file: File, import: (File) -> Boolean) = try { import(file) } catch (_: Exception) { false } finally { file.delete(); file.parentFile?.delete() }
+    /** Removes books that never arrived whole because Folio was closed. */
+    fun clean(context: Context) { folder(context).listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 3_600_000 }?.forEach { it.deleteRecursively() } }
 }
 
 /** Waits up to two minutes for the person, or until the other side is [gone]. */
@@ -300,14 +312,18 @@ internal fun BrowserShareUi(share: BrowserShare, aboveBar: Dp = 0.dp) {
         FolioDialogSurface(Modifier.widthIn(max = 480.dp).fillMaxWidth()) { BrowserShareContent(share, allowed) { ask.launch(ComputerLink.PERMISSION) } }
     }
     // Also after a browser left: it may come back, and the person should know that the sharing goes on.
-    if (share.running && !share.open) Box(Modifier.fillMaxSize().navigationBarsPadding().padding(12.dp).padding(bottom = aboveBar), Alignment.BottomCenter) {
+    if (share.running && !share.open) SharingSign("browser-share", (share.state as? ShareState.Watching)?.let { stringResource(R.string.share_watching, it.browser) } ?: stringResource(R.string.share_waiting), aboveBar, { share.show(null) }, share::stop)
+}
+
+/** Says, over everything, that notes are being shown elsewhere, with a way to stop it. */
+@Composable
+internal fun SharingSign(tag: String, text: String, aboveBar: Dp, onOpen: (() -> Unit)?, onStop: () -> Unit) {
+    Box(Modifier.fillMaxSize().navigationBarsPadding().padding(12.dp).padding(bottom = aboveBar), Alignment.BottomCenter) {
         Surface(shape = CircleShape, color = FolioColors.Surface, shadowElevation = 4.dp) {
-            Row(Modifier.padding(start = 16.dp, end = 4.dp).testTag("browser-share-sign"), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(start = 16.dp, end = 4.dp).testTag("$tag-sign"), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
-                TextButton({ share.show(null) }, Modifier.heightIn(min = 48.dp).widthIn(max = 260.dp).testTag("browser-share-open")) {
-                    Text((share.state as? ShareState.Watching)?.let { stringResource(R.string.share_watching, it.browser) } ?: stringResource(R.string.share_waiting), color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                TextButton(share::stop, Modifier.heightIn(min = 48.dp).testTag("browser-share-stop")) { Text(stringResource(R.string.share_stop)) }
+                TextButton(onOpen ?: {}, Modifier.heightIn(min = 48.dp).widthIn(max = 260.dp).testTag("$tag-open"), enabled = onOpen != null) { Text(text, color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                TextButton(onStop, Modifier.heightIn(min = 48.dp).testTag("$tag-stop")) { Text(stringResource(R.string.share_stop)) }
             }
         }
     }

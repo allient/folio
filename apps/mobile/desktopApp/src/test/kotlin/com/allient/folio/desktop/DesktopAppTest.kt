@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
@@ -18,19 +19,15 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.runDesktopComposeUiTest
+import com.allient.folio.Notebook
 import com.allient.folio.desktop.resources.Res
 import com.allient.folio.desktop.resources.link_failed
 import com.allient.folio.desktop.resources.link_refused
 import com.allient.folio.home.HomePreferences
-import com.allient.folio.link.LinkServer
-import com.allient.folio.link.PairedDevice
-import com.allient.folio.link.TabletSide
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import java.io.File
 import java.util.Locale
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -52,11 +49,13 @@ class DesktopAppTest {
     @BeforeTest fun english() = Locale.setDefault(Locale.ENGLISH)
     @AfterTest fun clean() { workspace.close(); directory.deleteRecursively() }
 
-    private fun app(theme: String = "light", test: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(1180, 820) {
+    private val choose = object : Choose { override fun folioFile() = Unit; override fun books() = Unit; override fun pdf(only: Int?) { state.savePdf(state.notebook!!, only, File(directory, "saved.pdf")) } }
+
+    private fun app(theme: String = "light", width: Int = 1180, test: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(width, 820) {
         setContent {
             val scope = rememberCoroutineScope()
             state = remember { DesktopState(workspace, kept, scope) }
-            DesktopApp(state, HomePreferences(theme = theme)) {}
+            DesktopApp(state, HomePreferences(theme = theme), choose)
         }
         test()
     }
@@ -70,7 +69,7 @@ class DesktopAppTest {
         val bitmap = onAllNodes(isRoot()).onLast().captureToImage().asSkiaBitmap()
         File("build/screens").apply { mkdirs() }.resolve("$name.png").writeBytes(Image.makeFromBitmap(bitmap).encodeToData(EncodedImageFormat.PNG)!!.bytes)
     }
-    private fun ComposeUiTest.shows(tag: String) = onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    private fun ComposeUiTest.shows(tag: String) = onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     @Test fun aLibraryShowsItsFoldersAndFindsNotes() = app {
         shot("welcome")
@@ -130,44 +129,155 @@ class DesktopAppTest {
         assertTrue(shows("problem") && shows("pages"))
     }
 
-    private fun tablet(allow: Boolean) = object : TabletSide {
-        val devices = mutableListOf<PairedDevice>(); var asked = 0; val compared = CountDownLatch(1)
-        override val name = "My tablet"
-        override fun paired() = devices.toList()
-        override fun remember(device: PairedDevice) { devices += device }
-        override fun blocked() = Unit
-        override fun approve(name: String, code: String, gone: () -> Boolean): Boolean { asked++; compared.await(10, TimeUnit.SECONDS); return allow }
-        override fun library() = SampleLibrary.write(File(directory, "tablet").apply { mkdirs() })
-        override fun sending(name: String, fraction: Float) = Unit
-        override fun sent(name: String) = Unit
-        override fun failed(error: Exception) = throw error
+    private fun ComposeUiTest.waitFor(what: String, check: () -> Boolean) = waitUntil(what, 15_000, check)
+    private fun ComposeUiTest.connect(tablet: SampleTablet) {
+        tablet.compared.countDown()
+        runOnIdle { state.get(FoundTablet("My tablet", "127.0.0.1", tablet.server.port)) }
+        waitFor("everything is here") { state.connection?.fraction == 1f }
     }
+    private fun written(note: Notebook, page: Int, y: Float) = note.copy(updatedAt = note.updatedAt + 1, lastViewedPageId = note.pages[page].id,
+        pages = note.pages.mapIndexed { at, each -> if (at == page) each.copy(strokes = each.strokes + SampleLibrary.wave("Pen", .1f, y, .6f, 0xFFAE6140.toInt(), 9f)) else each })
 
-    @Test fun notesComeFromATabletWithACodeOnlyTheFirstTime() {
-        val tablet = tablet(true)
-        LinkServer(tablet).use { server -> server.start(); app {
+    @Test fun notesComeFromATabletWithACodeOnlyTheFirstTimeAndThenOnlyWhatChanged() {
+        SampleTablet(directory).use { tablet -> app {
             onNodeWithTag("get-from-tablet").performClick()
             assertTrue(shows("tablet-dialog"))
-            onNodeWithTag("tablet-address").performTextInput("127.0.0.1:${server.port}")
+            onNodeWithTag("tablet-address").performTextInput("127.0.0.1:${tablet.server.port}")
             onNodeWithTag("tablet-connect").performClick()
-            waitUntil(timeoutMillis = 10_000) { shows("tablet-code") }
+            waitFor("the code") { shows("tablet-code") }
             shot("tablet-code"); tablet.compared.countDown()
-            waitUntil(timeoutMillis = 10_000) { state.library != null && !state.opening }
-            assertEquals("My tablet", state.library!!.name); assertTrue(state.isKept && !shows("tablet-dialog"))
-            runOnIdle { state.get(FoundTablet("My tablet", "127.0.0.1", server.port)) }
-            val before = state.library
-            waitUntil(timeoutMillis = 10_000) { state.library !== before && !state.opening }
-            assertEquals(1, tablet.asked)
+            waitFor("everything is here") { state.connection?.fraction == 1f && state.isKept }
+            assertEquals("My tablet", state.library!!.name)
+            assertTrue(shows("notebook-Heart") && !shows("notebook-In the trash") && shows("folder-Cardiology") && !shows("tablet-dialog"))
+            assertEquals(5, tablet.sent.size); tablet.sent.clear()
+            // A page, a deletion and a note that is new.
+            tablet.share(tablet.notes.filter { it.id != "wide" }.map { if (it.id == "heart") written(it, 1, .5f) else it } + Notebook(id = "new", title = "New"))
+            waitFor("the changes") { state.library!!.notebooks.map { it.id }.toSet() == setOf("heart", "map", "new") }
+            assertEquals(2, tablet.sent.size)
+            tablet.edit("map") { it.copy(deletedAt = 9) }
+            waitFor("Trash") { state.library!!.note("map") == null }
+            runOnIdle { state.disconnect() }
+            waitFor("hung up") { state.connection == null }; Thread.sleep(300)
+        }
+        tablet.sent.clear()
+        // Next time: what was kept shows without the tablet, and nothing of it is sent again.
+        app {
+            runOnIdle { state.reopen() }
+            waitFor("the kept notes") { state.library != null }
+            assertEquals(setOf("heart", "new"), state.library!!.notebooks.map { it.id }.toSet())
+            assertEquals(1, state.library!!.note("heart")!!.pages[1].strokes.count { it.brush == "Pen" && it.width == 9f })
+            tablet.edit("new") { it.copy(title = "Renamed") }
+            connect(tablet)
+            assertTrue(tablet.sent.isEmpty() && shows("notebook-Renamed")); assertEquals(1, tablet.asked)
         } }
+        assertTrue(directory.walk().none { it.isFile && it.path.contains("/kept/") && "Renamed" in it.readText(Charsets.ISO_8859_1) })
+    }
+
+    @Test fun theOpenNoteIsFollowedWhileItIsWritten() = SampleTablet(directory).use { tablet -> app {
+        connect(tablet)
+        assertFalse(shows("live-mark"))
+        tablet.share(live = "heart")
+        waitFor("the note opens by itself") { state.notebook?.id == "heart" && shows("page-count") }
+        fun ink() = onNodeWithTag("page-0").captureToImage().asSkiaBitmap().let { page -> (0 until page.width).count { page.getColor(it, (page.width * 1.6f * .03f).toInt()) == 0xFFAE6140.toInt() } }
+        val before = ink()
+        tablet.edit("heart") { written(it, 0, .03f) }
+        waitFor("the new stroke is drawn") { ink() > before }
+        tablet.edit("heart") { written(it, 2, .5f) }
+        waitFor("its page") { onAllNodesWithTag("page-count").fetchSemanticsNodes().single().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text == "3 / 3" }
+        shot("following")
+        // Turning a page by hand stops it, the button starts it again.
+        onNodeWithTag("page-previous").performClick(); waitForIdle()
+        assertFalse(state.following)
+        onNodeWithTag("page-count").assertTextEquals("2 / 3")
+        onNodeWithTag("follow").performClick(); waitForIdle()
+        onNodeWithTag("page-count").assertTextEquals("3 / 3")
+        onNodeWithTag("viewer-back").performClick(); waitForIdle()
+        assertTrue(shows("live-mark") && shows("live")); shot("library-live")
+        tablet.edit("heart") { written(it, 1, .5f) }
+        onNodeWithTag("notebook-Slides").performClick(); waitForIdle()
+        assertTrue(state.notebook?.id == "wide" && !shows("follow"))
+        tablet.share(live = "map"); waitFor("told") { state.connection?.live?.first == "map" }
+        assertEquals("wide", state.notebook?.id)
+        onNodeWithTag("viewer-back").performClick(); onNodeWithTag("live").performClick(); waitForIdle()
+        assertTrue(state.following && shows("infinite-canvas"))
+        // The tablet stops: the notes stay.
+        tablet.close()
+        waitFor("the end") { state.connection == null }
+        onNodeWithTag("viewer-back").performClick(); waitForIdle()
+        assertTrue(shows("tablet-ended") && shows("notebook-Heart"))
+    } }
+
+    @Test fun aTabletThatLeavesHalfwayChangesNothingOfWhatIsKept() {
+        app { open(SampleLibrary.write(directory, SampleLibrary.notebooks.take(2))) }
+        SampleTablet(directory).use { tablet ->
+            tablet.compared.countDown()
+            app {
+                tablet.hold = true
+                runOnIdle { state.reopen() }; waitFor("kept") { state.library != null }
+                runOnIdle { state.get(FoundTablet("t", "127.0.0.1", tablet.server.port)) }
+                waitFor("connected") { state.connection != null }
+                runOnIdle { state.disconnect() }; waitFor("left") { state.connection == null && state.ended.not() }
+            }
+            app { runOnIdle { state.reopen() }; waitFor("still the file") { state.library?.notebooks?.size == 2 } }
+            tablet.hold = false
+            app {
+                connect(tablet); waitFor("kept") { state.isKept && !File(directory, "kept/library.enc").exists() }
+                onNodeWithTag("remove-kept").performClick(); onNodeWithTag("remove-confirm").performClick()
+                waitFor("removed") { state.library == null && !state.opening }
+                assertEquals(null, state.connection)
+            }
+        }
+        assertFalse(kept.exists); assertEquals(null, vault.key)
+    }
+
+    @Test fun booksGoToTheTabletWithTheirProgressAndResult() = SampleTablet(directory).use { tablet -> app {
+        val book = File(directory, "Anatomy.pdf").apply { writeBytes(ByteArray(3_000_000)) }
+        // Without a tablet they wait for one; giving up forgets them.
+        runOnIdle { state.dropped(listOf(book)) }; waitForIdle()
+        assertTrue(shows("tablet-dialog"))
+        onNodeWithTag("tablet-cancel").performClick(); waitForIdle()
+        assertTrue(state.books.isEmpty())
+        runOnIdle { state.dropped(listOf(book)) }
+        connect(tablet)
+        waitFor("the book") { state.books.single().taken == true }
+        assertEquals(listOf("Anatomy.pdf 3000000"), tablet.books.toList())
+        val refused = File(directory, "empty.epub").apply { writeText("") }
+        runOnIdle { state.dropped(listOf(refused, book)) }
+        waitFor("both") { state.books.size == 2 && state.books.all { it.taken != null } }
+        assertEquals(listOf<Boolean?>(false, true), state.books.map { it.taken })
+        assertTrue(shows("book-empty.epub")); shot("books")
+        onNodeWithTag("books-close").performClick(); waitForIdle()
+        assertFalse(shows("books")); assertEquals(state.library!!.notebooks.size, 3)
+    } }
+
+    @Test fun aNotebookIsSavedAsAPdf() = app {
+        open(SampleLibrary.write(directory))
+        onNodeWithTag("notebook-Heart").performClick()
+        onNodeWithTag("pdf").performClick(); onNodeWithTag("pdf-notebook").performClick()
+        waitFor("saved") { state.pdf == null && File(directory, "saved.pdf").exists() }
+        assertEquals(null, state.problem)
+        runOnIdle { state.savePdf(state.notebook!!, 0, File(directory, "saved.pdf/x.pdf")) }
+        waitFor("it says so") { state.problem != null && state.pdf == null }
+    }
+
+    @Test fun aNarrowWindowKeepsEverythingAtHand() = app(width = 480) {
+        open(SampleLibrary.write(directory))
+        assertFalse(shows("folder-all")); shot("narrow")
+        onNodeWithTag("folders").performClick(); waitForIdle()
+        onNodeWithTag("folder-Medicine").performClick(); waitForIdle()
+        assertTrue(!shows("folder-all") && !shows("notebook-Big map"))
+        onNodeWithTag("notebook-Heart").performClick(); waitForIdle(); shot("narrow-note")
+        for (tag in listOf("viewer-back", "page-next", "zoom-fit", "pdf", "full-screen")) onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.let { assertTrue(it.width > 20 && it.right <= 480, tag) }
+        runOnIdle { state.search() }; waitForIdle()
+        onNodeWithTag("search").assertIsFocused()
     }
 
     @Test fun aRefusalAndAMissingTabletLeaveTheNotesAsTheyWere() {
-        val tablet = tablet(false).apply { compared.countDown() }
-        LinkServer(tablet).use { server -> server.start(); app {
+        SampleTablet(directory, allow = false).use { tablet -> tablet.compared.countDown(); app {
             open(SampleLibrary.write(directory)); val before = state.library
-            runOnIdle { state.get(FoundTablet("t", "127.0.0.1", server.port)) }
+            runOnIdle { state.get(FoundTablet("t", "127.0.0.1", tablet.server.port)) }
             waitUntil(timeoutMillis = 10_000) { state.problem == Res.string.link_refused }
-            server.close(); runOnIdle { state.problem = null; state.get(FoundTablet("t", "127.0.0.1", server.port)) }
+            tablet.server.close(); runOnIdle { state.problem = null; state.get(FoundTablet("t", "127.0.0.1", tablet.server.port)) }
             waitUntil(timeoutMillis = 10_000) { state.problem == Res.string.link_failed }
             assertTrue(state.library === before && kept.tablets().isEmpty())
         } }

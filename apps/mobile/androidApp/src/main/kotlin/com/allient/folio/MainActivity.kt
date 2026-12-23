@@ -323,7 +323,9 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     val shareView = androidx.compose.ui.platform.LocalView.current
     val browserShare = remember { BrowserShare(context.applicationContext, { shareView.post(it) }, files, reader::receive) }
     androidx.compose.runtime.DisposableEffect(browserShare) { onDispose { browserShare.stop() } }
-    LaunchedEffect(notebooks, repository.library, current?.id) { browserShare.update(notebooks, repository.library, current?.id) }
+    val computerLink = remember { ComputerLink(context.applicationContext, { shareView.post(it) }, reader::receive) }
+    androidx.compose.runtime.DisposableEffect(computerLink) { onDispose { computerLink.stop() } }
+    LaunchedEffect(notebooks, repository.library, current?.id) { browserShare.update(notebooks, repository.library, current?.id); computerLink.update(notebooks, repository.library, current?.id) }
     BackHandler(enabled = current == null && homeBack != null && !importing) { homeBack?.invoke() }
     BackHandler(enabled = current != null && !importing) { openNotebookId = null }
     BackHandler(enabled = showSettings && !importing) { showSettings = false }
@@ -344,7 +346,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     Text(stringResource(R.string.main_open_failed_message), Modifier.padding(top = 14.dp))
                     Text(repository.loadError.orEmpty(), Modifier.padding(top = 14.dp), color = ChromeMuted, fontSize = 12.sp)
                 }
-                showComputer -> ComputerLinkScreen({ files.exportLibraryBackup(repository.notebooks, repository.library) }) { showComputer = false }
+                showComputer -> ComputerLinkScreen(computerLink) { showComputer = false }
                 showSettings -> {
                     val settings = backup.state
                     com.allient.folio.home.BackupSettingsScreen(
@@ -598,6 +600,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
             repository.fontDownloadPrompt?.let { prompt -> FontDownloadDialog(prompt, repository::answerFontDownload) }
             ownFlow.Dialogs()
             BrowserShareUi(browserShare)
+            ComputerLinkSign(computerLink) { showComputer = true }
             (importError ?: repository.importError ?: repository.audioError)?.let { message ->
                 AlertDialog(onDismissRequest = { importError = null; repository.clearImportError(); repository.clearAudioError() }, title = { Text(stringResource(R.string.main_operation_failed)) }, text = { Text(message) }, confirmButton = { TextButton(onClick = { importError = null; repository.clearImportError(); repository.clearAudioError() }) { Text(stringResource(R.string.main_ok)) } })
             }

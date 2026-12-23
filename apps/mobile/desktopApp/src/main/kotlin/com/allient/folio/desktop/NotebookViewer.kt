@@ -25,6 +25,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollbarAdapter
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,10 +37,11 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -64,6 +68,7 @@ import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -77,7 +82,11 @@ import com.allient.folio.NotebookPage
 import com.allient.folio.PagePaper
 import com.allient.folio.desktop.resources.Res
 import com.allient.folio.desktop.resources.back
+import com.allient.folio.desktop.resources.follow
+import com.allient.folio.desktop.resources.full_screen
 import com.allient.folio.desktop.resources.next_page
+import com.allient.folio.desktop.resources.pdf_notebook
+import com.allient.folio.desktop.resources.pdf_page
 import com.allient.folio.desktop.resources.previous_page
 import com.allient.folio.desktop.resources.zoom_fit
 import com.allient.folio.desktop.resources.zoom_in
@@ -85,43 +94,67 @@ import com.allient.folio.desktop.resources.zoom_out
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronUp
+import com.composables.icons.lucide.FileDown
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Maximize
+import com.composables.icons.lucide.Maximize2
+import com.composables.icons.lucide.Minimize2
 import com.composables.icons.lucide.ZoomIn
 import com.composables.icons.lucide.ZoomOut
+import kotlin.math.exp
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.skia.Picture
 import org.jetbrains.skia.Rect
-import kotlin.math.exp
-import kotlin.math.roundToInt
 
 /** Width of a page at 100 %. */
 private val PAGE_WIDTH = 800.dp
 private const val STEP = 1.25f
 
-/** A notebook, read-only. */
+/** The note is open on the tablet, on [page]. [on]: this window goes where the tablet goes. */
+internal class Following(val on: Boolean, val page: String?, val turn: (Boolean) -> Unit)
+
+/** What the bar offers besides the pages and the zoom. */
+private class BarTools(val following: Following?, val onPdf: (Int?) -> Unit, val fullScreen: Boolean, val onFullScreen: () -> Unit, val onBack: () -> Unit)
+
+/** A notebook, read-only. [onPdf] saves it, or only the page it is given. */
 @Composable
-internal fun NotebookViewer(note: Notebook, pictures: PagePictures, onBack: () -> Unit) {
-    if (note.infiniteCanvas) InfiniteViewer(note, pictures, onBack) else PagesViewer(note, pictures, onBack)
+internal fun NotebookViewer(note: Notebook, pictures: PagePictures, following: Following?, onPdf: (Int?) -> Unit, fullScreen: Boolean, onFullScreen: () -> Unit, onBack: () -> Unit) {
+    val tools = BarTools(following, onPdf, fullScreen, onFullScreen, onBack)
+    if (note.infiniteCanvas) InfiniteViewer(note, pictures, tools) else PagesViewer(note, pictures, tools)
 }
 
 @Composable
-private fun ViewerBar(title: String, zoom: Float, onBack: () -> Unit, onZoom: (Float) -> Unit, onFit: () -> Unit, pages: @Composable () -> Unit = {}) {
+private fun ViewerBar(note: Notebook, page: Int, zoom: Float, tools: BarTools, onZoom: (Float) -> Unit, onFit: () -> Unit, pages: @Composable () -> Unit = {}) {
+    // Zooming stays on the keyboard and the wheel where the title needs the room.
+    val narrow = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < 640.dp
     Row(Modifier.fillMaxWidth().height(52.dp).background(FolioColors.Surface).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        BarButton(Lucide.ArrowLeft, stringResource(Res.string.back), "viewer-back", onBack)
-        Text(title, Modifier.weight(1f).padding(horizontal = 8.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BarButton(Lucide.ArrowLeft, stringResource(Res.string.back), "viewer-back", tools.onBack)
+        Text(note.title, Modifier.weight(1f).padding(horizontal = 8.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        tools.following?.let { FilterChip(it.on, { it.turn(!it.on) }, { Text(stringResource(Res.string.follow), maxLines = 1) }, Modifier.padding(end = 8.dp).testTag("follow")) }
         pages()
-        BarButton(Lucide.ZoomOut, stringResource(Res.string.zoom_out), "zoom-out") { onZoom(1 / STEP) }
-        Text("${(zoom * 100).roundToInt()}%", Modifier.testTag("zoom"), style = MaterialTheme.typography.labelLarge)
-        BarButton(Lucide.ZoomIn, stringResource(Res.string.zoom_in), "zoom-in") { onZoom(STEP) }
+        if (!narrow) {
+            BarButton(Lucide.ZoomOut, stringResource(Res.string.zoom_out), "zoom-out") { onZoom(1 / STEP) }
+            Text("${(zoom * 100).roundToInt()}%", Modifier.testTag("zoom"), style = MaterialTheme.typography.labelLarge)
+            BarButton(Lucide.ZoomIn, stringResource(Res.string.zoom_in), "zoom-in") { onZoom(STEP) }
+        }
         BarButton(Lucide.Maximize, stringResource(Res.string.zoom_fit), "zoom-fit", onFit)
+        Box {
+            var open by remember { mutableStateOf(false) }
+            BarButton(Lucide.FileDown, stringResource(Res.string.pdf_notebook), "pdf") { if (note.pages.size > 1) open = true else tools.onPdf(null) }
+            DropdownMenu(open, { open = false }) {
+                DropdownMenuItem({ Text(stringResource(Res.string.pdf_notebook)) }, { open = false; tools.onPdf(null) }, Modifier.testTag("pdf-notebook"))
+                DropdownMenuItem({ Text(stringResource(Res.string.pdf_page)) }, { open = false; tools.onPdf(page) }, Modifier.testTag("pdf-page"))
+            }
+        }
+        BarButton(if (tools.fullScreen) Lucide.Minimize2 else Lucide.Maximize2, stringResource(Res.string.full_screen), "full-screen", tools.onFullScreen)
     }
 }
 
 @Composable
-private fun BarButton(icon: ImageVector, label: String, tag: String, onClick: () -> Unit) =
+internal fun BarButton(icon: ImageVector, label: String, tag: String, onClick: () -> Unit) =
     IconButton(onClick, Modifier.testTag(tag).semantics { contentDescription = label }) { LucideGlyph(icon, Modifier.size(20.dp), FolioColors.Ink) }
 
 /** Keys every notebook answers to; [onKey] takes the rest. */
@@ -144,11 +177,12 @@ private fun Modifier.viewerKeys(onBack: () -> Unit, onZoom: (Float) -> Unit, onF
 }
 
 /** The wheel or trackpad with Ctrl (Command on a Mac) held: [onZoom] gets the factor and where the pointer is. */
-private fun Modifier.wheelZoom(onZoom: (Float, Offset) -> Unit) = pointerInput(Unit) {
+private fun Modifier.wheelZoom(onScroll: () -> Unit = {}, onZoom: (Float, Offset) -> Unit) = pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
-            if (event.type != PointerEventType.Scroll || !(event.keyboardModifiers.isCtrlPressed || event.keyboardModifiers.isMetaPressed)) continue
+            if (event.type != PointerEventType.Scroll) continue
+            if (!(event.keyboardModifiers.isCtrlPressed || event.keyboardModifiers.isMetaPressed)) { onScroll(); continue }
             val change = event.changes.first()
             onZoom(exp(-change.scrollDelta.y * .08f), change.position)
             event.changes.forEach { it.consume() }
@@ -158,12 +192,15 @@ private fun Modifier.wheelZoom(onZoom: (Float, Offset) -> Unit) = pointerInput(U
 
 @Composable
 private fun rememberPicture(page: NotebookPage, note: Notebook, pictures: PagePictures): Picture? {
-    val picture by produceState(pictures.ready(page), page.id) { value = pictures.picture(page, note.pageRatio) }
+    var picture by remember(page.id, pictures) { mutableStateOf(pictures.ready(page)) }
+    val now by rememberUpdatedState(page)
+    // A page that is being written on changes faster than it can be drawn: each drawing is finished and shows until the next.
+    LaunchedEffect(page.id, pictures) { snapshotFlow { now }.collect { picture = pictures.picture(it, note.pageRatio) } }
     return picture
 }
 
 @Composable
-private fun PagesViewer(note: Notebook, pictures: PagePictures, onBack: () -> Unit) {
+private fun PagesViewer(note: Notebook, pictures: PagePictures, tools: BarTools) {
     val scope = rememberCoroutineScope()
     val list = remember(note.id) { LazyListState(note.pages.indexOfFirst { it.id == note.lastViewedPageId }.coerceAtLeast(0)) }
     val sideways = remember(note.id) { ScrollState(0) }
@@ -198,9 +235,15 @@ private fun PagesViewer(note: Notebook, pictures: PagePictures, onBack: () -> Un
                 held = null
             }
         }
-        fun turn(by: Int) { scope.launch { list.animateScrollToItem((current + by).coerceIn(note.pages.indices)) } }
+        val following = tools.following
+        val livePage = note.pages.indexOfFirst { it.id == following?.page }
+        LaunchedEffect(following?.on, livePage) { if (following?.on == true && livePage >= 0 && livePage != current) list.animateScrollToItem(livePage) }
+        val latest by rememberUpdatedState(following)
+        /** The person looks for themselves now. */
+        fun byHand() { latest?.let { if (it.on) it.turn(false) } }
+        fun turn(by: Int) { byHand(); scope.launch { list.animateScrollToItem((current + by).coerceIn(note.pages.indices)) } }
         val screen = with(density) { maxHeight.toPx() }
-        Column(Modifier.fillMaxSize().viewerKeys(onBack, { zoomTo(zoom * it) }, { zoomTo(fit) }) { key ->
+        Column(Modifier.fillMaxSize().viewerKeys(tools.onBack, { zoomTo(zoom * it) }, { zoomTo(fit) }) { key ->
             when (key) {
                 Key.PageDown, Key.DirectionRight -> turn(1)
                 Key.PageUp, Key.DirectionLeft -> turn(-1)
@@ -211,14 +254,15 @@ private fun PagesViewer(note: Notebook, pictures: PagePictures, onBack: () -> Un
                 Key.MoveEnd -> scope.launch { list.scrollToItem(note.pages.lastIndex) }
                 else -> return@viewerKeys false
             }
+            byHand()
             true
         }) {
-            ViewerBar(note.title, zoom, onBack, { zoomTo(zoom * it) }, { zoomTo(fit) }) {
+            ViewerBar(note, current, zoom, tools, { zoomTo(zoom * it) }, { zoomTo(fit) }) {
                 BarButton(Lucide.ChevronUp, stringResource(Res.string.previous_page), "page-previous") { turn(-1) }
                 Text("${current + 1} / ${note.pages.size}", Modifier.testTag("page-count"), style = MaterialTheme.typography.labelLarge)
                 BarButton(Lucide.ChevronDown, stringResource(Res.string.next_page), "page-next") { turn(1) }
             }
-            Box(Modifier.fillMaxSize().wheelZoom { factor, _ -> zoomTo(zoom * factor) }) {
+            Box(Modifier.fillMaxSize().wheelZoom({ byHand() }) { factor, _ -> zoomTo(zoom * factor) }) {
                 val width = PAGE_WIDTH * zoom
                 Box(Modifier.fillMaxSize().horizontalScroll(sideways)) {
                     LazyColumn(Modifier.width(maxOf(room, width + 48.dp)).fillMaxHeight().testTag("pages"), list, PaddingValues(vertical = 16.dp),
@@ -226,7 +270,7 @@ private fun PagesViewer(note: Notebook, pictures: PagePictures, onBack: () -> Un
                         itemsIndexed(note.pages, key = { index, page -> "$index-${page.id}" }) { index, page -> PageSheet(note, page, pictures, width, "page-$index") }
                     }
                 }
-                VerticalScrollbar(rememberScrollbarAdapter(list), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+                VerticalScrollbar(rememberScrollbarAdapter(list), Modifier.align(Alignment.CenterEnd).fillMaxHeight().pointerInput(Unit) { awaitPointerEventScope { while (true) if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) byHand() } })
             }
         }
     }
@@ -246,7 +290,7 @@ private fun PageSheet(note: Notebook, page: NotebookPage, pictures: PagePictures
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun InfiniteViewer(note: Notebook, pictures: PagePictures, onBack: () -> Unit) {
+private fun InfiniteViewer(note: Notebook, pictures: PagePictures, tools: BarTools) {
     val page = note.pages.firstOrNull() ?: NotebookPage(template = "inf-dots:white:3")
     val picture = rememberPicture(page, note, pictures)
     val paper = remember { PagePainter(PageImages()) }
@@ -266,7 +310,7 @@ private fun InfiniteViewer(note: Notebook, pictures: PagePictures, onBack: () ->
         zoom = to
     }
     LaunchedEffect(window == Size.Zero, note.id) { if (zoom == 0f) fit() }
-    Column(Modifier.fillMaxSize().viewerKeys(onBack, { zoomBy(it) }, ::fit) { key ->
+    Column(Modifier.fillMaxSize().viewerKeys(tools.onBack, { zoomBy(it) }, ::fit) { key ->
         val step = 80f
         origin += when (key) {
             Key.DirectionLeft -> Offset(step, 0f); Key.DirectionRight -> Offset(-step, 0f)
@@ -275,7 +319,7 @@ private fun InfiniteViewer(note: Notebook, pictures: PagePictures, onBack: () ->
         }
         true
     }) {
-        ViewerBar(note.title, zoom, onBack, { zoomBy(it) }, ::fit)
+        ViewerBar(note, 0, zoom, tools, { zoomBy(it) }, ::fit)
         Canvas(Modifier.fillMaxSize().clipToBounds().testTag("infinite-canvas")
             .wheelZoom { factor, at -> zoomBy(factor, at) }
             .pointerInput(Unit) { awaitPointerEventScope { while (true) {

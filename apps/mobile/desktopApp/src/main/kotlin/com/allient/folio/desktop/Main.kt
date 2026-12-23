@@ -3,8 +3,12 @@ package com.allient.folio.desktop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
@@ -24,150 +28,58 @@ import androidx.compose.ui.draganddrop.DragAndDropEvent
 import androidx.compose.ui.draganddrop.DragAndDropTarget
 import androidx.compose.ui.draganddrop.awtTransferable
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.KeyShortcut
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.MenuBar
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.allient.folio.FolioColors
 import com.allient.folio.FolioTheme
-import com.allient.folio.Notebook
 import com.allient.folio.desktop.resources.Res
 import com.allient.folio.desktop.resources.app_icon
-import com.allient.folio.desktop.resources.file_menu
+import com.allient.folio.desktop.resources.book_send
 import com.allient.folio.desktop.resources.cancel
-import com.allient.folio.desktop.resources.kept_unreadable
-import com.allient.folio.desktop.resources.link_failed
-import com.allient.folio.desktop.resources.link_refused
+import com.allient.folio.desktop.resources.file_menu
+import com.allient.folio.desktop.resources.full_screen
 import com.allient.folio.desktop.resources.link_title
-import com.allient.folio.desktop.resources.not_kept
 import com.allient.folio.desktop.resources.ok
-import com.allient.folio.desktop.resources.open_failed
 import com.allient.folio.desktop.resources.open_file
+import com.allient.folio.desktop.resources.pdf_notebook
 import com.allient.folio.desktop.resources.remove
 import com.allient.folio.desktop.resources.remove_body
-import com.allient.folio.desktop.resources.remove_failed
 import com.allient.folio.desktop.resources.remove_title
+import com.allient.folio.desktop.resources.search
+import com.allient.folio.desktop.resources.view_menu
 import com.allient.folio.home.HomePreferences
-import com.allient.folio.link.LinkCall
-import com.allient.folio.link.LinkRefusedException
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import com.allient.folio.toSafeFileName
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import java.awt.Desktop
+import java.awt.Dimension
 import java.awt.FileDialog
 import java.awt.datatransfer.DataFlavor
 import java.io.File
-import java.net.InetAddress
 
-/** What the window shows. */
-internal class DesktopState(private val workspace: Workspace, private val kept: KeptLibrary, private val scope: CoroutineScope) {
-    var library by mutableStateOf<OpenLibrary?>(null); private set
-    var pictures by mutableStateOf(PagePictures()); private set
-    var opening by mutableStateOf(false); private set
-    /** A message about something that did not work, until it is read. */
-    var problem by mutableStateOf<StringResource?>(null)
-    /** Whether the open notes are kept, encrypted, on this computer. */
-    var isKept by mutableStateOf(false); private set
-    var notebook by mutableStateOf<Notebook?>(null)
-    var query by mutableStateOf("")
-    var folder by mutableStateOf<String?>(null)
-
-    /** Opens [file] in place of what is open, which stays when the file can't be read, and keeps it on this computer. */
-    fun open(file: File): Job = working(Res.string.open_failed) { take(file, file.nameWithoutExtension) }
-
-    private suspend fun take(file: File, name: String) {
-        show(withContext(Dispatchers.IO) { workspace.open(file, name) })
-        // The notes show even if the system refuses a place for their key.
-        val saved = withContext(Dispatchers.IO) { runCatching { kept.keep(file, name) }.getOrDefault(false) }
-        // An older copy may still be there, and must stay removable.
-        isKept = saved || kept.exists
-        if (!saved) problem = Res.string.not_kept
-    }
-
-    private val turn = Mutex()
-
-    /** What the dialog for getting notes from a tablet shows; null while it is closed. */
-    var getting by mutableStateOf<Getting?>(null); private set
-    private var call: LinkCall? = null
-
-    fun chooseTablet() { if (!opening) getting = Getting.Choosing }
-    fun stopGetting() { getting = null; call?.close(); call = null }
-
-    /** Gets the library of [tablet], shows it and keeps it. */
-    fun get(tablet: FoundTablet): Job = scope.launch {
-        val mine = LinkCall()
-        call?.close(); call = mine; getting = Getting.Calling
-        // What the call reports counts only while it is the one the person is waiting for.
-        fun report(next: Getting) { scope.launch { if (call === mine) getting = next } }
-        var file: File? = null
-        try {
-            val target = withContext(Dispatchers.IO) { workspace.incoming() }
-            file = target
-            val name = withContext(Dispatchers.IO) { mine.use {
-                it.library(tablet.host, tablet.port, computerName(), kept.tablets(), target, { name, code -> report(Getting.Comparing(name, code)) },
-                    { paired -> runCatching { kept.remember(paired) } }, { fraction -> report(Getting.Receiving(fraction)) })
-            } }
-            if (call !== mine) return@launch
-            call = null; getting = null
-            working(Res.string.open_failed) { take(target, name) }.join()
-        } catch (error: CancellationException) { throw error }
-        catch (error: Exception) {
-            if (call === mine) { call = null; getting = null; problem = if (error is LinkRefusedException) Res.string.link_refused else Res.string.link_failed }
-        } finally { mine.close(); file?.delete() }
-    }
-
-    /** Shows the notes kept from last time, if any. */
-    fun reopen(): Job = working(Res.string.kept_unreadable) {
-        if (!withContext(Dispatchers.IO) { kept.exists }) return@working
-        show(withContext(Dispatchers.IO) { workspace.open(kept) })
-        isKept = true
-    }
-
-    /** Deletes the kept notes and their key, and closes what is open. */
-    fun removeKept(): Job = working(Res.string.remove_failed) {
-        withContext(Dispatchers.IO) { kept.remove() }
-        isKept = false
-        show(null)
-    }
-
-    private suspend fun show(next: OpenLibrary?) {
-        val before = library
-        pictures = PagePictures(); library = next; query = ""; folder = null
-        notebook = next?.notebooks?.singleOrNull()
-        withContext(Dispatchers.IO) { before?.close() }
-    }
-
-    private fun working(failure: StringResource, work: suspend () -> Unit): Job = scope.launch {
-        // One after the other: a second file waits for the first.
-        turn.lock()
-        opening = true
-        try { work() }
-        catch (error: CancellationException) { throw error }
-        catch (_: Exception) { problem = failure }
-        catch (_: OutOfMemoryError) { problem = failure }
-        finally { opening = false; turn.unlock() }
-    }
+/** Choosing files, which only the window can do. */
+internal interface Choose {
+    fun folioFile()
+    fun books()
+    /** Asks where to put the PDF of the open note, or of its page [only], and makes it. */
+    fun pdf(only: Int?)
 }
-
-/** How this computer introduces itself to a tablet. */
-private fun computerName(): String = runCatching { InetAddress.getLocalHost().hostName.substringBefore('.') }.getOrNull()?.takeIf { it.isNotBlank() } ?: System.getProperty("os.name")
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = HomePreferences(), chooseFile: () -> Unit) {
+internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = HomePreferences(), choose: Choose, fullScreen: Boolean = false, onFullScreen: () -> Unit = {}) {
     var over by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     val drop = remember(state) { object : DragAndDropTarget {
@@ -176,19 +88,21 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
         override fun onEnded(event: DragAndDropEvent) { over = false }
         override fun onDrop(event: DragAndDropEvent): Boolean {
             val files = runCatching { event.awtTransferable.getTransferData(DataFlavor.javaFileListFlavor) as List<*> }.getOrNull()
-            val file = files?.firstOrNull() as? File ?: return false
-            state.open(file)
-            return true
+            return state.dropped(files.orEmpty().filterIsInstance<File>())
         }
     } }
     FolioTheme(preferences) {
-        Surface(Modifier.fillMaxSize().dragAndDropTarget({ true }, drop), color = FolioColors.Background, contentColor = FolioColors.Ink) {
+        Surface(Modifier.fillMaxSize().dragAndDropTarget({ true }, drop), color = FolioColors.Background, contentColor = FolioColors.Ink) { Box(Modifier.fillMaxSize()) {
             val library = state.library; val note = state.notebook
             when {
-                library == null -> Welcome(state::chooseTablet, chooseFile)
-                note != null -> NotebookViewer(note, state.pictures) { state.notebook = null }
-                else -> LibraryScreen(library, state.pictures, state.query, state.folder, { state.query = it }, { state.folder = it }, state::chooseTablet, chooseFile, if (state.isKept) { { removing = true } } else null) { state.notebook = it }
+                library == null -> Welcome(state::chooseTablet, choose::folioFile, if (state.isKept) { { removing = true } } else null)
+                note != null -> {
+                    val live = state.connection?.live?.takeIf { it.first == note.id }
+                    NotebookViewer(note, state.pictures, live?.let { Following(state.following, it.second, state::follow) }, choose::pdf, fullScreen, onFullScreen) { state.show(null) }
+                }
+                else -> LibraryScreen(library, state, choose, if (state.isKept) { { removing = true } } else null)
             }
+            Column(Modifier.align(Alignment.BottomEnd).padding(16.dp).width(320.dp), Arrangement.spacedBy(8.dp)) { PdfCard(state); BooksCard(state) }
             if (over) Box(Modifier.fillMaxSize().border(3.dp, FolioColors.Sage))
             if (state.opening) Box(Modifier.fillMaxSize().background(FolioColors.Background.copy(alpha = .7f)).testTag("opening"), Alignment.Center) { CircularProgressIndicator() }
             state.problem?.let { problem ->
@@ -199,7 +113,7 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
                 { TextButton({ removing = false; state.removeKept() }, Modifier.testTag("remove-confirm")) { Text(stringResource(Res.string.remove), color = FolioColors.Danger) } },
                 dismissButton = { TextButton({ removing = false }) { Text(stringResource(Res.string.cancel)) } },
                 title = { Text(stringResource(Res.string.remove_title)) }, text = { Text(stringResource(Res.string.remove_body)) })
-        }
+        } }
     }
 }
 
@@ -213,17 +127,37 @@ fun main(args: Array<String>) {
     if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_OPEN_FILE))
         Desktop.getDesktop().setOpenFileHandler { event -> asked.value = event.files.firstOrNull() }
     application {
-        Window(::exitApplication, rememberWindowState(size = DpSize(1180.dp, 820.dp)), title = "Folio", icon = painterResource(Res.drawable.app_icon)) {
+        val windowState = rememberWindowState(size = DpSize(1180.dp, 820.dp))
+        val mac = System.getProperty("os.name").startsWith("Mac")
+        val fullScreen = windowState.placement == WindowPlacement.Fullscreen
+        fun turnFullScreen() { windowState.placement = if (fullScreen) WindowPlacement.Floating else WindowPlacement.Fullscreen }
+        Window(::exitApplication, windowState, title = "Folio", icon = painterResource(Res.drawable.app_icon), onPreviewKeyEvent = { event ->
+            (event.type == KeyEventType.KeyDown && (event.key == Key.F11 || fullScreen && event.key == Key.Escape)).also { if (it) turnFullScreen() }
+        }) {
             val scope = rememberCoroutineScope()
             val state = remember { DesktopState(workspace, kept, scope) }
-            val open = stringResource(Res.string.open_file)
-            fun choose() {
-                val dialog = FileDialog(window, open, FileDialog.LOAD)
-                dialog.setFilenameFilter { _, name -> name.endsWith(".folio", true) || name.endsWith(".knotes", true) }
-                dialog.isVisible = true
-                dialog.files.firstOrNull()?.let(state::open)
+            val open = stringResource(Res.string.open_file); val sendBook = stringResource(Res.string.book_send); val savePdf = stringResource(Res.string.pdf_notebook)
+            val choose = object : Choose {
+                private fun files(title: String, several: Boolean, vararg ends: String): List<File> {
+                    val dialog = FileDialog(window, title, FileDialog.LOAD)
+                    dialog.isMultipleMode = several
+                    dialog.setFilenameFilter { _, name -> ends.any { name.endsWith(it, true) } }
+                    dialog.isVisible = true
+                    return dialog.files.toList()
+                }
+                override fun folioFile() { files(open, false, ".folio", ".knotes").firstOrNull()?.let(state::open) }
+                override fun books() { files(sendBook, true, ".pdf", ".epub").takeIf { it.isNotEmpty() }?.let(state::send) }
+                override fun pdf(only: Int?) {
+                    val note = state.notebook ?: return
+                    val dialog = FileDialog(window, savePdf, FileDialog.SAVE)
+                    dialog.file = (if (only == null) note.title else "${note.title} ${only + 1}").toSafeFileName("Folio") + ".pdf"
+                    dialog.isVisible = true
+                    val name = dialog.file ?: return
+                    state.savePdf(note, only, File(dialog.directory, if (name.endsWith(".pdf", true)) name else "$name.pdf"))
+                }
             }
             LaunchedEffect(Unit) {
+                window.minimumSize = Dimension(480, 400)
                 // A file handed over at the start wins; otherwise the notes from last time.
                 if (asked.value == null) state.reopen().join()
                 asked.filterNotNull().collect { file ->
@@ -232,12 +166,19 @@ fun main(args: Array<String>) {
                     window.toFront()
                 }
             }
-            MenuBar { Menu(stringResource(Res.string.file_menu)) {
-                val mac = System.getProperty("os.name").startsWith("Mac")
-                Item(stringResource(Res.string.link_title), onClick = state::chooseTablet)
-                Item(open, shortcut = KeyShortcut(Key.O, meta = mac, ctrl = !mac), onClick = ::choose)
-            } }
-            DesktopApp(state, chooseFile = ::choose)
+            MenuBar {
+                Menu(stringResource(Res.string.file_menu)) {
+                    Item(stringResource(Res.string.link_title), onClick = state::chooseTablet)
+                    Item(open, shortcut = KeyShortcut(Key.O, meta = mac, ctrl = !mac), onClick = choose::folioFile)
+                    Item(sendBook, onClick = choose::books)
+                    Item(savePdf, enabled = state.notebook != null, shortcut = KeyShortcut(Key.S, meta = mac, ctrl = !mac)) { choose.pdf(null) }
+                }
+                Menu(stringResource(Res.string.view_menu)) {
+                    Item(stringResource(Res.string.search), enabled = state.library != null, shortcut = KeyShortcut(Key.F, meta = mac, ctrl = !mac), onClick = state::search)
+                    Item(stringResource(Res.string.full_screen), shortcut = if (mac) KeyShortcut(Key.F, meta = true, ctrl = true) else null, onClick = ::turnFullScreen)
+                }
+            }
+            DesktopApp(state, choose = choose, fullScreen = fullScreen, onFullScreen = ::turnFullScreen)
         }
     }
 }
