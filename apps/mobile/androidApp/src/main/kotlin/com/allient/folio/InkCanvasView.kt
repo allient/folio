@@ -958,6 +958,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     /** Pages stop at 25 %; the infinite canvas zooms out far enough to see a whole large map (issue #11). */
     private val minZoom: Float get() = if (infiniteCanvas) MIN_INFINITE_ZOOM else .25f
     private var pinchZoom: Float? = null
+    /** Where the page is drawn: on whole pixels while it is drawn from a texture (not zoomed in), so its ink stays sharp (issue #33). */
+    private fun drawnPan(pan: Float) = if (zoomValue <= 1.01f && pinchZoom == null) kotlin.math.round(pan) else pan
     val viewportCenterX: Float get() = if (width > 0) ((width / 2f - panX) / width / zoomValue).let { if (infiniteCanvas) it else it.coerceIn(0f, 1f) } else .5f
     val viewportCenterY: Float get() = if (documentHeight > 0) ((height / 2f - panY) / documentHeight / zoomValue).let { if (infiniteCanvas) it else it.coerceIn(0f, 1f) } else .5f
     val viewportSpanY: Float get() = height.toFloat() / documentHeight / zoomValue
@@ -1161,7 +1163,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (infiniteCanvas) canvas.drawColor(com.allient.folio.InfinitePaper.parse(template)?.background ?: Color.WHITE)
         // A page smaller than the view (landscape, zoomed out) sits on a grey desk so its edges show.
         if (!infiniteCanvas && (width * zoomValue < width - 1f || documentHeight * zoomValue < height - 1f)) canvas.drawColor(PAGE_DESK_COLOR)
-        canvas.translate(panX, panY); canvas.scale(zoomValue, zoomValue)
+        canvas.translate(drawnPan(panX), drawnPan(panY)); canvas.scale(zoomValue, zoomValue)
         if (infiniteCanvas) NotebookRenderer.drawInfinitePattern(canvas, template, width.toFloat(), -panX / zoomValue, -panY / zoomValue, (width - panX) / zoomValue, (height - panY) / zoomValue, zoomValue)
         val page = cachedPage ?: NotebookPage(id = "render-cache", strokes = if (Build.VERSION.SDK_INT >= 29) strokes.filterNot { frontInk?.isPending(it.id) == true } else strokes, template = template,
             layers = layers, texts = texts, images = images, blocks = blocks, paperColor = paperColor).also { cachedPage = it }
@@ -1796,7 +1798,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                     activePoints += accepted
                     if (holdForShapes) watchHold(point)
                     if (Build.VERSION.SDK_INT >= 29 && (frontInk?.hasActive == true || (activePoints.size == 1 && canUseFrontInk()))) {
-                        frontInk?.append(accepted, activeBrush, width, documentHeight, zoomValue, panX, panY)
+                        frontInk?.append(accepted, activeBrush, width, documentHeight, zoomValue, drawnPan(panX), drawnPan(panY))
                     } else ink.append(accepted, activeBrush, width.toFloat(), documentHeight.toFloat())
                 }
             }

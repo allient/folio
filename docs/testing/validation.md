@@ -30,3 +30,24 @@ These checks do not establish physical XPPen pressure behavior, pen latency, mic
 ## Canvas toolbox update
 
 The subsequent canvas-tools update passed **38 instrumented tests** on the same isolated emulator and a full recorded toolbox navigation replay. It adds all three eraser modes, vector holes in filled shapes, ten shapes, selection transforms and brush controls. See [canvas tools review](/features/canvas-tools-review/) for exact coverage, the one non-fatal idle warning, test commands and hardware limitations. The final APK was updated in place on the connected XPPen tablet; device data was not reset.
+
+## Many gesture tests fail at once: check the orientation first
+
+**Symptom.** Dozens of failures together in `ReaderScrollPenTest`, `ReaderReadScrollTest`, `NotebookScrollPenTest` and `PageManagerScrollTest`, most of them a bare `AssertionError`, and the emulator window shows the app lying on its side.
+
+**Cause.** These tests are written for a tablet held in portrait. `user_rotation` counts from the device's own shape, so the same number is portrait on one emulator and landscape on another:
+
+| Emulator | `wm size` | Portrait |
+|---|---|---|
+| `Knotes_Tablet` | 1200x1920 | `user_rotation 0` |
+| `Tab_API33` | 1920x1200 | `user_rotation 1` |
+
+**Fix.**
+
+```bash
+adb -s <serial> shell wm size      # taller than wide: use 0; wider than tall: use 1
+adb -s <serial> shell "settings put system accelerometer_rotation 0; settings put system user_rotation <0 or 1>"
+adb -s <serial> shell dumpsys window displays | grep -o "cur=[0-9x]*" | head -1   # must be taller than wide
+```
+
+Then run the failed classes again before looking for a bug in the app. `just test-affected --run` picks the rotation by itself; `just test-device`, a direct Gradle run and `adb shell am instrument` do not.

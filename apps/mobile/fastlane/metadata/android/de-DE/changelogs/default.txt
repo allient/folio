@@ -1,2 +1,3 @@
-Folio 1.0.53
-- Dunkles Design: schwer lesbare Texte folgen jetzt dem Design (Backup-Hinweis, Markierungsvorschau, Buchtitel, Zoom zurücksetzen, Tabellenhinweise).
+Folio 1.0.54
+- Handschrift bleibt beim Herauszoomen klar, auf Seiten und großen unendlichen Leinwänden.
+- Schnell nacheinander geschriebene Striche verschwinden nicht mehr.

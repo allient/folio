@@ -1,2 +1,3 @@
-Folio 1.0.53
-- Tema escuro: textos difíceis de ler agora seguem o tema (aviso de backup, prévia de marcas, títulos de livros, redefinir zoom, dicas de tabelas).
+Folio 1.0.54
+- A letra continua nítida ao diminuir o zoom, em páginas e em telas infinitas grandes.
+- Traços escritos rapidamente um após o outro não desaparecem mais.
