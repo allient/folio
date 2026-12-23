@@ -503,6 +503,61 @@ class InkCanvasViewTest {
         assertTrue(canvas.strokes.single().points.any { it.x >= .45f })
     }
 
+    /** Two fingers that never land together: the first at (500, 900), moved by [drift], and the second [gap] ms later; then they spread. */
+    private fun InkCanvasView.pinch(gap: Long, drift: Float = 0f) {
+        val down = SystemClock.uptimeMillis()
+        fun step(action: Int, at: Long, vararg fingers: Pair<Float, Float>) {
+            val properties = Array(fingers.size) { i -> MotionEvent.PointerProperties().apply { id = i; toolType = MotionEvent.TOOL_TYPE_FINGER } }
+            val coords = Array(fingers.size) { i -> MotionEvent.PointerCoords().apply { x = fingers[i].first; y = fingers[i].second; pressure = .5f; size = 1f } }
+            val event = MotionEvent.obtain(down, down + at, action, fingers.size, properties, coords, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0)
+            onTouchEvent(event); event.recycle()
+        }
+        val second = MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
+        val x = 500f - drift
+        step(MotionEvent.ACTION_DOWN, 0, 500f to 900f)
+        if (drift != 0f) for (i in 1..4) step(MotionEvent.ACTION_MOVE, gap * i / 5, 500f - drift * i / 4 to 900f)
+        step(second, gap, x to 900f, 700f to 900f)
+        for (i in 1..8) step(MotionEvent.ACTION_MOVE, gap + 16L * i, x - 20f * i to 900f, 700f + 20f * i to 900f)
+        step(MotionEvent.ACTION_POINTER_UP or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT), gap + 150, x - 160f to 900f, 860f to 900f)
+        step(MotionEvent.ACTION_UP, gap + 170, x - 160f to 900f)
+    }
+
+    /** Play review of 1.0.51: with "Write with finger" on, zooming left dots on the page. */
+    @Test fun pinchingLeavesNoDotOnAnyKindOfPage() = listOf(false, true).forEach { infinite ->
+        listOf(40L to 0f, 120L to 8f, 120L to 60f, 600L to 0f).forEach { (gap, drift) ->
+            onCanvas { canvas ->
+                canvas.infiniteCanvas = infinite; canvas.fingerDrawing = true
+                var saves = 0
+                canvas.onStrokesChanged = { saves++ }
+                repeat(3) { canvas.pinch(gap, drift) }
+                assertEquals("infinite=$infinite gap=$gap drift=$drift", 0, canvas.strokes.size)
+                assertEquals("Nothing is saved either", 0, saves)
+            }
+        }
+    }
+
+    @Test fun pinchingWithTheEraserErasesNothing() = listOf(false, true).forEach { infinite ->
+        onCanvas { canvas ->
+            canvas.infiniteCanvas = infinite; canvas.fingerDrawing = true
+            canvas.send(MotionEvent.ACTION_DOWN, 450f, 900f, 1f, finger = true)
+            canvas.send(MotionEvent.ACTION_MOVE, 550f, 900f, 1f, finger = true)
+            canvas.send(MotionEvent.ACTION_UP, 550f, 900f, 0f, finger = true)
+            val written = canvas.strokes
+            assertEquals(1, written.size)
+            canvas.brush = brushes.first { it.eraser }
+            canvas.pinch(80)
+            assertEquals("infinite=$infinite", written, canvas.strokes)
+        }
+    }
+
+    @Test fun aFingerStrokeUnderWayIsKeptWhenAnotherFingerLands() = listOf(false, true).forEach { infinite ->
+        onCanvas { canvas ->
+            canvas.infiniteCanvas = infinite; canvas.fingerDrawing = true
+            canvas.pinch(600, 300f)
+            assertEquals("infinite=$infinite", 1, canvas.strokes.size)
+        }
+    }
+
     @Test fun fingerIsIgnoredWhileThePenHoversNearby() = onCanvas { canvas ->
         canvas.fingerDrawing = true
         val now = SystemClock.uptimeMillis()

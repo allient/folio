@@ -7,9 +7,12 @@ import android.os.Build
 import android.provider.OpenableColumns
 import java.io.File
 import java.io.InputStream
+import java.io.PushbackInputStream
 import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.util.UUID
+import java.util.zip.ZipException
+import java.util.zip.ZipFile
 
 /**
  * Fonts the user adds for typed and converted text, copied into `files/media/user-fonts` as `<name>__<hash>.ttf` and used
@@ -18,6 +21,9 @@ import java.util.UUID
  * A font file is untrusted input for the system's font engine. Only plain TrueType and OpenType files up to [MAX_BYTES]
  * whose table directory stays inside the file are accepted, and Android has to load them before they are kept. That
  * rejects wrong, damaged and truncated files; it cannot rule out a flaw in the system's engine, which system updates fix.
+ *
+ * Google Fonts and most font sites hand out a ZIP, so one is accepted as it is: each family inside gives one font, its
+ * regular style. Entries are read one at a time under the same limits and their paths are never used.
  */
 internal class UserFonts(private val directory: File) {
     constructor(context: Context) : this(File(context.filesDir, "media/user-fonts"))
@@ -25,6 +31,8 @@ internal class UserFonts(private val directory: File) {
     sealed interface Result {
         data class Added(val file: File) : Result
         data object NotAFont : Result
+        /** A ZIP without a usable font in it. */
+        data object NoFontInZip : Result
         data object TooLarge : Result
         data object Failed : Result
     }
@@ -49,7 +57,86 @@ internal class UserFonts(private val directory: File) {
         Result.Failed
     }
 
+    /**
+     * Fetches [family] from Google Fonts and keeps it; null when it has no font of that name. Google's names are
+     * case-sensitive, so a name typed in small letters is tried again with capitals.
+     */
+    fun addFromGoogle(context: Context, family: String): Result? {
+        val capitals = family.split(' ').joinToString(" ") { word -> word.replaceFirstChar { it.uppercaseChar() } }
+        for (name in listOf(family, capitals).distinct()) when (val answer = GoogleFonts.fetch(context, name)) {
+            is GoogleFonts.Answer.Found -> return try {
+                context.contentResolver.openInputStream(answer.uri)?.use { addFont(name, it) } ?: Result.Failed
+            } catch (error: Exception) {
+                AppAnalytics.recordError(error, "google_font")
+                Result.Failed
+            }
+            GoogleFonts.Answer.Unavailable -> return Result.Failed
+            GoogleFonts.Answer.Unknown -> Unit
+        }
+        return null
+    }
+
+    /** A font file, or a ZIP holding fonts; the first four bytes tell which, never the name. */
     fun add(displayName: String, source: InputStream): Result {
+        val input = PushbackInputStream(source, 4)
+        val head = ByteArray(4)
+        var read = 0
+        while (read < 4) { val count = input.read(head, read, 4 - read); if (count < 0) break; read += count }
+        input.unread(head, 0, read)
+        return if (read == 4 && ByteBuffer.wrap(head).getInt() == ZIP_MAGIC) addZip(input) else addFont(displayName, input)
+    }
+
+    private fun addZip(source: InputStream): Result {
+        val archive = File(directory, "${UUID.randomUUID()}.part")
+        return try {
+            directory.mkdirs()
+            var size = 0L
+            archive.outputStream().use { out ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val read = source.read(buffer)
+                    if (read < 0) break
+                    size += read
+                    if (size > MAX_ZIP_BYTES) return Result.TooLarge
+                    out.write(buffer, 0, read)
+                }
+            }
+            ZipFile(archive).use { zip ->
+                val families = zip.entries().asSequence().take(MAX_ZIP_ENTRIES)
+                    .filter { !it.isDirectory && !it.name.startsWith("__MACOSX") && it.name.substringAfterLast('.').lowercase() in setOf("ttf", "otf") }
+                    .groupBy { familyKey(it.name.substringAfterLast('/')) }
+                val results = families.values.take(MAX_ZIP_FAMILIES).map { entries ->
+                    val regular = entries.minWith(compareBy({ styleRank(it.name.substringAfterLast('/')) }, { it.name.substringAfterLast('/').length }))
+                    zip.getInputStream(regular).use { addFont(familyName(regular.name.substringAfterLast('/')), it) }
+                }
+                results.firstOrNull { it is Result.Added } ?: results.firstOrNull { it == Result.TooLarge } ?: Result.NoFontInZip
+            }
+        } catch (error: ZipException) {
+            Result.NoFontInZip
+        } catch (error: Exception) {
+            AppAnalytics.recordError(error, "user_font_zip")
+            Result.Failed
+        } finally {
+            archive.delete()
+        }
+    }
+
+    /** Google names a family's widths and sizes "Roboto_Condensed-Regular.ttf": they count as Roboto. */
+    private fun familyKey(file: String) = familyName(file).let { if ('-' in file) it.substringBefore('_') else it }
+
+    /** "PlayfairDisplay-Regular.ttf" and "Caveat-VariableFont_wght.ttf" are named by what comes before the style. */
+    private fun familyName(file: String) = file.substringBeforeLast('.').substringBefore('-').replace(Regex("_\\d+pt.*"), "")
+        .replace(Regex("(?<=\\p{Ll})(?=\\p{Lu})"), " ")
+
+    /** Regular first, then the variable font (which opens at its regular weight), then anything upright. */
+    private fun styleRank(file: String): Int = when {
+        file.contains("Italic", ignoreCase = true) -> 3
+        file.contains("-Regular", ignoreCase = true) -> 0
+        file.contains("VariableFont", ignoreCase = true) || '-' !in file -> 1
+        else -> 2
+    }
+
+    private fun addFont(displayName: String, source: InputStream): Result {
         val partial = File(directory, "${UUID.randomUUID()}.part")
         return try {
             directory.mkdirs()
@@ -114,5 +201,9 @@ internal class UserFonts(private val directory: File) {
 
     companion object {
         const val MAX_BYTES = 20 * 1024 * 1024
+        const val MAX_ZIP_BYTES = 100L * 1024 * 1024
+        private const val MAX_ZIP_ENTRIES = 2000
+        private const val MAX_ZIP_FAMILIES = 20
+        private const val ZIP_MAGIC = 0x504B0304
     }
 }

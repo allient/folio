@@ -1,3 +1,4 @@
-Folio 1.0.54
-- A letra continua nítida ao diminuir o zoom, em páginas e em telas infinitas grandes.
-- Traços escritos rapidamente um após o outro não desaparecem mais.
+Folio 1.0.55
+- O zoom com dois dedos não deixa mais pontos nem apaga o que você escreveu.
+- Oito novas fontes manuscritas e mais 100 gratuitas para adicionar com um toque.
+- Nova ajuda passo a passo para adicionar uma fonte baixada.

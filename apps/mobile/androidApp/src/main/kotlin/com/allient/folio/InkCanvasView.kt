@@ -37,6 +37,8 @@ internal enum class LassoKind { Smart, Freeform, Rectangle }
 internal enum class EraserMode(val label: String) { Pixel("Pixel Eraser"), Stroke("Stroke Eraser"), Lasso("Lasso Eraser") }
 
 private const val SHAPE_HOLD_MS = 600L
+/** A second finger this soon after the first makes the gesture a pinch or a scroll, whatever the first one did. */
+private const val PINCH_JOIN_MS = 200L
 private const val SHAPE_MIN_DP = 48f
 private const val SCRIBBLE_MIN_DP = 24f
 /** Shortest highlighter mark Straight highlighter straightens (a dab stays a dab). */
@@ -1485,8 +1487,9 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (!hasPen && event.pointerCount > 1) {
             val focus = multiTouchFocus(event)
             if (!multitouch) {
-                // A finger that had barely moved when a second one joined was starting a scroll or a pinch, not a dot.
-                if (penState != null && fingerStroke && barelyMoved()) abortGesture()
+                // The two fingers of a pinch never land together. A finger that had barely moved, or had only just landed, when the
+                // second one joined was starting that pinch or a scroll: it leaves no dot and erases nothing.
+                if (fingerStroke && (barelyMoved() || event.eventTime - event.downTime <= PINCH_JOIN_MS)) abortGesture()
                 finishGesture(); multitouch = true; previousMultiFocus = focus; multiAxis = 0; multiTravel = Offset.Zero
                 previousMultiRawX = focus.x + (event.rawX - event.getX(0))
                 multiStartZoom = zoomValue; multiStartPan = Offset(panX, panY)
