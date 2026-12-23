@@ -315,7 +315,7 @@ internal fun NotebookEditor(
     var documentZoom by rememberSaveable { mutableFloatStateOf(1f) }
     var documentPanX by rememberSaveable { mutableFloatStateOf(0f) }
     val savedPage = notebook.pages[safeIndex]
-    var page by remember(savedPage.id) { mutableStateOf(savedPage) }
+    var page by rememberEditedPage(savedPage)
     var slideInPageId by remember { mutableStateOf<String?>(null) }
     val editingText = page.texts.firstOrNull { it.id == editingTextId }
     var undoStack by remember(savedPage.id) { mutableStateOf(emptyList<NotebookPage>()) }
@@ -449,7 +449,6 @@ internal fun NotebookEditor(
         }
     }
     LaunchedEffect(savedPage) {
-        if (savedPage != page) page = savedPage
         if (page.layers.none { it.id == activeLayer }) activeLayer = startLayer(page.layers)
     }
     LaunchedEffect(effectivePageLayout, pageIndex, notebook.pages.size) {
