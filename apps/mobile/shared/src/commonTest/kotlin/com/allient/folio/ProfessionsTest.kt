@@ -43,9 +43,9 @@ class ProfessionsTest {
     @Test fun newBarsAreShort() {
         for (id in Professions.ids + Professions.UNSET) {
             val tools = Professions.toolbar(id)
-            assertTrue(tools.size in 10..11, "$id has ${tools.size}")
+            assertTrue(tools.size in 11..12, "$id has ${tools.size}")
             assertEquals(tools.size, tools.toSet().size, id)
-            assertTrue("Pages" in tools && "Lasso" in tools, id)
+            assertTrue("Pages" in tools && "Lasso" in tools && "Beautify" in tools, id)
         }
         assertTrue("Study" in Professions.toolbar("medical"))
     }

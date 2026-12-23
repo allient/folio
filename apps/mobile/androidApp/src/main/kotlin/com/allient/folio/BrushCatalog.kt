@@ -68,6 +68,22 @@ internal object BrushCatalog {
     fun reset(style: BrushStyle): BrushStyle = (presets.firstOrNull { it.name == style.name && it.variant == style.variant } ?: default(style.name))
         .copy(presetId = style.presetId)
 
+    private fun rgb(color: Int) = color and 0xFFFFFF
+    private fun neutral(rgb: Int) = intArrayOf(rgb shr 16, rgb shr 8 and 0xFF, rgb and 0xFF).let { it.max() - it.min() <= 0x10 }
+    /** The blacks and greys pens come with: the ink of a pen nobody gave a colour. */
+    private val plainInks by lazy { (presets + brushes.filterNot { it.eraser }).map { rgb(it.color) }.filter(::neutral).toSet() }
+
+    /**
+     * [brush] turned into [preset], another style or type, keeping the colour in use. Only a pen's own black or grey gives way,
+     * to the grey of the next pen or to a highlighter's colour. The opacity is the preset's, unless it was changed and the type stays.
+     */
+    fun switchTo(brush: BrushStyle, preset: BrushStyle): BrushStyle {
+        val plain = rgb(brush.color) in plainInks && (rgb(preset.color) in plainInks || preset.name == "Highlighter")
+        val usual = (forType(brush.name).firstOrNull { it.variant == brush.variant } ?: default(brush.name)).color ushr 24
+        val alpha = (brush.color ushr 24).takeIf { brush.name == preset.name && it != usual } ?: (preset.color ushr 24)
+        return preset.copy(presetId = brush.presetId, color = (alpha shl 24) or rgb(if (plain) preset.color else brush.color))
+    }
+
     /** Translated name of a brush type. [name] is the stored id ("Fountain pen") and is never translated itself. */
     @StringRes fun typeLabel(name: String): Int? = when (name) {
         "Pen" -> R.string.brush_type_pen

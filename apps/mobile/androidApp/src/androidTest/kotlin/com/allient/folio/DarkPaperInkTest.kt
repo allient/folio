@@ -47,6 +47,16 @@ class DarkPaperInkTest {
 
     @Test fun defaultInkIsLightOnBareDarkPaper() = assertEquals(PagePaper.LIGHT_INK, written())
 
+    /** Folio's own near-black pens (fountain pens, soft pencils, ballpoints…), so a preset with a new shade of black is not left out. */
+    @Test fun everyNearBlackPresetIsLightOnBareDarkPaper() {
+        val black = BrushCatalog.presets.filter { preset ->
+            val rgb = listOf(Color.red(preset.color), Color.green(preset.color), Color.blue(preset.color))
+            Color.alpha(preset.color) == 255 && rgb.max() < 0x30 && rgb.max() - rgb.min() < 0x10
+        }
+        assertEquals(true, black.any { it.name == "Fountain pen" } && black.any { it.name == "Pencil" })
+        for (preset in black) assertEquals(preset.label, PagePaper.LIGHT_INK, written(preset.color))
+    }
+
     @Test fun pickedBlackStaysBlack() = assertEquals(Color.BLACK, written(Color.BLACK))
 
     @Test fun inkOverAPictureStaysDark() = assertEquals(ink, written { it.images = listOf(picture) })

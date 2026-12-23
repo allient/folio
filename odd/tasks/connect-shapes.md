@@ -1,0 +1,47 @@
+# Connect shapes
+
+Objective: join shapes with arrows as easily as in draw.io, in notebooks and on the infinite canvas. Branch `development`, delivered with 1.0.56 (`single-pr`; the tree already held uncommitted 1.0.56 work, so no commits until the user asks).
+Tests: `:shared:testAndroidHostTest`, `ConnectShapesTest` and `ProfessionToolsDeviceTest` on a device. Images of draw.io: L1.
+
+## Specs
+
+- S1 One selected shape shows four round arrow buttons, one per side ("easier to connetc shapes add connection onex that allow easier to connecthem using lines and arrows").
+- S2 Dragging a button makes an arrow that follows the pen or finger ("if drag and drop spuedo format una fecha"). Over another shape its connection points show and the arrow takes the nearest one ("when connect to a destino sharpe easier"); on empty paper it stays as a free arrow.
+- S3 A tap on a button opens a chooser of what comes next ("if press arrow see modla"): the same shape, step, decision, end, document, more shapes. The chosen shape appears on that side with the look of the first ("allow to have original share nodes"), joined by an arrow, and is selected so the chain goes on.
+- S4 Arrows turn corners (draw.io images) and are drawn again when a shape moves, is resized, stretched or turned.
+- S5 A selected arrow has a handle on each end to connect it elsewhere. Lines and arrows of the Shapes tool take a connection point near their ends. A tap selects a shape (assumption: without it S1 is hard to reach).
+- S6 Works "on notebooks and initinte one", in the single-page and the scroll layout, by pen and finger. One undo step per action. No change of the note format: older versions show the same drawing.
+- S7 A selected arrow has a style panel: line (style, width, colour, opacity), an end for each tip ("Line end": none, arrows, triangles, circles, diamonds, bar), path (straight, with corners, curved), corners (sharp, rounded), and "Use as default for new connectors" (images of L3).
+- S8 "also allow add text": text on an arrow, the line leaving room for it, and (assumption) centred in a shape. The text goes along when the arrow or the shape moves.
+- S9 "draw io tiene algo cool paar mober las uniones conectadas": a selected arrow with corners has a handle on each run; dragging it moves the run, adding corners at the shapes; the route is kept when shapes or ends move, and can be reset (assumption).
+- S10 "searcher no work": the field of the chooser searches shapes by name instead of holding words for the new shape.
+- S11 "here no all shapes caterorizadas": More shapes shows every holdable shape by category. 3D shapes are drawn as lines, not filled.
+- Out of scope: sticky notes and pictures as nodes, routes around third shapes, runs of straight and curved arrows, double or block-shaped lines.
+
+## Tasks
+
+- [x] T1 S4: `ShapeConnections` (shared: sides, points, routes, reading a connector) with host tests. Inline.
+- [x] T2 S4: connectors follow every transform (`StickyConnectors`). Inline.
+- [x] T3 S1 S2 S5: buttons, dragging, end handles, tap to select in `InkCanvasView`. Inline.
+- [x] T4 S3: chooser and placing the next shape, seven languages. Inline.
+- [x] T5 S7: ends, paths and corners, the style panel. Inline.
+- [x] T6 S8: text on arrows and in shapes. Inline.
+- [x] T7 S6: device tests, check on the tablet, docs. Inline.
+- [x] T8 S9: bends in `ShapeConnections`, run handles, live drag, reset. Inline.
+- [x] T9 S10 S11: search, categories, 3D shapes. Inline.
+
+## Log
+
+- L1 2026-12-23, user: "oh really good. before 56. i wna to impment a more ambisioa feature. i want it work on notebooks and initinte one. i WANT REPLICATE COOL FEATURE THAT EXCALIDRAW AND draw io have make easier to connetc shapes add connection onex that allow easier to connecthem using lines and arrows. allow to have original share nodes and when connect to  a destino sharpe easier  drawio uis a really god exmaple [Image #42] [Image #43] [Image #44] if press arro see modla if drag and drop spuedo format una fecha [Image #45].  thsi makes really easier to work with shapes" (images: draw.io's shape with four side arrows, its strip of next shapes, "What comes next" with Step, Decision, End, Document and More shapes, two shapes joined by an arrow, and an arrow with corners being dragged).
+- L2 Links are found from the drawing, as `StickyConnectors` already did; `InkStroke.variant = "elbow"` marks an arrow that may turn corners even while it is straight (replaced in T5 by `connector:<path>:<start>:<end>:<round|sharp>:<point count>`). All writing inline: the units share `InkCanvasView`.
+- L3 2026-12-23, user: "[Image #46] [Image #47] [Image #48] also allow add text [Image #49]" (images: draw.io's bar on a selected connector with Line, Line end, Waypoints/Connection/Corners and Text; the grid of line ends; text "hello" on a connector with the line broken around it).
+- 2026-12-23: T1-T6 done. ConnectShapesTest 16 OK, InkCanvasViewTest + ProfessionToolsDeviceTest + StrokeIndexTest + HeavyInfiniteCanvasTest 84 OK, lint OK (MNP1095). Seen on the tablet's infinite canvas: next shape with words, dragged arrow, style panel, words on an arrow. The room before a corner grew from 18 to 30 units (the tip touched the corner).
+- 2026-12-23: T7 done. Phone width checked on a dark notebook page: the chooser went from one row of five to two rows of three (long names were cut) and squares and circles are now centred on the shape before. ConnectShapesTest 17 OK; 101 device tests, shared host tests and lint OK (MNP1095). Not run: the full device suite and an independent review, both due before 1.0.56.
+- L4 2026-12-23, user: "draw io tiene algo cool paar mober las uniones conectadas [Image #52] [Image #53] [Image #54] [Image #55] [Image #56]. searcher no work [Image #57]. here no all shapes caterorizadas [Image #58]" (images: draw.io's arrow with a dot on each run, dragged out so it gains corners, an end moved to another side, its menu of path types; Folio's chooser with "circle" typed in the words field; its ungrouped More shapes with 3D shapes filled black).
+- 2026-12-23: T8-T9 done. ConnectShapesTest 21 OK with InkCanvasViewTest, ProfessionToolsDeviceTest, StrokeIndexTest and HeavyInfiniteCanvasTest (105 device tests, MNP1095), 235 shared host tests, lint 0 errors. Seen on the tablet and at phone width: run handles, live drag, undo, reset, search, categories, 3D shapes. The dragged arrow first showed over the old one; it now changes on the page itself. Not run: the full device suite and an independent review, both due before 1.0.56. Known and older: the lasso's options label can cover the selection bar in the bottom corner of a phone-size window.
+- 2026-12-23, user: "i see a perfoamnce issue when  movea connected  shape not seesm like real time" and "ehis happens on middle shapes". Cause: choosing an arrow's corners compared 112 ways with thousands of small objects (about 4 ms an arrow) and ran again for every point the pen sent between two frames. Now the search uses plain numbers (same result: 4,000 random cases against `LegacyElbow`) and a moving selection follows only the last point of a frame. MNP1095, dev build, shape with two arrows, 8 points a frame: 63.6 to 2.7 ms.
+- 2026-12-23, user: "en esos flowchart connection use rtree or algoritmos inteligentes paar que la latencya ses la menr posible". The R-tree already finds the arrows of a drag once, when it starts. What was left per move was recording the page again: `DragLift` takes what moves off the page during the drag and draws it on top, so the page is recorded once. MNP1095, dev build, shape with two arrows, median recording per frame: infinite canvas with 5,000 strokes 13.1 to 3.0 ms, with 1,000 2.9 to 1.1 ms; page with 5,000 strokes 4.5 to 2.5 ms. The first frame of a drag on 5,000 strokes still records the page (66 ms on the canvas).
+- 2026-12-23, user: "if i SELECT a connector and later press outsie connector is not deseleted". The whole box around an arrow counted as the arrow. Now only its line (14 dp) and its words hold it; a touch anywhere else lets it go, also a finger tap with finger writing off, which lets go of a single shape too.
+- 2026-12-23, independent review before 1.0.56, all fixed with tests: a palm landing while the pen dragged an arrow ended the drag and left the change unsaved on the page (now the hand is ignored, and any other end of a drag puts the page back); a line without tips covered whole by its words was drawn with nothing and stopped being a connector (now it is drawn under them). Found while checking its open question: arrows did not follow a shape moved together with its words as a lasso group.
+- 2026-12-23, checks for 1.0.56: whole device suite (601) on Knotes_Tablet before the review fixes, 10 failures: 7 in `NotebookScrollPenTest` because Beautify was on in that emulator (the test now turns it off; all pass), 2 backup tests that need a 512 MB heap (pass with it, 24 OK), and `oneFingerScrollsAfterALongPress`, which fails the same way on the 1.0.55 code. After the fixes: 127 ink tests on the MNP1095 with one failure in a new test that grabbed a corner handle; corrected, then ConnectShapesTest and GroupSelectionTest 39 OK. Host tests OK, lint 0 errors.
+- 2026-12-23: a tap on bare paper with the Shapes tool left a shape of no size (seen in the release build); it now does nothing (`aTapOnBarePaperWithTheShapesToolLeavesNothing`; 123 shape and ink tests OK on the MNP1095).

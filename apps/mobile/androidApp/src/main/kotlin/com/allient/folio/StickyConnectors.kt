@@ -32,7 +32,7 @@ internal object StickyConnectors {
      */
     fun attach(baseline: List<InkStroke>, selected: Set<String>, width: Float, height: Float, tolerance: Float,
                index: StrokeIndex? = null, editable: (InkStroke) -> Boolean): Attachments {
-        val boxes = baseline.filter { it.id in selected && it.points.isNotEmpty() && kind(it) == null }.map { stroke ->
+        val boxes = baseline.filter { it.id in selected && it.points.isNotEmpty() && kind(it) == null && !ShapeConnections.isConnector(it) }.map { stroke ->
             val box = stroke.bounds
             floatArrayOf(box.left * width - tolerance, box.top * height - tolerance, box.right * width + tolerance, box.bottom * height + tolerance)
         }
@@ -84,6 +84,11 @@ internal object StickyConnectors {
         if (dx == 0f && dy == 0f) return moved
         return follow(moved, attach(baseline, selected, width, height, tolerance, editable = editable), dx, dy, width, height, unbounded)
     }
+
+    /** [stroke] with its ends at [from] and [to] (pixels), for changes other than a plain move ([ShapeLinks]). */
+    fun redraw(stroke: InkStroke, kind: Kind, from: Offset, to: Offset, width: Float, height: Float, unbounded: Boolean): InkStroke =
+        stroke.copy(points = outline(kind, Offset(from.x / width, from.y / height), Offset(to.x / width, to.y / height), width, height, unbounded)
+            .map { InkPoint(it.x, it.y, SolidPen.EDGE) })
 
     private fun outline(kind: Kind, a: Offset, b: Offset, width: Float, height: Float, unbounded: Boolean): List<Offset> = when (kind) {
         Kind.Line -> listOf(a, b)

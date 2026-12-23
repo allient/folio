@@ -887,7 +887,7 @@ internal class NotebookStorage(context: Context) {
         }
         val texts = page.objects("texts").map { text ->
             InkText(text.id(), text.optString("text", ""), text.coordinate("x", note, .15f), text.coordinate("y", note, .15f),
-                text.number("size", 22f, 1f, 512f), text.optInt("color", 0xFF252525.toInt()), text.layer(),
+                text.number("size", 22f, 1f, HandwritingLayout.LARGEST_SIZE), text.optInt("color", 0xFF252525.toInt()), text.layer(),
                 text.optString("font", "Sans"), text.optBoolean("bold", false), text.optBoolean("italic", false),
                 text.optBoolean("underline", false), text.optString("alignment", "Start"), text.number("lineSpacing", 1f, .6f, 2.5f),
                 text.optString("kind", "plain"), text.optString("target", ""), text.number("boxWidth", .32f, .08f, 1f),

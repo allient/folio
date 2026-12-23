@@ -1,4 +1,5 @@
-Folio 1.0.55
-- Zoomen mit zwei Fingern hinterlässt keine Punkte mehr und löscht nichts Geschriebenes.
-- Acht neue Handschriften und 100 weitere kostenlose, die du mit einem Tipp hinzufügst.
-- Neue Schritt-für-Schritt-Hilfe für heruntergeladene Schriftarten.
+Folio 1.0.56
+- Verbinde Formen mit Pfeilen, die ihnen folgen: Text hinzufügen, Ecken verschieben, Stil ändern.
+- Das Verschönern klappt auf Handys und lädt beim Einschalten, was es braucht.
+- Meine Farben: eigene Farben speichern, ordnen und entfernen.
+- Einfachere Stifteinstellungen, und Striche flackern beim Abheben nicht mehr.

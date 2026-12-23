@@ -440,7 +440,12 @@
     <string name="editor_beautify_second_language">Segundo idioma</string>
     <string name="editor_beautify_second_none">Nenhum</string>
     <string name="editor_beautify_off">Desativar Embelezar</string>
-    <string name="editor_beautify_needs_language">Abra Converter em texto uma vez para baixar o idioma.</string>
+    <string name="editor_beautify_setup_title">Ativar Embelezar</string>
+    <string name="editor_beautify_setup_text">Embelezar transforma sua escrita em texto limpo enquanto você escreve. Para lê-la, o Folio precisa primeiro baixar o seu idioma.</string>
+    <string name="editor_beautify_setup_size">Cerca de 20 MB, só uma vez. Suas notas não saem deste dispositivo.</string>
+    <string name="editor_beautify_setup_downloading">Baixando %1$s…</string>
+    <string name="editor_beautify_setup_offline">Você está sem conexão. Conecte-se à internet e tente novamente.</string>
+    <string name="editor_beautify_needs_language">Embelezar precisa do seu idioma. Toque em Embelezar e depois em Idioma para baixá-lo.</string>
     <string name="editor_own_template">Seu próprio modelo</string>
     <string name="editor_own_template_choose">Escolher uma imagem ou página PDF</string>
     <string name="editor_own_template_detail">Bloqueado atrás da sua escrita. As páginas adicionadas depois dele o copiam.</string>

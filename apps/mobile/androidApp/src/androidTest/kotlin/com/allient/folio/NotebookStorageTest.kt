@@ -53,6 +53,16 @@ class NotebookStorageTest {
         return Notebook(title = "Huge ✍️", pages = if (infinite) listOf(big) else listOf(small, big, NotebookPage()), infiniteCanvas = infinite, canvasVersion = 1)
     }
 
+    /** Writing done on a canvas zoomed far out becomes text hundreds of times the usual size; it used to come back at 512. */
+    @Test fun textWrittenZoomedOutKeepsItsSize() {
+        val writing = listOf(InkStroke("Pen", 0, 2f, listOf(InkPoint(0f, 0f, .5f), InkPoint(60f, 12f, .5f))))
+        val size = HandwritingLayout.size(writing, "Hello", InkText(text = "Hello"), 1.6f)
+        assertTrue("$size", size > 5_000f)
+        val note = Notebook(title = "Far", pages = listOf(NotebookPage(texts = listOf(InkText(text = "Hello", x = -3f, y = .9f, size = size, layerId = "ink")))), infiniteCanvas = true, canvasVersion = 1)
+        storage().save(listOf(note))
+        assertEquals(size, storage().load().single().pages.single().texts.single().size, .01f)
+    }
+
     @Test fun aRecordingsInkTimesSurviveSavingAndExport() {
         val stroke = InkStroke("Pen", -1, 2f, listOf(InkPoint(.1f, .2f, .5f, 0L)))
         val recording = NoteAttachment(name = "Lecture", path = "x.m4a", mimeType = "audio/mp4", inkTimes = mapOf(stroke.id to 4_200L))

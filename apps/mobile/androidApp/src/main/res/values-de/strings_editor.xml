@@ -434,7 +434,12 @@
     <string name="editor_beautify_second_language">Zweite Sprache</string>
     <string name="editor_beautify_second_none">Keine</string>
     <string name="editor_beautify_off">Verschönern ausschalten</string>
-    <string name="editor_beautify_needs_language">Öffne einmal In Text umwandeln, um die Sprache zu laden.</string>
+    <string name="editor_beautify_setup_title">Schönschrift einschalten</string>
+    <string name="editor_beautify_setup_text">Schönschrift macht aus deiner Handschrift beim Schreiben sauberen Text. Um sie zu lesen, muss Folio zuerst deine Sprache herunterladen.</string>
+    <string name="editor_beautify_setup_size">Etwa 20 MB, nur einmal. Deine Notizen bleiben auf diesem Gerät.</string>
+    <string name="editor_beautify_setup_downloading">%1$s wird heruntergeladen…</string>
+    <string name="editor_beautify_setup_offline">Du bist offline. Verbinde dich mit dem Internet und versuche es erneut.</string>
+    <string name="editor_beautify_needs_language">Schönschrift braucht deine Sprache. Tippe auf Schönschrift und dann auf Sprache, um sie herunterzuladen.</string>
     <string name="editor_own_template">Eigene Vorlage</string>
     <string name="editor_own_template_choose">Bild oder PDF-Seite wählen</string>
     <string name="editor_own_template_detail">Gesperrt hinter Ihrer Schrift. Danach hinzugefügte Seiten übernehmen sie.</string>

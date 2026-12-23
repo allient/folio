@@ -43,6 +43,7 @@ internal object InkGeometry {
         val box = stroke.bounds
         if (box.right + EPSILON < left || box.left - EPSILON > right ||
             box.bottom + EPSILON < top || box.top - EPSILON > bottom) return false
+        if (ShapeConnections.isConnector(stroke)) return ShapeConnections.parts(stroke).any { intersects(it, polygon) }
         if (stroke.filled) return FilledInkEraser.intersectsPolygon(stroke, polygon)
         val points = stroke.points
         for (p in points) if (contains(Offset(p.x, p.y), polygon)) return true
@@ -117,6 +118,14 @@ internal object InkGeometry {
         val padding = radius + stroke.width * width / 600f * 1.3f
         if (box.right * width + padding < min(start.x, end.x) || box.left * width - padding > max(start.x, end.x) ||
             box.bottom * height + padding < min(start.y, end.y) || box.top * height - padding > max(start.y, end.y)) return null
+        // A connector is several lines and tips in one stroke, with moves between them that are not ink.
+        if (ShapeConnections.isConnector(stroke)) {
+            var touched = false
+            val left = ShapeConnections.parts(stroke).flatMap { part ->
+                eraseStroke(part, start, end, radius, width, height, wholeStroke, editable)?.also { touched = true } ?: listOf(part)
+            }
+            return if (!touched) null else if (wholeStroke) emptyList() else left
+        }
         if (stroke.filled) {
             val cut = FilledInkEraser.cut(stroke, start, end, radius, width, height, wholeStroke)
             return if (cut.singleOrNull() === stroke) null else cut

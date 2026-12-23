@@ -13,6 +13,7 @@ import androidx.compose.material3.Switch
 import kotlinx.coroutines.launch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -20,7 +21,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
+/** How long a tap on Beautify waits to know whether the language is here before it offers the download. */
+private const val READY_WAIT_MS = 300L
 /** How long the pen has to rest before what was written is read. */
 private const val PAUSE_MS = 600L
 /** The same for scripts written under a headline, which is drawn after the word: reading earlier gets half a word. */
@@ -81,13 +85,19 @@ internal suspend fun readLine(strokes: List<InkStroke>, first: String, second: S
     return if (parts.mapNotNull(::textScript).toSet().size > 1) parts.joinToString(" ") else whole
 }
 
-/** A stroke taller than this (of 960 page units) is a drawing or a long line, not handwriting. */
+/** A stroke taller than this (of 960 page units) is a drawing or a long line, not handwriting; more on a small page. */
 private const val TALLEST_LETTER = 96f
+/** What a finger still writes as a letter, on the screen: on a phone an ordinary "H" is over [TALLEST_LETTER]. */
+private const val TALLEST_LETTER_DP = 110f
+
+/** The tallest letter, in page units, on a page [pageHeightDp] tall shown at [zoom]. */
+internal fun tallestLetter(pageHeightDp: Float, zoom: Float): Float =
+    if (pageHeightDp > 0f && zoom > 0f) maxOf(TALLEST_LETTER, TALLEST_LETTER_DP * 960f / (pageHeightDp * zoom)) else TALLEST_LETTER
 
 /** The written lines among [fresh] strokes that may be read as text: no shapes, highlighting or drawing-sized ink. */
-internal fun beautifyLines(fresh: List<InkStroke>): List<List<InkStroke>> {
+internal fun beautifyLines(fresh: List<InkStroke>, tallest: Float = TALLEST_LETTER): List<List<InkStroke>> {
     val ink = fresh.filter { it.points.isNotEmpty() && !it.filled && it.engine != "shape-v1" && !it.brush.contains("Highlight", ignoreCase = true) }
-    return HandwritingLayout.lines(ink).filter { line -> line.none { stroke -> (stroke.points.maxOf { it.y } - stroke.points.minOf { it.y }) * 960f > TALLEST_LETTER } }
+    return HandwritingLayout.lines(ink).filter { line -> line.none { stroke -> (stroke.points.maxOf { it.y } - stroke.points.minOf { it.y }) * 960f > tallest } }
 }
 
 /** A word Beautify replaced: its own ink, and the ids of the text box or letters it became. */
@@ -95,6 +105,16 @@ internal class BeautifyDone(val strokes: List<InkStroke>, val made: List<String>
 
 /** How many replaced words a later sign can still join. */
 private const val REMEMBERED_WORDS = 8
+
+/** Whether [mark], written against a word that is already text and read alone as [text], is a word itself and not a sign or a stroke added to it. */
+internal fun isOwnWord(mark: List<InkStroke>, text: String?): Boolean {
+    if (text == null || text.count(Char::isLetterOrDigit) < 2) return false
+    val points = mark.flatMap { it.points }
+    val width = (points.maxOf { it.x } - points.minOf { it.x }) * 600f
+    val height = (points.maxOf { it.y } - points.minOf { it.y }) * 960f
+    // Two letters side by side; a sign that happens to read as letters is a flat line or a tall stroke.
+    return mark.size > 1 && width > height * .6f && height > width * .12f
+}
 
 /** The first line that can be read: its strokes and what they say. */
 internal class BeautifyRead(val strokes: List<InkStroke>, val text: String)
@@ -134,7 +154,7 @@ internal suspend fun readBeautifyLines(lines: List<List<InkStroke>>, order: (Ink
  */
 @Composable
 internal fun LiveBeautify(
-    page: NotebookPage, handled: MutableSet<String>, editable: (InkStroke) -> Boolean, writing: () -> Boolean,
+    page: NotebookPage, handled: MutableSet<String>, editable: (InkStroke) -> Boolean, writing: () -> Boolean, tallest: () -> Float = { TALLEST_LETTER },
     replace: (strokes: List<InkStroke>, text: String, replacing: List<String>) -> List<String>,
 ) {
     val context = LocalContext.current
@@ -145,8 +165,8 @@ internal fun LiveBeautify(
     LaunchedEffect(Unit) {
         try {
             val language = HandwritingRecognizer.language(context)
-            if (!HandwritingRecognizer.isDownloaded(language)) tell(R.string.editor_beautify_needs_language)
-            else HandwritingRecognizer.recognize(listOf(InkStroke("Pen", 0, 2f, listOf(InkPoint(.1f, .1f, .5f), InkPoint(.12f, .12f, .5f)))), language)
+            // Without the language, BeautifyButton offers the download.
+            if (HandwritingRecognizer.isDownloaded(language)) HandwritingRecognizer.recognize(listOf(InkStroke("Pen", 0, 2f, listOf(InkPoint(.1f, .1f, .5f), InkPoint(.12f, .12f, .5f)))), language)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -170,13 +190,16 @@ internal fun LiveBeautify(
             if (!HandwritingRecognizer.isDownloaded(language)) { tell(R.string.editor_beautify_needs_language); return@LaunchedEffect }
             // A second language still downloading is left out until it is there.
             val second = wanted.takeIf { it.isNotEmpty() && HandwritingRecognizer.isDownloaded(it) }.orEmpty()
-            val lines = beautifyLines(fresh)
+            val lines = beautifyLines(fresh, tallest())
             // What is not handwriting stays ink and is not looked at again.
             if (lines.isEmpty()) { handled += fresh.map { it.id }; return@LaunchedEffect }
             // A sign added to a word that is already text (issue #16): the word's own ink and the sign are read again together.
             done.removeAll { word -> word.made.none { id -> page.texts.any { it.id == id } || page.strokes.any { it.id == id } } }
             for (line in lines) {
                 val word = done.lastOrNull { HandwritingLayout.belongsTo(line, it.strokes) } ?: continue
+                // A smaller word written against a bigger one is not a sign of it: joined, its ink would be gone.
+                if (isOwnWord(line, readLine(line, language, second) { ink, tag -> HandwritingRecognizer.recognize(ink, tag).firstOrNull() })) continue
+                if (writing()) return@LaunchedEffect
                 val joined = word.strokes + line
                 val text = readLine(joined, language, second) { ink, tag -> HandwritingRecognizer.recognize(ink, tag).firstOrNull() }
                 if (writing()) return@LaunchedEffect
@@ -219,9 +242,16 @@ internal fun BeautifyButton(on: Boolean, onChange: (Boolean) -> Unit, ink: Boole
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
     var face by remember { mutableStateOf(HandFont.saved(context)) }
+    var setup by rememberSaveable { mutableStateOf(false) }
+    suspend fun ready() = try { HandwritingRecognizer.isDownloaded(HandwritingRecognizer.language(context)) } catch (error: CancellationException) { throw error } catch (_: Exception) { false }
+    // Left on, but the language is not on this device.
+    LaunchedEffect(Unit) { if (on && !ready()) setup = true }
     Box {
         InkRailButton(InkIcon.Beautify, stringResource(R.string.editor_beautify_short), {
-            if (on) { face = HandFont.saved(context); menu = true } else onChange(true)
+            if (on) { face = HandFont.saved(context); menu = true } else scope.launch {
+                // On a new install ML Kit takes seconds to answer the first time: the window opens meanwhile, so the tap is never silent.
+                if (withTimeoutOrNull(READY_WAIT_MS) { ready() } == true) onChange(true) else setup = true
+            }
         }, selected = on)
         // No penPressureFilter here, as in the laser menu: it swallows the pen lifting, so a pen tap never clicks.
         DropdownMenu(menu && on, { menu = false }) {
@@ -259,6 +289,7 @@ internal fun BeautifyButton(on: Boolean, onChange: (Boolean) -> Unit, ink: Boole
                 { menu = false; onChange(false) }, Modifier.testTag("beautify-off"))
         }
     }
+    if (setup) BeautifySetupDialog({ language = HandwritingRecognizer.language(context); setup = false; onChange(true) }, { setup = false; onChange(false) })
     // Outside the menu, which closes when this opens.
     if (picking) FontPicker(face, { face = it; HandFont.save(context, it) }, { picking = false })
     if (sizing) androidx.compose.material3.AlertDialog({ sizing = false }, title = { Text(stringResource(R.string.editor_beautify_size)) },

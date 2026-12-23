@@ -434,7 +434,12 @@
     <string name="editor_beautify_second_language">Second language</string>
     <string name="editor_beautify_second_none">None</string>
     <string name="editor_beautify_off">Turn off Beautify</string>
-    <string name="editor_beautify_needs_language">Open Convert to text once to download the language.</string>
+    <string name="editor_beautify_setup_title">Turn on Beautify</string>
+    <string name="editor_beautify_setup_text">Beautify turns your handwriting into neat text as you write. To read it, Folio first needs to download your language.</string>
+    <string name="editor_beautify_setup_size">About 20 MB, only once. Your notes stay on this device.</string>
+    <string name="editor_beautify_setup_downloading">Downloading %1$s…</string>
+    <string name="editor_beautify_setup_offline">You’re offline. Connect to the internet and try again.</string>
+    <string name="editor_beautify_needs_language">Beautify needs your language. Tap Beautify, then Language, to download it.</string>
     <string name="editor_own_template">Your own template</string>
     <string name="editor_own_template_choose">Choose an image or PDF page</string>
     <string name="editor_own_template_detail">Locked behind your writing. New pages added after it copy it.</string>

@@ -137,6 +137,7 @@ internal enum class InkIcon(val path: String) {
     Cards("M7 7 H19 V19 H7 Z M5 17 V5 H17"),
     Lock("M5 10 H19 V21 H5 Z M8 10 V7 A4 4 0 0 1 16 7 V10 M12 14 V17"),
     LockOpen("M5 10 H19 V21 H5 Z M8 10 V7 A4 4 0 0 1 16 7 M12 14 V17"),
+    Connector("M3 5 H12 Q15 5 15 8 V19 M11 15 L15 19 L19 15"),
     Text("M3 4 H21 M12 4 V21 M8 21 H16"),
     Insert("M9 8 L15 2 C19 -1 24 4 20 8 L10 19 C5 24 -1 18 4 13 L14 3 M8 15 L17 6"),
     Share("M15 3 L21 9 L15 15 M21 9 H12 Q6 9 6 15 M5 4 H2 V22 H20 V18"),

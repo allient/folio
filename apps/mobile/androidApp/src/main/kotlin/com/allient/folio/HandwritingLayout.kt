@@ -9,6 +9,8 @@ import kotlin.math.sqrt
 internal object HandwritingLayout {
     /** The size of a text box when the writing gives nothing to measure, as for a new text box. */
     const val DEFAULT_SIZE = 22f
+    /** Writing done with the page zoomed out is many times bigger on the page than at 100 %, and its text as well. */
+    const val LARGEST_SIZE = 20_000f
 
     private class Box(val stroke: InkStroke, val top: Float, val bottom: Float, val left: Float = 0f, val right: Float = 0f) {
         val center = (top + bottom) / 2f
@@ -137,7 +139,7 @@ internal object HandwritingLayout {
         // not be where the writer put it.
         // Writing with no height or length (dots, one flat stroke) makes 0/0: coerceIn keeps a NaN, so give a usual size.
         val size = minOf(tall * sqrt((long / tall).coerceIn(.6f, 1.8f)), long * 1.03f)
-        return if (size.isFinite()) size.coerceIn(12f, 200f) else DEFAULT_SIZE
+        return if (size.isFinite()) size.coerceIn(12f, LARGEST_SIZE) else DEFAULT_SIZE
     }
 
     /** The ranges of [line] that are one visible letter each: grapheme clusters, so signs stay with their base letter. */
