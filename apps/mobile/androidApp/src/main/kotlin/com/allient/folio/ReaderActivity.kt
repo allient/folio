@@ -1444,6 +1444,11 @@ class ReaderActivity : AppCompatActivity() {
                 }
             }
                 }
+                // Beside the box, not in it: the box takes the touches on the page for itself.
+                BrowserShare.current?.let { share ->
+                    DisposableEffect(share) { share.signInDialog = true; onDispose { share.signInDialog = false } }
+                    BrowserShareSign(share, with(androidx.compose.ui.platform.LocalDensity.current) { bottomChromeHeight.toDp() })
+                }
             }
             } }
             if (studyMode && (splitContent != "Handwritten Notes" || studyNotebook != null)) {
