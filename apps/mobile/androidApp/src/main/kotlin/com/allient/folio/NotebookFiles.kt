@@ -138,6 +138,14 @@ internal class NotebookFiles(
         finally { bitmap.recycle() }
     }
 
+    /** A page as exports draw it, [scale] times their size. The caller recycles it. */
+    fun pagePicture(note: Notebook, page: NotebookPage, scale: Float): Bitmap {
+        val (width, height) = exportPageSize(note)
+        val bitmap = Bitmap.createBitmap((width * scale).roundToInt(), (height * scale).roundToInt(), Bitmap.Config.ARGB_8888)
+        try { drawExportPage(android.graphics.Canvas(bitmap).apply { scale(scale, scale) }, note, page) } catch (error: Throwable) { bitmap.recycle(); throw error }
+        return bitmap
+    }
+
     /** 1200 × 1920 for portrait pages; a wide page keeps its shape at the 1920-wide size it was imported at. */
     private fun exportPageSize(note: Notebook): Pair<Int, Int> =
         note.widePageAspect?.let { 1920 to (1920 * it).roundToInt().coerceAtLeast(1) } ?: (1200 to 1920)

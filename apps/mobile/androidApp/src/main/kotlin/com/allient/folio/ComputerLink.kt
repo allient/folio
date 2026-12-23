@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
-import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -68,8 +67,6 @@ import java.io.File
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.TimeoutException
 import kotlinx.coroutines.delay
 
 /** The computers that may get the notes without asking again. In the app's private storage, never in a backup. */
@@ -95,6 +92,13 @@ internal sealed interface LinkState {
     data object Failed : LinkState
     data object Blocked : LinkState
 }
+
+/** This device's address on the local network. */
+internal fun localAddress(): String? = runCatching {
+    NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback && !it.isPointToPoint }
+        .sortedByDescending { it.name.startsWith("wlan") || it.name.startsWith("eth") }
+        .flatMap { it.inetAddresses.toList() }.firstOrNull { it is Inet4Address && it.isSiteLocalAddress }?.hostAddress
+}.getOrNull()
 
 /** Shares the library with computers on the same network between [start] and [stop], never otherwise. */
 internal class ComputerLink(private val context: Context, private val post: (() -> Unit) -> Unit, private val pack: () -> File) : TabletSide {
@@ -143,11 +147,7 @@ internal class ComputerLink(private val context: Context, private val post: (() 
     override fun approve(name: String, code: String, gone: () -> Boolean): Boolean {
         val question = LinkState.Asking(name, code)
         post { state = question }
-        val until = SystemClock.elapsedRealtime() + 120_000
-        while (!question.reply.isDone && !gone() && SystemClock.elapsedRealtime() < until) {
-            try { question.reply.get(200, TimeUnit.MILLISECONDS) } catch (_: TimeoutException) { }
-        }
-        val yes = question.reply.getNow(false)
+        val yes = question.await(gone)
         if (!yes) post { if (state == question) state = LinkState.Waiting }
         return yes
     }
@@ -156,12 +156,6 @@ internal class ComputerLink(private val context: Context, private val post: (() 
     override fun sending(name: String, fraction: Float) = post { state = LinkState.Sending(name, fraction) }
     override fun sent(name: String) = post { state = LinkState.Sent(name) }
     override fun failed(error: Exception) = post { state = LinkState.Failed }
-
-    private fun localAddress(): String? = runCatching {
-        NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback && !it.isPointToPoint }
-            .sortedByDescending { it.name.startsWith("wlan") || it.name.startsWith("eth") }
-            .flatMap { it.inetAddresses.toList() }.firstOrNull { it is Inet4Address && it.isSiteLocalAddress }?.hostAddress
-    }.getOrNull()
 
     companion object {
         /** Android 17 asks before an app may use the local network. */

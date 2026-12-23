@@ -376,6 +376,8 @@
     <string name="prefs_pen_pressure_detail">Ignorar a caneta flutuando e toques leves em notas, no leitor e na biblioteca; curvas de pressão</string>
     <string name="prefs_backup_title">Backup</string>
     <string name="prefs_backup_detail">Pasta de backup local, fazer backup agora, exportar e restaurar</string>
+    <string name="prefs_browser_title">Mostrar em um navegador</string>
+    <string name="prefs_browser_detail">Veja suas notas ao vivo em um computador ou celular do seu Wi-Fi</string>
     <string name="prefs_computer_title">Mostrar em um computador</string>
     <string name="prefs_computer_detail">Envie suas notas para o Folio para Mac ou Windows pelo seu Wi-Fi</string>
     <string name="prefs_reset">Restaurar padrões</string>

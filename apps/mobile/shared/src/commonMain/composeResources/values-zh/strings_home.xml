@@ -366,6 +366,8 @@
     <string name="prefs_pen_pressure_detail">在笔记、阅读器和资料库中忽略悬停和轻触；压感曲线</string>
     <string name="prefs_backup_title">备份</string>
     <string name="prefs_backup_detail">本地备份文件夹、立即备份、导出和恢复</string>
+    <string name="prefs_browser_title">在浏览器中显示</string>
+    <string name="prefs_browser_detail">在同一 Wi-Fi 的电脑或手机上实时查看笔记</string>
     <string name="prefs_computer_title">在电脑上显示</string>
     <string name="prefs_computer_detail">通过 Wi-Fi 将笔记发送到 Mac 或 Windows 版 Folio</string>
     <string name="prefs_reset">恢复默认设置</string>

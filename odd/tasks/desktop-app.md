@@ -16,6 +16,8 @@ Tests: `:shared:jvmTest`, `:shared:testAndroidHostTest`, `:desktopApp:test`. Des
 - S9 "contineu with misisnf task on te app": the tablet sends its library to the computer over the same network, encrypted, after the person compares a code once; only while its screen is open. (The plan in the design notes, agreed on 2026-12-23: same network, no cloud.)
 - Out of scope now: sending only changes, sending books, live view, MCP, editing, signing the installers.
 
+- S10 (web app, first to ship; user, 2026-12-23): "quiero que la webapp sea la misma qpero brindar dos opciones la reocmendada usando la pagina de folio y la otras cuando no tengan conexiona internet." "I think wthis webapp will be first than desktop app the desktop app is teh ppleted version'" "trabaja e a webapp no es importane el mcp por ahora" "the webapp debe ser resonsive.. y contener la sfeature que si s epeude crear".
+
 ## Tasks
 
 - [x] T1 S1 S2: JVM target for `shared`, archive reader shared by iPad and desktop. Inline. 289 tests on the desktop, 291 on Android, iPad code compiles.
@@ -25,6 +27,7 @@ Tests: `:shared:jvmTest`, `:shared:testAndroidHostTest`, `:desktopApp:test`. Des
 - [x] T5 S2: icon, Mac installer, opening with a double click. Inline. The packaged app opened a file cold and while running, and left nothing after quitting.
 - [x] T6 S7: encrypted copy, key in the Keychain or DPAPI, remove button. Inline. Risk item 2. 21 tests; the packaged app brought the notes back after a restart with the file deleted. DPAPI not run (no Windows here).
 - [x] T7 S9: `:link`, the Android screen and the desktop dialog. Inline. Risk items 2 and 3 (a new permission). 12 link tests, 24 desktop tests, 2 device tests; a real library went from an emulator to the Mac. Not run: a physical tablet, Android 17's permission, finding a tablet with mDNS from Android.
+- [x] T8 S10: `packages/viewer`, `ViewServer`, `BrowserShare.kt`, `/view/` on the website. Inline. Risk items 2 and 3. 9 server tests, 3 page tests, 5 device tests; real Chrome against an emulator: codes, library, search, live writing (0.26 s), PDF, book, phone and tablet widths, and the page from the tablet over plain `http://`. Not run: Safari, Firefox, Android 17's permission, a physical tablet. `/view/` is not published.
 
 ## Log
 
@@ -37,3 +40,4 @@ Tests: `:shared:jvmTest`, `:shared:testAndroidHostTest`, `:desktopApp:test`. Des
 - L3 2026-12-23: "keep an encrypted copy.  are notes encrypten on tablet? how they can be desencrypted?" S7 rewritten; it used to say nothing is kept.
 - L4 2026-12-23: "contineu with misisnf task on te app".
 - 2026-12-23, independent review of T7: two blockers. A caller could see the code and hang up, unseen, until codes matched (now five calls without a yes stop new computers); cancelling on the computer left the old question on the tablet for two minutes (now withdrawn at once). Both have tests. Smaller points fixed: answers belong to one question, whole-greeting deadline, address follows the network, one file opened after another, an older kept copy stays removable. Left: sending has no timeout of its own; leaving the screen ends it.
+- 2026-12-23, web app: the browser compares a code every time and only one browser is shown at a time. **Show on a computer** appears in dev builds only until the desktop app ships.

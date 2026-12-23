@@ -3,6 +3,8 @@ package com.allient.folio.link
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.net.Socket
 import java.nio.ByteBuffer
 import java.security.SecureRandom
@@ -29,17 +31,21 @@ internal class Handshake private constructor(val channel: SecureChannel, val pee
 
     companion object {
         private val MAGIC = "FOLIOLINK1".toByteArray()
+        /** A browser that wants to see a note ([ViewServer]). */
+        val VIEW_MAGIC = "FOLIOVIEW1".toByteArray()
         private const val NONCE = 16
         private const val ID = 16
         private const val MAX_FRAME = 1024
         private const val MAX_PAIRINGS = 16
         private val random = SecureRandom()
 
-        fun asComputer(socket: Socket, name: String, paired: List<PairedDevice>): Handshake {
-            val input = DataInputStream(socket.getInputStream().buffered()); val output = DataOutputStream(socket.getOutputStream().buffered())
+        fun asComputer(socket: Socket, name: String, paired: List<PairedDevice>) = asComputer(socket.getInputStream(), socket.getOutputStream(), MAGIC, name, paired)
+
+        fun asComputer(from: InputStream, to: OutputStream, magic: ByteArray, name: String, paired: List<PairedDevice>): Handshake {
+            val input = DataInputStream(from.buffered()); val output = DataOutputStream(to.buffered())
             val offered = paired.takeLast(MAX_PAIRINGS)
             val label = label(name).toByteArray()
-            val one = MAGIC + byteArrayOf(label.size.toByte()) + label + offered.fold(ByteArray(0)) { all, it -> all + it.id.unhex() }
+            val one = magic + byteArrayOf(label.size.toByte()) + label + offered.fold(ByteArray(0)) { all, it -> all + it.id.unhex() }
             frame(output, one)
             val two = frame(input)
             if (two.size < 33) throw IOException("Bad answer")
@@ -53,11 +59,15 @@ internal class Handshake private constructor(val channel: SecureChannel, val pee
         }
 
         /** [beforeReveal] is called right before the caller learns a new code and may throw to stop it. */
-        fun asTablet(socket: Socket, name: String, paired: List<PairedDevice>, beforeReveal: () -> Unit = {}): Handshake {
-            val input = DataInputStream(socket.getInputStream().buffered()); val output = DataOutputStream(socket.getOutputStream().buffered())
+        fun asTablet(socket: Socket, name: String, paired: List<PairedDevice>, beforeReveal: () -> Unit = {}) =
+            asTablet(socket.getInputStream(), socket.getOutputStream(), MAGIC, name, paired, beforeReveal)
+
+        /** [magic] says what the caller wants to talk about: the same length for all, so that one call can't pass for another. */
+        fun asTablet(from: InputStream, to: OutputStream, magic: ByteArray, name: String, paired: List<PairedDevice>, beforeReveal: () -> Unit): Handshake {
+            val input = DataInputStream(from.buffered()); val output = DataOutputStream(to.buffered())
             val one = frame(input)
             val start = MAGIC.size + 1
-            if (one.size < start || !one.copyOf(MAGIC.size).contentEquals(MAGIC)) throw IOException("Not Folio")
+            if (one.size < start || !one.copyOf(MAGIC.size).contentEquals(magic)) throw IOException("Not Folio")
             val ids = start + one[MAGIC.size].toInt()
             if (ids !in start..one.size || (one.size - ids) % ID != 0) throw IOException("Bad greeting")
             val offered = (ids until one.size step ID).map { one.copyOfRange(it, it + ID).hex() }

@@ -80,6 +80,8 @@ val uploadKey = Properties().apply {
 fun uploadSetting(key: String, env: String): String? = uploadKey.getProperty(key) ?: System.getenv(env)
 
 android {
+    // The web app of Show in a browser, one file made by packages/viewer.
+    sourceSets["main"].assets.srcDir("../../../packages/viewer/built")
     namespace = "com.allient.folio"
     compileSdk {
         version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 2 }

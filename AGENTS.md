@@ -32,6 +32,7 @@ apps/mobile/                 Gradle root (Kotlin Multiplatform)
   fastlane/                  Google Play lanes and store listing (metadata/android/<locale>)
   artifacts/                 Demo books and local release builds (release/ is git-ignored)
 apps/docs/                   Astro + Starlight site: landing, /privacy/, developer docs; deployed to Cloudflare
+packages/viewer/             The web app of **Show in a browser**: one self-contained page, committed as `built/viewer/index.html` (after a change `bun run make`, tests `bun run test`), packed into the Android app and copied to `/view/` of the website
 packages/brand/              Brand kit v1.0 (logo, icons, Android launcher resources, guide)
 .argent/flows/               Recorded UI automation flows
 .github/workflows/docs.yml   Docs deploy
@@ -50,6 +51,7 @@ Key Android files (`apps/mobile/androidApp/src/main/kotlin/com/allient/folio/`):
 | `NotebookStorage.kt` | SQLite storage and the notebook JSON format |
 | `NotebookFiles.kt`, `LocalBackup.kt` | Export, import, `.folio` archives, smart backups |
 | `ReaderActivity.kt`, `PdfReaderEngine.kt`, `EpubReaderEngine.kt`, `ReaderStore.kt`, `ReaderExport.kt`, `ReaderContentsUi.kt`, `ReaderInkText.kt` | PDF/EPUB reader, annotations, OCR, export, Contents panel pieces, handwriting text index |
+| `BrowserShare.kt` | **Show in a browser** (Preferences, and a note's More): shows one note or all of them to a browser on the same network through `ViewServer` (`:link`) and the web app of `packages/viewer`. Every request is checked against what is shared; see `docs/features/show-in-a-browser.md` |
 | `ComputerLink.kt` | **Preferences → Show on a computer**: shares the library with Folio for Mac and Windows while that screen is open, never otherwise; paired computers in `noBackupFilesDir/computers` |
 | `AppUpdates.kt` | Google Play in-app updates |
 | `HandwritingRecognizer.kt` | ML Kit Digital Ink: lasso → Convert to text, recent-language chips and searchable language list, model download on first use |
@@ -258,6 +260,7 @@ Sources: [`docs/`](docs). Each file needs a `title` in its frontmatter; the webs
 | `roadmap/desktop-app.md` | Desktop app (Mac, Windows): what the first version does, and the plan for connecting, sending books, live view and MCP |
 | `roadmap/ink-tiles.md` | Ink tiles, a possible future feature: what they are, design, where they help, risks |
 | `features/handwriting.md` | Convert to text: language detection, lines, handwritten fonts |
+| `features/show-in-a-browser.md` | Notes live in a browser on the same network: use, how it works, security, limits |
 | `features/medical-study.md` | Medical templates, anatomy stickers, clinical symbols, hide-and-reveal study covers |
 | `features/fields-and-professions.md` | The field question, stamps, symbol sets, flashcards, code blocks, timer, drawing scale, dimension and label lines, snapping |
 | `features/*.md` | Feature reviews (BOOX coverage, canvas tools, ruler and zoom window, tables and stickers) |

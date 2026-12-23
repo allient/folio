@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Show in a browser": the web app of packages/viewer. -->
+<resources>
+    <string name="share_title">Mostrar em um navegador</string>
+    <string name="share_detail">Veja ao vivo em um computador ou celular do seu Wi-Fi</string>
+    <string name="share_step_open">No computador ou celular, abra esta página no Chrome ou no Edge:</string>
+    <string name="share_step_type">Depois digite lá este endereço:</string>
+    <string name="share_all">Mostrar todas as minhas notas</string>
+    <string name="share_all_detail">O navegador também poderá pesquisar, baixar em PDF e enviar livros para cá</string>
+    <string name="share_offline">Sem internet?</string>
+    <string name="share_offline_detail">Abre a página a partir deste aparelho. Use só em um Wi-Fi de confiança: a página em si não vai protegida no caminho.</string>
+    <string name="share_ask_title">%1$s é seu?</string>
+    <string name="share_ask_note">Permita só se mostrar este mesmo código. Ele verá esta nota enquanto você a compartilhar.</string>
+    <string name="share_ask_all">Permita só se mostrar este mesmo código. Ele verá todas as suas notas e poderá enviar livros para cá enquanto você compartilhar.</string>
+    <string name="share_watching">Mostrada em %1$s</string>
+    <string name="share_stop">Parar</string>
+    <string name="share_close">Fechar</string>
+    <string name="share_failed">O Folio não conseguiu começar a compartilhar. Feche e tente de novo.</string>
+    <string name="share_blocked_body">Várias tentativas terminaram sem a sua aprovação, então o Folio parou de responder. Feche e abra de novo para continuar.</string>
+    <string name="share_permission_body">O Android pergunta antes de um app falar com outros aparelhos do seu Wi-Fi. O Folio usa isso só para mostrar suas notas onde você disser.</string>
+    <string name="share_waiting">Esperando um navegador</string>
+</resources>

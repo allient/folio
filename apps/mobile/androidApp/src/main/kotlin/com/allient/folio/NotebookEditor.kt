@@ -1832,6 +1832,7 @@ internal fun NotebookEditor(
                         showNoteTabs = it; preferences.edit().putBoolean("showNoteTabs", it).apply()
                     })
                     ToolAction(InkIcon.Rename, stringResource(R.string.editor_rename_notebook)) { draft = notebook.title; sheet = "rename" }
+                    LocalShareNote.current?.let { share -> ToolAction(InkIcon.Share, stringResource(R.string.share_title), stringResource(R.string.share_detail)) { sheet = null; share() } }
                     ToolAction(InkIcon.Search, stringResource(R.string.editor_search)) { draft = ""; sheet = "search" }
                     // Every tool that is not on the bar, one tap away.
                     val hidden = railItems(all = true).filter { it.id !in toolbarTools && it.id !in setOf("Paper", "Pins", "Pan", "Beautify") }

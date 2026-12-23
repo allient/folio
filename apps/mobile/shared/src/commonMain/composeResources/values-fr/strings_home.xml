@@ -400,6 +400,8 @@
     <string name="prefs_pen_pressure_detail">Ignorer le survol et les contacts légers dans les notes, le lecteur et la bibliothèque ; courbes de pression</string>
     <string name="prefs_backup_title">Sauvegarde</string>
     <string name="prefs_backup_detail">Dossier de sauvegarde local, sauvegarder maintenant, exporter et restaurer</string>
+    <string name="prefs_browser_title">Afficher dans un navigateur</string>
+    <string name="prefs_browser_detail">Vos notes en direct sur un ordinateur ou un téléphone de votre Wi-Fi</string>
     <string name="prefs_computer_title">Afficher sur un ordinateur</string>
     <string name="prefs_computer_detail">Envoyez vos notes à Folio pour Mac ou Windows par votre Wi-Fi</string>
     <string name="prefs_reset">Rétablir les valeurs par défaut</string>

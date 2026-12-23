@@ -1,0 +1,355 @@
+package com.allient.folio
+
+import android.app.Activity
+import android.app.Application
+import android.content.Context
+import android.graphics.Bitmap
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import com.allient.folio.home.LibrarySettings
+import com.allient.folio.home.folderTree
+import com.allient.folio.home.withSubfolders
+import com.allient.folio.link.ViewAsk
+import com.allient.folio.link.ViewReply
+import com.allient.folio.link.ViewServer
+import com.allient.folio.link.ViewerSide
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.nio.ByteBuffer
+import java.util.UUID
+import kotlinx.coroutines.delay
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Opens **Show in a browser** for the note on the screen; null where that can't be done. */
+internal val LocalShareNote = staticCompositionLocalOf<(() -> Unit)?> { null }
+
+internal sealed interface ShareState {
+    data object Waiting : ShareState
+    data class Asking(val question: LinkState.Asking) : ShareState
+    data class Watching(val browser: String) : ShareState
+    data object Blocked : ShareState
+    data object Failed : ShareState
+}
+
+/**
+ * **Show in a browser**: the web app of `packages/viewer` shows [note], or with [all] every note, to a browser on the same
+ * network the person said yes to. It goes on while the person works, until they stop it or leave Folio. The pages are drawn
+ * here and sent as pictures, so they look the same as on the tablet.
+ *
+ * State and the public functions belong to the main thread; [ViewerSide] is called by the server.
+ */
+internal class BrowserShare(private val context: Context, private val post: (() -> Unit) -> Unit, private val files: NotebookFiles, private val importBook: (File) -> Boolean) : ViewerSide {
+    var state by mutableStateOf<ShareState>(ShareState.Waiting); private set
+    var address by mutableStateOf<String?>(null); private set
+    /** The dialog is on the screen. Sharing goes on without it once a browser is watching. */
+    var open by mutableStateOf(false); private set
+    var running by mutableStateOf(false); private set
+    var all by mutableStateOf(false); private set
+    var offline by mutableStateOf(false); private set
+    private var server: ViewServer? = null
+    private val application = context.applicationContext as Application
+
+    /** What the server's threads read: replaced as a whole, never changed. */
+    private class Shared(val notes: List<Notebook>, val library: LibrarySettings, val live: String?, val only: String?)
+    @Volatile private var shared = Shared(emptyList(), LibrarySettings(), null, null)
+
+    override val name: String = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() } ?: Build.MODEL
+
+    /** Shows the dialog, for the note [id] or for all of them. */
+    fun show(id: String?) {
+        if (!running) { all = id == null; shared = Shared(shared.notes, shared.library, shared.live, id) }
+        open = true
+    }
+
+    fun start() {
+        if (server != null) return
+        val next = try { ViewServer(this, ViewServer.PORT, SITE, context.packageName.endsWith(".dev")) { context.assets.open("viewer/index.html").use { it.readBytes() } } }
+        catch (_: java.io.IOException) { state = ShareState.Failed; return }
+        next.offline = offline; next.start(); server = next
+        running = true; state = ShareState.Waiting
+        application.registerActivityLifecycleCallbacks(leaving)
+        refreshAddress()
+    }
+
+    /** From a note the person may widen the sharing to all of them, and back. */
+    val canChooseAll get() = shared.live != null
+
+    fun refreshAddress() { address = server?.let { server -> localAddress()?.let { if (server.port == ViewServer.PORT) it else "$it:${server.port}" } } }
+    /** Where the web app is when it comes from here. */
+    val offlineAddress get() = address?.let { "http://${it.substringBefore(':')}:${server?.port}" }
+
+    fun stop() {
+        if (server != null) application.unregisterActivityLifecycleCallbacks(leaving)
+        server?.close(); server = null
+        (state as? ShareState.Asking)?.question?.reply?.complete(false)
+        running = false; open = false; offline = false; state = ShareState.Waiting
+    }
+
+    /** Closing the dialog ends a sharing nobody is watching. */
+    fun dismiss() { if (state is ShareState.Watching) open = false else stop() }
+    fun answer(question: LinkState.Asking, yes: Boolean) { question.reply.complete(yes); if (!yes) state = ShareState.Waiting else open = false }
+    fun changeOffline(on: Boolean) { offline = on; server?.offline = on }
+    fun changeAll(on: Boolean) { val only = shared.live; if (!on && only == null) return; all = on; shared = Shared(shared.notes, shared.library, shared.live, if (on) null else only); server?.changed() }
+
+    /** Called on every change of the library or of the note on the screen ([live]). */
+    fun update(notes: List<Notebook>, library: LibrarySettings, live: String?) {
+        shared = Shared(notes, library, live, shared.only)
+        // The one note that was shown was closed.
+        if (running && !all && live != shared.only) stop() else server?.changed()
+    }
+
+    /** Ends when the last of Folio's screens is gone: the reader is one of its own. */
+    private val leaving = object : Application.ActivityLifecycleCallbacks {
+        private var away = 0
+        override fun onActivityStarted(activity: Activity) { away-- }
+        override fun onActivityStopped(activity: Activity) { if (++away > 0) { away = 0; stop() } }
+        override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
+        override fun onActivityResumed(activity: Activity) = Unit
+        override fun onActivityPaused(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
+        override fun onActivityDestroyed(activity: Activity) = Unit
+    }
+
+    // From here on the server's threads call.
+
+    override fun approve(name: String, code: String, gone: () -> Boolean): Boolean {
+        val question = LinkState.Asking(name, code)
+        var before: ShareState = ShareState.Waiting
+        post { before = state; state = ShareState.Asking(question); open = true }
+        val yes = question.await(gone)
+        if (!yes) post { if ((state as? ShareState.Asking)?.question === question) state = before.takeIf { it is ShareState.Watching } ?: ShareState.Waiting }
+        return yes
+    }
+    override fun blocked() = post { if (running) state = ShareState.Blocked }
+    override fun watching(name: String) { opened = null; sent.clear(); post { if (running) { state = ShareState.Watching(name); open = false } } }
+    override fun left(name: String) = post { if (state == ShareState.Watching(name)) state = ShareState.Waiting }
+
+    /** The note the browser looks at, its pages as they were sent and the number each got: a page is a new object after every change. */
+    private var opened: String? = null
+    private var versions: Map<String, Pair<NotebookPage, Int>> = emptyMap()
+    private var revision = 0
+    /** What the browser has of each kind, so the same is never sent twice. */
+    private val sent = HashMap<Int, ByteArray>()
+
+    private fun Shared.visible() = if (only != null) notes.filter { it.id == only } else notes.filter { it.deletedAt == 0L }
+    private fun Shared.note(id: String?) = visible().firstOrNull { it.id == id }
+    private fun Notebook.shownPages() = if (infiniteCanvas) pages.take(1) else pages
+    private fun Notebook.shape() = if (infiniteCanvas) 1.6f else widePageAspect ?: 1.6f
+    private fun Notebook.currentPage() = shownPages().indexOfFirst { it.id == lastViewedPageId }.coerceAtLeast(0)
+
+    override fun news(): List<ViewReply> {
+        val now = shared
+        val news = mutableListOf(ViewReply.LIBRARY to now.list())
+        now.note(opened)?.let { news += ViewReply.NOTE to it.outline() }
+        return news.filter { (kind, bytes) -> !bytes.contentEquals(sent[kind]) }.map { (kind, bytes) -> sent[kind] = bytes; ViewReply(kind, bytes) }
+    }
+
+    private fun Shared.list(): ByteArray {
+        val visible = visible()
+        val folders = if (only == null) library.activeFolders else emptyList()
+        return JSONObject().put("all", only == null).put("live", live?.takeIf { id -> visible.any { it.id == id } } ?: JSONObject.NULL)
+            .put("folders", JSONArray(folders.folderTree().map { (folder, depth) ->
+                val inside = folders.withSubfolders(setOf(folder.id))
+                JSONObject().put("id", folder.id).put("title", folder.name).put("depth", depth).put("notes", JSONArray(visible.filter { it.folderId in inside }.map { it.id }))
+            }))
+            .put("notes", JSONArray(visible.sortedByDescending { it.updatedAt }.map {
+                // To the minute, or every stroke would send the list again.
+                JSONObject().put("id", it.id).put("title", it.title).put("pages", it.pages.size).put("canvas", it.infiniteCanvas).put("at", it.updatedAt / 60_000 * 60_000).put("shape", it.shape().toDouble())
+            })).toString().toByteArray()
+    }
+
+    private fun Notebook.outline(): ByteArray {
+        versions = shownPages().associate { page -> page.id to (versions[page.id]?.takeIf { it.first === page } ?: (page to ++revision)) }
+        return JSONObject().put("id", id).put("title", title).put("current", currentPage())
+            .put("pages", JSONArray(shownPages().map { JSONArray().put(versions.getValue(it.id).second).put(shape().toDouble()) })).toString().toByteArray()
+    }
+
+    override fun answer(ask: Int, body: ByteArray): ViewReply? {
+        val now = shared
+        val nothing = ViewReply(ViewReply.NONE)
+        return try {
+            when (ask) {
+                ViewAsk.OPEN -> { opened = String(body); sent.remove(ViewReply.NOTE); server?.changed(); null }
+                ViewAsk.PAGE -> {
+                    val note = now.note(opened) ?: return nothing
+                    val page = (if (body.size == 2) note.shownPages().getOrNull(ByteBuffer.wrap(body).short.toInt() and 0xFFFF) else null) ?: return nothing
+                    // A page changed since its number was sent gets the number of the next news.
+                    val known = versions[page.id]?.takeIf { it.first === page }?.second ?: (++revision).also { versions = versions + (page.id to (page to it)) }
+                    ViewReply(ViewReply.PAGE, draw(note, page, PAGE_SCALE), revision = known)
+                }
+                ViewAsk.THUMB -> now.note(String(body))?.let { note -> note.shownPages().getOrNull(note.currentPage())?.let { ViewReply(ViewReply.THUMB, draw(note, it, THUMB_SCALE)) } } ?: nothing
+                ViewAsk.PDF -> now.note(String(body))?.let { note -> files.exportPdf(note).let { file -> ViewReply(ViewReply.PDF, file.length()) { Disposable(file) } } } ?: nothing
+                ViewAsk.SEARCH -> {
+                    val words = String(body)
+                    ViewReply(ViewReply.FOUND, JSONArray(now.visible().filter { note -> matchesAll(words, note.words()) }.map { it.id }).toString().toByteArray())
+                }
+                else -> nothing
+            }
+        } catch (error: Exception) { AppAnalytics.recordFailure(error, "browser_share"); nothing }
+        catch (error: OutOfMemoryError) { AppAnalytics.recordFailure(error, "browser_share"); nothing }
+    }
+
+    private fun Notebook.words() = listOf(title) + tags + this.pages.flatMap { page -> page.texts.map { it.text } + page.blocks.filter { it.kind == InkBlock.Sticky }.map { it.text } + page.outline }
+
+    @Suppress("DEPRECATION")
+    private fun draw(note: Notebook, page: NotebookPage, scale: Float): ByteArray {
+        val bitmap = files.pagePicture(note, page, scale)
+        return try { ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.WEBP, 90, it) }.toByteArray() } finally { bitmap.recycle() }
+    }
+
+    /** Reads a file made only for this and deletes it. */
+    private class Disposable(private val file: File) : java.io.FilterInputStream(file.inputStream().buffered()) { override fun close() { super.close(); file.delete() } }
+
+    override fun expectBook(name: String, size: Long): File? {
+        val title = name.substringAfterLast('/').substringAfterLast('\\').toSafeFileName("Book")
+        if (shared.only != null || size > ReaderStore.MAX_DOCUMENT_BYTES || !title.endsWith(".pdf", true) && !title.endsWith(".epub", true)) return null
+        // It is there twice for a moment: here and in the reader's folder.
+        if (context.cacheDir.usableSpace < size * 2 + 100L * 1024 * 1024) return null
+        return File(context.cacheDir, "exports/received/${UUID.randomUUID()}/$title").apply { parentFile?.mkdirs() }
+    }
+    override fun takeBook(file: File) = try { importBook(file) } catch (_: Exception) { false } finally { file.delete(); file.parentFile?.delete() }
+
+    companion object {
+        const val SITE = "https://folio.allient.io"
+        private const val PAGE_SCALE = 1.4f
+        private const val THUMB_SCALE = .3f
+    }
+}
+
+/** Waits up to two minutes for the person, or until the other side is [gone]. */
+internal fun LinkState.Asking.await(gone: () -> Boolean): Boolean {
+    val until = android.os.SystemClock.elapsedRealtime() + 120_000
+    while (!reply.isDone && !gone() && android.os.SystemClock.elapsedRealtime() < until) {
+        try { reply.get(200, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: java.util.concurrent.TimeoutException) { }
+    }
+    return reply.getNow(false)
+}
+
+/** The dialog of [share], and while a browser is watching a small sign that says so. */
+@Composable
+internal fun BrowserShareUi(share: BrowserShare) {
+    val context = LocalContext.current; val view = LocalView.current
+    var allowed by androidx.compose.runtime.remember(share.open) { mutableStateOf(ComputerLink.allowed(context)) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
+    LaunchedEffect(share.open, allowed) { if (share.open && allowed) share.start() }
+    LaunchedEffect(share.running) { while (share.running) { delay(3000); share.refreshAddress() } }
+    // A sleeping screen would end the sharing.
+    DisposableEffect(view, share.running) { val before = view.keepScreenOn; if (share.running) view.keepScreenOn = true; onDispose { view.keepScreenOn = before } }
+    DisposableEffect(share) { onDispose { share.stop() } }
+    if (share.open) Dialog(onDismissRequest = share::dismiss) {
+        FolioDialogSurface(Modifier.widthIn(max = 480.dp).fillMaxWidth()) { BrowserShareContent(share, allowed) { ask.launch(ComputerLink.PERMISSION) } }
+    }
+    // Also after a browser left: it may come back, and the person should know that the sharing goes on.
+    if (share.running && !share.open) Box(Modifier.fillMaxSize().navigationBarsPadding().padding(12.dp), Alignment.BottomCenter) {
+        Surface(shape = CircleShape, color = FolioColors.Surface, shadowElevation = 4.dp) {
+            Row(Modifier.padding(start = 16.dp, end = 4.dp).testTag("browser-share-sign"), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+                TextButton({ share.show(null) }, Modifier.heightIn(min = 48.dp).widthIn(max = 260.dp).testTag("browser-share-open")) {
+                    Text((share.state as? ShareState.Watching)?.let { stringResource(R.string.share_watching, it.browser) } ?: stringResource(R.string.share_waiting), color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                TextButton(share::stop, Modifier.heightIn(min = 48.dp).testTag("browser-share-stop")) { Text(stringResource(R.string.share_stop)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BrowserShareContent(share: BrowserShare, allowed: Boolean, onAllow: () -> Unit) {
+    val state = share.state
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("browser-share")) {
+        @Composable fun Heading(text: String) = Text(text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
+        @Composable fun Body(text: String) = Text(text, Modifier.padding(top = 8.dp), fontSize = 15.sp, lineHeight = 22.sp, color = FolioColors.Muted)
+        @Composable fun Address(text: String, tag: String) = Text(text, Modifier.padding(top = 2.dp).testTag(tag), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
+        @Composable fun Choice(title: String, detail: String, on: Boolean, tag: String, change: (Boolean) -> Unit) =
+            Row(Modifier.padding(top = 12.dp).fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = change).heightIn(min = 56.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = FolioColors.Ink)
+                    Text(detail, fontSize = 13.sp, lineHeight = 18.sp, color = FolioColors.Muted)
+                }
+                Switch(on, null)
+            }
+        when {
+            !allowed -> {
+                Heading(stringResource(R.string.link_permission_title)); Body(stringResource(R.string.share_permission_body))
+                Button(onAllow, Modifier.padding(top = 16.dp).heightIn(min = 48.dp).testTag("browser-share-allow")) { Text(stringResource(R.string.link_allow)) }
+            }
+            state is ShareState.Asking -> {
+                val question = state.question
+                Heading(stringResource(R.string.share_ask_title, question.computer))
+                Body(stringResource(if (share.all) R.string.share_ask_all else R.string.share_ask_note))
+                Text(question.code.chunked(3).joinToString(" "), Modifier.padding(vertical = 14.dp).testTag("browser-share-code").semantics { contentDescription = question.code.toList().joinToString(" ") },
+                    fontSize = 40.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, letterSpacing = 2.sp)
+                Row {
+                    Button({ share.answer(question, true) }, Modifier.heightIn(min = 48.dp).testTag("browser-share-yes")) { Text(stringResource(R.string.link_yes)) }
+                    TextButton({ share.answer(question, false) }, Modifier.padding(start = 8.dp).heightIn(min = 48.dp).testTag("browser-share-no")) { Text(stringResource(R.string.link_no)) }
+                }
+            }
+            state is ShareState.Blocked -> { Heading(stringResource(R.string.link_blocked_title)); Body(stringResource(R.string.share_blocked_body)) }
+            state is ShareState.Failed -> { Heading(stringResource(R.string.share_title)); Body(stringResource(R.string.share_failed)) }
+            else -> {
+                Heading(if (state is ShareState.Watching) stringResource(R.string.share_watching, state.browser) else stringResource(R.string.share_title))
+                val address = share.address
+                if (address == null) Body(stringResource(R.string.link_no_network))
+                else if (state !is ShareState.Watching) {
+                    Body(stringResource(R.string.share_step_open))
+                    Address(if (share.offline) share.offlineAddress.orEmpty() else "folio.allient.io/view", "browser-share-site")
+                    if (!share.offline) { Body(stringResource(R.string.share_step_type)); Address(address, "browser-share-address") }
+                }
+                if (share.canChooseAll) Choice(stringResource(R.string.share_all), stringResource(R.string.share_all_detail), share.all, "browser-share-all", share::changeAll)
+                if (state !is ShareState.Watching) Choice(stringResource(R.string.share_offline), stringResource(R.string.share_offline_detail), share.offline, "browser-share-offline", share::changeOffline)
+            }
+        }
+        if (state !is ShareState.Asking) Row(Modifier.padding(top = 16.dp).fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
+            if (state is ShareState.Watching) TextButton(share::stop, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.share_stop)) }
+            TextButton(share::dismiss, Modifier.heightIn(min = 48.dp).testTag("browser-share-close")) { Text(stringResource(R.string.share_close)) }
+        }
+    }
+}
