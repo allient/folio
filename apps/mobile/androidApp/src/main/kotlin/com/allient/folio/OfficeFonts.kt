@@ -2,8 +2,6 @@ package com.allient.folio
 
 import android.content.Context
 import android.util.Log
-import androidx.core.provider.FontRequest
-import androidx.core.provider.FontsContractCompat
 import java.io.File
 import java.io.InputStream
 import java.util.zip.ZipFile
@@ -93,17 +91,9 @@ internal class OfficeFonts(
     /** Regular and bold from the Google Fonts provider; blocks while Play services downloads a font it hasn't cached. */
     @androidx.annotation.VisibleForTesting
     internal fun downloadedFonts(system: WritingSystem): List<Font> = listOf(400, 700).mapNotNull { weight ->
-        val request = FontRequest(PROVIDER_AUTHORITY, PROVIDER_PACKAGE, "name=${system.notoFamily}&weight=$weight", R.array.com_google_android_gms_fonts_certs)
-        val result = try { FontsContractCompat.fetchFonts(context, null, request) } catch (error: Exception) {
-            if (error is java.util.concurrent.CancellationException) throw error
-            Log.w(TAG, "Font provider unavailable: ${error.javaClass.simpleName}")
-            return@mapNotNull null
-        }
-        val info = result.fonts.takeIf { result.statusCode == FontsContractCompat.FontFamilyResult.STATUS_OK }
-            ?.firstOrNull { it.resultCode == FontsContractCompat.Columns.RESULT_CODE_OK }
-            ?: return@mapNotNull null
+        val found = GoogleFonts.fetch(context, system.notoFamily, weight) as? GoogleFonts.Answer.Found ?: return@mapNotNull null
         Font(system.notoFamily, weight, "downloaded:${system.notoFamily} $weight") {
-            context.contentResolver.openInputStream(info.uri) ?: throw java.io.FileNotFoundException(info.uri.toString())
+            context.contentResolver.openInputStream(found.uri) ?: throw java.io.FileNotFoundException(found.uri.toString())
         }
     }.let { fonts -> if (fonts.any { it.weight == 400 }) fonts else emptyList() }
 
@@ -120,8 +110,6 @@ internal class OfficeFonts(
     private companion object {
         const val TAG = "OfficeFonts"
         const val SYSTEM_FONTS = "/system/fonts"
-        const val PROVIDER_AUTHORITY = "com.google.android.gms.fonts"
-        const val PROVIDER_PACKAGE = "com.google.android.gms"
         const val CHUNK = 64 * 1024
         /** Enough for any real deck or document; bounds the scan of a hostile one. */
         const val MAX_SCANNED_CHARS = 64 * 1024 * 1024

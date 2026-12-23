@@ -11,7 +11,9 @@ import java.io.File
  */
 internal enum class HandFont(val label: String) {
     Excalifont("Excalifont"), Caveat("Caveat"), PatrickHand("Patrick Hand"), Kalam("Kalam"), ArchitectsDaughter("Architects Daughter"),
-    IndieFlower("Indie Flower"), ShadowsIntoLight("Shadows Into Light"), GochiHand("Gochi Hand"), Handlee("Handlee"), DancingScript("Dancing Script");
+    IndieFlower("Indie Flower"), ShadowsIntoLight("Shadows Into Light"), GochiHand("Gochi Hand"), Handlee("Handlee"), DancingScript("Dancing Script"),
+    GreatVibes("Great Vibes"), Sacramento("Sacramento"), Courgette("Courgette"), Pacifico("Pacifico"), Delius("Delius"),
+    Neucha("Neucha"), NothingYouCouldDo("Nothing You Could Do"), CoveredByYourGrace("Covered By Your Grace");
 
     /** The face straight from the app, for previews; nothing is copied until a style is applied. */
     fun preview(context: Context): Typeface = Typeface.createFromAsset(context.assets, "fonts/hand/$name.ttf")

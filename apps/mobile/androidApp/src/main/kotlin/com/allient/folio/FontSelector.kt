@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.Lucide
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.platform.LocalResources
@@ -104,6 +103,8 @@ internal fun FontPicker(value: FontChoice, onPick: (FontChoice) -> Unit, onDismi
     var own by remember { mutableStateOf(userFonts.list()) }
     var adding by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
+    var gallery by remember { mutableStateOf(false) }
+    fun use(file: File) { onPick(FontChoice(files = listOf(file.path))); onDismiss() }
     val scope = rememberCoroutineScope()
     // The system file picker: Folio only ever sees the file the user chose, so no storage permission.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -114,7 +115,8 @@ internal fun FontPicker(value: FontChoice, onPick: (FontChoice) -> Unit, onDismi
             adding = false
             own = userFonts.list()
             when (result) {
-                is UserFonts.Result.Added -> { onPick(FontChoice(files = listOf(result.file.path))); onDismiss() }
+                is UserFonts.Result.Added -> use(result.file)
+                UserFonts.Result.NoFontInZip -> problem = resources.getString(R.string.editor_font_zip_empty)
                 UserFonts.Result.NotAFont -> problem = resources.getString(R.string.editor_font_not_font)
                 UserFonts.Result.TooLarge -> problem = resources.getString(R.string.editor_font_too_large, UserFonts.MAX_BYTES / (1024 * 1024))
                 UserFonts.Result.Failed -> problem = resources.getString(R.string.editor_font_unreadable)
@@ -163,7 +165,7 @@ internal fun FontPicker(value: FontChoice, onPick: (FontChoice) -> Unit, onDismi
                                 val label = names.getValue(choice)
                                 val selected = same(choice, value)
                                 // Some handwritten faces draw small, so they get a bigger size to look as large as the others.
-                                val size = when (choice.hand) { null -> 20.sp; HandFont.Caveat, HandFont.ShadowsIntoLight, HandFont.DancingScript -> 28.sp; else -> 23.sp }
+                                val size = when (choice.hand) { null -> 20.sp; HandFont.Caveat, HandFont.ShadowsIntoLight, HandFont.DancingScript, HandFont.GreatVibes, HandFont.Sacramento, HandFont.CoveredByYourGrace -> 28.sp; else -> 23.sp }
                                 Surface(
                                     shape = MaterialTheme.shapes.medium,
                                     color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .12f) else FolioColors.Surface,
@@ -186,13 +188,10 @@ internal fun FontPicker(value: FontChoice, onPick: (FontChoice) -> Unit, onDismi
                             }
                         }
                     }
-                    problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                    Text(stringResource(R.string.editor_font_add_hint), color = ChromeMuted, style = MaterialTheme.typography.bodySmall)
                     // Pinned under the cards, so it is found without scrolling or while searching.
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        FilledTonalButton(onClick = { problem = null; picker.launch(FONT_TYPES) }, enabled = !adding, modifier = Modifier.heightIn(min = 48.dp).testTag("font-add")) {
-                            if (adding) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                            else LucideGlyph(Lucide.Plus, Modifier.size(18.dp), MaterialTheme.colorScheme.onSecondaryContainer)
+                        FilledTonalButton(onClick = { problem = null; gallery = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("font-add")) {
+                            LucideGlyph(Lucide.Plus, Modifier.size(18.dp), MaterialTheme.colorScheme.onSecondaryContainer)
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.editor_font_add))
                         }
@@ -202,7 +201,10 @@ internal fun FontPicker(value: FontChoice, onPick: (FontChoice) -> Unit, onDismi
             }
         }
     }
+    if (gallery) AddFontDialog(userFonts, readingFile = adding, fileProblem = problem, onChooseFile = { problem = null; picker.launch(FONT_TYPES) },
+        onAdded = ::use, onDismiss = { gallery = false; own = userFonts.list() })
 }
 
 /** Many file apps report fonts as plain binary, so that is offered too; [UserFonts] checks the content. */
-private val FONT_TYPES = arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/vnd.ms-opentype", "application/octet-stream")
+private val FONT_TYPES = arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/vnd.ms-opentype", "application/octet-stream",
+    "application/zip", "application/x-zip-compressed")
