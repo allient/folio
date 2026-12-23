@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
@@ -43,10 +44,13 @@ internal fun InkColorOptions(color: Int, onChange: (Int) -> Unit, onPickFromPage
     val noFill = stringResource(R.string.tools_no_fill)
     var custom by remember { mutableStateOf(false) }
     val alpha = if (color ushr 24 == 0) 0xFF000000.toInt() else color and 0xFF000000.toInt()
-    val pick = { custom = false; onPickFromPage { picked -> onChange(alpha or (picked and 0xFFFFFF)) } }
-    if (custom) BrushColorPicker(alpha or (color and 0xFFFFFF), { custom = false }, { onChange(it); custom = false }, pick)
     val palette = listOf(0xFF000000, 0xFF555555, 0xFF888888, 0xFFBBBBBB, 0xFFFFFFFF, 0xFFB96868, 0xFF286851, 0xFF252F63,
         0xFF71B0AB, 0xFF84508C, 0xFFA58D48, 0xFFB5B75B, 0xFF244D32, 0xFF6B5179, 0xFF508DA7, 0xFF995B40)
+    val context = LocalContext.current
+    val myColours = remember(context) { InkColourStore(context) }
+    val addOwn = { own: Int -> myColours.add(own, palette.map { it.toInt() }) }
+    val pick = { custom = false; onPickFromPage { picked -> addOwn(picked); onChange(alpha or (picked and 0xFFFFFF)) } }
+    if (custom) BrushColorPicker(alpha or (color and 0xFFFFFF), { custom = false }, { addOwn(it); onChange(it); custom = false }, pick)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(title, fontSize = 12.sp)
         Text(String.format(java.util.Locale.US, "#%08X", color), fontSize = 11.sp, color = ChromeMuted)
@@ -69,6 +73,7 @@ internal fun InkColorOptions(color: Int, onChange: (Int) -> Unit, onPickFromPage
         } }
         repeat(columns - row.size) { Spacer(Modifier.size(30.dp)) }
     } }
+    MyInkColours(myColours, palette.map { it.toInt() }, color.takeUnless { transparentSelected }, columns) { onChange(alpha or it) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { custom = true }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.tools_custom_color), fontSize = 11.sp) }
         OutlinedButton(onClick = pick, modifier = Modifier.weight(1f)) { InkSymbol(InkIcon.Eyedropper, Modifier.size(16.dp)); Spacer(Modifier.width(5.dp)); Text(stringResource(R.string.tools_pick_from_page), fontSize = 11.sp) }
@@ -95,22 +100,27 @@ internal fun DrawingChoice(label: String, selected: Boolean, onClick: () -> Unit
 }
 
 @Composable
-internal fun ShapeChoices(kind: ShapeKind, onChange: (ShapeKind) -> Unit) {
+internal fun ShapeChoices(kind: ShapeKind?, groups: List<Pair<String, List<ShapeKind>>> = ShapeLibrary.groups, onChange: (ShapeKind) -> Unit) {
     // One section at a time keeps the panel short; it opens on the section holding the current shape.
-    var tab by rememberSaveable { mutableIntStateOf(ShapeLibrary.groups.indexOfFirst { kind in it.second }.coerceAtLeast(0)) }
+    var tab by rememberSaveable { mutableIntStateOf(groups.indexOfFirst { kind in it.second }.coerceAtLeast(0)) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ShapeLibrary.groups.forEachIndexed { i, (title, _) ->
+            groups.forEachIndexed { i, (title, _) ->
                 FilterChip(selected = tab == i, onClick = { tab = i }, label = { Text(stringResource(shapeGroupLabel(title)), fontSize = 12.sp) },
                     modifier = Modifier.testTag("shape-tab-${stableControlSlug(title)}"))
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            ShapeLibrary.groups[tab].second.chunked(6).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    row.forEach { shape -> ShapeCell(shape, kind == shape, Modifier.weight(1f)) { onChange(shape) } }
-                    repeat(6 - row.size) { Spacer(Modifier.weight(1f)) }
-                }
+        ShapeGrid(groups[tab.coerceIn(groups.indices)].second, kind, onChange)
+    }
+}
+
+@Composable
+internal fun ShapeGrid(kinds: List<ShapeKind>, chosen: ShapeKind?, onChange: (ShapeKind) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        kinds.chunked(6).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                row.forEach { shape -> ShapeCell(shape, chosen == shape, Modifier.weight(1f).testTag("shape-${shape.name.lowercase()}")) { onChange(shape) } }
+                repeat(6 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -323,14 +333,14 @@ private class BrushPreviewView(context: Context) : View(context) {
 }
 
 @Composable
-internal fun ShapeLineStyleChoices(selectedStyle: String, onChange: (ShapeLineStyle) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+internal fun ShapeLineStyleChoices(selectedStyle: String, modifier: Modifier = Modifier.fillMaxWidth(), onChange: (ShapeLineStyle) -> Unit) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
         ShapeLineStyle.entries.forEach { style ->
             val chosen = selectedStyle == style.name.lowercase()
             val label = stringResource(style.labelRes)
-            Surface(onClick = { onChange(style) }, modifier = Modifier.size(60.dp, 40.dp).semantics { contentDescription = label; selected = chosen },
-                shape = RoundedCornerShape(12.dp), color = if (chosen) FolioColors.AccentSoft else FolioColors.SurfaceRaised, border = BorderStroke(1.dp, if (chosen) FolioColors.SageStrong else ChromeLine)) {
-                Canvas(Modifier.fillMaxSize().padding(10.dp)) {
+            Surface(onClick = { onChange(style) }, modifier = Modifier.size(52.dp, 28.dp).semantics { contentDescription = label; selected = chosen },
+                shape = RoundedCornerShape(9.dp), color = if (chosen) FolioColors.AccentSoft else FolioColors.SurfaceRaised, border = BorderStroke(1.dp, if (chosen) FolioColors.SageStrong else ChromeLine)) {
+                Canvas(Modifier.fillMaxSize().padding(horizontal = 9.dp)) {
                     val effect = when (style) {
                         ShapeLineStyle.Dotted -> androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(1.dp.toPx(), 4.dp.toPx()))
                         ShapeLineStyle.Dashed -> androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 4.dp.toPx()))

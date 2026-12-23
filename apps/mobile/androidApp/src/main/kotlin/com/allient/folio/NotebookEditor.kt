@@ -211,6 +211,7 @@ internal fun NotebookEditor(
     var longPressSelectEnabled by remember { mutableStateOf(preferences.getBoolean("longPressSelectEnabled", false)) }
     var pinchToZoom by remember { mutableStateOf(preferences.getBoolean("pinchToZoom", true)) }
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
+    val connectSheet = rememberConnectSheet()
     var templateCategory by rememberSaveable { mutableStateOf("General") }
     var applyTemplateToAll by rememberSaveable { mutableStateOf(false) }
     var draft by rememberSaveable { mutableStateOf("") }
@@ -271,7 +272,7 @@ internal fun NotebookEditor(
     var toolbarTools by remember {
         mutableStateOf(initialToolbarTools(preferences.getStringSet("toolbarTools", null)?.toSet(), preferences.getBoolean("toolbarBlockToolsAdded", false),
             preferences.getBoolean("toolbarLaserAdded", false), preferences.getBoolean("toolbarPagesAdded", false), preferences.getBoolean("toolbarStudyAdded", false),
-            preferences.getBoolean("toolbarStampsAdded", false), HomePreferencesStore.profession(context)))
+            preferences.getBoolean("toolbarStampsAdded", false), HomePreferencesStore.profession(context), preferences.getBoolean("toolbarBeautifyAdded", false)))
     }
     var mode by remember { mutableStateOf(CanvasMode.Write) }
     var shape by remember { mutableStateOf(ShapeKind.Rectangle) }
@@ -421,7 +422,7 @@ internal fun NotebookEditor(
     LaunchedEffect(horizontalPageSwipe, longPressSelectEnabled) {
         preferences.edit().putBoolean("horizontalPageSwipe", horizontalPageSwipe).putBoolean("longPressSelectEnabled", longPressSelectEnabled).apply()
     }
-    LaunchedEffect(toolbarTools) { preferences.edit().putStringSet("toolbarTools", toolbarTools).putBoolean("toolbarBlockToolsAdded", true).putBoolean("toolbarLaserAdded", true).putBoolean("toolbarPagesAdded", true).putBoolean("toolbarStudyAdded", true).putBoolean("toolbarStampsAdded", true).apply() }
+    LaunchedEffect(toolbarTools) { preferences.edit().putStringSet("toolbarTools", toolbarTools).putBoolean("toolbarBlockToolsAdded", true).putBoolean("toolbarLaserAdded", true).putBoolean("toolbarPagesAdded", true).putBoolean("toolbarStudyAdded", true).putBoolean("toolbarStampsAdded", true).putBoolean("toolbarBeautifyAdded", true).apply() }
     LaunchedEffect(eraserMode, eraserWidth, eraseActiveLayerOnly, autoReturnToPen) {
         preferences.edit().putString("eraserMode", eraserMode.name).putFloat("eraserWidth", eraserWidth)
             .putBoolean("eraseActiveLayerOnly", eraseActiveLayerOnly).putBoolean("autoReturnToPen", autoReturnToPen).apply()
@@ -477,7 +478,9 @@ internal fun NotebookEditor(
         val current = latestNotebook
         latestOnChange(current.copy(updatedAt = System.currentTimeMillis(), pages = current.pages.map { if (it.id == updated.id) updated else it }))
     }
-    fun applyPage(updated: NotebookPage) {
+    fun applyPage(changed: NotebookPage) {
+        // Lines leave room for the words written on them, whatever changed those words.
+        val updated = canvas?.connect?.relabelled(page, changed) ?: changed
         if (updated == page) return
         undoStack = (undoStack + page).takeLast(80)
         redoStack = emptyList()
@@ -1093,6 +1096,7 @@ internal fun NotebookEditor(
                 InkBlock.Sticky -> "note"; InkBlock.Table -> "table style"; else -> "selection style" }
             CanvasAction.Arrange -> sheet = "arrange"
             CanvasAction.More -> sheet = "selection"
+            CanvasAction.Connector, CanvasAction.Words -> openConnectSheet(connectSheet, action, selectedIds)
             CanvasAction.ToText -> { canvas?.flushInput(); sheet = "to text" }
             CanvasAction.Edit -> if (page.blocks.any { it.id == selectedBlockId && it.kind == InkBlock.Table }) sheet = "table"
                 else page.blocks.firstOrNull { it.id == selectedBlockId && it.kind == InkBlock.Sticky }?.let { sheet = "note" }
@@ -1100,6 +1104,7 @@ internal fun NotebookEditor(
             else -> Unit
         }
     }
+    ConnectSheets(connectSheet, page, { canvas }, { message = it }, ::pickPageColor)
     if (sheet == "pressure") PressureDialog(threshold, profileName, pressureCurveEnabled, pressureCurve,
         velocityCurveEnabled, velocityCurve, tiltCurveEnabled, tiltCurve,
         onProfile = { profileName = it.name; threshold = it.threshold },
@@ -1232,22 +1237,7 @@ internal fun NotebookEditor(
                     HorizontalDivider(color = ChromeLine)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.editor_line_style), Modifier.weight(1f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                        ShapeLineStyle.entries.forEach { style ->
-                            Surface(onClick = { shapeLineStyle = style }, shape = RoundedCornerShape(10.dp),
-                                color = if (shapeLineStyle == style) FolioColors.AccentSoft else Color.Transparent,
-                                border = androidx.compose.foundation.BorderStroke(1.dp, if (shapeLineStyle == style) Color(0xFF357568) else ChromeLine),
-                                modifier = Modifier.padding(start = 4.dp).size(width = 52.dp, height = 36.dp).semantics { contentDescription = style.label; selected = shapeLineStyle == style }) {
-                                Canvas(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 12.dp)) {
-                                    val effect = when (style) {
-                                        ShapeLineStyle.Dotted -> androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(1.dp.toPx(), 4.dp.toPx()))
-                                        ShapeLineStyle.Dashed -> androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 4.dp.toPx()))
-                                        ShapeLineStyle.DashDot -> androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 3.dp.toPx(), 1.dp.toPx(), 3.dp.toPx()))
-                                        else -> null
-                                    }
-                                    drawLine(ChromeInk, Offset.Zero, Offset(size.width, 0f), 2.dp.toPx(), pathEffect = effect)
-                                }
-                            }
-                        }
+                        ShapeLineStyleChoices(shapeLineStyle.name.lowercase(), Modifier) { shapeLineStyle = it }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.editor_line_width), Modifier.weight(1f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
@@ -1406,7 +1396,7 @@ internal fun NotebookEditor(
                 }
                 "selection style" -> {
                     val selection = page.strokes.filter { it.id in selectedIds && editableLayer(it.layerId) }
-                    val fillable = selection.filter { it.points.size >= 3 && (it.filled || SolidPen.isCoded(it) ||
+                    val fillable = selection.filter { it.points.size >= 3 && !ShapeConnections.isConnector(it) && (if (SolidPen.isCoded(it)) SolidPen.fills(it.points).isNotEmpty() else it.filled ||
                         (kotlin.math.abs(it.points.first().x - it.points.last().x) < .003f && kotlin.math.abs(it.points.first().y - it.points.last().y) < .003f)) }.map { it.id }.toSet()
                     var editingFill by remember { mutableStateOf(fillable.isNotEmpty()) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
@@ -1427,7 +1417,7 @@ internal fun NotebookEditor(
                                 stroke.id !in selectedIds || !editableLayer(stroke.layerId) -> stroke
                                 editingFill && stroke.id in fillable -> stroke.copy(filled = true, fillColor = color)
                                 !editingFill -> stroke.copy(color = color,
-                                    fillColor = if (stroke.filled && stroke.fillColor == null) stroke.color else stroke.fillColor)
+                                    fillColor = if (stroke.filled && stroke.fillColor == null && !ShapeConnections.isConnector(stroke)) stroke.color else stroke.fillColor)
                                 else -> stroke
                             }
                         }))
@@ -2100,7 +2090,7 @@ internal fun NotebookEditor(
                                                 val destination = safeIndex + delta
                                                 if (destination in notebook.pages.indices) { canvas?.flushInput(); pageIndex = destination }
                                             },
-                                            onCanvas = { view -> view.onImageDrop = { uri, point, aspect -> dropImage(uri, model.id, point, aspect) }; if (model.id == page.id) canvas = view },
+                                            onCanvas = { view -> view.onImageDrop = { uri, point, aspect -> dropImage(uri, model.id, point, aspect) }; if (model.id == page.id) { canvas = view; view.connectTo(connectSheet) } },
                                             onPageChange = { changed ->
                                                 if (model.id == page.id) applyPage(changed) else replacePage(changed)
                                                 if (model.id != page.id) { touchedPage = index; pageIndex = index }
@@ -2172,7 +2162,7 @@ internal fun NotebookEditor(
                                         view.onStrokesChanged = { updated -> applyPage(page.copy(strokes = updated.filter { stroke -> page.layers.any { it.id == stroke.layerId } })) }
                                         view.onObjectsChanged = { texts, images -> applyPage(page.copy(texts = texts, images = images)) }
                                         view.onObjectSelectionChanged = { id, text -> selectedObjectId = id; selectedObjectIsText = text }
-                                        view.onCanvasAction = { handleCanvasAction(it) }; view.onGroupAction = { handleCanvasAction(it) }; view.canPaste = clipboard.isNotEmpty() || !objectClipboard.isEmpty()
+                                        view.onCanvasAction = { handleCanvasAction(it) }; view.onGroupAction = { handleCanvasAction(it) }; view.canPaste = clipboard.isNotEmpty() || !objectClipboard.isEmpty(); view.connectTo(connectSheet)
                                         view.onImageDrop = { uri, point, aspect -> dropImage(uri, page.id, point, aspect) }
                                         view.brush = selectedBrush; view.threshold = threshold
                                         view.infiniteCanvas = notebook.infiniteCanvas
@@ -2235,7 +2225,7 @@ internal fun NotebookEditor(
                     }
                     if (effectivePageLayout == "Scroll" && !notebook.infiniteCanvas) FastScrollHandle(fastScroll, pageListState, Modifier.padding(vertical = 8.dp), onDragging = { fastScrolling = it })
                     if (beautify && selectedIds.isEmpty() && !laser.on) LiveBeautify(page, beautifyHandled,
-                        editable = { editableLayer(it.layerId) }, writing = { canvas?.writing == true },
+                        editable = { editableLayer(it.layerId) }, writing = { canvas?.writing == true }, tallest = { canvas?.tallestLetter ?: tallestLetter(0f, 1f) },
                         replace = { strokes, text, replacing ->
                             val shape = canvas?.pageShape ?: 1.6f
                             val sizeOf = { auto: Float ->
@@ -2954,7 +2944,8 @@ internal fun handwritingTextBox(context: android.content.Context, strokes: List<
     val longestWord = text.split(' ', '\n').maxOf { HandwritingLayout.width(it, shaped) } + .02f
     val x = if (infinite) left else left.coerceIn(0f, (.97f - longestWord).coerceAtLeast(0f))
     val block = shaped.copy(x = x)
-    return HandwritingLayout.fit(block, if (infinite) .9f else .97f - x)
+    // An infinite canvas has no edge: a line written zoomed out is wider than a page and stays one line.
+    return HandwritingLayout.fit(block, if (infinite) maxOf(.9f, (points.maxOf { it.x } - left) * 1.1f) else .97f - x)
 }
 /** Marks a confirmation that applies one of the user's own templates to all pages (the rest of the text is the template's file name). */
 private const val OWN_PREFIX = "custom:"

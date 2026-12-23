@@ -21,6 +21,32 @@ class LiveBeautifyTest {
         assertTrue(beautifyLines(listOf(stroke(.1f, .13f, engine = "shape-v1"))).isEmpty())
     }
 
+    /** A capital written with a finger on a phone: 127 of 960 units, on an infinite canvas 496 dp tall at 115 %. */
+    @Test fun ordinaryLettersOnAPhoneAreReadAndDrawingsAreNot() {
+        val capital = stroke(.1f, .1f + 127f / 960f)
+        val phone = tallestLetter(496f, 1.15f)
+        assertEquals(listOf(listOf(capital)), beautifyLines(listOf(capital), phone))
+        assertTrue(beautifyLines(listOf(stroke(.1f, .5f)), phone).isEmpty())
+        assertEquals("A big page keeps its limit", 96f, tallestLetter(1200f, 1f), 0f)
+    }
+
+    /** The limit is the same size on the screen at every zoom below the page's own limit, on small and big screens. */
+    @Test fun theTallestLetterFollowsTheScreenAndTheZoom() {
+        for (pageHeight in listOf(496f, 609f, 1173f)) for (zoom in listOf(.1f, .25f, .5f, 1f, 2f, 5f)) {
+            val onScreen = tallestLetter(pageHeight, zoom) / 960f * pageHeight * zoom
+            assertEquals("$pageHeight at $zoom", maxOf(110f, 96f / 960f * pageHeight * zoom), onScreen, .1f)
+        }
+    }
+
+    /** Written at 25 %: the text is as big as the writing and its line, wider than a page, is not broken. */
+    @Test fun writingDoneZoomedOutKeepsItsSizeAndItsLine() {
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val ink = listOf(InkStroke("Pen", 0, 2f, listOf(InkPoint(0f, 0f, .5f), InkPoint(3f, .5f, .5f))))
+        val box = handwritingTextBox(context, ink, "Hello my friend", below = false, FontChoice(hand = HandFont.Kalam), infinite = true, shape = 1.6f)
+        assertFalse(box.text, '\n' in box.text)
+        assertEquals("As long as the writing", 3f, HandwritingLayout.width(box.text, box), .3f)
+    }
+
     private fun mark(id: String, top: Float, bottom: Float) = InkStroke("Pen", 0, 2f, listOf(InkPoint(.1f, top, .5f), InkPoint(.15f, bottom, .5f)), id = id)
 
     @Test fun anAccentReadAsALineOfItsOwnJoinsTheWordBelowIt() = runBlocking {
@@ -51,14 +77,12 @@ class LiveBeautifyTest {
         assertEquals(listOf("word"), read.strokes.map { it.id })
     }
 
-    @Test fun beautifyIsOnTheToolbarOnlyWhenTheUserTurnsItOn() {
-        // A new bar, and bars saved before the tool existed, never get it by themselves.
-        assertFalse("Beautify" in initialToolbarTools(null, blocksAdded = false, laserAdded = false, pagesAdded = false))
-        val saved = setOf("Template", "Lasso", "Laser", "Pages")
-        assertFalse("Beautify" in initialToolbarTools(saved, blocksAdded = true, laserAdded = true, pagesAdded = true))
-        assertFalse("Beautify" in initialToolbarTools(saved, blocksAdded = false, laserAdded = false, pagesAdded = false))
-        // Turned on in Customize Toolbar, it is kept.
-        assertTrue("Beautify" in initialToolbarTools(saved + "Beautify", blocksAdded = true, laserAdded = true, pagesAdded = true))
+    @Test fun beautifyIsOnNewBarsAndASavedBarGetsItOnce() {
+        assertTrue("Beautify" in initialToolbarTools(null, blocksAdded = false, laserAdded = false, pagesAdded = false))
+        val saved = setOf("Lasso", "Pages")
+        assertEquals(saved + "Beautify", initialToolbarTools(saved, blocksAdded = true, laserAdded = true, pagesAdded = true, beautifyAdded = false))
+        // Once the person hides it, it stays hidden.
+        assertEquals(saved, initialToolbarTools(saved, blocksAdded = true, laserAdded = true, pagesAdded = true, beautifyAdded = true))
     }
 
     @Test fun scriptsWrittenUnderAHeadlineWaitLongerBeforeBeingRead() {

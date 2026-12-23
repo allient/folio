@@ -26,10 +26,10 @@ private const val ROTATE_HANDLE_DP = 40f
 /** Buttons of the bar shown next to a selection. Copy, Edit and More are handled by the editor. */
 internal enum class CanvasAction(val icon: InkIcon) {
     ToText(InkIcon.ToText), Cut(InkIcon.Cut), Copy(InkIcon.Copy), Paste(InkIcon.Paste), Edit(InkIcon.Rename), MirrorX(InkIcon.FlipHorizontal), MirrorY(InkIcon.FlipVertical),
-    RotateLeft(InkIcon.Rotate), Rotate(InkIcon.RotateRight), Fill(InkIcon.Fill), Arrange(InkIcon.BringFront), Delete(InkIcon.Trash), More(InkIcon.More);
+    RotateLeft(InkIcon.Rotate), Rotate(InkIcon.RotateRight), Fill(InkIcon.Fill), Arrange(InkIcon.BringFront), Connector(InkIcon.Connector), Words(InkIcon.Text), Delete(InkIcon.Trash), More(InkIcon.More);
 
     /** Clipboard, styling and the full menu live in the editor; the canvas only reports them. */
-    val handledByEditor get() = this in setOf(ToText, Cut, Copy, Paste, Edit, Fill, Arrange, More)
+    val handledByEditor get() = this in setOf(ToText, Cut, Copy, Paste, Edit, Fill, Arrange, Connector, Words, More)
 }
 
 internal enum class CanvasMode { Write, Lasso, MoveSelection, Shape, Pan, FreeZoom, Fill, Objects, ColorPicker, ZoomWindow, Cover }
@@ -37,6 +37,8 @@ internal enum class LassoKind { Smart, Freeform, Rectangle }
 internal enum class EraserMode(val label: String) { Pixel("Pixel Eraser"), Stroke("Stroke Eraser"), Lasso("Lasso Eraser") }
 
 private const val SHAPE_HOLD_MS = 600L
+/** A second finger this soon after the first makes the gesture a pinch or a scroll, whatever the first one did. */
+private const val PINCH_JOIN_MS = 200L
 private const val SHAPE_MIN_DP = 48f
 private const val SCRIBBLE_MIN_DP = 24f
 /** Shortest highlighter mark Straight highlighter straightens (a dab stays a dab). */
@@ -73,7 +75,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         }
     }
 
-    private var frontInk: FrontBufferedInkController? = null
+    internal var frontInk: FrontBufferedInkController? = null
+        private set
     /**
      * A 1-pixel child that draws nothing. Invalidating it makes the window draw a frame without re-recording the page.
      * Ink's wet layer re-sends the same buffer on each move, and some compositors (Galaxy Tab S6 Lite, One UI 5) only
@@ -128,7 +131,9 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         cancelLongPressPicker()
         pinPending = false; removeCallbacks(addPinRunnable)
         activePoints.clear(); ink.clearLive(); if (Build.VERSION.SDK_INT >= 29) frontInk?.cancelActive(); shapeStart = null; shapeEnd = null; lasso.clear(); movingSelection = false
+        connect.cancel()
         dragBaseline?.let { strokes = it }; dragBaseline = null; dragPlan = null
+        dragTexts?.let { if (it !== textContent) { textContent = it; contentChanged() } }; dragTexts = null
         groupBase?.let { showGroup(it) }; groupBase = null; groupGesture = 0
         val previousObjects = objectsBaseline; objectsBaseline = null
         if (previousObjects != null) { textContent = previousObjects.first; imageContent = previousObjects.second; contentChanged() }
@@ -175,6 +180,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private var eraseGesture = false
     private var eraserCursor: Offset? = null
     private var movingSelection = false
+    private var releaseTap: Offset? = null
     private var resizingSelection = false
     private var rotatingSelection = false
     /** Side handle being dragged: 0 none, 1 width (left/right), 2 height (top/bottom). */
@@ -225,7 +231,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private var previousMultiFocus = Offset.Zero
     private var dragBaseline: List<InkStroke>? = null
     /** The page's strokes in an R-tree for the eraser and connectors, so they do not walk every stroke on each move. */
-    private val strokeIndex = StrokeIndex()
+    internal val strokeIndex = StrokeIndex()
 
     /**
      * What a selection drag works out once instead of on every move, since neither the page nor the selection changes
@@ -238,9 +244,9 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         val minY = moving.minOfOrNull { it.bounds.top } ?: 0f
         val maxX = moving.maxOfOrNull { it.bounds.right } ?: 0f
         val maxY = moving.maxOfOrNull { it.bounds.bottom } ?: 0f
-        val snaps = baseline.any { it.id in selection && it.engine == "shape-v1" }
+        val snaps = baseline.any { it.id in selection && it.engine == "shape-v1" && !ShapeConnections.isConnector(it) }
         val snapTargets: List<FloatArray> by lazy {
-            baseline.filter { it.id !in selection && it.engine == "shape-v1" && it.points.isNotEmpty() &&
+            baseline.filter { it.id !in selection && it.engine == "shape-v1" && it.points.isNotEmpty() && !ShapeConnections.isConnector(it) &&
                 layers.any { l -> l.id == it.layerId && l.visible } }.map { o ->
                 floatArrayOf(o.bounds.left * pageWidth, o.bounds.top * pageHeight, o.bounds.right * pageWidth, o.bounds.bottom * pageHeight)
             }
@@ -249,10 +255,60 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             StickyConnectors.attach(baseline, selection, pageWidth, pageHeight, dp(14f), strokeIndex) { editable(it.layerId) }
         }
 
+        /** Connectors and words that go along ([plain]: the older straight arrows too, for anything but a plain move). */
+        fun links(plain: Boolean): ShapeLinks = found[plain] ?: links(selection, baseline, dragTexts ?: texts, plain).also { found[plain] = it }
+        private val found = HashMap<Boolean, ShapeLinks>()
+
         fun fits(baseline: List<InkStroke>) = baseline === this.baseline && selectedStrokeIds === selection &&
             width.toFloat() == pageWidth && documentHeight.toFloat() == pageHeight
     }
     private var dragPlan: DragPlan? = null
+    /** The texts as they were when a selection began to move: words on connectors and in shapes go along. */
+    private var dragTexts: List<InkText>? = null
+    internal val connect = ConnectTool(this)
+    internal val pageHeight: Int get() = documentHeight.coerceAtLeast(1)
+    internal fun pagePoint(x: Float, y: Float) = position(x, y)
+    internal fun visibleLayer(id: String) = layers.any { it.id == id && it.visible }
+    internal fun textBox(text: InkText) = textBounds(text).let { androidx.compose.ui.geometry.Rect(it.left, it.top, it.right, it.bottom) }
+    /** What is linked to [ids]; with none, the page's connectors can still be read and redrawn through it. */
+    internal fun links(ids: Set<String>, among: List<InkStroke> = strokes, words: List<InkText> = texts, plain: Boolean = false) =
+        ShapeLinks(among, ids, words, width.toFloat(), pageHeight.toFloat(), dp(14f), infiniteCanvas, strokeIndex.takeIf { among === strokes }, plain,
+            { editable(it.layerId) }, { editable(it.layerId) }, ::textBox)
+    /** Shows a change of [ConnectTool]; [publishPage] then saves it as one step. */
+    internal fun changePage(strokes: List<InkStroke>, texts: List<InkText>, selection: Set<String>) {
+        this.strokes = strokes
+        if (texts !== textContent) moveWords(texts)
+        selectedStrokeIds = selection; postInvalidateOnAnimation()
+    }
+    internal fun publishPage(textsChanged: Boolean) {
+        if (textsChanged) onGroupChanged(strokes, textContent, imageContent, blockContent) else onStrokesChanged(strokes)
+        onSelectionChanged(selectedStrokeIds)
+    }
+    /** Shows [box] (page pixels) when it was added out of view on the infinite canvas. */
+    internal fun reveal(box: androidx.compose.ui.geometry.Rect) {
+        if (!infiniteCanvas) return
+        val margin = dp(72f)
+        val left = box.left * zoomValue + panX; val right = box.right * zoomValue + panX
+        val top = box.top * zoomValue + panY; val bottom = box.bottom * zoomValue + panY
+        if (right > width - margin) panX -= right - width + margin else if (left < margin) panX += margin - left
+        if (bottom > height - margin) panY -= bottom - height + margin else if (top < margin) panY += margin - top
+        onZoomChanged(zoomValue); postInvalidateOnAnimation()
+    }
+    private val lift = DragLift()
+    private val lifting get() = dragBaseline != null || connect.pending
+    private fun moveWords(words: List<InkText>) {
+        val still = lifting && lift.textsChanged(textContent, words)
+        textContent = words
+        if (still) postInvalidateOnAnimation() else contentChanged()
+    }
+    /** The selection's [changed] strokes with what is linked to them following, words included. */
+    private fun followed(plan: DragPlan, changed: List<InkStroke>, plain: Boolean): List<InkStroke> {
+        val links = plan.links(plain)
+        if (links.empty) return changed
+        val (followed, words) = links.follow(changed)
+        if (words !== textContent) moveWords(words)
+        return followed
+    }
     private fun dragPlanFor(baseline: List<InkStroke>): DragPlan =
         dragPlan?.takeIf { it.fits(baseline) } ?: DragPlan(baseline, selectedStrokeIds, width.toFloat(), documentHeight.toFloat()).also { dragPlan = it }
     /** Alignment guides shown while a dragged shape snaps (ShapeSnap), in page pixels. */
@@ -290,7 +346,9 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     /** Whether the editor's clipboard holds ink, so the bar offers Paste. */
     var canPaste = false
         set(value) { if (field != value) { field = value; invalidate() } }
-    private val strokeActions get() = listOfNotNull(CanvasAction.ToText, CanvasAction.Copy, CanvasAction.Paste.takeIf { canPaste },
+    private val strokeActions get() = if (connect.connector() != null) listOf(CanvasAction.Connector, CanvasAction.Words, CanvasAction.Copy, CanvasAction.Delete, CanvasAction.More)
+        // A shape is not writing: it takes words instead of being read as one.
+        else listOfNotNull(if (connect.shape() != null) CanvasAction.Words else CanvasAction.ToText, CanvasAction.Copy, CanvasAction.Paste.takeIf { canPaste },
         CanvasAction.MirrorX, CanvasAction.MirrorY, CanvasAction.RotateLeft, CanvasAction.Rotate, CanvasAction.Fill, CanvasAction.Delete, CanvasAction.More)
     private fun blockActions(block: InkBlock) = if (block.kind == InkBlock.Cover) listOf(CanvasAction.Delete) else if (block.kind == InkBlock.Sticky) listOf(CanvasAction.Edit, CanvasAction.Arrange, CanvasAction.Delete) else listOf(CanvasAction.Edit, CanvasAction.Fill, CanvasAction.Arrange, CanvasAction.Delete)
     private fun objectActions() = listOfNotNull(CanvasAction.Edit.takeIf { selectedObjectIsText }, CanvasAction.Copy, CanvasAction.Cut,
@@ -326,7 +384,10 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 if (frontInk?.hasActive == true) finishGesture()
                 frontInk?.reconcile(value)
             }
-            field = value; contentChanged()
+            val still = lifting && lift.strokesChanged(field, value)
+            field = value
+            // While something is dragged the page under it stays as it was recorded (see DragLift).
+            if (still) postInvalidateOnAnimation() else contentChanged()
             strokeIndex.prepare(value)
         }
     var brush: BrushStyle = brushes[0]
@@ -364,7 +425,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         set(value) { if (field != value) finishGesture(); field = value.coerceIn(4f, 80f) }
     var eraseActiveLayerOnly = true
     var onEraseFinished: () -> Unit = {}
-    val hasPendingEdits: Boolean get() = editBaseline != null || dragBaseline != null || objectsBaseline != null || blocksBaseline != null || groupBase != null
+    val hasPendingEdits: Boolean get() = editBaseline != null || dragBaseline != null || objectsBaseline != null || blocksBaseline != null || groupBase != null || connect.pending
     var activeLayerId: String = "ink"
         set(value) { if (field != value) { finishGesture(); resetFrontInk(); field = value; contentChanged() } }
     var layers: List<InkLayer> = listOf(InkLayer(id = "ink", name = "Layer 1"))
@@ -681,6 +742,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         baseZoom = next
         constrainPan(); onZoomChanged(zoomValue)
     }
+    /** The tallest stroke Beautify still reads as a letter, in page units, at the size and zoom the page is written at. */
+    val tallestLetter: Float get() = tallestLetter(documentHeight / resources.displayMetrics.density, zoomValue)
     /** The page's height over its width, as drawn. */
     val pageShape: Float get() = if (width > 0 && documentHeight > 0) documentHeight.toFloat() / width else 1.6f
     private val documentHeight: Int get() = if (infiniteCanvas) (width * 1.6f).toInt().coerceAtLeast(1) else if (documentAspect > 0f) (width * documentAspect).toInt().coerceAtLeast(1) else height
@@ -819,6 +882,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     // ---- Group selection: a lasso that takes several texts, images, notes and ink at once ----
     private var group: GroupMembers? = null
     private var groupBase: GroupContent? = null
+    /** The arrows that hold the group's shapes without being in it: they follow, as when one shape moves. */
+    private var groupLinks: ShapeLinks? = null
     /** 0 none, 1 moving, 2 scaling from a corner, 3 turning from the knob, 4 pressing the action bar. */
     private var groupGesture = 0
     private var groupStart = Offset.Zero
@@ -918,18 +983,24 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                     bounds.contains(px, py) -> 1
                     else -> { group = null; postInvalidateOnAnimation(); return false }
                 }
-                if (groupGesture != 4) groupBase = groupContent()
+                groupLinks = null
+                if (groupGesture != 4) { groupBase = groupContent(); groupLinks = links(members.strokes, strokes, textContent).takeIf { !it.empty } }
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
                 if (groupGesture == 0) return false
                 val base = groupBase ?: return true
-                if (groupGesture in 1..3) showGroup(GroupSelection.apply(base, members, groupMotion(point), width.toFloat(), documentHeight.toFloat(), infiniteCanvas, ::editable))
+                if (groupGesture in 1..3) {
+                    val moved = GroupSelection.apply(base, members, groupMotion(point), width.toFloat(), documentHeight.toFloat(), infiniteCanvas, ::editable)
+                    showGroup(groupLinks?.follow(moved.strokes)?.let { (all, words) ->
+                        moved.copy(strokes = all, texts = moved.texts.mapIndexed { i, text -> if (text.id in members.texts) text else words[i] })
+                    } ?: moved)
+                }
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 val gesture = groupGesture; val base = groupBase
-                groupGesture = 0; groupBase = null
+                groupGesture = 0; groupBase = null; groupLinks = null
                 if (gesture == 0) return false
                 if (gesture == 4) {
                     val pressed = groupBounds(members)?.let { selectionActionRects(it, groupActions.size).indexOfFirst { rect -> rect.contains(px, py) } } ?: -1
@@ -1020,7 +1091,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private val pageScrolls: Boolean get() = !infiniteCanvas && documentHeight * zoomValue > height + 1f
     /** Page height / width, for views (zoom window) that must map ink the same way. */
     val pageAspect: Float get() = documentHeight.toFloat() / width.coerceAtLeast(1)
-    private fun editable(id: String) = layers.any { it.id == id && it.visible && !it.locked }
+    internal fun editable(id: String) = layers.any { it.id == id && it.visible && !it.locked }
     private fun position(x: Float, y: Float) = Offset((x - panX) / zoomValue / width.coerceAtLeast(1), (y - panY) / zoomValue / documentHeight.coerceAtLeast(1))
     private fun gesturePosition(x: Float, y: Float): Offset {
         if (gestureMode == CanvasMode.Pan) return Offset(x, y)
@@ -1165,11 +1236,15 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (!infiniteCanvas && (width * zoomValue < width - 1f || documentHeight * zoomValue < height - 1f)) canvas.drawColor(PAGE_DESK_COLOR)
         canvas.translate(drawnPan(panX), drawnPan(panY)); canvas.scale(zoomValue, zoomValue)
         if (infiniteCanvas) NotebookRenderer.drawInfinitePattern(canvas, template, width.toFloat(), -panX / zoomValue, -panY / zoomValue, (width - panX) / zoomValue, (height - panY) / zoomValue, zoomValue)
-        val page = cachedPage ?: NotebookPage(id = "render-cache", strokes = if (Build.VERSION.SDK_INT >= 29) strokes.filterNot { frontInk?.isPending(it.id) == true } else strokes, template = template,
-            layers = layers, texts = texts, images = images, blocks = blocks, paperColor = paperColor).also { cachedPage = it }
+        // The drag is over: what it moved goes back to its place on the page.
+        if (!lifting && lift.active) { cachedPage = null; contentRevision++ }
+        if (!lifting) lift.clear()
+        val page = cachedPage ?: NotebookPage(id = "render-cache", strokes = lift.without(if (Build.VERSION.SDK_INT >= 29) strokes.filterNot { frontInk?.isPending(it.id) == true } else strokes, false) { it.id }, template = template,
+            layers = layers, texts = lift.without(texts, true) { it.id }, images = images, blocks = blocks, paperColor = paperColor).also { cachedPage = it }
         fun drawLive(target: Canvas) {
             if (editable(activeLayerId)) {
                 if (activePoints.isNotEmpty() && (Build.VERSION.SDK_INT < 29 || frontInk?.hasActive != true)) ink.drawLive(target, width, documentHeight, zoomValue)
+                shapeEnd?.let { connect.drawTargetAt(target, shapeKind, Offset(it.x * width, it.y * documentHeight)) }
                 shapeStroke()?.let { NotebookRenderer.drawStroke(target, it, width.toFloat(), documentHeight.toFloat()) }
             }
         }
@@ -1183,15 +1258,16 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             val index = layers.indexOfFirst { it.id == activeLayerId }.coerceAtLeast(0)
             // The active layer's objects above the ink (z >= PageOrder.INK) are drawn after the live stroke.
             fun over(layerId: String, z: Float) = layerId == activeLayerId && z >= PageOrder.INK
-            NotebookRenderer.drawPage(canvas, page.copy(layers = layers.take(index + 1), texts = texts.filterNot { over(it.layerId, it.z) },
+            NotebookRenderer.drawPage(canvas, page.copy(layers = layers.take(index + 1), texts = page.texts.filterNot { over(it.layerId, it.z) },
                 images = images.filterNot { over(it.layerId, it.z) }, blocks = blocks.filterNot { over(it.layerId, it.z) }),
                 width, documentHeight, context.filesDir, allowImageDecode = false, ink = ink, viewportZoom = zoomValue, imageBitmaps = imageBitmaps, covers = false)
             drawLive(canvas)
-            NotebookRenderer.drawPage(canvas, page.copy(layers = layers.drop(index), strokes = strokes.filter { it.layerId != activeLayerId },
-                texts = texts.filter { it.layerId != activeLayerId || it.z >= PageOrder.INK }, images = images.filter { it.layerId != activeLayerId || it.z >= PageOrder.INK },
+            NotebookRenderer.drawPage(canvas, page.copy(layers = layers.drop(index), strokes = page.strokes.filter { it.layerId != activeLayerId },
+                texts = page.texts.filter { it.layerId != activeLayerId || it.z >= PageOrder.INK }, images = images.filter { it.layerId != activeLayerId || it.z >= PageOrder.INK },
                 blocks = blocks.filter { it.layerId != activeLayerId || it.z >= PageOrder.INK }),
                 width, documentHeight, context.filesDir, allowImageDecode = false, ink = ink, viewportZoom = zoomValue, imageBitmaps = imageBitmaps, drawBackground = false, covers = false)
         }
+        lift.draw(canvas, strokes, texts, layers, width, documentHeight, context.filesDir, ink, zoomValue)
         NotebookRenderer.drawCovers(canvas, NotebookPage(blocks = blockContent, layers = layers), width.toFloat(), documentHeight.toFloat(), studying, revealedCovers, currentCover)
         val coverFrom = coverStart; val coverTo = coverEnd
         if (mode == CanvasMode.Cover && coverFrom != null && coverTo != null) canvas.drawRect(
@@ -1356,6 +1432,12 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         }
         if (studying && handleCoverTap(event)) return true
         if (ruler.visible && handleRulerTouch(event)) { penState?.grabbed = true; return true }
+        when (event.actionMasked) {
+            MotionEvent.ACTION_UP -> if (releaseTap != null) { releaseTap = null; selectedStrokeIds = emptySet(); onSelectionChanged(emptySet()) }
+            MotionEvent.ACTION_MOVE -> releaseTap?.let { if (hypot(event.x - it.x, event.y - it.y) > ViewConfiguration.get(context).scaledTouchSlop) releaseTap = null }
+            else -> releaseTap = null
+        }
+        if (connect.touch(event, group == null && !studying && connectMode)) return true
         if (infiniteCanvas) {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -1485,8 +1567,9 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (!hasPen && event.pointerCount > 1) {
             val focus = multiTouchFocus(event)
             if (!multitouch) {
-                // A finger that had barely moved when a second one joined was starting a scroll or a pinch, not a dot.
-                if (penState != null && fingerStroke && barelyMoved()) abortGesture()
+                // The two fingers of a pinch never land together. A finger that had barely moved, or had only just landed, when the
+                // second one joined was starting that pinch or a scroll: it leaves no dot and erases nothing.
+                if (fingerStroke && (barelyMoved() || event.eventTime - event.downTime <= PINCH_JOIN_MS)) abortGesture()
                 finishGesture(); multitouch = true; previousMultiFocus = focus; multiAxis = 0; multiTravel = Offset.Zero
                 previousMultiRawX = focus.x + (event.rawX - event.getX(0))
                 multiStartZoom = zoomValue; multiStartPan = Offset(panX, panY)
@@ -1556,7 +1639,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                     bounds?.let { minOf(it.width(), it.height()) * .3f } ?: Float.MAX_VALUE)
                 if (selectionTool && bounds != null && selectedStrokeIds.isNotEmpty()) {
                     val actions = strokeActions
-                    val action = selectionActionRects(bounds, actions.size).indexOfFirst { it.contains(px, py) }
+                    val action = selectionActionRects(bounds, actions.size, strokeBarGap).indexOfFirst { it.contains(px, py) }
                     if (action >= 0) { applySelectionAction(actions[action]); return true }
                 }
                 val handles = bounds?.let { b -> listOf(
@@ -1564,7 +1647,9 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                     Offset(b.right, b.bottom) to Offset(b.left, b.top), Offset(b.left, b.bottom) to Offset(b.right, b.top),
                 ) }.orEmpty()
                 val handle = handles.minByOrNull { (corner, _) -> hypot(px - corner.x, py - corner.y) }
-                resizingSelection = selectionTool && handle != null && hypot(px - handle.first.x, py - handle.first.y) <= threshold
+                // A connector has only its two ends: its size comes from the shapes it joins.
+                val frame = selectionTool && connect.connector() == null
+                resizingSelection = frame && handle != null && hypot(px - handle.first.x, py - handle.first.y) <= threshold
                 if (resizingSelection && handle != null) {
                     // Handles sit outside the ink; keep the opposite content corner fixed.
                     resizePivot = Offset(
@@ -1572,14 +1657,14 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                         if (handle.second.y < bounds.centerY()) bounds.top + 8f else bounds.bottom - 8f)
                     resizeVector = Offset(px - resizePivot.x, py - resizePivot.y)
                 }
-                val rotateHandle = bounds?.let { Offset(it.centerX(), it.top - dp(ROTATE_HANDLE_DP) / zoomValue) }
-                rotatingSelection = selectionTool && !resizingSelection && rotateHandle != null &&
+                val rotateHandle = bounds?.let(::rotateKnob)
+                rotatingSelection = frame && !resizingSelection && rotateHandle != null &&
                     hypot(px - rotateHandle.x, py - rotateHandle.y) <= dp(20f) / zoomValue
                 if (rotatingSelection && bounds != null) {
                     rotatePivot = Offset(bounds.centerX(), bounds.centerY())
                     rotateStartAngle = kotlin.math.atan2(py - rotatePivot.y, px - rotatePivot.x)
                 }
-                if (selectionTool && bounds != null && !resizingSelection && !rotatingSelection) {
+                if (frame && bounds != null && !resizingSelection && !rotatingSelection) {
                     val reach = dp(24f) / zoomValue
                     // The middle always moves: on a small or flat selection (one written line) the side grips would cover it.
                     val middle = RectF(bounds).apply { inset(minOf(reach, bounds.width() * .3f), minOf(reach, bounds.height() * .3f)) }
@@ -1596,11 +1681,17 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 val objectGrab = objectSelected && mode != CanvasMode.Objects && selectionTool && hitsSelectedObject(px, py)
                 if (objectSelected && mode != CanvasMode.Objects && !objectGrab) deselectObject()
                 if (objectGrab) { resizingSelection = false; rotatingSelection = false; stretchAxis = 0 }
-                if (!stylus && (objectGrab || (selectionTool && selectedStrokeIds.isNotEmpty() && bounds?.contains(px, py) == true) || resizingSelection || rotatingSelection || stretchAxis != 0)) penState?.grabbed = true
+                // The box around an arrow with corners is mostly empty paper: an arrow is held by its line or its words.
+                val connector = connect.connector()
+                val onSelection = bounds?.contains(px, py) == true && (connector == null || connect.holds(connector, Offset(px, py)))
+                if (!stylus && (objectGrab || (selectionTool && selectedStrokeIds.isNotEmpty() && onSelection) || resizingSelection || rotatingSelection || stretchAxis != 0)) penState?.grabbed = true
                 val selectionDrag = !objectGrab && selectedStrokeIds.isNotEmpty() && selectionTool &&
-                    (resizingSelection || rotatingSelection || stretchAxis != 0 || mode == CanvasMode.MoveSelection || bounds?.contains(point.x * width, point.y * documentHeight) == true)
+                    (resizingSelection || rotatingSelection || stretchAxis != 0 || mode == CanvasMode.MoveSelection || onSelection)
                 // With finger writing off, one finger swipes the page in every tool where a finger can't draw anyway
                 // (the eraser, lasso, shapes and fill too), unless it is grabbing a selection or an object.
+                // A finger that does not draw still lets go of a shape or an arrow with a tap beside it.
+                if (!stylus && !mouse && !fingerDrawing && !selectionDrag && !objectGrab && selectionTool && (connector != null || connect.shape() != null))
+                    releaseTap = Offset(event.getX(index), event.getY(index))
                 val swipeMode = mode == CanvasMode.Write || ((mode == CanvasMode.Lasso || mode == CanvasMode.Shape || mode == CanvasMode.Fill) && !selectionDrag && !objectGrab)
                 val pageSwipeGesture = singlePageFingerSwipeEnabled && !fingerDrawing && swipeMode
                 val panByFinger = !stylus && !mouse && !fingerDrawing && !selectionDrag && !objectGrab && (infiniteCanvas || zoomValue > 1.01f || pageScrolls)
@@ -1625,7 +1716,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 if (hold == PenHoldAction.Lasso) gestureMode = CanvasMode.Lasso
                 // Holding it for Pan moves the page with the pen until it lifts.
                 if (hold == PenHoldAction.Pan) { penPanning = true; penPanLast = Offset(event.rawX, event.rawY); return true }
-                if ((gestureMode == CanvasMode.Write && activeBrush.eraser) || (gestureMode == CanvasMode.Shape && !selectionDrag)) { selectedStrokeIds = emptySet(); onSelectionChanged(emptySet()) }
+                if ((gestureMode == CanvasMode.Write && (activeBrush.eraser || connector != null)) || (gestureMode == CanvasMode.Shape && !selectionDrag)) { selectedStrokeIds = emptySet(); onSelectionChanged(emptySet()) }
                 engageRuler(event.getX(index), event.getY(index))
                 lastPosition = gesturePosition(event.getX(index), event.getY(index))
                 lastSampleTime = event.eventTime
@@ -1643,7 +1734,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 if (gestureMode == CanvasMode.Objects) beginObjectDrag(lastPosition)
                 if (gestureMode == CanvasMode.Lasso || gestureMode == CanvasMode.MoveSelection) {
                     movingSelection = selectionDrag
-                    if (movingSelection) { dragBaseline = strokes; dragOrigin = lastPosition }
+                    if (movingSelection) { dragBaseline = strokes; dragTexts = textContent; dragOrigin = lastPosition }
                     else if (gestureMode == CanvasMode.Lasso) { selectedStrokeIds = emptySet(); onSelectionChanged(emptySet()); lasso.clear() }
                 }
                 sample(lastPosition, if (stylus) event.getPressure(index) else 1f, event.eventTime,
@@ -1685,7 +1776,10 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                     }
                     return true
                 }
-                for (history in 0 until event.historySize) sample(
+                // A selection that moves is placed from where the drag began: of the points a frame brings only the last one shows, and
+                // following every one (with the arrows joined to it) fell behind the pen. A light touch still counts: it starts the drag anew.
+                fun firm(history: Int) = !isStylus(event.getToolType(pointer)) || (if (history < event.historySize) event.getHistoricalPressure(pointer, history) else event.getPressure(pointer)) > threshold
+                for (history in 0 until event.historySize) if (!(movingSelection && firm(history) && firm(history + 1))) sample(
                     gesturePosition(event.getHistoricalX(pointer, history), event.getHistoricalY(pointer, history)),
                     if (isStylus(event.getToolType(pointer))) event.getHistoricalPressure(pointer, history) else 1f,
                     event.getHistoricalEventTime(history),
@@ -1827,7 +1921,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                                 val ny = (stretchPivot + (p.y * documentHeight - stretchPivot) * factor) / documentHeight
                                 p.copy(y = if (infiniteCanvas) ny else ny.coerceIn(0f, 1f))
                             }
-                        }) else it }
+                        }) else it }.let { followed(plan, it, plain = true) }
                     } else if (rotatingSelection) {
                         val delta = kotlin.math.atan2(point.y * documentHeight - rotatePivot.y, point.x * width - rotatePivot.x) - rotateStartAngle
                         val cosine = kotlin.math.cos(delta); val sine = kotlin.math.sin(delta)
@@ -1836,7 +1930,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                             val nx = (rotatePivot.x + rx * cosine - ry * sine) / width
                             val ny = (rotatePivot.y + rx * sine + ry * cosine) / documentHeight
                             p.copy(x = if (infiniteCanvas) nx else nx.coerceIn(0f, 1f), y = if (infiniteCanvas) ny else ny.coerceIn(0f, 1f))
-                        }) else it }
+                        }) else it }.let { followed(plan, it, plain = true) }
                     } else if (resizingSelection) {
                         val current = Offset(point.x * width - resizePivot.x, point.y * documentHeight - resizePivot.y)
                         val baselineVector = resizeVector
@@ -1855,7 +1949,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                                 val nx = (resizePivot.x + (p.x * width - resizePivot.x) * boundedScale) / width
                                 val ny = (resizePivot.y + (p.y * documentHeight - resizePivot.y) * boundedScale) / documentHeight
                                 p.copy(x = if (infiniteCanvas) nx else nx.coerceIn(0f,1f), y = if (infiniteCanvas) ny else ny.coerceIn(0f,1f))
-                            }) else it }
+                            }) else it }.let { followed(plan, it, plain = true) }
                     } else {
                         val boundedX = if (infiniteCanvas) dx else dx.coerceIn(-minX, 1f - maxX)
                         val boundedY = if (infiniteCanvas) dy else dy.coerceIn(-minY, 1f - maxY)
@@ -1874,7 +1968,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                         }
                         val moved = baseline.map { if (it.id in selectedStrokeIds && editable(it.layerId)) it.copy(points = it.points.map { p -> p.copy(x = p.x + snappedX, y = p.y + snappedY) }) else it }
                         // Lines and arrows touching the moved shapes keep hold of them.
-                        strokes = StickyConnectors.follow(moved, plan.connectors, snappedX, snappedY, width.toFloat(), documentHeight.toFloat(), infiniteCanvas)
+                        strokes = followed(plan, StickyConnectors.follow(moved, plan.connectors, snappedX, snappedY, width.toFloat(), documentHeight.toFloat(), infiniteCanvas), plain = false)
                     }
                 }
             } else if (gestureMode == CanvasMode.Lasso) lasso += point
@@ -1883,10 +1977,9 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 val target = strokeIndex.near(strokes, point.x, point.y, point.x, point.y, fillReach()).lastOrNull { stroke ->
                     // Cheap bounds check before building a silhouette: this runs on every move.
                     if (stroke.layerId != activeLayerId || !InkGeometry.nearBounds(stroke, point, stroke.width / 600f)) return@lastOrNull false
-                    val outline = if (SolidPen.isCoded(stroke)) SolidPen.silhouette(stroke.points) else stroke.points.takeIf { it.isNotEmpty() &&
-                        hypot((it.first().x - it.last().x) * width, (it.first().y - it.last().y) * documentHeight) < 24f }
-                    stroke.layerId == activeLayerId && outline != null && outline.size >= 3 &&
-                        InkGeometry.contains(point, outline.map { Offset(it.x, it.y) })
+                    val outlines = if (SolidPen.isCoded(stroke)) SolidPen.fills(stroke.points) else listOfNotNull(stroke.points.takeIf { it.isNotEmpty() &&
+                        hypot((it.first().x - it.last().x) * width, (it.first().y - it.last().y) * documentHeight) < 24f })
+                    outlines.any { outline -> outline.size >= 3 && InkGeometry.contains(point, outline.map { Offset(it.x, it.y) }) }
                 }
                 if (target != null && (!target.filled || (target.fillColor ?: target.color) != fillColor)) {
                     if (editBaseline == null) editBaseline = strokes
@@ -1967,7 +2060,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             val local = toObjectFrame(px, py, ax, ay, t.rotation, t.flipX, t.flipY)
             val start = hypot(objectHandleStart.x - ax, objectHandleStart.y - ay).coerceAtLeast(1f)
             val factor = (hypot(local.x - ax, local.y - ay) / start).coerceIn(.1f, 10f)
-            textContent = texts.map { if (it.id == t.id) it.copy(size = (t.size * factor).coerceIn(6f, 400f)) else it }
+            textContent = texts.map { if (it.id == t.id) it.copy(size = (t.size * factor).coerceIn(6f, maxOf(400f, t.size))) else it }
             return
         }
         val image = base.second.firstOrNull { it.id == selectedObjectId } ?: return
@@ -2263,15 +2356,23 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         return (activePoints.maxOf { it.x } - activePoints.minOf { it.x }) * width < slop &&
             (activePoints.maxOf { it.y } - activePoints.minOf { it.y }) * documentHeight < slop
     }
+    /** The tools in which a selection shows its handles. */
+    private val connectMode get() = mode == CanvasMode.Lasso || mode == CanvasMode.MoveSelection || mode == CanvasMode.Shape || (mode == CanvasMode.Write && !brush.eraser)
     private fun finishGesture() {
+        connect.cancel()
         commitSegment(); commitShape(); finishLasso(); publishDrag(); publishObjects(); movingSelection = false
         activePointerId = MotionEvent.INVALID_POINTER_ID; lastEraserPoint = null; eraserCursor = null
         publishEdits(); resizingSelection = false; rotatingSelection = false; stretchAxis = 0; rulerSnapSide = 0; postInvalidateOnAnimation()
     }
-    private fun publishDrag() { snapGuidesX = emptyList(); snapGuidesY = emptyList(); dragPlan = null; if (dragBaseline != null) { dragBaseline = null; onStrokesChanged(strokes) } }
+    private fun publishDrag() { snapGuidesX = emptyList(); snapGuidesY = emptyList(); dragPlan = null
+        val words = dragTexts; dragTexts = null
+        if (dragBaseline != null) { dragBaseline = null; if (words != null && words !== textContent) onGroupChanged(strokes, textContent, imageContent, blockContent) else onStrokesChanged(strokes) } }
     private fun shapeStroke(): InkStroke? {
         val start = shapeStart ?: return null
         val end = shapeEnd ?: return null
+        connect.joined(shapeKind, Offset(start.x * width, start.y * documentHeight), Offset(end.x * width, end.y * documentHeight)) {
+            makeStroke(emptyList()).copy(color = inkAt(start, shapeColor), width = shapeWidth, lineStyle = shapeLineStyle.name.lowercase(), variant = "")
+        }?.let { return it }
         val outline = ShapeGeometry.coded(shapeKind, start, end, width.toFloat(), documentHeight.toFloat(), unbounded = infiniteCanvas)
         // A border around its own light fill stays as picked.
         val lightFill = shapeFilled && shapeKind.closed && lightSurface(shapeFillColor)
@@ -2317,6 +2418,11 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         val start = shapeStart; val end = shapeEnd
         val stroke = shapeStroke()
         shapeStart = null; shapeEnd = null
+        // A tap picks the shape under it; on bare paper it does nothing, instead of leaving a shape of no size.
+        if (start != null && end != null && hypot((end.x - start.x) * width, (end.y - start.y) * documentHeight) < dp(6f) / zoomValue) {
+            connect.hit(Offset(end.x * width, end.y * documentHeight))?.let { hit -> selectedStrokeIds = setOf(hit.id); onSelectionChanged(selectedStrokeIds) }
+            return
+        }
         if (stroke != null && shapeKind in setOf(ShapeKind.Dimension, ShapeKind.Leader) && start != null && end != null) {
             (if (shapeKind == ShapeKind.Dimension) dimensionLabel(start, end, stroke.color) else leaderLabel(start, end, stroke.color))?.let { label ->
                 strokes = strokes + stroke; textContent = textContent + label; contentChanged()
@@ -2343,7 +2449,11 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         // A tap or a tiny loop with the lasso picks the object under it.
         val tiny = lasso.isNotEmpty() && (lasso.maxOf { it.x } - lasso.minOf { it.x }) * width < dp(12f) &&
             (lasso.maxOf { it.y } - lasso.minOf { it.y }) * documentHeight < dp(12f)
-        if (!erase && gestureMode == CanvasMode.Lasso && tiny) { selectObjectIn(emptyList(), lasso.first()); lasso.clear(); return }
+        if (!erase && gestureMode == CanvasMode.Lasso && tiny) {
+            val tap = lasso.first(); lasso.clear()
+            if (!selectObjectIn(emptyList(), tap)) connect.hit(Offset(tap.x * width, tap.y * documentHeight))?.let { selectedStrokeIds = setOf(it.id); onSelectionChanged(selectedStrokeIds) }
+            return
+        }
         if (polygon.size >= 3) {
             val ids = strokeIndex.near(strokes, polygon.minOf { it.x }, polygon.minOf { it.y }, polygon.maxOf { it.x }, polygon.maxOf { it.y }, .00001f)
                 .filter { (if (erase) canErase(it) else editable(it.layerId)) && InkGeometry.intersects(it, polygon) }.map { it.id }.toSet()
@@ -2369,9 +2479,12 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     }
     /** The standard transform frame: corners scale, side bars stretch, the top knob rotates, the bar below mirrors and turns. */
     private fun drawTransformBox(canvas: Canvas, b: RectF) {
-        drawTransformFrame(canvas, b, sides = true)
+        // While an arrow is drawn out of the shape only the arrow and what it would hold show.
+        if (connect.dragging) { connect.drawDrag(canvas); return }
+        if (connect.connector() == null) drawTransformFrame(canvas, b, sides = true)
+        if (dragBaseline == null && connectMode && !studying) connect.drawHandles(canvas)
         val actions = strokeActions
-        drawActionBar(canvas, selectionActionRects(b, actions.size), actions)
+        drawActionBar(canvas, selectionActionRects(b, actions.size, strokeBarGap), actions)
     }
     private fun drawTransformFrame(canvas: Canvas, b: RectF, sides: Boolean, rotate: Boolean = true) {
         val d = resources.displayMetrics.density / zoomValue
@@ -2379,10 +2492,10 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         transformFrame.strokeWidth = 1.5f * d
         // Rotation knob with a turning arrow.
         if (rotate) {
-        val knobY = b.top - ROTATE_HANDLE_DP * d; val knobR = 12f * d
-        canvas.drawLine(b.centerX(), b.top, b.centerX(), knobY + knobR, transformFrame)
-        canvas.drawCircle(b.centerX(), knobY, knobR, transformFill); canvas.drawCircle(b.centerX(), knobY, knobR, transformFrame)
-        canvas.save(); canvas.translate(b.centerX() - 8f * d, knobY - 8f * d); canvas.scale(16f * d / 24f, 16f * d / 24f)
+        val knob = rotateKnob(b); val knobR = 12f * d
+        if (knob.x == b.centerX()) canvas.drawLine(b.centerX(), b.top, b.centerX(), knob.y + knobR, transformFrame)
+        canvas.drawCircle(knob.x, knob.y, knobR, transformFill); canvas.drawCircle(knob.x, knob.y, knobR, transformFrame)
+        canvas.save(); canvas.translate(knob.x - 8f * d, knob.y - 8f * d); canvas.scale(16f * d / 24f, 16f * d / 24f)
         actionIconPaint.color = Color.rgb(55, 108, 177); canvas.drawPath(rotateGlyph, actionIconPaint); canvas.restore()
         }
         // Side bars: drag to change only the width or only the height.
@@ -2393,6 +2506,13 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             canvas.drawRect(it.x - c, it.y - c, it.x + c, it.y + c, transformFill); canvas.drawRect(it.x - c, it.y - c, it.x + c, it.y + c, transformFrame)
         }
     }
+    /** The turning knob: above the frame, or off its top right corner on a shape, whose top side has an arrow button. */
+    private fun rotateKnob(b: RectF): Offset {
+        val d = resources.displayMetrics.density / zoomValue
+        return if (connect.shape() != null) Offset(b.right + 30f * d, b.top - 30f * d) else Offset(b.centerX(), b.top - ROTATE_HANDLE_DP * d)
+    }
+    /** Room below the frame before the action bar: a shape's lower arrow button goes there. */
+    private val strokeBarGap get() = if (connect.shape() != null) ConnectTool.BUTTON_AWAY + 20f else 16f
     private fun drawSideBars(canvas: Canvas, b: RectF, d: Float) {
         val barLong = 18f * d; val barShort = 6f * d
         listOf(Offset(b.centerX(), b.top), Offset(b.centerX(), b.bottom)).forEach {
@@ -2423,7 +2543,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         }
         actionIconPaint.color = Color.rgb(30, 43, 40)
     }
-    private fun selectionActionRects(b: RectF, count: Int): List<RectF> {
+    private fun selectionActionRects(b: RectF, count: Int, below: Float = 16f): List<RectF> {
         val d = resources.displayMetrics.density / zoomValue
         val gap = 2f * d
         // A long bar shrinks and shifts to stay inside what is on screen (narrow phones, selections near an edge).
@@ -2431,7 +2551,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         val visibleRight = (width - panX) / zoomValue - 6f * d
         val size = minOf(36f * d, (visibleRight - visibleLeft - (count - 1) * gap) / count).coerceAtLeast(24f * d)
         val total = count * size + (count - 1) * gap
-        var top = b.bottom + 16f * d
+        var top = b.bottom + below * d
         // Near the bottom of a page, show the bar above the rotation knob instead.
         if (!infiniteCanvas && top + size > documentHeight) top = (b.top - ROTATE_HANDLE_DP * d - 24f * d - size).coerceAtLeast(0f)
         val left = (b.centerX() - total / 2).coerceIn(visibleLeft, maxOf(visibleLeft, visibleRight - total))
@@ -2442,22 +2562,30 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         val ids = strokes.filter { it.id in selectedStrokeIds && editable(it.layerId) }.map { it.id }.toSet()
         if (ids.isEmpty()) return
         if (action == CanvasAction.Delete) {
+            // A connector's words go with it.
+            val words = connect.connector()?.let { links(emptySet()).labelsOf(it) }.orEmpty().map { it.id }
             strokes = strokes.filterNot { it.id in ids }
             selectedStrokeIds = emptySet(); onSelectionChanged(emptySet())
-            onStrokesChanged(strokes); postInvalidateOnAnimation(); return
+            if (words.isNotEmpty()) { textContent = textContent.filterNot { it.id in words }; contentChanged(); onGroupChanged(strokes, textContent, imageContent, blockContent) }
+            else onStrokesChanged(strokes)
+            postInvalidateOnAnimation(); return
         }
-        strokes = when (action) {
+        val linked = links(ids, plain = true); val before = texts
+        val turned = when (action) {
             CanvasAction.MirrorX -> InkSelection.transform(strokes, ids, flipX = true, unbounded = infiniteCanvas)
             CanvasAction.MirrorY -> InkSelection.transform(strokes, ids, flipY = true, unbounded = infiniteCanvas)
             CanvasAction.RotateLeft -> InkSelection.transform(strokes, ids, rotation = -90f, unbounded = infiniteCanvas)
             else -> InkSelection.transform(strokes, ids, rotation = 90f, unbounded = infiniteCanvas)
         }
-        onStrokesChanged(strokes); postInvalidateOnAnimation()
+        val (followed, words) = linked.follow(turned)
+        changePage(followed, words, selectedStrokeIds)
+        if (words !== before) onGroupChanged(strokes, textContent, imageContent, blockContent) else onStrokesChanged(strokes)
     }
     private fun selectionBounds(): RectF? {
-        val points = strokes.filter { it.id in selectedStrokeIds && layers.any { l -> l.id == it.layerId && l.visible } }.flatMap { it.points }
-        if (points.isEmpty()) return null
-        return RectF(points.minOf { it.x } * width - 8, points.minOf { it.y } * documentHeight - 8, points.maxOf { it.x } * width + 8, points.maxOf { it.y } * documentHeight + 8)
+        if (selectedStrokeIds.isEmpty()) return null
+        val boxes = strokes.filter { it.id in selectedStrokeIds && it.points.isNotEmpty() && layers.any { l -> l.id == it.layerId && l.visible } }.map { it.bounds }
+        if (boxes.isEmpty()) return null
+        return RectF(boxes.minOf { it.left } * width - 8, boxes.minOf { it.top } * documentHeight - 8, boxes.maxOf { it.right } * width + 8, boxes.maxOf { it.bottom } * documentHeight + 8)
     }
 }
 

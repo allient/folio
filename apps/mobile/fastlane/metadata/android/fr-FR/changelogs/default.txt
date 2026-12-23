@@ -1,3 +1,3 @@
-Folio 1.0.54
-- L’écriture reste nette quand vous dézoomez, sur les pages et les grands canevas infinis.
-- Les traits écrits rapidement l’un après l’autre ne disparaissent plus.
+Folio 1.0.57
+- Le remplissage colore désormais les parties fermées des tampons. Avant, la couleur choisie était enregistrée sans s’afficher.
+- La gomme et le lasso gèrent mieux les tampons et les formes 3D remplis.

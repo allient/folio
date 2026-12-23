@@ -196,7 +196,7 @@ internal fun BrushPresetBar(
         if (scrollable) ScrollHint("›", stringResource(R.string.tools_scroll_pens_forward), listState.canScrollForward) { scope.launch { listState.animateScrollBy(step) } }
         }
         DropdownMenu(settingsOpen, onDismissRequest = { onSettingsOpenChange(false) },
-            modifier = Modifier.penPressureFilter().width(360.dp).heightIn(max = 900.dp)) { settings() }
+            modifier = Modifier.penPressureFilter().width(400.dp).heightIn(max = 900.dp)) { settings() }
     }
 }
 

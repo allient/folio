@@ -202,16 +202,16 @@ internal object NotebookRenderer {
         canvas.drawText(visible, labelLeft, iconY - (paint.ascent() + paint.descent()) / 2f, paint)
     }
 
-    /** A 3D solid: silhouette fill, visible edges in the stroke's line style, hidden edges dashed. */
+    /** A 3D solid or a stamp: its fill ([SolidPen.fills]), visible edges in the stroke's line style, hidden edges dashed. */
     private fun drawSolid(canvas: Canvas, stroke: InkStroke, width: Float, height: Float) {
         val paint = local.get()!!.paint.apply {
             reset(); isAntiAlias = true; strokeWidth = (stroke.width * width / 600f).coerceAtLeast(.5f)
             strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
         }
         if (stroke.filled) {
-            val outline = SolidPen.silhouette(stroke.points)
-            if (outline.size >= 3) {
-                val fill = Path().apply { moveTo(outline[0].x * width, outline[0].y * height); outline.drop(1).forEach { lineTo(it.x * width, it.y * height) }; close() }
+            val outlines = SolidPen.fills(stroke.points)
+            if (outlines.isNotEmpty()) {
+                val fill = Path().apply { for (outline in outlines) { moveTo(outline[0].x * width, outline[0].y * height); outline.drop(1).forEach { lineTo(it.x * width, it.y * height) }; close() } }
                 paint.style = Paint.Style.FILL; paint.color = stroke.fillColor ?: stroke.color; canvas.drawPath(fill, paint)
             }
         }

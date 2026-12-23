@@ -44,7 +44,7 @@ object Professions {
      * The side-bar tools a new install starts with: a short core, then what that field reaches for. Everything else
      * is under More. Ids are the editor's English tool ids; a bar the person already has is never changed.
      */
-    fun toolbar(profession: String): List<String> = listOf("Template", "Shapes", "Lasso", "Text", "Insert", "Zoom", "Pages", "Share") + when (profession) {
+    fun toolbar(profession: String): List<String> = listOf("Template", "Shapes", "Lasso", "Beautify", "Text", "Insert", "Zoom", "Pages", "Share") + when (profession) {
         "student" -> listOf("Study", "Ruler")
         "medical" -> listOf("Study", "Stamps")
         "design" -> listOf("Stamps", "Sticky")

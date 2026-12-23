@@ -72,7 +72,7 @@ class PagePaperTest {
 
     @Test
     fun onlyTheDefaultDarkInkWritesLightOnDarkPaper() {
-        for (ink in listOf(0xFF232927, 0xFF252525).map { it.toInt() }) {
+        for (ink in listOf(0xFF232927, 0xFF252525, 0xFF242629, 0xFF292623, 0xFF25221F).map { it.toInt() }) {
             assertEquals(PagePaper.LIGHT_INK, PagePaper.inkOn("dark", ink))
             assertEquals(ink, PagePaper.inkOn("", ink))
             assertEquals(ink, PagePaper.inkOn("beige", ink))

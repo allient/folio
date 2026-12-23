@@ -22,6 +22,41 @@ object SolidPen {
     fun isCoded(stroke: InkStroke) = stroke.engine == "shape-v1" && stroke.points.any { it.pressure < EDGE }
     fun silhouette(points: List<InkPoint>) = points.filter { it.pressure == SILHOUETTE }
 
+    /** The lines of a coded stroke: each starts where the pen lifts. Points of the silhouette are not lines. */
+    fun lines(points: List<InkPoint>): List<List<InkPoint>> {
+        val out = mutableListOf<MutableList<InkPoint>>()
+        var open = false
+        for (point in points) {
+            if (point.pressure == SILHOUETTE) { open = false; continue }
+            if (!open || point.pressure == LIFT) out += mutableListOf<InkPoint>()
+            out.last() += point; open = true
+        }
+        return out.filter { it.size >= 2 }
+    }
+
+    /**
+     * What a fill paints of a coded stroke: the silhouette of a 3D solid or, for a stamp, which has none, every line that
+     * ends where it began. All turn the same way, so nested outlines filled by winding leave no holes. Empty when nothing closes.
+     */
+    fun fills(points: List<InkPoint>): List<List<InkPoint>> {
+        val solid = silhouette(points)
+        if (solid.size >= 3) return listOf(solid)
+        return lines(points).filter { closes(it) }.map { if (area(it) < 0f) it.asReversed() else it }
+    }
+
+    private fun closes(line: List<InkPoint>): Boolean {
+        if (line.size < 4) return false
+        val size = maxOf(line.maxOf { it.x } - line.minOf { it.x }, line.maxOf { it.y } - line.minOf { it.y })
+        val gap = minOf(.003f, size * .02f)
+        return size > 0f && kotlin.math.abs(line.first().x - line.last().x) <= gap && kotlin.math.abs(line.first().y - line.last().y) <= gap
+    }
+
+    private fun area(line: List<InkPoint>): Float {
+        var sum = 0f
+        for (i in line.indices) { val a = line[i]; val b = line[(i + 1) % line.size]; sum += a.x * b.y - b.x * a.y }
+        return sum
+    }
+
     /** Outline codes for a solid inside the box a–b, or null when [kind] is not a solid. */
     fun points(kind: ShapeKind, a: Offset, b: Offset): List<Pair<Offset, Float>>? {
         if (kind !in kinds) return null

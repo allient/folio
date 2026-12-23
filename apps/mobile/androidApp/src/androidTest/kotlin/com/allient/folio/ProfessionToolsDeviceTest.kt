@@ -111,6 +111,53 @@ class ProfessionToolsDeviceTest {
         assertTrue(canvas.selectedStrokeIds.isEmpty())
     }
 
+    /** [stamp] as the editor adds it, centred on the page. */
+    private fun placed(stamp: String, size: Float = 700f) = Stamps.placed(Stamps.byId(stamp)!!, .5f, .5f, size, 1200f, 1920f).let { line ->
+        InkStroke("Fineliner", Color.BLACK, 2f, (0 until line.size / 3).map { InkPoint(line[it * 3], line[it * 3 + 1], line[it * 3 + 2]) },
+            id = "stamp", layerId = "ink", engine = "shape-v1")
+    }
+
+    private fun picture(strokes: List<InkStroke>) = Bitmap.createBitmap(1200, 1920, Bitmap.Config.ARGB_8888).also { bitmap ->
+        bitmap.eraseColor(Color.WHITE)
+        val canvas = Canvas(bitmap); strokes.forEach { NotebookRenderer.drawStroke(canvas, it, 1200f, 1920f) }
+    }
+
+    /** Issue #34: a stamp took a fill colour and showed nothing. */
+    @Test fun aFilledStampShowsItsColour() = onCanvas { canvas ->
+        canvas.strokes = listOf(placed("heart")); canvas.mode = CanvasMode.Fill; canvas.fillColor = Color.RED
+        // Outside every outline the tool does nothing.
+        canvas.send(MotionEvent.ACTION_DOWN, 100f, 100f); canvas.send(MotionEvent.ACTION_UP, 100f, 100f)
+        assertEquals(false, canvas.strokes.single().filled)
+        canvas.send(MotionEvent.ACTION_DOWN, 560f, 1050f); canvas.send(MotionEvent.ACTION_UP, 560f, 1050f)
+        val filled = canvas.strokes.single()
+        assertTrue(filled.filled); assertEquals(Color.RED, filled.fillColor)
+        val image = picture(listOf(filled))
+        assertEquals(Color.RED, image.getPixel(560, 1050))
+        assertEquals("only the inside is painted", Color.WHITE, image.getPixel(100, 100))
+        // The lines stay on top in their own colour.
+        val edge = filled.points.first { it.pressure == SolidPen.EDGE }
+        assertEquals(Color.BLACK, image.getPixel((edge.x * 1200).toInt(), (edge.y * 1920).toInt()))
+    }
+
+    @Test fun erasingPartOfAFilledStampKeepsTheRest() {
+        val stamp = placed("heart").copy(filled = true, fillColor = Color.RED)
+        val before = picture(listOf(stamp))
+        fun erase(x: Float, y: Float, whole: Boolean) = androidx.compose.ui.geometry.Offset(x / 1200f, y / 1920f).let {
+            InkGeometry.erase(listOf(stamp), it, it, 30f, 1200f, 1920f, whole) { true } }
+        assertEquals("beside it nothing changes", listOf(stamp), erase(100f, 100f, false))
+        assertTrue(erase(560f, 1050f, true).isEmpty())
+        val after = picture(erase(560f, 1050f, false))
+        assertEquals(Color.WHITE, after.getPixel(560, 1050))
+        // Away from the hole the picture is the same but for the edges' smoothing.
+        var different = 0
+        for (y in 0 until 1920 step 3) for (x in 0 until 1200 step 3) {
+            if (kotlin.math.hypot(x - 560f, y - 1050f) < 40f) continue
+            val a = before.getPixel(x, y); val b = after.getPixel(x, y)
+            if (kotlin.math.abs(Color.red(a) - Color.red(b)) + kotlin.math.abs(Color.green(a) - Color.green(b)) > 200) different++
+        }
+        assertTrue("$different points changed", different < 60)
+    }
+
     @Test fun aStampBecomesOneEditableShapeStroke() {
         val stamp = assertNotNull(Stamps.byId("heart-chambers")).let { Stamps.byId("heart-chambers")!! }
         val line = Stamps.placed(stamp, .5f, .5f, 400f, 1200f, 1920f)

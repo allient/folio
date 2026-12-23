@@ -73,6 +73,7 @@ The editor (`addStamp`) inserts it as **one `shape-v1` stroke**, so it can be mo
 - It goes in the middle of the view, a third of the visible width across.
 - It takes the pen's colour, made light on dark paper.
 - It is selected in Lasso mode when placed.
+- **Fill** (Selection style or the Fill tool) paints every line of the stamp that ends where it began, under its lines (`SolidPen.fills`). Open lines, such as the vessels of the heart, stay unpainted, and a stamp with no closed line has **Fill** turned off (issue #34).
 
 **The picker.** The panel is `StampPicker.kt`: the **Stamps** rail button (added once with `toolbarStampsAdded`), or Insert or More when the button is off the rail.
 - It has group chips, ordered by field, and a Recent group.
@@ -142,6 +143,22 @@ Two ways to make one:
 
 **Label lines.** A **numbered label line** puts a small ring on the spot it names and writes the next number at its far end. The number is one more than the highest number standing alone in a text on the page, which is how anatomy and plan drawings are labelled.
 
+## Joined shapes
+
+One selected shape (a tap with the lasso or the Shapes tool selects it, in notebooks and on the infinite canvas) shows an arrow button on each side:
+- **Tap** opens **What comes next**: the same shape, Step, Decision, End, Document, or **More shapes** with every shape an arrow can hold, by category as in the Shapes panel. **Search shapes** finds them by name, in the app's language or in English. It is added on that side, the size and look of the first, already joined and selected, so a chain is one tap per step. It takes the first free place; a page with no room says so.
+- **Drag** draws an arrow. The shape it would hold is outlined with its four connection points, and the nearest one is taken. On bare paper the end stays free.
+
+A line of the Shapes tool (Line, Arrow, elbow and S-curve ones) that starts or ends within 28 dp of a connection point is joined the same way.
+
+A selected arrow shows its two ends, to drag to another shape or side, and a bar: **Arrow** (path: straight, sharp or rounded corners, curved; nine tips for each end; line style, width, opacity, colour; use as the default), **Text**, Copy, Delete, More. An arrow with corners also has a small dot on each of its runs: drag it to move that run. Moving the first or last run adds a corner, a run close to the line of its neighbours snaps to it, and what was moved keeps its place while the shapes move, still leaving each shape by its side. **Arrow → Route automatically** lets it find its own way again. **Text** writes on the arrow, and the line opens a gap for the words; on a shape it writes in its middle, wrapped to it. Both follow the shape or arrow, and deleting an arrow takes its words.
+
+Arrows follow shapes that are moved, resized, stretched, turned or mirrored, going around both.
+
+How it is stored: an arrow is one `shape-v1` stroke whose `variant` is `connector:<path>:<start>:<end>:<round|sharp>:<points>`; its first two points are the ends and are not drawn. When its runs were moved by hand, its corners are kept as points after those two, not drawn either, and their number goes before the last part of the variant. No format change: older versions draw it and move it as a plain shape. The link is never stored; it is found from the drawing (an end within 14 dp of a shape's edge or connection point). Geometry is `ShapeConnections` (shared), following is `ShapeLinks`, touch and drawing `ConnectTool`, panels `ConnectShapesUi`.
+
+Not done: moving runs of a straight or curved arrow, routes around other shapes than the two joined, double or block lines, sticky notes and pictures as ends.
+
 ## Lines that stay attached, and snapping
 
 While lassoed shapes are dragged:
@@ -150,5 +167,5 @@ While lassoed shapes are dragged:
 
 ## Tests
 
-- Shared: `ProfessionsTest`, `StampsTest`, `SpacedRepetitionTest`, `CodeHighlightTest`, `FocusTimerTest`, `DrawingScaleTest`.
-- Device: `ProfessionToolsDeviceTest` (dimension and label lines, attached arrows, snapping, flashcard from a selection, stamps as strokes, code block drawing and storage, the review field), plus `StudyCoversDeviceTest` and `PageJsonTest`.
+- Shared: `ShapeConnectionsTest`, `ProfessionsTest`, `StampsTest`, `SpacedRepetitionTest`, `CodeHighlightTest`, `FocusTimerTest`, `DrawingScaleTest`.
+- Device: `ConnectShapesTest` (joined shapes, on a page and the infinite canvas), `ProfessionToolsDeviceTest` (dimension and label lines, attached arrows, snapping, flashcard from a selection, stamps as strokes, code block drawing and storage, the review field), plus `StudyCoversDeviceTest` and `PageJsonTest`.

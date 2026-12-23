@@ -16,7 +16,7 @@ The cost is per page, not per notebook: a notebook view draws one page (the Scro
 | Step | State |
 |---|---|
 | Spatial index (traces 3 and 4) | **Done** in 1.0.39: an R-tree, see [The R-tree](#the-r-tree) |
-| Tiles drawn on worker threads (traces 1, 2 and 5) | **TODO** |
+| Tiles drawn on worker threads (traces 1, 2 and 5) | Possible future feature, design in [Ink tiles](/roadmap/ink-tiles/) |
 | Page thumbnails drawn off the main thread | Done (`ThumbnailCache.render`) |
 
 ## The five traces

@@ -1,3 +1,3 @@
-Folio 1.0.54
-- Handschrift bleibt beim Herauszoomen klar, auf Seiten und großen unendlichen Leinwänden.
-- Schnell nacheinander geschriebene Striche verschwinden nicht mehr.
+Folio 1.0.57
+- Füllen färbt jetzt die geschlossenen Teile von Stempeln. Vorher wurde die Farbe gespeichert, aber nicht angezeigt.
+- Radierer und Lasso arbeiten besser mit gefüllten Stempeln und 3D-Formen.

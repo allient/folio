@@ -1,5 +1,8 @@
 package com.allient.folio
 
+/** The largest text size a note keeps: writing converted with the page zoomed out is many times bigger than at 100 %. */
+const val LARGEST_TEXT_SIZE = 20_000f
+
 /**
  * Reads notebooks and pages from JSON text of any size, one page at a time. This is the reading half of [NotebookJson]:
  * every value falls back to a default and is clamped to its range the way it always was, so a notebook written by any
@@ -207,7 +210,7 @@ class NotebookJsonReader(private val fontFileUsable: (String) -> Boolean = { tru
         }
         val texts = page.objects("texts").map { text ->
             InkText(text.id(), text.optString("text", ""), text.coordinate("x", note, .15f), text.coordinate("y", note, .15f),
-                text.number("size", 22f, 1f, 512f), text.optInt("color", 0xFF252525.toInt()), text.layer(),
+                text.number("size", 22f, 1f, LARGEST_TEXT_SIZE), text.optInt("color", 0xFF252525.toInt()), text.layer(),
                 text.optString("font", "Sans"), text.optBoolean("bold", false), text.optBoolean("italic", false),
                 text.optBoolean("underline", false), text.optString("alignment", "Start"), text.number("lineSpacing", 1f, .6f, 2.5f),
                 text.optString("kind", "plain"), text.optString("target", ""), text.number("boxWidth", .32f, .08f, 1f),

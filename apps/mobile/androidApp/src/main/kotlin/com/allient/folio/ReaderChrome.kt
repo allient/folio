@@ -267,7 +267,7 @@ internal fun readerBrushes(presets: List<BrushStyle>, selected: BrushStyle): Lis
                 BrushGlyph(slot.brush.name, slot.brush.color, Modifier.size(width = 19.dp, height = 22.dp))
             }
             DropdownMenu(settingsFor == slot.brush.presetId, onDismissRequest = { settingsFor = null },
-                modifier = Modifier.penPressureFilter().width(360.dp).heightIn(max = 900.dp)) {
+                modifier = Modifier.penPressureFilter().width(400.dp).heightIn(max = 900.dp)) {
                 BrushSettings(brushes.selected, brushes.options, onBrushChange,
                     onAdd = { val added = brushes.add(brushes.selected); onBrush(added); settingsFor = added.presetId },
                     onDelete = { if (brushes.delete()) { onBrush(brushes.selected); settingsFor = null } }, editHint = stringResource(R.string.reader_pen_edit_hint))
