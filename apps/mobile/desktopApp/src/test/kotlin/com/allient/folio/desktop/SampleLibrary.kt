@@ -51,3 +51,10 @@ internal object SampleLibrary {
             .exportLibrary(notes, LibrarySettings(listOf(NoteFolder("med", "Medicine"), NoteFolder("cardio", "Cardiology", parentId = "med"))), emptyList()))
     }
 }
+
+fun main(args: Array<String>) {
+    val target = File(args.single()).apply { parentFile.mkdirs() }
+    val directory = kotlin.io.path.createTempDirectory("folio-sample").toFile()
+    try { SampleLibrary.write(directory).copyTo(target, overwrite = true) } finally { directory.deleteRecursively() }
+    println(target)
+}

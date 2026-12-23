@@ -36,6 +36,7 @@ import com.allient.folio.FolioColors
 import com.allient.folio.FolioTheme
 import com.allient.folio.Notebook
 import com.allient.folio.desktop.resources.Res
+import com.allient.folio.desktop.resources.app_icon
 import com.allient.folio.desktop.resources.file_menu
 import com.allient.folio.desktop.resources.ok
 import com.allient.folio.desktop.resources.open_failed
@@ -45,9 +46,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import java.awt.Desktop
 import java.awt.FileDialog
 import java.awt.datatransfer.DataFlavor
 import java.io.File
@@ -118,8 +123,12 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
 fun main(args: Array<String>) {
     val workspace = Workspace()
     Runtime.getRuntime().addShutdownHook(Thread(workspace::close))
+    val asked = MutableStateFlow(args.firstOrNull()?.let(::File))
+    // A Mac hands over a double-clicked file with an event, Windows as an argument.
+    if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_OPEN_FILE))
+        Desktop.getDesktop().setOpenFileHandler { event -> asked.value = event.files.firstOrNull() }
     application {
-        Window(::exitApplication, rememberWindowState(size = DpSize(1180.dp, 820.dp)), title = "Folio") {
+        Window(::exitApplication, rememberWindowState(size = DpSize(1180.dp, 820.dp)), title = "Folio", icon = painterResource(Res.drawable.app_icon)) {
             val scope = rememberCoroutineScope()
             val state = remember { DesktopState(workspace, scope) }
             val open = stringResource(Res.string.open_file)
@@ -129,7 +138,13 @@ fun main(args: Array<String>) {
                 dialog.isVisible = true
                 dialog.files.firstOrNull()?.let(state::open)
             }
-            LaunchedEffect(Unit) { args.firstOrNull()?.let { state.open(File(it)) } }
+            LaunchedEffect(Unit) {
+                asked.filterNotNull().collect { file ->
+                    asked.value = null // so the same file can be asked for again
+                    state.open(file).join()
+                    window.toFront()
+                }
+            }
             MenuBar { Menu(stringResource(Res.string.file_menu)) {
                 val mac = System.getProperty("os.name").startsWith("Mac")
                 Item(open, shortcut = KeyShortcut(Key.O, meta = mac, ctrl = !mac), onClick = ::choose)

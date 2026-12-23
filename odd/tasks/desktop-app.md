@@ -13,7 +13,7 @@ Tests: `:shared:jvmTest`, `:shared:testAndroidHostTest`, `:desktopApp:test`. Des
 - S6 Drawing uses the GPU (Skia).
 - S7 Assumption: nothing is kept on the computer. Files are unpacked to a temporary folder that is removed when Folio closes. Whether notes are stored is an open question for the user.
 - S8 Texts in the seven languages.
-- Out of scope now: connection with the tablet, sending books, live view, MCP, editing, signed installers.
+- Out of scope now: connection with the tablet, sending books, live view, MCP, editing, signing the installers.
 
 ## Tasks
 
@@ -21,6 +21,7 @@ Tests: `:shared:jvmTest`, `:shared:testAndroidHostTest`, `:desktopApp:test`. Des
 - [x] T2 S4 S5 S6: page renderer in `desktopApp` with tests. Inline. 8 tests read the pixels back.
 - [x] T3 S2 S3 S4 S7 S8: the app window. Inline. 5 flow tests; 10,000 strokes at 60 frames a second on Metal (`:desktopApp:measureFrames`).
 - [x] T4 S5: compare a page with Android's own drawing; docs. Inline.
+- [x] T5 S2: icon, Mac installer, opening with a double click. Inline. The packaged app opened a file cold and while running, and left nothing after quitting.
 
 ## Log
 
@@ -29,3 +30,4 @@ Tests: `:shared:jvmTest`, `:shared:testAndroidHostTest`, `:desktopApp:test`. Des
 - 2026-12-23: compared with Android's drawing of the same strokes (`DesktopReferenceTest`, emulator): 0 % different for pencil, chalk, spray and paint brush, 2 to 6 % for the Ink pens. That comparison found the capsule tip, the nib angle of its own and the see-through old pencils.
 - Checks: desktopApp 15 tests, shared 289 on the desktop and 291 on Android, iPad code and tests compile, Android lint 0 errors. Not done: Windows, a real notebook from a tablet, installers, iPad tests run.
 - Next, with the user: whether notes are stored on the computer, then connecting to the tablet.
+- L2 2026-12-23: "no mentioned ipdad yet continue with desktop app" (the iPad is not mentioned on the published site yet).

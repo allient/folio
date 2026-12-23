@@ -11,14 +11,16 @@ description: An early first version opens Folio files read-only. Planned next is
 
 `apps/mobile/desktopApp`, run with `just desktop`:
 
-- Opens a `.folio` or `.knotes` file (a notebook or a whole library backup) with the button, by dropping it on the window or as an argument. A damaged or unsafe file shows a message and changes nothing.
+- Opens a `.folio` or `.knotes` file (a notebook or a whole library backup) with the button, by dropping it on the window or, once installed, with a double click. A damaged or unsafe file shows a message and changes nothing.
 - Shows folders, notebooks with their first page, and a search over titles, tags, typed text and page outlines.
 - Shows pages and infinite canvases read-only. Keys: Page Up / Page Down or the arrows turn and scroll, Ctrl or Command with + − 0 or the wheel zooms, Esc goes back.
 - Keeps nothing: a file is unpacked to a private temporary folder that is removed when Folio closes.
 
+Installers: `just desktop-dmg` makes the Mac one (80 MB, with its own Java) in `desktopApp/build/compose/binaries/main/dmg`. It is not signed: another Mac refuses it until it is signed with a Developer ID and notarized. The Windows one (`:desktopApp:packageMsi`) has to be built on Windows. `./gradlew :desktopApp:sampleLibrary` writes a library with one of everything to try. After adding a dependency, run `:desktopApp:suggestRuntimeModules` and update `modules(…)`, or the installed app may lack a part of Java that `just desktop` has.
+
 How it draws: each page is recorded once on a worker (`PagePictures`) and replayed by the GPU at any zoom; an R-tree in the recording skips what is off the screen. On an Apple silicon Mac (Metal), 10,000 strokes move at 60 frames a second (`./gradlew :desktopApp:measureFrames`). `AndroidLookTest` compares every pen with a picture Android drew: pencil, chalk, spray and paint brush are the same; the pens drawn by Jetpack Ink on Android differ in 2 to 6 % of their ink, mostly at the edges.
 
-Not there yet: books of a backup (it holds no book files), recordings, study mode, handwriting search, signed installers and any test on Windows. Typed text uses the computer's nearest font to Android's, so line widths can differ a little.
+Not there yet: books of a backup (it holds no book files), recordings, study mode, handwriting search, signing, and any test on Windows. Typed text uses the computer's nearest font to Android's, so line widths can differ a little.
 
 ## What it is for
 

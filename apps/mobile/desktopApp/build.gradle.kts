@@ -29,7 +29,21 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi)
             packageName = "Folio"
             packageVersion = "1.0.0"
-            macOS { bundleID = "com.allient.folio.desktop" }
+            description = "Folio: shows your handwritten notes on the computer"
+            vendor = "Allient"
+            // What suggestRuntimeModules finds; the installed app has only these parts of Java.
+            modules("java.instrument", "jdk.unsupported")
+            macOS {
+                bundleID = "com.allient.folio.desktop"
+                iconFile = file("icons/Folio.icns")
+            }
+            windows {
+                iconFile = file("icons/Folio.ico")
+                menu = true
+                // Never change it: Windows uses it to replace an installed version.
+                upgradeUuid = "4cf015ea-50c1-4fff-a199-a68dbda424ec"
+            }
+            for (extension in listOf("folio", "knotes")) fileAssociation("application/vnd.folio.archive+zip", extension, "Folio notes")
         }
     }
 }
@@ -38,4 +52,11 @@ compose.desktop {
 tasks.register<JavaExec>("measureFrames") {
     mainClass = "com.allient.folio.desktop.MeasureFramesKt"
     classpath = sourceSets["test"].runtimeClasspath
+}
+
+// Writes a library with one of everything to build/sample, to try the app with.
+tasks.register<JavaExec>("sampleLibrary") {
+    mainClass = "com.allient.folio.desktop.SampleLibraryKt"
+    classpath = sourceSets["test"].runtimeClasspath
+    args(layout.buildDirectory.file("sample/Sample.folio").get().asFile.path)
 }
