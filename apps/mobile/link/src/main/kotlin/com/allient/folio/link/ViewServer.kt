@@ -12,6 +12,7 @@ import java.util.Collections
 import java.util.Timer
 import java.util.TimerTask
 import java.util.concurrent.Callable
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.Semaphore
@@ -62,6 +63,8 @@ class ViewServer(private val side: ViewerSide, port: Int, private val site: Stri
     private val threads = Executors.newCachedThreadPool { Thread(it, "folio-view").apply { isDaemon = true } }
     private val timer = Timer("folio-view-timer", true)
     private val room = Semaphore(MAX_CALLS)
+    /** One browser at a time is served; the next waits for the last answer to the one before. */
+    private val showing = Semaphore(1)
     /** One browser at a time shows its code. */
     private val asking = Semaphore(1)
     private var unanswered = 0
@@ -71,7 +74,8 @@ class ViewServer(private val side: ViewerSide, port: Int, private val site: Stri
         threads.execute {
             while (!closed) {
                 val socket = try { server.accept() } catch (_: IOException) { if (closed) break; Thread.sleep(200); continue }
-                if (!room.tryAcquire()) { socket.close(); continue }
+                // One address can not take every place.
+                if (synchronized(open) { open.count { it.inetAddress == socket.inetAddress } } >= MAX_FROM_ONE || !room.tryAcquire()) { socket.close(); continue }
                 open += socket
                 if (closed) socket.close()
                 try { threads.execute { try { socket.use(::answer) } catch (_: Exception) { } finally { open -= socket; room.release() } } }
@@ -130,6 +134,8 @@ class ViewServer(private val side: ViewerSide, port: Int, private val site: Stri
             next = Viewer(socket, web, shake)
             val listening = threads.submit(Callable { next.listen() })
             if (!side.approve(shake.peer, shake.code, listening::isDone)) {
+                // A browser that never reads must not hold the place of the next one.
+                timer.schedule(object : TimerTask() { override fun run() = socket.close() }, REFUSING_MS)
                 if (!listening.isDone) shake.channel.send(REFUSED)
                 return
             }
@@ -139,12 +145,24 @@ class ViewServer(private val side: ViewerSide, port: Int, private val site: Stri
             // The one approved last is the one that sees the note.
             viewer?.close(); viewer = next
         } finally { asking.release() }
-        try { side.watching(next.shake.peer); next.talk() } finally { if (viewer === next) { viewer = null; side.left(next.shake.peer) } }
+        showing.acquire()
+        try {
+            if (viewer !== next) return
+            threads.execute(next::keepAlive)
+            side.watching(next.shake.peer); next.talk()
+        } finally {
+            next.finish()
+            if (viewer === next) { viewer = null; side.left(next.shake.peer) }
+            showing.release()
+        }
     }
 
     private inner class Viewer(private val socket: Socket, private val web: WebSocket, val shake: Handshake) : Closeable {
         private val wanted = LinkedBlockingQueue<() -> ViewReply?>(MAX_WANTED)
         private val dirty = AtomicBoolean()
+        private val arrived = Collections.synchronizedSet(HashSet<Incoming>())
+        /** Down once the browser is gone. */
+        private val silent = CountDownLatch(1)
         @Volatile private var allowed = false
         @Volatile private var ended = false
 
@@ -169,10 +187,10 @@ class ViewServer(private val side: ViewerSide, port: Int, private val site: Stri
                         if (book != null || body.size < 9) throw IOException("Bad book")
                         val size = ByteBuffer.wrap(body).long
                         if (size <= 0) throw IOException("Bad book")
-                        book = Incoming(side.expectBook(String(body, 8, body.size - 8), size), size)
+                        book = Incoming(side.expectBook(String(body, 8, body.size - 8), size), size).also { arrived += it }
                     } else want { side.answer(ask, body) }
                 }
-            } catch (_: IOException) { } finally { book?.drop(); ended = true; socket.close() }
+            } catch (_: IOException) { } finally { ended = true; book?.drop(); socket.close(); silent.countDown() }
         }
 
         /** A book on its way here. Without a [file] it is read and dropped: the browser is sending it already. */
@@ -186,7 +204,7 @@ class ViewServer(private val side: ViewerSide, port: Int, private val site: Stri
                 return left == 0L
             }
             fun take() = try { file != null && output != null && side.takeBook(file) } finally { drop() }
-            fun drop() { runCatching { output?.close() }; file?.delete() }
+            fun drop() { arrived -= this; runCatching { output?.close() }; file?.delete() }
         }
 
         fun talk() {
@@ -197,22 +215,25 @@ class ViewServer(private val side: ViewerSide, port: Int, private val site: Stri
                 // Asked on every turn: a full queue may have had no place for the news.
                 if (dirty.compareAndSet(true, false)) side.news().forEach(::send)
                 wanted.poll(1, TimeUnit.SECONDS)?.invoke()?.let(::send)
-                ping()
             }
         }
 
-        private var pinged = System.nanoTime()
-        private fun ping() { if (System.nanoTime() - pinged > PING_NS) { web.ping(); pinged = System.nanoTime() } }
+        /** On its own thread, because drawing or packing something can take longer than a browser waits. */
+        fun keepAlive() { try { while (!silent.await(PING_MS, TimeUnit.MILLISECONDS)) web.ping() } catch (_: IOException) { } }
+
+        /** Ends the call and drops the books that came but were not taken yet. */
+        fun finish() { socket.close(); silent.await(5, TimeUnit.SECONDS); synchronized(arrived) { arrived.toList() }.forEach { it.drop() } }
 
         private fun send(reply: ViewReply) {
-            shake.channel.send(BLOB, ByteBuffer.allocate(15).put(reply.kind.toByte()).putShort(reply.index.toShort()).putInt(reply.revision).putLong(reply.size).array())
-            var left = reply.size
-            val buffer = ByteArray(SecureChannel.MAX_BODY)
-            if (left > 0) reply.body().use { input ->
+            // Opened first: closing it is what removes a file made for this answer.
+            reply.body().use { input ->
+                shake.channel.send(BLOB, ByteBuffer.allocate(15).put(reply.kind.toByte()).putShort(reply.index.toShort()).putInt(reply.revision).putLong(reply.size).array())
+                var left = reply.size
+                val buffer = ByteArray(SecureChannel.MAX_BODY)
                 while (left > 0) {
                     val read = input.read(buffer, 0, minOf(left, buffer.size.toLong()).toInt())
                     if (read < 0) throw IOException("Less than promised")
-                    shake.channel.send(DATA, buffer, read); left -= read; ping()
+                    shake.channel.send(DATA, buffer, read); left -= read
                 }
             }
         }
@@ -233,10 +254,11 @@ class ViewServer(private val side: ViewerSide, port: Int, private val site: Stri
         private const val BLOB = 20; private const val ASK = 21
         private const val GREETING_MS = 10_000
         private const val PATIENCE_MS = 5 * 60_000
-        /** Longer than drawing or packing something takes, during which no ping goes out. */
         private const val SILENCE_MS = 60_000
-        private const val PING_NS = 9_000_000_000L
-        private const val MAX_CALLS = 8
+        private const val PING_MS = 9_000L
+        private const val REFUSING_MS = 5_000L
+        private const val MAX_CALLS = 24
+        private const val MAX_FROM_ONE = 6
         private const val MAX_WANTED = 64
     }
 }

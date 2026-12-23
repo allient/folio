@@ -189,6 +189,17 @@ class ViewServerTest {
         val digits = (ByteBuffer.wrap(hmac(root, "code".toByteArray())).long ushr 1) % 1_000_000
         assertEquals(VECTOR, "$digits ${hmac(root, "to tablet".toByteArray()).hex()}")
     }
+
+    @Test fun oneAddressCannotTakeEveryPlaceForever() {
+        FakeTablet().use { tablet ->
+            val idle = List(30) { Socket("127.0.0.1", tablet.server.port) }
+            Thread.sleep(300)
+            // Those over the limit were hung up on, the others wait for their request.
+            val alive = idle.count { it.soTimeout = 100; try { it.getInputStream().read() >= 0 } catch (_: java.net.SocketTimeoutException) { true } catch (_: IOException) { false } }
+            idle.forEach { it.close() }
+            assertEquals(6, alive)
+        }
+    }
 }
 
 private const val VECTOR = "460247 6d30bd737d9f82391c893f031ff7700d28ec4a0a3fc65b4c9c36e7db420e2b06"

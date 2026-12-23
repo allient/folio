@@ -322,6 +322,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     val current = notebooks.firstOrNull { it.id == openNotebookId && it.deletedAt == 0L }
     val shareView = androidx.compose.ui.platform.LocalView.current
     val browserShare = remember { BrowserShare(context.applicationContext, { shareView.post(it) }, files, reader::receive) }
+    androidx.compose.runtime.DisposableEffect(browserShare) { onDispose { browserShare.stop() } }
     LaunchedEffect(notebooks, repository.library, current?.id) { browserShare.update(notebooks, repository.library, current?.id) }
     BackHandler(enabled = current == null && homeBack != null && !importing) { homeBack?.invoke() }
     BackHandler(enabled = current != null && !importing) { openNotebookId = null }

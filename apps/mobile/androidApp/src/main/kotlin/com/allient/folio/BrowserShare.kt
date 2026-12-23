@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -73,7 +74,7 @@ internal val LocalShareNote = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 internal sealed interface ShareState {
     data object Waiting : ShareState
-    data class Asking(val question: LinkState.Asking) : ShareState
+    data class Asking(val question: LinkState.Asking) : ShareState { val since = android.os.SystemClock.elapsedRealtime() }
     data class Watching(val browser: String) : ShareState
     data object Blocked : ShareState
     data object Failed : ShareState
@@ -113,8 +114,10 @@ internal class BrowserShare(private val context: Context, private val post: (() 
         if (server != null) return
         val next = try { ViewServer(this, ViewServer.PORT, SITE, context.packageName.endsWith(".dev")) { context.assets.open("viewer/index.html").use { it.readBytes() } } }
         catch (_: java.io.IOException) { state = ShareState.Failed; return }
+        // Books that never arrived whole because Folio was closed.
+        File(context.cacheDir, "exports/received").listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 3_600_000 }?.forEach { it.deleteRecursively() }
         next.offline = offline; next.start(); server = next
-        running = true; state = ShareState.Waiting
+        running = true; state = ShareState.Waiting; current = this
         application.registerActivityLifecycleCallbacks(leaving)
         refreshAddress()
     }
@@ -130,12 +133,17 @@ internal class BrowserShare(private val context: Context, private val post: (() 
         if (server != null) application.unregisterActivityLifecycleCallbacks(leaving)
         server?.close(); server = null
         (state as? ShareState.Asking)?.question?.reply?.complete(false)
+        if (current === this) current = null
         running = false; open = false; offline = false; state = ShareState.Waiting
     }
 
     /** Closing the dialog ends a sharing nobody is watching. */
-    fun dismiss() { if (state is ShareState.Watching) open = false else stop() }
-    fun answer(question: LinkState.Asking, yes: Boolean) { question.reply.complete(yes); if (!yes) state = ShareState.Waiting else open = false }
+    fun dismiss() { when (val now = state) { is ShareState.Asking -> answer(now.question, false); is ShareState.Watching -> open = false; else -> stop() } }
+    /** A yes counts only once the question was there long enough to read: another may have come up under a double tap or a writing pen. */
+    fun answer(question: LinkState.Asking, yes: Boolean) {
+        val asked = (state as? ShareState.Asking)?.takeIf { it.question === question } ?: return
+        if (!yes || android.os.SystemClock.elapsedRealtime() - asked.since >= READING_MS) question.reply.complete(yes)
+    }
     fun changeOffline(on: Boolean) { offline = on; server?.offline = on }
     fun changeAll(on: Boolean) { val only = shared.live; if (!on && only == null) return; all = on; shared = Shared(shared.notes, shared.library, shared.live, if (on) null else only); server?.changed() }
 
@@ -150,7 +158,7 @@ internal class BrowserShare(private val context: Context, private val post: (() 
     private val leaving = object : Application.ActivityLifecycleCallbacks {
         private var away = 0
         override fun onActivityStarted(activity: Activity) { away-- }
-        override fun onActivityStopped(activity: Activity) { if (++away > 0) { away = 0; stop() } }
+        override fun onActivityStopped(activity: Activity) { if (++away > 0 && !activity.isChangingConfigurations) { away = 0; stop() } }
         override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
         override fun onActivityResumed(activity: Activity) = Unit
         override fun onActivityPaused(activity: Activity) = Unit
@@ -162,13 +170,14 @@ internal class BrowserShare(private val context: Context, private val post: (() 
 
     override fun approve(name: String, code: String, gone: () -> Boolean): Boolean {
         val question = LinkState.Asking(name, code)
-        var before: ShareState = ShareState.Waiting
-        post { before = state; state = ShareState.Asking(question); open = true }
+        var before: ShareState = ShareState.Waiting; var wasOpen = true
+        post { if (running) { before = state; wasOpen = open; state = ShareState.Asking(question); open = true } else question.reply.complete(false) }
         val yes = question.await(gone)
-        if (!yes) post { if ((state as? ShareState.Asking)?.question === question) state = before.takeIf { it is ShareState.Watching } ?: ShareState.Waiting }
+        // Also after a yes: the browser may be gone by now, and otherwise [watching] follows.
+        post { if ((state as? ShareState.Asking)?.question === question) { state = before.takeIf { it is ShareState.Watching } ?: ShareState.Waiting; open = wasOpen && !yes } }
         return yes
     }
-    override fun blocked() = post { if (running) state = ShareState.Blocked }
+    override fun blocked() = post { if (running && state !is ShareState.Watching) state = ShareState.Blocked }
     override fun watching(name: String) { opened = null; sent.clear(); post { if (running) { state = ShareState.Watching(name); open = false } } }
     override fun left(name: String) = post { if (state == ShareState.Watching(name)) state = ShareState.Waiting }
 
@@ -249,18 +258,22 @@ internal class BrowserShare(private val context: Context, private val post: (() 
     private class Disposable(private val file: File) : java.io.FilterInputStream(file.inputStream().buffered()) { override fun close() { super.close(); file.delete() } }
 
     override fun expectBook(name: String, size: Long): File? {
-        val title = name.substringAfterLast('/').substringAfterLast('\\').toSafeFileName("Book")
-        if (shared.only != null || size > ReaderStore.MAX_DOCUMENT_BYTES || !title.endsWith(".pdf", true) && !title.endsWith(".epub", true)) return null
+        val kind = name.substringAfterLast('.', "").lowercase()
+        if (shared.only != null || size > ReaderStore.MAX_DOCUMENT_BYTES || kind != "pdf" && kind != "epub") return null
+        val title = name.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.').toSafeFileName("Book") + ".$kind"
         // It is there twice for a moment: here and in the reader's folder.
         if (context.cacheDir.usableSpace < size * 2 + 100L * 1024 * 1024) return null
         return File(context.cacheDir, "exports/received/${UUID.randomUUID()}/$title").apply { parentFile?.mkdirs() }
     }
-    override fun takeBook(file: File) = try { importBook(file) } catch (_: Exception) { false } finally { file.delete(); file.parentFile?.delete() }
+    override fun takeBook(file: File) = try { shared.only == null && importBook(file) } catch (_: Exception) { false } finally { file.delete(); file.parentFile?.delete() }
 
     companion object {
         const val SITE = "https://folio.allient.io"
         private const val PAGE_SCALE = 1.4f
         private const val THUMB_SCALE = .3f
+        const val READING_MS = 1000L
+        /** The one that is running, for the reader, which is a screen of its own. */
+        var current by mutableStateOf<BrowserShare?>(null); private set
     }
 }
 
@@ -275,7 +288,7 @@ internal fun LinkState.Asking.await(gone: () -> Boolean): Boolean {
 
 /** The dialog of [share], and while a browser is watching a small sign that says so. */
 @Composable
-internal fun BrowserShareUi(share: BrowserShare) {
+internal fun BrowserShareUi(share: BrowserShare, aboveBar: Dp = 0.dp) {
     val context = LocalContext.current; val view = LocalView.current
     var allowed by androidx.compose.runtime.remember(share.open) { mutableStateOf(ComputerLink.allowed(context)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
@@ -283,12 +296,11 @@ internal fun BrowserShareUi(share: BrowserShare) {
     LaunchedEffect(share.running) { while (share.running) { delay(3000); share.refreshAddress() } }
     // A sleeping screen would end the sharing.
     DisposableEffect(view, share.running) { val before = view.keepScreenOn; if (share.running) view.keepScreenOn = true; onDispose { view.keepScreenOn = before } }
-    DisposableEffect(share) { onDispose { share.stop() } }
     if (share.open) Dialog(onDismissRequest = share::dismiss) {
         FolioDialogSurface(Modifier.widthIn(max = 480.dp).fillMaxWidth()) { BrowserShareContent(share, allowed) { ask.launch(ComputerLink.PERMISSION) } }
     }
     // Also after a browser left: it may come back, and the person should know that the sharing goes on.
-    if (share.running && !share.open) Box(Modifier.fillMaxSize().navigationBarsPadding().padding(12.dp), Alignment.BottomCenter) {
+    if (share.running && !share.open) Box(Modifier.fillMaxSize().navigationBarsPadding().padding(12.dp).padding(bottom = aboveBar), Alignment.BottomCenter) {
         Surface(shape = CircleShape, color = FolioColors.Surface, shadowElevation = 4.dp) {
             Row(Modifier.padding(start = 16.dp, end = 4.dp).testTag("browser-share-sign"), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
@@ -323,12 +335,14 @@ private fun BrowserShareContent(share: BrowserShare, allowed: Boolean, onAllow: 
             }
             state is ShareState.Asking -> {
                 val question = state.question
+                var ready by androidx.compose.runtime.remember(question) { mutableStateOf(false) }
+                LaunchedEffect(question) { delay(BrowserShare.READING_MS); ready = true }
                 Heading(stringResource(R.string.share_ask_title, question.computer))
                 Body(stringResource(if (share.all) R.string.share_ask_all else R.string.share_ask_note))
                 Text(question.code.chunked(3).joinToString(" "), Modifier.padding(vertical = 14.dp).testTag("browser-share-code").semantics { contentDescription = question.code.toList().joinToString(" ") },
                     fontSize = 40.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, letterSpacing = 2.sp)
                 Row {
-                    Button({ share.answer(question, true) }, Modifier.heightIn(min = 48.dp).testTag("browser-share-yes")) { Text(stringResource(R.string.link_yes)) }
+                    Button({ share.answer(question, true) }, Modifier.heightIn(min = 48.dp).testTag("browser-share-yes"), enabled = ready) { Text(stringResource(R.string.link_yes)) }
                     TextButton({ share.answer(question, false) }, Modifier.padding(start = 8.dp).heightIn(min = 48.dp).testTag("browser-share-no")) { Text(stringResource(R.string.link_no)) }
                 }
             }
@@ -337,7 +351,7 @@ private fun BrowserShareContent(share: BrowserShare, allowed: Boolean, onAllow: 
             else -> {
                 Heading(if (state is ShareState.Watching) stringResource(R.string.share_watching, state.browser) else stringResource(R.string.share_title))
                 val address = share.address
-                if (address == null) Body(stringResource(R.string.link_no_network))
+                if (address == null) { if (share.running) Body(stringResource(R.string.link_no_network)) }
                 else if (state !is ShareState.Watching) {
                     Body(stringResource(R.string.share_step_open))
                     Address(if (share.offline) share.offlineAddress.orEmpty() else "folio.allient.io/view", "browser-share-site")

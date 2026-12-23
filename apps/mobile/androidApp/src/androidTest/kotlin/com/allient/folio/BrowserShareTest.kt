@@ -24,7 +24,7 @@ import java.io.File
 class BrowserShareTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val books = mutableListOf<String>()
-    private val share = BrowserShare(context, { it() }, NotebookFiles(context)) { books += it.name; true }
+    private val share = BrowserShare(context, { android.os.Handler(android.os.Looper.getMainLooper()).post(it) }, NotebookFiles(context)) { books += it.name; true }
     private val shown = Notebook(id = "shown", title = "Shown \"one\"", folderId = "inner", pages = listOf(NotebookPage(id = "a", outline = "Birds"), NotebookPage(id = "b")), lastViewedPageId = "b")
     private val other = Notebook(id = "other", title = "Other")
     private val trashed = Notebook(id = "trashed", title = "Trashed", deletedAt = 5)
@@ -94,5 +94,52 @@ class BrowserShareTest {
         assertTrue(share.running)
         share.update(listOf(shown, other), library, "other")
         assertFalse(share.running)
+    }
+
+    private fun onMain(action: () -> Unit) = InstrumentationRegistry.getInstrumentation().runOnMainSync(action)
+    private fun ask(name: String): java.util.concurrent.Future<Boolean> {
+        val answer = java.util.concurrent.Executors.newSingleThreadExecutor().submit(java.util.concurrent.Callable { share.approve(name, "123456") { false } })
+        val until = System.currentTimeMillis() + 3000
+        while ((share.state as? ShareState.Asking)?.question?.computer != name && System.currentTimeMillis() < until) Thread.sleep(5)
+        return answer
+    }
+    private fun tapYes() = onMain { (share.state as? ShareState.Asking)?.let { share.answer(it.question, true) } }
+
+    @Test fun aSecondTapNeverAnswersTheNextQuestion() {
+        onMain { share.update(listOf(shown), library, null); share.show(null); share.start() }
+        val mine = ask("Mine"); tapYes(); Thread.sleep(300); assertFalse(mine.isDone)
+        Thread.sleep(BrowserShare.READING_MS); tapYes(); assertTrue(mine.get(3, java.util.concurrent.TimeUnit.SECONDS))
+        val stranger = ask("Stranger"); tapYes(); Thread.sleep(400); tapYes(); Thread.sleep(300)
+        assertFalse(stranger.isDone)
+        onMain { share.dismiss() }
+        assertFalse(stranger.get(3, java.util.concurrent.TimeUnit.SECONDS)); assertTrue(share.running)
+    }
+
+    @Test fun aQuestionAfterTheEndStartsNothing() {
+        onMain { share.update(listOf(shown), library, null); share.show(null); share.start(); share.stop() }
+        assertFalse(share.approve("Late", "123456") { false }); assertFalse(share.open); assertFalse(share.running)
+    }
+
+    @Test fun callsThatWereDroppedDoNotHideWhoIsWatching() {
+        onMain { share.update(listOf(shown), library, null); share.show(null); share.start() }
+        share.watching("Chrome"); share.blocked()
+        onMain { assertEquals(ShareState.Watching("Chrome"), share.state) }
+    }
+
+    @Test fun aLongBookNameKeepsItsKindAndNarrowingStopsABookOnItsWay() {
+        share.update(listOf(shown), library, "shown"); share.show(null)
+        val file = share.expectBook("b".repeat(140) + ".PDF", 3)!!
+        assertTrue(file.name.endsWith(".pdf")); assertTrue(file.name.length <= 104)
+        file.writeText("abc"); share.changeAll(false)
+        assertFalse(share.takeBook(file)); assertTrue(books.isEmpty()); assertFalse(file.exists())
+    }
+
+    @Test fun turningTheReaderKeepsSharingAndLeavingFolioEndsIt() {
+        onMain { share.update(listOf(shown), library, null); share.show(null) }
+        val screen = androidx.test.core.app.ActivityScenario.launch(ReaderActivity::class.java)
+        onMain { share.start() }
+        screen.recreate(); onMain { assertTrue(share.running) }
+        screen.moveToState(androidx.lifecycle.Lifecycle.State.CREATED); onMain { assertFalse(share.running) }
+        screen.close()
     }
 }
