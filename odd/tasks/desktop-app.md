@@ -18,7 +18,7 @@ Tests: `:shared:jvmTest`, `:shared:testAndroidHostTest`, `:desktopApp:test`. Des
 ## Tasks
 
 - [x] T1 S1 S2: JVM target for `shared`, archive reader shared by iPad and desktop. Inline. 289 tests on the desktop, 291 on Android, iPad code compiles.
-- [ ] T2 S4 S5 S6: page renderer in `desktopApp` with tests. Inline.
+- [x] T2 S4 S5 S6: page renderer in `desktopApp` with tests. Inline. 8 tests read the pixels back.
 - [ ] T3 S2 S3 S4 S7 S8: the app window. Inline.
 - [ ] T4 S5: compare a page with Android's own drawing; docs. Inline.
 
