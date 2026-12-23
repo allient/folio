@@ -1,5 +1,3 @@
-Folio 1.0.56
-- Reliez des formes par des flèches qui les suivent : ajoutez du texte, déplacez leurs angles, changez leur style.
-- L’embellissement fonctionne sur téléphone et télécharge le nécessaire à l’activation.
-- Mes couleurs : enregistrez, classez et supprimez vos propres couleurs.
-- Réglages du stylo simplifiés, et le trait ne clignote plus quand vous levez le stylo.
+Folio 1.0.57
+- Le remplissage colore désormais les parties fermées des tampons. Avant, la couleur choisie était enregistrée sans s’afficher.
+- La gomme et le lasso gèrent mieux les tampons et les formes 3D remplis.

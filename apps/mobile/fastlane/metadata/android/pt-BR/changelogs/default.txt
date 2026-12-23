@@ -1,5 +1,3 @@
-Folio 1.0.56
-- Ligue formas com setas que as acompanham: adicione texto, mova os cantos e mude o estilo.
-- O embelezamento funciona em celulares e baixa o necessário ao ser ativado.
-- Minhas cores: salve, ordene e remova suas próprias cores.
-- Ajustes da caneta mais simples, e o traço não pisca mais ao levantar a caneta.
+Folio 1.0.57
+- O preenchimento agora pinta as partes fechadas dos carimbos. Antes, a cor escolhida era salva, mas não aparecia.
+- A borracha e o laço funcionam melhor com carimbos e formas 3D preenchidos.

@@ -1,5 +1,3 @@
-Folio 1.0.56
-- Une figuras con flechas que las siguen: agrega texto, mueve sus esquinas y cambia su estilo.
-- Embellecer funciona en celulares y descarga lo necesario al activarlo.
-- Mis colores: guarda, ordena y quita tus propios colores.
-- Ajustes del lápiz más simples, y el trazo ya no parpadea al levantar el lápiz.
+Folio 1.0.57
+- Relleno ahora pinta las partes cerradas de los sellos. Antes, el color elegido se guardaba pero no se veía.
+- El borrador y el lazo funcionan mejor con sellos y figuras 3D rellenos.
