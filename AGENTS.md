@@ -248,6 +248,7 @@ Sources: [`docs/`](docs). Each file needs a `title` in its frontmatter; the webs
 | `features/live-boards.md` | Live boards: Excalidraw with Folio's pen filter, storage, pitfalls, limits |
 | `features/languages.md` | The seven languages, how the app picks one, where the text lives, adding a language |
 | `roadmap/handwriting-beautify.md` | Beautify styles, research on other apps and the style-learning TODO |
+| `roadmap/desktop-app.md` | Desktop app (Mac, Windows), a possible future feature: read-only notes, sending books, live view, MCP |
 | `roadmap/ink-tiles.md` | Ink tiles, a possible future feature: what they are, design, where they help, risks |
 | `features/handwriting.md` | Convert to text: language detection, lines, handwritten fonts |
 | `features/medical-study.md` | Medical templates, anatomy stickers, clinical symbols, hide-and-reveal study covers |

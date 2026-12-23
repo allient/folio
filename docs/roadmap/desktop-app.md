@@ -1,0 +1,92 @@
+---
+title: Desktop app
+description: A possible future feature, not started. Folio for Mac, Windows and perhaps Linux to read notes, send books, watch the tablet draw live and let an assistant such as Claude read the notes.
+---
+
+# Desktop app
+
+**Status: possible future feature, not planned for a version** (first analysis 2026-12-23).
+
+## What it is for
+
+1. See and search every note on the computer, read-only at first.
+2. Send books (PDF, EPUB) from the computer to Folio by dropping them on the window.
+3. Watch on the computer, live, what is drawn on the tablet.
+4. Let an assistant such as Claude read the notes through MCP.
+
+## Decided so far
+
+- Mac and Windows first; Linux perhaps.
+- Both devices are on the **same network**. No account, no server, no cloud.
+- **No pen on the computer.** Handwriting is made on the tablet.
+- The first version does **not edit**. Notes are shown read-only, as a page or a PDF. Editing with text blocks and shapes, in the style of Excalidraw, may come later.
+- Drawing must use the GPU.
+
+## Technology
+
+**Proposed: Compose Multiplatform for desktop.** It reuses Folio's Kotlin: models, notebook JSON, search, templates, themes and the library screens in `shared/commonMain`. A Rust app (gpui, iced, egui) would have to write all of that again and keep two readers of the format in step.
+
+GPU: Compose for desktop draws with Skia through Skiko, which has Direct3D (Windows), Metal (macOS) and OpenGL (Linux) back ends, with software drawing as a fallback. Rust is not needed for that.
+
+The iPad branch (`feature/ios-port`) should be merged first: it already moved the storage rules, the JSON reader and more of the library to common code.
+
+**Jetpack Ink is not enough on the desktop.** As of 1.1.0-alpha14 its JVM build has native libraries for Linux and macOS on Apple silicon, none for Windows, and `ink-rendering` has no JVM artifact.
+
+## Showing the notes
+
+| Way | For | Against |
+|---|---|---|
+| **The tablet sends each page ready to show** (PDF, or a picture of its ink) | Looks as on the tablet; small work; right for read-only | Bigger transfers; made again when the page changes |
+| The computer draws the strokes itself | Sharp at any zoom; needed for editing and for a sharp live view | Pencil, chalk and spray need their own renderer that looks the same |
+
+Start with the first. DOCX is possible only for typed text: ink and shapes would be pictures in it, so PDF is the better read-only form.
+
+## Connecting the two
+
+- The devices find each other on the local network (mDNS) and are paired once with a QR code or a short code.
+- Everything between them is encrypted, and only paired devices are answered.
+- The tablet serves its notes only while Folio is open, or while the person has turned sharing on. Android limits background work, so this has to be tested early.
+- First version: notes go from tablet to computer, books from computer to tablet. One direction each, so nothing can conflict.
+- Editing on both sides needs more first: a version per page, a record of deletions and rules for conflicts. Today a notebook has one `updatedAt`. Never lose ink: a conflict keeps both, as `NotebookStorage.saveChanges` does.
+
+## Live view: draw on the tablet, see it on the computer
+
+An option inside Folio, **Show on computer**, that shares the open note.
+
+| | Send the strokes | Send video of the screen |
+|---|---|---|
+| Picture | Sharp at any size | Compressed |
+| Data | Very little | Much more |
+| What is shared | Only the note, never notifications or other apps | The whole screen, with Android's permission each time |
+| Needs | A renderer on the computer | A video encoder and player |
+
+Send the strokes: points while the pen moves, then the finished stroke, page changes and the position of the view. A simple line can stand for the live stroke until the exact picture of the page arrives. Useful for classes, meetings and recording. A pointer on the computer could follow the laser.
+
+A cheaper first test: the tablet serves a small web page and the computer opens it in a browser, with a code. It needs no desktop app and would show whether people use it.
+
+## MCP
+
+The desktop app runs a local MCP server (Kotlin SDK, stdio) that Claude Desktop and other clients start.
+
+- **Tools, read-only at first:** list folders and notebooks, search, read a notebook's text, get a page as a picture, read book highlights and notes.
+- **Handwriting** needs text. The tablet makes it with ML Kit (**Search handwriting**), which has no desktop version, so that index is sent with the notes. A page picture is the other way.
+- **Privacy:** what an assistant reads leaves the computer for the company that runs it. Off by default, with a choice of folders and a list of what was read.
+- **Untrusted text:** a note or a book can hold text written to steer an assistant. Read-only tools limit what that could do; writing would need the person's confirmation.
+
+## Privacy
+
+Folio says that notes never leave the device. Sending them to the person's own computer changes that sentence, so the privacy policy, the store listing and the Data safety form are reviewed before release.
+
+## Phases
+
+1. **Prove the risky parts:** pairing and transfer between a tablet and a Windows and a Mac computer, and a page shown the same on both.
+2. **Read-only app:** library, search, pages, sending books.
+3. **MCP**, read-only.
+4. **Live view.**
+5. **Perhaps later:** editing with text blocks and shapes, after two-way sync.
+
+## Open questions
+
+- Installers have to be signed: an Apple developer account for macOS and a certificate for Windows.
+- Whether the notes stay stored on the computer, encrypted or not, or are only shown while the tablet is connected.
+- Which name and price, if any, the desktop app has.
