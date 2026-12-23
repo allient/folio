@@ -3,7 +3,6 @@
     <string name="open_file">Folio फ़ाइल खोलें…</string>
     <string name="file_menu">फ़ाइल</string>
     <string name="welcome_title">आपके नोट्स, इस कंप्यूटर पर</string>
-    <string name="welcome_body">.folio फ़ाइल खोलें या यहाँ छोड़ें: आपके टैबलेट पर Folio में बनी एक नोटबुक या पूरी लाइब्रेरी का बैकअप। नोट्स केवल दिखाए जाते हैं, कभी बदले नहीं जाते, और Folio बंद करने पर यहाँ कुछ भी नहीं रहता।</string>
     <string name="all_notes">सभी नोट्स</string>
     <string name="search">नोट्स खोजें</string>
     <string name="nothing_found">कोई नोट नहीं मिला</string>
@@ -16,6 +15,14 @@
     <string name="zoom_fit">फ़िट करें</string>
     <string name="open_failed">Folio यह फ़ाइल नहीं खोल सकता। यह क्षतिग्रस्त है या Folio फ़ाइल नहीं है।</string>
     <string name="ok">ठीक है</string>
+    <string name="welcome_body">.folio फ़ाइल खोलें या यहाँ छोड़ें: आपके टैबलेट पर Folio में बनी एक नोटबुक या पूरी लाइब्रेरी का बैकअप। नोट्स केवल दिखाए जाते हैं, कभी बदले नहीं जाते। Folio इस कंप्यूटर पर एक एन्क्रिप्टेड कॉपी रखता है, जिसे आप कभी भी हटा सकते हैं।</string>
+    <string name="not_kept">आपके नोट्स खुले हैं, लेकिन Folio इस कंप्यूटर पर एन्क्रिप्टेड कॉपी नहीं रख सका। अगली बार फ़ाइल फिर से खोलें।</string>
+    <string name="kept_unreadable">Folio इस कंप्यूटर पर रखे नोट्स नहीं पढ़ सकता। अपनी Folio फ़ाइल फिर से खोलें।</string>
+    <string name="remove">हटाएँ</string>
+    <string name="cancel">रद्द करें</string>
+    <string name="remove_title">इस कंप्यूटर से हटाएँ</string>
+    <string name="remove_body">आपके नोट्स की एन्क्रिप्टेड कॉपी और उसकी कुंजी इस कंप्यूटर से मिटा दी जाएँगी। आपके टैबलेट और फ़ाइलों में कोई बदलाव नहीं होगा।</string>
+    <string name="remove_failed">Folio इस कंप्यूटर से नोट्स नहीं हटा सका। फिर से कोशिश करें।</string>
     <plurals name="pages">
         <item quantity="one">%1$d पृष्ठ</item>
         <item quantity="other">%1$d पृष्ठ</item>

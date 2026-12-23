@@ -3,7 +3,6 @@
     <string name="open_file">Ouvrir un fichier Folio…</string>
     <string name="file_menu">Fichier</string>
     <string name="welcome_title">Vos notes, sur cet ordinateur</string>
-    <string name="welcome_body">Ouvrez ou déposez un fichier .folio : un carnet ou une sauvegarde de toute la bibliothèque faite dans Folio sur votre tablette. Les notes sont seulement affichées, jamais modifiées, et rien n’est conservé ici quand vous fermez Folio.</string>
     <string name="all_notes">Toutes les notes</string>
     <string name="search">Rechercher des notes</string>
     <string name="nothing_found">Aucune note trouvée</string>
@@ -16,6 +15,14 @@
     <string name="zoom_fit">Ajuster</string>
     <string name="open_failed">Folio ne peut pas ouvrir ce fichier. Il est endommagé ou ce n’est pas un fichier Folio.</string>
     <string name="ok">OK</string>
+    <string name="welcome_body">Ouvrez ou déposez un fichier .folio : un carnet ou une sauvegarde de toute la bibliothèque faite dans Folio sur votre tablette. Les notes sont seulement affichées, jamais modifiées. Folio conserve une copie chiffrée sur cet ordinateur, que vous pouvez supprimer à tout moment.</string>
+    <string name="not_kept">Vos notes sont ouvertes, mais Folio n’a pas pu conserver de copie chiffrée sur cet ordinateur. Rouvrez le fichier la prochaine fois.</string>
+    <string name="kept_unreadable">Folio ne peut pas lire les notes conservées sur cet ordinateur. Rouvrez votre fichier Folio.</string>
+    <string name="remove">Supprimer</string>
+    <string name="cancel">Annuler</string>
+    <string name="remove_title">Supprimer de cet ordinateur</string>
+    <string name="remove_body">La copie chiffrée de vos notes et sa clé sont supprimées de cet ordinateur. Votre tablette et vos fichiers ne sont pas modifiés.</string>
+    <string name="remove_failed">Folio n’a pas pu supprimer les notes de cet ordinateur. Réessayez.</string>
     <plurals name="pages">
         <item quantity="one">%1$d page</item>
         <item quantity="many">%1$d pages</item>

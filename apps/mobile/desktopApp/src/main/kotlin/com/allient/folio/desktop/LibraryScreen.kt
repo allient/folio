@@ -55,6 +55,7 @@ import com.allient.folio.desktop.resources.infinite_canvas
 import com.allient.folio.desktop.resources.nothing_found
 import com.allient.folio.desktop.resources.open_file
 import com.allient.folio.desktop.resources.pages
+import com.allient.folio.desktop.resources.remove_title
 import com.allient.folio.desktop.resources.search
 import com.allient.folio.desktop.resources.welcome_body
 import com.allient.folio.desktop.resources.welcome_title
@@ -63,6 +64,7 @@ import com.composables.icons.lucide.FolderOpen
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.NotebookText
 import com.composables.icons.lucide.Search
+import com.composables.icons.lucide.Trash2
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -81,7 +83,7 @@ internal fun Welcome(onOpen: () -> Unit) {
 }
 
 @Composable
-internal fun LibraryScreen(library: OpenLibrary, pictures: PagePictures, query: String, folder: String?, onQuery: (String) -> Unit, onFolder: (String?) -> Unit, onOpenFile: () -> Unit, onNotebook: (Notebook) -> Unit) {
+internal fun LibraryScreen(library: OpenLibrary, pictures: PagePictures, query: String, folder: String?, onQuery: (String) -> Unit, onFolder: (String?) -> Unit, onOpenFile: () -> Unit, onRemove: (() -> Unit)?, onNotebook: (Notebook) -> Unit) {
     val shown = remember(library, query, folder) { library.find(query, folder) }
     Row(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.width(240.dp).fillMaxHeight().background(FolioColors.Sidebar), contentPadding = PaddingValues(12.dp)) {
@@ -91,6 +93,7 @@ internal fun LibraryScreen(library: OpenLibrary, pictures: PagePictures, query: 
             }
             items(library.tree, key = { it.first.id }) { (each, depth) -> SideRow(Lucide.Folder, each.name, depth, folder == each.id, "folder-${each.name}") { onFolder(each.id) } }
             item { SideRow(Lucide.FolderOpen, stringResource(Res.string.open_file), 0, false, "open-file", onOpenFile) }
+            if (onRemove != null) item { SideRow(Lucide.Trash2, stringResource(Res.string.remove_title), 0, false, "remove-kept", onRemove) }
         }
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
             OutlinedTextField(query, onQuery, Modifier.padding(vertical = 16.dp).widthIn(max = 420.dp).fillMaxWidth().testTag("search"), singleLine = true,
@@ -109,7 +112,7 @@ private fun SideRow(icon: ImageVector, label: String, depth: Int, selected: Bool
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (selected) FolioColors.AccentSoft else FolioColors.Sidebar).clickable(onClick = onClick).testTag(tag)
         .padding(start = 12.dp + 16.dp * depth.coerceAtMost(6), end = 12.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         LucideGlyph(icon, Modifier.size(18.dp), if (selected) FolioColors.Sage else FolioColors.Muted)
-        Text(label, Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

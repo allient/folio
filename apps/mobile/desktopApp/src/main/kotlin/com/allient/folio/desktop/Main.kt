@@ -38,9 +38,16 @@ import com.allient.folio.Notebook
 import com.allient.folio.desktop.resources.Res
 import com.allient.folio.desktop.resources.app_icon
 import com.allient.folio.desktop.resources.file_menu
+import com.allient.folio.desktop.resources.cancel
+import com.allient.folio.desktop.resources.kept_unreadable
+import com.allient.folio.desktop.resources.not_kept
 import com.allient.folio.desktop.resources.ok
 import com.allient.folio.desktop.resources.open_failed
 import com.allient.folio.desktop.resources.open_file
+import com.allient.folio.desktop.resources.remove
+import com.allient.folio.desktop.resources.remove_body
+import com.allient.folio.desktop.resources.remove_failed
+import com.allient.folio.desktop.resources.remove_title
 import com.allient.folio.home.HomePreferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -50,6 +57,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import java.awt.Desktop
@@ -58,34 +66,56 @@ import java.awt.datatransfer.DataFlavor
 import java.io.File
 
 /** What the window shows. */
-internal class DesktopState(private val workspace: Workspace, private val scope: CoroutineScope) {
+internal class DesktopState(private val workspace: Workspace, private val kept: KeptLibrary, private val scope: CoroutineScope) {
     var library by mutableStateOf<OpenLibrary?>(null); private set
     var pictures by mutableStateOf(PagePictures()); private set
     var opening by mutableStateOf(false); private set
-    var failed by mutableStateOf(false)
+    /** A message about something that did not work, until it is read. */
+    var problem by mutableStateOf<StringResource?>(null)
+    /** Whether the open notes are kept, encrypted, on this computer. */
+    var isKept by mutableStateOf(false); private set
     var notebook by mutableStateOf<Notebook?>(null)
     var query by mutableStateOf("")
     var folder by mutableStateOf<String?>(null)
 
-    /** Opens [file] in place of what is open, which stays when the file can't be read. */
-    fun open(file: File): Job = scope.launch {
+    /** Opens [file] in place of what is open, which stays when the file can't be read, and keeps it on this computer. */
+    fun open(file: File): Job = working(Res.string.open_failed) {
+        show(withContext(Dispatchers.IO) { workspace.open(file) })
+        isKept = false
+        // The notes show even if the system refuses a place for their key.
+        isKept = withContext(Dispatchers.IO) { runCatching { kept.keep(file, file.nameWithoutExtension) }.getOrDefault(false) }
+        if (!isKept) problem = Res.string.not_kept
+    }
+
+    /** Shows the notes kept from last time, if any. */
+    fun reopen(): Job = working(Res.string.kept_unreadable) {
+        if (!withContext(Dispatchers.IO) { kept.exists }) return@working
+        show(withContext(Dispatchers.IO) { workspace.open(kept) })
+        isKept = true
+    }
+
+    /** Deletes the kept notes and their key, and closes what is open. */
+    fun removeKept(): Job = working(Res.string.remove_failed) {
+        withContext(Dispatchers.IO) { kept.remove() }
+        isKept = false
+        show(null)
+    }
+
+    private suspend fun show(next: OpenLibrary?) {
+        val before = library
+        pictures = PagePictures(); library = next; query = ""; folder = null
+        notebook = next?.notebooks?.singleOrNull()
+        withContext(Dispatchers.IO) { before?.close() }
+    }
+
+    private fun working(failure: StringResource, work: suspend () -> Unit): Job = scope.launch {
         if (opening) return@launch
         opening = true
-        try {
-            val read = withContext(Dispatchers.IO) { workspace.open(file) }
-            val before = library
-            pictures = PagePictures(); library = read; query = ""; folder = null
-            notebook = read.notebooks.singleOrNull()
-            withContext(Dispatchers.IO) { before?.close() }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            failed = true
-        } catch (_: OutOfMemoryError) {
-            failed = true
-        } finally {
-            opening = false
-        }
+        try { work() }
+        catch (error: CancellationException) { throw error }
+        catch (_: Exception) { problem = failure }
+        catch (_: OutOfMemoryError) { problem = failure }
+        finally { opening = false }
     }
 }
 
@@ -93,6 +123,7 @@ internal class DesktopState(private val workspace: Workspace, private val scope:
 @Composable
 internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = HomePreferences(), chooseFile: () -> Unit) {
     var over by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
     val drop = remember(state) { object : DragAndDropTarget {
         override fun onEntered(event: DragAndDropEvent) { over = true }
         override fun onExited(event: DragAndDropEvent) { over = false }
@@ -110,12 +141,17 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
             when {
                 library == null -> Welcome(chooseFile)
                 note != null -> NotebookViewer(note, state.pictures) { state.notebook = null }
-                else -> LibraryScreen(library, state.pictures, state.query, state.folder, { state.query = it }, { state.folder = it }, chooseFile) { state.notebook = it }
+                else -> LibraryScreen(library, state.pictures, state.query, state.folder, { state.query = it }, { state.folder = it }, chooseFile, if (state.isKept) { { removing = true } } else null) { state.notebook = it }
             }
             if (over) Box(Modifier.fillMaxSize().border(3.dp, FolioColors.Sage))
             if (state.opening) Box(Modifier.fillMaxSize().background(FolioColors.Background.copy(alpha = .7f)).testTag("opening"), Alignment.Center) { CircularProgressIndicator() }
-            if (state.failed) AlertDialog({ state.failed = false }, { TextButton({ state.failed = false }) { Text(stringResource(Res.string.ok)) } },
-                Modifier.testTag("open-failed"), text = { Text(stringResource(Res.string.open_failed)) })
+            state.problem?.let { problem ->
+                AlertDialog({ state.problem = null }, { TextButton({ state.problem = null }) { Text(stringResource(Res.string.ok)) } }, Modifier.testTag("problem"), text = { Text(stringResource(problem)) })
+            }
+            if (removing) AlertDialog({ removing = false },
+                { TextButton({ removing = false; state.removeKept() }, Modifier.testTag("remove-confirm")) { Text(stringResource(Res.string.remove), color = FolioColors.Danger) } },
+                dismissButton = { TextButton({ removing = false }) { Text(stringResource(Res.string.cancel)) } },
+                title = { Text(stringResource(Res.string.remove_title)) }, text = { Text(stringResource(Res.string.remove_body)) })
         }
     }
 }
@@ -123,6 +159,8 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
 fun main(args: Array<String>) {
     val workspace = Workspace()
     Runtime.getRuntime().addShutdownHook(Thread(workspace::close))
+    val data = KeptLibrary.directory()
+    val kept = KeptLibrary(data, KeyVault.system(data))
     val asked = MutableStateFlow(args.firstOrNull()?.let(::File))
     // A Mac hands over a double-clicked file with an event, Windows as an argument.
     if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_OPEN_FILE))
@@ -130,7 +168,7 @@ fun main(args: Array<String>) {
     application {
         Window(::exitApplication, rememberWindowState(size = DpSize(1180.dp, 820.dp)), title = "Folio", icon = painterResource(Res.drawable.app_icon)) {
             val scope = rememberCoroutineScope()
-            val state = remember { DesktopState(workspace, scope) }
+            val state = remember { DesktopState(workspace, kept, scope) }
             val open = stringResource(Res.string.open_file)
             fun choose() {
                 val dialog = FileDialog(window, open, FileDialog.LOAD)
@@ -139,6 +177,8 @@ fun main(args: Array<String>) {
                 dialog.files.firstOrNull()?.let(state::open)
             }
             LaunchedEffect(Unit) {
+                // A file handed over at the start wins; otherwise the notes from last time.
+                if (asked.value == null) state.reopen().join()
                 asked.filterNotNull().collect { file ->
                     asked.value = null // so the same file can be asked for again
                     state.open(file).join()

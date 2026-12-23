@@ -3,7 +3,6 @@
     <string name="open_file">打开 Folio 文件…</string>
     <string name="file_menu">文件</string>
     <string name="welcome_title">在这台电脑上查看你的笔记</string>
-    <string name="welcome_body">打开或拖入 .folio 文件：在平板电脑上用 Folio 导出的笔记本或整个资料库备份。笔记仅供查看，不会被修改；关闭 Folio 后，这里不会保留任何内容。</string>
     <string name="all_notes">所有笔记</string>
     <string name="search">搜索笔记</string>
     <string name="nothing_found">未找到笔记</string>
@@ -16,6 +15,14 @@
     <string name="zoom_fit">适应窗口</string>
     <string name="open_failed">Folio 无法打开此文件。文件已损坏或不是 Folio 文件。</string>
     <string name="ok">确定</string>
+    <string name="welcome_body">打开或拖入 .folio 文件：在平板电脑上用 Folio 导出的笔记本或整个资料库备份。笔记仅供查看，不会被修改。Folio 会在这台电脑上保留一份加密副本，你可以随时移除。</string>
+    <string name="not_kept">笔记已打开，但 Folio 无法在这台电脑上保留加密副本。下次请重新打开该文件。</string>
+    <string name="kept_unreadable">Folio 无法读取保留在这台电脑上的笔记。请重新打开你的 Folio 文件。</string>
+    <string name="remove">移除</string>
+    <string name="cancel">取消</string>
+    <string name="remove_title">从这台电脑移除</string>
+    <string name="remove_body">笔记的加密副本及其密钥将从这台电脑删除。平板电脑和你的文件不受影响。</string>
+    <string name="remove_failed">Folio 无法从这台电脑移除笔记。请重试。</string>
     <plurals name="pages">
         <item quantity="other">%1$d 页</item>
     </plurals>

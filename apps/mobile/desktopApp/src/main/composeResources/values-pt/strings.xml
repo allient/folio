@@ -3,7 +3,6 @@
     <string name="open_file">Abrir arquivo do Folio…</string>
     <string name="file_menu">Arquivo</string>
     <string name="welcome_title">Suas notas, neste computador</string>
-    <string name="welcome_body">Abra ou solte um arquivo .folio: um caderno ou um backup de toda a biblioteca feito no Folio no seu tablet. As notas são apenas exibidas, nunca alteradas, e nada fica aqui quando você fecha o Folio.</string>
     <string name="all_notes">Todas as notas</string>
     <string name="search">Buscar notas</string>
     <string name="nothing_found">Nenhuma nota encontrada</string>
@@ -16,6 +15,14 @@
     <string name="zoom_fit">Ajustar</string>
     <string name="open_failed">O Folio não consegue abrir este arquivo. Ele está danificado ou não é um arquivo do Folio.</string>
     <string name="ok">OK</string>
+    <string name="welcome_body">Abra ou solte um arquivo .folio: um caderno ou um backup de toda a biblioteca feito no Folio no seu tablet. As notas são apenas exibidas, nunca alteradas. O Folio guarda uma cópia criptografada neste computador, que você pode remover quando quiser.</string>
+    <string name="not_kept">Suas notas estão abertas, mas o Folio não conseguiu guardar uma cópia criptografada neste computador. Abra o arquivo novamente na próxima vez.</string>
+    <string name="kept_unreadable">O Folio não consegue ler as notas guardadas neste computador. Abra seu arquivo do Folio novamente.</string>
+    <string name="remove">Remover</string>
+    <string name="cancel">Cancelar</string>
+    <string name="remove_title">Remover deste computador</string>
+    <string name="remove_body">A cópia criptografada das suas notas e a chave dela são excluídas deste computador. Seu tablet e seus arquivos não são alterados.</string>
+    <string name="remove_failed">O Folio não conseguiu remover as notas deste computador. Tente novamente.</string>
     <plurals name="pages">
         <item quantity="one">%1$d página</item>
         <item quantity="many">%1$d páginas</item>

@@ -16,6 +16,7 @@ dependencies {
     implementation(libs.compose.components.resources)
     implementation(libs.lucide.icons)
     implementation(libs.kotlinx.coroutines.swing)
+    implementation(libs.jna.platform)
     testImplementation(libs.kotlin.testJunit)
     testImplementation(compose.desktop.uiTestJUnit4)
 }

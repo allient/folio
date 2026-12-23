@@ -31,8 +31,8 @@ internal class OpenLibrary(val name: String, notebooks: List<Notebook>, val fold
 }
 
 /**
- * Where opened files are unpacked: a private folder of this run, removed when Folio closes. Nothing of the notes stays on
- * the computer. What a killed run left behind is removed by the next one.
+ * Where opened files are unpacked: a private folder of this run, removed when Folio closes. Only here are notes in the
+ * clear on the computer ([KeptLibrary] is encrypted). What a killed run left behind is removed by the next one.
  */
 internal class Workspace(parent: File = File(System.getProperty("java.io.tmpdir"))) {
     private val root = parent.let {
@@ -44,16 +44,22 @@ internal class Workspace(parent: File = File(System.getProperty("java.io.tmpdir"
     }
 
     /** Reads a `.folio` or `.knotes` file; the file itself is never changed. Throws when it is damaged or unsafe. */
-    fun open(file: File): OpenLibrary {
+    fun open(file: File, name: String = file.nameWithoutExtension): OpenLibrary {
         val directory = Files.createTempDirectory(root.toPath(), "library").toFile()
         try {
             val media = File(directory, "media").apply { mkdirs() }
             val read = FolioArchives(media.path, File(directory, "scratch").path).read(file.path)
-            return OpenLibrary(file.nameWithoutExtension, read.notebooks.map(::migrateInfiniteCanvas), read.settings.activeFolders, directory)
+            return OpenLibrary(name, read.notebooks.map(::migrateInfiniteCanvas), read.settings.activeFolders, directory)
         } catch (error: Throwable) {
             directory.deleteRecursively()
             throw error
         }
+    }
+
+    /** Opens the copy this computer keeps. */
+    fun open(kept: KeptLibrary): OpenLibrary {
+        val file = File(root, "kept.folio")
+        try { val name = kept.restore(file); return open(file, name) } finally { file.delete() }
     }
 
     fun close() { root.deleteRecursively() }

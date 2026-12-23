@@ -11,7 +11,7 @@ Tests: `:shared:jvmTest`, `:shared:testAndroidHostTest`, `:desktopApp:test`. Des
 - S4 Shows a notebook read-only: every page kind and object of the format, pages turned with keys and buttons, zoom; an infinite canvas can be moved and zoomed.
 - S5 Pages look as on the tablet. Pencil, chalk, spray and paint brush use the same drawing as Android; the Jetpack Ink pens are approximated, because Ink has no Windows build.
 - S6 Drawing uses the GPU (Skia).
-- S7 Assumption: nothing is kept on the computer. Files are unpacked to a temporary folder that is removed when Folio closes. Whether notes are stored is an open question for the user.
+- S7 "keep an encrypted copy": the computer keeps the notes encrypted, with the key in the system's own store, shows them at the next start, and has a button that removes them. In the clear they are only in a temporary folder while Folio runs.
 - S8 Texts in the seven languages.
 - Out of scope now: connection with the tablet, sending books, live view, MCP, editing, signing the installers.
 
@@ -22,6 +22,7 @@ Tests: `:shared:jvmTest`, `:shared:testAndroidHostTest`, `:desktopApp:test`. Des
 - [x] T3 S2 S3 S4 S7 S8: the app window. Inline. 5 flow tests; 10,000 strokes at 60 frames a second on Metal (`:desktopApp:measureFrames`).
 - [x] T4 S5: compare a page with Android's own drawing; docs. Inline.
 - [x] T5 S2: icon, Mac installer, opening with a double click. Inline. The packaged app opened a file cold and while running, and left nothing after quitting.
+- [x] T6 S7: encrypted copy, key in the Keychain or DPAPI, remove button. Inline. Risk item 2. 21 tests; the packaged app brought the notes back after a restart with the file deleted. DPAPI not run (no Windows here).
 
 ## Log
 
@@ -31,3 +32,5 @@ Tests: `:shared:jvmTest`, `:shared:testAndroidHostTest`, `:desktopApp:test`. Des
 - Checks: desktopApp 15 tests, shared 289 on the desktop and 291 on Android, iPad code and tests compile, Android lint 0 errors. Not done: Windows, a real notebook from a tablet, installers, iPad tests run.
 - Next, with the user: whether notes are stored on the computer, then connecting to the tablet.
 - L2 2026-12-23: "no mentioned ipdad yet continue with desktop app" (the iPad is not mentioned on the published site yet).
+- L3 2026-12-23: "keep an encrypted copy.  are notes encrypten on tablet? how they can be desencrypted?" S7 rewritten; it used to say nothing is kept.
+- L4 2026-12-23: "contineu with misisnf task on te app".

@@ -3,7 +3,6 @@
     <string name="open_file">Folio-Datei öffnen…</string>
     <string name="file_menu">Datei</string>
     <string name="welcome_title">Deine Notizen, auf diesem Computer</string>
-    <string name="welcome_body">Öffne eine .folio-Datei oder ziehe sie hierher: ein Notizbuch oder eine Sicherung der ganzen Bibliothek, erstellt in Folio auf deinem Tablet. Notizen werden nur angezeigt, nie geändert, und beim Schließen von Folio bleibt hier nichts gespeichert.</string>
     <string name="all_notes">Alle Notizen</string>
     <string name="search">Notizen suchen</string>
     <string name="nothing_found">Keine Notizen gefunden</string>
@@ -16,6 +15,14 @@
     <string name="zoom_fit">Einpassen</string>
     <string name="open_failed">Folio kann diese Datei nicht öffnen. Sie ist beschädigt oder keine Folio-Datei.</string>
     <string name="ok">OK</string>
+    <string name="welcome_body">Öffne eine .folio-Datei oder ziehe sie hierher: ein Notizbuch oder eine Sicherung der ganzen Bibliothek, erstellt in Folio auf deinem Tablet. Notizen werden nur angezeigt, nie geändert. Folio behält eine verschlüsselte Kopie auf diesem Computer, die du jederzeit entfernen kannst.</string>
+    <string name="not_kept">Deine Notizen sind geöffnet, aber Folio konnte keine verschlüsselte Kopie auf diesem Computer behalten. Öffne die Datei beim nächsten Mal erneut.</string>
+    <string name="kept_unreadable">Folio kann die auf diesem Computer gespeicherten Notizen nicht lesen. Öffne deine Folio-Datei erneut.</string>
+    <string name="remove">Entfernen</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="remove_title">Von diesem Computer entfernen</string>
+    <string name="remove_body">Die verschlüsselte Kopie deiner Notizen und ihr Schlüssel werden von diesem Computer gelöscht. Dein Tablet und deine Dateien bleiben unverändert.</string>
+    <string name="remove_failed">Folio konnte die Notizen nicht von diesem Computer entfernen. Versuche es erneut.</string>
     <plurals name="pages">
         <item quantity="one">%1$d Seite</item>
         <item quantity="other">%1$d Seiten</item>

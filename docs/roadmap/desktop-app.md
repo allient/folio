@@ -14,7 +14,10 @@ description: An early first version opens Folio files read-only. Planned next is
 - Opens a `.folio` or `.knotes` file (a notebook or a whole library backup) with the button, by dropping it on the window or, once installed, with a double click. A damaged or unsafe file shows a message and changes nothing.
 - Shows folders, notebooks with their first page, and a search over titles, tags, typed text and page outlines.
 - Shows pages and infinite canvases read-only. Keys: Page Up / Page Down or the arrows turn and scroll, Ctrl or Command with + − 0 or the wheel zooms, Esc goes back.
-- Keeps nothing: a file is unpacked to a private temporary folder that is removed when Folio closes.
+- Keeps the last opened library on the computer, encrypted, and shows it at the next start. **Remove from this computer** deletes the copy and its key.
+- In the clear, notes are only in a private temporary folder while Folio runs; it is removed on closing, or by the next start after a crash.
+
+The kept copy (`KeptLibrary`, `EncryptedFile`) is one file, `library.enc`, in the app's data folder: AES-256-GCM in 64 KB pieces, each tied to its place, so a changed or cut-off file is refused. The key is random, made on this computer, and lives in the macOS login keychain or, on Windows, in a file protected by the Windows account (DPAPI). So the person's login opens the notes, and there is no password to forget. A copy whose key is gone cannot be read, by anyone; the original on the tablet is untouched and is opened again. It protects a lost disk, a copied file or another account, not a computer where someone is already logged in as the person.
 
 Installers: `just desktop-dmg` makes the Mac one (80 MB, with its own Java) in `desktopApp/build/compose/binaries/main/dmg`. It is not signed: another Mac refuses it until it is signed with a Developer ID and notarized. The Windows one (`:desktopApp:packageMsi`) has to be built on Windows. `./gradlew :desktopApp:sampleLibrary` writes a library with one of everything to try. After adding a dependency, run `:desktopApp:suggestRuntimeModules` and update `modules(…)`, or the installed app may lack a part of Java that `just desktop` has.
 
@@ -103,5 +106,4 @@ Folio says that notes never leave the device. Sending them to the person's own c
 ## Open questions
 
 - Installers have to be signed: an Apple developer account for macOS and a certificate for Windows.
-- Whether the notes stay stored on the computer, encrypted or not, or are only shown while the tablet is connected.
 - Which name and price, if any, the desktop app has.

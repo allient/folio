@@ -9,7 +9,8 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
@@ -36,6 +37,8 @@ import kotlin.test.assertTrue
 class DesktopAppTest {
     private val directory = createTempDirectory("folio-desktop-test").toFile()
     private val workspace = Workspace(directory)
+    private val vault = MemoryVault()
+    private val kept = KeptLibrary(File(directory, "kept"), vault)
     private lateinit var state: DesktopState
 
     @BeforeTest fun english() = Locale.setDefault(Locale.ENGLISH)
@@ -44,19 +47,19 @@ class DesktopAppTest {
     private fun app(theme: String = "light", test: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(1180, 820) {
         setContent {
             val scope = rememberCoroutineScope()
-            state = remember { DesktopState(workspace, scope) }
+            state = remember { DesktopState(workspace, kept, scope) }
             DesktopApp(state, HomePreferences(theme = theme)) {}
         }
         test()
     }
     private fun ComposeUiTest.open(file: File) {
         runOnIdle { state.open(file) }
-        waitUntil(timeoutMillis = 10_000) { !state.opening && (state.library != null || state.failed) }
+        waitUntil(timeoutMillis = 10_000) { !state.opening && (state.library != null || state.problem != null) }
     }
     private fun ComposeUiTest.shot(name: String) {
         // Thumbnails and pages are drawn on workers.
         Thread.sleep(500); waitForIdle()
-        val bitmap = onRoot().captureToImage().asSkiaBitmap()
+        val bitmap = onAllNodes(isRoot()).onLast().captureToImage().asSkiaBitmap()
         File("build/screens").apply { mkdirs() }.resolve("$name.png").writeBytes(Image.makeFromBitmap(bitmap).encodeToData(EncodedImageFormat.PNG)!!.bytes)
     }
     private fun ComposeUiTest.shows(tag: String) = onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
@@ -82,7 +85,7 @@ class DesktopAppTest {
         onNodeWithTag("notebook-Heart").performClick()
         onNodeWithTag("page-count").assertTextEquals("1 / 3")
         shot("pens")
-        onRoot().performKeyInput { pressKey(Key.PageDown) }
+        onAllNodes(isRoot()).onLast().performKeyInput { pressKey(Key.PageDown) }
         waitForIdle()
         onNodeWithTag("page-count").assertTextEquals("2 / 3")
         shot("objects")
@@ -97,7 +100,7 @@ class DesktopAppTest {
         val sheet = onNodeWithTag("page-1").fetchSemanticsNode().let { it.positionInRoot.x + it.size.width / 2f }
         assertEquals(1180 / 2f, sheet, 3f)
         shot("zoomed")
-        onRoot().performKeyInput { pressKey(Key.Escape) }
+        onAllNodes(isRoot()).onLast().performKeyInput { pressKey(Key.Escape) }
         waitForIdle()
         assertTrue(shows("search"))
     }
@@ -116,10 +119,36 @@ class DesktopAppTest {
         assertTrue(shows("pages"))
         open(File(directory, "bad.folio").apply { writeText("no") })
         waitForIdle()
-        assertTrue(shows("open-failed") && shows("pages"))
+        assertTrue(shows("problem") && shows("pages"))
     }
 
-    @Test fun nothingStaysOnTheComputer() {
+    @Test fun notesComeBackNextTimeAndCanBeRemoved() {
+        val file = SampleLibrary.write(directory)
+        app { open(file); shot("library-kept") }
+        file.delete()
+        app {
+            runOnIdle { state.reopen() }
+            waitUntil(timeoutMillis = 10_000) { state.library != null && !state.opening }
+            assertTrue(shows("notebook-Heart"))
+            onNodeWithTag("remove-kept").performClick()
+            shot("remove")
+            onNodeWithTag("remove-confirm").performClick()
+            waitUntil(timeoutMillis = 10_000) { state.library == null && !state.opening }
+            assertTrue(shows("open-file"))
+        }
+        assertFalse(kept.exists); assertEquals(null, vault.key)
+    }
+
+    @Test fun notesShowWithoutAPlaceForTheirKey() {
+        vault.refuses = true
+        app {
+            open(SampleLibrary.write(directory))
+            assertTrue(shows("problem") && shows("notebook-Heart") && !shows("remove-kept"))
+        }
+        assertFalse(kept.exists)
+    }
+
+    @Test fun onlyTheEncryptedCopyStaysOnTheComputer() {
         val file = SampleLibrary.write(directory)
         val before = file.readBytes()
         assertFails { workspace.open(File(directory, "bad.folio").apply { writeText("no") }) }

@@ -19,6 +19,7 @@ composeMultiplatform = "1.13.0"
 junit = "4.13.2"
 kotlin = "2.5.0"
 kotlinxCoroutines = "1.10.2"
+jna = "5.17.0"
 lucide = "2.2.1"
 material3 = "1.13.0"
 
@@ -49,6 +50,7 @@ compose-components-resources = { module = "org.jetbrains.compose.components:comp
 compose-uiToolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "composeMultiplatform" }
 lucide-icons = { module = "com.composables:icons-lucide-cmp", version.ref = "lucide" }
 
+jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinxCoroutines" }
 
 [plugins]
