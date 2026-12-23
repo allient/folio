@@ -241,20 +241,6 @@ internal object NotebookRenderer {
         canvas.drawPath(hidden, paint); paint.pathEffect = null
     }
 
-    private val simplePaint = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND } }
-
-    /** Ink too small to see its shape (zoomed far out): a line through its start, middle and end in its colour. */
-    fun drawStrokeSimply(canvas: Canvas, stroke: InkStroke, width: Float, height: Float, scale: Float) {
-        val points = stroke.points
-        if (points.isEmpty()) return
-        val paint = simplePaint.get()!!
-        paint.color = stroke.color
-        paint.strokeWidth = maxOf(stroke.width * width / 600f, 1f / scale.coerceAtLeast(.001f))
-        val first = points.first(); val middle = points[points.size / 2]; val last = points.last()
-        canvas.drawLine(first.x * width, first.y * height, middle.x * width, middle.y * height, paint)
-        canvas.drawLine(middle.x * width, middle.y * height, last.x * width, last.y * height, paint)
-    }
-
     fun drawStroke(canvas: Canvas, stroke: InkStroke, width: Float, height: Float, ink: JetpackInkEngine? = null, viewportZoom: Float = 1f) {
         if (stroke.points.isEmpty()) return
         if (SolidPen.isCoded(stroke)) { drawSolid(canvas, stroke, width, height); return }

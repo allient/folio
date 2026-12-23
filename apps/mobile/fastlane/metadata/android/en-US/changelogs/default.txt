@@ -1,2 +1,3 @@
-Folio 1.0.53
-- Dark theme: text that was hard to read now follows the theme (backup reminder, mark preview, book titles, zoom reset, table tips).
+Folio 1.0.54
+- Handwriting stays clear when you zoom out, on pages and on big infinite canvases.
+- Strokes written quickly one after another no longer disappear.

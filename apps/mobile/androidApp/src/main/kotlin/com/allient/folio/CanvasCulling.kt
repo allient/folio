@@ -15,8 +15,11 @@ internal const val CULL_MIN_STROKES = 1500
 /** How far outside the view the window reaches on each side, as a share of the view. */
 private const val WINDOW_MARGIN = .5f
 
-/** Ink that measures less than this on the screen is not drawn, and less than [SIMPLE_PIXELS] is drawn as a plain line. */
-internal const val INVISIBLE_PIXELS = 1f
+/**
+ * Ink that measures less than this on the screen is not drawn, and less than [SIMPLE_PIXELS] is drawn as a plain line
+ * ([SimpleInk]). A full stop of a thin pen is about half a pixel at 25 %.
+ */
+internal const val INVISIBLE_PIXELS = .4f
 internal const val SIMPLE_PIXELS = 24f
 
 /** Whether any of [stroke] (with its line width) falls in [clip], in page pixels of a page [w] × [h]. */
