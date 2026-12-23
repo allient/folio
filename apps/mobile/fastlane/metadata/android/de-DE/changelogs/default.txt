@@ -1,3 +1,4 @@
-Folio 1.0.54
-- Handschrift bleibt beim Herauszoomen klar, auf Seiten und großen unendlichen Leinwänden.
-- Schnell nacheinander geschriebene Striche verschwinden nicht mehr.
+Folio 1.0.55
+- Zoomen mit zwei Fingern hinterlässt keine Punkte mehr und löscht nichts Geschriebenes.
+- Acht neue Handschriften und 100 weitere kostenlose, die du mit einem Tipp hinzufügst.
+- Neue Schritt-für-Schritt-Hilfe für heruntergeladene Schriftarten.

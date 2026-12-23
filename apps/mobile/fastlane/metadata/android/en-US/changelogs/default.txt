@@ -1,3 +1,4 @@
-Folio 1.0.54
-- Handwriting stays clear when you zoom out, on pages and on big infinite canvases.
-- Strokes written quickly one after another no longer disappear.
+Folio 1.0.55
+- Zooming with two fingers no longer leaves dots or erases your writing.
+- Eight new handwritten fonts, and 100 more free ones to add with a tap: Font → Add font.
+- New step-by-step help to add a font you downloaded.

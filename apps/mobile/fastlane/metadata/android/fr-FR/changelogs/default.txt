@@ -1,3 +1,4 @@
-Folio 1.0.54
-- L’écriture reste nette quand vous dézoomez, sur les pages et les grands canevas infinis.
-- Les traits écrits rapidement l’un après l’autre ne disparaissent plus.
+Folio 1.0.55
+- Zoomer avec deux doigts ne laisse plus de points et n’efface plus votre écriture.
+- Huit nouvelles polices manuscrites et 100 autres gratuites à ajouter d’un simple toucher.
+- Nouvelle aide pas à pas pour ajouter une police téléchargée.
