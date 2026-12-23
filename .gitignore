@@ -79,3 +79,4 @@ apps/mobile/androidApp/google-services.json
 
 # Local agent skill registry (regenerated on every session)
 .atl/
+apps/mobile/iosApp/iosApp/GoogleService-Info.plist

@@ -314,11 +314,11 @@ class ReaderBackupStreamingTest {
     /** `ReaderStore.snapshot().toString()` as 1.0.24 had it: the reference for the bytes. */
     private fun wholeSnapshot(context: Context): String = ReaderStore(context).use { store ->
         JSONObject().put("version", 2).put("documents", JSONArray().apply {
-            store.documents().forEach { doc -> put(ReaderStore.writeDocument(doc)
+            store.documents().forEach { doc -> put(LegacyReaderJson.writeDocument(doc)
                 .put("path", "")
                 .put("cover", JSONObject().put("path", ""))
                 .put("sourceUri", doc.sourceUri)
-                .put("annotations", JSONArray().apply { store.annotations(doc.id).forEach { put(ReaderStore.writeAnnotation(it)) } })) }
+                .put("annotations", JSONArray().apply { store.annotations(doc.id).forEach { put(LegacyReaderJson.writeAnnotation(it)) } })) }
         }).toString()
     }
 

@@ -3,4 +3,8 @@
     <string name="pref_language_title">Idioma</string>
     <string name="pref_language_detail">Folio usa el idioma de tu dispositivo. Si no está disponible, usa inglés.</string>
     <string name="pref_language_system">Idioma del dispositivo</string>
+    <string name="usage_title">Ayuda a mejorar Folio</string>
+    <string name="usage_message">Folio puede compartir estadísticas de uso anónimas (qué pantallas y funciones se usan) e informes de fallos mediante Google Analytics y Crashlytics. Tus notas, libros, títulos y nombres de archivo nunca se comparten. Puedes cambiarlo cuando quieras en Preferencias › Privacidad.</string>
+    <string name="usage_allow">Permitir</string>
+    <string name="usage_decline">No, gracias</string>
 </resources>

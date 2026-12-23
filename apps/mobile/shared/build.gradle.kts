@@ -47,6 +47,10 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
         }
+        iosMain.dependencies {
+            implementation(libs.androidx.sqlite.bundled)
+            implementation(libs.zstd.kmp.okio)
+        }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
@@ -57,6 +61,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.lucide.icons)
+            api(libs.okio)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

@@ -215,7 +215,7 @@ class BackupStreamingTest {
         val entries = zipEntries(files.exportLibraryBackup(listOf(note), LibrarySettings()))
         fun json(bytes: ByteArray, change: JSONObject.() -> Unit) = JSONObject(String(bytes)).apply(change).toString()
         fun library(change: JSONObject.() -> Unit) = zstd(json(unzstd(entries.getValue("library.json.zst")).toByteArray(), change))
-        val book = ReaderStore.writeDocument(com.allient.folio.reader.ReaderDocument("b", "B", format = "pdf", path = "", contentHash = "h", folderId = "gone"))
+        val book = LegacyReaderJson.writeDocument(com.allient.folio.reader.ReaderDocument("b", "B", format = "pdf", path = "", contentHash = "h", folderId = "gone"))
             .put("annotations", JSONArray())
         val tampered = mapOf(
             "manifest version" to entries + ("manifest.json" to json(entries.getValue("manifest.json")) { put("formatVersion", 2) }.toByteArray()),

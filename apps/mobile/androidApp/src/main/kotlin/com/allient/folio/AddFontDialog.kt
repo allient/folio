@@ -75,11 +75,11 @@ private fun FontGallery(fonts: UserFonts, onAdded: (File) -> Unit, onUseFile: ()
     var fetching by remember { mutableStateOf<String?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
     val owned = remember { fonts.list().associateBy { fonts.label(it) } }
-    var style by rememberSaveable { mutableStateOf(GoogleFonts.Style.Cursive) }
+    var style by rememberSaveable { mutableStateOf(FontGallery.Style.Cursive) }
     // One style at a time; a search looks through all of them.
     val searching = query.isNotBlank()
-    val matches = GoogleFonts.gallery.filter { if (searching) matchesSearch(query, it.name) else it.style == style }
-    val typed = GoogleFonts.cleanName(query)
+    val matches = FontGallery.fonts.filter { if (searching) matchesSearch(query, it.name) else it.style == style }
+    val typed = FontGallery.cleanName(query)
     fun add(name: String) {
         owned[name]?.let { onAdded(it); return }
         if (fetching != null) return
@@ -90,7 +90,7 @@ private fun FontGallery(fonts: UserFonts, onAdded: (File) -> Unit, onUseFile: ()
             when (result) {
                 is UserFonts.Result.Added -> onAdded(result.file)
                 // Without a connection Play services answers "no such font" too, so only a font of the gallery is surely a download that failed.
-                else -> problem = if (GoogleFonts.gallery.any { it.name == name }) resources.getString(R.string.editor_font_offline)
+                else -> problem = if (FontGallery.fonts.any { it.name == name }) resources.getString(R.string.editor_font_offline)
                     else resources.getString(R.string.editor_font_unknown, name)
             }
         }
@@ -101,7 +101,7 @@ private fun FontGallery(fonts: UserFonts, onAdded: (File) -> Unit, onUseFile: ()
         OutlinedTextField(query, { query = it; problem = null }, Modifier.fillMaxWidth().testTag("font-gallery-search"), singleLine = true,
             shape = MaterialTheme.shapes.large, placeholder = { Text(stringResource(R.string.editor_font_search)) },
             leadingIcon = { LucideGlyph(Lucide.Search, Modifier.size(18.dp), ChromeMuted) })
-        if (!searching) SheetTabs(GoogleFonts.Style.entries.map { it.name to stringResource(it.title) }, style.name, { style = GoogleFonts.Style.valueOf(it) }, "font-style")
+        if (!searching) SheetTabs(FontGallery.Style.entries.map { it.name to stringResource(it.title) }, style.name, { style = FontGallery.Style.valueOf(it) }, "font-style")
         // The height stays the same between styles, so the dialog does not jump.
         LazyVerticalGrid(GridCells.Adaptive(180.dp), Modifier.weight(1f, fill = false).height(440.dp).testTag("font-gallery"),
             state = key(if (searching) null else style) { rememberLazyGridState() },
@@ -136,18 +136,18 @@ private fun FontGallery(fonts: UserFonts, onAdded: (File) -> Unit, onUseFile: ()
     }
 }
 
-private val GoogleFonts.Style.title get() = when (this) {
-    GoogleFonts.Style.Cursive -> R.string.editor_font_style_cursive
-    GoogleFonts.Style.Print -> R.string.editor_font_style_print
-    GoogleFonts.Style.Notes -> R.string.editor_font_style_notes
-    GoogleFonts.Style.Marker -> R.string.editor_font_style_marker
-    GoogleFonts.Style.Hindi -> R.string.editor_font_style_hindi
-    GoogleFonts.Style.Chinese -> R.string.editor_font_style_chinese
+private val FontGallery.Style.title get() = when (this) {
+    FontGallery.Style.Cursive -> R.string.editor_font_style_cursive
+    FontGallery.Style.Print -> R.string.editor_font_style_print
+    FontGallery.Style.Notes -> R.string.editor_font_style_notes
+    FontGallery.Style.Marker -> R.string.editor_font_style_marker
+    FontGallery.Style.Hindi -> R.string.editor_font_style_hindi
+    FontGallery.Style.Chinese -> R.string.editor_font_style_chinese
 }
 
 /** The font's name written in it, over its plain name, with what a tap does on the right. */
 @Composable
-private fun GalleryCard(entry: GoogleFonts.Entry, owned: Boolean, fetching: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun GalleryCard(entry: FontGallery.Entry, owned: Boolean, fetching: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val context = LocalContext.current
     val sample by produceState<ImageBitmap?>(null, entry) {
         value = withContext(Dispatchers.IO) {

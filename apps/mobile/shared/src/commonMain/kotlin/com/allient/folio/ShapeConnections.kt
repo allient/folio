@@ -66,6 +66,19 @@ object ShapeConnections {
     /** The least a line moved by hand keeps from a shape. */
     private const val LEAST = 14f
 
+    /** The lines of the Shapes tool that can join shapes, and the connector each becomes. */
+    val lines: Map<ShapeKind, ConnectorStyle> = mapOf(
+        ShapeKind.Line to ConnectorStyle(ConnectorPath.Straight, end = ConnectorEnd.None),
+        ShapeKind.Arrow to ConnectorStyle(ConnectorPath.Straight, end = ConnectorEnd.Arrow),
+        ShapeKind.DoubleArrow to ConnectorStyle(ConnectorPath.Straight, ConnectorEnd.Arrow, ConnectorEnd.Arrow),
+        ShapeKind.ElbowLine to ConnectorStyle(ConnectorPath.Elbow, end = ConnectorEnd.None),
+        ShapeKind.ElbowArrow to ConnectorStyle(ConnectorPath.Elbow, end = ConnectorEnd.Arrow),
+        ShapeKind.ElbowDouble to ConnectorStyle(ConnectorPath.Elbow, ConnectorEnd.Arrow, ConnectorEnd.Arrow),
+        ShapeKind.SCurve to ConnectorStyle(ConnectorPath.Curved, end = ConnectorEnd.None),
+        ShapeKind.SCurveArrow to ConnectorStyle(ConnectorPath.Curved, end = ConnectorEnd.Arrow),
+        ShapeKind.SCurveDouble to ConnectorStyle(ConnectorPath.Curved, ConnectorEnd.Arrow, ConnectorEnd.Arrow),
+    )
+
     fun style(stroke: InkStroke): ConnectorStyle? {
         if (!stroke.variant.startsWith(PREFIX) || stroke.engine != "shape-v1" || stroke.points.size < 4) return null
         if (stroke.variant.substringAfterLast(':').toIntOrNull() != stroke.points.size) return null

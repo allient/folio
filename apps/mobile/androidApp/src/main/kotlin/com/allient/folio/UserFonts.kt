@@ -104,10 +104,10 @@ internal class UserFonts(private val directory: File) {
             ZipFile(archive).use { zip ->
                 val families = zip.entries().asSequence().take(MAX_ZIP_ENTRIES)
                     .filter { !it.isDirectory && !it.name.startsWith("__MACOSX") && it.name.substringAfterLast('.').lowercase() in setOf("ttf", "otf") }
-                    .groupBy { familyKey(it.name.substringAfterLast('/')) }
+                    .groupBy { FontFiles.familyKey(it.name.substringAfterLast('/')) }
                 val results = families.values.take(MAX_ZIP_FAMILIES).map { entries ->
-                    val regular = entries.minWith(compareBy({ styleRank(it.name.substringAfterLast('/')) }, { it.name.substringAfterLast('/').length }))
-                    zip.getInputStream(regular).use { addFont(familyName(regular.name.substringAfterLast('/')), it) }
+                    val regular = entries.minWith(compareBy(FontFiles.regularFirst) { it.name.substringAfterLast('/') })
+                    zip.getInputStream(regular).use { addFont(FontFiles.familyName(regular.name.substringAfterLast('/')), it) }
                 }
                 results.firstOrNull { it is Result.Added } ?: results.firstOrNull { it == Result.TooLarge } ?: Result.NoFontInZip
             }
@@ -119,21 +119,6 @@ internal class UserFonts(private val directory: File) {
         } finally {
             archive.delete()
         }
-    }
-
-    /** Google names a family's widths and sizes "Roboto_Condensed-Regular.ttf": they count as Roboto. */
-    private fun familyKey(file: String) = familyName(file).let { if ('-' in file) it.substringBefore('_') else it }
-
-    /** "PlayfairDisplay-Regular.ttf" and "Caveat-VariableFont_wght.ttf" are named by what comes before the style. */
-    private fun familyName(file: String) = file.substringBeforeLast('.').substringBefore('-').replace(Regex("_\\d+pt.*"), "")
-        .replace(Regex("(?<=\\p{Ll})(?=\\p{Lu})"), " ")
-
-    /** Regular first, then the variable font (which opens at its regular weight), then anything upright. */
-    private fun styleRank(file: String): Int = when {
-        file.contains("Italic", ignoreCase = true) -> 3
-        file.contains("-Regular", ignoreCase = true) -> 0
-        file.contains("VariableFont", ignoreCase = true) || '-' !in file -> 1
-        else -> 2
     }
 
     private fun addFont(displayName: String, source: InputStream): Result {

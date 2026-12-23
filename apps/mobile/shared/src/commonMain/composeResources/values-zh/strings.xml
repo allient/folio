@@ -4,4 +4,8 @@
     <string name="pref_language_title">语言</string>
     <string name="pref_language_detail">Folio 跟随设备语言。如果该语言不可用，Folio 将使用英语。</string>
     <string name="pref_language_system">设备语言</string>
+    <string name="usage_title">帮助改进 Folio</string>
+    <string name="usage_message">Folio 可以通过 Google Analytics 和 Crashlytics 分享匿名使用统计（使用了哪些界面和功能）以及崩溃报告。你的笔记、书籍、标题和文件名绝不会被分享。你可以随时在“偏好设置 › 隐私”中更改此设置。</string>
+    <string name="usage_allow">允许</string>
+    <string name="usage_decline">不用了，谢谢</string>
 </resources>

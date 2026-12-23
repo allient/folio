@@ -3,4 +3,8 @@
     <string name="pref_language_title">Idioma</string>
     <string name="pref_language_detail">O Folio usa o idioma do seu dispositivo. Se ele não estiver disponível, usa inglês.</string>
     <string name="pref_language_system">Idioma do dispositivo</string>
+    <string name="usage_title">Ajude a melhorar o Folio</string>
+    <string name="usage_message">O Folio pode compartilhar estatísticas de uso anônimas (quais telas e recursos são usados) e relatórios de falhas pelo Google Analytics e pelo Crashlytics. Suas notas, livros, títulos e nomes de arquivo nunca são compartilhados. Você pode mudar isso quando quiser em Preferências › Privacidade.</string>
+    <string name="usage_allow">Permitir</string>
+    <string name="usage_decline">Não, obrigado</string>
 </resources>

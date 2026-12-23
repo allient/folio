@@ -49,6 +49,8 @@ data class BackupSettingsUi(
     /** How many backups are kept, and the choices offered. */
     val keep: Int = 3,
     val keepOptions: List<Int> = listOf(3),
+    /** When backups run, for a platform that differs from Android; null shows the Android text. */
+    val schedule: String? = null,
 ) {
     /** The folder card shows once a folder was chosen, or while smart backups are on (to choose one). */
     val showsFolder: Boolean get() = enabled || folder != null
@@ -104,7 +106,7 @@ fun BackupSettingsScreen(state: BackupSettingsUi, onBack: () -> Unit, onEnabled:
                 PreferenceGroup(stringResource(Res.string.backup_smart_title)) {
                     val smartLabel = stringResource(Res.string.backup_smart_title)
                     PreferenceRow(stringResource(if (state.enabled) Res.string.backup_on_status else Res.string.backup_choose_to_start),
-                        stringResource(if (state.enabled) Res.string.backup_on_detail else Res.string.backup_off_detail),
+                        if (state.enabled) state.schedule ?: stringResource(Res.string.backup_on_detail) else stringResource(Res.string.backup_off_detail),
                         Modifier.toggleable(state.enabled, enabled = !state.choosingFolder && !state.savingNotes, role = Role.Switch) { onEnabled(it) }
                             .testTag("backup-enabled").semantics { contentDescription = smartLabel }) {
                         PreferenceSwitch(state.enabled) { onEnabled(it) }

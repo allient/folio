@@ -6,6 +6,11 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		AA11F1BE0000000000000011 /* FirebaseAnalyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = AA11F1BE0000000000000001 /* FirebaseAnalyticsCore */; };
+		AA11F1BE0000000000000012 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = AA11F1BE0000000000000002 /* FirebaseCrashlytics */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		5FF1A19EE6760186956C9454 /* Knotes.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Knotes.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -34,6 +39,12 @@
 			path = Configuration;
 			sourceTree = "<group>";
 		};
+		5E10C0DE00000000000000A1 /* emoji-keywords */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = "emoji-keywords";
+			path = "../androidApp/src/main/assets/emoji-keywords";
+			sourceTree = SOURCE_ROOT;
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -41,6 +52,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AA11F1BE0000000000000011 /* FirebaseAnalyticsCore in Frameworks */,
+				AA11F1BE0000000000000012 /* FirebaseCrashlytics in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -52,6 +65,7 @@
 			children = (
 				180771A4379294455F727860 /* Configuration */,
 				28F3B0F649B55234730AD581 /* iosApp */,
+				5E10C0DE00000000000000A1 /* emoji-keywords */,
 				3BAC9D8998EA098425C6EDBA /* Products */,
 			);
 			sourceTree = "<group>";
@@ -75,6 +89,7 @@
 				6A82E48FCE98D4380BCA18F4 /* Sources */,
 				1979850ECE9AAABFE3BE60DC /* Frameworks */,
 				D41B736D0B4D04E8043DDBA9 /* Resources */,
+				AA11F1BE0000000000000030 /* Upload crash symbols */,
 			);
 			buildRules = (
 			);
@@ -82,9 +97,12 @@
 			);
 			fileSystemSynchronizedGroups = (
 				28F3B0F649B55234730AD581 /* iosApp */,
+				5E10C0DE00000000000000A1 /* emoji-keywords */,
 			);
 			name = iosApp;
 			packageProductDependencies = (
+				AA11F1BE0000000000000001 /* FirebaseAnalyticsCore */,
+				AA11F1BE0000000000000002 /* FirebaseCrashlytics */,
 			);
 			productName = iosApp;
 			productReference = 5FF1A19EE6760186956C9454 /* Knotes.app */;
@@ -111,8 +129,17 @@
 			knownRegions = (
 				en,
 				Base,
+				es,
+				"pt-BR",
+				fr,
+				de,
+				hi,
+				"zh-Hans",
 			);
 			mainGroup = 88AF2A3D2FEEDDBA278869F8;
+			packageReferences = (
+				AA11F1BE0000000000000020 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
 			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 3BAC9D8998EA098425C6EDBA /* Products */;
@@ -153,6 +180,23 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :shared:embedAndSignAppleFrameworkForXcode\n";
+		};
+		AA11F1BE0000000000000030 /* Upload crash symbols */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}",
+				"$(SRCROOT)/$(BUILT_PRODUCTS_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Upload crash symbols";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ -f \"$SRCROOT/iosApp/GoogleService-Info.plist\" ] && [ \"$CONFIGURATION\" = \"Release\" ]; then\n  \"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -308,6 +352,10 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -336,6 +384,10 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -368,6 +420,30 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		AA11F1BE0000000000000020 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 12.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		AA11F1BE0000000000000001 /* FirebaseAnalyticsCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA11F1BE0000000000000020 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAnalyticsCore;
+		};
+		AA11F1BE0000000000000002 /* FirebaseCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA11F1BE0000000000000020 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCrashlytics;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 02A4F42A43E29D5DF345F424 /* Project object */;
 }

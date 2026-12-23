@@ -15,7 +15,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** [PageJson] writes a page straight to text; it must write exactly what the JSONObject writer it replaced did. */
+/** [NotebookJson] writes straight to text; it must write exactly what the org.json writer it replaced did ([LegacyNotebookJson]). */
 @RunWith(AndroidJUnit4::class)
 class PageJsonTest {
     private lateinit var directory: File
@@ -40,13 +40,7 @@ class PageJsonTest {
 
     private fun storage() = NotebookStorage(isolated).also { stores.add(it) }
 
-    /** The page text the JSONObject writer made: the single page between `"pages":[` and the `"version"` that follows it. */
-    private fun oldPayload(page: NotebookPage): String {
-        val text = serializeNotebook(Notebook(title = "t", pages = listOf(page)))
-        val start = text.indexOf("\"pages\":[") + "\"pages\":[".length
-        val end = text.lastIndexOf("],\"version\":2}")
-        return text.substring(start, end)
-    }
+    private fun oldPayload(page: NotebookPage) = LegacyNotebookJson.page(page)
 
     /** Every kind of element, every field set to something that exercises number and string writing. */
     private fun richPage() = NotebookPage(
@@ -75,11 +69,44 @@ class PageJsonTest {
 
     @Test fun aPageIsWrittenExactlyAsTheJsonObjectWriterDid() {
         val page = richPage()
-        assertEquals(oldPayload(page), PageJson.write(page))
+        assertEquals(oldPayload(page), NotebookJson.page(page))
     }
 
     @Test fun anEmptyPageAndTheDefaultPageAreWrittenTheSameToo() {
-        for (page in listOf(NotebookPage(), NotebookPage(strokes = emptyList(), layers = emptyList()))) assertEquals(oldPayload(page), PageJson.write(page))
+        for (page in listOf(NotebookPage(), NotebookPage(strokes = emptyList(), layers = emptyList()))) assertEquals(oldPayload(page), NotebookJson.page(page))
+    }
+
+
+    private fun richNotebook() = Notebook(
+        id = "n1", title = "Title \"q\" / \\", updatedAt = 1_700_000_000_123, pages = listOf(richPage(), NotebookPage()), tags = listOf("a", "b/c"),
+        attachments = listOf(NoteAttachment("a1", "rec", "media/a.m4a", "audio/mp4", inkTimes = mapOf("s1" to 1200L, "s/2" to 0L)), NoteAttachment("a2", "x", "p", "m")),
+        folderId = "f1", favorite = true, openedAt = 55, lastViewedPageId = "p9", createdAt = 7, deletedAt = 9, pageAspect = .5625f,
+        pins = listOf(CanvasPin("c1", "Pin", .1f, -0f, 1.5f), CanvasPin("c2", "P\u0002", 3f, 123456.79f, .1f)),
+    )
+
+    @Test fun aWholeNotebookItsMetadataAndAFolderAreWrittenExactlyAsBefore() {
+        val note = richNotebook()
+        assertEquals(LegacyNotebookJson.notebook(note), NotebookJson.notebook(note))
+        assertEquals(LegacyNotebookJson.metadata(note), NotebookJson.metadata(note))
+        val pieces = StringBuilder(); NotebookJson.notebook(note, { pieces.append(it) })
+        assertEquals(LegacyNotebookJson.notebook(note), pieces.toString())
+        val plain = Notebook(title = "Plain")
+        assertEquals(LegacyNotebookJson.notebook(plain), NotebookJson.notebook(plain))
+        assertEquals(LegacyNotebookJson.metadata(plain), NotebookJson.metadata(plain))
+        for (folder in listOf(com.allient.folio.home.NoteFolder("f", "Name \"x\""), com.allient.folio.home.NoteFolder("g", "G", "rose", "mosaic", 55, "f")))
+            assertEquals(LegacyNotebookJson.folder(folder), NotebookJson.folder(folder))
+    }
+
+    @Test fun manyRandomNumbersAreSpelledExactlyAsBefore() {
+        val random = java.util.Random(11)
+        val specials = listOf(0f, -0f, 1f, -1f, .5f, 1e-7f, 1e7f, 1.0E10f, 3.4e38f, Float.MIN_VALUE, 123456.79f, 16777216f, .000005f, .000015f, .000025f, -.000005f, 99999.999995f)
+        val values = specials + List(3000) { (random.nextGaussian() * Math.pow(10.0, random.nextInt(14) - 7.0)).toFloat() }
+        val points = values.chunked(4).map { InkPoint(it[0], it.getOrElse(1) { 0f }, it.getOrElse(2) { 0f }, 3) }
+        val page = NotebookPage(strokes = listOf(InkStroke("Pen", 1, 2f, points, id = "s")), texts = values.take(50).map { InkText(id = "t", text = "", x = it, size = Math.abs(it) + 1f, z = it) })
+        assertEquals(oldPayload(page), NotebookJson.page(page))
+        val pins = values.chunked(3).take(300).map { CanvasPin("p", "n", it[0], it.getOrElse(1) { 0f }, it.getOrElse(2) { 1f }) }
+        val note = Notebook(id = "i", title = "t", updatedAt = 1, pins = pins, pages = emptyList())
+        assertEquals(LegacyNotebookJson.notebook(note), NotebookJson.notebook(note))
     }
 
     @Test fun theTextIsValidJsonThatLoadsBackToTheSamePage() {
@@ -90,7 +117,7 @@ class PageJsonTest {
 
     @Test fun nonFiniteNumbersStillFailTheSaveInsteadOfWritingBrokenJson() {
         val bad = NotebookPage(strokes = listOf(InkStroke("Pen", 0, 2f, listOf(InkPoint(0f, 0f, 1f)), texture = Float.NaN)))
-        val failure = runCatching { PageJson.write(bad) }.exceptionOrNull()
+        val failure = runCatching { NotebookJson.page(bad) }.exceptionOrNull()
         assertTrue("A NaN must be refused like before, got $failure", failure != null)
     }
 

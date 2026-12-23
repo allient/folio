@@ -155,7 +155,7 @@ A selected arrow shows its two ends, to drag to another shape or side, and a bar
 
 Arrows follow shapes that are moved, resized, stretched, turned or mirrored, going around both.
 
-How it is stored: an arrow is one `shape-v1` stroke whose `variant` is `connector:<path>:<start>:<end>:<round|sharp>:<points>`; its first two points are the ends and are not drawn. When its runs were moved by hand, its corners are kept as points after those two, not drawn either, and their number goes before the last part of the variant. No format change: older versions draw it and move it as a plain shape. The link is never stored; it is found from the drawing (an end within 14 dp of a shape's edge or connection point). Geometry is `ShapeConnections` (shared), following is `ShapeLinks`, touch and drawing `ConnectTool`, panels `ConnectShapesUi`.
+How it is stored: an arrow is one `shape-v1` stroke whose `variant` is `connector:<path>:<start>:<end>:<round|sharp>:<points>`; its first two points are the ends and are not drawn. When its runs were moved by hand, its corners are kept as points after those two, not drawn either, and their number goes before the last part of the variant. No format change: older versions draw it and move it as a plain shape. The link is never stored; it is found from the drawing (an end within 14 dp of a shape's edge or connection point). Geometry is `ShapeConnections` (shared), following is `ShapeLinks` (shared), on iPad the panels are in `ConnectShapes.swift` and the edits in `IosConnect.kt`; on Android touch and drawing `ConnectTool`, panels `ConnectShapesUi`.
 
 Not done: moving runs of a straight or curved arrow, routes around other shapes than the two joined, double or block lines, sticky notes and pictures as ends.
 

@@ -258,7 +258,7 @@ internal object BackupArchiveVerifier {
     fun verify(input: InputStream, expectedNotebookCount: Int): Long {
         val tail = TailStream(input, EOCD_MAX)
         var entries = 0
-        var manifest: JSONObject? = null
+        var manifest: JObject? = null
         var notebookEntries = 0
         var library = false
         try {
@@ -273,7 +273,7 @@ internal object BackupArchiveVerifier {
                     if (bytes != null) { bytes.write(buffer, 0, count); if (bytes.size() > 64 * 1024) throw IOException("Backup manifest is too large.") }
                 }
                 when {
-                    bytes != null -> { if (manifest != null) throw IOException("Backup has duplicate manifests."); manifest = JSONObject(bytes.toString("UTF-8")) }
+                    bytes != null -> { if (manifest != null) throw IOException("Backup has duplicate manifests."); manifest = notebookReader.metadata(bytes.toString("UTF-8")) }
                     entry.name == "library.json.zst" -> library = true
                     entry.name.startsWith("notebooks/") && entry.name.endsWith("/notebook.json.zst") -> notebookEntries++
                 }
@@ -640,8 +640,7 @@ class LocalBackupWorker(context: Context, parameters: WorkerParameters) : Corout
         internal fun signature(snapshot: ImportedLibrary, reader: ((String) -> Unit) -> Unit = {}): String {
             val digest = MessageDigest.getInstance("SHA-256")
             snapshot.notebooks.sortedBy { it.id }.forEach { NotebookStorage.digestNotebook(digest, it) }
-            val library = JSONObject().put("folders", JSONArray().apply { snapshot.settings.folders.forEach { put(folderJson(it)) } }).put("downloaded", JSONArray(snapshot.settings.downloaded.sorted()))
-            digest.update(library.toString().toByteArray(Charsets.UTF_8))
+            digest.update(ArchiveJson.signatureHead(snapshot.settings).toByteArray(Charsets.UTF_8))
             reader { digest.update(it.toByteArray(Charsets.UTF_8)) }
             return digest.digest().joinToString("") { "%02x".format(it) }
         }

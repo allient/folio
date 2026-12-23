@@ -17,7 +17,11 @@ import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import org.json.JSONArray
 import org.json.JSONObject
+import com.allient.folio.reader.ReaderJson
+import com.allient.folio.reader.ReaderPart
 import java.io.File
+import okio.sink
+import okio.source
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
@@ -36,33 +40,16 @@ import com.github.luben.zstd.ZstdOutputStream
 internal object FolioFormat {
     const val EXTENSION = "folio"
     const val LEGACY_EXTENSION = "knotes"
-    const val ARCHIVE = "application/vnd.folio.archive+zip"
-    const val LEGACY_ARCHIVE = "application/vnd.knotes.archive+zip"
+    const val ARCHIVE = ArchiveFormat.ARCHIVE
+    const val LEGACY_ARCHIVE = ArchiveFormat.LEGACY_ARCHIVE
     val archiveFormats = setOf(ARCHIVE, LEGACY_ARCHIVE)
-    const val NOTEBOOK_SCHEMA = "urn:folio:schema:notebook:2"
-    const val LIBRARY_SCHEMA = "urn:folio:schema:library:1"
+    const val NOTEBOOK_SCHEMA = ArchiveFormat.NOTEBOOK_SCHEMA
+    const val LIBRARY_SCHEMA = ArchiveFormat.LIBRARY_SCHEMA
 }
 
 internal data class ImportedLibrary(
     val notebooks: List<Notebook>,
     val settings: com.allient.folio.home.LibrarySettings,
-)
-
-/**
- * Size limits of portable archives, enforced while streaming; export keeps to what import accepts.
- * A notebook's pages are written and read one at a time, so only one page and the metadata are ever held as JSON.
- */
-internal data class BackupLimits(
-    /** JSON characters of one page. */
-    val pageChars: Long = 128L * 1024 * 1024,
-    /** JSON of `library.json` without annotations, of a manifest, and of a notebook's own fields (without its pages). */
-    val metadataBytes: Long = NotebookFiles.MAX_METADATA_BYTES,
-    /** All uncompressed notebook JSON, metadata and attachments of one archive together. */
-    val totalBytes: Long = NotebookFiles.MAX_BACKUP_BYTES,
-    /** JSON characters of one reader annotation; the app's own limits allow about 13 million when every one is escaped. */
-    val annotationChars: Long = 16L * 1024 * 1024,
-    /** JSON characters of one reader book's own fields. */
-    val bookChars: Long = 4L * 1024 * 1024,
 )
 
 /**
@@ -174,7 +161,7 @@ internal class NotebookFiles(
         val assets = AssetEntries(single = true)
         // Every successful export must fit the same limits used by our importer.
         writeArchive(note.title) { archive ->
-            archive.stored("manifest.json", archiveManifest("notebook", 1).put("notebookPath", "notebook.json.zst").toString().toByteArray(Charsets.UTF_8))
+            archive.stored("manifest.json", ArchiveJson.manifest("notebook", System.currentTimeMillis(), 1, "notebookPath", "notebook.json.zst").toByteArray(Charsets.UTF_8))
             archive.notebook("notebook.json.zst", note, assets)
             requireUser(assets.files.size + 2 <= MAX_BACKUP_ENTRIES, R.string.error_backup_too_many_files) { "Backup contains too many files to restore." }
             archive.assets(assets.files)
@@ -197,24 +184,16 @@ internal class NotebookFiles(
         // A folder deleted for good unfiles its books in a separate step, so a stored book can still point to it. The app
         // shows such a book as unfiled and the archive says the same; the stored book is left as it is.
         val folderIds = settings.folders.mapTo(hashSetOf()) { it.id }
-        val manifest = archiveManifest("library", notebooks.size)
-            .put("libraryPath", "library.json.zst")
-            .put("notebookCount", notebooks.size)
+        val manifest = ArchiveJson.manifest("library", System.currentTimeMillis(), notebooks.size, "libraryPath", "library.json.zst")
         try {
             writeArchive("Folio Library Backup", verify = { beforeVerify(it); verifyLibraryBackup(it, notebooks, checkActive, marks) }, checkActive = checkActive) { archive ->
-                archive.stored("manifest.json", manifest.toString().toByteArray(Charsets.UTF_8))
-                val index = JSONArray()
-                notebooks.forEach { note ->
+                archive.stored("manifest.json", manifest.toByteArray(Charsets.UTF_8))
+                val index = notebooks.map { note ->
                     val path = "notebooks/${safeName(note.id)}/notebook.json.zst"
                     archive.notebook(path, note, assets)
-                    index.put(JSONObject().put("id", note.id).put("path", path))
+                    note.id to path
                 }
-                val head = JSONObject()
-                    .put("schemaVersion", 1)
-                    .put("folders", JSONArray().apply { settings.folders.forEach { put(folderJson(it)) } })
-                    .put("downloadedTemplates", JSONArray().apply { settings.downloaded.sorted().forEach(::put) })
-                    .put("notebooks", index)
-                    .toString()
+                val head = ArchiveJson.libraryHead(settings, index)
                 archive.library("library.json.zst", head, marks, folderIds)
                 requireUser(notebooks.size + assets.files.size + 2 <= MAX_BACKUP_ENTRIES, R.string.error_backup_too_many_files) { "Library backup contains too many files." }
                 archive.assets(assets.files)
@@ -233,7 +212,7 @@ internal class NotebookFiles(
         notebooks.forEach { note ->
             NotebookStorage.writeNotebookJson(note, { checkActive(); total += it.length }) { page ->
                 pagePaths(page).forEach(::add)
-                PageJson.write(page)
+                NotebookJson.page(page)
             }
             note.attachments.forEach { if (it.path.isNotBlank()) add(it.path) }
         }
@@ -261,7 +240,7 @@ internal class NotebookFiles(
         fun entry(name: String) = checkNotNull(zip.getEntry(name)) { "Missing entry $name" }
         fun open(item: ZipEntry): InputStream = CheckedInput(zip.getInputStream(item), checkActive)
         zip.entries().asSequence().forEach { check(isSafeArchivePath(it.name)) { "Invalid entry ${it.name}" } }
-        requireLibraryManifest(JSONObject(open(entry("manifest.json")).use { it.reader().readText() }))
+        requireLibraryManifest(notebookReader.metadata(open(entry("manifest.json")).use { it.reader().readText() }))
         val sources = hashMapOf<String, Pair<Long, Long>>()
         val entries = hashMapOf<String, Pair<Long, Long>>()
         val index = entry("library.json.zst")
@@ -270,9 +249,9 @@ internal class NotebookFiles(
         val folderIds = libraryFolderIds(library)
         requireReaderFolders(library, folderIds)
         verifyReader(library, text, folderIds.toHashSet(), reader, checkActive)
-        val records = library.getJSONArray("notebooks")
-        check(records.length() == notebooks.size) { "Library index count differs" }
-        val paths = (0 until records.length()).associate { records.getJSONObject(it).getString("id") to records.getJSONObject(it).getString("path") }
+        val records = library.getArray("notebooks")
+        check(records.length == notebooks.size) { "Library index count differs" }
+        val paths = (0 until records.length).associate { records.getObject(it).getString("id") to records.getObject(it).getString("path") }
         check(paths.size == notebooks.size && paths.values.distinct().size == notebooks.size) { "Library index has duplicates" }
         notebooks.forEach { note ->
             var expectedStrokes = 0L; var expectedPoints = 0L
@@ -299,52 +278,52 @@ internal class NotebookFiles(
     }
 
     /** Reads every annotation back and, with [expected], compares each book and annotation with it. */
-    private fun verifyReader(library: JSONObject, text: () -> java.io.Reader, folderIds: Set<String>, expected: ReaderSnapshot?, checkActive: () -> Unit) {
+    private fun verifyReader(library: JObject, text: () -> java.io.Reader, folderIds: Set<String>, expected: ReaderSnapshot?, checkActive: () -> Unit) {
         fun digest() = java.security.MessageDigest.getInstance("SHA-256")
         fun java.security.MessageDigest.add(item: String) { update(item.toByteArray(Charsets.UTF_8)); update(0) }
         val found = digest()
-        readerBooks(library.optJSONObject("reader")).forEach { found.add(ReaderStore.backupDocument(ReaderStore.readDocument(it)).toString()) }
+        readerBooks(library.optObject("reader")).forEach { found.add(ReaderJson.backupDocument(ReaderJson.readDocument(it))) }
         LibraryJson.readAnnotations(text, limits) { book, json ->
             checkActive()
-            found.add("$book ${ReaderStore.writeAnnotation(ReaderStore.readAnnotation(json))}")
+            found.add("$book ${ReaderJson.annotation(ReaderJson.readAnnotation(json))}")
         }
         if (expected == null) return
         val wanted = digest()
         val books = expected.books(folderIds)
-        books.forEach { wanted.add(it.toString()) }
-        books.forEachIndexed { book, json ->
-            expected.forEachAnnotation(json.getString("id")) { checkActive(); wanted.add("$book ${ReaderStore.writeAnnotation(it)}") }
+        books.forEach { wanted.add(ReaderJson.backupDocument(it)) }
+        books.forEachIndexed { book, doc ->
+            expected.forEachAnnotation(doc.id) { checkActive(); wanted.add("$book ${ReaderJson.annotation(it)}") }
         }
         check(java.security.MessageDigest.isEqual(wanted.digest(), found.digest())) { "Reader data differs" }
     }
 
     // The checks of a library restore that verification shares, so an archive a restore would refuse never counts.
 
-    private fun requireSupportedManifest(manifest: JSONObject) =
+    private fun requireSupportedManifest(manifest: JObject) =
         requireUser(manifest.optString("format") in FolioFormat.archiveFormats && manifest.optInt("formatVersion") == 1, R.string.error_backup_unsupported) { "Unsupported backup archive version." }
 
-    private fun requireLibraryManifest(manifest: JSONObject) {
+    private fun requireLibraryManifest(manifest: JObject) {
         requireSupportedManifest(manifest)
         requireUser(manifest.optString("archiveType") == "library" && manifest.optString("compression") == "zip+zstd-json", R.string.error_backup_not_library) { "This is not a supported Folio library backup." }
     }
 
     /** Checks the library index's version and folders and returns the folder IDs. */
-    private fun libraryFolderIds(library: JSONObject): List<String> {
+    private fun libraryFolderIds(library: JObject): List<String> {
         requireUser(library.optInt("schemaVersion") == 1, R.string.error_backup_unsupported) { "Unsupported library schema version." }
-        val folders = library.optJSONArray("folders") ?: JSONArray()
-        val ids = (0 until folders.length()).map { folders.getJSONObject(it).getString("id") }
+        val folders = library.optArray("folders") ?: JArray()
+        val ids = (0 until folders.length).map { folders.getObject(it).getString("id") }
         requireUser(ids.distinct().size == ids.size, R.string.error_backup_damaged) { "Library backup has duplicate folder IDs." }
         return ids
     }
 
-    private fun readerBooks(reader: JSONObject?): List<JSONObject> = reader?.optJSONArray("documents")
-        ?.let { books -> (0 until books.length()).map { books.getJSONObject(it) } }.orEmpty()
+    private fun readerBooks(reader: JObject?): List<JObject> = reader?.optArray("documents")
+        ?.let { books -> (0 until books.length).map { books.getObject(it) } }.orEmpty()
 
-    private fun folderOf(book: JSONObject): String? = book.optString("folderId").takeIf { it.isNotBlank() }
+    private fun folderOf(book: JObject): String? = book.optString("folderId").takeIf { it.isNotBlank() }
 
-    private fun requireReaderFolders(library: JSONObject, folderIds: List<String>) {
+    private fun requireReaderFolders(library: JObject, folderIds: List<String>) {
         val known = folderIds.toHashSet()
-        readerBooks(library.optJSONObject("reader")).forEach { book ->
+        readerBooks(library.optObject("reader")).forEach { book ->
             requireUser(folderOf(book).let { it == null || it in known }, R.string.error_backup_damaged) { "A reader book references a missing folder." }
         }
     }
@@ -359,9 +338,7 @@ internal class NotebookFiles(
         return size to crc.value
     }
 
-    /** Every file a page refers to, one per reference: with the note's attachments, what [visitPaths] finds in its JSON. */
-    private fun pagePaths(page: NotebookPage): List<String> =
-        (page.images.map { it.path } + page.texts.flatMap { it.fontFiles }).filter { it.isNotBlank() }
+    private fun pagePaths(page: NotebookPage): List<String> = ArchivePaths.pagePaths(page)
 
     private fun zstdText(compressed: InputStream, limit: Long): java.io.Reader =
         java.io.InputStreamReader(BoundedInput(ZstdInputStream(compressed), limit), Charsets.UTF_8)
@@ -399,7 +376,7 @@ internal class NotebookFiles(
             if (entry.name != "manifest.json") return@use null
             val bytes = java.io.ByteArrayOutputStream()
             boundedCopy(zip, bytes, 64 * 1024)
-            JSONObject(bytes.toString("UTF-8")).optString("archiveType").takeIf { it in setOf("notebook", "library") }
+            notebookReader.metadata(bytes.toString("UTF-8")).optString("archiveType").takeIf { it in setOf("notebook", "library") }
         } }
     }.getOrNull()
 
@@ -415,7 +392,7 @@ internal class NotebookFiles(
             var expandedTotal = 0L
             var assetBytes = 0L
             var entryCount = 0
-            var manifest: JSONObject? = null
+            var manifest: JObject? = null
             input(uri).use { source -> ZipInputStream(source.buffered()).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
@@ -427,7 +404,7 @@ internal class NotebookFiles(
                             requireUser(manifest == null, R.string.error_backup_damaged) { "Library backup has duplicate manifests." }
                             val bytes = java.io.ByteArrayOutputStream()
                             expandedTotal += boundedCopy(zip, bytes, 64 * 1024)
-                            manifest = JSONObject(bytes.toString("UTF-8"))
+                            manifest = notebookReader.metadata(bytes.toString("UTF-8"))
                         }
                         entry.name == "library.json.zst" -> {
                             requireUser(libraryCompressed == null, R.string.error_backup_damaged) { "Library backup has duplicate notebook data." }
@@ -465,24 +442,24 @@ internal class NotebookFiles(
             val libraryJson = LibraryJson.readIndex(libraryText, limits)
             var decodedBytes = assetBytes + libraryPasses.maxOf { it.total }
             val oldFolderIds = libraryFolderIds(libraryJson)
-            val importedFolders = libraryJson.optJSONArray("folders") ?: JSONArray()
+            val importedFolders = libraryJson.optArray("folders") ?: JArray()
             val folderIdMap = mutableMapOf<String, String>()
             // Trashed items stay in Trash after a restore; their retention period restarts now.
             val restoredAt = System.currentTimeMillis()
-            val folders = (0 until importedFolders.length()).map { index ->
-                val folder = importedFolders.getJSONObject(index)
+            val folders = (0 until importedFolders.length).map { index ->
+                val folder = importedFolders.getObject(index)
                 val oldId = folder.getString("id")
                 val newId = UUID.randomUUID().toString(); folderIdMap[oldId] = newId
                 com.allient.folio.home.NoteFolder(newId, folder.optString("name", "Folder"), folder.optString("color", "sage"), folder.optString("style", "classic"),
                     if (folder.optLong("deletedAt", 0) > 0) restoredAt else 0, parentId = folder.optString("parentId").takeIf { it.isNotBlank() })
             }.map { folder -> folder.copy(parentId = folder.parentId?.let { folderIdMap[it] }) }
-            val records = libraryJson.optJSONArray("notebooks") ?: JSONArray()
-            requireUser(records.length() == archiveManifest.optInt("notebookCount", -1), R.string.error_backup_damaged) { "Library backup notebook count does not match its manifest." }
+            val records = libraryJson.optArray("notebooks") ?: JArray()
+            requireUser(records.length == archiveManifest.optInt("notebookCount", -1), R.string.error_backup_damaged) { "Library backup notebook count does not match its manifest." }
             val usedPaths = mutableSetOf<String>()
             val recordIds = mutableSetOf<String>()
-            val notebooks = (0 until records.length()).map { index ->
+            val notebooks = (0 until records.length).map { index ->
                 checkActive()
-                val record = records.getJSONObject(index)
+                val record = records.getObject(index)
                 val path = record.getString("path")
                 requireUser(path.startsWith("notebooks/") && path.endsWith("/notebook.json.zst") && usedPaths.add(path), R.string.error_backup_damaged) { "Invalid or duplicate notebook path in library index." }
                 requireUser(recordIds.add(record.getString("id")), R.string.error_backup_damaged) { "Library backup has duplicate notebook IDs." }
@@ -508,16 +485,16 @@ internal class NotebookFiles(
                 )
             }
             requireUser(jsonEntries.isEmpty(), R.string.error_backup_damaged) { "Library backup contains unreferenced notebook data." }
-            val downloaded = libraryJson.optJSONArray("downloadedTemplates")?.let { array ->
-                (0 until array.length()).map { array.getString(it) }.toSet()
+            val downloaded = libraryJson.optArray("downloadedTemplates")?.let { array ->
+                (0 until array.length).map { array.getString(it) }.toSet()
             }.orEmpty()
-            libraryJson.optJSONObject("reader")?.let { reader ->
+            libraryJson.optObject("reader")?.let { reader ->
                 // Reader backups contain metadata and source URI references only; they never carry book files.
                 requireReaderFolders(libraryJson, oldFolderIds)
                 readerBooks(reader).forEach { book -> folderOf(book)?.let { book.put("folderId", folderIdMap.getValue(it)) } }
                 // Last, in one transaction: a failure anywhere leaves the reader database as it was.
                 ReaderStore(context).use { store ->
-                    reader.getJSONArray("documents")
+                    reader.getArray("documents")
                     store.restore(reader.getInt("version"), readerBooks(reader)) { action ->
                         LibraryJson.readAnnotations(libraryText, limits) { book, json -> checkActive(); action(book, json) }
                     }
@@ -545,17 +522,6 @@ internal class NotebookFiles(
         // The first pass reads to the end of the data; the second may stop at the closing brace.
         return note to passes.maxOf { it.total }
     }
-
-    private fun archiveManifest(type: String, notebookCount: Int) = JSONObject()
-        .put("format", FolioFormat.ARCHIVE)
-        .put("formatVersion", 1)
-        .put("archiveType", type)
-        .put("createdAt", System.currentTimeMillis())
-        .put("compression", "zip+zstd-json")
-        .put("notebookSchema", FolioFormat.NOTEBOOK_SCHEMA)
-        .put("librarySchema", FolioFormat.LIBRARY_SCHEMA)
-        .put("encrypted", false)
-        .put("notebookCount", notebookCount)
 
     /**
      * Writes an archive to a temporary file, checks it with [verify] and only then gives it its name.
@@ -678,7 +644,7 @@ internal class NotebookFiles(
                 write(text)
             }) { page ->
                 checkActive()
-                val text = PageJson.write(page.copy(
+                val text = NotebookJson.page(page.copy(
                     images = page.images.map { it.copy(path = assets.entry(it.path)) },
                     texts = page.texts.map { item -> if (item.fontFiles.isEmpty()) item else item.copy(fontFiles = item.fontFiles.map(assets::entry)) },
                 ))
@@ -743,7 +709,7 @@ internal class NotebookFiles(
                                 else if (entry.name == "manifest.json") {
                                     val bytes = java.io.ByteArrayOutputStream()
                                     total += boundedCopy(zip, bytes, limits.metadataBytes, R.string.error_backup_data_too_large)
-                                    val manifest = JSONObject(bytes.toString("UTF-8"))
+                                    val manifest = notebookReader.metadata(bytes.toString("UTF-8"))
                                     requireSupportedManifest(manifest)
                                     requireUser(manifest.optString("compression") in setOf("zip-deflate", "zip+zstd-json"), R.string.error_backup_unsupported) { "Unsupported backup compression format." }
                                     requireUser(manifest.optString("archiveType") == "notebook", R.string.error_backup_is_library) { "This is a whole-library backup, which is not yet supported by the single-notebook import flow." }
@@ -1257,32 +1223,19 @@ internal class NotebookFiles(
         input(uri).use { source -> target.outputStream().use { boundedCopy(source, it, ReaderStore.MAX_DOCUMENT_BYTES, R.string.error_document_too_large) } }
     }
 
-    private fun boundedCopy(input: InputStream, output: OutputStream, limit: Long, @androidx.annotation.StringRes tooLarge: Int = R.string.error_file_too_large): Long {
-        val buffer = ByteArray(8192); var total = 0L
-        while (true) { val count = input.read(buffer); if (count < 0) break; total += count; requireUser(total <= limit, tooLarge) { "Selected file is too large." }; output.write(buffer, 0, count) }
-        return total
-    }
+    private fun boundedCopy(input: InputStream, output: OutputStream, limit: Long, @androidx.annotation.StringRes tooLarge: Int = R.string.error_file_too_large): Long =
+        copyBounded(input.source(), output.sink(), limit) { requireUser(false, tooLarge) { "Selected file is too large." }; error("unreachable") }
 
-    private fun visitPaths(value: Any, map: (String) -> String) {
-        when (value) {
-            is JSONObject -> value.keys().asSequence().toList().forEach { key ->
-                val child = value.get(key)
-                if (key == "path" && child is String && child.isNotBlank()) value.put(key, map(child)) else visitPaths(child, map)
-            }
-            is JSONArray -> (0 until value.length()).forEach { visitPaths(value.get(it), map) }
-        }
-    }
+    private fun visitPaths(value: Any, map: (String) -> String) = ArchivePaths.visit(value, map)
 
-    private fun isSafeArchivePath(path: String): Boolean = path.isNotBlank() &&
-        !path.startsWith('/') && !path.contains('\\') && path.split('/').all { it.isNotBlank() && it != "." && it != ".." } &&
-        (path == "notebook.json" || path == "notebook.json.zst" || path == "manifest.json" || path == "library.json" || path == "library.json.zst" || path.startsWith("notebooks/") || path.startsWith("assets/"))
+    private fun isSafeArchivePath(path: String) = ArchivePaths.isSafe(path)
 
     companion object {
         // Each page of a PDF imported as a notebook is one picture, so a library holds thousands of assets.
-        const val MAX_BACKUP_ENTRIES = 20_000
-        const val MAX_METADATA_BYTES = 32L * 1024 * 1024
-        const val MAX_ASSET_BYTES = 128L * 1024 * 1024
-        const val MAX_BACKUP_BYTES = 2048L * 1024 * 1024
+        const val MAX_BACKUP_ENTRIES = BackupSizes.MAX_BACKUP_ENTRIES
+        const val MAX_METADATA_BYTES = BackupSizes.MAX_METADATA_BYTES
+        const val MAX_ASSET_BYTES = BackupSizes.MAX_ASSET_BYTES
+        const val MAX_BACKUP_BYTES = BackupSizes.MAX_BACKUP_BYTES
         const val ZSTD_LEVEL = 3
         private const val WRITE_SLICE = 64 * 1024
         /** Some providers keep modification times only to the second or two. */

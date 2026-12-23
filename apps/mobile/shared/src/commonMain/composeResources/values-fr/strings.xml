@@ -4,4 +4,8 @@
     <string name="pref_language_title">Langue</string>
     <string name="pref_language_detail">Folio suit la langue de votre appareil. Si elle n'est pas disponible, Folio utilise l'anglais.</string>
     <string name="pref_language_system">Langue de l'appareil</string>
+    <string name="usage_title">Aidez à améliorer Folio</string>
+    <string name="usage_message">Folio peut partager des statistiques d'utilisation anonymes (écrans et fonctionnalités utilisés) et des rapports de plantage via Google Analytics et Crashlytics. Vos notes, livres, titres et noms de fichiers ne sont jamais partagés. Vous pouvez modifier ce choix à tout moment dans Préférences › Confidentialité.</string>
+    <string name="usage_allow">Autoriser</string>
+    <string name="usage_decline">Non merci</string>
 </resources>
