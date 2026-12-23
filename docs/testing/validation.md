@@ -5,6 +5,14 @@ description: "Test results for Folio on the Android tablet emulator: builds, ins
 
 Validated on the isolated `Knotes_Tablet` Android API 36 emulator, configured at 1200 × 1920. The XPPen tablet was disconnected during this work.
 
+## Version 1.0.57 (2026-12-23)
+
+The whole suite (602 device tests) ran split between the `Tab_API33` emulator (portrait, 512 MB heap) and the MNP1095. Lint has no errors, the shared tests pass and the R8 build opens.
+
+- **Emulator:** 13 failures came from the "What do you use Folio for?" question, which covers the library on a fresh install. Close it once before running the suite. After that every one of them passes, as do the reader, pen, palm, mesh and backup classes.
+- **MNP1095:** 13 tests fail in the same way on the exact 1.0.56 code, so they are not new: 5 in `ReaderReadScrollTest` (fast-scroll handle), 4 in `ReaderScrollPenTest` and 4 in `NotebookScrollPenTest` (a pen landing beside palms). They pass on the emulator. **Not investigated yet:** whether the cause is the tests on this tablet or the app. `BackupSnapshotTest.savesNeverFail…` also fails there on both versions (`SQLITE_BUSY`), and `BackupStreamingTest` needs a heap of 512 MB or less.
+- Do not open another app on a device while its tests run: it covers the screen and the reader tests fail.
+
 ## Build and instrumentation
 
 `ANDROID_SERIAL=emulator-5554 ./gradlew :androidApp:connectedDebugAndroidTest`

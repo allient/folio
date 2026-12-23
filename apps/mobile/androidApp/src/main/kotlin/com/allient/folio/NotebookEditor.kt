@@ -1396,7 +1396,7 @@ internal fun NotebookEditor(
                 }
                 "selection style" -> {
                     val selection = page.strokes.filter { it.id in selectedIds && editableLayer(it.layerId) }
-                    val fillable = selection.filter { it.points.size >= 3 && !ShapeConnections.isConnector(it) && (it.filled || SolidPen.isCoded(it) ||
+                    val fillable = selection.filter { it.points.size >= 3 && !ShapeConnections.isConnector(it) && (if (SolidPen.isCoded(it)) SolidPen.fills(it.points).isNotEmpty() else it.filled ||
                         (kotlin.math.abs(it.points.first().x - it.points.last().x) < .003f && kotlin.math.abs(it.points.first().y - it.points.last().y) < .003f)) }.map { it.id }.toSet()
                     var editingFill by remember { mutableStateOf(fillable.isNotEmpty()) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
