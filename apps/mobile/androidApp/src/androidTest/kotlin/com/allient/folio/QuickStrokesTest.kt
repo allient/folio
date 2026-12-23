@@ -11,6 +11,9 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.util.UUID
 
@@ -24,6 +27,25 @@ class QuickStrokesTest {
      */
     @Test fun aStrokeEndingDuringTheFrameOfTheOneBeforeStays() = quickStrokes(infinite = false)
     @Test fun aStrokeEndingDuringTheFrameOfTheOneBeforeStaysOnAnInfiniteCanvas() = quickStrokes(infinite = true)
+
+    /** On lift the page draws the stroke while the wet layer still shows it: a gap between the two was seen as a blink. */
+    @Test fun theSavedStrokeOverlapsItsWetCopy() = listOf(false, true).forEach { infinite -> editor(infinite) { canvas ->
+        pickSolidPen(canvas)
+        instrumentation.runOnMainSync {
+            val wet = canvas.frontInk
+            assumeTrue("Ink's low-latency layer is not used on this device", wet != null)
+            canvas.line(.4f)
+            assertTrue("The wet copy is still there", wet!!.hasPending)
+            assertFalse("The page already draws the stroke", wet.isPending(canvas.strokes.single().id))
+        }
+        Thread.sleep(50)
+        instrumentation.runOnMainSync { assertTrue("The wet copy outlives the page's next frames", canvas.frontInk!!.hasPending) }
+        Thread.sleep(1500)
+        instrumentation.runOnMainSync {
+            assertFalse("The wet copy goes afterwards", canvas.frontInk!!.hasPending)
+            assertEquals(1, canvas.strokes.size)
+        }
+    } }
 
     private fun quickStrokes(infinite: Boolean) = editor(infinite) { canvas ->
         val counts = mutableListOf<Int>()
@@ -43,6 +65,22 @@ class QuickStrokesTest {
         instrumentation.runOnMainSync { counts += canvas.strokes.size }
         assertEquals("Strokes on the page, frame by frame: $counts", counts.sorted(), counts)
         assertEquals("Strokes on the page, frame by frame: $counts", 6, counts.last())
+    }
+
+    /** Picks a pen that has a wet copy on the bar: the first pen of the device's owner may be a pencil, which has none. Picking is not saved. */
+    private fun pickSolidPen(canvas: InkCanvasView) {
+        val solid = setOf("Pen", "Gel pen", "Fineliner", "Fountain pen")
+        fun pens(node: AccessibilityNodeInfo?): List<AccessibilityNodeInfo> = if (node == null) emptyList() else
+            listOfNotNull(node.takeIf { it.viewIdResourceName?.contains("preset-") == true }) + (0 until node.childCount).flatMap { pens(node.getChild(it)) }
+        fun picked() = canvas.brush.name in solid && canvas.brush.color ushr 24 == 0xFF
+        if (picked()) return
+        // The first pen is the one in use: a click on it would open its settings over the bar.
+        val bar = pens(instrumentation.uiAutomation.rootInActiveWindow).drop(1)
+        for (pen in bar) {
+            pen.performAction(AccessibilityNodeInfo.ACTION_CLICK); Thread.sleep(400)
+            if (picked()) return
+        }
+        assumeTrue("No solid pen on the bar: ${bar.map { it.viewIdResourceName }}, ${canvas.brush}", false)
     }
 
     private fun InkCanvasView.line(y: Float) {

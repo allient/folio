@@ -1,4 +1,5 @@
-Folio 1.0.55
-- Zoomer avec deux doigts ne laisse plus de points et n’efface plus votre écriture.
-- Huit nouvelles polices manuscrites et 100 autres gratuites à ajouter d’un simple toucher.
-- Nouvelle aide pas à pas pour ajouter une police téléchargée.
+Folio 1.0.56
+- Reliez des formes par des flèches qui les suivent : ajoutez du texte, déplacez leurs angles, changez leur style.
+- L’embellissement fonctionne sur téléphone et télécharge le nécessaire à l’activation.
+- Mes couleurs : enregistrez, classez et supprimez vos propres couleurs.
+- Réglages du stylo simplifiés, et le trait ne clignote plus quand vous levez le stylo.

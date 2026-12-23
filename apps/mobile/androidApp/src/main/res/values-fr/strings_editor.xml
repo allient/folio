@@ -440,7 +440,12 @@
     <string name="editor_beautify_second_language">Deuxième langue</string>
     <string name="editor_beautify_second_none">Aucune</string>
     <string name="editor_beautify_off">Désactiver l\'embellissement</string>
-    <string name="editor_beautify_needs_language">Ouvrez Convertir en texte une fois pour télécharger la langue.</string>
+    <string name="editor_beautify_setup_title">Activer Embellir</string>
+    <string name="editor_beautify_setup_text">Embellir transforme votre écriture en texte soigné pendant que vous écrivez. Pour la lire, Folio doit d\'abord télécharger votre langue.</string>
+    <string name="editor_beautify_setup_size">Environ 20 Mo, une seule fois. Vos notes restent sur cet appareil.</string>
+    <string name="editor_beautify_setup_downloading">Téléchargement : %1$s…</string>
+    <string name="editor_beautify_setup_offline">Vous êtes hors ligne. Connectez-vous à Internet et réessayez.</string>
+    <string name="editor_beautify_needs_language">Embellir a besoin de votre langue. Touchez Embellir, puis Langue, pour la télécharger.</string>
     <string name="editor_own_template">Votre propre modèle</string>
     <string name="editor_own_template_choose">Choisir une image ou une page PDF</string>
     <string name="editor_own_template_detail">Verrouillé derrière votre écriture. Les pages ajoutées ensuite le reprennent.</string>

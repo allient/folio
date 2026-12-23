@@ -129,14 +129,20 @@ internal object HandwritingRecognizer {
 
     suspend fun isDownloaded(tag: String): Boolean = model(tag)?.let { RemoteModelManager.getInstance().isModelDownloaded(it).await() } ?: false
 
+    /** Downloads the model that reads [tag], unless it is here already. */
+    suspend fun download(tag: String): DigitalInkRecognitionModel {
+        val model = model(tag) ?: throw UserInputException(R.string.error_handwriting_language, "Handwriting in this language isn't supported.")
+        val manager = RemoteModelManager.getInstance()
+        if (!manager.isModelDownloaded(model).await()) manager.download(model, DownloadConditions.Builder().build()).await()
+        return model
+    }
+
     /**
      * Text candidates for [strokes], best first. Strokes use the page's normalized coordinates; they
      * are scaled to document units so the recognizer sees the real proportions of the writing.
      */
     suspend fun recognize(strokes: List<InkStroke>, tag: String): List<String> {
-        val model = model(tag) ?: throw UserInputException(R.string.error_handwriting_language, "Handwriting in this language isn't supported.")
-        val manager = RemoteModelManager.getInstance()
-        if (!manager.isModelDownloaded(model).await()) manager.download(model, DownloadConditions.Builder().build()).await()
+        val model = download(tag)
         val ink = Ink.builder().apply {
             var clock = 0L // Strokes keep their own timing; consecutive strokes get increasing times.
             strokes.filter { it.points.isNotEmpty() }.forEach { stroke ->

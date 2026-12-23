@@ -63,6 +63,7 @@ No automated test suite was run for this update. The new retained import/audio p
 
 - Keep the Save icon mounted and visually stable during automatic background saves; previously every stroke briefly replaced it with a spinner. Save errors still expose the retry action.
 - Invalidate the dry canvas immediately in the Ink finished callback, alongside removal of wet strokes. Do not defer that handoff invalidation through postInvalidateOnAnimation, which can leave the dry display list one frame behind. Normal move redraws remain frame scheduled.
+- Opaque ink overlaps (issue #33): the page draws the saved stroke as soon as the pen lifts, and `FrontBufferedInkController` finishes the wet stroke 100 ms later (`HANDOFF_OVERLAP_MS`). Finishing makes Ink hide its layer, and an iQOO Neo 10 (Android 16) showed that 1 to 3 frames before the page, so each new stroke blinked. Translucent ink still swaps in one UI loop, because two copies would look darker.
 - Compilation and tablet installation do not establish that a rapid visual artifact is resolved on physical hardware; confirm by writing repeated short strokes on the tablet.
 
 ## Full-range pressure dynamics (2026-10-16)

@@ -1,4 +1,5 @@
-Folio 1.0.55
-- O zoom com dois dedos não deixa mais pontos nem apaga o que você escreveu.
-- Oito novas fontes manuscritas e mais 100 gratuitas para adicionar com um toque.
-- Nova ajuda passo a passo para adicionar uma fonte baixada.
+Folio 1.0.56
+- Ligue formas com setas que as acompanham: adicione texto, mova os cantos e mude o estilo.
+- O embelezamento funciona em celulares e baixa o necessário ao ser ativado.
+- Minhas cores: salve, ordene e remova suas próprias cores.
+- Ajustes da caneta mais simples, e o traço não pisca mais ao levantar a caneta.

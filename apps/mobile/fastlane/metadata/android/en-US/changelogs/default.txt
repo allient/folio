@@ -1,4 +1,5 @@
-Folio 1.0.55
-- Zooming with two fingers no longer leaves dots or erases your writing.
-- Eight new handwritten fonts, and 100 more free ones to add with a tap: Font → Add font.
-- New step-by-step help to add a font you downloaded.
+Folio 1.0.56
+- Join shapes with arrows that follow them: add text, move their corners, change their style.
+- Beautify works on phones and downloads what it needs when you turn it on.
+- My colors: save, reorder and remove your own pen colors.
+- Simpler pen settings, and strokes no longer flicker when you lift the pen.

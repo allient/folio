@@ -51,3 +51,9 @@ adb -s <serial> shell dumpsys window displays | grep -o "cur=[0-9x]*" | head -1 
 ```
 
 Then run the failed classes again before looking for a bug in the app. `just test-affected --run` picks the rotation by itself; `just test-device`, a direct Gradle run and `adb shell am instrument` do not.
+
+## Tests that depend on the device's settings
+
+- `BackupStreamingTest` and `ReaderBackupStreamingTest` ask for a heap of 512 MB or less and stop with `heap 603979776` on `Knotes_Tablet` (576 MB). On the emulator: `adb root`, then `adb shell "setprop dalvik.vm.heapsize 512m; stop; start"`; it lasts until the emulator restarts.
+- Device tests run with the settings saved in Folio Dev. A test that counts strokes turns **Beautify** off itself, and one that needs Ink's low-latency layer picks a solid pen: a pencil has none.
+- `ReaderReadScrollTest.oneFingerScrollsAfterALongPress` fails on `Knotes_Tablet` since 1.0.55 or earlier (seen 2026-12-23 on the 1.0.55 code too); not looked into yet.

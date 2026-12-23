@@ -32,18 +32,22 @@ internal class FrontBufferedInkController(
     private var attached = false
     val hasActive: Boolean get() = active != null
     val hasPending: Boolean get() = pending.isNotEmpty()
-    fun isPending(modelId: String) = pending.values.any { it.id == modelId }
+    /** Strokes the page must not draw yet: see-through ink would look darker while the wet layer still shows it too. */
+    fun isPending(modelId: String) = pending.values.any { it.id == modelId && !overlaps(it) }
+
+    private fun overlaps(stroke: InkStroke) = android.graphics.Color.alpha(stroke.color) == 255
 
     private val finished = object : InProgressStrokesFinishedListener {
         override fun onStrokesFinished(strokes: Map<InProgressStrokeId, Stroke>) {
             val view = authoring ?: return
             if (!attached) return
-            for ((id, stroke) in strokes) {
-                pending.remove(id)?.let { source -> engine.cacheCompleted(source, stroke) }
+            var reveal = false
+            for ((id, stroke) in strokes) pending.remove(id)?.let { source ->
+                if (!overlaps(source)) { engine.cacheCompleted(source, stroke); reveal = true }
             }
-            // Reveal saved vector strokes and remove their wet-layer copies in the SAME
-            // UI loop, as required by Ink's handoff contract (especially translucent ink).
-            onVisibilityChanged()
+            // Reveal translucent strokes and remove their wet-layer copies in the SAME UI loop, as
+            // required by Ink's handoff contract. The page already shows the opaque ones.
+            if (reveal) onVisibilityChanged()
             view.removeFinishedStrokes(strokes.keys)
         }
     }
@@ -111,7 +115,12 @@ internal class FrontBufferedInkController(
         pending[id] = source
         active = null; lastPoint = null; activeStyle = null
         // Last accepted sample only. No fabricated nib-lift coordinate or zero-pressure tail.
-        authoring?.finishStroke(input(last, style), id)
+        val end = input(last, style)
+        val view = authoring
+        // Finishing makes Ink hide the wet layer, and some phones show that a few frames before the page with the saved
+        // stroke, so the stroke blinked (issue #33). The page draws opaque ink at once and the wet copy stays a little longer.
+        if (!overlaps(source)) view?.finishStroke(end, id)
+        else host.postDelayed({ if (view != null && authoring === view && id in pending) view.finishStroke(end, id) }, HANDOFF_OVERLAP_MS)
         onVisibilityChanged()
     }
 
@@ -145,6 +154,11 @@ internal class FrontBufferedInkController(
         authoring = null
         if (view != null) host.removeView(view)
         onVisibilityChanged()
+    }
+
+    private companion object {
+        /** Longer than the frames the page needs to reach the screen, at any refresh rate. */
+        const val HANDOFF_OVERLAP_MS = 100L
     }
 
     private fun hasSurface(view: View): Boolean = view is SurfaceView ||

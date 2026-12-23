@@ -124,10 +124,10 @@ class MixedHandwritingTest {
 
     private class Replaced(val strokes: List<InkStroke>, val text: String, val replacing: List<String>, val made: List<String>)
 
-    private fun beautify(steps: List<(NotebookPage) -> NotebookPage>): List<Replaced> {
+    private fun beautify(steps: List<(NotebookPage) -> NotebookPage>, first: String = "hi", second: String = "en-US"): List<Replaced> {
         val prefs = context.getSharedPreferences("handwriting", android.content.Context.MODE_PRIVATE)
         val before = prefs.all.toMap()
-        HandwritingRecognizer.setLanguage(context, "hi"); HandwritingRecognizer.setSecondLanguage(context, "en-US")
+        HandwritingRecognizer.setLanguage(context, first); HandwritingRecognizer.setSecondLanguage(context, second)
         val calls = mutableListOf<Replaced>()
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -196,6 +196,23 @@ class MixedHandwritingTest {
         val calls = beautify(listOf({ it.copy(strokes = first) }, { it.copy(strokes = it.strokes + below) }))
         assertEquals(emptyList<String>(), calls[1].replacing)
         assertEquals(below.map { it.id }, calls[1].strokes.map { it.id })
+    }
+
+    // A heading and a smaller word touching it, or a word written zoomed out and one written later over it at 200 %: the
+    // small word was taken for a sign of the big one, and its ink was gone.
+    @Test fun aSmallWordTouchingABigOneIsReadOnItsOwn() {
+        val heading = WrittenInk.write("Hello", 60f, 200f, size = 90f)
+        val bottom = heading.maxOf { s -> s.points.maxOf { it.y } } * 960f
+        val spots = mapOf("under" to (70f to bottom - 10f), "over" to (90f to bottom - 50f))
+        for ((where, spot) in spots) for (languages in listOf("en-US" to "", "hi" to "en-US")) {
+            val small = WrittenInk.write("notes", spot.first, spot.second, size = 45f)
+            assertTrue(where, HandwritingLayout.belongsTo(small, heading))
+            val calls = beautify(listOf({ it.copy(strokes = heading) }, { it.copy(strokes = it.strokes + small) }), languages.first, languages.second)
+            assertEquals(where, emptyList<String>(), calls[1].replacing)
+            assertEquals(where, small.map { it.id }, calls[1].strokes.map { it.id })
+            // With Hindi first, the model itself may misread so small a word.
+            if (languages.second.isEmpty()) assertEquals(where, "notes", calls[1].text)
+        }
     }
 
     private fun assertNotNullText(text: String?): String { assertNotNull(text); return text!! }

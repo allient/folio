@@ -39,10 +39,10 @@ internal object GroupSelection {
         val texts = base.texts.map { text ->
             if (text.id !in members.texts || !editable(text.layerId)) text
             else if (text.kind == "plain") text.copy(x = motion.x(text.x * width, text.y * height) / width, y = motion.y(text.x * width, text.y * height) / height,
-                size = (text.size * scale).coerceIn(6f, 400f), rotation = turned(text.rotation))
+                size = (text.size * scale).coerceIn(6f, maxOf(400f, text.size)), rotation = turned(text.rotation))
             // Cards keep their upright box: they move and grow, they do not turn.
             else text.copy(x = motion.x(text.x * width, text.y * height) / width, y = motion.y(text.x * width, text.y * height) / height,
-                size = (text.size * scale).coerceIn(6f, 400f), boxWidth = (text.boxWidth * scale).coerceIn(.08f, 1f))
+                size = (text.size * scale).coerceIn(6f, maxOf(400f, text.size)), boxWidth = (text.boxWidth * scale).coerceIn(.08f, 1f))
         }
         val images = base.images.map { image ->
             if (image.id !in members.images || !editable(image.layerId)) image

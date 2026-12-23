@@ -434,7 +434,12 @@
     <string name="editor_beautify_second_language">दूसरी भाषा</string>
     <string name="editor_beautify_second_none">कोई नहीं</string>
     <string name="editor_beautify_off">सुंदर बनाना बंद करें</string>
-    <string name="editor_beautify_needs_language">भाषा डाउनलोड करने के लिए एक बार टेक्स्ट में बदलें खोलें.</string>
+    <string name="editor_beautify_setup_title">सुंदर चालू करें</string>
+    <string name="editor_beautify_setup_text">सुंदर आपके लिखते समय ही लिखावट को साफ़ टेक्स्ट में बदल देता है। उसे पढ़ने के लिए Folio को पहले आपकी भाषा डाउनलोड करनी होगी।</string>
+    <string name="editor_beautify_setup_size">लगभग 20 MB, सिर्फ़ एक बार। आपके नोट्स इसी डिवाइस पर रहते हैं।</string>
+    <string name="editor_beautify_setup_downloading">%1$s डाउनलोड हो रही है…</string>
+    <string name="editor_beautify_setup_offline">आप ऑफ़लाइन हैं। इंटरनेट से कनेक्ट करें और फिर से कोशिश करें।</string>
+    <string name="editor_beautify_needs_language">सुंदर को आपकी भाषा चाहिए। डाउनलोड करने के लिए सुंदर पर टैप करें, फिर भाषा पर।</string>
     <string name="editor_own_template">आपका अपना टेम्पलेट</string>
     <string name="editor_own_template_choose">कोई इमेज या PDF पेज चुनें</string>
     <string name="editor_own_template_detail">आपकी लिखावट के पीछे लॉक रहता है। इसके बाद जोड़े गए पेज इसे कॉपी करते हैं।</string>

@@ -52,11 +52,12 @@ private val RailIds = listOf("Template", "Paper", "Pins", "Pan", "Layers", "Shap
  * tool existed gets it once, then follows the user's choice.
  */
 internal fun initialToolbarTools(saved: Set<String>?, blocksAdded: Boolean, laserAdded: Boolean, pagesAdded: Boolean, studyAdded: Boolean = true,
-                                 stampsAdded: Boolean = true, profession: String = Professions.UNSET): Set<String> {
+                                 stampsAdded: Boolean = true, profession: String = Professions.UNSET, beautifyAdded: Boolean = true): Set<String> {
     if (saved == null) return Professions.toolbar(profession).toSet()
     return (if (blocksAdded) saved else saved + setOf("Table", "Stickers", "Sticky", "Ruler"))
         .let { if (laserAdded) it else it + "Laser" }.let { if (pagesAdded) it else it + "Pages" }
         .let { if (studyAdded) it else it + "Study" }.let { if (stampsAdded) it else it + "Stamps" }
+        .let { if (beautifyAdded) it else it + "Beautify" }
 }
 
 internal fun readRailOrder(preferences: SharedPreferences): List<String> = mergedOrder(preferences.getString(OrderKey, null)?.split('|').orEmpty(), RailIds)

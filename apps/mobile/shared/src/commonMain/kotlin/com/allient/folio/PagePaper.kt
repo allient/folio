@@ -113,8 +113,8 @@ object PagePaper {
     /** What the default dark ink writes as on bare dark paper. */
     const val LIGHT_INK: Int = 0xFFF1F1EC.toInt()
 
-    /** The default pens' ink and the default shape and text colour, without alpha. */
-    private val DEFAULT_INKS = setOf(0x232927, 0x252525)
+    /** The blacks Folio itself gives its pens (ballpoint and the rest, fountain pens, 4B and 6B pencils), shapes and text, without alpha. */
+    private val DEFAULT_INKS = setOf(0x232927, 0x252525, 0x242629, 0x292623, 0x25221F)
 
     /**
      * [color] as it should read on bare dark paper of [paper]: only the app's default dark ink turns light, keeping

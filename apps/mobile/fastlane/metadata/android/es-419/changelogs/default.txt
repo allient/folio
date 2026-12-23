@@ -1,4 +1,5 @@
-Folio 1.0.55
-- Hacer zoom con dos dedos ya no deja puntos ni borra lo escrito.
-- Ocho fuentes manuscritas nuevas y otras 100 gratis que se agregan con un toque: Fuente → Añadir fuente.
-- Nueva ayuda paso a paso para agregar una fuente descargada.
+Folio 1.0.56
+- Une figuras con flechas que las siguen: agrega texto, mueve sus esquinas y cambia su estilo.
+- Embellecer funciona en celulares y descarga lo necesario al activarlo.
+- Mis colores: guarda, ordena y quita tus propios colores.
+- Ajustes del lápiz más simples, y el trazo ya no parpadea al levantar el lápiz.
