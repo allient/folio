@@ -60,4 +60,35 @@ class StampsTest {
         val (l, _, r, _) = Stamps.bounds(Stamps.outline(stamp("c", Stamps.TEACHING) { circle(50f, 50f, 20f) }))
         assertEquals(30f, l, .01f); assertEquals(70f, r, .01f)
     }
+
+    private fun points(stamp: Stamps.Stamp) = Stamps.placed(stamp, .5f, .5f, 200f, 600f, 960f).let { line ->
+        (0 until line.size / 3).map { InkPoint(line[it * 3], line[it * 3 + 1], line[it * 3 + 2]) }
+    }
+
+    @Test fun aFillPaintsTheClosedLinesOfAStamp() {
+        // Two outlines, one inside the other and drawn the other way round, and an open line.
+        val s = stamp("f", Stamps.TEACHING) {
+            shape(0f, 0f, 100f, 0f, 100f, 100f, 0f, 100f); shape(20f, 20f, 20f, 40f, 40f, 40f, 40f, 20f); line(0f, 0f, 50f, 50f, 90f, 10f)
+        }
+        val fills = SolidPen.fills(points(s))
+        assertEquals(2, fills.size)
+        fun turn(line: List<InkPoint>) = line.indices.sumOf { i -> val a = line[i]; val b = line[(i + 1) % line.size]; (a.x * b.y - b.x * a.y).toDouble() }
+        assertTrue(fills.all { turn(it) > 0 }, "Outlines that turn the same way leave no hole")
+        assertTrue(SolidPen.fills(points(stamp("o", Stamps.TEACHING) { line(0f, 0f, 50f, 50f, 90f, 10f) })).isEmpty())
+    }
+
+    @Test fun everyClosedPathOfEveryStampCanBeFilled() {
+        for (stamp in Stamps.all) {
+            val closed = stamp.paths.count { it.closed && it.points.size >= 6 }
+            assertTrue(SolidPen.fills(points(stamp)).size >= closed, "${stamp.id}: $closed closed lines")
+        }
+    }
+
+    @Test fun aSolidIsStillFilledByItsSilhouette() {
+        for (kind in SolidPen.kinds) {
+            val coded = SolidPen.points(kind, androidx.compose.ui.geometry.Offset(.1f, .1f), androidx.compose.ui.geometry.Offset(.5f, .5f))!!
+                .map { (at, code) -> InkPoint(at.x, at.y, code) }
+            assertEquals(listOf(SolidPen.silhouette(coded)), SolidPen.fills(coded), "$kind")
+        }
+    }
 }

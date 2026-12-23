@@ -73,6 +73,7 @@ The editor (`addStamp`) inserts it as **one `shape-v1` stroke**, so it can be mo
 - It goes in the middle of the view, a third of the visible width across.
 - It takes the pen's colour, made light on dark paper.
 - It is selected in Lasso mode when placed.
+- **Fill** (Selection style or the Fill tool) paints every line of the stamp that ends where it began, under its lines (`SolidPen.fills`). Open lines, such as the vessels of the heart, stay unpainted, and a stamp with no closed line has **Fill** turned off (issue #34).
 
 **The picker.** The panel is `StampPicker.kt`: the **Stamps** rail button (added once with `toolbarStampsAdded`), or Insert or More when the button is off the rail.
 - It has group chips, ordered by field, and a Recent group.

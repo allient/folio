@@ -44,7 +44,10 @@ internal object InkGeometry {
         if (box.right + EPSILON < left || box.left - EPSILON > right ||
             box.bottom + EPSILON < top || box.top - EPSILON > bottom) return false
         if (ShapeConnections.isConnector(stroke)) return ShapeConnections.parts(stroke).any { intersects(it, polygon) }
-        if (stroke.filled) return FilledInkEraser.intersectsPolygon(stroke, polygon)
+        if (stroke.filled && SolidPen.isCoded(stroke)) {
+            // The painted parts, then the lines below: a stamp also has open ones.
+            if (SolidPen.fills(stroke.points).any { FilledInkEraser.intersectsPolygon(stroke.copy(points = it), polygon) }) return true
+        } else if (stroke.filled) return FilledInkEraser.intersectsPolygon(stroke, polygon)
         val points = stroke.points
         for (p in points) if (contains(Offset(p.x, p.y), polygon)) return true
         for (index in 0 until points.lastIndex) {

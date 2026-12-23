@@ -28,6 +28,7 @@ internal object FilledInkEraser {
      */
     fun cut(stroke: InkStroke, from: Offset, to: Offset, radius: Float, width: Float, height: Float,
             wholeStroke: Boolean): List<InkStroke> {
+        if (SolidPen.isCoded(stroke)) return cutCoded(stroke, from, to, radius, width, height, wholeStroke)
         val whole = erase(stroke, from, to, radius, width, height, wholeStroke)
         val fill = stroke.fillColor
         val twoColours = stroke.engine != FORMAT && fill != null && fill != stroke.color && stroke.color ushr 24 != 0
@@ -41,6 +42,34 @@ internal object FilledInkEraser {
         if (!rest.op(ring, eraser, Path.Op.DIFFERENCE)) return listOf(whole)
         val border = points(rest, width, height)?.let { stroke.copy(points = it, engine = FORMAT, fillColor = null,
             id = if (inside == null) stroke.id else UUID.randomUUID().toString()) }
+        return listOfNotNull(inside, border)
+    }
+
+    /** [cut] for a 3D solid or a stamp, whose points are several lines: joining them all would paint what lies between them. */
+    private fun cutCoded(stroke: InkStroke, from: Offset, to: Offset, radius: Float, width: Float, height: Float,
+                         wholeStroke: Boolean): List<InkStroke> {
+        fun Path.add(points: List<InkPoint>) {
+            moveTo(points[0].x * width, points[0].y * height)
+            for (i in 1 until points.size) lineTo(points[i].x * width, points[i].y * height)
+        }
+        val fill = Path().apply { SolidPen.fills(stroke.points).forEach { add(it); close() } }
+        val thickness = stroke.width * width / 600f
+        val ink = Path()
+        if (stroke.color ushr 24 != 0) for ((hidden, lines) in SolidPen.lines(stroke.points).groupBy { it[1].pressure == SolidPen.HIDDEN }) {
+            val paint = strokePaint(thickness).apply {
+                if (hidden) pathEffect = android.graphics.DashPathEffect(floatArrayOf(thickness.coerceAtLeast(1f) * 3f, thickness.coerceAtLeast(1f) * 3f), 0f)
+            }
+            val drawn = Path(); paint.getFillPath(Path().apply { lines.forEach { add(it) } }, drawn)
+            ink.op(drawn, Path.Op.UNION)
+        }
+        val eraser = eraserPath(from, to, radius)
+        fun touched(path: Path) = Path().let { it.op(path, eraser, Path.Op.INTERSECT) && !it.isEmpty }
+        if (!touched(fill) && !touched(ink)) return listOf(stroke)
+        if (wholeStroke) return emptyList()
+        fun rest(path: Path, color: Int) = Path().takeIf { it.op(path, eraser, Path.Op.DIFFERENCE) }?.let { points(it, width, height) }
+            ?.let { stroke.copy(points = it, engine = FORMAT, color = color, fillColor = null, lineStyle = "solid") }
+        val inside = rest(fill, stroke.fillColor ?: stroke.color)
+        val border = rest(ink, stroke.color)?.let { if (inside == null) it else it.copy(id = UUID.randomUUID().toString()) }
         return listOfNotNull(inside, border)
     }
 
