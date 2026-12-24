@@ -36,7 +36,7 @@ packages/viewer/             The web app of **FolioDrop** (showing notes in a br
 packages/brand/              Brand kit v1.0 (logo, icons, Android launcher resources, guide)
 .argent/flows/               Recorded UI automation flows
 .github/workflows/docs.yml   Docs deploy
-.github/workflows/release.yml Tag `vX.Y.Z`: signed AAB to Play (Internal) and stable GitHub Release
+.github/workflows/release.yml Tag `vX.Y.Z`: signed AAB to Play (Internal), stable GitHub Release with the APK and, when the desktop app changed, its installers
 justfile                     Common tasks (`just` lists them)
 ```
 
@@ -220,7 +220,7 @@ Known: 5 `InkCanvasViewTest` cases (selection drag, sparse shape erase, fill-cut
 
 ## Releases (Google Play)
 
-Builds and uploads run with fastlane, on the maintainer's machine or from the tag workflow `.github/workflows/release.yml` (tag `vX.Y.Z` on `main`, `production` environment secrets, approval by the maintainer, AAB to Internal testing, stable GitHub Release with the signed APK, lane `ci_release`; manual runs are dry runs only). Promotion to Production stays manual. Don't add other app build or release workflows, and no Dev APK is published: only versions released from a tag.
+Builds and uploads run with fastlane, on the maintainer's machine or from the tag workflow `.github/workflows/release.yml` (tag `vX.Y.Z` on `main`, `production` environment secrets, approval by the maintainer, AAB to Internal testing, stable GitHub Release with the signed APK, lane `ci_release`; manual runs are dry runs only). When `desktopApp/` or `link/` changed since the tag before, the job `desktop` there also builds the Mac (Apple silicon) and Windows installers, unsigned and without secrets, for the same Release; its failure never stops the Android release. Promotion to Production stays manual. Don't add other app build or release workflows, and no Dev APK is published: only versions released from a tag.
 
 - Store listing (`en-US`, `es-419`), icon, feature graphic and screenshots: `apps/mobile/fastlane/metadata/android/`.
 - Signing: `apps/mobile/keystore.properties` (git-ignored) or the `FOLIO_UPLOAD_*` environment variables. Never commit keystores, passwords or `play-service-account.json`.

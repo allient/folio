@@ -31,7 +31,8 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi)
             packageName = "Folio"
-            packageVersion = "1.0.0"
+            // The release workflow passes the version of the tag.
+            packageVersion = (findProperty("desktopVersion") as String?) ?: "1.0.0"
             description = "Folio: shows your handwritten notes on the computer"
             vendor = "Allient"
             // What suggestRuntimeModules finds; the installed app has only these parts of Java.

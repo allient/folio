@@ -275,6 +275,10 @@ The APK is left at `apps/mobile/androidApp/build/outputs/apk/release/androidApp-
 
 Manual runs are always dry runs: the workflow refuses a manual run that is not, so a Google Play upload and a GitHub Release only come from a version tag. To try the whole build without publishing, run the workflow by hand (Actions → Release → Run workflow, branch `main`, `dry_run` on). It builds, signs and verifies, prints the APK SHA-256 and the certificate fingerprint, and uploads nothing, creates no Release and no artifact. It still waits for the `production` approval, because it uses the signing secrets.
 
+### Desktop installers
+
+When `apps/mobile/desktopApp` or `apps/mobile/link` changed since the tag before, the job `desktop` tests the desktop app and builds `Folio-Desktop-X.Y.Z-mac-apple-silicon.dmg` and `Folio-Desktop-X.Y.Z-windows.msi`, which join the same GitHub Release, `SHA256SUMS.txt` and attestation. A dry run builds them too and keeps nothing. The job has no secrets and can only read the repository. If it fails, the Android release goes on without the installers. A Release without them means that the last ones are still current, or that the job failed: check the run. They are **not signed**, so macOS and Windows warn before opening them.
+
 ### Signing: Play versus GitHub
 
 The AAB goes to Play, which re-signs the app with Play's own app signing key. The APK on GitHub is signed with the **upload key**, so it has a different signature: it can be installed on its own, but it will not update over an installation from Play (and the Play version will not update over it). Uninstalling first deletes the app's local data. Recommend Play to everyone; keep the GitHub APK for people without Play.
