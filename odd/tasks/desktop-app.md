@@ -14,9 +14,15 @@ Tests: `:shared:jvmTest`, `:shared:testAndroidHostTest`, `:desktopApp:test`. Des
 - S7 "keep an encrypted copy": the computer keeps the notes encrypted, with the key in the system's own store, shows them at the next start, and has a button that removes them. In the clear they are only in a temporary folder while Folio runs.
 - S8 Texts in the seven languages.
 - S9 "contineu with misisnf task on te app": the tablet sends its library to the computer over the same network, encrypted, after the person compares a code once; only while its screen is open. (The plan in the design notes, agreed on 2026-12-23: same network, no cloud.)
-- Out of scope now: sending only changes, sending books, live view, MCP, editing, signing the installers.
+- Out of scope now: MCP, editing, signing the installers, publishing.
 
 - S10 (web app, first to ship; user, 2026-12-23): "quiero que la webapp sea la misma qpero brindar dos opciones la reocmendada usando la pagina de folio y la otras cuando no tengan conexiona internet." "I think wthis webapp will be first than desktop app the desktop app is teh ppleted version'" "trabaja e a webapp no es importane el mcp por ahora" "the webapp debe ser resonsive.. y contener la sfeature que si s epeude crear".
+- S11 "wants live view of tablet drawing on the PC, MCP, sending books, GPU rendering", "same network only, no cloud; no pen on PC; first version read-only (page/PDF), editing with text blocks Excalidraw-style later" (notes of 2026-12-23), and "the desktop app is teh ppleted version'": the desktop app does at least what the web app does.
+  - S11.1 Live view: with the tablet connected, the computer shows the note open there as it is written, follows its page (**Follow**) and marks the note. The person writes meanwhile: sharing goes on without its screen, with a sign and **Stop**. A paired computer needs no code.
+  - S11.2 Only what changed is sent, and the kept encrypted copy follows, deletions and Trash included. A broken-off update never damages that copy.
+  - S11.3 PDF and EPUB files dropped or chosen go to the tablet's reader library, with progress and a result, without opening there. `.folio` and `.knotes` files still open.
+  - S11.4 A notebook or one page is saved as PDF with the system's dialog, also without the tablet.
+  - S11.5 Full screen, folders, search, keyboard, dark theme and small windows, as in the web app.
 
 ## Tasks
 
@@ -28,6 +34,10 @@ Tests: `:shared:jvmTest`, `:shared:testAndroidHostTest`, `:desktopApp:test`. Des
 - [x] T6 S7: encrypted copy, key in the Keychain or DPAPI, remove button. Inline. Risk item 2. 21 tests; the packaged app brought the notes back after a restart with the file deleted. DPAPI not run (no Windows here).
 - [x] T7 S9: `:link`, the Android screen and the desktop dialog. Inline. Risk items 2 and 3 (a new permission). 12 link tests, 24 desktop tests, 2 device tests; a real library went from an emulator to the Mac. Not run: a physical tablet, Android 17's permission, finding a tablet with mDNS from Android.
 - [x] T8 S10: `packages/viewer`, `ViewServer`, `BrowserShare.kt`, `/view/` on the website. Inline. Risk items 2 and 3. 9 server tests, 3 page tests, 5 device tests; real Chrome against an emulator: codes, library, search, live writing (0.26 s), PDF, book, phone and tablet widths, and the page from the tablet over plain `http://`. Not run: Safari, Firefox, Android 17's permission, a physical tablet. `/view/` is not published.
+- [x] T9 S11.1 S11.2: `LinkSession` in `:link` (connection that stays, `FOLIOLINK2`), `LibraryFeed` in `shared` (what to tell, names by content), `TabletMirror` and `KeptNotes` on the desktop, `ComputerLink` sharing at app level. Inline. Risk items 2, 3 and 4. `LinkTest`, 5 feed tests, desktop flow tests against a real `LinkServer`, 4 device tests. The desktop code against Folio on an emulator: code, library, a pen stroke seen 0.07 s after it ended, a PDF sent and opened there, **Stop** from the reader. Not run: a physical tablet, Android 17's permission, Windows, a big library over real Wi-Fi.
+- [x] T10 S11.3: books over the same connection; `ReceivedBooks` shared with the browser. Inline. Risk item 2. Tested with T9.
+- [x] T11 S11.4: `NotePdf`, its own small writer: Skiko has no PDF support. Pages are pictures, so their text can't be selected. Inline. Risk: none. 3 tests; macOS opens the files.
+- [x] T12 S11.5: full screen, Ctrl/Command F, dates and the live mark on the cards, folders behind a button under 720 dp. Inline. Risk: none. Flow tests at 1180 and 480 dp.
 
 ## Log
 
@@ -43,3 +53,4 @@ Tests: `:shared:jvmTest`, `:shared:testAndroidHostTest`, `:desktopApp:test`. Des
 - 2026-12-23, web app: the browser compares a code every time and only one browser is shown at a time. **Show on a computer** appears in dev builds only until the desktop app ships.
 - 2026-12-23, independent review of T8: three blockers, fixed and tested. A double tap on **Same code** also approved the next caller (a yes now counts only after its question was there for a second); turning the reader ended the sharing; a book with a name over 100 characters lost its ending and was refused. Also fixed: the sign with Stop shows in the reader too, a caller that never reads can't hold the place of the next, six connections per address, pings on their own thread, files of broken-off transfers are removed.
 - L5 2026-12-23: "pidele a otro agente que contienu trabajando con la desktop app porque siento que flatan fucnioanlidades solicidas" (work continues on `feature/desktop-app-next`).
+- 2026-12-23, T9 to T12: the backup file that was sent whole each time is gone; both sides need this version (`FOLIOLINK2`), pairings stay valid. An infinite canvas follows what is written, not the tablet's zoom and position. The stroke under the pen shows when it is lifted, as in the web app. MCP waits ("no es importane el mcp por ahora").
