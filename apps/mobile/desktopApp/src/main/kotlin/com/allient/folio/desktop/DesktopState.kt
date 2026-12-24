@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.allient.folio.Notebook
+import com.allient.folio.uploadAbout
 import com.allient.folio.home.above
 import com.allient.folio.desktop.resources.Res
 import com.allient.folio.desktop.resources.kept_unreadable
@@ -39,21 +40,25 @@ internal class Connection(val tablet: String, val call: LinkCall) {
     /** The note and the page open on the tablet. */
     var live by mutableStateOf<Pair<String, String?>?>(null)
     internal var job: Job? = null
-    /** Waits for the tablet's word on the book sent last. */
-    internal var taken: CompletableDeferred<Boolean>? = null
+    /** Waits for the tablet's word on the file sent last. */
+    internal var taken: CompletableDeferred<Uploaded>? = null
 }
 
-/** A book on its way to the tablet. [taken] says how it ended. */
-internal class SentBook(val file: File) {
+/** How a file sent to the tablet ended. The first three are the tablet's answers, in its order. */
+internal enum class Uploaded { Refused, Added, WholeLibrary, NotTaken }
+
+/** A file on its way to the tablet, to become [to] there. [result] says how it ended. */
+internal class SentFile(val file: File, val to: AddAs?, private val editable: Boolean, private val folder: String?) {
     var progress by mutableStateOf(0f)
-    var taken by mutableStateOf<Boolean?>(null)
+    var result by mutableStateOf<Uploaded?>(null)
+    val about get() = uploadAbout(file.name.takeLast(120), if (to == AddAs.Notebook && editable) "editable" else to!!.name.lowercase(), folder)
 }
 
 /** A PDF that is being made. */
 internal class PdfWork(val pages: Int) { var done by mutableStateOf(0); internal var job: Job? = null }
 
 /** What the window shows. */
-internal class DesktopState(private val workspace: Workspace, private val kept: KeptLibrary, private val scope: CoroutineScope) {
+internal class DesktopState(private val workspace: Workspace, private val kept: KeptLibrary, private val scope: CoroutineScope, private val settings: ViewSettings = ViewSettings()) {
     var library by mutableStateOf<OpenLibrary?>(null); private set
     var pictures by mutableStateOf(PagePictures()); private set
     var opening by mutableStateOf(false); private set
@@ -67,16 +72,21 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
     var query by mutableStateOf("")
     var place by mutableStateOf<Place>(Place.Library); private set
     var kind by mutableStateOf(NoteKind.All)
-    var sort by mutableStateOf(NoteSort.Edited)
+    private var order by mutableStateOf(NoteSort.entries.firstOrNull { it.name == settings["sort"] } ?: NoteSort.Edited)
+    var sort get() = order; set(value) { order = value; settings["sort"] = value.name }
+    private var rows by mutableStateOf(settings["view"] == "list")
     /** Rows instead of cards. */
-    var asList by mutableStateOf(false)
+    var asList get() = rows; set(value) { rows = value; settings["view"] = if (value) "list" else "grid" }
     /** Where the library is scrolled to, also while a note is open. */
     val scroll = LazyListState()
-    /** Shows [to] with everything in it. */
+    private var closed by mutableStateOf(settings["folded"].orEmpty().split(',').filterTo(mutableSetOf()) { it.isNotEmpty() }.toSet())
     /** Folders whose subfolders the sidebar hides. */
-    var folded by mutableStateOf(emptySet<String>()); private set
+    var folded get() = closed; private set(value) { closed = value; settings["folded"] = value.joinToString(",") }
     fun fold(id: String) { folded = if (id in folded) folded - id else folded + id }
+    /** Shows [to] with everything in it. */
     fun go(to: Place) { place = to; if (to is Place.Folder) folded = folded - library?.folders?.above(to.id).orEmpty(); query = ""; kind = NoteKind.All }
+    /** The person is asked what the files to upload become. */
+    var choosing by mutableStateOf(false)
     /** The person asked for the search field, which has yet to take the keys. */
     var searching by mutableStateOf(false)
 
@@ -113,7 +123,7 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
         if (getting !== question || !question.readable) return
         question.agreed = true; question.same.complete(true)
     }
-    private fun forgetWaiting() { if (connection == null) books.removeAll { it.taken == null } }
+    private fun forgetWaiting() { if (connection == null) uploads.removeAll { it.result == null } }
 
     /** Connects to [tablet] and shows its notes, which stay the same as there until one of the two hangs up. */
     fun get(tablet: FoundTablet): Job = scope.launch {
@@ -153,14 +163,14 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
         val listener = object : MirrorListener {
             override fun updated(library: OpenLibrary, fraction: Float) = tell { this@DesktopState.library = library; mine.fraction = fraction; goLive() }
             override fun live(note: String?, page: String?) = tell { mine.live = note?.let { it to page }; goLive() }
-            override fun book(taken: Boolean) = tell { mine.taken?.complete(taken) }
+            override fun uploaded(result: Int) = tell { mine.taken?.complete(Uploaded.entries.getOrElse(result) { Uploaded.Refused }) }
             override fun completed() = tell { pictures = PagePictures() }
             override fun notKept() = tell { problem = Res.string.not_kept }
             override fun saved() { kept.dropFile(); tell { isKept = true } }
         }
         mine.job = scope.launch {
             withContext(Dispatchers.IO) { try { TabletMirror(call, name, start, notes, listener).run() } catch (_: Exception) { } catch (_: OutOfMemoryError) { } finally { call.close() } }
-            mine.taken?.complete(false)
+            mine.taken?.complete(Uploaded.Refused)
             isKept = kept.exists
             if (connection === mine) { connection = null; following = false; ended = true }
         }
@@ -182,41 +192,46 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
     fun show(note: Notebook?) { follow(note != null && note.id == connection?.live?.first); opened = note?.id }
     fun search() { show(null); searching = true }
 
-    val books = mutableStateListOf<SentBook>()
+    val uploads = mutableStateListOf<SentFile>()
     private val sending = Mutex()
 
-    /** Sends PDF and EPUB files to the tablet, one after the other, and connects first when there is none. */
-    fun send(files: List<File>) {
-        books.removeAll { it.taken != null }
-        books += files.map(::SentBook)
+    /** Sends files to the tablet, one after the other, and connects first when there is none. They go to the folder that is open. */
+    fun send(files: List<File>, way: UploadWay = UploadWay()) {
+        val folder = (place as? Place.Folder)?.id
+        uploads.removeAll { it.result != null }
+        uploads += files.map { SentFile(it, AddAs.of(it, way.to), way.editable, folder) }
         if (connection != null) sendWaiting() else chooseTablet()
     }
-    /** Files let go over the window: books go to the tablet, anything else is opened. */
+    /** Files let go over the window: a Folio file is opened here, the others go to the tablet. */
     fun dropped(files: List<File>): Boolean {
-        val books = files.filter(::isBook)
-        if (books.isNotEmpty()) send(books) else open(files.firstOrNull() ?: return false)
+        val ours = files.firstOrNull { it.extension.lowercase() in AddAs.Folio.kinds }
+        when { files.isEmpty() -> return false; ours != null -> open(ours); else -> send(files) }
         return true
     }
-    fun clearBooks() { books.removeAll { it.taken != null } }
+    fun clearUploads() { uploads.removeAll { it.result != null } }
 
     private fun sendWaiting() { scope.launch {
         if (!sending.tryLock()) return@launch
         try {
             while (true) {
-                val book = books.firstOrNull { it.taken == null } ?: break
+                val next = uploads.firstOrNull { it.result == null } ?: break
                 val to = connection
-                book.taken = to != null && isBook(book.file) && withContext(Dispatchers.IO) { book.file.length() in 1..MAX_BOOK_BYTES } && sendTo(to, book)
+                next.result = when {
+                    next.to == null -> Uploaded.NotTaken
+                    to == null || withContext(Dispatchers.IO) { next.file.length() !in 1..MAX_FILE_BYTES } -> Uploaded.Refused
+                    else -> sendTo(to, next)
+                }
             }
         } finally { sending.unlock() }
     } }
 
-    private suspend fun sendTo(to: Connection, book: SentBook): Boolean = try {
-        val taken = CompletableDeferred<Boolean>().also { to.taken = it }
+    private suspend fun sendTo(to: Connection, next: SentFile): Uploaded = try {
+        val taken = CompletableDeferred<Uploaded>().also { to.taken = it }
         withContext(Dispatchers.IO) {
-            book.file.inputStream().use { from -> to.call.sendBook(book.file.name, book.file.length(), from) { progress -> scope.launch { book.progress = progress } } }
+            next.file.inputStream().use { from -> to.call.sendFile(next.about, next.file.length(), from) { progress -> scope.launch { next.progress = progress } } }
         }
-        if (connection === to) taken.await() else false
-    } catch (_: IOException) { false }
+        if (connection === to) taken.await() else Uploaded.Refused
+    } catch (_: IOException) { Uploaded.Refused }
 
     var pdf by mutableStateOf<PdfWork?>(null); private set
     /** Writes [note], or its page [only], as a PDF to [target], which the person chose. */
@@ -245,7 +260,7 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
     fun removeKept(): Job = working(Res.string.remove_failed) {
         letGo()
         withContext(Dispatchers.IO) { kept.remove() }
-        isKept = false; ended = false
+        isKept = false; ended = false; folded = emptySet()
         display(null)
     }
 
@@ -269,8 +284,7 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
 
     companion object {
         /** What the tablet's library takes. */
-        private const val MAX_BOOK_BYTES = 1024L * 1024 * 1024
-        fun isBook(file: File) = file.extension.lowercase() in setOf("pdf", "epub")
+        private const val MAX_FILE_BYTES = 1024L * 1024 * 1024
     }
 }
 

@@ -33,7 +33,8 @@ class ComputerLinkTest {
     private val main = Handler(Looper.getMainLooper())
     private val before = PairedComputers(context).all().map { it.id }
     private val books = mutableListOf<String>()
-    private val link = ComputerLink(context, { main.post(it) }) { books += it.name; true }
+    private val notebooks = java.util.concurrent.CopyOnWriteArrayList<String>()
+    private val link = ComputerLink(context, { main.post(it) }, { file, editable, _ -> notebooks += "${file.name} $editable"; ReceivedFile.Added }) { file, _ -> books += file.name; true }
     private val worker = Executors.newSingleThreadExecutor()
     private val calls = mutableListOf<LinkCall>()
     private val codes = mutableListOf<String>(); private val pairings = mutableListOf<PairedDevice>()
@@ -98,10 +99,12 @@ class ComputerLinkTest {
         val first = call(); yes()
         val computer = first.get(20, TimeUnit.SECONDS); computer.news()
         for ((name, taken) in listOf("../../databases/knotes.pdf" to 1, "photo.png" to 0, "b".repeat(140) + ".EPUB" to 1)) {
-            computer.sendBook(name, 200_000, ByteArray(200_000).inputStream()) { }
-            assertEquals(name, LinkReply.BOOK to taken, computer.reply().let { it.kind to it.index })
+            computer.sendFile(uploadAbout(name, "book", null), 200_000, ByteArray(200_000).inputStream()) { }
+            assertEquals(name, LinkReply.ADDED to taken, computer.reply().let { it.kind to it.index })
         }
         assertEquals("knotes.pdf", books[0]); assertTrue(books.size == 2 && books[1].endsWith(".epub"))
+        computer.sendFile(uploadAbout("Plan \"A\".docx", "editable", "gone"), 3, byteArrayOf(1, 2, 3).inputStream()) { }
+        assertEquals(LinkReply.ADDED to 1, computer.reply().let { it.kind to it.index }); assertTrue(notebooks.single().endsWith(".docx true"))
         assertTrue(File(context.cacheDir, "exports/received").list().orEmpty().isEmpty())
     }
 

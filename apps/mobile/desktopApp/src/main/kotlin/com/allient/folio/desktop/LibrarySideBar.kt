@@ -38,7 +38,7 @@ import com.allient.folio.FolioColors
 import com.allient.folio.FolioSymbol
 import com.allient.folio.LucideGlyph
 import com.allient.folio.desktop.resources.Res
-import com.allient.folio.desktop.resources.book_send
+import com.allient.folio.desktop.resources.upload
 import com.allient.folio.desktop.resources.favorites
 import com.allient.folio.desktop.resources.folders
 import com.allient.folio.desktop.resources.library
@@ -54,7 +54,7 @@ import com.allient.folio.desktop.resources.remove_title
 import com.allient.folio.desktop.resources.folders_inside
 import com.allient.folio.home.FolderArtwork
 import com.allient.folio.home.unfolded
-import com.composables.icons.lucide.BookUp
+import com.composables.icons.lucide.Upload
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Clock
 import com.composables.icons.lucide.FolderOpen
@@ -104,7 +104,7 @@ internal fun SideBar(library: OpenLibrary, place: Place, state: DesktopState, ch
 @Composable
 private fun Actions(state: DesktopState, choose: Choose, onRemove: (() -> Unit)?, onDone: () -> Unit) = Column {
     if (state.connection == null) SideRow(Lucide.TabletSmartphone, stringResource(Res.string.link_title), false, "get-from-tablet") { state.chooseTablet(); onDone() }
-    SideRow(Lucide.BookUp, stringResource(Res.string.book_send), false, "send-book") { choose.books(); onDone() }
+    SideRow(Lucide.Upload, stringResource(Res.string.upload), false, "upload") { state.choosing = true; onDone() }
     SideRow(Lucide.FolderOpen, stringResource(Res.string.open_file), false, "open-file") { choose.folioFile(); onDone() }
     if (onRemove != null) SideRow(Lucide.Trash2, stringResource(Res.string.remove_title), false, "remove-kept") { onRemove(); onDone() }
 }

@@ -22,8 +22,8 @@ internal interface MirrorListener {
     /** Pages that were drawn without a picture have it now. */
     fun completed()
     fun live(note: String?, page: String?)
-    /** The answer to the book sent last. */
-    fun book(taken: Boolean)
+    /** The answer to the file sent last. */
+    fun uploaded(result: Int)
     /** All notes of now are kept on this computer. */
     fun saved()
     /** They can't be kept, as on a full disk; what was kept before stays as it was. */
@@ -96,7 +96,7 @@ internal class TabletMirror(private val call: LinkCall, name: String, private va
             FeedNews.NOTE -> outline(FeedOutline(blob.text()))
             FeedNews.LIVE -> FeedLive(blob.text()).let { live = it.note; listener.live(it.note, it.page) }
             FeedNews.DONE -> { told = true; changed = true }
-            LinkReply.BOOK -> listener.book(blob.index == 1)
+            LinkReply.ADDED -> listener.uploaded(blob.index)
             LinkReply.PAGE, LinkReply.FILE, LinkReply.NONE -> {
                 val want = asked.poll() ?: throw IOException("Bad answer")
                 when {

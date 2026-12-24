@@ -45,7 +45,7 @@ import com.allient.folio.FolioTheme
 import com.allient.folio.Notebook
 import com.allient.folio.desktop.resources.Res
 import com.allient.folio.desktop.resources.app_icon
-import com.allient.folio.desktop.resources.book_send
+import com.allient.folio.desktop.resources.upload
 import com.allient.folio.desktop.resources.cancel
 import com.allient.folio.desktop.resources.file_menu
 import com.allient.folio.desktop.resources.full_screen
@@ -73,7 +73,8 @@ import java.io.File
 /** Choosing files, which only the window can do. */
 internal interface Choose {
     fun folioFile()
-    fun books()
+    /** Files that can become [way], for the tablet. */
+    fun uploads(way: UploadWay)
     /** Asks where to put the PDF of [note], or of its page [only], and makes it. */
     fun pdf(note: Notebook, only: Int?)
 }
@@ -83,6 +84,7 @@ internal interface Choose {
 internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = HomePreferences(), choose: Choose, fullScreen: Boolean = false, onFullScreen: () -> Unit = {}) {
     var over by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
+    val closeUpload = { state.choosing = false }
     val drop = remember(state) { object : DragAndDropTarget {
         override fun onEntered(event: DragAndDropEvent) { over = true }
         override fun onExited(event: DragAndDropEvent) { over = false }
@@ -103,12 +105,13 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
                 }
                 else -> LibraryScreen(library, state, choose, if (state.isKept) { { removing = true } } else null)
             }
-            Column(Modifier.align(Alignment.BottomEnd).padding(16.dp).width(320.dp), Arrangement.spacedBy(8.dp)) { PdfCard(state); BooksCard(state) }
+            Column(Modifier.align(Alignment.BottomEnd).padding(16.dp).width(320.dp), Arrangement.spacedBy(8.dp)) { PdfCard(state); UploadsCard(state) }
             if (over) Box(Modifier.fillMaxSize().border(3.dp, FolioColors.Sage))
             if (state.opening) Box(Modifier.fillMaxSize().background(FolioColors.Background.copy(alpha = .7f)).testTag("opening"), Alignment.Center) { CircularProgressIndicator() }
             state.problem?.let { problem ->
                 AlertDialog({ state.problem = null }, { TextButton({ state.problem = null }) { Text(stringResource(Res.string.ok)) } }, Modifier.testTag("problem"), text = { Text(stringResource(problem)) })
             }
+            if (state.choosing) UploadDialog((state.place as? Place.Folder)?.let { state.library?.path(it.id)?.lastOrNull()?.name }, { way -> closeUpload(); choose.uploads(way) }, closeUpload)
             state.getting?.let { TabletDialog(it, { tablet -> state.get(tablet) }, state::sameCode, state::stopGetting) }
             if (removing) AlertDialog({ removing = false },
                 { TextButton({ removing = false; state.removeKept() }, Modifier.testTag("remove-confirm")) { Text(stringResource(Res.string.remove), color = FolioColors.Danger) } },
@@ -123,21 +126,26 @@ fun main(args: Array<String>) {
     Runtime.getRuntime().addShutdownHook(Thread(workspace::close))
     val data = KeptLibrary.directory()
     val kept = KeptLibrary(data, KeyVault.system(data))
+    val settings = ViewSettings(File(data, "view.properties"))
     val asked = MutableStateFlow(args.firstOrNull()?.let(::File))
     // A Mac hands over a double-clicked file with an event, Windows as an argument.
     if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_OPEN_FILE))
         Desktop.getDesktop().setOpenFileHandler { event -> asked.value = event.files.firstOrNull() }
     application {
-        val windowState = rememberWindowState(size = DpSize(1180.dp, 820.dp))
+        val windowState = rememberWindowState(size = settings["window"]?.split('x')?.mapNotNull(String::toIntOrNull)?.takeIf { it.size == 2 && it[0] in 480..8000 && it[1] in 400..8000 }?.let { DpSize(it[0].dp, it[1].dp) } ?: DpSize(1180.dp, 820.dp))
         val mac = System.getProperty("os.name").startsWith("Mac")
         val fullScreen = windowState.placement == WindowPlacement.Fullscreen
         fun turnFullScreen() { windowState.placement = if (fullScreen) WindowPlacement.Floating else WindowPlacement.Fullscreen }
-        Window(::exitApplication, windowState, title = "Folio", icon = painterResource(Res.drawable.app_icon), onPreviewKeyEvent = { event ->
+        fun leave() {
+            if (windowState.placement == WindowPlacement.Floating) settings["window"] = "${windowState.size.width.value.toInt()}x${windowState.size.height.value.toInt()}"
+            exitApplication()
+        }
+        Window(::leave, windowState, title = "Folio", icon = painterResource(Res.drawable.app_icon), onPreviewKeyEvent = { event ->
             (event.type == KeyEventType.KeyDown && (event.key == Key.F11 || fullScreen && event.key == Key.Escape)).also { if (it) turnFullScreen() }
         }) {
             val scope = rememberCoroutineScope()
-            val state = remember { DesktopState(workspace, kept, scope) }
-            val open = stringResource(Res.string.open_file); val sendBook = stringResource(Res.string.book_send); val savePdf = stringResource(Res.string.pdf_notebook)
+            val state = remember { DesktopState(workspace, kept, scope, settings) }
+            val open = stringResource(Res.string.open_file); val upload = stringResource(Res.string.upload); val savePdf = stringResource(Res.string.pdf_notebook)
             val choose = object : Choose {
                 private fun files(title: String, several: Boolean, vararg ends: String): List<File> {
                     val dialog = FileDialog(window, title, FileDialog.LOAD)
@@ -147,7 +155,7 @@ fun main(args: Array<String>) {
                     return dialog.files.toList()
                 }
                 override fun folioFile() { files(open, false, ".folio", ".knotes").firstOrNull()?.let(state::open) }
-                override fun books() { files(sendBook, true, ".pdf", ".epub").takeIf { it.isNotEmpty() }?.let(state::send) }
+                override fun uploads(way: UploadWay) { files(upload, true, *way.to.kinds.map { ".$it" }.toTypedArray()).takeIf { it.isNotEmpty() }?.let { state.send(it, way) } }
                 override fun pdf(note: Notebook, only: Int?) {
                     val dialog = FileDialog(window, savePdf, FileDialog.SAVE)
                     dialog.file = (if (only == null) note.title else "${note.title} ${only + 1}").toSafeFileName("Folio") + ".pdf"
@@ -170,7 +178,7 @@ fun main(args: Array<String>) {
                 Menu(stringResource(Res.string.file_menu)) {
                     Item(stringResource(Res.string.link_title), onClick = state::chooseTablet)
                     Item(open, shortcut = KeyShortcut(Key.O, meta = mac, ctrl = !mac), onClick = choose::folioFile)
-                    Item(sendBook, onClick = choose::books)
+                    Item(upload, enabled = state.library != null, shortcut = KeyShortcut(Key.U, meta = mac, ctrl = !mac)) { state.choosing = true }
                     Item(savePdf, enabled = state.notebook != null, shortcut = KeyShortcut(Key.S, meta = mac, ctrl = !mac)) { state.notebook?.let { choose.pdf(it, null) } }
                 }
                 Menu(stringResource(Res.string.view_menu)) {

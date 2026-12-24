@@ -324,7 +324,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     val copyTitle by rememberUpdatedState { title: String -> resources.getString(R.string.main_notebook_copy, title) }
     val browserShare = remember { BrowserShare(context.applicationContext, { shareView.post(it) }, files, { organise(it, repository, reader, copyTitle, this) }, importNotebook = repository::receive, importBook = reader::receive) }
     androidx.compose.runtime.DisposableEffect(browserShare) { onDispose { browserShare.stop() } }
-    val computerLink = remember { ComputerLink(context.applicationContext, { shareView.post(it) }, reader::receive) }
+    val computerLink = remember { ComputerLink(context.applicationContext, { shareView.post(it) }, repository::receive, reader::receive) }
     androidx.compose.runtime.DisposableEffect(computerLink) { onDispose { computerLink.stop() } }
     LaunchedEffect(notebooks, repository.library, reader.documents, current?.id) { browserShare.update(notebooks, repository.library, current?.id, reader.documents); computerLink.update(notebooks, repository.library, current?.id) }
     BackHandler(enabled = current == null && homeBack != null && !importing) { homeBack?.invoke() }
@@ -538,7 +538,8 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         } },
                         onOpenSettings = { showSettings = true },
                         onOpenPenSettings = { showPenSettings = true },
-                        // Hidden until the desktop app is ready: `onOpenComputer = { showComputer = true }` shows it again.
+                        // Hidden until the desktop app is ready: `onOpenComputer = { showComputer = true }` shows it again. Until then
+                        // a debug build opens it with a long press on the title of FolioDrop.
                         onOpenComputer = null,
                         onOpenBrowser = { browserShare.show(null) },
                         onExportLibraryBackup = ::exportFullLibraryBackup,
@@ -595,7 +596,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
             repository.officeImportPrompt?.let { OfficeImportDialog(it.landscape, repository::answerOfficeImport) }
             repository.fontDownloadPrompt?.let { prompt -> FontDownloadDialog(prompt, repository::answerFontDownload) }
             ownFlow.Dialogs()
-            BrowserShareUi(browserShare)
+            BrowserShareUi(browserShare, onTitleHeld = if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) { { browserShare.stop(); browserShare.dismiss(); showComputer = true } } else null)
             ComputerLinkUi(computerLink) { showComputer = true }
             (importError ?: repository.importError ?: repository.audioError)?.let { message ->
                 AlertDialog(onDismissRequest = { importError = null; repository.clearImportError(); repository.clearAudioError() }, title = { Text(stringResource(R.string.main_operation_failed)) }, text = { Text(message) }, confirmButton = { TextButton(onClick = { importError = null; repository.clearImportError(); repository.clearAudioError() }) { Text(stringResource(R.string.main_ok)) } })

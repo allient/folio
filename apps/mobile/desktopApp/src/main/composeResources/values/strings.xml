@@ -23,7 +23,7 @@
     <string name="remove_body">The encrypted copy of your notes and its key are deleted from this computer. Your tablet and your files are not touched.</string>
     <string name="remove_failed">Folio could not remove the notes from this computer. Try again.</string>
     <string name="link_title">Get notes from tablet</string>
-    <string name="link_steps">On your tablet, open Folio → Preferences → Show on a computer. Both must be on the same Wi-Fi. Your tablet then appears here.</string>
+    <string name="link_steps">On your tablet, in Folio Dev, tap + → FolioDrop, then press and hold the title “FolioDrop”. Both must be on the same Wi-Fi. Your tablet then appears here.</string>
     <string name="link_address">Or type the address the tablet shows</string>
     <string name="link_connect">Connect</string>
     <string name="link_code">Your tablet must show this same code. If it does, choose “Same code” here and on the tablet.</string>
@@ -43,10 +43,6 @@
     <string name="link_connected">Connected to %1$s</string>
     <string name="link_disconnect">Disconnect</string>
     <string name="link_ended">The tablet stopped sharing. These are the notes from then.</string>
-    <string name="book_send">Upload a book to the tablet…</string>
-    <string name="book_sending">Uploading %1$s… %2$d%</string>
-    <string name="book_sent">%1$s is on your tablet</string>
-    <string name="book_failed">%1$s could not be added. Folio takes PDF and EPUB files of up to 1 GB.</string>
     <string name="pdf_notebook">Save as PDF…</string>
     <string name="pdf_page">Save this page as PDF…</string>
     <string name="pdf_making">Making the PDF…</string>
@@ -87,4 +83,24 @@
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
     </plurals>
+    <string name="upload">Upload files…</string>
+    <string name="upload_title">Upload to your tablet</string>
+    <string name="upload_as">Add as</string>
+    <string name="upload_folder">Add as. The files go into “%1$s”.</string>
+    <string name="upload_book">Book</string>
+    <string name="upload_book_what">To read, highlight and bookmark</string>
+    <string name="upload_notebook">Notebook</string>
+    <string name="upload_notebook_what">Its pages become pages to write on</string>
+    <string name="upload_folio">Folio file</string>
+    <string name="upload_folio_what">A notebook saved as a file, to keep editing</string>
+    <string name="upload_office">Word and PowerPoint</string>
+    <string name="upload_office_look">Exact look</string>
+    <string name="upload_office_text">Editable text</string>
+    <string name="upload_choose">Choose files</string>
+    <string name="upload_sending">Uploading %1$s… %2$d%</string>
+    <string name="upload_adding">Adding %1$s to Folio…</string>
+    <string name="upload_added">%1$s is on your tablet</string>
+    <string name="upload_failed">%1$s could not be added. The file may be damaged, protected or over 1 GB.</string>
+    <string name="upload_not_taken">%1$s is not a kind of file Folio opens.</string>
+    <string name="upload_whole">%1$s is a backup of a whole library. Restore it on the tablet with + → Import notebook or backup.</string>
 </resources>

@@ -42,10 +42,10 @@ internal const val SILENCE_MS = 60_000
 class LinkRefusedException : IOException("The person refused")
 
 /** What a computer asks for. */
-object LinkAsk { const val PAGE = 1; const val FILE = 2; const val BOOK = 6 }
+object LinkAsk { const val PAGE = 1; const val FILE = 2; const val ADD = 6 }
 
 /** The answers. Smaller numbers are news, which nobody asked for. */
-object LinkReply { const val PAGE = 101; const val FILE = 102; const val NONE = 103; const val BOOK = 106 }
+object LinkReply { const val PAGE = 101; const val FILE = 102; const val NONE = 103; const val ADDED = 106 }
 
 /** What the tablet does when a computer calls. Everything runs on the server's own threads and may take its time. */
 interface TabletSide {
@@ -63,10 +63,10 @@ interface TabletSide {
     fun news(): ViewReply?
     /** The answer to a [LinkAsk]. Decides itself what the computer may have: it can ask for anything. */
     fun answer(ask: Int, body: ByteArray): ViewReply
-    /** As in [ViewerSide.expectBook], in a folder of its own, which goes away with the book. */
-    fun expectBook(name: String, size: Long): File?
-    /** As in [ViewerSide.takeBook]. */
-    fun takeBook(file: File): Boolean
+    /** As in [ViewerSide.expectFile], in a folder of its own, which goes away with the file. */
+    fun expectFile(about: String, size: Long): File?
+    /** As in [ViewerSide.takeFile]. */
+    fun takeFile(about: String, file: File): Int
 }
 
 /** Answers computers until it is closed. One is served at a time: the one allowed last. */
@@ -206,14 +206,14 @@ class LinkCall internal constructor(private val silence: Int) : Closeable {
     }
 
     private fun receive(): Message = channel.receive().also { if (it.type == PING) send(PONG) }
-    /** The tablet's news are read on one thread while a book goes out on another. */
+    /** The tablet's news are read on one thread while a file goes out on another. */
     @Synchronized private fun send(type: Int, body: ByteArray = ByteArray(0), length: Int = body.size) = channel.send(type, body, length)
 
     fun ask(kind: Int, body: String) = send(ASK, byteArrayOf(kind.toByte()) + body.toByteArray())
 
-    /** Sends a book; whether it was taken comes as [LinkReply.BOOK]. One after the other. */
-    fun sendBook(name: String, size: Long, from: InputStream, onProgress: (Float) -> Unit) {
-        send(ASK, ByteBuffer.allocate(9).put(LinkAsk.BOOK.toByte()).putLong(size).array() + name.toByteArray())
+    /** Sends a file with what the tablet should know [about] it; what became of it comes as the index of [LinkReply.ADDED]. One after the other. */
+    fun sendFile(about: String, size: Long, from: InputStream, onProgress: (Float) -> Unit) {
+        send(ASK, ByteBuffer.allocate(9).put(LinkAsk.ADD.toByte()).putLong(size).array() + about.toByteArray())
         val buffer = ByteArray(SecureChannel.MAX_BODY)
         var left = size; var told = -1
         while (left > 0) {

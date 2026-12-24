@@ -64,8 +64,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.window.DialogProperties
 import com.allient.folio.home.FOLIO_DROP
+import com.allient.folio.home.NoteFolder
 import com.allient.folio.home.LibrarySettings
 import com.allient.folio.home.folderTree
 import com.allient.folio.home.parentOf
@@ -317,16 +320,8 @@ internal class BrowserShare(private val context: Context, private val post: (() 
     override fun expectBook(name: String, size: Long) = if (shared.only != null) null else ReceivedBooks.expect(context, name, size)
     override fun takeBook(file: File) = ReceivedBooks.take(file, false) { shared.only == null && importBook(it, null) }
 
-    override fun expectFile(about: String, size: Long) = if (shared.only != null) null else AddedFile.read(about)?.let { ReceivedBooks.expect(context, it.name, size, it.how.kinds) }
-    override fun takeFile(about: String, file: File) = ReceivedBooks.take(file, ReceivedFile.Refused) { whole ->
-        val asked = AddedFile.read(about); val now = shared
-        val folder = asked?.folder?.takeIf { id -> now.library.activeFolders.any { it.id == id } }
-        when {
-            asked == null || now.only != null -> ReceivedFile.Refused
-            asked.how == AddedFile.How.Book -> if (importBook(whole, folder)) ReceivedFile.Added else ReceivedFile.Refused
-            else -> importNotebook(whole, asked.how == AddedFile.How.Editable, folder)
-        }
-    }.ordinal
+    override fun expectFile(about: String, size: Long) = if (shared.only != null) null else AddedFile.expect(context, about, size)
+    override fun takeFile(about: String, file: File) = shared.let { now -> AddedFile.take(about, file, now.library.activeFolders.takeIf { now.only == null }, importNotebook, importBook) }
 
     companion object {
         const val SITE = "https://folio.allient.io"
@@ -369,12 +364,12 @@ internal class LeavingFolio(private val stop: () -> Unit) : Application.Activity
     override fun onActivityDestroyed(activity: Activity) = Unit
 }
 
-/** What became of a file from a browser. The order is part of the protocol: the browser gets the ordinal. */
+/** What became of a file from a browser or a computer. The order is part of the protocol: the other side gets the ordinal. */
 internal enum class ReceivedFile { Refused, Added, WholeLibrary }
 
 internal val FOLIO_ARCHIVES = setOf("folio", "knotes")
 
-/** What a browser says about a file it sends ([ViewAsk.ADD]): its name, what it becomes, and the folder it goes in. */
+/** What a browser or a computer says about a file it sends ([ViewAsk.ADD], [com.allient.folio.link.LinkAsk.ADD]): its name, what it becomes, and the folder it goes in. */
 internal class AddedFile(val name: String, val how: How, val folder: String?) {
     /** [Notebook] keeps the look of a Word or PowerPoint file, [Editable] its text; for the other files they are the same. */
     enum class How(val kinds: Set<String>) {
@@ -385,6 +380,19 @@ internal class AddedFile(val name: String, val how: How, val folder: String?) {
             val json = JSONObject(about)
             How.entries.firstOrNull { it.name.lowercase() == json.getString("as") }?.let { AddedFile(json.getString("name"), it, json.optString("folder").ifEmpty { null }) }
         } catch (_: org.json.JSONException) { null }
+
+        fun expect(context: Context, about: String, size: Long): File? = read(about)?.let { ReceivedBooks.expect(context, it.name, size, it.how.kinds) }
+
+        /** Puts [file] in the library, in the folder it asks for when that is one of [folders]; without them nothing is taken. Returns the answer for the other side. */
+        fun take(about: String, file: File, folders: List<NoteFolder>?, importNotebook: (File, Boolean, String?) -> ReceivedFile, importBook: (File, String?) -> Boolean): Int =
+            ReceivedBooks.take(file, ReceivedFile.Refused) { whole ->
+                val asked = read(about); val folder = asked?.folder?.takeIf { id -> folders.orEmpty().any { it.id == id } }
+                when {
+                    asked == null || folders == null -> ReceivedFile.Refused
+                    asked.how == How.Book -> if (importBook(whole, folder)) ReceivedFile.Added else ReceivedFile.Refused
+                    else -> importNotebook(whole, asked.how == How.Editable, folder)
+                }
+            }.ordinal
     }
 }
 
@@ -424,7 +432,7 @@ internal fun LinkState.Asking.await(gone: () -> Boolean): Boolean {
 
 /** The dialog of [share], and while a browser is watching a small sign that says so. */
 @Composable
-internal fun BrowserShareUi(share: BrowserShare, aboveBar: Dp = 0.dp) {
+internal fun BrowserShareUi(share: BrowserShare, aboveBar: Dp = 0.dp, onTitleHeld: (() -> Unit)? = null) {
     val context = LocalContext.current; val view = LocalView.current
     var allowed by androidx.compose.runtime.remember(share.open) { mutableStateOf(ComputerLink.allowed(context)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
@@ -434,7 +442,7 @@ internal fun BrowserShareUi(share: BrowserShare, aboveBar: Dp = 0.dp) {
     DisposableEffect(view, share.running) { val before = view.keepScreenOn; if (share.running) view.keepScreenOn = true; onDispose { view.keepScreenOn = before } }
     if (share.open) Dialog(onDismissRequest = share::dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         // The steps get a big window; a question and a state are short.
-        FolioDialogSurface(Modifier.padding(16.dp).widthIn(max = if (allowed && share.state == ShareState.Waiting) 600.dp else 480.dp).fillMaxWidth()) { BrowserShareContent(share, allowed) { ask.launch(ComputerLink.PERMISSION) } }
+        FolioDialogSurface(Modifier.padding(16.dp).widthIn(max = if (allowed && share.state == ShareState.Waiting) 600.dp else 480.dp).fillMaxWidth()) { BrowserShareContent(share, allowed, onTitleHeld) { ask.launch(ComputerLink.PERMISSION) } }
     }
     if (!share.signInDialog) BrowserShareSign(share, aboveBar)
 }
@@ -511,10 +519,10 @@ private fun ShareStep(number: Int, text: String, below: @Composable () -> Unit =
 }
 
 @Composable
-private fun BrowserShareContent(share: BrowserShare, allowed: Boolean, onAllow: () -> Unit) {
+private fun BrowserShareContent(share: BrowserShare, allowed: Boolean, onTitleHeld: (() -> Unit)?, onAllow: () -> Unit) {
     val state = share.state
     Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("browser-share"), horizontalAlignment = Alignment.CenterHorizontally) {
-        @Composable fun Heading(text: String) = Text(text, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, textAlign = TextAlign.Center)
+        @Composable fun Heading(text: String, modifier: Modifier = Modifier) = Text(text, modifier, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, textAlign = TextAlign.Center)
         @Composable fun Body(text: String) = Text(text, Modifier.padding(top = 8.dp), fontSize = 15.sp, lineHeight = 22.sp, color = FolioColors.Muted, textAlign = TextAlign.Center)
         @Composable fun Address(text: String, tag: String) = LinkSlip(text, Modifier.padding(top = 8.dp).testTag(tag))
         @Composable fun Choice(title: String, detail: String, on: Boolean, tag: String, change: (Boolean) -> Unit) =
@@ -544,7 +552,8 @@ private fun BrowserShareContent(share: BrowserShare, allowed: Boolean, onAllow: 
             else -> {
                 val watching = state as? ShareState.Watching
                 if (watching == null) TwoDevices()
-                Heading(if (watching != null) stringResource(R.string.share_watching, watching.browser) else if (share.all) FOLIO_DROP else stringResource(R.string.share_title))
+                Heading(if (watching != null) stringResource(R.string.share_watching, watching.browser) else if (share.all) FOLIO_DROP else stringResource(R.string.share_title),
+                    if (onTitleHeld != null && share.all) Modifier.pointerInput(onTitleHeld) { detectTapGestures(onLongPress = { onTitleHeld() }) } else Modifier)
                 if (watching == null && share.all) Body(stringResource(R.string.share_drop_lead))
                 val address = share.address
                 if (address == null) { if (share.running) Body(stringResource(R.string.link_no_network)) }

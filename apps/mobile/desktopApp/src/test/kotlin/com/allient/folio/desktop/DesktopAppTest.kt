@@ -55,12 +55,14 @@ class DesktopAppTest {
     @BeforeTest fun english() = Locale.setDefault(Locale.ENGLISH)
     @AfterTest fun clean() { workspace.close(); directory.deleteRecursively() }
 
-    private val choose = object : Choose { override fun folioFile() = Unit; override fun books() = Unit; override fun pdf(note: Notebook, only: Int?) { state.savePdf(note, only, File(directory, "saved.pdf")) } }
+    private val chosen = mutableListOf<UploadWay>()
+    private val settings = File(directory, "view.properties")
+    private val choose = object : Choose { override fun folioFile() = Unit; override fun uploads(way: UploadWay) { chosen += way }; override fun pdf(note: Notebook, only: Int?) { state.savePdf(note, only, File(directory, "saved.pdf")) } }
 
     private fun app(theme: String = "light", width: Int = 1180, test: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(width, 820) {
         setContent {
             val scope = rememberCoroutineScope()
-            state = remember { DesktopState(workspace, kept, scope) }
+            state = remember { DesktopState(workspace, kept, scope, ViewSettings(settings)) }
             DesktopApp(state, HomePreferences(theme = theme), choose)
         }
         test()
@@ -250,25 +252,58 @@ class DesktopAppTest {
         assertFalse(kept.exists); assertEquals(null, vault.key)
     }
 
-    @Test fun booksGoToTheTabletWithTheirProgressAndResult() = SampleTablet(directory).use { tablet -> app {
-        val book = File(directory, "Anatomy.pdf").apply { writeBytes(ByteArray(3_000_000)) }
+    private fun file(name: String, size: Int = 10) = File(directory, name).apply { writeBytes(ByteArray(size)) }
+
+    @Test fun filesGoToTheTabletWithTheirProgressAndResult() = SampleTablet(directory).use { tablet -> app {
+        val book = file("Anatomy.pdf", 3_000_000)
         // Without a tablet they wait for one; giving up forgets them.
         runOnIdle { state.dropped(listOf(book)) }; waitForIdle()
         assertTrue(shows("tablet-dialog"))
         onNodeWithTag("tablet-cancel").performClick(); waitForIdle()
-        assertTrue(state.books.isEmpty())
+        assertTrue(state.uploads.isEmpty())
         runOnIdle { state.dropped(listOf(book)) }
         connect(tablet)
-        waitFor("the book") { state.books.single().taken == true }
+        waitFor("the book") { state.uploads.single().result == Uploaded.Added }
         assertEquals(listOf("Anatomy.pdf 3000000"), tablet.books.toList())
-        val refused = File(directory, "empty.epub").apply { writeText("") }
-        runOnIdle { state.dropped(listOf(refused, book)) }
-        waitFor("both") { state.books.size == 2 && state.books.all { it.taken != null } }
-        assertEquals(listOf<Boolean?>(false, true), state.books.map { it.taken })
-        assertTrue(shows("book-empty.epub")); shot("books")
-        onNodeWithTag("books-close").performClick(); waitForIdle()
-        assertFalse(shows("books")); assertEquals(state.library!!.notebooks.size, 3)
+        assertEquals("""{"name":"Anatomy.pdf","as":"book"}""", tablet.abouts.single())
+        runOnIdle { state.go(Place.Folder("cardio")); state.send(listOf(file("Plan.docx"), file("photo.png"), file("empty.epub", 0), file("whole.folio")), UploadWay(AddAs.Notebook, editable = true)) }
+        waitFor("all") { state.uploads.size == 4 && state.uploads.all { it.result != null } }
+        assertEquals(listOf<Uploaded?>(Uploaded.Added, Uploaded.NotTaken, Uploaded.Refused, Uploaded.WholeLibrary), state.uploads.map { it.result })
+        assertEquals(listOf("""{"name":"Plan.docx","as":"editable","folder":"cardio"}""", """{"name":"whole.folio","as":"folio","folder":"cardio"}"""), tablet.abouts.drop(1))
+        assertTrue(shows("upload-photo.png")); shot("uploads")
+        onNodeWithTag("uploads-close").performClick(); waitForIdle()
+        assertFalse(shows("uploads")); assertEquals(state.library!!.notebooks.size, 3)
     } }
+
+    @Test fun uploadingAsksWhatTheFilesBecome() {
+        for ((width, language) in listOf(1180 to "en", 480 to "de")) {
+            Locale.setDefault(Locale.forLanguageTag(language)); chosen.clear()
+            app(width = width) {
+                open(SampleLibrary.write(directory))
+                runOnIdle { state.go(Place.Folder("med")); state.choosing = true }; waitForIdle()
+                assertFalse(shows("upload-look"), "only for notebooks")
+                onNodeWithTag("upload-notebook").performClick(); waitForIdle(); onNodeWithTag("upload-text").performClick(); shot("upload-$language")
+                onNodeWithTag("upload-choose").performClick(); waitForIdle()
+                assertEquals(listOf(UploadWay(AddAs.Notebook, true)), chosen.toList()); assertFalse(shows("upload-dialog"))
+            }
+        }
+        assertEquals(listOf(AddAs.Book, AddAs.Notebook, AddAs.Notebook, AddAs.Folio, null), listOf("a.pdf" to AddAs.Folio, "a.PDF" to AddAs.Notebook, "a.pptx" to AddAs.Book, "a.folio" to AddAs.Book, "a.exe" to AddAs.Book).map { (name, way) -> AddAs.of(File(name), way) })
+    }
+
+    @Test fun theViewIsRememberedAndDamageToItIsHarmless() {
+        val sample = SampleLibrary.write(directory)
+        app { open(sample); runOnIdle { state.sort = NoteSort.Name; state.asList = true; state.fold("med") } }
+        app { open(sample); assertEquals(Triple(NoteSort.Name, true, setOf("med")), Triple(state.sort, state.asList, state.folded)); runOnIdle { state.removeKept() }; waitFor("removed") { state.library == null }; assertTrue(state.folded.isEmpty()) }
+        settings.writeText("sort=\\u00zz")
+        app { assertEquals(NoteSort.Edited, state.sort) }
+    }
+
+    @Test fun everyLanguageShows() {
+        for (language in listOf("es", "pt", "fr", "de", "hi", "zh")) {
+            Locale.setDefault(Locale.forLanguageTag(language))
+            app { shot("welcome-$language"); open(SampleLibrary.write(directory)); assertTrue(shows("notebook-Heart")); shot("library-$language"); runOnIdle { state.removeKept() }; waitFor("removed") { state.library == null } }
+        }
+    }
 
     @Test fun aFalseTabletGetsNothingWithoutAYesHere() {
         SampleTablet(directory).use { tablet -> app { connect(tablet); waitFor("kept") { state.isKept } } }

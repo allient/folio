@@ -55,7 +55,7 @@ internal class LinkSession(private val socket: Socket, private val channel: Secu
     }
 
     private var incoming: Incoming? = null
-    /** Books that are here whole but not taken into the library yet. */
+    /** Files that are here whole but not taken into the library yet. */
     private val arrived = java.util.concurrent.CopyOnWriteArrayList<Incoming>()
 
     private fun want(answer: () -> ViewReply?) {
@@ -70,20 +70,21 @@ internal class LinkSession(private val socket: Socket, private val channel: Secu
                 when (message.type) {
                     PONG -> Unit
                     DATA -> {
-                        val book = incoming ?: throw IOException("Unknown request")
-                        if (book.add(message.body)) {
-                            arrived += book; incoming = null
-                            want { ViewReply(LinkReply.BOOK, index = if (book.take()) 1 else 0).also { arrived -= book } }
+                        val file = incoming ?: throw IOException("Unknown request")
+                        if (file.add(message.body)) {
+                            arrived += file; incoming = null
+                            want { ViewReply(LinkReply.ADDED, index = file.take()).also { arrived -= file } }
                         }
                     }
                     ASK -> {
                         if (message.body.isEmpty()) throw IOException("Unknown request")
                         val ask = message.body[0].toInt(); val body = message.body.copyOfRange(1, message.body.size)
-                        if (ask == LinkAsk.BOOK) {
-                            if (incoming != null || body.size < 9) throw IOException("Bad book")
+                        if (ask == LinkAsk.ADD) {
+                            if (incoming != null || body.size < 9) throw IOException("Bad file")
                             val size = ByteBuffer.wrap(body).long
-                            if (size <= 0) throw IOException("Bad book")
-                            incoming = Incoming(tablet.expectBook(String(body, 8, body.size - 8), size), size)
+                            if (size <= 0) throw IOException("Bad file")
+                            val about = String(body, 8, body.size - 8)
+                            incoming = Incoming(about, tablet.expectFile(about, size), size)
                         } else want { tablet.answer(ask, body) }
                     }
                     else -> throw IOException("Unknown request")
@@ -92,8 +93,8 @@ internal class LinkSession(private val socket: Socket, private val channel: Secu
         } catch (_: Exception) { } finally { socket.close(); gone.countDown() }
     }
 
-    /** A book on its way here. Without a [file] it is read and dropped: the computer is sending it already. */
-    private inner class Incoming(private val file: File?, private var left: Long) {
+    /** A file on its way here. Without a [file] it is read and dropped: the computer is sending it already. */
+    private inner class Incoming(private val about: String, private val file: File?, private var left: Long) {
         private var output = file?.let { try { it.outputStream() } catch (_: IOException) { null } }
         fun add(bytes: ByteArray): Boolean {
             left -= bytes.size
@@ -102,7 +103,7 @@ internal class LinkSession(private val socket: Socket, private val channel: Secu
             if (left == 0L) output?.close()
             return left == 0L
         }
-        fun take() = try { file != null && output != null && tablet.takeBook(file) } finally { drop() }
+        fun take() = try { if (file != null && output != null) tablet.takeFile(about, file) else 0 } finally { drop() }
         fun drop() { runCatching { output?.close() }; file?.run { delete(); parentFile?.delete() } }
     }
 

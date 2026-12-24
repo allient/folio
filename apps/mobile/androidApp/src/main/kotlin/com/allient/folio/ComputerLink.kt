@@ -111,7 +111,8 @@ internal fun localAddress(): String? = runCatching {
  *
  * State and the public functions belong to the main thread; [Sharing] is called by the server.
  */
-internal class ComputerLink(private val context: Context, private val post: (() -> Unit) -> Unit, private val importBook: (File) -> Boolean) {
+internal class ComputerLink(private val context: Context, private val post: (() -> Unit) -> Unit,
+                            private val importNotebook: (File, Boolean, String?) -> ReceivedFile = { _, _, _ -> ReceivedFile.Refused }, private val importBook: (File, String?) -> Boolean) {
     var state by mutableStateOf<LinkState>(LinkState.Waiting); private set
     var address by mutableStateOf<String?>(null); private set
     var computers by mutableStateOf<List<PairedDevice>>(emptyList()); private set
@@ -228,8 +229,8 @@ internal class ComputerLink(private val context: Context, private val post: (() 
                 }
             } catch (error: OutOfMemoryError) { AppAnalytics.recordFailure(error, "computer_link"); null } ?: ViewReply(LinkReply.NONE)
         }
-        override fun expectBook(name: String, size: Long) = ReceivedBooks.expect(context, name, size)
-        override fun takeBook(file: File) = ReceivedBooks.take(file, false, importBook)
+        override fun expectFile(about: String, size: Long) = AddedFile.expect(context, about, size)
+        override fun takeFile(about: String, file: File) = AddedFile.take(about, file, shared.folders, importNotebook, importBook)
     }
 
     companion object {

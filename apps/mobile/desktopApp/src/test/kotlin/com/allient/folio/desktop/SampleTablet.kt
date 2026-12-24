@@ -52,7 +52,9 @@ internal class SampleTablet(private val directory: File, private val allow: Bool
             else -> null
         } ?: ViewReply(LinkReply.NONE)
     }
-    override fun expectBook(name: String, size: Long) = if (name.endsWith(".pdf")) File(directory, "books/$name").apply { parentFile.mkdirs() } else null
-    override fun takeBook(file: File): Boolean { books += "${file.name} ${file.length()}"; return true }
+    /** What it was told about each file it took. */
+    val abouts = CopyOnWriteArrayList<String>()
+    override fun expectFile(about: String, size: Long) = Regex("\"name\":\"([^\"]+)\"").find(about)!!.groupValues[1].let { name -> if (name.endsWith(".exe")) null else File(directory, "books/$name").apply { parentFile.mkdirs() } }
+    override fun takeFile(about: String, file: File): Int { books += "${file.name} ${file.length()}"; abouts += about; return if (file.name.startsWith("whole")) 2 else 1 }
     override fun close() { compared.countDown(); hold = false; server.close() }
 }

@@ -48,6 +48,8 @@ No code changes per string are needed.
 
 The web app of **FolioDrop** has its own texts and language names in `packages/viewer/src/strings.ts` (`all`, `languageNames`); add the language there too and run `bun run make`.
 
+The desktop app has its own `strings.xml` files in `apps/mobile/desktopApp/src/main/composeResources/values*/` and follows the computer's language; add the language there too.
+
 ## Status
 
 All seven languages cover every screen. The Spanish, Portuguese, French, German, Hindi and Chinese texts have not yet been reviewed by native speakers; terms to check first are listed in the project log (`odd/tasks/multilanguage.md`). The Google Play listing is in English and Spanish only.

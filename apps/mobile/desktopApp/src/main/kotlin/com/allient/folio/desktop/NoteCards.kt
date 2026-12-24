@@ -3,7 +3,9 @@ package com.allient.folio.desktop
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.Indication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -100,10 +102,12 @@ internal fun Modifier.focusRing(source: InteractionSource, shape: Shape): Modifi
 }
 
 @Composable
-internal fun Modifier.pressable(shape: Shape, role: Role = Role.Button, onClick: () -> Unit): Modifier {
-    val source = remember { MutableInteractionSource() }
-    return focusRing(source, shape).clip(shape).clickable(source, ripple(), role = role, onClick = onClick)
-}
+internal fun Modifier.pressable(shape: Shape, role: Role = Role.Button, onClick: () -> Unit) = pressable(shape, role, remember { MutableInteractionSource() }, ripple(), onClick)
+
+/** With [indication] null, a part of it shows the pointer by drawing [source] itself. */
+@Composable
+private fun Modifier.pressable(shape: Shape, role: Role, source: MutableInteractionSource, indication: Indication?, onClick: () -> Unit) =
+    focusRing(source, shape).clip(shape).clickable(source, indication, role = role, onClick = onClick)
 
 /** A round button with only an icon, smaller than [BarButton], for places with many of them. */
 @Composable
@@ -209,10 +213,11 @@ private fun BoxScope.RightClickMenu(menu: MenuPlace, actions: NoteActions) { men
 
 @Composable
 internal fun NoteCard(note: Notebook, pictures: PagePictures, live: Boolean, place: Place, sort: NoteSort, narrow: Boolean, actions: NoteActions, modifier: Modifier = Modifier) {
-    val menu = remember { MenuPlace() }
+    val menu = remember { MenuPlace() }; val source = remember { MutableInteractionSource() }
     Box(modifier) {
-        Column(Modifier.rightClick(menu).pressable(RoundedCornerShape(6.dp), onClick = actions.open).testTag("notebook-${note.title}")) {
-            Cover(note, pictures, live, Modifier.fillMaxWidth())
+        Column(Modifier.rightClick(menu).pressable(RoundedCornerShape(6.dp), Role.Button, source, null, actions.open).testTag("notebook-${note.title}")) {
+            // Only the picture darkens under the pointer: a shade over the whole card would touch the title.
+            Box(Modifier.clip(RoundedCornerShape(6.dp)).indication(source, ripple())) { Cover(note, pictures, live, Modifier.fillMaxWidth()) }
             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Top) {
                 Text(note.title, Modifier.weight(1f).padding(vertical = 5.dp), style = type(15, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Row(Modifier.padding(top = 1.dp), verticalAlignment = Alignment.CenterVertically) { FavoriteMark(note); OptionsButton(note, menu, actions) }

@@ -82,6 +82,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -89,9 +90,12 @@ import com.allient.folio.FolioColors
 import com.allient.folio.LucideGlyph
 import com.allient.folio.Notebook
 import com.allient.folio.desktop.resources.Res
-import com.allient.folio.desktop.resources.book_failed
-import com.allient.folio.desktop.resources.book_sending
-import com.allient.folio.desktop.resources.book_sent
+import com.allient.folio.desktop.resources.upload_added
+import com.allient.folio.desktop.resources.upload_adding
+import com.allient.folio.desktop.resources.upload_failed
+import com.allient.folio.desktop.resources.upload_not_taken
+import com.allient.folio.desktop.resources.upload_sending
+import com.allient.folio.desktop.resources.upload_whole
 import com.allient.folio.desktop.resources.cancel
 import com.allient.folio.desktop.resources.clear_search
 import com.allient.folio.desktop.resources.close
@@ -148,20 +152,20 @@ import kotlin.math.sin
 @Composable
 internal fun Welcome(onTablet: () -> Unit, onOpen: () -> Unit, onRemove: (() -> Unit)?) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-        Column(Modifier.widthIn(max = 560.dp)) {
+        Column(Modifier.widthIn(max = 520.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             FolioName()
             Row(Modifier.padding(top = 40.dp, bottom = 32.dp), Arrangement.spacedBy(20.dp), Alignment.Bottom) {
                 NotebookFrame(Modifier.width(92.dp).aspectRatio(1f / NOTEBOOK_FRAME)) { Lines() }
                 CanvasFrame(Modifier.width(148.dp).aspectRatio(1f / CANVAS_FRAME)) { Map() }
             }
-            Text(stringResource(Res.string.welcome_title), Modifier.semantics { heading() }, style = type(28, FontWeight.SemiBold, -.5f))
-            Text(stringResource(Res.string.welcome_body), Modifier.padding(top = 8.dp), style = type(15), color = FolioColors.Muted)
+            Text(stringResource(Res.string.welcome_title), Modifier.semantics { heading() }, style = type(28, FontWeight.SemiBold, -.5f), textAlign = TextAlign.Center)
+            Text(stringResource(Res.string.welcome_body), Modifier.padding(top = 8.dp), style = type(15), color = FolioColors.Muted, textAlign = TextAlign.Center)
             Spacer(Modifier.height(28.dp))
             Button(onTablet, Modifier.testTag("get-from-tablet")) { Text(stringResource(Res.string.link_title)) }
-            Text(stringResource(Res.string.link_welcome), Modifier.padding(top = 6.dp), style = type(13), color = FolioColors.Muted)
+            Text(stringResource(Res.string.link_welcome), Modifier.padding(top = 6.dp), style = type(13), color = FolioColors.Muted, textAlign = TextAlign.Center)
             Spacer(Modifier.height(20.dp))
             OutlinedButton(onOpen, Modifier.testTag("open-file"), colors = ButtonDefaults.outlinedButtonColors(contentColor = FolioColors.Ink)) { Text(stringResource(Res.string.open_file)) }
-            Text(stringResource(Res.string.file_welcome), Modifier.padding(top = 6.dp), style = type(13), color = FolioColors.Muted)
+            Text(stringResource(Res.string.file_welcome), Modifier.padding(top = 6.dp), style = type(13), color = FolioColors.Muted, textAlign = TextAlign.Center)
             // What a tablet that left halfway had sent.
             if (onRemove != null) TextButton(onRemove, Modifier.padding(top = 12.dp).testTag("remove-kept")) { Text(stringResource(Res.string.remove_title)) }
         }
@@ -408,17 +412,21 @@ internal fun PdfCard(state: DesktopState) {
 }
 
 @Composable
-internal fun BooksCard(state: DesktopState) {
-    val books = state.books
-    val now = books.firstOrNull { it.taken == null }
-    if (books.isEmpty() || state.connection == null && now != null) return
-    CornerCard("books", stringResource(Res.string.close), if (now == null) state::clearBooks else null) {
-        books.filter { it.taken != null }.takeLast(4).forEach { book ->
-            Text(stringResource(if (book.taken == true) Res.string.book_sent else Res.string.book_failed, book.file.name), Modifier.testTag("book-${book.file.name}"), style = MaterialTheme.typography.bodyMedium)
+internal fun UploadsCard(state: DesktopState) {
+    val files = state.uploads
+    val now = files.firstOrNull { it.result == null }
+    if (files.isEmpty() || state.connection == null && now != null) return
+    CornerCard("uploads", stringResource(Res.string.close), if (now == null) state::clearUploads else null) {
+        files.filter { it.result != null }.takeLast(4).forEach { each ->
+            Text(stringResource(when (each.result) {
+                Uploaded.Added -> Res.string.upload_added; Uploaded.WholeLibrary -> Res.string.upload_whole; Uploaded.NotTaken -> Res.string.upload_not_taken; else -> Res.string.upload_failed
+            }, each.file.name), Modifier.padding(vertical = 2.dp).testTag("upload-${each.file.name}"), style = MaterialTheme.typography.bodyMedium, color = if (each.result == Uploaded.Added) FolioColors.Ink else FolioColors.Danger)
         }
         if (now != null) {
-            Text(stringResource(Res.string.book_sending, now.file.name, (now.progress * 100).toInt()), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            LinearProgressIndicator({ now.progress }, Modifier.padding(top = 8.dp).fillMaxWidth())
+            // The tablet needs a while to make a notebook of a long document.
+            val sent = now.progress >= 1f
+            Text(if (sent) stringResource(Res.string.upload_adding, now.file.name) else stringResource(Res.string.upload_sending, now.file.name, (now.progress * 100).toInt()), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (sent) LinearProgressIndicator(Modifier.padding(top = 8.dp).fillMaxWidth()) else LinearProgressIndicator({ now.progress }, Modifier.padding(top = 8.dp).fillMaxWidth())
         }
     }
 }

@@ -53,8 +53,8 @@ class LinkTest {
         @Volatile var slow: CountDownLatch? = null
         override fun answer(ask: Int, body: ByteArray): ViewReply { slow?.await(5, TimeUnit.SECONDS); return page(body) }
         private fun page(body: ByteArray) = pages[String(body)]?.let { ViewReply(LinkReply.PAGE, it) } ?: ViewReply(LinkReply.NONE)
-        override fun expectBook(name: String, size: Long) = if (name.endsWith(".pdf")) File(directory, "arriving-$name/$name").apply { parentFile.mkdirs() } else null
-        override fun takeBook(file: File): Boolean { books[file.name] = file.readBytes(); return true }
+        override fun expectFile(about: String, size: Long) = about.let { name -> if (name.endsWith(".pdf")) File(directory, "arriving-$name/$name").apply { parentFile.mkdirs() } else null }
+        override fun takeFile(about: String, file: File): Int { books[about] = file.readBytes(); return if (about.startsWith("whole")) 2 else 1 }
         val server = LinkServer(this, 0, silence).also { it.start(); opened += it }
         fun tell(text: String) { news += text; server.changed() }
     }
@@ -129,16 +129,18 @@ class LinkTest {
     @Test fun aBookArrivesWhileNewsGoOn() {
         val tablet = Tablet(); val call = Computer().call(tablet.server.port); call.expect("hello")
         val book = Random(1).nextBytes(5_000_000); var last = 0f
-        val sending = thread { call.sendBook("b.pdf", book.size.toLong(), book.inputStream()) { last = it } }
+        val sending = thread { call.sendFile("b.pdf", book.size.toLong(), book.inputStream()) { last = it } }
         tablet.tell("meanwhile"); call.ask(LinkAsk.PAGE, "a")
         val kinds = List(3) { call.reply().kind }
         sending.join(5000)
-        assertEquals(setOf(1, LinkReply.PAGE, LinkReply.BOOK), kinds.toSet()); assertEquals(1f, last)
+        assertEquals(setOf(1, LinkReply.PAGE, LinkReply.ADDED), kinds.toSet()); assertEquals(1f, last)
         assertContentEquals(book, tablet.books["b.pdf"])
-        call.sendBook("photo.png", 3, byteArrayOf(1, 2, 3).inputStream()) { }
-        call.reply().let { assertEquals(LinkReply.BOOK to 0, it.kind to it.index) }
+        call.sendFile("photo.png", 3, byteArrayOf(1, 2, 3).inputStream()) { }
+        call.reply().let { assertEquals(LinkReply.ADDED to 0, it.kind to it.index) }
+        call.sendFile("whole.pdf", 3, byteArrayOf(1, 2, 3).inputStream()) { }
+        call.reply().let { assertEquals(LinkReply.ADDED to 2, it.kind to it.index) }; tablet.books.remove("whole.pdf")
         // Half a book leaves nothing behind.
-        assertFailsWith<IOException> { call.sendBook("half.pdf", 100_000, ByteArray(70_000).inputStream()) { } }
+        assertFailsWith<IOException> { call.sendFile("half.pdf", 100_000, ByteArray(70_000).inputStream()) { } }
         waitFor("the end") { "-Mac" in tablet.here }
         assertTrue(directory.list()!!.none { it.startsWith("arriving-") }); assertEquals(1, tablet.books.size)
     }
@@ -181,8 +183,8 @@ class LinkTest {
         val start = System.nanoTime()
         call.ask(LinkAsk.PAGE, "big"); assertContentEquals(big, call.reply().bytes(20_000_000))
         assertTrue(System.nanoTime() - start > 2_000_000_000)
-        call.sendBook("big.pdf", big.size.toLong(), big.inputStream()) { }
-        call.reply().let { assertEquals(LinkReply.BOOK to 1, it.kind to it.index) }
+        call.sendFile("big.pdf", big.size.toLong(), big.inputStream()) { }
+        call.reply().let { assertEquals(LinkReply.ADDED to 1, it.kind to it.index) }
         tablet.tell("still"); call.expect("still")
     }
 
