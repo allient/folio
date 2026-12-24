@@ -8,7 +8,7 @@
     <string name="link_steps">在电脑上打开 Folio，选择“从平板电脑获取笔记”，然后选择 %1$s。如果未列出，请在电脑上输入 %2$s。</string>
     <string name="link_no_network">请将这台设备连接到与电脑相同的 Wi-Fi，然后重新打开此屏幕。</string>
     <string name="link_ask_title">%1$s 是你的电脑吗？</string>
-    <string name="link_ask_body">仅当电脑显示相同代码时才允许。它将获得你所有笔记的副本，并可以向这里发送图书。</string>
+    <string name="link_ask_body">仅当电脑显示相同代码时才允许。然后在电脑上也确认。它将获得你所有笔记的副本，并可以向这里发送图书。</string>
     <string name="link_yes">代码相同</string>
     <string name="link_no">不允许</string>
     <string name="link_connected">已连接到 %1$s</string>

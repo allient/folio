@@ -27,7 +27,10 @@
     <string name="link_steps">Öffne auf dem Tablet Folio → Einstellungen → Auf einem Computer zeigen. Beide müssen im selben WLAN sein. Dein Tablet erscheint dann hier.</string>
     <string name="link_address">Oder gib die Adresse ein, die das Tablet zeigt</string>
     <string name="link_connect">Verbinden</string>
-    <string name="link_code">Dein Tablet muss denselben Code zeigen. Wenn ja, tippe dort auf „Gleicher Code“.</string>
+    <string name="link_code">Dein Tablet muss denselben Code zeigen. Wenn ja, wähle hier und auf dem Tablet „Gleicher Code“.</string>
+    <string name="link_same_code">Gleicher Code</string>
+    <string name="link_agreed">Tippe jetzt auf dem Tablet auf „Gleicher Code“, falls noch nicht geschehen.</string>
+    <string name="link_unknown">Ein Tablet mit diesem Namen ist mit diesem Computer gekoppelt, aber dieses kennt ihn nicht. Das ist normal, wenn du auf dem Tablet „Vergessen“ gewählt hast. Sonst gibt sich vielleicht ein anderes Gerät dafür aus: Vergleiche den Code genau.</string>
     <string name="link_getting">Notizen werden geholt…</string>
     <string name="link_refused">Das Tablet hat diesen Computer nicht zugelassen.</string>
     <string name="link_failed">Folio konnte die Notizen nicht holen. Prüfe, ob „Auf einem Computer zeigen“ auf dem Tablet geöffnet ist und beide im selben WLAN sind, und versuche es erneut.</string>

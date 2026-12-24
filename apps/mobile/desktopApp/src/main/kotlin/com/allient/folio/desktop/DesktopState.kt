@@ -93,19 +93,29 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
     var following by mutableStateOf(false); private set
 
     fun chooseTablet() { if (!opening) getting = Getting.Choosing }
-    fun stopGetting() { getting = null; call?.close(); call = null; forgetWaiting() }
+    fun stopGetting() { hangUp(); getting = null; call = null; forgetWaiting() }
+    private fun hangUp() { (getting as? Getting.Comparing)?.same?.complete(false); call?.close() }
+    /** The person says that the tablet shows this code. As there, a yes counts only once the question was there long enough to read. */
+    fun sameCode(question: Getting.Comparing) {
+        if (getting !== question || !question.readable) return
+        question.agreed = true; question.same.complete(true)
+    }
     private fun forgetWaiting() { if (connection == null) books.removeAll { it.taken == null } }
 
     /** Connects to [tablet] and shows its notes, which stay the same as there until one of the two hangs up. */
     fun get(tablet: FoundTablet): Job = scope.launch {
         val mine = LinkCall()
-        call?.close(); call = mine; getting = Getting.Calling
+        hangUp(); call = mine; getting = Getting.Calling
         var stays = false
         try {
             val name = withContext(Dispatchers.IO) {
-                mine.connect(tablet.host, tablet.port, computerName(), kept.tablets(),
+                val tablets = kept.tablets()
+                mine.connect(tablet.host, tablet.port, computerName(), tablets, { name, code ->
+                    val question = Getting.Comparing(name, code, unknown = tablets.any { it.name == name || it.name == tablet.name })
                     // What the call reports counts only while it is the one the person is waiting for.
-                    { name, code -> scope.launch { if (call === mine) getting = Getting.Comparing(name, code) } }, ::remember)
+                    scope.launch { if (call === mine) getting = question.also { it.shown() } else question.same.complete(false) }
+                    question.same
+                }, ::remember)
             }
             if (call !== mine) return@launch
             call = null; getting = null
@@ -131,6 +141,8 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
             override fun updated(library: OpenLibrary, fraction: Float) = tell { this@DesktopState.library = library; mine.fraction = fraction; goLive() }
             override fun live(note: String?, page: String?) = tell { mine.live = note?.let { it to page }; goLive() }
             override fun book(taken: Boolean) = tell { mine.taken?.complete(taken) }
+            override fun completed() = tell { pictures = PagePictures() }
+            override fun notKept() = tell { problem = Res.string.not_kept }
             override fun saved() { kept.dropFile(); tell { isKept = true } }
         }
         mine.job = scope.launch {
@@ -200,7 +212,7 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
         val work = PdfWork(if (only == null) note.pages.size else 1); pdf = work
         work.job = scope.launch {
             try {
-                withContext(Dispatchers.Default) { NotePdf.save(note, only, workspace.making(".pdf"), target, { ensureActive() }) { done -> scope.launch { work.done = done } } }
+                withContext(Dispatchers.Default) { NotePdf.save(note, only, target, { ensureActive() }) { done -> scope.launch { work.done = done } } }
             } catch (error: CancellationException) { throw error }
             catch (_: Exception) { problem = Res.string.pdf_failed }
             catch (_: OutOfMemoryError) { problem = Res.string.pdf_failed }

@@ -108,7 +108,7 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
             state.problem?.let { problem ->
                 AlertDialog({ state.problem = null }, { TextButton({ state.problem = null }) { Text(stringResource(Res.string.ok)) } }, Modifier.testTag("problem"), text = { Text(stringResource(problem)) })
             }
-            state.getting?.let { TabletDialog(it, { tablet -> state.get(tablet) }, state::stopGetting) }
+            state.getting?.let { TabletDialog(it, { tablet -> state.get(tablet) }, state::sameCode, state::stopGetting) }
             if (removing) AlertDialog({ removing = false },
                 { TextButton({ removing = false; state.removeKept() }, Modifier.testTag("remove-confirm")) { Text(stringResource(Res.string.remove), color = FolioColors.Danger) } },
                 dismissButton = { TextButton({ removing = false }) { Text(stringResource(Res.string.cancel)) } },

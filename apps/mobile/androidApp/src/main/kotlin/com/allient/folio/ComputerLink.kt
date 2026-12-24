@@ -108,9 +108,9 @@ internal fun localAddress(): String? = runCatching {
  * is [open]; with one connected the sharing goes on without it, until the person stops it or leaves Folio. The computer gets
  * only what it does not have yet ([LibraryFeed]), can send books, and can change nothing here.
  *
- * State and the public functions belong to the main thread; [TabletSide] is called by the server.
+ * State and the public functions belong to the main thread; [Sharing] is called by the server.
  */
-internal class ComputerLink(private val context: Context, private val post: (() -> Unit) -> Unit, private val importBook: (File) -> Boolean) : TabletSide {
+internal class ComputerLink(private val context: Context, private val post: (() -> Unit) -> Unit, private val importBook: (File) -> Boolean) {
     var state by mutableStateOf<LinkState>(LinkState.Waiting); private set
     var address by mutableStateOf<String?>(null); private set
     var computers by mutableStateOf<List<PairedDevice>>(emptyList()); private set
@@ -119,26 +119,26 @@ internal class ComputerLink(private val context: Context, private val post: (() 
     /** As [BrowserShare.signInDialog]. */
     var signInDialog by mutableStateOf(false)
     private val paired = PairedComputers(context)
-    private var server: LinkServer? = null
+    private var sharing: Sharing? = null
+    private val server get() = sharing?.server
     private var announced: NsdManager.RegistrationListener? = null
     private val application = context.applicationContext as Application
-    private val leaving = LeavingFolio(::stop)
+    private var leaving: LeavingFolio? = null
     /** When the question on the screen came up. */
     private var askedAt = 0L
 
     /** What the server's threads read: replaced as a whole, never changed. */
     @Volatile private var shared = SharedLibrary(emptyList(), LibrarySettings(), null)
-    private val feed = LibraryFeed { path -> File(path).takeIf { it.isFile }?.run { "${length()} ${lastModified()}" } }
 
-    override val name: String = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() } ?: Build.MODEL
+    val name: String = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() } ?: Build.MODEL
 
     fun start() {
-        if (server != null) return
+        if (sharing != null) return
         computers = paired.all(); state = LinkState.Waiting
-        val next = try { LinkServer(this) } catch (_: java.io.IOException) { state = LinkState.Failed; return }
+        val next = try { Sharing() } catch (_: java.io.IOException) { state = LinkState.Failed; return }
         ReceivedBooks.clean(context)
-        next.start(); server = next; running = true; current = this
-        application.registerActivityLifecycleCallbacks(leaving)
+        sharing = next; next.server.start(); running = true; current = this
+        leaving = LeavingFolio(::stop).also(application::registerActivityLifecycleCallbacks)
         refreshAddress()
         val listener = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(info: NsdServiceInfo) = Unit
@@ -147,7 +147,7 @@ internal class ComputerLink(private val context: Context, private val post: (() 
             override fun onServiceUnregistered(info: NsdServiceInfo) = Unit
             override fun onUnregistrationFailed(info: NsdServiceInfo, error: Int) = Unit
         }
-        val info = NsdServiceInfo().apply { serviceName = name; serviceType = LINK_SERVICE; port = next.port }
+        val info = NsdServiceInfo().apply { serviceName = name; serviceType = LINK_SERVICE; port = next.server.port }
         runCatching { context.getSystemService(NsdManager::class.java).registerService(info, NsdManager.PROTOCOL_DNS_SD, listener) }.onSuccess { announced = listener }
     }
 
@@ -157,8 +157,8 @@ internal class ComputerLink(private val context: Context, private val post: (() 
     fun stop() {
         announced?.let { runCatching { context.getSystemService(NsdManager::class.java).unregisterService(it) } }
         announced = null
-        if (server != null) application.unregisterActivityLifecycleCallbacks(leaving)
-        server?.close(); server = null
+        leaving?.let(application::unregisterActivityLifecycleCallbacks); leaving = null
+        val ended = server; sharing = null; ended?.close()
         (state as? LinkState.Asking)?.reply?.complete(false)
         if (current === this) current = null
         running = false; connected = null; state = LinkState.Waiting
@@ -171,7 +171,7 @@ internal class ComputerLink(private val context: Context, private val post: (() 
         (state as? LinkState.Asking)?.let { answer(it, false) }
         if (connected == null) stop()
     }
-    private var connected: String? = null
+    private var connected: PairedDevice? = null
 
     /** Called on every change of the library or of the note on the screen ([live]). */
     fun update(notes: List<Notebook>, library: LibrarySettings, live: String?) { shared = SharedLibrary(notes, library, live); server?.changed() }
@@ -181,46 +181,51 @@ internal class ComputerLink(private val context: Context, private val post: (() 
         if (state !== question || yes && SystemClock.elapsedRealtime() - askedAt < BrowserShare.READING_MS) return
         question.reply.complete(yes); state = resting()
     }
-    private fun resting() = connected?.let(LinkState::Connected) ?: LinkState.Waiting
+    private fun resting() = connected?.let { LinkState.Connected(it.name) } ?: LinkState.Waiting
     /** The computer needs a code again; if it is connected now, that ends too. */
     fun forget(id: String) {
-        val name = computers.firstOrNull { it.id == id }?.name
         paired.forget(id); computers = paired.all()
-        if (name != null && name == connected) { stop(); if (open) start() }
+        server?.forget(id)
     }
 
-    // From here on the server's threads call.
-    override fun paired() = paired.all()
-    override fun remember(device: PairedDevice) { paired.add(device); post { computers = paired.all() } }
-    override fun approve(name: String, code: String, gone: () -> Boolean): Boolean {
-        val question = LinkState.Asking(name, code)
-        post { if (running && open) { state = question; askedAt = SystemClock.elapsedRealtime() } else question.reply.complete(false) }
-        val yes = question.await(gone)
-        post { if (state === question) state = resting() }
-        return yes
-    }
-    override fun blocked() = post { if (running && connected == null) state = LinkState.Blocked }
-    override fun connected(name: String) { feed.begin(); post { if (running) { connected = name; if (state !is LinkState.Asking) state = resting() } } }
-    override fun left(name: String) = post { connected = null; if (state is LinkState.Connected) state = resting() }
+    /** One run of the server, whose threads call this. What a run that was stopped still says is not heard: another may be on. */
+    private inner class Sharing : TabletSide {
+        val server = LinkServer(this)
+        private val feed = LibraryFeed { path -> File(path).takeIf { it.isFile }?.run { "${length()} ${lastModified()}" } }
+        private fun tell(what: () -> Unit) = post { if (sharing === this) what() }
+        override val name get() = this@ComputerLink.name
+        override fun paired() = paired.all()
+        override fun remember(device: PairedDevice) { paired.add(device); tell { computers = paired.all() } }
+        override fun approve(name: String, code: String, gone: () -> Boolean): Boolean {
+            val question = LinkState.Asking(name, code)
+            post { if (sharing === this && open) { state = question; askedAt = SystemClock.elapsedRealtime() } else question.reply.complete(false) }
+            val yes = question.await(gone)
+            post { if (state === question) state = resting() }
+            return yes
+        }
+        override fun blocked() = tell { if (connected == null) state = LinkState.Blocked }
+        override fun connected(computer: PairedDevice) { feed.begin(); tell { connected = computer; if (state !is LinkState.Asking) state = resting() } }
+        override fun left(computer: PairedDevice) = tell { connected = null; if (state is LinkState.Connected) state = resting() }
 
-    override fun news(): ViewReply? {
-        // A note too big for the memory of the moment is left out until it changes; the next one follows.
-        repeat(MAX_SKIPPED) { try { return feed.next(shared)?.let { ViewReply(it.kind, it.text.toByteArray()) } } catch (error: OutOfMemoryError) { AppAnalytics.recordFailure(error, "computer_link") } }
-        return null
-    }
+        override fun news(): ViewReply? {
+            // A note too big for the memory of the moment is left out until it changes; the next one follows.
+            repeat(MAX_SKIPPED) { try { return feed.next(shared)?.let { ViewReply(it.kind, it.text.toByteArray()) } } catch (error: OutOfMemoryError) { AppAnalytics.recordFailure(error, "computer_link") } }
+            return null
+        }
 
-    override fun answer(ask: Int, body: ByteArray): ViewReply {
-        val now = shared; val what = String(body)
-        return try {
-            when (ask) {
-                LinkAsk.PAGE -> feed.page(now, what.substringBefore('\n'), what.substringAfter('\n'))?.let { ViewReply(LinkReply.PAGE, it) }
-                LinkAsk.FILE -> feed.file(now, what)?.let(::File)?.takeIf { it.isFile && it.length() <= BackupSizes.MAX_ASSET_BYTES }?.let { file -> ViewReply(LinkReply.FILE, file.length()) { file.inputStream().buffered() } }
-                else -> null
-            }
-        } catch (error: OutOfMemoryError) { AppAnalytics.recordFailure(error, "computer_link"); null } ?: ViewReply(LinkReply.NONE)
+        override fun answer(ask: Int, body: ByteArray): ViewReply {
+            val now = shared; val what = String(body)
+            return try {
+                when (ask) {
+                    LinkAsk.PAGE -> feed.page(now, what.substringBefore('\n'), what.substringAfter('\n'))?.let { ViewReply(LinkReply.PAGE, it) }
+                    LinkAsk.FILE -> feed.file(now, what)?.let(::File)?.takeIf { it.isFile && it.length() <= BackupSizes.MAX_ASSET_BYTES }?.let { file -> ViewReply(LinkReply.FILE, file.length()) { file.inputStream().buffered() } }
+                    else -> null
+                }
+            } catch (error: OutOfMemoryError) { AppAnalytics.recordFailure(error, "computer_link"); null } ?: ViewReply(LinkReply.NONE)
+        }
+        override fun expectBook(name: String, size: Long) = ReceivedBooks.expect(context, name, size)
+        override fun takeBook(file: File) = ReceivedBooks.take(file, importBook)
     }
-    override fun expectBook(name: String, size: Long) = ReceivedBooks.expect(context, name, size)
-    override fun takeBook(file: File) = ReceivedBooks.take(file, importBook)
 
     companion object {
         private const val MAX_SKIPPED = 20
@@ -241,11 +246,14 @@ internal fun ComputerLinkUi(link: ComputerLink, aboveBar: Dp = 0.dp, onOpen: (()
     if (!link.signInDialog) ComputerLinkSign(link, aboveBar, onOpen)
 }
 
+@Composable
+internal fun ComputerLink.sign() = (state as? LinkState.Connected)?.let { stringResource(R.string.link_connected, it.computer) } ?: stringResource(R.string.link_waiting)
+
 /** While [link] runs without its screen, a sign that says so, with **Stop**. The browser's own sign goes below it. */
 @Composable
 internal fun ComputerLinkSign(link: ComputerLink, aboveBar: Dp, onOpen: (() -> Unit)? = null) {
     val browser = BrowserShare.current
-    if (link.running && !link.open) SharingSign("computer-link", (link.state as? LinkState.Connected)?.let { stringResource(R.string.link_connected, it.computer) } ?: stringResource(R.string.link_waiting),
+    if (link.running && !link.open) SharingSign("computer-link", link.sign(),
         aboveBar + if (browser != null && !browser.open) 64.dp else 0.dp, onOpen, link::stop)
 }
 

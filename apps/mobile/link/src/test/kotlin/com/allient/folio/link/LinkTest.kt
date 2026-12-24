@@ -7,8 +7,10 @@ import java.io.IOException
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.Collections
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Future
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -28,7 +30,7 @@ class LinkTest {
     private val opened = mutableListOf<AutoCloseable>()
     @AfterTest fun clean() { opened.forEach { it.close() }; directory.deleteRecursively() }
 
-    private inner class Tablet(val answer: (String) -> Boolean = { true }) : TabletSide {
+    private inner class Tablet(silence: Int = 60_000, val answer: (String) -> Boolean = { true }) : TabletSide {
         val devices = mutableListOf<PairedDevice>()
         var asked: Pair<String, String>? = null
         @Volatile var questions = 0; @Volatile var patient = false; @Volatile var stopped = false
@@ -38,24 +40,29 @@ class LinkTest {
         val pages = ConcurrentHashMap(mapOf("a" to notes))
         val books = ConcurrentHashMap<String, ByteArray>()
         override val name = "Tablet"
-        override fun paired() = devices.toList()
+        /** Runs right after the greeting has read the pairings. */
+        @Volatile var greeted: (() -> Unit)? = null
+        override fun paired() = devices.toList().also { greeted?.let { greeted = null; it() } }
         override fun remember(device: PairedDevice) { devices += device }
         override fun approve(name: String, code: String, gone: () -> Boolean): Boolean { asked = name to code; questions++; return if (patient) { while (!gone()) Thread.sleep(10); false } else answer(code) }
         override fun blocked() { stopped = true }
-        override fun connected(name: String) { here += "+$name"; news += "hello" }
-        override fun left(name: String) { here += "-$name" }
+        override fun connected(computer: PairedDevice) { here += "+${computer.name}"; news += "hello" }
+        override fun left(computer: PairedDevice) { here += "-${computer.name}" }
         override fun news() = news.poll()?.let { ViewReply(1, it.toByteArray()) }
-        override fun answer(ask: Int, body: ByteArray) = pages[String(body)]?.let { ViewReply(LinkReply.PAGE, it) } ?: ViewReply(LinkReply.NONE)
+        /** Holds an answer back. */
+        @Volatile var slow: CountDownLatch? = null
+        override fun answer(ask: Int, body: ByteArray): ViewReply { slow?.await(5, TimeUnit.SECONDS); return page(body) }
+        private fun page(body: ByteArray) = pages[String(body)]?.let { ViewReply(LinkReply.PAGE, it) } ?: ViewReply(LinkReply.NONE)
         override fun expectBook(name: String, size: Long) = if (name.endsWith(".pdf")) File(directory, "arriving-$name/$name").apply { parentFile.mkdirs() } else null
         override fun takeBook(file: File): Boolean { books[file.name] = file.readBytes(); return true }
-        val server = LinkServer(this).also { it.start(); opened += it }
+        val server = LinkServer(this, 0, silence).also { it.start(); opened += it }
         fun tell(text: String) { news += text; server.changed() }
     }
 
-    private inner class Computer { val devices = mutableListOf<PairedDevice>(); var code: String? = null; var tablet = ""
-        fun call(port: Int): LinkCall = LinkCall().also { call ->
+    private inner class Computer(val silence: Int = 60_000, val same: Future<Boolean> = CompletableFuture.completedFuture(true)) { val devices = mutableListOf<PairedDevice>(); var code: String? = null; var tablet = ""
+        fun call(port: Int): LinkCall = LinkCall(silence).also { call ->
             opened += call; code = null
-            tablet = call.connect("127.0.0.1", port, "Mac", devices, { _, code -> this.code = code }, { devices += it })
+            tablet = call.connect("127.0.0.1", port, "Mac", devices, { _, code -> this.code = code; same }, { devices += it })
         }
         /** One call that gets the page "a". */
         fun get(port: Int): ByteArray = call(port).use { it.expect("hello"); it.ask(LinkAsk.PAGE, "a"); it.reply().bytes(1_000_000) }
@@ -81,6 +88,28 @@ class LinkTest {
         val tablet = Tablet { false }; val computer = Computer()
         assertFailsWith<LinkRefusedException> { computer.call(tablet.server.port) }
         assertTrue(tablet.here.isEmpty() && tablet.devices.isEmpty() && computer.devices.isEmpty())
+    }
+
+    @Test fun nothingHappensBeforeAYesOnTheComputerEither() {
+        val tablet = Tablet(); val answer = CompletableFuture<Boolean>(); val computer = Computer(same = answer)
+        val result = CompletableFuture<Throwable?>()
+        val waiting = thread { result.complete(runCatching { computer.call(tablet.server.port) }.exceptionOrNull()) }
+        waitFor("the tablet said yes") { tablet.questions == 1 }; Thread.sleep(300)
+        assertTrue(tablet.here.isEmpty() && tablet.devices.isEmpty() && computer.devices.isEmpty() && !result.isDone)
+        answer.complete(false); waiting.join(5000)
+        assertTrue(result.getNow(null) is IOException)
+        Thread.sleep(200); assertTrue(tablet.here.isEmpty() && tablet.devices.isEmpty() && computer.devices.isEmpty())
+        Computer().get(tablet.server.port)
+    }
+
+    @Test fun forgettingCutsOffTheComputerWhateverItsNameIsNow() {
+        val tablet = Tablet(); val computer = Computer(); val other = Computer()
+        other.get(tablet.server.port)
+        val call = computer.call(tablet.server.port); call.expect("hello")
+        tablet.server.forget(other.devices.single().id); tablet.tell("still"); call.expect("still")
+        val id = computer.devices.single().id
+        tablet.devices.removeAll { it.id == id }; tablet.server.forget(id)
+        assertFailsWith<IOException> { while (true) call.next() }
     }
 
     @Test fun newsComeWhenTheyHappenAndAnswersInTheOrderOfTheQuestions() {
@@ -112,6 +141,66 @@ class LinkTest {
         assertFailsWith<IOException> { call.sendBook("half.pdf", 100_000, ByteArray(70_000).inputStream()) { } }
         waitFor("the end") { "-Mac" in tablet.here }
         assertTrue(directory.list()!!.none { it.startsWith("arriving-") }); assertEquals(1, tablet.books.size)
+    }
+
+    @Test fun writingALotDuringOneSlowAnswerKeepsTheCall() {
+        val tablet = Tablet(); val call = Computer().call(tablet.server.port); call.expect("hello")
+        val slow = CountDownLatch(1); tablet.slow = slow
+        call.ask(LinkAsk.PAGE, "a"); Thread.sleep(200)
+        repeat(500) { tablet.server.changed() }
+        call.ask(LinkAsk.PAGE, "a"); Thread.sleep(200)
+        tablet.news += "all of it"; tablet.server.changed(); slow.countDown()
+        val kinds = List(3) { call.reply().let { it.kind to it.size } }
+        assertEquals(setOf(LinkReply.PAGE to notes.size.toLong(), 1 to 9L), kinds.toSet())
+    }
+
+    @Test fun aComputerThatAsksForTooMuchAtOnceIsLetGo() {
+        val tablet = Tablet(); val call = Computer().call(tablet.server.port); call.expect("hello")
+        tablet.slow = CountDownLatch(1).also { slow -> opened += AutoCloseable { slow.countDown() } }
+        assertFailsWith<IOException> { repeat(500) { call.ask(LinkAsk.PAGE, "a") }; while (true) call.next() }
+    }
+
+    /** A network that carries [speed] bytes a second from the tablet, or to it. */
+    private fun slowly(port: Int, speed: Int): Int {
+        val between = ServerSocket(0).also { it.receiveBufferSize = 32 * 1024; opened += it }
+        thread(isDaemon = true) {
+            val near = between.accept(); val far = Socket().also { it.receiveBufferSize = 32 * 1024; it.connect(java.net.InetSocketAddress("127.0.0.1", port)) }
+            opened += near; opened += far
+            fun pass(from: Socket, to: Socket) = thread(isDaemon = true) { runCatching {
+                val buffer = ByteArray(16 * 1024)
+                while (true) { val read = from.getInputStream().read(buffer); if (read < 0) break; to.getOutputStream().write(buffer, 0, read); if (read > 1000) Thread.sleep(read * 1000L / speed) }
+            }; near.close(); far.close() }
+            pass(near, far); pass(far, near)
+        }
+        return between.localPort
+    }
+
+    @Test fun oneThingThatTakesLongerThanTheSilenceAllowedStillArrives() {
+        val tablet = Tablet(silence = 1000); val big = Random(2).nextBytes(12_000_000); tablet.pages["big"] = big
+        val call = Computer(silence = 1000).call(slowly(tablet.server.port, 3_000_000)); call.expect("hello")
+        val start = System.nanoTime()
+        call.ask(LinkAsk.PAGE, "big"); assertContentEquals(big, call.reply().bytes(20_000_000))
+        assertTrue(System.nanoTime() - start > 2_000_000_000)
+        call.sendBook("big.pdf", big.size.toLong(), big.inputStream()) { }
+        call.reply().let { assertEquals(LinkReply.BOOK to 1, it.kind to it.index) }
+        tablet.tell("still"); call.expect("still")
+    }
+
+    @Test fun aComputerThatSaysNothingAnymoreIsLetGo() {
+        val tablet = Tablet(silence = 600)
+        Socket("127.0.0.1", tablet.server.port).use { socket ->
+            val shake = Handshake.asComputer(socket, "Mac", emptyList())
+            shake.channel.send(HELLO); assertEquals(ACCEPTED, shake.channel.receive().type); shake.channel.send(START)
+            waitFor("the end") { "-Mac" in tablet.here }
+        }
+    }
+
+    @Test fun aComputerForgottenWhileItCallsIsNotLetIn() {
+        val tablet = Tablet(); val computer = Computer()
+        computer.get(tablet.server.port); waitFor("it left") { "-Mac" in tablet.here }
+        tablet.greeted = { tablet.devices.clear() }
+        assertFailsWith<IOException> { computer.call(tablet.server.port).use { it.expect("hello") } }
+        assertEquals(1, tablet.here.count { it == "+Mac" })
     }
 
     @Test fun theComputerAllowedLastIsTheOneServed() {
@@ -151,7 +240,7 @@ class LinkTest {
         val relay = thread {
             middle.accept().use { fromComputer ->
                 // Plays the tablet to the computer and the computer to the tablet.
-                val one = Handshake.asTablet(fromComputer, "Tablet", emptyList())
+                val one = Handshake.asTablet(fromComputer.getInputStream(), fromComputer.getOutputStream(), "Tablet", emptyList())
                 Socket("127.0.0.1", tablet.server.port).use { toTablet ->
                     val two = Handshake.asComputer(toTablet, "Mac", emptyList())
                     two.channel.send(1); runCatching { two.channel.receive() }
@@ -217,7 +306,7 @@ class LinkTest {
     @Test fun cancellingOnTheComputerWithdrawsTheQuestion() {
         val tablet = Tablet().apply { patient = true }; val computer = Computer()
         val call = LinkCall(); val shown = CountDownLatch(1)
-        val first = thread { runCatching { call.connect("127.0.0.1", tablet.server.port, "Mac", emptyList(), { _, _ -> shown.countDown() }, {}) } }
+        val first = thread { runCatching { call.connect("127.0.0.1", tablet.server.port, "Mac", emptyList(), { _, _ -> shown.countDown(); CompletableFuture<Boolean>() }, {}) } }
         assertTrue(shown.await(5, TimeUnit.SECONDS)); Thread.sleep(100); call.close(); first.join(5000)
         tablet.patient = false
         val start = System.nanoTime()

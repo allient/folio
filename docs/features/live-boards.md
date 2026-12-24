@@ -17,6 +17,8 @@ Status: proof of concept on the `development` branch (commit `9c50cd1`), tested 
   - **Export:** *Image (PNG)* of the board, or an *Excalidraw file* (`.excalidraw`) that excalidraw.com and the Excalidraw apps open.
 - **Pen on the board:** *Sensitivity* (default 0.75), *Lightest* and *Strongest stroke*, *Smoothing*, *Reset to defaults*, and *Pen settings…* (the app-wide threshold and pressure curve).
 
+While notes are shown on a computer or in a browser, a strip above the header says so for each, with **Stop**. It moves the board down instead of covering its controls (`SharingAbove`).
+
 ## How it works
 
 | File | Role |

@@ -12,7 +12,10 @@ internal class PageImages(private val limit: Int = 32) {
     /** The picture at [path], or null when it is missing or not a picture. */
     @Synchronized operator fun get(path: String): Image? {
         if (path in images) return images[path]
-        return runCatching { Image.makeFromEncoded(File(path).readBytes()) }.getOrNull().also { images[path] = it }
+        val file = File(path)
+        // It may still come.
+        if (!file.exists()) return null
+        return runCatching { Image.makeFromEncoded(file.readBytes()) }.getOrNull().also { images[path] = it }
     }
 
     @Synchronized fun clear() = images.clear()

@@ -19,19 +19,27 @@ import java.util.ArrayDeque
 internal interface MirrorListener {
     /** Something changed. [fraction] is how much of the notes is here, 1 once all are. */
     fun updated(library: OpenLibrary, fraction: Float)
+    /** Pages that were drawn without a picture have it now. */
+    fun completed()
     fun live(note: String?, page: String?)
     /** The answer to the book sent last. */
     fun book(taken: Boolean)
     /** All notes of now are kept on this computer. */
     fun saved()
+    /** They can't be kept, as on a full disk; what was kept before stays as it was. */
+    fun notKept()
 }
 
 /**
  * Keeps [library] the same as the notes of a tablet while [call] lasts. The tablet says what there is; what is neither shown
  * nor in [kept] is asked for, the open note first. A note changes at once, when all of it is here. For one thread.
  */
-internal class TabletMirror(private val call: LinkCall, name: String, private var library: OpenLibrary, private val kept: KeptNotes?, private val listener: MirrorListener) {
-    private class Building(val outline: FeedOutline, val pages: HashMap<String, MirroredPage>) { var failed = false }
+internal class TabletMirror(private val call: LinkCall, name: String, private var library: OpenLibrary, private var kept: KeptNotes?, private val listener: MirrorListener) {
+    private class Building(val outline: FeedOutline, val pages: HashMap<String, MirroredPage>) {
+        var failed = false
+        /** What pages that are shown already do without. */
+        val lacking = hashSetOf<String>()
+    }
     private sealed interface Want { val note: String }
     private class WantPage(override val note: String, val id: String, val name: String) : Want
     private class WantFile(override val note: String, val name: String) : Want
@@ -44,13 +52,13 @@ internal class TabletMirror(private val call: LinkCall, name: String, private va
     private val asked = ArrayDeque<Want>()
     /** Pictures that are wanted or asked for. */
     private val onWay = hashSetOf<String>()
-    /** Pictures the tablet does not have either. */
+    /** Pictures the tablet did not have when it was asked. */
     private val absent = hashSetOf<String>()
-    private val here = shown.notes.flatMapTo(hashSetOf()) { note -> note.pages.values.flatMap { it.files } }
+    private val here = library.media.list().orEmpty().toHashSet()
     /** Pages to keep. Written now and then: the one being written on is replaced several times a second. */
     private val unsaved = LinkedHashMap<String, ByteArray>()
     private var live: String? = null
-    private var told = false; private var changed = false; private var dirty = false; private var synced = false
+    private var told = false; private var changed = false; private var dirty = false; private var synced = false; private var completed = false
     private var publishedAt = 0L; private var savedAt = 0L
 
     /** Runs until the call ends, which it always does by throwing. What is here by then is kept. */
@@ -79,7 +87,10 @@ internal class TabletMirror(private val call: LinkCall, name: String, private va
             FeedNews.HEAD -> {
                 val head = FeedHead(blob.text()); val ids = head.notes.toHashSet()
                 shown = Mirrored(shown.name, head)
-                notes.keys.retainAll(ids); building.keys.retainAll(ids); wanted.removeAll { it is WantPage && it.note !in ids }
+                notes.keys.retainAll(ids); building.keys.retainAll(ids)
+                wanted.removeAll { want -> (want.note !in ids).also { if (it && want is WantFile) onWay -= want.name } }
+                // Another note may show the same picture.
+                building.values.forEach(::seek)
                 told = false; changed = true; dirty = true
             }
             FeedNews.NOTE -> outline(FeedOutline(blob.text()))
@@ -92,7 +103,7 @@ internal class TabletMirror(private val call: LinkCall, name: String, private va
                     want is WantPage && blob.kind == LinkReply.PAGE -> page(want, blob.bytes(BackupLimits().pageChars))
                     want is WantFile && blob.kind == LinkReply.FILE -> file(want, blob)
                     blob.kind != LinkReply.NONE -> throw IOException("Bad answer")
-                    want is WantFile -> { absent += want.name; settle() }
+                    want is WantFile -> { onWay -= want.name; absent += want.name; settle() }
                     // Deleted meanwhile, or too much for the tablet: the note stays as it was here.
                     else -> building[want.note]?.let { if (it.outline.pages.any { page -> page.second == (want as WantPage).name }) it.failed = true }
                 }
@@ -110,13 +121,19 @@ internal class TabletMirror(private val call: LinkCall, name: String, private va
         notes[id]?.pages?.let(known::putAll); building[id]?.pages?.let(known::putAll)
         val next = Building(outline, HashMap())
         building[id] = next
+        // What was missing may be there by now, as after a note came back from Trash.
+        absent.clear()
         wanted.removeAll { it.note == id && it is WantPage }
         val missing = outline.pages.filter { (_, name) ->
-            known[name]?.let { next.pages[name] = it; return@filter false }
+            known[name]?.let { page ->
+                next.pages[name] = page; page.files.filterTo(next.lacking) { it !in here }
+                return@filter false
+            }
             val bytes = unsaved[name] ?: kept?.page(name) ?: return@filter true
             !read(next, name, bytes)
         }
         want(missing.map { WantPage(id, it.first, it.second) })
+        building.values.forEach(::seek)
         settle()
     }
 
@@ -127,10 +144,12 @@ internal class TabletMirror(private val call: LinkCall, name: String, private va
         val files = hashSetOf<String>()
         val page = try { note.outline.page(bytes, library.media.path) { files += it } } catch (_: Exception) { return false }
         note.pages[name] = MirroredPage(page, files)
-        val id = note.outline.note.id
-        want(files.filter { !has(it) && onWay.add(it) }.map { WantFile(id, it) })
+        seek(note)
         return true
     }
+
+    /** Asks for the pictures and fonts of [note] that are neither here nor on their way. */
+    private fun seek(note: Building) = want(note.pages.values.flatMap { it.files }.filter { !has(it) && onWay.add(it) }.map { WantFile(note.outline.note.id, it) })
 
     private fun has(file: String): Boolean = file in here || file in absent || (kept?.restoreFile(file, File(library.media, file)) == true).also { if (it) here += file }
 
@@ -145,8 +164,8 @@ internal class TabletMirror(private val call: LinkCall, name: String, private va
     private fun file(want: WantFile, blob: LinkBlob) {
         val target = File(library.media, want.name); val part = File(target.path + ".part")
         try { blob.save(part, BackupSizes.MAX_ASSET_BYTES); if (!part.renameTo(target)) throw IOException("No room") } finally { part.delete() }
-        here += want.name
-        runCatching { kept?.putFile(want.name, target) }
+        here += want.name; onWay -= want.name
+        keeping { it.putFile(want.name, target) }
         settle()
     }
 
@@ -156,9 +175,8 @@ internal class TabletMirror(private val call: LinkCall, name: String, private va
         for (note in ready) {
             val id = note.outline.note.id
             building -= id
-            val pages = note.outline.pages.associate { (_, name) -> name to note.pages.getValue(name).let { page -> if (page.files.any(absent::contains)) MirroredPage(page.page, page.files - absent) else page } }
-            notes[id] = MirroredNote(note.outline, pages)
-            changed = true; dirty = true
+            notes[id] = MirroredNote(note.outline, note.outline.pages.associate { (_, name) -> name to note.pages.getValue(name) })
+            changed = true; dirty = true; completed = completed || note.lacking.any(here::contains)
         }
     }
 
@@ -179,21 +197,25 @@ internal class TabletMirror(private val call: LinkCall, name: String, private va
         library = library.updated(shown)
         val all = shown.head?.notes?.size ?: 0
         listener.updated(library, if (synced) 1f else if (all == 0) 0f else (all - building.size).coerceAtMost(notes.size) / all.toFloat())
+        if (completed) { completed = false; listener.completed() }
     }
 
     private fun flush() {
         val used = names()
-        unsaved.forEach { (name, bytes) -> if (name in used) kept?.putPage(name, bytes) }
+        keeping { kept -> unsaved.forEach { (name, bytes) -> if (name in used) kept.putPage(name, bytes) } }
         unsaved.clear()
+    }
+
+    /** After a failure nothing more is kept in this call: an index would name what is not there. The next call goes on from the old one. */
+    private fun keeping(work: (KeptNotes) -> Unit) {
+        try { work(kept ?: return) } catch (_: IOException) { kept = null; listener.notKept() }
     }
 
     private fun names() = notes.values.flatMapTo(hashSetOf()) { it.names }.also { all -> building.values.forEach { note -> note.outline.pages.mapTo(all) { it.second }; note.pages.values.forEach { all += it.files } } }
 
     private fun save() {
         flush(); dirty = false
-        val kept = kept ?: return
-        kept.save(Mirrored(shown.name, shown.head, notes.values.toList()), names())
-        listener.saved()
+        keeping { it.save(Mirrored(shown.name, shown.head, notes.values.toList()), names()); listener.saved() }
     }
 
     private companion object { const val MAX_ASKED = 6; const val MAX_UNSAVED = 8L * 1024 * 1024; const val SAVE_MS = 3_000L }

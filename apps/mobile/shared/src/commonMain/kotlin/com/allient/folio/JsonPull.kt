@@ -216,9 +216,12 @@ class JsonPull(private val source: CharSource) {
 
     fun hasNext(): Boolean = peek().let { it != JsonToken.END_OBJECT && it != JsonToken.END_ARRAY && it != JsonToken.END_DOCUMENT }
 
-    fun beginObject() { expect(JsonToken.BEGIN_OBJECT); peeked = null; stack.add(Where.OBJECT_FIRST) }
+    /** Whoever reads a tree calls itself for each level, so hostile nesting would end the stack. Folio's own data has a handful. */
+    private fun open(where: Where) { if (stack.size > MAX_DEPTH) fail("too deep"); peeked = null; stack.add(where) }
+
+    fun beginObject() { expect(JsonToken.BEGIN_OBJECT); open(Where.OBJECT_FIRST) }
     fun endObject() { expect(JsonToken.END_OBJECT); peeked = null; stack.removeAt(stack.size - 1); valueDone() }
-    fun beginArray() { expect(JsonToken.BEGIN_ARRAY); peeked = null; stack.add(Where.ARRAY_FIRST) }
+    fun beginArray() { expect(JsonToken.BEGIN_ARRAY); open(Where.ARRAY_FIRST) }
     fun endArray() { expect(JsonToken.END_ARRAY); peeked = null; stack.removeAt(stack.size - 1); valueDone() }
 
     fun nextName(): String { expect(JsonToken.NAME); peeked = null; stack[stack.size - 1] = Where.OBJECT_VALUE; return text }
@@ -252,4 +255,6 @@ class JsonPull(private val source: CharSource) {
             }
         } while (depth > 0)
     }
+
+    private companion object { const val MAX_DEPTH = 512 }
 }

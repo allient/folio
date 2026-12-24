@@ -27,7 +27,10 @@
     <string name="link_steps">No tablet, abra Folio → Preferências → Mostrar em um computador. Os dois devem estar na mesma rede Wi-Fi. Seu tablet aparecerá aqui.</string>
     <string name="link_address">Ou digite o endereço que o tablet mostra</string>
     <string name="link_connect">Conectar</string>
-    <string name="link_code">Seu tablet deve mostrar este mesmo código. Se mostrar, toque em “Mesmo código” nele.</string>
+    <string name="link_code">Seu tablet deve mostrar este mesmo código. Se mostrar, escolha “Mesmo código” aqui e no tablet.</string>
+    <string name="link_same_code">Mesmo código</string>
+    <string name="link_agreed">Agora toque em “Mesmo código” no tablet, se ainda não tocou.</string>
+    <string name="link_unknown">Um tablet com este nome está pareado com este computador, mas este não o reconhece. Isso é normal depois de “Esquecer” no tablet. Caso contrário, outro dispositivo pode estar se passando por ele: compare o código com atenção.</string>
     <string name="link_getting">Trazendo suas notas…</string>
     <string name="link_refused">O tablet não permitiu este computador.</string>
     <string name="link_failed">O Folio não conseguiu trazer as notas. Verifique se “Mostrar em um computador” está aberto no tablet e se os dois estão na mesma rede Wi-Fi e tente novamente.</string>

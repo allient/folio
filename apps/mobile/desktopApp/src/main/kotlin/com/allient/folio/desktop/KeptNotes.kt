@@ -16,7 +16,7 @@ import java.util.zip.GZIPOutputStream
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
-/** A page and the names of the pictures and fonts it shows. */
+/** A page and the names of the pictures and fonts it shows, also of those that could not be had. */
 internal class MirroredPage(val page: NotebookPage, val files: Set<String>)
 
 /** A whole note of a tablet: [pages] has the content behind each name in the [outline]. */
@@ -79,8 +79,8 @@ internal class KeptNotes(private val directory: File, private val key: ByteArray
             MirroredNote(outline, outline.pages.associate { (_, name) ->
                 val files = hashSetOf<String>()
                 val page = outline.page(page(name) ?: throw IOException("A page is missing"), media.path) { files += it }
-                // A picture that is missing on the tablet too is not here either.
-                files.removeAll { !File(media, it).exists() && !restoreFile(it, File(media, it)) }
+                // A missing one is asked for when the tablet is there again.
+                files.forEach { if (!File(media, it).exists()) restoreFile(it, File(media, it)) }
                 name to MirroredPage(page, files)
             })
         }

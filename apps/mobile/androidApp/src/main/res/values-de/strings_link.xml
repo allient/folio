@@ -8,7 +8,7 @@
     <string name="link_steps">Öffne Folio auf dem Computer, wähle „Notizen vom Tablet holen“ und dann %1$s. Wenn es nicht erscheint, gib dort %2$s ein.</string>
     <string name="link_no_network">Verbinde dieses Gerät mit demselben WLAN wie deinen Computer und öffne diesen Bildschirm erneut.</string>
     <string name="link_ask_title">Ist %1$s dein Computer?</string>
-    <string name="link_ask_body">Erlaube es nur, wenn der Computer denselben Code zeigt. Er erhält eine Kopie aller deiner Notizen und kann Bücher hierher senden.</string>
+    <string name="link_ask_body">Erlaube es nur, wenn der Computer denselben Code zeigt. Bestätige ihn dann auch auf dem Computer. Er erhält eine Kopie aller deiner Notizen und kann Bücher hierher senden.</string>
     <string name="link_yes">Gleicher Code</string>
     <string name="link_no">Nicht erlauben</string>
     <string name="link_connected">Verbunden mit %1$s</string>

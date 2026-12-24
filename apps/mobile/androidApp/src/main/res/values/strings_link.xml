@@ -8,7 +8,7 @@
     <string name="link_steps">On the computer, open Folio and choose Get notes from tablet, then %1$s. If it is not listed, type %2$s there.</string>
     <string name="link_no_network">Connect this device to the same Wi-Fi as your computer, then open this screen again.</string>
     <string name="link_ask_title">Is %1$s your computer?</string>
-    <string name="link_ask_body">Allow it only if the computer shows this same code. It will get a copy of all your notes and can send books here.</string>
+    <string name="link_ask_body">Allow it only if the computer shows this same code. Then confirm it on the computer too. It will get a copy of all your notes and can send books here.</string>
     <string name="link_yes">Same code</string>
     <string name="link_no">Don’t allow</string>
     <string name="link_connected">Connected to %1$s</string>

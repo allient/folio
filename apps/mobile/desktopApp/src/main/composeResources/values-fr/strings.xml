@@ -27,7 +27,10 @@
     <string name="link_steps">Sur votre tablette, ouvrez Folio → Préférences → Afficher sur un ordinateur. Les deux doivent être sur le même Wi-Fi. Votre tablette apparaît alors ici.</string>
     <string name="link_address">Ou saisissez l’adresse affichée par la tablette</string>
     <string name="link_connect">Connecter</string>
-    <string name="link_code">Votre tablette doit afficher ce même code. Si c’est le cas, touchez « Même code » sur la tablette.</string>
+    <string name="link_code">Votre tablette doit afficher ce même code. Si c’est le cas, choisissez « Même code » ici et sur la tablette.</string>
+    <string name="link_same_code">Même code</string>
+    <string name="link_agreed">Touchez maintenant « Même code » sur la tablette, si ce n’est pas déjà fait.</string>
+    <string name="link_unknown">Une tablette de ce nom est associée à cet ordinateur, mais celle-ci ne le reconnaît pas. C’est normal après « Oublier » sur la tablette. Sinon, un autre appareil se fait peut-être passer pour elle : comparez bien le code.</string>
     <string name="link_getting">Récupération de vos notes…</string>
     <string name="link_refused">La tablette n’a pas autorisé cet ordinateur.</string>
     <string name="link_failed">Folio n’a pas pu récupérer les notes. Vérifiez que « Afficher sur un ordinateur » est ouvert sur la tablette et que les deux sont sur le même Wi-Fi, puis réessayez.</string>

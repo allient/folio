@@ -7,6 +7,9 @@ import org.jetbrains.skia.Surface
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.PosixFilePermissions
 import kotlin.math.roundToInt
 
 /**
@@ -46,12 +49,15 @@ internal object NotePdf {
         pdf.end()
     }
 
-    /** Puts the PDF at [target] once all of it is made in [scratch], so a failure leaves nothing there. */
-    fun save(note: Notebook, only: Int?, scratch: File, target: File, checkActive: () -> Unit, onPage: (Int) -> Unit) {
+    /** Puts the PDF at [target] once all of it is written beside it, so after a failure what was there still is. */
+    fun save(note: Notebook, only: Int?, target: File, checkActive: () -> Unit, onPage: (Int) -> Unit) {
+        val part = File.createTempFile(".folio", ".part", target.absoluteFile.parentFile)
         try {
-            scratch.outputStream().buffered().use { write(note, only, it, checkActive, onPage) }
-            scratch.copyTo(target, overwrite = true)
-        } finally { scratch.delete() }
+            part.outputStream().buffered().use { write(note, only, it, checkActive, onPage) }
+            // Made for this person only, as temporary files are; the PDF gets the usual permissions.
+            runCatching { Files.setPosixFilePermissions(part.toPath(), PosixFilePermissions.fromString("rw-r--r--")) }
+            Files.move(part.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        } finally { part.delete() }
     }
 
     /** The few parts of the format that pictures on pages need. */

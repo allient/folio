@@ -8,7 +8,7 @@
     <string name="link_steps">कंप्यूटर पर Folio खोलें, “टैबलेट से नोट्स लाएँ” चुनें, फिर %1$s। अगर यह सूची में न हो, तो वहाँ %2$s लिखें।</string>
     <string name="link_no_network">इस डिवाइस को उसी Wi-Fi से जोड़ें जिससे आपका कंप्यूटर जुड़ा है, फिर यह स्क्रीन दोबारा खोलें।</string>
     <string name="link_ask_title">क्या %1$s आपका कंप्यूटर है?</string>
-    <string name="link_ask_body">तभी अनुमति दें जब कंप्यूटर पर यही कोड दिखे। उसे आपके सभी नोट्स की एक कॉपी मिलेगी और वह यहाँ किताबें भेज सकेगा।</string>
+    <string name="link_ask_body">तभी अनुमति दें जब कंप्यूटर पर यही कोड दिखे। फिर कंप्यूटर पर भी पुष्टि करें। उसे आपके सभी नोट्स की एक कॉपी मिलेगी और वह यहाँ किताबें भेज सकेगा।</string>
     <string name="link_yes">वही कोड</string>
     <string name="link_no">अनुमति न दें</string>
     <string name="link_connected">%1$s से कनेक्ट है</string>

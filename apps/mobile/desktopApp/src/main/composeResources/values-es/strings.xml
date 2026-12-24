@@ -27,7 +27,10 @@
     <string name="link_steps">En tu tableta, abre Folio → Preferencias → Ver en un ordenador. Ambos deben estar en la misma red Wi-Fi. Tu tableta aparecerá aquí.</string>
     <string name="link_address">O escribe la dirección que muestra la tableta</string>
     <string name="link_connect">Conectar</string>
-    <string name="link_code">Tu tableta debe mostrar este mismo código. Si es así, toca «Mismo código» en ella.</string>
+    <string name="link_code">Tu tableta debe mostrar este mismo código. Si es así, elige «Mismo código» aquí y en la tableta.</string>
+    <string name="link_same_code">Mismo código</string>
+    <string name="link_agreed">Ahora toca «Mismo código» en la tableta, si aún no lo has hecho.</string>
+    <string name="link_unknown">Una tableta con este nombre está vinculada a este ordenador, pero esta no lo reconoce. Es normal si tocaste «Olvidar» en la tableta. Si no, otro dispositivo puede estar haciéndose pasar por ella: compara bien el código.</string>
     <string name="link_getting">Trayendo tus notas…</string>
     <string name="link_refused">La tableta no permitió este ordenador.</string>
     <string name="link_failed">Folio no pudo traer las notas. Comprueba que «Ver en un ordenador» esté abierto en la tableta y que ambos estén en la misma red Wi-Fi, e inténtalo de nuevo.</string>

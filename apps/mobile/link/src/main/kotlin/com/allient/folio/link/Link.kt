@@ -11,7 +11,11 @@ import java.nio.ByteBuffer
 import java.util.Timer
 import java.util.TimerTask
 import java.util.concurrent.Callable
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /** The name Folio is announced under on the local network (mDNS). */
 const val LINK_SERVICE = "_folio._tcp"
@@ -28,6 +32,8 @@ internal const val BLOB = 20
 internal const val ASK = 21
 
 private const val GREETING_MS = 10_000
+/** How long the tablet waits for the person at a new computer. */
+private const val COMPARING_MS = 120_000L
 /** Time for the person to compare the codes. */
 private const val PATIENCE_MS = 5 * 60_000
 /** Both sides hear from the other every few seconds, so after this long it is gone. */
@@ -50,9 +56,9 @@ interface TabletSide {
     fun approve(name: String, code: String, gone: () -> Boolean): Boolean
     /** Too many calls ended without a yes: no new computer is answered until sharing starts again. */
     fun blocked()
-    /** The computer [name] is there from now on and knows nothing yet. The one before it has left. */
-    fun connected(name: String)
-    fun left(name: String)
+    /** [computer] is there from now on and knows nothing yet. The one before it has left. */
+    fun connected(computer: PairedDevice)
+    fun left(computer: PairedDevice)
     /** Something the computer does not know yet, or null when there is nothing; then it is asked again after [LinkServer.changed]. */
     fun news(): ViewReply?
     /** The answer to a [LinkAsk]. Decides itself what the computer may have: it can ask for anything. */
@@ -64,7 +70,9 @@ interface TabletSide {
 }
 
 /** Answers computers until it is closed. One is served at a time: the one allowed last. */
-class LinkServer(private val tablet: TabletSide, port: Int = 0) : Closeable {
+class LinkServer internal constructor(private val tablet: TabletSide, port: Int, private val silence: Int) : Closeable {
+    constructor(tablet: TabletSide, port: Int = 0) : this(tablet, port, SILENCE_MS)
+
     private val server = ServerSocket(port, 4)
     @Volatile private var talking: Socket? = null
     @Volatile private var closed = false
@@ -93,6 +101,11 @@ class LinkServer(private val tablet: TabletSide, port: Int = 0) : Closeable {
     /** The notes, or what is open, changed. */
     fun changed() { session?.changed() }
 
+    /** Ends the connection of the computer with this pairing. Called after it is gone from [TabletSide.paired]. */
+    fun forget(id: String) { synchronized(letting) { session?.takeIf { it.computer.id == id } }?.close() }
+    /** Held while a computer is let in, so that it is either refused or already there to be cut off by [forget]. */
+    private val letting = Any()
+
     private fun closeIn(socket: Socket, ms: Long) = object : TimerTask() { override fun run() = socket.close() }.also { timer.schedule(it, ms) }
 
     /** Whether the caller was allowed and is being served, on another thread. */
@@ -100,7 +113,8 @@ class LinkServer(private val tablet: TabletSide, port: Int = 0) : Closeable {
         socket.soTimeout = GREETING_MS; socket.tcpNoDelay = true
         // The timeout above is per read; this one is for the whole greeting.
         val late = closeIn(socket, GREETING_MS * 2L)
-        val shake = Handshake.asTablet(socket, tablet.name, tablet.paired()) {
+        val input = PatientInput(socket.getInputStream(), silence)
+        val shake = Handshake.asTablet(input, socket.getOutputStream(), tablet.name, tablet.paired()) {
             if (unanswered >= MAX_UNANSWERED) { tablet.blocked(); throw IOException("Too many attempts") }
             unanswered++
         }
@@ -117,18 +131,25 @@ class LinkServer(private val tablet: TabletSide, port: Int = 0) : Closeable {
             return false
         }
         if (closed || request.isDone) return false
-        val slow = closeIn(socket, GREETING_MS.toLong())
+        if (shake.known != null && !isPaired(shake.known)) return false
+        // The person compares the codes on a new computer too.
+        val slow = closeIn(socket, if (shake.known == null) COMPARING_MS else GREETING_MS.toLong())
         shake.channel.send(ACCEPTED)
         if (request.get().type != START || !slow.cancel()) throw IOException("Unknown request")
         // Only now: the computer is there and has the pairing too.
-        if (shake.known == null) { unanswered = 0; tablet.remember(shake.pairedDevice()) }
-        socket.soTimeout = SILENCE_MS
-        val next = LinkSession(socket, shake.channel, shake.peer, tablet)
-        session?.close(); session = next
+        val computer = shake.known ?: shake.pairedDevice().also { unanswered = 0; tablet.remember(it) }
+        socket.soTimeout = silence
+        val next = LinkSession(socket, shake.channel, computer, tablet, input, silence)
+        synchronized(letting) {
+            if (!isPaired(computer)) return false
+            session?.close(); session = next
+        }
         if (closed) return false
         serving.execute { try { next.serve(threads) } finally { if (session === next) session = null } }
         return true
     }
+
+    private fun isPaired(computer: PairedDevice) = tablet.paired().any { it.id == computer.id }
 
     override fun close() {
         closed = true; server.close(); talking?.close(); session?.close()
@@ -139,27 +160,35 @@ class LinkServer(private val tablet: TabletSide, port: Int = 0) : Closeable {
 }
 
 /** The computer's call to a tablet. Closing it from another thread ends whatever it is waiting for. */
-class LinkCall : Closeable {
+class LinkCall internal constructor(private val silence: Int) : Closeable {
+    constructor() : this(SILENCE_MS)
+
     private val socket = Socket()
     private lateinit var channel: SecureChannel
     private var reading: LinkBlob? = null
 
     /**
-     * Calls the tablet and returns its name once it said yes. [onCode] is called with the code to show when the two are not
-     * paired yet, [onPaired] once the person agreed on the tablet. Throws [LinkRefusedException] when they did not.
+     * Calls the tablet and returns its name once it said yes. When the two are not paired yet, [onCode] gets the code to show
+     * and returns the person's answer here, which may take its time: anybody can answer to a tablet's name, so nothing is told
+     * to the other side before that yes. Then [onPaired] is called. Throws [LinkRefusedException] when the tablet said no.
      */
-    fun connect(host: String, port: Int, name: String, paired: List<PairedDevice>, onCode: (tablet: String, code: String) -> Unit, onPaired: (PairedDevice) -> Unit): String {
+    fun connect(host: String, port: Int, name: String, paired: List<PairedDevice>, onCode: (tablet: String, code: String) -> Future<Boolean>, onPaired: (PairedDevice) -> Unit): String {
         socket.connect(InetSocketAddress(host, port), GREETING_MS)
         socket.soTimeout = GREETING_MS; socket.tcpNoDelay = true
         val shake = Handshake.asComputer(socket, name, paired)
         channel = shake.channel
         channel.send(HELLO)
-        if (shake.known == null) onCode(shake.peer, shake.code)
+        val same = if (shake.known == null) onCode(shake.peer, shake.code) else null
         socket.soTimeout = PATIENCE_MS
         when (channel.receive().type) { ACCEPTED -> Unit; REFUSED -> throw LinkRefusedException(); else -> throw IOException("Bad answer") }
-        if (shake.known == null) onPaired(shake.pairedDevice())
+        if (same != null) {
+            // Less than the tablet waits, or a late yes would pair with one that has hung up.
+            val yes = try { same.get(COMPARING_MS - GREETING_MS, TimeUnit.MILLISECONDS) } catch (_: TimeoutException) { false } catch (_: ExecutionException) { false }
+            if (!yes) { close(); throw IOException("The codes were not compared") }
+            onPaired(shake.pairedDevice())
+        }
         channel.send(START)
-        socket.soTimeout = SILENCE_MS
+        socket.soTimeout = silence
         return shake.peer
     }
 

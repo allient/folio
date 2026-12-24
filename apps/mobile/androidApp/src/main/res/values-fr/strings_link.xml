@@ -8,7 +8,7 @@
     <string name="link_steps">Sur l’ordinateur, ouvrez Folio, choisissez Récupérer les notes de la tablette, puis %1$s. S’il n’apparaît pas, saisissez-y %2$s.</string>
     <string name="link_no_network">Connectez cet appareil au même Wi-Fi que votre ordinateur, puis rouvrez cet écran.</string>
     <string name="link_ask_title">%1$s est-il votre ordinateur ?</string>
-    <string name="link_ask_body">Autorisez-le seulement si l’ordinateur affiche ce même code. Il recevra une copie de toutes vos notes et pourra envoyer des livres ici.</string>
+    <string name="link_ask_body">Autorisez-le seulement si l’ordinateur affiche ce même code. Confirmez ensuite aussi sur l’ordinateur. Il recevra une copie de toutes vos notes et pourra envoyer des livres ici.</string>
     <string name="link_yes">Même code</string>
     <string name="link_no">Ne pas autoriser</string>
     <string name="link_connected">Connecté à %1$s</string>

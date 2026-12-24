@@ -27,7 +27,10 @@
     <string name="link_steps">On your tablet, open Folio → Preferences → Show on a computer. Both must be on the same Wi-Fi. Your tablet then appears here.</string>
     <string name="link_address">Or type the address the tablet shows</string>
     <string name="link_connect">Connect</string>
-    <string name="link_code">Your tablet must show this same code. If it does, tap “Same code” there.</string>
+    <string name="link_code">Your tablet must show this same code. If it does, choose “Same code” here and on the tablet.</string>
+    <string name="link_same_code">Same code</string>
+    <string name="link_agreed">Now tap “Same code” on the tablet, if you have not yet.</string>
+    <string name="link_unknown">A tablet with this name is paired with this computer, but this one does not know it. That is normal after “Forget” on the tablet. Otherwise another device may be pretending to be it: compare the code with care.</string>
     <string name="link_getting">Getting your notes…</string>
     <string name="link_refused">The tablet did not allow this computer.</string>
     <string name="link_failed">Folio could not get the notes. Check that “Show on a computer” is open on the tablet and that both are on the same Wi-Fi, then try again.</string>

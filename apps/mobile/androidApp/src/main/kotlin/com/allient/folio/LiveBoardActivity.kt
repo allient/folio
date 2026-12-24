@@ -115,11 +115,13 @@ class LiveBoardActivity : ComponentActivity() {
         web = createWebView()
         setContent {
             FolioTheme(HomePreferencesStore(this).read()) {
-                val view = web
-                if (view == null) WebViewMissingScreen(onUpdate = ::openWebViewUpdate, onClose = ::finish)
-                else LiveBoards(store, view, mapper, intent.getStringExtra(EXTRA_BOARD_ID), loadState, loadAttempt, onLoadEvent = ::onLoadEvent,
-                    onOpen = ::openBoard, onSave = ::saveBoard, onBack = ::saveAndClose, onClose = ::finish, onRetry = ::retry,
-                    onShareImage = ::shareImage, onShareFile = ::shareFile, onSession = ::openSessionDialog)
+                SharingAbove {
+                    val view = web
+                    if (view == null) WebViewMissingScreen(onUpdate = ::openWebViewUpdate, onClose = ::finish)
+                    else LiveBoards(store, view, mapper, intent.getStringExtra(EXTRA_BOARD_ID), loadState, loadAttempt, onLoadEvent = ::onLoadEvent,
+                        onOpen = ::openBoard, onSave = ::saveBoard, onBack = ::saveAndClose, onClose = ::finish, onRetry = ::retry,
+                        onShareImage = ::shareImage, onShareFile = ::shareFile, onSession = ::openSessionDialog)
+                }
             }
         }
     }

@@ -2,19 +2,28 @@ package com.allient.folio.link
 
 import java.io.Closeable
 import java.io.File
+import java.io.FilterInputStream
 import java.io.IOException
+import java.io.InputStream
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.nio.ByteBuffer
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /** One allowed computer, from the tablet's side: news go out as they come, questions are answered in their order. */
-internal class LinkSession(private val socket: Socket, private val channel: SecureChannel, private val peer: String, private val tablet: TabletSide) : Closeable {
-    private val wanted = LinkedBlockingQueue<() -> ViewReply?>(MAX_WANTED)
+internal class LinkSession(private val socket: Socket, private val channel: SecureChannel, val computer: PairedDevice, private val tablet: TabletSide, private val patience: PatientInput, private val silence: Int) : Closeable {
+    private val wanted = LinkedBlockingQueue<() -> ViewReply?>()
+    /** Questions of the computer that are not answered yet. */
+    private val waiting = AtomicInteger()
+    /** Whether the serving thread was woken already: many changes need one look. */
+    private val woken = AtomicBoolean()
     @Volatile private var dirty = true
     /** Down once the computer is gone. */
     private val gone = CountDownLatch(1)
@@ -22,7 +31,7 @@ internal class LinkSession(private val socket: Socket, private val channel: Secu
     /** When the message now going out was begun, or 0. */
     @Volatile private var sendingSince = 0L
 
-    fun changed() { dirty = true; wanted.offer { null } }
+    fun changed() { dirty = true; if (woken.compareAndSet(false, true)) wanted += { woken.set(false); null } }
 
     /** Serves until the computer is gone. */
     fun serve(threads: ExecutorService) {
@@ -31,7 +40,7 @@ internal class LinkSession(private val socket: Socket, private val channel: Secu
             threads.execute(::keepAlive)
         } catch (_: java.util.concurrent.RejectedExecutionException) { close(); return }
         try {
-            tablet.connected(peer)
+            tablet.connected(computer)
             while (gone.count > 0) {
                 // One piece of news at a time, so a question never waits for a whole library.
                 val news = if (dirty) { dirty = false; tablet.news()?.also { dirty = true } } else null
@@ -41,7 +50,7 @@ internal class LinkSession(private val socket: Socket, private val channel: Secu
         } catch (_: Exception) { } finally {
             close(); gone.await(5, TimeUnit.SECONDS)
             wanted.clear(); incoming?.drop(); arrived.forEach { it.drop() }
-            tablet.left(peer)
+            tablet.left(computer)
         }
     }
 
@@ -49,7 +58,10 @@ internal class LinkSession(private val socket: Socket, private val channel: Secu
     /** Books that are here whole but not taken into the library yet. */
     private val arrived = java.util.concurrent.CopyOnWriteArrayList<Incoming>()
 
-    private fun want(answer: () -> ViewReply?) { if (!wanted.offer(answer)) throw IOException("Too many requests") }
+    private fun want(answer: () -> ViewReply?) {
+        if (waiting.incrementAndGet() > MAX_WANTED) throw IOException("Too many requests")
+        wanted += { waiting.decrementAndGet(); answer() }
+    }
 
     private fun listen() {
         try {
@@ -96,10 +108,10 @@ internal class LinkSession(private val socket: Socket, private val channel: Secu
 
     /** On its own thread, because writing down a big page can take longer than the computer waits. */
     private fun keepAlive() {
-        while (!gone.await(PING_MS, TimeUnit.MILLISECONDS)) {
+        while (!gone.await(silence * 3L / 20, TimeUnit.MILLISECONDS)) {
             val since = sendingSince
             // The computer answers but does not read.
-            if (since != 0L && System.nanoTime() - since > SILENCE_MS * 1_000_000L) { socket.close(); return }
+            if (since != 0L && System.nanoTime() - since > silence * 1_000_000L) { socket.close(); return }
             if (sending.tryLock()) try { channel.send(PING) } catch (_: IOException) { return } finally { sending.unlock() }
         }
     }
@@ -117,10 +129,24 @@ internal class LinkSession(private val socket: Socket, private val channel: Secu
             val read = input.read(buffer, 0, minOf(left, buffer.size.toLong()).toInt())
             if (read < 0) throw IOException("Less than promised")
             send(DATA, buffer, read); left -= read
+            // Its answers wait behind what is still on the way to it.
+            if (reply.size > SecureChannel.MAX_BODY) patience.alive()
         }
     }
 
     override fun close() = socket.close()
 
-    private companion object { const val PING_MS = 9_000L; const val MAX_WANTED = 64 }
+    private companion object { const val MAX_WANTED = 64 }
+}
+
+/** Waits longer for the other side while something big goes out to it: a [silence] counts from the last piece that left ([alive]). */
+internal class PatientInput(input: InputStream, private val silence: Int) : FilterInputStream(input) {
+    @Volatile private var aliveAt = System.nanoTime() - silence * 1_000_000L
+    fun alive() { aliveAt = System.nanoTime() }
+
+    private inline fun patiently(read: () -> Int): Int {
+        while (true) try { return read() } catch (error: SocketTimeoutException) { if (System.nanoTime() - aliveAt >= silence * 1_000_000L) throw error }
+    }
+    override fun read() = patiently { `in`.read() }
+    override fun read(bytes: ByteArray, offset: Int, length: Int) = patiently { `in`.read(bytes, offset, length) }
 }

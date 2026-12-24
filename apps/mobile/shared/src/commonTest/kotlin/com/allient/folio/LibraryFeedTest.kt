@@ -4,6 +4,7 @@ import com.allient.folio.home.LibrarySettings
 import com.allient.folio.home.NoteFolder
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFails
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
@@ -78,5 +79,11 @@ class LibraryFeedTest {
         val page = outline.page("""{"id":"p","images":[{"path":"../../../etc/passwd"},{"path":"/etc/passwd"}]}""".encodeToByteArray(), "/media") { error("asked for $it") }
         assertTrue(page.images.all { it.path.isEmpty() })
         assertFails { FeedOutline("""{"note":{"id":"n"},"pages":[["p","../x"]]}""") }
+    }
+
+    @Test fun hostileNestingIsAnOrdinaryRefusal() {
+        for (deep in listOf("{\"a\":" + "[".repeat(300_000), "{\"a\":".repeat(300_000)))
+            assertFailsWith<JsonFormatException> { FeedHead(deep) }
+        assertEquals(listOf("n"), FeedHead("{\"a\":" + "[".repeat(100) + "]".repeat(100) + ",\"notes\":[\"n\"]}").notes)
     }
 }

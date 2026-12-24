@@ -6,6 +6,7 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class NotePdfTest {
@@ -24,6 +25,18 @@ class NotePdfTest {
         val length = Regex("""/Length (\d+) >>\nstream\n""").find(pdf)!!
         val picture = Image.makeFromEncoded(pdf.substring(length.range.last + 1, length.range.last + 1 + length.groupValues[1].toInt()).toByteArray(Charsets.ISO_8859_1))
         assertEquals(2400, picture.width)
+    }
+
+    @Test fun aFailureLeavesThePdfThatWasThere() {
+        val folder = java.nio.file.Files.createTempDirectory("folio-pdf").toFile()
+        try {
+            val target = File(folder, "Heart.pdf").apply { writeText("before") }; val note = SampleLibrary.notebooks.first { it.id == "heart" }
+            var checks = 0
+            assertFailsWith<IllegalStateException> { NotePdf.save(note, null, target, { check(++checks < 3) }) { } }
+            assertEquals("before", target.readText()); assertEquals(listOf(target), folder.listFiles()!!.toList())
+            NotePdf.save(note, 1, target, { }) { }
+            assertTrue(target.readText(Charsets.ISO_8859_1).startsWith("%PDF")); assertEquals(1, folder.listFiles()!!.size)
+        } finally { folder.deleteRecursively() }
     }
 
     @Test fun onePageWidePagesAndAnInfiniteCanvasKeepTheirShape() {

@@ -59,8 +59,7 @@ internal class Handshake private constructor(val channel: SecureChannel, val pee
         }
 
         /** [beforeReveal] is called right before the caller learns a new code and may throw to stop it. */
-        fun asTablet(socket: Socket, name: String, paired: List<PairedDevice>, beforeReveal: () -> Unit = {}) =
-            asTablet(socket.getInputStream(), socket.getOutputStream(), MAGIC, name, paired, beforeReveal)
+        fun asTablet(from: InputStream, to: OutputStream, name: String, paired: List<PairedDevice>, beforeReveal: () -> Unit = {}) = asTablet(from, to, MAGIC, name, paired, beforeReveal)
 
         /** [magic] says what the caller wants to talk about: the same length for all, so that one call can't pass for another. */
         fun asTablet(from: InputStream, to: OutputStream, magic: ByteArray, name: String, paired: List<PairedDevice>, beforeReveal: () -> Unit): Handshake {

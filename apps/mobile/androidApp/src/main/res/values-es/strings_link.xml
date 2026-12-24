@@ -8,7 +8,7 @@
     <string name="link_steps">En el ordenador, abre Folio, elige Traer notas de la tableta y luego %1$s. Si no aparece, escribe allí %2$s.</string>
     <string name="link_no_network">Conecta este dispositivo a la misma red Wi-Fi que tu ordenador y vuelve a abrir esta pantalla.</string>
     <string name="link_ask_title">¿%1$s es tu ordenador?</string>
-    <string name="link_ask_body">Permítelo solo si el ordenador muestra este mismo código. Recibirá una copia de todas tus notas y podrá enviar libros aquí.</string>
+    <string name="link_ask_body">Permítelo solo si el ordenador muestra este mismo código. Después confírmalo también en el ordenador. Recibirá una copia de todas tus notas y podrá enviar libros aquí.</string>
     <string name="link_yes">Mismo código</string>
     <string name="link_no">No permitir</string>
     <string name="link_connected">Conectado a %1$s</string>

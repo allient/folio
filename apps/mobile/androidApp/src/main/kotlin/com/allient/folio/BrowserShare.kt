@@ -10,16 +10,24 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -48,6 +56,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -119,7 +128,7 @@ internal class BrowserShare(private val context: Context, private val post: (() 
         ReceivedBooks.clean(context)
         next.offline = offline; next.start(); server = next
         running = true; state = ShareState.Waiting; current = this
-        application.registerActivityLifecycleCallbacks(leaving)
+        leaving = LeavingFolio(::stop).also(application::registerActivityLifecycleCallbacks)
         refreshAddress()
     }
 
@@ -131,7 +140,7 @@ internal class BrowserShare(private val context: Context, private val post: (() 
     val offlineAddress get() = address?.let { "http://${it.substringBefore(':')}:${server?.port}" }
 
     fun stop() {
-        if (server != null) application.unregisterActivityLifecycleCallbacks(leaving)
+        leaving?.let(application::unregisterActivityLifecycleCallbacks); leaving = null
         server?.close(); server = null
         (state as? ShareState.Asking)?.question?.reply?.complete(false)
         if (current === this) current = null
@@ -155,7 +164,7 @@ internal class BrowserShare(private val context: Context, private val post: (() 
         if (running && !all && live != shared.only) stop() else server?.changed()
     }
 
-    private val leaving = LeavingFolio(::stop)
+    private var leaving: LeavingFolio? = null
 
     // From here on the server's threads call.
 
@@ -261,7 +270,7 @@ internal class BrowserShare(private val context: Context, private val post: (() 
     }
 }
 
-/** Calls [stop] when the last of Folio's screens is gone: the reader is one of its own. */
+/** Calls [stop] when the last of Folio's screens is gone: the reader is one of its own. It counts from now on, so each sharing needs a new one. */
 internal class LeavingFolio(private val stop: () -> Unit) : Application.ActivityLifecycleCallbacks {
     private var away = 0
     override fun onActivityStarted(activity: Activity) { away-- }
@@ -323,24 +332,49 @@ internal fun BrowserShareUi(share: BrowserShare, aboveBar: Dp = 0.dp) {
     if (!share.signInDialog) BrowserShareSign(share, aboveBar)
 }
 
+@Composable
+internal fun BrowserShare.sign() = (state as? ShareState.Watching)?.let { stringResource(R.string.share_watching, it.browser) } ?: stringResource(R.string.share_waiting)
+
 /** Says that notes are being shown, with **Stop**, on whichever screen of Folio is in front. */
 @Composable
 internal fun BrowserShareSign(share: BrowserShare, aboveBar: Dp) {
     // Also after a browser left: it may come back, and the person should know that the sharing goes on.
-    if (share.running && !share.open) SharingSign("browser-share", (share.state as? ShareState.Watching)?.let { stringResource(R.string.share_watching, it.browser) } ?: stringResource(R.string.share_waiting), aboveBar, { share.show(null) }, share::stop)
+    if (share.running && !share.open) SharingSign("browser-share", share.sign(), aboveBar, { share.show(null) }, share::stop)
 }
 
 /** Says, over everything, that notes are being shown elsewhere, with a way to stop it. */
 @Composable
 internal fun SharingSign(tag: String, text: String, aboveBar: Dp, onOpen: (() -> Unit)?, onStop: () -> Unit) {
-    Box(Modifier.fillMaxSize().navigationBarsPadding().padding(12.dp).padding(bottom = aboveBar), Alignment.BottomCenter) {
-        Surface(shape = CircleShape, color = FolioColors.Surface, shadowElevation = 4.dp) {
-            Row(Modifier.padding(start = 16.dp, end = 4.dp).testTag("$tag-sign"), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
-                TextButton(onOpen ?: {}, Modifier.heightIn(min = 48.dp).widthIn(max = 260.dp).testTag("$tag-open"), enabled = onOpen != null) { Text(text, color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                TextButton(onStop, Modifier.heightIn(min = 48.dp).testTag("$tag-stop")) { Text(stringResource(R.string.share_stop)) }
-            }
+    Box(Modifier.fillMaxSize().navigationBarsPadding().padding(12.dp).padding(bottom = aboveBar), Alignment.BottomCenter) { SharingPill(tag, text, onOpen, onStop) }
+}
+
+@Composable
+private fun SharingPill(tag: String, text: String, onOpen: (() -> Unit)?, onStop: () -> Unit) {
+    Surface(shape = CircleShape, color = FolioColors.Surface, shadowElevation = 4.dp) {
+        Row(Modifier.padding(start = 16.dp, end = 4.dp).testTag("$tag-sign"), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+            TextButton(onOpen ?: {}, Modifier.heightIn(min = 48.dp).widthIn(max = 260.dp).testTag("$tag-open"), enabled = onOpen != null) { Text(text, color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            TextButton(onStop, Modifier.heightIn(min = 48.dp).testTag("$tag-stop")) { Text(stringResource(R.string.share_stop)) }
         }
+    }
+}
+
+/**
+ * For a screen that has controls at every edge: the signs of the browser and the computer in a strip of their own above [content],
+ * so they cover nothing, with all that [BrowserShareUi] and [ComputerLinkUi] do besides.
+ */
+@Composable
+internal fun SharingAbove(content: @Composable () -> Unit) {
+    val browser = BrowserShare.current; val computer = ComputerLink.current
+    if (browser != null) { DisposableEffect(browser) { browser.signInDialog = true; onDispose { browser.signInDialog = false } }; BrowserShareUi(browser) }
+    if (computer != null) { DisposableEffect(computer) { computer.signInDialog = true; onDispose { computer.signInDialog = false } }; ComputerLinkUi(computer) }
+    val top = WindowInsets.displayCutout.only(WindowInsetsSides.Top); val shown = browser != null || computer != null
+    Column(Modifier.fillMaxSize().background(FolioColors.Background).semantics { testTagsAsResourceId = true }) {
+        if (shown) FlowRow(Modifier.fillMaxWidth().windowInsetsPadding(top).padding(4.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Arrangement.spacedBy(4.dp)) {
+            if (browser != null) SharingPill("browser-share", browser.sign(), { browser.show(null) }, browser::stop)
+            if (computer != null) SharingPill("computer-link", computer.sign(), null, computer::stop)
+        }
+        Box(Modifier.weight(1f).then(if (shown) Modifier.consumeWindowInsets(top) else Modifier)) { content() }
     }
 }
 
@@ -392,7 +426,7 @@ private fun BrowserShareContent(share: BrowserShare, allowed: Boolean, onAllow: 
                 if (state !is ShareState.Watching) Choice(stringResource(R.string.share_offline), stringResource(R.string.share_offline_detail), share.offline, "browser-share-offline", share::changeOffline)
             }
         }
-        if (state !is ShareState.Asking) Row(Modifier.padding(top = 16.dp).fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
+        if (state !is ShareState.Asking) Row(Modifier.padding(top = 16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             if (state is ShareState.Watching) TextButton(share::stop, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.share_stop)) }
             TextButton(share::dismiss, Modifier.heightIn(min = 48.dp).testTag("browser-share-close")) { Text(stringResource(R.string.share_close)) }
         }

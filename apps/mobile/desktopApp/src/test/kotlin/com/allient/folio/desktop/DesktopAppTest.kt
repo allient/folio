@@ -23,6 +23,7 @@ import com.allient.folio.Notebook
 import com.allient.folio.desktop.resources.Res
 import com.allient.folio.desktop.resources.link_failed
 import com.allient.folio.desktop.resources.link_refused
+import com.allient.folio.desktop.resources.not_kept
 import com.allient.folio.home.HomePreferences
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
@@ -133,7 +134,12 @@ class DesktopAppTest {
     private fun ComposeUiTest.connect(tablet: SampleTablet) {
         tablet.compared.countDown()
         runOnIdle { state.get(FoundTablet("My tablet", "127.0.0.1", tablet.server.port)) }
-        waitFor("everything is here") { state.connection?.fraction == 1f }
+        agree(); waitFor("everything is here") { state.connection?.fraction == 1f }
+    }
+    /** Says yes to the code when there is one to compare. */
+    private fun ComposeUiTest.agree() {
+        waitFor("the code or the notes") { shows("tablet-same-code") || state.connection != null }
+        if (shows("tablet-same-code")) { Thread.sleep(Getting.READING_MS); mainClock.advanceTimeBy(Getting.READING_MS); waitForIdle(); onNodeWithTag("tablet-same-code").performClick() }
     }
     private fun written(note: Notebook, page: Int, y: Float) = note.copy(updatedAt = note.updatedAt + 1, lastViewedPageId = note.pages[page].id,
         pages = note.pages.mapIndexed { at, each -> if (at == page) each.copy(strokes = each.strokes + SampleLibrary.wave("Pen", .1f, y, .6f, 0xFFAE6140.toInt(), 9f)) else each })
@@ -145,7 +151,11 @@ class DesktopAppTest {
             onNodeWithTag("tablet-address").performTextInput("127.0.0.1:${tablet.server.port}")
             onNodeWithTag("tablet-connect").performClick()
             waitFor("the code") { shows("tablet-code") }
-            shot("tablet-code"); tablet.compared.countDown()
+            shot("tablet-code"); tablet.compared.countDown(); assertFalse(shows("tablet-unknown"))
+            // A tap right as the question comes up does not count, one after reading it does.
+            val question = state.getting as Getting.Comparing; runOnIdle { question.shown(); state.sameCode(question) }
+            Thread.sleep(500); waitForIdle(); assertTrue(!question.agreed && state.connection == null && tablet.devices.isEmpty())
+            agree()
             waitFor("everything is here") { state.connection?.fraction == 1f && state.isKept }
             assertEquals("My tablet", state.library!!.name)
             assertTrue(shows("notebook-Heart") && !shows("notebook-In the trash") && shows("folder-Cardiology") && !shows("tablet-dialog"))
@@ -214,7 +224,7 @@ class DesktopAppTest {
             app {
                 tablet.hold = true
                 runOnIdle { state.reopen() }; waitFor("kept") { state.library != null }
-                runOnIdle { state.get(FoundTablet("t", "127.0.0.1", tablet.server.port)) }
+                runOnIdle { state.get(FoundTablet("t", "127.0.0.1", tablet.server.port)) }; agree()
                 waitFor("connected") { state.connection != null }
                 runOnIdle { state.disconnect() }; waitFor("left") { state.connection == null && state.ended.not() }
             }
@@ -249,6 +259,90 @@ class DesktopAppTest {
         onNodeWithTag("books-close").performClick(); waitForIdle()
         assertFalse(shows("books")); assertEquals(state.library!!.notebooks.size, 3)
     } }
+
+    @Test fun aFalseTabletGetsNothingWithoutAYesHere() {
+        SampleTablet(directory).use { tablet -> app { connect(tablet); waitFor("kept") { state.isKept } } }
+        val pairings = kept.tablets().map { it.id }
+        SampleTablet(directory, notes = listOf(Notebook(id = "evil", title = "Evil"))).use { fake ->
+            fake.compared.countDown()
+            app {
+                runOnIdle { state.reopen() }; waitFor("the kept notes") { state.library != null }
+                val book = File(directory, "private.pdf").apply { writeBytes(ByteArray(1234)) }
+                runOnIdle { state.dropped(listOf(book)); state.get(FoundTablet("My tablet", "127.0.0.1", fake.server.port)) }
+                waitFor("the code") { shows("tablet-code") || state.connection != null }
+                Thread.sleep(2500); waitForIdle()
+                assertTrue(fake.books.isEmpty() && state.connection == null && fake.devices.isEmpty(), "nothing before a yes")
+                assertTrue(shows("tablet-unknown")); shot("tablet-unknown")
+                onNodeWithTag("tablet-cancel").performClick(); waitForIdle()
+                assertEquals(3, state.library!!.notebooks.size)
+            }
+        }
+        assertEquals(pairings, kept.tablets().map { it.id })
+        app { runOnIdle { state.reopen() }; waitFor("still the real notes") { state.library?.note("heart") != null }; assertEquals(null, state.library!!.note("evil")) }
+    }
+
+    @Test fun anAnnouncementNeverHidesAnotherTabletOfThatName() {
+        val real = FoundTablet("My tablet", "10.0.0.5", 4000); val fake = FoundTablet("My tablet", "10.0.0.9", 4000)
+        assertEquals(listOf(real, fake), listOf(real).found(fake))
+        assertEquals(listOf(fake, real.copy(port = 4001)), listOf(real, fake).found(real.copy(port = 4001)))
+    }
+
+    private fun mosaic() = org.jetbrains.skia.Surface.makeRasterN32Premul(400, 320).use { surface ->
+        val random = kotlin.random.Random(4)
+        repeat(8000) { surface.canvas.drawRect(org.jetbrains.skia.Rect.makeXYWH(it % 100 * 4f, it / 100 * 4f, 4f, 4f), org.jetbrains.skia.Paint().apply { color = 0xFF000000.toInt() or random.nextInt(0x1000000) }) }
+        surface.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)!!.bytes
+    }
+    private fun pictured() = Notebook(id = "n", title = "Pictured", pages = listOf(com.allient.folio.NotebookPage(id = "p",
+        images = listOf(com.allient.folio.InkImage(path = File(directory, "p.png").apply { if (!exists()) writeBytes(mosaic()) }.path, x = 0f, y = 0f, width = 1f, height = .5f)))))
+    private fun media() = state.library!!.media.listFiles()!!.size
+
+    @Test fun aPictureComesEvenIfItsNoteWasInTrashMeanwhile() {
+        val note = pictured(); val other = Notebook(id = "o", title = "Other")
+        SampleTablet(directory, notes = listOf(note, other)).use { tablet ->
+            tablet.onAsk = { ask -> if (ask == com.allient.folio.link.LinkAsk.FILE) { tablet.onAsk = null; tablet.share(listOf(note.copy(deletedAt = 5), other)) } }
+            app {
+                connect(tablet); waitFor("Trash") { state.library!!.notebooks.map { it.id } == listOf("o") }; Thread.sleep(500)
+                tablet.share(listOf(note, other)); waitFor("it is back with its picture") { state.library!!.notebooks.size == 2 && media() == 1 }
+            }
+        }
+    }
+
+    @Test fun aDamagedKeptPictureIsAskedForAgain() {
+        SampleTablet(directory, notes = listOf(pictured())).use { tablet ->
+            app { connect(tablet); waitFor("kept") { state.isKept }; assertEquals(1, media()); runOnIdle { state.disconnect() }; waitFor("hung up") { state.connection == null } }
+            val piece = File(directory, "kept/notes").listFiles()!!.filter { it.name != "index" }.maxBy { it.length() }
+            piece.writeBytes(ByteArray(10))
+            app {
+                runOnIdle { state.reopen() }; waitFor("the kept notes") { state.library != null }
+                assertEquals(0, media()); waitForIdle()
+                fun colours() = onNodeWithTag("page-0").captureToImage().asSkiaBitmap().let { page -> (0 until page.width step 4).map { page.getColor(it, 60) }.toSet().size }
+                val blank = colours()
+                connect(tablet); waitFor("the picture") { media() == 1 }
+                runOnIdle { state.show(state.library!!.note("n")) }; waitFor("it is drawn") { colours() > blank }
+                waitFor("it is kept again") { piece.length() > 100 }
+            }
+        }
+    }
+
+    @Test fun aFullDiskIsSaidAndLeavesTheKeptNotesWhole() = SampleTablet(directory).use { tablet ->
+        val folder = File(directory, "kept/notes")
+        app {
+            connect(tablet); waitFor("kept") { state.isKept }; Thread.sleep(300)
+            folder.setWritable(false)
+            try {
+                tablet.share(tablet.notes + pictured())
+                waitFor("it shows") { state.library!!.note("n") != null }
+                waitFor("it is said") { state.problem == Res.string.not_kept }
+                tablet.edit("heart") { it.copy(title = "Later") }
+                waitFor("the connection goes on") { state.library!!.note("heart")!!.title == "Later" }
+                runOnIdle { state.disconnect() }; waitFor("hung up") { state.connection == null }
+            } finally { folder.setWritable(true) }
+        }
+        app {
+            runOnIdle { state.reopen() }; waitFor("the old notes") { state.library != null }
+            assertEquals("Heart", state.library!!.note("heart")!!.title); assertEquals(null, state.library!!.note("n"))
+        }
+    }
 
     @Test fun aNotebookIsSavedAsAPdf() = app {
         open(SampleLibrary.write(directory))

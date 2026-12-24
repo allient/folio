@@ -23,6 +23,8 @@ internal class SampleTablet(private val directory: File, private val allow: Bool
     val sent = CopyOnWriteArrayList<String>()
     val books = CopyOnWriteArrayList<String>()
     @Volatile var hold = false
+    /** Runs before a question is answered. */
+    @Volatile var onAsk: ((Int) -> Unit)? = null
     private var folders = listOf(NoteFolder("med", "Medicine"), NoteFolder("cardio", "Cardiology", parentId = "med"))
     @Volatile var notes = notes; private set
     @Volatile private var now = SharedLibrary(notes, LibrarySettings(folders), null)
@@ -37,11 +39,12 @@ internal class SampleTablet(private val directory: File, private val allow: Bool
     override fun remember(device: PairedDevice) { devices += device }
     override fun blocked() = Unit
     override fun approve(name: String, code: String, gone: () -> Boolean): Boolean { asked++; compared.await(10, TimeUnit.SECONDS); return allow }
-    override fun connected(name: String) = feed.begin()
-    override fun left(name: String) = Unit
+    override fun connected(computer: PairedDevice) = feed.begin()
+    override fun left(computer: PairedDevice) = Unit
     override fun news() = feed.next(now)?.let { ViewReply(it.kind, it.text.toByteArray()) }
     override fun answer(ask: Int, body: ByteArray): ViewReply {
         while (hold) Thread.sleep(10)
+        onAsk?.invoke(ask)
         val what = String(body); sent += what
         return when (ask) {
             LinkAsk.PAGE -> feed.page(now, what.substringBefore('\n'), what.substringAfter('\n'))?.let { ViewReply(LinkReply.PAGE, it) }

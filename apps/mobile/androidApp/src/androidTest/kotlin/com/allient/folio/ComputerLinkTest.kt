@@ -51,8 +51,8 @@ class ComputerLinkTest {
         repeat(100) { var done = false; onMain { done = check() }; if (done) return; Thread.sleep(50) }
         throw AssertionError("$what never came; the state is ${link.state}")
     }
-    private fun call(paired: List<PairedDevice> = emptyList()) = port().let { port -> worker.submit(Callable {
-        LinkCall().also { calls += it; it.connect("127.0.0.1", port, "Test computer", paired, { _, code -> codes += code }, { device -> pairings += device }) }
+    private fun call(paired: List<PairedDevice> = emptyList(), name: String = "Test computer") = port().let { port -> worker.submit(Callable {
+        LinkCall().also { calls += it; it.connect("127.0.0.1", port, name, paired, { _, code -> codes += code; java.util.concurrent.CompletableFuture.completedFuture(true) }, { device -> pairings += device }) }
     }) }
     private fun port() = link.address!!.substringAfterLast(':').toInt()
     private fun LinkCall.reply(): LinkBlob { while (true) next()?.let { return it } }
@@ -118,13 +118,42 @@ class ComputerLinkTest {
         assertTrue(runCatching { left.get(20, TimeUnit.SECONDS) }.isFailure)
         assertTrue("nothing answers once the screen is closed", runCatching { java.net.Socket("127.0.0.1", port).close() }.isFailure)
         assertTrue(pairings.isEmpty()); assertNull(PairedComputers(context).all().firstOrNull { it.id !in before })
-        assertFalse(link.approve("Late", "123456") { false }); onMain { assertFalse(link.running) }
+        onMain { assertFalse(link.running) }
     }
 
     @Test fun turningTheReaderKeepsSharingAndLeavingFolioEndsIt() {
         val screen = ActivityScenario.launch(ReaderActivity::class.java)
         onMain { link.show() }
         screen.recreate(); onMain { assertTrue(link.running) }
+        screen.moveToState(Lifecycle.State.CREATED); onMain { assertFalse(link.running) }
+        screen.close()
+    }
+
+    @Test fun forgettingAComputerThatChangedItsNameCutsItOff() {
+        onMain { link.update(listOf(shown), LibrarySettings(), null); link.show() }
+        val first = call(); yes(); first.get(20, TimeUnit.SECONDS).use { it.news() }
+        waitFor("it left") { link.state == LinkState.Waiting }
+        val again = call(pairings.toList(), "Another name").get(20, TimeUnit.SECONDS); again.news()
+        waitFor("connected") { link.state is LinkState.Connected }
+        onMain { link.forget(pairings.single().id) }
+        waitFor("a forgotten computer is cut off") { link.state == LinkState.Waiting && link.running }
+        assertTrue(runCatching { while (true) again.reply() }.isFailure)
+    }
+
+    @Test fun whatAStoppedSharingStillSaysIsNotHeard() {
+        onMain { link.update(listOf(shown), LibrarySettings(), null); link.show() }
+        val first = call(); yes(); first.get(20, TimeUnit.SECONDS).news()
+        repeat(5) {
+            onMain { link.stop(); link.show() }
+            call(pairings.toList()).get(20, TimeUnit.SECONDS).news(); waitFor("connected") { link.state is LinkState.Connected }
+            repeat(10) { Thread.sleep(20); onMain { assertTrue(link.state is LinkState.Connected && link.running) } }
+        }
+    }
+
+    @Test fun stoppingAndSharingAgainStillEndsWithLeavingFolio() {
+        onMain { link.show() }
+        val screen = ActivityScenario.launch(ReaderActivity::class.java)
+        onMain { link.stop(); link.show(); assertTrue(link.running) }
         screen.moveToState(Lifecycle.State.CREATED); onMain { assertFalse(link.running) }
         screen.close()
     }

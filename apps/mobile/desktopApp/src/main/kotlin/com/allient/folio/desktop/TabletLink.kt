@@ -13,8 +13,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -29,17 +29,22 @@ import com.allient.folio.LucideGlyph
 import com.allient.folio.desktop.resources.Res
 import com.allient.folio.desktop.resources.cancel
 import com.allient.folio.desktop.resources.link_address
+import com.allient.folio.desktop.resources.link_agreed
 import com.allient.folio.desktop.resources.link_code
 import com.allient.folio.desktop.resources.link_connect
+import com.allient.folio.desktop.resources.link_same_code
 import com.allient.folio.desktop.resources.link_steps
 import com.allient.folio.desktop.resources.link_title
+import com.allient.folio.desktop.resources.link_unknown
 import com.allient.folio.link.LINK_SERVICE
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.TabletSmartphone
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.NetworkInterface
+import java.util.concurrent.CompletableFuture
 import javax.jmdns.JmDNS
 import javax.jmdns.ServiceEvent
 import javax.jmdns.ServiceListener
@@ -88,8 +93,21 @@ internal class TabletSearch(onFound: (FoundTablet) -> Unit, onLost: (String) -> 
 internal sealed interface Getting {
     data object Choosing : Getting
     data object Calling : Getting
-    data class Comparing(val tablet: String, val code: String) : Getting
+    /** [unknown]: a tablet of this name is paired, but this one does not know this computer. */
+    class Comparing(val tablet: String, val code: String, val unknown: Boolean) : Getting {
+        val same = CompletableFuture<Boolean>()
+        /** Said yes here; the tablet may not have yet. */
+        var agreed by mutableStateOf(false)
+        private var since = 0L
+        fun shown() { since = System.nanoTime() }
+        val readable get() = System.nanoTime() - since >= READING_MS * 1_000_000
+    }
+
+    companion object { const val READING_MS = 1000L }
 }
+
+/** Adds [tablet]. The same device again takes the place of what it announced before; another one with its name stands beside it. */
+internal fun List<FoundTablet>.found(tablet: FoundTablet) = filter { it.name != tablet.name || it.host != tablet.host } + tablet
 
 /** "192.168.1.20:43817", as the tablet shows it. */
 internal fun tabletAt(address: String): FoundTablet? {
@@ -98,16 +116,19 @@ internal fun tabletAt(address: String): FoundTablet? {
 }
 
 @Composable
-internal fun TabletDialog(state: Getting, onTablet: (FoundTablet) -> Unit, onClose: () -> Unit) {
-    val found = remember { mutableStateListOf<FoundTablet>() }
+internal fun TabletDialog(state: Getting, onTablet: (FoundTablet) -> Unit, onSame: (Getting.Comparing) -> Unit, onClose: () -> Unit) {
+    var found by remember { mutableStateOf(emptyList<FoundTablet>()) }
     var address by remember { mutableStateOf("") }
     val choosing = state == Getting.Choosing
     if (choosing) DisposableEffect(Unit) {
-        val search = TabletSearch({ tablet -> java.awt.EventQueue.invokeLater { found.removeAll { it.name == tablet.name }; found += tablet } },
-            { name -> java.awt.EventQueue.invokeLater { found.removeAll { it.name == name } } })
-        onDispose { search.close(); found.clear() }
+        val search = TabletSearch({ tablet -> java.awt.EventQueue.invokeLater { found = found.found(tablet) } },
+            { name -> java.awt.EventQueue.invokeLater { found = found.filter { it.name != name } } })
+        onDispose { search.close(); found = emptyList() }
     }
+    var readable by remember(state) { mutableStateOf(false) }
+    LaunchedEffect(state) { delay(Getting.READING_MS); readable = true }
     AlertDialog(onClose, {
+        if (state is Getting.Comparing && !state.agreed) TextButton({ onSame(state) }, Modifier.testTag("tablet-same-code"), enabled = readable) { Text(stringResource(Res.string.link_same_code)) }
         if (choosing) TextButton({ tabletAt(address)?.let(onTablet) }, Modifier.testTag("tablet-connect"), enabled = tabletAt(address) != null) { Text(stringResource(Res.string.link_connect)) }
     }, Modifier.testTag("tablet-dialog"), dismissButton = { TextButton(onClose, Modifier.testTag("tablet-cancel")) { Text(stringResource(Res.string.cancel)) } },
         title = { Text(if (state is Getting.Comparing) state.tablet else stringResource(Res.string.link_title)) },
@@ -119,7 +140,10 @@ internal fun TabletDialog(state: Getting, onTablet: (FoundTablet) -> Unit, onClo
                     found.forEach { tablet ->
                         Row(Modifier.fillMaxWidth().clickable { onTablet(tablet) }.padding(vertical = 12.dp).testTag("tablet-${tablet.name}"), verticalAlignment = Alignment.CenterVertically) {
                             LucideGlyph(Lucide.TabletSmartphone, Modifier.size(20.dp), FolioColors.Sage)
-                            Text(tablet.name, Modifier.padding(start = 12.dp), color = FolioColors.Ink)
+                            Column(Modifier.padding(start = 12.dp)) {
+                                Text(tablet.name, color = FolioColors.Ink)
+                                if (found.count { it.name == tablet.name } > 1) Text("${tablet.host}:${tablet.port}", fontSize = 13.sp, color = FolioColors.Muted)
+                            }
                         }
                     }
                     OutlinedTextField(address, { address = it }, Modifier.padding(top = 8.dp).fillMaxWidth().testTag("tablet-address"), singleLine = true,
@@ -127,8 +151,10 @@ internal fun TabletDialog(state: Getting, onTablet: (FoundTablet) -> Unit, onClo
                 }
                 Getting.Calling -> LinearProgressIndicator(Modifier.fillMaxWidth())
                 is Getting.Comparing -> {
-                    Text(stringResource(Res.string.link_code))
+                    if (state.unknown) Text(stringResource(Res.string.link_unknown), Modifier.padding(bottom = 12.dp).testTag("tablet-unknown"), color = FolioColors.Danger)
+                    Text(stringResource(if (state.agreed) Res.string.link_agreed else Res.string.link_code))
                     Text(state.code.chunked(3).joinToString(" "), Modifier.padding(top = 16.dp).testTag("tablet-code"), fontSize = 40.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, letterSpacing = 2.sp)
+                    if (state.agreed) LinearProgressIndicator(Modifier.padding(top = 16.dp).fillMaxWidth())
                 }
             }
         } })
