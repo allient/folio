@@ -40,9 +40,7 @@
     <string name="close">बंद करें</string>
     <string name="full_screen">पूरी स्क्रीन</string>
     <string name="view_menu">दृश्य</string>
-    <string name="link_connected">%1$s से कनेक्ट है</string>
     <string name="link_disconnect">डिस्कनेक्ट करें</string>
-    <string name="link_ended">टैबलेट ने साझा करना बंद कर दिया। ये उस समय के नोट हैं।</string>
     <string name="pdf_notebook">PDF के रूप में सेव करें…</string>
     <string name="pdf_page">यह पेज PDF के रूप में सेव करें…</string>
     <string name="pdf_pages">PDF के लिए पेज चुनें…</string>
@@ -130,4 +128,9 @@
     <string name="assistant_move">पहले Folio को Applications फ़ोल्डर में ले जाएँ और वहीं से खोलें। अभी वाली जगह से यह काम करना बंद कर देगा।</string>
     <string name="assistant_copy">कॉपी करें</string>
     <string name="assistant_copied">कॉपी हो गया</string>
+    <string name="connected">कनेक्टेड</string>
+    <string name="disconnected">डिसकनेक्टेड</string>
+    <string name="synced_at">पिछला सिंक: %1$s</string>
+    <string name="synced_on">पिछला सिंक: %1$s</string>
+    <string name="link_again">फिर से कनेक्ट करें</string>
 </resources>

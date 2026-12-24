@@ -35,6 +35,8 @@ internal class KeptLibrary(private val directory: File, system: KeyVault?) {
     /** The notes of a tablet, when they are what is kept. */
     fun keptNotes(): KeptNotes? = if (!KeptNotes.complete(synced) || file.exists() && file.lastModified() > KeptNotes.age(synced)) null
         else KeptNotes(synced, vault?.load() ?: throw IOException("The key of the kept notes is gone"))
+    /** When the kept notes of a tablet were last written. */
+    val writtenAt get() = KeptNotes.age(synced)
     /** The notes of a tablet took the place of the file. */
     @Synchronized fun dropFile() { file.delete() }
 

@@ -31,7 +31,9 @@ internal class SampleTablet(private val directory: File, private val allow: Bool
     private val feed = LibraryFeed { path -> File(path).takeIf { it.isFile }?.run { "${length()} ${lastModified()}" } }
     val server = LinkServer(this).also { it.start() }
 
-    fun share(notes: List<Notebook> = this.notes, live: String? = now.live?.id) { this.notes = notes; now = SharedLibrary(notes, LibrarySettings(folders), live); server.changed() }
+    /** What it read in the handwriting, by note and page. */
+    @Volatile var handwriting = emptyMap<String, Map<String, String>>()
+    fun share(notes: List<Notebook> = this.notes, live: String? = now.live?.id) { this.notes = notes; now = SharedLibrary(notes, LibrarySettings(folders), live, handwriting); server.changed() }
     fun edit(id: String, change: (Notebook) -> Notebook) = share(notes.map { if (it.id == id) change(it) else it })
 
     override val name = "My tablet"

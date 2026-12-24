@@ -102,7 +102,7 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
                 library == null -> Welcome(state::chooseTablet, choose::folioFile, if (state.isKept) { { removing = true } } else null)
                 note != null -> {
                     val live = state.connection?.live?.takeIf { it.first == note.id }
-                    NotebookViewer(note, state.pictures, live?.let { Following(state.following, it.second, state::follow) }, { only -> choose.pdf(note, only) }, { state.picking = note.id }, fullScreen, onFullScreen) { state.show(null) }
+                    NotebookViewer(note, state.pictures, if (library.mirrored == null) null else state.connection != null, live?.let { Following(state.following, it.second, state::follow) }, { only -> choose.pdf(note, only) }, { state.picking = note.id }, fullScreen, onFullScreen) { state.show(null) }
                 }
                 else -> LibraryScreen(library, state, choose, if (state.isKept) { { removing = true } } else null)
             }

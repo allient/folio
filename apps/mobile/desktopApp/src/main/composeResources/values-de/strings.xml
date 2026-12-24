@@ -40,9 +40,7 @@
     <string name="close">Schließen</string>
     <string name="full_screen">Vollbild</string>
     <string name="view_menu">Ansicht</string>
-    <string name="link_connected">Verbunden mit %1$s</string>
     <string name="link_disconnect">Trennen</string>
-    <string name="link_ended">Das Tablet teilt nicht mehr. Das sind die Notizen von diesem Zeitpunkt.</string>
     <string name="pdf_notebook">Als PDF speichern…</string>
     <string name="pdf_page">Diese Seite als PDF speichern…</string>
     <string name="pdf_pages">Seiten für ein PDF auswählen…</string>
@@ -130,4 +128,9 @@
     <string name="assistant_move">Bewege Folio zuerst in den Ordner Programme und öffne es von dort. Am jetzigen Ort funktioniert dies bald nicht mehr.</string>
     <string name="assistant_copy">Kopieren</string>
     <string name="assistant_copied">Kopiert</string>
+    <string name="connected">Verbunden</string>
+    <string name="disconnected">Getrennt</string>
+    <string name="synced_at">Zuletzt synchronisiert um %1$s</string>
+    <string name="synced_on">Zuletzt synchronisiert am %1$s</string>
+    <string name="link_again">Erneut verbinden</string>
 </resources>

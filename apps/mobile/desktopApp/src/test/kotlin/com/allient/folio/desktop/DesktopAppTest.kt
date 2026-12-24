@@ -178,6 +178,7 @@ class DesktopAppTest {
             assertEquals("My tablet", state.library!!.name)
             assertTrue(shows("notebook-Heart") && !shows("notebook-In the trash") && shows("folder-Cardiology") && !shows("tablet-dialog"))
             assertEquals(5, tablet.sent.size); tablet.sent.clear()
+            assertTrue(shows("connected") && shows("synced") && !shows("disconnected"))
             // A page, a deletion and a note that is new.
             tablet.share(tablet.notes.filter { it.id != "wide" }.map { if (it.id == "heart") written(it, 1, .5f) else it } + Notebook(id = "new", title = "New"))
             waitFor("the changes") { state.library!!.notebooks.map { it.id }.toSet() == setOf("heart", "map", "new") }
@@ -185,7 +186,8 @@ class DesktopAppTest {
             tablet.edit("map") { it.copy(deletedAt = 9) }
             waitFor("Trash") { state.library!!.note("map") == null }
             runOnIdle { state.disconnect() }
-            waitFor("hung up") { state.connection == null }; Thread.sleep(300)
+            waitFor("hung up") { state.connection == null && shows("disconnected") }; Thread.sleep(300)
+            assertTrue(shows("synced") && shows("tablet-again")); shot("disconnected")
         }
         tablet.sent.clear()
         // Next time: what was kept shows without the tablet, and nothing of it is sent again.
@@ -193,6 +195,7 @@ class DesktopAppTest {
             runOnIdle { state.reopen() }
             waitFor("the kept notes") { state.library != null }
             assertEquals(setOf("heart", "new"), state.library!!.notebooks.map { it.id }.toSet())
+            waitForIdle(); assertTrue(shows("disconnected") && shows("synced"), "it still says when that was")
             assertEquals(1, state.library!!.note("heart")!!.pages[1].strokes.count { it.brush == "Pen" && it.width == 9f })
             tablet.edit("new") { it.copy(title = "Renamed") }
             connect(tablet)
@@ -200,6 +203,17 @@ class DesktopAppTest {
         } }
         assertTrue(directory.walk().none { it.isFile && it.path.contains("/kept/") && "Renamed" in it.readText(Charsets.ISO_8859_1) })
     }
+
+    @Test fun wordsWrittenByHandAreFoundOnceTheTabletReadThem() = SampleTablet(directory).use { tablet -> app(width = 700) {
+        connect(tablet)
+        assertTrue(shows("connected"), "without the sidebar too")
+        onNodeWithTag("search").performTextInput("milk"); waitForIdle(); assertFalse(shows("notebook-Heart"))
+        tablet.sent.clear(); tablet.handwriting = mapOf("heart" to mapOf(tablet.notes.first { it.id == "heart" }.pages[1].id to "buy milk")); tablet.share()
+        waitFor("found") { shows("notebook-Heart") }
+        assertTrue(tablet.sent.isEmpty(), "no page is sent for it"); assertEquals(listOf(2), state.library!!.run { pagesWith(note("heart")!!, "milk") })
+        shot("connected-narrow")
+        tablet.handwriting = emptyMap(); tablet.share(); waitFor("turned off there") { !shows("notebook-Heart") }
+    } }
 
     @Test fun theOpenNoteIsFollowedWhileItIsWritten() = SampleTablet(directory).use { tablet -> app {
         connect(tablet)

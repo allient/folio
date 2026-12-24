@@ -40,9 +40,7 @@
     <string name="close">Fermer</string>
     <string name="full_screen">Plein écran</string>
     <string name="view_menu">Affichage</string>
-    <string name="link_connected">Connecté à %1$s</string>
     <string name="link_disconnect">Déconnecter</string>
-    <string name="link_ended">La tablette a arrêté le partage. Voici les notes à ce moment-là.</string>
     <string name="pdf_notebook">Enregistrer en PDF…</string>
     <string name="pdf_page">Enregistrer cette page en PDF…</string>
     <string name="pdf_pages">Choisir les pages d’un PDF…</string>
@@ -130,4 +128,9 @@
     <string name="assistant_move">Placez d’abord Folio dans le dossier Applications et ouvrez-le de là. À son emplacement actuel, ceci cessera de fonctionner.</string>
     <string name="assistant_copy">Copier</string>
     <string name="assistant_copied">Copié</string>
+    <string name="connected">Connecté</string>
+    <string name="disconnected">Déconnecté</string>
+    <string name="synced_at">Dernière synchronisation à %1$s</string>
+    <string name="synced_on">Dernière synchronisation le %1$s</string>
+    <string name="link_again">Se reconnecter</string>
 </resources>

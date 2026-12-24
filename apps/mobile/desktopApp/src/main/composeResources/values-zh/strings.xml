@@ -40,9 +40,7 @@
     <string name="close">关闭</string>
     <string name="full_screen">全屏</string>
     <string name="view_menu">显示</string>
-    <string name="link_connected">已连接到 %1$s</string>
     <string name="link_disconnect">断开连接</string>
-    <string name="link_ended">平板已停止共享。这些是当时的笔记。</string>
     <string name="pdf_notebook">保存为 PDF…</string>
     <string name="pdf_page">将此页保存为 PDF…</string>
     <string name="pdf_pages">选择要存为 PDF 的页面…</string>
@@ -128,4 +126,9 @@
     <string name="assistant_move">请先将 Folio 移到“应用程序”文件夹，再从那里打开。在当前位置，此功能很快会失效。</string>
     <string name="assistant_copy">复制</string>
     <string name="assistant_copied">已复制</string>
+    <string name="connected">已连接</string>
+    <string name="disconnected">已断开</string>
+    <string name="synced_at">上次同步：%1$s</string>
+    <string name="synced_on">上次同步：%1$s</string>
+    <string name="link_again">重新连接</string>
 </resources>

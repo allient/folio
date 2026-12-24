@@ -21,6 +21,8 @@ internal interface MirrorListener {
     fun updated(library: OpenLibrary, fraction: Float)
     /** Pages that were drawn without a picture have it now. */
     fun completed()
+    /** The tablet is there and has nothing new: the notes here are those of now. */
+    fun current()
     fun live(note: String?, page: String?)
     /** The answer to the file sent last. */
     fun uploaded(result: Int)
@@ -71,6 +73,7 @@ internal class TabletMirror(private val call: LinkCall, name: String, private va
                 val idle = wanted.isEmpty() && asked.isEmpty() && building.values.all { it.failed }
                 synced = synced || told && idle
                 val now = System.nanoTime() / 1_000_000
+                if (blob == null && synced && idle && !changed) listener.current()
                 if (changed && (idle || now - publishedAt > 250)) { publishedAt = now; publish() }
                 if (unsaved.values.sumOf { it.size.toLong() } > MAX_UNSAVED) flush()
                 if (dirty && told && idle && (blob == null || now - savedAt > SAVE_MS)) { savedAt = now; save() }

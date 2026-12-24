@@ -225,6 +225,8 @@ internal fun LibraryScreen(library: OpenLibrary, state: DesktopState, choose: Ch
                 Row(Modifier.padding(start = if (wide) 32.dp else 8.dp, end = if (wide) 32.dp else 16.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (!wide) BarButton(Lucide.Menu, stringResource(Res.string.folders), "folders") { drawer = true }
                     SearchField(state.query, { state.query = it }, Modifier.widthIn(max = 480.dp).weight(1f, false).focusRequester(search))
+                    // The sidebar says it where there is one.
+                    if (!wide && library.mirrored != null) ConnectionLabel(state.connection != null, Modifier.padding(start = 12.dp))
                 }
                 Shelf(library, place, state, choose, if (wide) 32.dp else 16.dp)
             }

@@ -23,6 +23,7 @@ The browser can then follow the open note while it is written, zoom, go full scr
   - **Folio file**: a notebook as `.folio` or `.knotes`. A backup of a whole library is refused with a hint to restore it on the tablet.
 
   A file that can't be what was picked becomes the one thing it can be: a Word file is always a notebook. Dropped on the page without the window, PDF and EPUB are books.
+- **Connected or not**: a green dot with **Connected**, the tablet's name and when the notes were last synced are at the foot of the sidebar (under the search on a phone, and beside **Disconnect** in a note). When the connection ends, the dot turns red, what is on the page stays to be read, and **Connect again** asks the tablet again.
 - **Language**: the page follows the browser's language. The globe (on the first screen, beside **Upload**, and in the drawer on a phone) picks one of Folio's seven; the browser remembers it, and the connection goes on.
 
 The browser can't delete anything, put it in Trash or change what is written on a page. Books are not read there, only listed and downloaded.

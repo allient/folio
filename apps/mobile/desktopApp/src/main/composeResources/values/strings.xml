@@ -40,9 +40,7 @@
     <string name="close">Close</string>
     <string name="full_screen">Full screen</string>
     <string name="view_menu">View</string>
-    <string name="link_connected">Connected to %1$s</string>
     <string name="link_disconnect">Disconnect</string>
-    <string name="link_ended">The tablet stopped sharing. These are the notes from then.</string>
     <string name="pdf_notebook">Save as PDF…</string>
     <string name="pdf_page">Save this page as PDF…</string>
     <string name="pdf_pages">Choose pages for a PDF…</string>
@@ -130,4 +128,9 @@
     <string name="assistant_move">Move Folio to the Applications folder and open it from there first. Where it is now, this stops working.</string>
     <string name="assistant_copy">Copy</string>
     <string name="assistant_copied">Copied</string>
+    <string name="connected">Connected</string>
+    <string name="disconnected">Disconnected</string>
+    <string name="synced_at">Last synced at %1$s</string>
+    <string name="synced_on">Last synced on %1$s</string>
+    <string name="link_again">Connect again</string>
 </resources>

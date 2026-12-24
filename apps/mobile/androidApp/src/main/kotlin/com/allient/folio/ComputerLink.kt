@@ -180,7 +180,7 @@ internal class ComputerLink(private val context: Context, private val post: (() 
     private var connected: PairedDevice? = null
 
     /** Called on every change of the library or of the note on the screen ([live]). */
-    fun update(notes: List<Notebook>, library: LibrarySettings, live: String?) { shared = SharedLibrary(notes, library, live); server?.changed() }
+    fun update(notes: List<Notebook>, library: LibrarySettings, live: String?, handwriting: Map<String, Map<String, String>> = emptyMap()) { shared = SharedLibrary(notes, library, live, handwriting); server?.changed() }
 
     /** The person's answer to [LinkState.Asking]. A yes counts only once the question was there long enough to read, as in [BrowserShare.answer]. */
     fun answer(question: LinkState.Asking, yes: Boolean) {

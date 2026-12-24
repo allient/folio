@@ -114,6 +114,21 @@ class McpTest {
         for (bad in listOf(""""page":0""", """"page":9""", """"left":2""", """"left":0.5,"right":0.5""")) refused("view_page", """{"note_id":"${id("Heart")}",$bad}""")
     }
 
+    @Test fun handwritingIsFoundOnceTheTabletReadIt() = SampleTablet(directory).use { tablet ->
+        fun until(what: String, done: () -> Boolean) { val end = System.nanoTime() + 15_000_000_000; while (!done()) { if (System.nanoTime() > end) error(what); Thread.sleep(10) } }
+        assistants.allow(true); tablet.compared.countDown()
+        state.get(FoundTablet("t", "127.0.0.1", tablet.server.port))
+        until("asked") { val question = state.getting as? Getting.Comparing; if (question?.readable == true) state.sameCode(question); question?.agreed == true }
+        until("the notes") { state.connection?.fraction == 1f }
+        read("list_notes", """{"query":"milk"}""").let { assertEquals(0, it.getInt("total")); assertTrue("Search handwriting" in it.getString("handwriting")) }
+        val page = tablet.notes.first { it.id == "heart" }.pages[1].id
+        tablet.handwriting = mapOf("heart" to mapOf(page to "buy milk")); tablet.share()
+        until("told") { state.library!!.readsHandwriting }
+        read("list_notes", """{"query":"milk"}""").let { found -> assertFalse(found.has("handwriting")); assertEquals("[2]", found.getArray("notes").getObject(0).getArray("found_on_pages").toString()) }
+        val pages = read("read_note", """{"note_id":"heart"}""").getArray("pages")
+        assertEquals("buy milk", pages.getObject(1).getString("handwriting")); assertFalse(pages.getObject(0).has("handwriting"))
+    }
+
     @Test fun withPermissionItOpensNotesAndSavesPdfs() {
         open(); assistants.allow(true, true)
         assertFalse(use("open_note", """{"note_id":"${id("Heart")}"}""").optBoolean("isError")); assertEquals("Heart", state.notebook?.title)

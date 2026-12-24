@@ -3,6 +3,7 @@ package com.allient.folio.desktop
 import com.allient.folio.FolioArchives
 import com.allient.folio.InkBlock
 import com.allient.folio.Notebook
+import com.allient.folio.NotebookPage
 import com.allient.folio.home.NoteFolder
 import com.allient.folio.home.folderTree
 import com.allient.folio.matchesAll
@@ -15,12 +16,20 @@ internal class OpenLibrary(val name: String, notebooks: List<Notebook>, val fold
     val notebooks = notebooks.filter { it.deletedAt == 0L }.sortedByDescending { it.updatedAt }
     val tree = folders.folderTree()
     val media get() = File(directory, "media")
-    private class Words(val note: Notebook, val all: List<String>)
+    private val written = mirrored?.notes.orEmpty().associate { it.outline.note.id to it.outline.handwriting }
+    /** What the handwriting of each page of [note] says, by the page's id, where the tablet has read it. */
+    fun handwriting(note: Notebook): Map<String, String> = written[note.id].orEmpty()
+    /** Whether any handwriting was read: only when the person turned that on, on the tablet. */
+    val readsHandwriting = written.values.any { it.isNotEmpty() }
+
+    private class Words(val note: Notebook, val handwriting: Map<String, String>, val all: List<String>)
     private val searched: Map<String, Words> = this.notebooks.associate { note ->
-        note.id to (before?.searched?.get(note.id)?.takeIf { it.note === note } ?: Words(note, listOf(note.title) + note.tags + note.pages.flatMap { page ->
-            page.texts.map { it.text } + page.blocks.filter { it.kind == InkBlock.Sticky }.map { it.text } + page.outline
-        }))
+        note.id to (before?.searched?.get(note.id)?.takeIf { it.note === note && it.handwriting == handwriting(note) } ?: Words(note, handwriting(note), listOf(note.title) + note.tags + note.pages.flatMap { words(note, it) }))
     }
+
+    private fun words(note: Notebook, page: NotebookPage) = page.texts.map { it.text } + page.blocks.filter { it.kind == InkBlock.Sticky }.map { it.text } + page.outline + listOfNotNull(handwriting(note)[page.id])
+    /** The pages of [note], from 1, that hold every word of [query] by themselves. */
+    fun pagesWith(note: Notebook, query: String): List<Int> = note.pages.indices.filter { matchesAll(query, words(note, note.pages[it])) }.map { it + 1 }
 
     /** The same library after the tablet sent something. */
     fun updated(now: Mirrored) = OpenLibrary(now.name, now.notes.map { it.notebook }, now.folders, directory, now, this)

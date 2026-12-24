@@ -40,13 +40,14 @@ class FolioColorsTest {
             assertTrue(contrast(FolioColors.Ink, FolioColors.Surface) >= 7f, "ink on surface, dark=$dark")
             assertTrue(contrast(FolioColors.Muted, FolioColors.Surface) >= 4.5f, "muted on surface, dark=$dark")
             assertTrue(contrast(FolioColors.Muted, FolioColors.Background) >= 4.5f, "muted on background, dark=$dark")
+            for (dot in listOf(FolioColors.Online, FolioColors.Offline)) for (surface in listOf(FolioColors.Sidebar, FolioColors.Surface)) assertTrue(contrast(dot, surface) >= 3f, "connection dot, dark=$dark")
         }
     }
 
     @Test
     fun everyTokenChangesWithTheTheme() {
         fun tokens() = listOf(FolioColors.Background, FolioColors.Sidebar, FolioColors.Surface, FolioColors.SurfaceRaised, FolioColors.Tile,
-            FolioColors.AccentSoft, FolioColors.Desk, FolioColors.Ink, FolioColors.Muted, FolioColors.Hairline, FolioColors.Line, FolioColors.ChromeLine)
+            FolioColors.AccentSoft, FolioColors.Desk, FolioColors.Ink, FolioColors.Muted, FolioColors.Hairline, FolioColors.Line, FolioColors.ChromeLine, FolioColors.Online, FolioColors.Offline)
         FolioColors.dark = false; val light = tokens()
         FolioColors.dark = true; val dark = tokens()
         light.indices.forEach { assertNotEquals(light[it], dark[it], "token $it is the same in both themes") }

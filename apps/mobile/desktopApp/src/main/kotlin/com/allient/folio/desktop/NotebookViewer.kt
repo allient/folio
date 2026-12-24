@@ -120,12 +120,12 @@ private const val STEP = 1.25f
 internal class Following(val on: Boolean, val page: String?, val turn: (Boolean) -> Unit)
 
 /** What the bar offers besides the pages and the zoom. */
-private class BarTools(val following: Following?, val onPdf: (List<Int>?) -> Unit, val onPickPages: () -> Unit, val fullScreen: Boolean, val onFullScreen: () -> Unit, val onBack: () -> Unit)
+private class BarTools(val connected: Boolean?, val following: Following?, val onPdf: (List<Int>?) -> Unit, val onPickPages: () -> Unit, val fullScreen: Boolean, val onFullScreen: () -> Unit, val onBack: () -> Unit)
 
-/** A notebook, read-only. [onPdf] saves it, or only the pages it is given; [onPickPages] asks which. */
+/** A notebook, read-only. [connected] says whether its tablet is there, null when it is not from one. [onPdf] saves it, or only the pages it is given; [onPickPages] asks which. */
 @Composable
-internal fun NotebookViewer(note: Notebook, pictures: PagePictures, following: Following?, onPdf: (List<Int>?) -> Unit, onPickPages: () -> Unit, fullScreen: Boolean, onFullScreen: () -> Unit, onBack: () -> Unit) {
-    val tools = BarTools(following, onPdf, onPickPages, fullScreen, onFullScreen, onBack)
+internal fun NotebookViewer(note: Notebook, pictures: PagePictures, connected: Boolean?, following: Following?, onPdf: (List<Int>?) -> Unit, onPickPages: () -> Unit, fullScreen: Boolean, onFullScreen: () -> Unit, onBack: () -> Unit) {
+    val tools = BarTools(connected, following, onPdf, onPickPages, fullScreen, onFullScreen, onBack)
     if (note.infiniteCanvas) InfiniteViewer(note, pictures, tools) else PagesViewer(note, pictures, tools)
 }
 
@@ -136,6 +136,7 @@ private fun ViewerBar(note: Notebook, page: Int, zoom: Float, tools: BarTools, o
     Row(Modifier.fillMaxWidth().height(52.dp).background(FolioColors.Surface).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         BarButton(Lucide.ArrowLeft, stringResource(Res.string.back), "viewer-back", tools.onBack)
         Text(note.title, Modifier.weight(1f).padding(horizontal = 8.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        tools.connected?.let { ConnectionLabel(it, Modifier.padding(end = 12.dp)) }
         tools.following?.let { FilterChip(it.on, { it.turn(!it.on) }, { Text(stringResource(Res.string.follow), maxLines = 1) }, Modifier.padding(end = 8.dp).testTag("follow")) }
         pages()
         if (!narrow) {

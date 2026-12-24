@@ -25,11 +25,11 @@ private val noteId = "note_id" to words("The id of the note, from list_notes")
 
 /** What an assistant can ask for. Those that [acts] need a permission of their own. */
 internal enum class AssistantTool(val id: String, title: String, about: String, val acts: Boolean, private val fields: List<Pair<String, JObject>> = emptyList(), private val required: List<String> = emptyList()) {
-    ListNotes("list_notes", "List notes", "Lists the notes in Folio, the last edited first, or finds those that hold every word of a query in their title, tags, typed text or page names. Handwriting is not searched.", false, listOf(
+    ListNotes("list_notes", "List notes", "Lists the notes in Folio, the last edited first, or finds those that hold every word of a query in their title, tags, typed text, page names or handwriting, and says on which pages. Handwriting is found as the tablet read it, which can be wrong or missing: “handwriting” in the answer says when it was not searched.", false, listOf(
         "query" to words("Words to find"), "folder_id" to words("Only this folder and the folders inside it"), "favorites" to yesNo("Only favorites"),
         "offset" to number("How many to skip", 0), "limit" to number("How many to return, 50 if not given", 1, 100))),
     ListFolders("list_folders", "List folders", "Lists the folders of notes, each with its path and how many notes it holds.", false),
-    ReadNote("read_note", "Read a note", "Returns the typed text, sticky notes and code of the pages of a note, and how many strokes of handwriting or drawing each page has. Use view_page to see those.", false, listOf(
+    ReadNote("read_note", "Read a note", "Returns the typed text, sticky notes and code of the pages of a note, the handwriting as the tablet read it, where it did (it can hold mistakes), and how many strokes of handwriting or drawing each page has. Use view_page to see those.", false, listOf(
         noteId, "first_page" to number("The first page, from 1"), "last_page" to number("The last page")), listOf("note_id")),
     ViewPage("view_page", "View a page", "Returns a picture of a page, with its handwriting and drawings. To read small writing, or a part of an infinite canvas, give the part to enlarge as fractions of the picture.", false, listOf(
         noteId, "page" to number("The page, from 1"), "left" to part("Left edge of the part"), "top" to part("Top edge of the part"), "right" to part("Right edge of the part"), "bottom" to part("Bottom edge of the part")), listOf("note_id")),
@@ -81,26 +81,28 @@ internal class AssistantTools(private val state: DesktopState, private val windo
         val found = library.notebooks.filter { (inside == null || it.folderId in inside) && (!with.optBoolean("favorites") || it.favorite) && (query.isBlank() || library.matches(it, query)) }
         val from = with.optInt("offset").coerceAtLeast(0); val limit = with.optInt("limit", 50).coerceIn(1, 100)
         onRead(library.name)
-        return answer("library" to library.name, "total" to found.size, "offset" to from, "notes" to jsonList(found.drop(from).take(limit).map { note ->
+        val unread = "Not searched: the tablet has sent no text for it. To search it, the person turns on Preferences → Search handwriting in Folio on the tablet, stays in its library while the notes are read, and connects the tablet to this computer. Until then, look at pages with view_page.".takeIf { query.isNotBlank() && !library.readsHandwriting }
+        return answer("library" to library.name, "handwriting" to unread, "total" to found.size, "offset" to from, "notes" to jsonList(found.drop(from).take(limit).map { note ->
             json("id" to note.id, "title" to note.title, "kind" to if (note.infiniteCanvas) "infinite canvas" else "notebook", "pages" to note.pages.size, "edited" to day(note.updatedAt), "created" to day(note.createdAt),
-                "folder" to library.folders.firstOrNull { it.id == note.folderId }?.let { library.pathOf(it) }, "favorite" to true.takeIf { note.favorite }, "tags" to jsonList(note.tags).takeIf { note.tags.isNotEmpty() })
+                "folder" to library.folders.firstOrNull { it.id == note.folderId }?.let { library.pathOf(it) }, "favorite" to true.takeIf { note.favorite }, "tags" to jsonList(note.tags).takeIf { note.tags.isNotEmpty() },
+                "found_on_pages" to if (query.isBlank()) null else library.pagesWith(note, query).takeIf { it.isNotEmpty() }?.let(::jsonList))
         }))
     }
 
     private fun readNote(with: JObject): JObject {
-        val note = note(with)
+        val note = note(with); val handwriting = library().handwriting(note)
         val first = page(note, with, "first_page", 1); val last = page(note, with, "last_page", note.pages.size)
         if (last < first) throw ToolProblem("last_page is before first_page.")
         var room = MAX_TEXT; val pages = JArray(); var next = first
         while (next <= last && pages.length < MAX_PAGES && (room > 0 || pages.length == 0)) {
-            val read = pageText(note.pages[next - 1], next, room)
+            val read = pageText(note.pages[next - 1], handwriting[note.pages[next - 1].id], next, room)
             pages.put(read.first); room -= read.second; next++
         }
         return answer("title" to note.title, "page_count" to note.pages.size, "pages" to pages, "next_page" to next.takeIf { it <= last })
     }
 
-    /** What is typed on a page, from its top to its bottom, at most [room] characters, and how many those are. */
-    private fun pageText(page: NotebookPage, number: Int, room: Int): Pair<JObject, Int> {
+    /** What a page says, the typed text from its top to its bottom and then its [handwriting], at most [room] characters, and how many those are. */
+    private fun pageText(page: NotebookPage, handwriting: String?, number: Int, room: Int): Pair<JObject, Int> {
         // A layer the person hid does not show, so it is not read either.
         val hidden = page.layers.filterNot { it.visible }.mapTo(mutableSetOf()) { it.id }
         val blocks = page.blocks.filter { it.layerId !in hidden && it.kind == InkBlock.Sticky }
@@ -108,8 +110,10 @@ internal class AssistantTools(private val state: DesktopState, private val windo
         fun fit(text: String): String = text.take(left).also { left -= it.length; if (it.length < text.length) cut = true }
         val texts = page.texts.filter { it.layerId !in hidden && it.text.isNotBlank() }.sortedWith(compareBy({ it.y }, { it.x })).map { fit(it.text) }.filter { it.isNotEmpty() }
         val sticky = blocks.filter { it.text.isNotBlank() }.map { json((if (it.code) "code" else "sticky_note") to fit(it.text)) }
+        // The tablet reads a page as a whole, so with ink on a hidden layer it can't be told which words show.
+        val ink = handwriting?.takeIf { page.strokes.none { it.layerId in hidden } }?.let(::fit)?.ifEmpty { null }
         return json("page" to number, "name" to page.outline.ifEmpty { null }, "text" to jsonList(texts).takeIf { texts.isNotEmpty() }, "notes" to jsonList(sticky).takeIf { sticky.isNotEmpty() },
-            "strokes" to page.strokes.count { it.layerId !in hidden }, "images" to page.images.count { it.layerId !in hidden }.takeIf { it > 0 }, "cut_off" to true.takeIf { cut }) to room - left
+            "handwriting" to ink, "strokes" to page.strokes.count { it.layerId !in hidden }, "images" to page.images.count { it.layerId !in hidden }.takeIf { it > 0 }, "cut_off" to true.takeIf { cut }) to room - left
     }
 
     private suspend fun viewPage(with: JObject): JObject {

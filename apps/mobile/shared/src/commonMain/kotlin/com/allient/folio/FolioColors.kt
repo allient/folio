@@ -70,6 +70,9 @@ object FolioColors {
 
     // ---- Status
     val Danger: Color get() = pick(0xFFB3261E, 0xFFF2B8B5)
+    /** The dot beside “Connected” and “Disconnected”. Never alone: the word says it too. */
+    val Online: Color get() = pick(0xFF1E8E3E, 0xFF5BC27A)
+    val Offline: Color get() = pick(0xFFC5221F, 0xFFF0736A)
     /** Error banners. */
     val DangerContainer: Color get() = pick(0xFFFCEAE7, 0xFF402725)
     val OnDangerContainer: Color get() = pick(0xFF8A2A1D, 0xFFF2B8B5)

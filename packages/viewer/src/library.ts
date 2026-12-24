@@ -4,6 +4,7 @@ import { el, picture } from './dom';
 import { weight, type Asker, type Downloads, type Tell } from './files';
 import { Ask, Reply } from './link';
 import { above, branches, counted, foldersIn, itemsIn, itemsOf, kinds, sorted, within, type Folder, type Item, type Kind, type Library, type Place, type Sort } from './model';
+import { statusLabel, type Tie } from './status';
 import { language, say } from './strings';
 
 /** What stays when the page is drawn anew in another language. */
@@ -15,7 +16,7 @@ const remember = (key: string, value: string) => { try { localStorage.setItem(ke
 const remembered = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 
 /** The library: a sidebar (a drawer on a phone), and the folders, notebooks, canvases and books of the place that is open. */
-export function library(ask: Asker, tell: Tell, open: (id: string) => void, leave: () => void, send: () => void, files: Downloads, tablet: string, translate: () => void, was?: Kept) {
+export function library(ask: Asker, tell: Tell, open: (id: string) => void, leave: () => void, send: () => void, files: Downloads, tablet: string, tie: Tie, translate: () => void, was?: Kept) {
 	const kindName: Record<Kind, string> = { notebook: say.notebooks, canvas: say.canvases, book: say.books };
 	let list: Library = { all: true, live: null, folders: [], notes: [] };
 	let place: Place = was?.place ?? { in: 'library' };
@@ -295,11 +296,13 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 		view.classList.toggle('drawn', on); burger.setAttribute('aria-expanded', String(on)); body.inert = on; sidebar.inert = narrow.matches && !on;
 		if (on) sidebar.querySelector<HTMLElement>('nav button')?.focus(); else if (was) burger.focus();
 	};
+	const label = statusLabel(tie, tablet || 'Folio'), strip = statusLabel(tie);
+	strip.node.classList.add('strip');
 	const sidebar = el('aside', { keydown: (event) => { if (event.key === 'Escape') drawer(false); } }, el('div', { class: 'brand' }, mark(), 'Folio'), side,
-		el('div', { class: 'foot' }, languageButton('narrow', translate), el('p', {}, icon('radio'), el('span', {}, say.onTablet.replace('{name}', () => tablet || 'Folio'))), el('button', { type: 'button', click: leave }, icon('unplug'), say.disconnect)));
+		el('div', { class: 'foot' }, languageButton('narrow', translate), label.node, el('button', { type: 'button', click: leave }, icon('unplug'), say.disconnect)));
 	const sendButton = el('button', { type: 'button', class: 'main send', 'aria-label': say.sendTitle, title: say.sendTitle, click: send }, icon('upload'), el('span', {}, say.send));
 	const scroller = el('div', { class: 'scroll' }, el('div', { class: 'page' }, heading, chips, main));
-	const body = el('div', { class: 'body' }, el('header', { class: 'top' }, burger, el('label', { class: 'search' }, icon('search'), search), languageButton('wide', translate), sendButton), scroller, selection);
+	const body = el('div', { class: 'body' }, el('header', { class: 'top' }, burger, el('label', { class: 'search' }, icon('search'), search), languageButton('wide', translate), sendButton), strip.node, scroller, selection);
 	const veil = el('div', { class: 'veil', click: () => drawer(false) });
 	const view = el('div', { class: 'library' }, sidebar, body, veil);
 	const resized = () => drawer(false);
@@ -313,6 +316,7 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 	const end = () => { watch.disconnect(); wanted.length = 0; clearTimeout(typing); document.removeEventListener('keydown', key); narrow.removeEventListener('change', resized); };
 	return {
 		view,
+		tied() { label.update(); strip.update(); },
 		/** The folder that is open: what is uploaded goes there. */
 		here: () => (place.in === 'folder' ? list.folders.find((it) => it.id === (place as { id: string }).id) : undefined),
 		/** Ends this one, but not its pictures: the next one goes on with them. */

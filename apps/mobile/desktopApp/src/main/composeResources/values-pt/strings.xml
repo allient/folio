@@ -40,9 +40,7 @@
     <string name="close">Fechar</string>
     <string name="full_screen">Tela cheia</string>
     <string name="view_menu">Ver</string>
-    <string name="link_connected">Conectado a %1$s</string>
     <string name="link_disconnect">Desconectar</string>
-    <string name="link_ended">O tablet parou de compartilhar. Estas são as notas daquele momento.</string>
     <string name="pdf_notebook">Salvar como PDF…</string>
     <string name="pdf_page">Salvar esta página como PDF…</string>
     <string name="pdf_pages">Escolher páginas para um PDF…</string>
@@ -130,4 +128,9 @@
     <string name="assistant_move">Primeiro mova o Folio para a pasta Aplicativos e abra-o de lá. Onde está agora, isto vai parar de funcionar.</string>
     <string name="assistant_copy">Copiar</string>
     <string name="assistant_copied">Copiado</string>
+    <string name="connected">Conectado</string>
+    <string name="disconnected">Desconectado</string>
+    <string name="synced_at">Última sincronização: %1$s</string>
+    <string name="synced_on">Última sincronização: %1$s</string>
+    <string name="link_again">Conectar de novo</string>
 </resources>

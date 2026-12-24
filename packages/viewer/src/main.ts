@@ -59,8 +59,7 @@ async function connect(address: string) {
 	try {
 		link = await Link.open(address, browserName(), (code, tablet) => card.replaceChildren(el('h1', {}, say.compare),
 			el('div', { class: 'code', id: 'code', 'aria-label': [...code].join(' ') }, `${code.slice(0, 3)} ${code.slice(3)}`), el('p', {}, say.compareBody.replace('{name}', () => tablet)), actions), stop.signal);
-		await show(link, app);
-		start();
+		if ((await show(link, app)) === 'again') void connect(address); else start();
 	} catch (error) {
 		if (stop.signal.aborted) start();
 		else if (link) start('ended');

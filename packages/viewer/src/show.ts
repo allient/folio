@@ -4,6 +4,7 @@ import { fileSender, downloads, type Asker, type Downloads } from './files';
 import { library, type Kept } from './library';
 import { Ask, Reply, type Blob, type Link } from './link';
 import type { Library } from './model';
+import { statusLabel, type Tie } from './status';
 import { say } from './strings';
 
 export type Note = { id: string; title: string; current: number; pages: [revision: number, shape: number][] };
@@ -11,13 +12,18 @@ export type Note = { id: string; title: string; current: number; pages: [revisio
 const decoder = new TextDecoder();
 const json = <T>(blob: Blob) => JSON.parse(decoder.decode(blob.bytes)) as T;
 
-/** Shows the notes until the person closes them (resolves) or the tablet ends it (throws). */
-export async function show(link: Link, app: HTMLElement) {
+/**
+ * Shows the notes until the person closes them. When the tablet ends it, what is here stays to be read until the person leaves it
+ * or asks to connect again. Throws when it ended before there was anything to show.
+ */
+export async function show(link: Link, app: HTMLElement): Promise<'closed' | 'again'> {
+	const tie: Tie = { on: true, at: undefined };
 	let left = false;
 	const leave = () => { left = true; link.close(); };
 	/** Answers come in the order of the questions, so each goes to the oldest one of its kind. */
 	const waiting: ((answer: Blob) => void)[] = [];
-	const ask = (kind: number, body: Uint8Array | string = '') => { link.ask(kind, body); return new Promise<Blob>((done) => waiting.push(done)); };
+	const nothing: Blob = { kind: Reply.none, index: 0, revision: 0, bytes: new Uint8Array() };
+	const ask = (kind: number, body: Uint8Array | string = '') => { if (!tie.on) return Promise.resolve(nothing); link.ask(kind, body); return new Promise<Blob>((done) => waiting.push(done)); };
 
 	const status = el('p', { class: 'toast', role: 'status', hidden: true });
 	let hiding = 0;
@@ -28,8 +34,8 @@ export async function show(link: Link, app: HTMLElement) {
 	let list: Library | undefined;
 	let shelf: ReturnType<typeof library>, reader: ReturnType<typeof noteView>;
 	const build = (was?: Kept) => {
-		shelf = library(ask, tell, (id) => void open(id), leave, uploads.show, files, link.tablet, () => translate(), was);
-		reader = noteView(ask, files, () => close(), leave);
+		shelf = library(ask, tell, (id) => void open(id), leave, uploads.show, files, link.tablet, tie, () => translate(), was);
+		reader = noteView(ask, files, tie, () => close(), leave);
 		reader.view.hidden = true; shelf.view.hidden = true;
 		app.replaceChildren(shelf.view, reader.view, status, uploads.zone);
 	};
@@ -56,17 +62,36 @@ export async function show(link: Link, app: HTMLElement) {
 	try {
 		while (!left) {
 			const news = await link.next(files.part);
+			tie.at = new Date(); shelf!.tied(); reader!.tied();
 			if (news.kind === Reply.library) arrange(json<Library>(news));
 			else if (news.kind === Reply.note) {
 				const note = json<Note>(news);
 				if (note.id === opened) reader!.update(note);
 			} else if (!uploads.answered(news)) waiting.shift()?.(news);
 		}
-	} catch (error) { if (!left) throw error; } finally { link.close(); shelf!.end(); reader!.end(); uploads.end(); }
+		return 'closed';
+	} catch (error) {
+		if (left) return 'closed';
+		if (!list) throw error;
+		tie.on = false; link.close(); uploads.end();
+		waiting.splice(0).forEach((answer) => answer(nothing));
+		app.querySelectorAll('dialog').forEach((it) => it.close()); document.querySelector('.shade')?.remove();
+		status.hidden = true;
+		return await new Promise<'closed' | 'again'>((done) => {
+			const label = statusLabel(tie);
+			app.prepend(el('div', { class: 'gone', role: 'alert' }, label.node, el('p', {}, say.ended),
+				el('button', { type: 'button', class: 'main', click: () => done('again') }, say.again), el('button', { type: 'button', class: 'quiet', click: () => done('closed') }, say.leave)));
+			app.classList.add('cut');
+			shelf.view.inert = true; shelf.tied(); reader.tied();
+		});
+	} finally {
+		app.classList.remove('cut');
+		link.close(); shelf!.end(); reader!.end(); uploads.end();
+	}
 }
 
 
-function noteView(ask: Asker, files: Downloads, back: () => void, leave: () => void) {
+function noteView(ask: Asker, files: Downloads, tie: Tie, back: () => void, leave: () => void) {
 	let note: Note | undefined;
 	let follow = true;
 	let zoom = 1;
@@ -89,10 +114,11 @@ function noteView(ask: Asker, files: Downloads, back: () => void, leave: () => v
 	const full = el('button', { type: 'button', class: 'round roomy', 'aria-label': say.full, title: say.full, click: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()) }, icon('maximize'));
 	full.hidden = !document.fullscreenEnabled;
 	const end = el('button', { type: 'button', class: 'quiet', click: leave }, say.disconnect);
+	const label = statusLabel(tie);
 	const view = el('div', { class: 'view' }, el('header', { class: 'bar' }, backButton, dot, title, place, followButton,
 		el('button', { type: 'button', 'aria-label': say.smaller, title: say.smaller, class: 'round roomy', click: () => setZoom(zoom / 1.25) }, icon('zoom-out')),
 		el('button', { type: 'button', 'aria-label': say.larger, title: say.larger, class: 'round roomy', click: () => setZoom(zoom * 1.25) }, icon('zoom-in')),
-		full, save, end), desk);
+		full, save, label.node, end), desk);
 
 	type Sheet = { box: HTMLElement; image: HTMLImageElement; revision: number; seen: boolean };
 	let sheets: Sheet[] = [];
@@ -152,6 +178,8 @@ function noteView(ask: Asker, files: Downloads, back: () => void, leave: () => v
 
 	return {
 		view,
+		/** Without the tablet, the pages that are here can still be read. */
+		tied() { label.update(); if (!tie.on) { save.disabled = true; end.hidden = true; dot.hidden = true; followButton.hidden = true; } },
 		empty() { turn++; note = undefined; zoom = 1; setFollow(true); forget(sheets); sheets = []; title.textContent = say.loading; place.textContent = ''; },
 		/** Only one note is shown, so there is no list to go back to. */
 		alone(on: boolean, more: boolean, some: boolean) { backButton.hidden = on; end.hidden = !on; edit = more; pick = some; },

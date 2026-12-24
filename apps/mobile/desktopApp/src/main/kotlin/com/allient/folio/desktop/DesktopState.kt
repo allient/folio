@@ -99,7 +99,7 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
         val name = file.nameWithoutExtension
         val next = withContext(Dispatchers.IO) { workspace.open(file, name) }
         letGo()
-        display(next)
+        display(next); neverSynced()
         // The notes show even if the system refuses a place for their key.
         val saved = withContext(Dispatchers.IO) { runCatching { kept.keep(file, name) }.getOrDefault(false) }
         // An older copy may still be there, and must stay removable.
@@ -116,6 +116,14 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
     var connection by mutableStateOf<Connection?>(null); private set
     /** The tablet hung up; its notes stay. */
     var ended by mutableStateOf(false); private set
+    /** When the notes were last the same as on the tablet; null when they are not from one. Kept, for the next time Folio opens. */
+    var syncedAt by mutableStateOf(settings["synced"]?.toLongOrNull()); private set
+    private fun synced() {
+        // To the minute, which is what shows; the tablet is heard every few seconds.
+        val now = System.currentTimeMillis().let { it - it % 60_000 }
+        if (now != syncedAt) { syncedAt = now; settings["synced"] = now.toString() }
+    }
+    private fun neverSynced() { syncedAt = null; settings["synced"] = "" }
     /** Go where the tablet goes. */
     var following by mutableStateOf(false); private set
 
@@ -159,13 +167,14 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
         val notes = withContext(Dispatchers.IO) { runCatching { kept.notes() }.getOrNull() }
         // What came from a tablet before is where it goes on from.
         val whole = withContext(Dispatchers.IO) { notes == null || kept.complete }
-        val start = library?.takeIf { it.mirrored != null && whole } ?: withContext(Dispatchers.IO) { workspace.mirror(name) }.also { display(it) }
+        val start = library?.takeIf { it.mirrored != null && whole } ?: withContext(Dispatchers.IO) { workspace.mirror(name) }.also { display(it); neverSynced() }
         val mine = Connection(name, call)
         connection = mine; ended = false; following = true
         if (notes == null) problem = Res.string.not_kept
         fun tell(what: () -> Unit) { scope.launch { if (connection === mine) what() } }
         val listener = object : MirrorListener {
-            override fun updated(library: OpenLibrary, fraction: Float) = tell { this@DesktopState.library = library; mine.fraction = fraction; goLive() }
+            override fun updated(library: OpenLibrary, fraction: Float) = tell { this@DesktopState.library = library; mine.fraction = fraction; if (fraction >= 1f) synced(); goLive() }
+            override fun current() = tell { synced() }
             override fun live(note: String?, page: String?) = tell { mine.live = note?.let { it to page }; goLive() }
             override fun uploaded(result: Int) = tell { mine.taken?.complete(Uploaded.entries.getOrElse(result) { Uploaded.Refused }) }
             override fun completed() = tell { pictures = PagePictures() }
@@ -273,13 +282,14 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
         isKept = withContext(Dispatchers.IO) { kept.exists }
         if (!withContext(Dispatchers.IO) { kept.complete }) return@working
         display(withContext(Dispatchers.IO) { workspace.open(kept) })
+        if (syncedAt == null && library?.mirrored != null) syncedAt = withContext(Dispatchers.IO) { kept.writtenAt }
     }
 
     /** Deletes the kept notes and their key, and closes what is open. */
     fun removeKept(): Job = working(Res.string.remove_failed) {
         letGo()
         withContext(Dispatchers.IO) { kept.remove() }
-        isKept = false; ended = false; folded = emptySet()
+        isKept = false; ended = false; folded = emptySet(); neverSynced()
         display(null)
     }
 

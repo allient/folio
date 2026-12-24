@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -43,9 +42,8 @@ import com.allient.folio.desktop.resources.assistant_title
 import com.allient.folio.desktop.resources.favorites
 import com.allient.folio.desktop.resources.folders
 import com.allient.folio.desktop.resources.library
-import com.allient.folio.desktop.resources.link_connected
 import com.allient.folio.desktop.resources.link_disconnect
-import com.allient.folio.desktop.resources.link_ended
+import com.allient.folio.desktop.resources.link_again
 import com.allient.folio.desktop.resources.link_getting
 import com.allient.folio.desktop.resources.link_title
 import com.allient.folio.desktop.resources.live
@@ -62,6 +60,7 @@ import com.composables.icons.lucide.FolderOpen
 import com.composables.icons.lucide.Library
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PenLine
+import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Star
 import com.composables.icons.lucide.TabletSmartphone
 import com.composables.icons.lucide.Trash2
@@ -118,17 +117,19 @@ private fun TabletState(library: OpenLibrary, state: DesktopState, onDone: () ->
         SideRow({ LucideGlyph(Lucide.PenLine, Modifier.size(18.dp), FolioColors.Sage) }, stringResource(Res.string.live), false, "live", detail = note.title) { state.show(note); onDone() }
     }
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (connection == null) Column {
-            Text(library.name, style = type(14, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (state.ended) Text(stringResource(Res.string.link_ended), Modifier.padding(top = 2.dp).testTag("tablet-ended"), style = type(13), color = FolioColors.Muted)
-        } else {
-            Box(Modifier.size(8.dp).background(FolioColors.Sage, CircleShape))
-            Column(Modifier.weight(1f).padding(start = 12.dp).testTag("tablet-connected")) {
-                if (connection.fraction < 1f) {
+        // A file that was opened has no tablet to be connected to.
+        if (connection == null && library.mirrored == null) Text(library.name, style = type(14, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        else Column(Modifier.weight(1f).testTag(if (connection != null) "tablet-connected" else "tablet-ended")) {
+            ConnectionLabel(connection != null)
+            Column(Modifier.padding(start = 17.dp, top = 2.dp)) {
+                Text(connection?.tablet ?: library.name, style = type(13), color = FolioColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (connection != null && connection.fraction < 1f) {
                     Text(stringResource(Res.string.link_getting), style = type(13), color = FolioColors.Muted)
                     LinearProgressIndicator({ connection.fraction }, Modifier.padding(vertical = 6.dp).fillMaxWidth())
-                } else Text(stringResource(Res.string.link_connected, connection.tablet), style = type(14, FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                } else state.syncedAt?.let { Text(syncedText(it), Modifier.testTag("synced"), style = type(13), color = FolioColors.Muted) }
             }
+        }
+        if (connection == null) { if (library.mirrored != null) BarButton(Lucide.RefreshCw, stringResource(Res.string.link_again), "tablet-again") { state.chooseTablet(); onDone() } } else {
             BarButton(Lucide.Unplug, stringResource(Res.string.link_disconnect), "tablet-disconnect") { state.disconnect() }
         }
     }

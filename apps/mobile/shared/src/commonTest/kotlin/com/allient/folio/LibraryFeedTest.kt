@@ -50,6 +50,16 @@ class LibraryFeedTest {
         assertEquals(first.pages, later.pages)
     }
 
+    @Test fun whatTheHandwritingSaysTravelsWithoutItsPages() {
+        fun read(vararg pages: Pair<String, String>) = SharedLibrary(listOf(one, two), settings, null, mapOf("one" to mapOf(*pages)))
+        val before = news(library(one, two)).outlines().first { it.note.id == "one" }
+        assertTrue(before.handwriting.isEmpty())
+        val next = news(read("p2" to "buy \"milk\"", "p1" to " ", "old" to "gone")).outlines().single()
+        assertEquals(mapOf("p2" to "buy \"milk\""), next.handwriting); assertEquals(before.pages, next.pages, "no page is sent again")
+        assertTrue(news(read("p2" to "buy \"milk\"", "p1" to " ", "old" to "gone")).isEmpty())
+        assertTrue(news(library(one, two)).outlines().single().handwriting.isEmpty(), "turned off")
+    }
+
     @Test fun pagesComeWholeWithTheirFilesUnderSafeNames() {
         val now = library(one, two)
         val outline = news(now).outlines().first { it.note.id == "one" }
