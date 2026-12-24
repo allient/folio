@@ -161,7 +161,7 @@ internal class ComputerLink(private val context: Context, private val post: (() 
         server?.close(); server = null
         (state as? LinkState.Asking)?.reply?.complete(false)
         if (current === this) current = null
-        running = false; state = LinkState.Waiting
+        running = false; connected = null; state = LinkState.Waiting
     }
 
     fun show() { open = true; if (allowed(context)) start() }
@@ -182,7 +182,12 @@ internal class ComputerLink(private val context: Context, private val post: (() 
         question.reply.complete(yes); state = resting()
     }
     private fun resting() = connected?.let(LinkState::Connected) ?: LinkState.Waiting
-    fun forget(id: String) { paired.forget(id); computers = paired.all() }
+    /** The computer needs a code again; if it is connected now, that ends too. */
+    fun forget(id: String) {
+        val name = computers.firstOrNull { it.id == id }?.name
+        paired.forget(id); computers = paired.all()
+        if (name != null && name == connected) { stop(); if (open) start() }
+    }
 
     // From here on the server's threads call.
     override fun paired() = paired.all()

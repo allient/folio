@@ -86,8 +86,11 @@ class ComputerLinkTest {
         // A computer nobody knows is not let in while nobody looks; the known one comes back without a code.
         assertTrue(runCatching { call().get(20, TimeUnit.SECONDS) }.exceptionOrNull()?.cause is LinkRefusedException)
         val shownCodes = codes.size
-        call(pairings.toList()).get(20, TimeUnit.SECONDS).news()
+        val again = call(pairings.toList()).get(20, TimeUnit.SECONDS); again.news()
         assertEquals(shownCodes, codes.size)
+        waitFor("connected") { link.state is LinkState.Connected && link.computers.any { it.id == pairings.single().id } }
+        onMain { link.forget(pairings.single().id) }
+        assertTrue("a forgotten computer is cut off", runCatching { again.reply() }.isFailure)
     }
 
     @Test fun booksArriveInTheLibraryAndNothingElseDoes() {
