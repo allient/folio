@@ -83,7 +83,7 @@ internal class Assistants(state: DesktopState, private val settings: ViewSetting
     }
 
     private fun serve(call: SocketChannel) {
-        val request = Channels.newInputStream(call).line() ?: return
+        val request = Channels.newInputStream(call).line(McpBridge.MAX_REQUEST) ?: return
         val answer = try { answer(readJson(request)) } catch (_: Exception) { toolText("Folio could not do this.", error = true) } catch (_: OutOfMemoryError) { toolText("This is too big for Folio to do now.", error = true) }
         val bytes = ByteBuffer.wrap("$answer\n".toByteArray())
         while (bytes.hasRemaining()) call.write(bytes)
@@ -95,16 +95,6 @@ internal class Assistants(state: DesktopState, private val settings: ViewSetting
         val done = try { runBlocking { tools.run(tool, request.optObject("arguments") ?: JObject()) } } catch (problem: ToolProblem) { return toolText(problem.message!!, error = true) }
         // Turned off while it was being read.
         return if (reading) done else toolText("The person turned this off.", error = true)
-    }
-
-    private fun InputStream.line(): String? {
-        val line = ByteArrayOutputStream(); val piece = ByteArray(8192)
-        while (line.size() <= McpBridge.MAX_REQUEST) {
-            val read = read(piece); if (read < 0) return null
-            line.write(piece, 0, read)
-            if (piece[read - 1] == '\n'.code.toByte()) return line.toString(Charsets.UTF_8)
-        }
-        return null
     }
 
     companion object {
@@ -159,4 +149,15 @@ Then tell me if I have to restart you. To check it, call the tool list_notes. It
         fun ofThisApp(): AssistantCommand = AssistantCommand(System.getProperty("jpackage.app-path")?.let { listOf(it, McpBridge.ARGUMENT) }
             ?: listOf(File(System.getProperty("java.home"), "bin/java").path, "-cp", System.getProperty("java.class.path"), "com.allient.folio.desktop.MainKt", McpBridge.ARGUMENT))
     }
+}
+
+/** The one line the other side sends, or null when it is cut off or longer than [most]. It never waits for the other side to close: on Windows that is sometimes not told. */
+internal fun InputStream.line(most: Int = Int.MAX_VALUE): String? {
+    val line = ByteArrayOutputStream(); val piece = ByteArray(8192)
+    while (line.size() <= most) {
+        val read = read(piece); if (read < 0) return null
+        line.write(piece, 0, read)
+        if (piece[read - 1] == '\n'.code.toByte()) return line.toString(Charsets.UTF_8).dropLast(1)
+    }
+    return null
 }

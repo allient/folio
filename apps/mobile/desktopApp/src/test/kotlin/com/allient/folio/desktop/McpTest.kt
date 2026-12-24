@@ -129,6 +129,23 @@ class McpTest {
         assertEquals("buy milk", pages.getObject(1).getString("handwriting")); assertFalse(pages.getObject(0).has("handwriting"))
     }
 
+    @Test fun everyQuestionOfManyIsAnswered() {
+        open(); assistants.allow(true)
+        repeat(500) { assertEquals(3, read("list_notes").getInt("total")) }
+    }
+
+    /** As on Windows, where the end of the connection is sometimes not told. */
+    @Test fun anAnswerCountsWithoutTheEndOfTheConnection() {
+        val server = java.nio.channels.ServerSocketChannel.open(java.net.StandardProtocolFamily.UNIX)
+        Files.createDirectories(socket.parent); server.use {
+            it.bind(java.net.UnixDomainSocketAddress.of(socket))
+            var held: java.nio.channels.SocketChannel? = null
+            kotlin.concurrent.thread(isDaemon = true) { held = it.accept().also { call -> call.write(java.nio.ByteBuffer.wrap("{\"a\":1}\n".toByteArray())) } }
+            assertEquals("{\"a\":1}", java.util.concurrent.CompletableFuture.supplyAsync { McpBridge.ask(socket, readJson("{}")) }.get(10, java.util.concurrent.TimeUnit.SECONDS))
+            held?.close()
+        }
+    }
+
     @Test fun withPermissionItOpensNotesAndSavesPdfs() {
         open(); assistants.allow(true, true)
         assertFalse(use("open_note", """{"note_id":"${id("Heart")}"}""").optBoolean("isError")); assertEquals("Heart", state.notebook?.title)

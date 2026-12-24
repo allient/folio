@@ -112,10 +112,10 @@ internal object McpBridge {
                 channel.connect(UnixDomainSocketAddress.of(socket))
                 val bytes = ByteBuffer.wrap(sent)
                 while (bytes.hasRemaining()) channel.write(bytes)
-                Channels.newInputStream(channel).readAllBytes().toString(Charsets.UTF_8)
+                Channels.newInputStream(channel).line()
             }
-        } catch (_: IOException) { "" } catch (_: UnsupportedOperationException) { "" }
+        } catch (_: IOException) { null } catch (_: UnsupportedOperationException) { null }
         // Cut off when Folio closed meanwhile.
-        return if (answer.endsWith("}\n")) answer.dropLast(1) else toolText(CLOSED, error = true).toString()
+        return answer ?: toolText(CLOSED, error = true).toString()
     }
 }
