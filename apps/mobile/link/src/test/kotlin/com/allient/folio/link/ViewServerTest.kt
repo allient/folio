@@ -197,7 +197,7 @@ class ViewServerTest {
 
     @Test fun oneAddressCannotTakeEveryPlaceForever() {
         FakeTablet().use { tablet ->
-            val idle = List(30) { Socket("127.0.0.1", tablet.server.port) }
+            val idle = List(30) { connected(tablet.server.port) }
             Thread.sleep(300)
             // Those over the limit were hung up on, the others wait for their request.
             val alive = idle.count { it.soTimeout = 100; try { it.getInputStream().read() >= 0 } catch (_: java.net.SocketTimeoutException) { true } catch (_: IOException) { false } }

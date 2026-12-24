@@ -121,7 +121,7 @@ jobs:
           NAME: ${{ matrix.name }}
         run: |
           set -euo pipefail
-          ./gradlew :link:test :desktopApp:test :desktopApp:createDistributable ":desktopApp:$TASK" "-PdesktopVersion=${TAG#v}"
+          ./gradlew --continue :link:test :desktopApp:test :desktopApp:createDistributable ":desktopApp:$TASK" "-PdesktopVersion=${TAG#v}"
           mkdir "$GITHUB_WORKSPACE/desktop-out"
           # shellcheck disable=SC2086
           cp desktopApp/build/compose/binaries/main/$FILE "$GITHUB_WORKSPACE/desktop-out/Folio-Desktop-${TAG#v}-$NAME"

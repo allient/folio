@@ -276,7 +276,7 @@ class LinkTest {
     @Test fun nonsenseDoesNotStopTheTabletAnswering() {
         val tablet = Tablet()
         for (bytes in listOf(ByteArray(0), "GET / HTTP/1.1\r\n\r\n".toByteArray(), byteArrayOf(0, 5, 1, 2, 3, 4, 5), ByteArray(3000) { -1 }))
-            Socket("127.0.0.1", tablet.server.port).use { it.getOutputStream().write(bytes) }
+            connected(tablet.server.port).use { it.getOutputStream().write(bytes) }
         assertContentEquals(notes, Computer().get(tablet.server.port))
     }
 
@@ -320,4 +320,10 @@ class LinkTest {
         assertEquals("Mac Book", Handshake.label(" Mac\n Book\u202E"))
         assertEquals("?", Handshake.label("\u0000")); assertEquals(30, Handshake.label("x".repeat(99)).length)
     }
+}
+
+/** A connection to a server that may be busy: with its queue full, Windows refuses where other systems (and a tablet) let the caller wait. */
+internal fun connected(port: Int): Socket {
+    repeat(50) { try { return Socket("127.0.0.1", port) } catch (_: java.net.ConnectException) { Thread.sleep(100) } }
+    return Socket("127.0.0.1", port)
 }
