@@ -91,6 +91,7 @@ import com.allient.folio.LucideGlyph
 import com.allient.folio.Notebook
 import com.allient.folio.desktop.resources.Res
 import com.allient.folio.desktop.resources.upload_added
+import com.allient.folio.desktop.resources.upload_button
 import com.allient.folio.desktop.resources.upload_adding
 import com.allient.folio.desktop.resources.upload_failed
 import com.allient.folio.desktop.resources.upload_not_taken
@@ -141,6 +142,8 @@ import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.LayoutGrid
 import com.composables.icons.lucide.List
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Plus
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.composables.icons.lucide.Menu
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.X
@@ -226,7 +229,23 @@ internal fun LibraryScreen(library: OpenLibrary, state: DesktopState, choose: Ch
                 Shelf(library, place, state, choose, if (wide) 32.dp else 16.dp)
             }
         }
+        UploadButton(wide, Modifier.align(Alignment.BottomEnd).padding(if (wide) 24.dp else 16.dp)) { state.choosing = true }
         if (!wide) Drawer(drawer, { drawer = false }) { SideBar(library, place, state, choose, onRemove) { drawer = false } }
+    }
+}
+
+/** Room the notes and the corner cards leave for [UploadButton]. */
+internal val UPLOAD_ROOM = 72.dp
+
+/** The green + of the tablet's library, with its word where there is room: here all that can be added is a file. */
+@Composable
+private fun UploadButton(wide: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val label = stringResource(Res.string.upload_button)
+    Surface(onClick, modifier.height(56.dp).widthIn(min = 56.dp).testTag("upload").semantics { contentDescription = label }, shape = CircleShape, color = FolioColors.Sage, contentColor = FolioColors.OnAccent, shadowElevation = 6.dp) {
+        Row(Modifier.padding(horizontal = if (wide) 20.dp else 16.dp), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            LucideGlyph(Lucide.Plus, Modifier.size(24.dp), FolioColors.OnAccent)
+            if (wide) Text(label, Modifier.clearAndSetSemantics { }, style = type(15, FontWeight.SemiBold), color = FolioColors.OnAccent)
+        }
     }
 }
 
@@ -279,7 +298,7 @@ private fun Shelf(library: OpenLibrary, place: Place, state: DesktopState, choos
     val live = state.connection?.live?.first
     fun actions(note: Notebook) = NoteActions({ state.show(note) }, if (state.pdf == null) { { choose.pdf(note, null) } } else null,
         note.folderId?.let { Place.Folder(it) }?.takeIf { it != place && library.reachable(it) == it }?.let { folder -> { state.go(folder) } })
-    LazyColumn(Modifier.fillMaxSize().testTag("shelf"), state.scroll, PaddingValues(start = side, end = side, bottom = 40.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("shelf"), state.scroll, PaddingValues(start = side, end = side, bottom = 24.dp + UPLOAD_ROOM)) {
         item("title") { Title(library, place, state, shown) }
         if (shown.empty) item("empty") { Empty(place, state, library) }
         if (shown.folders.isNotEmpty()) {

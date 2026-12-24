@@ -24,6 +24,15 @@ internal interface KeyVault {
     }
 }
 
+/** Asks [vault] for the key only once while Folio runs: macOS may ask the person about every single read. */
+internal class ReadOnceVault(private val vault: KeyVault) : KeyVault {
+    private var key: ByteArray? = null
+
+    @Synchronized override fun load() = (key ?: vault.load().also { key = it })?.copyOf()
+    @Synchronized override fun save(key: ByteArray) { vault.save(key); this.key = key.copyOf() }
+    @Synchronized override fun delete() { key = null; vault.delete() }
+}
+
 /** The login keychain. macOS lets the app that saved the key read it and asks the person about any other. */
 internal class MacKeychain(service: String = "com.allient.folio.desktop") : KeyVault {
     @Suppress("FunctionName")

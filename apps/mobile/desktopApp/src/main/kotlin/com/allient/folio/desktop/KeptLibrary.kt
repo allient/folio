@@ -15,10 +15,11 @@ import java.nio.file.attribute.PosixFilePermissions
 import java.security.SecureRandom
 
 /**
- * The notes this computer keeps, encrypted, with their key in [vault]: the last file opened, or what a tablet sent ([notes]),
+ * The notes this computer keeps, encrypted, with their key in the system's vault: the last file opened, or what a tablet sent ([notes]),
  * whichever came last. The original stays with the person, so a copy that can't be read is only got again, never repaired.
  */
-internal class KeptLibrary(private val directory: File, private val vault: KeyVault?) {
+internal class KeptLibrary(private val directory: File, system: KeyVault?) {
+    private val vault = system?.let(::ReadOnceVault)
     private val file = File(directory, "library.enc")
     private val tablets = File(directory, "tablets.enc")
 

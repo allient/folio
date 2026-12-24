@@ -280,7 +280,8 @@ class DesktopAppTest {
             Locale.setDefault(Locale.forLanguageTag(language)); chosen.clear()
             app(width = width) {
                 open(SampleLibrary.write(directory))
-                runOnIdle { state.go(Place.Folder("med")); state.choosing = true }; waitForIdle()
+                runOnIdle { state.go(Place.Folder("med")) }; waitForIdle(); shot("plus-$language")
+                onNodeWithTag("upload").performClick(); waitForIdle()
                 assertFalse(shows("upload-look"), "only for notebooks")
                 onNodeWithTag("upload-notebook").performClick(); waitForIdle(); onNodeWithTag("upload-text").performClick(); shot("upload-$language")
                 onNodeWithTag("upload-choose").performClick(); waitForIdle()

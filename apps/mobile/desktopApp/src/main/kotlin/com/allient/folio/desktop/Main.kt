@@ -105,7 +105,7 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
                 }
                 else -> LibraryScreen(library, state, choose, if (state.isKept) { { removing = true } } else null)
             }
-            Column(Modifier.align(Alignment.BottomEnd).padding(16.dp).width(320.dp), Arrangement.spacedBy(8.dp)) { PdfCard(state); UploadsCard(state) }
+            Column(Modifier.align(Alignment.BottomEnd).padding(16.dp).padding(bottom = if (library != null && note == null) UPLOAD_ROOM else 0.dp).width(320.dp), Arrangement.spacedBy(8.dp)) { PdfCard(state); UploadsCard(state) }
             if (over) Box(Modifier.fillMaxSize().border(3.dp, FolioColors.Sage))
             if (state.opening) Box(Modifier.fillMaxSize().background(FolioColors.Background.copy(alpha = .7f)).testTag("opening"), Alignment.Center) { CircularProgressIndicator() }
             state.problem?.let { problem ->

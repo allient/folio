@@ -76,6 +76,7 @@
     <string name="link_welcome">Deine Notizen erscheinen hier und bleiben aktuell, während du schreibst. Beide Geräte müssen im selben WLAN sein.</string>
     <string name="file_welcome">Ein Notizbuch oder eine Sicherung der Bibliothek aus Folio (.folio). Du kannst sie auch in dieses Fenster ziehen.</string>
     <string name="upload">Dateien hochladen…</string>
+    <string name="upload_button">Hochladen</string>
     <string name="upload_title">Auf dein Tablet hochladen</string>
     <string name="upload_as">Hinzufügen als</string>
     <string name="upload_folder">Hinzufügen als. Die Dateien kommen in „%1$s“.</string>

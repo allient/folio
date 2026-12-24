@@ -84,6 +84,7 @@
         <item quantity="other">%1$d items</item>
     </plurals>
     <string name="upload">Upload files…</string>
+    <string name="upload_button">Upload</string>
     <string name="upload_title">Upload to your tablet</string>
     <string name="upload_as">Add as</string>
     <string name="upload_folder">Add as. The files go into “%1$s”.</string>

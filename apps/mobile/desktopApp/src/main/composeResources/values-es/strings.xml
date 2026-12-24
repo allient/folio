@@ -76,6 +76,7 @@
     <string name="link_welcome">Tus notas aparecen aquí y se actualizan mientras escribes. Los dos dispositivos deben estar en el mismo wifi.</string>
     <string name="file_welcome">Un cuaderno o una copia de la biblioteca hechos en Folio (.folio). También puedes soltarlo en esta ventana.</string>
     <string name="upload">Cargar archivos…</string>
+    <string name="upload_button">Cargar</string>
     <string name="upload_title">Cargar en tu tableta</string>
     <string name="upload_as">Añadir como</string>
     <string name="upload_folder">Añadir como. Los archivos irán a «%1$s».</string>

@@ -76,6 +76,7 @@
     <string name="link_welcome">Suas notas aparecem aqui e ficam atualizadas enquanto você escreve. Os dois aparelhos precisam estar no mesmo Wi-Fi.</string>
     <string name="file_welcome">Um caderno ou backup da biblioteca feito no Folio (.folio). Você também pode soltá-lo nesta janela.</string>
     <string name="upload">Carregar arquivos…</string>
+    <string name="upload_button">Carregar</string>
     <string name="upload_title">Carregar no tablet</string>
     <string name="upload_as">Adicionar como</string>
     <string name="upload_folder">Adicionar como. Os arquivos vão para “%1$s”.</string>

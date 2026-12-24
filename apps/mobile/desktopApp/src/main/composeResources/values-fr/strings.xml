@@ -76,6 +76,7 @@
     <string name="link_welcome">Vos notes apparaissent ici et restent à jour pendant que vous écrivez. Les deux appareils doivent être sur le même Wi-Fi.</string>
     <string name="file_welcome">Un carnet ou une sauvegarde de la bibliothèque faits dans Folio (.folio). Vous pouvez aussi le déposer dans cette fenêtre.</string>
     <string name="upload">Importer des fichiers…</string>
+    <string name="upload_button">Importer</string>
     <string name="upload_title">Importer sur votre tablette</string>
     <string name="upload_as">Ajouter comme</string>
     <string name="upload_folder">Ajouter comme. Les fichiers iront dans « %1$s ».</string>

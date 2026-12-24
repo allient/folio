@@ -24,6 +24,18 @@ internal class MemoryVault : KeyVault {
 }
 
 class KeptLibraryTest {
+    @Test fun theSystemIsAskedForTheKeyOnceWhileFolioRuns() {
+        var asked = 0; val inner = MemoryVault()
+        val vault = ReadOnceVault(object : KeyVault by inner { override fun load(): ByteArray? { asked++; return inner.load() } })
+        inner.key = byteArrayOf(1, 2)
+        vault.load()!!.fill(0)
+        repeat(3) { assertContentEquals(byteArrayOf(1, 2), vault.load()) }
+        assertEquals(1, asked)
+        vault.save(byteArrayOf(3)); assertContentEquals(byteArrayOf(3), vault.load()); assertContentEquals(byteArrayOf(3), inner.key); assertEquals(1, asked)
+        vault.delete(); assertEquals(null, vault.load()); assertEquals(null, inner.key)
+        inner.refuses = true; assertFailsWith<IOException> { vault.load() }
+    }
+
     private val directory = createTempDirectory("folio-kept-test").toFile()
     private val key = ByteArray(32).also(SecureRandom()::nextBytes)
     private val file = File(directory, "a.enc")
@@ -66,8 +78,9 @@ class KeptLibraryTest {
         // Kept twice: same key, nothing in common.
         kept.keep(source, "Diagnosis")
         assertFalse(File(directory, "library.enc").readText(Charsets.ISO_8859_1).substring(16, 80) == stored.substring(16, 80))
+        // Without the key nobody opens it, from the next start on.
         vault.delete()
-        assertFailsWith<IOException> { kept.restore(back) }
+        assertFailsWith<IOException> { KeptLibrary(directory, vault).restore(back) }
     }
 
     @Test fun theMacKeychainKeepsAKey() {

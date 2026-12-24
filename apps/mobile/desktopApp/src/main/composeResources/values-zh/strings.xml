@@ -76,6 +76,7 @@
     <string name="link_welcome">笔记会显示在这里，并随你的书写保持更新。两台设备必须连接同一个 Wi-Fi。</string>
     <string name="file_welcome">在 Folio 中制作的笔记本或资料库备份 (.folio)。你也可以将它拖到此窗口。</string>
     <string name="upload">上传文件…</string>
+    <string name="upload_button">上传</string>
     <string name="upload_title">上传到平板</string>
     <string name="upload_as">添加为</string>
     <string name="upload_folder">添加为。文件会放入“%1$s”。</string>

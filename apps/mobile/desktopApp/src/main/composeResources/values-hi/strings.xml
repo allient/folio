@@ -76,6 +76,7 @@
     <string name="link_welcome">आपके नोट यहाँ दिखते हैं और लिखते समय अपडेट होते रहते हैं। दोनों डिवाइस एक ही वाई-फ़ाई पर होने चाहिए।</string>
     <string name="file_welcome">Folio में बनी नोटबुक या लाइब्रेरी का बैकअप (.folio)। आप इसे इस विंडो पर भी छोड़ सकते हैं।</string>
     <string name="upload">फ़ाइलें अपलोड करें…</string>
+    <string name="upload_button">अपलोड करें</string>
     <string name="upload_title">अपने टैबलेट पर अपलोड करें</string>
     <string name="upload_as">इस रूप में जोड़ें</string>
     <string name="upload_folder">इस रूप में जोड़ें। फ़ाइलें “%1$s” में जाएँगी।</string>
