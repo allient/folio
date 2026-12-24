@@ -53,7 +53,7 @@ class DesktopAppTest {
     private val directory = createTempDirectory("app").toFile()
     private val workspace = Workspace(directory)
     private val vault = MemoryVault()
-    private val kept = KeptLibrary(File(directory, "kept"), vault)
+    private var kept = KeptLibrary(File(directory, "kept"), vault)
     private lateinit var state: DesktopState
 
     @BeforeTest fun english() = Locale.setDefault(Locale.ENGLISH)
@@ -87,6 +87,7 @@ class DesktopAppTest {
 
     @Test fun aLibraryShowsItsFoldersAndFindsNotes() = app {
         shot("welcome")
+        assertFalse(shows("remove-kept"), "nothing is kept yet")
         open(SampleLibrary.write(directory))
         // The first of the three first pages holds dark ink on the canvas's beige paper.
         waitUntil(timeoutMillis = 10_000) { onNodeWithTag("notebook-Big map").captureToImage().asSkiaBitmap().let { map -> map.getColor(map.width / 2, 20) != 0xFFFAFAFA.toInt() } }
@@ -611,6 +612,25 @@ class DesktopAppTest {
             assertTrue(shows("open-file"))
         }
         assertFalse(kept.exists); assertEquals(null, vault.key)
+    }
+
+    @Test fun keptNotesOpenWithoutTheWelcomeBehindThem() {
+        app { open(SampleLibrary.write(directory)) }
+        for (theme in listOf("light", "dark")) {
+            val answer = java.util.concurrent.CountDownLatch(1); vault.asking = answer
+            // Folio was closed since: it has to ask for the key again.
+            kept = KeptLibrary(File(directory, "kept"), vault)
+            app(theme) {
+                try {
+                    runOnIdle { state.reopen() }; waitFor("the system asking") { state.opening && state.isKept }
+                    mainClock.advanceTimeBy(400)
+                    shot("opening-$theme")
+                    assertTrue(shows("opening") && !shows("get-from-tablet") && !shows("remove-kept"))
+                } finally { answer.countDown() }
+                waitFor("the notes") { state.library != null && !state.opening }
+                assertTrue(shows("notebook-Heart") && !shows("opening"))
+            }
+        }
     }
 
     @Test fun notesShowWithoutAPlaceForTheirKey() {

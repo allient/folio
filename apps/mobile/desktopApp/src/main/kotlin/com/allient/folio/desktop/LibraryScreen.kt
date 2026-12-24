@@ -87,6 +87,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.allient.folio.FolioColors
+import com.allient.folio.FolioSymbol
 import com.allient.folio.LucideGlyph
 import com.allient.folio.Notebook
 import com.allient.folio.desktop.resources.Res
@@ -109,7 +110,6 @@ import com.allient.folio.desktop.resources.empty_library_hint
 import com.allient.folio.desktop.resources.empty_recent
 import com.allient.folio.desktop.resources.empty_recent_hint
 import com.allient.folio.desktop.resources.favorites
-import com.allient.folio.desktop.resources.file_welcome
 import com.allient.folio.desktop.resources.folders
 import com.allient.folio.desktop.resources.kind_all
 import com.allient.folio.desktop.resources.kind_canvases
@@ -117,10 +117,10 @@ import com.allient.folio.desktop.resources.kind_notebooks
 import com.allient.folio.desktop.resources.library
 import com.allient.folio.desktop.resources.link_getting
 import com.allient.folio.desktop.resources.link_title
-import com.allient.folio.desktop.resources.link_welcome
 import com.allient.folio.desktop.resources.nothing_found
 import com.allient.folio.desktop.resources.nothing_found_hint
 import com.allient.folio.desktop.resources.open_file
+import com.allient.folio.desktop.resources.opening_notes
 import com.allient.folio.desktop.resources.pdf_making
 import com.allient.folio.desktop.resources.recent
 import com.allient.folio.desktop.resources.remove_title
@@ -147,31 +147,38 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.composables.icons.lucide.Menu
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.X
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.sin
 
-/** What shows before there are notes: the two ways to get them. */
+/** What shows before there are notes. Few words: the next steps explain themselves. */
 @Composable
 internal fun Welcome(onTablet: () -> Unit, onOpen: () -> Unit, onRemove: (() -> Unit)?) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-        Column(Modifier.widthIn(max = 520.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            FolioName()
-            Row(Modifier.padding(top = 40.dp, bottom = 32.dp), Arrangement.spacedBy(20.dp), Alignment.Bottom) {
-                NotebookFrame(Modifier.width(92.dp).aspectRatio(1f / NOTEBOOK_FRAME)) { Lines() }
-                CanvasFrame(Modifier.width(148.dp).aspectRatio(1f / CANVAS_FRAME)) { Map() }
-            }
-            Text(stringResource(Res.string.welcome_title), Modifier.semantics { heading() }, style = type(28, FontWeight.SemiBold, -.5f), textAlign = TextAlign.Center)
-            Text(stringResource(Res.string.welcome_body), Modifier.padding(top = 8.dp), style = type(15), color = FolioColors.Muted, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(28.dp))
-            Button(onTablet, Modifier.testTag("get-from-tablet")) { Text(stringResource(Res.string.link_title)) }
-            Text(stringResource(Res.string.link_welcome), Modifier.padding(top = 6.dp), style = type(13), color = FolioColors.Muted, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(20.dp))
-            OutlinedButton(onOpen, Modifier.testTag("open-file"), colors = ButtonDefaults.outlinedButtonColors(contentColor = FolioColors.Ink)) { Text(stringResource(Res.string.open_file)) }
-            Text(stringResource(Res.string.file_welcome), Modifier.padding(top = 6.dp), style = type(13), color = FolioColors.Muted, textAlign = TextAlign.Center)
-            // What a tablet that left halfway had sent.
-            if (onRemove != null) TextButton(onRemove, Modifier.padding(top = 12.dp).testTag("remove-kept")) { Text(stringResource(Res.string.remove_title)) }
+        Row(Modifier.padding(bottom = 40.dp), Arrangement.spacedBy(24.dp), Alignment.Bottom) {
+            NotebookFrame(Modifier.width(120.dp).aspectRatio(1f / NOTEBOOK_FRAME)) { Lines() }
+            CanvasFrame(Modifier.width(192.dp).aspectRatio(1f / CANVAS_FRAME)) { Map() }
         }
+        Text(stringResource(Res.string.welcome_title), Modifier.semantics { heading() }, style = type(28, FontWeight.SemiBold, -.5f), textAlign = TextAlign.Center)
+        Text(stringResource(Res.string.welcome_body), Modifier.padding(top = 8.dp, bottom = 32.dp).widthIn(max = 420.dp), style = type(15), color = FolioColors.Muted, textAlign = TextAlign.Center)
+        Button(onTablet, Modifier.testTag("get-from-tablet")) { Text(stringResource(Res.string.link_title)) }
+        TextButton(onOpen, Modifier.padding(top = 8.dp).testTag("open-file")) { Text(stringResource(Res.string.open_file)) }
+        // What a tablet that left halfway had sent.
+        if (onRemove != null) TextButton(onRemove, Modifier.testTag("remove-kept"), colors = ButtonDefaults.textButtonColors(contentColor = FolioColors.Muted)) { Text(stringResource(Res.string.remove_title)) }
+    }
+}
+
+/** While notes open and there is nothing else to show. Short waits show nothing, so the window does not flicker. */
+@Composable
+internal fun Opening() {
+    var long by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(250); long = true }
+    Column(Modifier.fillMaxSize().testTag("opening"), Arrangement.Center, Alignment.CenterHorizontally) {
+        if (!long) return@Column
+        FolioSymbol(Modifier.size(50.dp, 56.dp), FolioColors.Sage)
+        Text(stringResource(Res.string.opening_notes), Modifier.padding(top = 24.dp, bottom = 16.dp), style = type(15), color = FolioColors.Muted)
+        LinearProgressIndicator(Modifier.width(120.dp))
     }
 }
 

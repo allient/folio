@@ -14,7 +14,8 @@
     <string name="zoom_fit">Einpassen</string>
     <string name="open_failed">Folio kann diese Datei nicht öffnen. Sie ist beschädigt oder keine Folio-Datei.</string>
     <string name="ok">OK</string>
-    <string name="welcome_body">Sieh, durchsuche und speichere als PDF, was du auf dem Tablet geschrieben hast. Notizen werden hier nur gezeigt, nie geändert. Folio behält eine verschlüsselte Kopie auf diesem Computer, die du jederzeit entfernen kannst.</string>
+    <string name="welcome_body">Aktuell, während du schreibst, und verschlüsselt.</string>
+    <string name="opening_notes">Deine Notizen werden geöffnet…</string>
     <string name="not_kept">Deine Notizen sind offen, aber Folio konnte keine verschlüsselte Kopie auf diesem Computer behalten. Öffne die Datei beim nächsten Mal erneut.</string>
     <string name="kept_unreadable">Folio kann die auf diesem Computer behaltenen Notizen nicht lesen. Öffne deine Folio-Datei erneut.</string>
     <string name="remove">Entfernen</string>
@@ -78,8 +79,6 @@
     <string name="empty_folder">Dieser Ordner ist leer</string>
     <string name="empty_folder_hint">Verschiebe in Folio auf dem Tablet Notizen hierher, dann erscheinen sie hier.</string>
     <string name="nothing_found_hint">Versuche andere Wörter oder zeige wieder alles.</string>
-    <string name="link_welcome">Deine Notizen erscheinen hier und bleiben aktuell, während du schreibst. Beide Geräte müssen im selben WLAN sein.</string>
-    <string name="file_welcome">Ein Notizbuch oder eine Sicherung der Bibliothek aus Folio (.folio). Du kannst sie auch in dieses Fenster ziehen.</string>
     <string name="upload">Dateien hochladen…</string>
     <string name="upload_button">Hochladen</string>
     <string name="upload_title">Auf dein Tablet hochladen</string>

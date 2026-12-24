@@ -103,6 +103,7 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
         Surface(Modifier.fillMaxSize().dragAndDropTarget({ true }, drop), color = FolioColors.Background, contentColor = FolioColors.Ink) { Box(Modifier.fillMaxSize()) {
             val library = state.library; val note = state.notebook
             when {
+                library == null && state.opening -> Opening()
                 library == null -> Welcome(state::chooseTablet, choose::folioFile, if (state.isKept) { { removing = true } } else null)
                 note != null -> {
                     val live = state.connection?.live?.takeIf { it.first == note.id }
@@ -113,7 +114,7 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
             Column(Modifier.align(Alignment.BottomEnd).padding(16.dp).padding(bottom = if (library != null && note == null) UPLOAD_ROOM else 0.dp).width(320.dp), Arrangement.spacedBy(8.dp)) { PdfCard(state); UploadsCard(state) }
             if (library == null) UpdateLabel(state.updates, Modifier.align(Alignment.BottomStart).padding(16.dp).width(248.dp))
             if (over) Box(Modifier.fillMaxSize().border(3.dp, FolioColors.Sage))
-            if (state.opening) Box(Modifier.fillMaxSize().background(FolioColors.Background.copy(alpha = .7f)).testTag("opening"), Alignment.Center) { CircularProgressIndicator() }
+            if (state.opening && library != null) Box(Modifier.fillMaxSize().background(FolioColors.Background.copy(alpha = .7f)).testTag("opening"), Alignment.Center) { CircularProgressIndicator() }
             state.problem?.let { problem ->
                 AlertDialog({ state.problem = null }, { TextButton({ state.problem = null }) { Text(stringResource(Res.string.ok)) } }, Modifier.testTag("problem"), text = { Text(stringResource(problem)) })
             }

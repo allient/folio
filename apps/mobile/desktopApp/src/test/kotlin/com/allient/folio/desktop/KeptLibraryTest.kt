@@ -18,7 +18,9 @@ import kotlin.test.assertNull
 internal class MemoryVault : KeyVault {
     var key: ByteArray? = null
     var refuses = false
-    override fun load(): ByteArray? { if (refuses) throw IOException("refused"); return key }
+    /** Holds the key back, as the system does while it asks the person. */
+    var asking: java.util.concurrent.CountDownLatch? = null
+    override fun load(): ByteArray? { asking?.await(); if (refuses) throw IOException("refused"); return key }
     override fun save(key: ByteArray) { if (refuses) throw IOException("refused"); this.key = key }
     override fun delete() { key = null }
 }

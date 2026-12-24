@@ -14,7 +14,8 @@
     <string name="zoom_fit">Ajustar</string>
     <string name="open_failed">Folio no puede abrir este archivo. Está dañado o no es un archivo de Folio.</string>
     <string name="ok">Aceptar</string>
-    <string name="welcome_body">Mira, busca y guarda en PDF lo que escribiste en tu tableta. Aquí las notas solo se muestran, nunca se cambian. Folio guarda una copia cifrada en este ordenador, que puedes quitar cuando quieras.</string>
+    <string name="welcome_body">Se actualizan mientras escribes y se guardan cifradas.</string>
+    <string name="opening_notes">Abriendo tus notas…</string>
     <string name="not_kept">Tus notas están abiertas, pero Folio no pudo guardar una copia cifrada en este ordenador. La próxima vez, abre el archivo de nuevo.</string>
     <string name="kept_unreadable">Folio no puede leer las notas guardadas en este ordenador. Abre de nuevo tu archivo de Folio.</string>
     <string name="remove">Quitar</string>
@@ -78,8 +79,6 @@
     <string name="empty_folder">Esta carpeta está vacía</string>
     <string name="empty_folder_hint">Mueve notas a ella en Folio en tu tableta y aparecerán aquí.</string>
     <string name="nothing_found_hint">Prueba con otras palabras o vuelve a mostrar todo.</string>
-    <string name="link_welcome">Tus notas aparecen aquí y se actualizan mientras escribes. Los dos dispositivos deben estar en el mismo wifi.</string>
-    <string name="file_welcome">Un cuaderno o una copia de la biblioteca hechos en Folio (.folio). También puedes soltarlo en esta ventana.</string>
     <string name="upload">Cargar archivos…</string>
     <string name="upload_button">Cargar</string>
     <string name="upload_title">Cargar en tu tableta</string>

@@ -14,7 +14,8 @@
     <string name="zoom_fit">适合窗口</string>
     <string name="open_failed">Folio 无法打开此文件。文件已损坏，或不是 Folio 文件。</string>
     <string name="ok">好</string>
-    <string name="welcome_body">查看、搜索你在平板上写的内容，并保存为 PDF。这里只显示笔记，绝不更改。Folio 会在这台电脑上保留一份加密副本，你可以随时移除。</string>
+    <string name="welcome_body">随书写更新，并加密保存。</string>
+    <string name="opening_notes">正在打开你的笔记…</string>
     <string name="not_kept">笔记已打开，但 Folio 无法在这台电脑上保留加密副本。下次请重新打开该文件。</string>
     <string name="kept_unreadable">Folio 无法读取保留在这台电脑上的笔记。请重新打开你的 Folio 文件。</string>
     <string name="remove">移除</string>
@@ -78,8 +79,6 @@
     <string name="empty_folder">此文件夹为空</string>
     <string name="empty_folder_hint">在平板的 Folio 中将笔记移入此文件夹，它们就会显示在这里。</string>
     <string name="nothing_found_hint">试试其他词语，或重新显示全部。</string>
-    <string name="link_welcome">笔记会显示在这里，并随你的书写保持更新。两台设备必须连接同一个 Wi-Fi。</string>
-    <string name="file_welcome">在 Folio 中制作的笔记本或资料库备份 (.folio)。你也可以将它拖到此窗口。</string>
     <string name="upload">上传文件…</string>
     <string name="upload_button">上传</string>
     <string name="upload_title">上传到平板</string>

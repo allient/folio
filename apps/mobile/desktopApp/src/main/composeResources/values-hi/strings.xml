@@ -14,7 +14,8 @@
     <string name="zoom_fit">फ़िट करें</string>
     <string name="open_failed">Folio यह फ़ाइल नहीं खोल सकता। यह खराब है या Folio की फ़ाइल नहीं है।</string>
     <string name="ok">ठीक है</string>
-    <string name="welcome_body">टैबलेट पर लिखी चीज़ें देखें, खोजें और PDF में सेव करें। यहाँ नोट सिर्फ़ दिखाए जाते हैं, कभी बदले नहीं जाते। Folio इस कंप्यूटर पर एक एन्क्रिप्टेड कॉपी रखता है, जिसे आप कभी भी हटा सकते हैं।</string>
+    <string name="welcome_body">लिखते समय अपडेट, और एन्क्रिप्टेड।</string>
+    <string name="opening_notes">आपके नोट खुल रहे हैं…</string>
     <string name="not_kept">आपके नोट खुले हैं, लेकिन Folio इस कंप्यूटर पर एन्क्रिप्टेड कॉपी नहीं रख सका। अगली बार फ़ाइल फिर से खोलें।</string>
     <string name="kept_unreadable">Folio इस कंप्यूटर पर रखे नोट नहीं पढ़ सकता। अपनी Folio फ़ाइल फिर से खोलें।</string>
     <string name="remove">हटाएँ</string>
@@ -78,8 +79,6 @@
     <string name="empty_folder">यह फ़ोल्डर खाली है</string>
     <string name="empty_folder_hint">टैबलेट पर Folio में नोट इसमें ले जाएँ, वे यहाँ दिखेंगे।</string>
     <string name="nothing_found_hint">दूसरे शब्द आज़माएँ, या सब फिर से दिखाएँ।</string>
-    <string name="link_welcome">आपके नोट यहाँ दिखते हैं और लिखते समय अपडेट होते रहते हैं। दोनों डिवाइस एक ही वाई-फ़ाई पर होने चाहिए।</string>
-    <string name="file_welcome">Folio में बनी नोटबुक या लाइब्रेरी का बैकअप (.folio)। आप इसे इस विंडो पर भी छोड़ सकते हैं।</string>
     <string name="upload">फ़ाइलें अपलोड करें…</string>
     <string name="upload_button">अपलोड करें</string>
     <string name="upload_title">अपने टैबलेट पर अपलोड करें</string>
