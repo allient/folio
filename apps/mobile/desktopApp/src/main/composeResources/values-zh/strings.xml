@@ -45,6 +45,13 @@
     <string name="link_ended">平板已停止共享。这些是当时的笔记。</string>
     <string name="pdf_notebook">保存为 PDF…</string>
     <string name="pdf_page">将此页保存为 PDF…</string>
+    <string name="pdf_pages">选择要存为 PDF 的页面…</string>
+    <string name="pdf_pages_title">选择页面</string>
+    <string name="pdf_pages_body">点击要放入 PDF 的页面。按住 Shift 可连续选择多页。</string>
+    <string name="pdf_pages_save">保存 PDF</string>
+    <string name="select_all">全选</string>
+    <string name="select_none">全不选</string>
+    <string name="page_number">第 %1$d 页</string>
     <string name="pdf_making">正在生成 PDF…</string>
     <string name="pdf_failed">Folio 无法保存 PDF。请选择其他位置后重试。</string>
     <string name="library">资料库</string>

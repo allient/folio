@@ -2,7 +2,7 @@ import { icon, type Icon } from './art';
 import { dialog } from './dialogs';
 import { el, picture } from './dom';
 import { Ask, Reply, type Blob, type Link } from './link';
-import { addAs, fileName, takes, type AddAs, type Folder, type Item } from './model';
+import { addAs, fileName, takes, tick, type AddAs, type Folder, type Item } from './model';
 import { say } from './strings';
 
 export type Asker = (kind: number, body?: Uint8Array | string) => Promise<Blob>;
@@ -34,15 +34,52 @@ export function downloads(ask: Asker, tell: Tell) {
 	return {
 		/** Whether [answer]'s parts were for a download. */
 		part(kind: number, fraction: number) { if (kind === Reply.pdf || kind === Reply.file) heard?.(fraction); },
-		/** [edit]: the tablet's Folio knows more than PDF. */
-		offer(item: Pick<Item, 'id' | 'title' | 'book'>, edit: boolean) {
+		/** [edit]: the tablet's Folio knows more than PDF. [pages]: how many can be chosen from, when it can send some of them. */
+		offer(item: Pick<Item, 'id' | 'title' | 'book'>, edit: boolean, pages = 0) {
 			const row = (name: Icon, title: string, what: string, kind: string, question: [number, string]) => el('button', { type: 'button', class: 'offer', click: () => void fetch(item, kind, question, view) }, icon(name), el('span', {}, el('strong', {}, title), el('small', {}, what)), icon('download'));
 			const book = item.book;
 			const view = dialog(say.downloadAs.replace('{name}', () => item.title), el('div', { class: 'offers' }, ...(book
 				? [row('book-open', `${say.bookFile} (${book.format.toUpperCase()}, ${weight(book.size)})`, say.bookWhat, book.format.toLowerCase(), [Ask.file, `book\n${item.id}`])]
-				: [row('file-text', 'PDF', capital(say.pdfWhat.replace(/^PDF[,，]\s*/, '')), 'pdf', edit ? [Ask.file, `pdf\n${item.id}`] : [Ask.pdf, item.id]), ...(edit ? [row('notebook-text', say.folioFile, say.folioWhat, 'folio', [Ask.file, `folio\n${item.id}`])] : [])])));
+				: [row('file-text', 'PDF', capital(say.pdfWhat.replace(/^PDF[,，]\s*/, '')), 'pdf', edit ? [Ask.file, `pdf\n${item.id}`] : [Ask.pdf, item.id]),
+					...(pages > 1 ? [el('button', { type: 'button', class: 'offer', click: () => choosePages(ask, view, pages, item, (list) => void fetch(list.length === pages ? item : { id: item.id, title: `${item.title} (${ranges(list)})` }, 'pdf', [Ask.file, `pdf\n${item.id}\n${list.join(',')}`], view)) }, icon('square-check'), el('span', {}, el('strong', {}, say.somePages), el('small', {}, say.somePagesWhat)), icon('chevron-right'))] : []), ...(edit ? [row('notebook-text', say.folioFile, say.folioWhat, 'folio', [Ask.file, `folio\n${item.id}`])] : [])])));
 		},
 	};
+}
+/** Page numbers as people write them: 1-3, 5. */
+export const ranges = (list: number[]) => list.reduce<number[][]>((runs, page) => { const run = runs.at(-1); if (run && run[1] === page - 1) run[1] = page; else runs.push([page, page]); return runs; }, []).map(([from, to]) => (from === to ? `${from + 1}` : `${from + 1}-${to + 1}`)).join(', ');
+
+/** The pages of a note as small pictures to tick, in the window [view]. */
+function choosePages(ask: Asker, view: ReturnType<typeof dialog>, count: number, item: Pick<Item, 'id'>, done: (pages: number[]) => void) {
+	let ticked = new Set<number>(), last: number | undefined;
+	const urls: string[] = [], wanted: number[] = [];
+	let loading = false;
+	const tiles = Array.from({ length: count }, (_, page) => {
+		const box = el('input', { type: 'checkbox', 'aria-label': say.page.replace('{n}', String(page + 1)), click: (event: MouseEvent) => { ticked = tick(ticked, page, event.shiftKey ? last : undefined); last = page; draw(); } });
+		return { box, face: el('label', { class: 'paged' }, box, el('span', { class: 'leaf' }), el('small', {}, String(page + 1))) };
+	});
+	const go = el('button', { type: 'button', class: 'main', click: () => { if (!ticked.size) return; view.box.classList.remove('wide'); done([...ticked].sort((a, b) => a - b)); } });
+	const all = el('button', { type: 'button', class: 'quiet', click: () => { ticked = ticked.size === count ? new Set() : new Set(tiles.keys()); draw(); } });
+	const draw = () => {
+		tiles.forEach(({ box }, page) => (box.checked = ticked.has(page)));
+		all.textContent = ticked.size === count ? say.selectNone : say.selectAll;
+		go.textContent = ticked.size ? `${say.downloadIt} (${ticked.size})` : say.downloadIt; go.disabled = !ticked.size;
+	};
+	// Only what is looked at is asked for, one after the other: a notebook can have hundreds of pages.
+	const load = async () => {
+		if (loading) return;
+		loading = true;
+		while (wanted.length && view.box.isConnected) {
+			const page = wanted.shift()!, answer = await ask(Ask.thumb, `${item.id}\n${page}`);
+			if (answer.kind !== Reply.thumb || !view.box.isConnected) continue;
+			urls.push(picture(answer.bytes));
+			tiles[page].face.querySelector('.leaf')!.replaceChildren(el('img', { src: urls.at(-1)!, alt: '' }));
+		}
+		loading = false;
+	};
+	const watch = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) { watch.unobserve(entry.target); wanted.push(tiles.findIndex(({ face }) => face === entry.target)); } void load(); }, { rootMargin: '200px' });
+	view.box.addEventListener('close', () => { watch.disconnect(); urls.forEach((url) => URL.revokeObjectURL(url)); });
+	view.inner.replaceChildren(view.inner.firstElementChild!, el('div', { class: 'ticks' }, ...tiles.map(({ face }) => face)), el('footer', { class: 'pinned' }, all, go));
+	view.box.classList.add('wide'); draw(); tiles.forEach(({ face }) => watch.observe(face)); tiles[0].box.focus();
 }
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 export const weight = (bytes: number) => (bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(bytes < 10_000_000 ? 1 : 0)} MB`);

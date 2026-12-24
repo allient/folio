@@ -24,9 +24,9 @@ internal object NotePdf {
     /** The longest side a PDF page may have. */
     private const val LONGEST_POINTS = 14_000f
 
-    /** Writes [note], or only the page at [only], to [target]. An infinite canvas is one page around everything on it. */
-    fun write(note: Notebook, only: Int?, target: OutputStream, checkActive: () -> Unit = {}, onPage: (Int) -> Unit = {}) {
-        val pages = if (only == null) note.pages else listOf(note.pages[only])
+    /** Writes [note], or only the pages at [only], to [target]. An infinite canvas is one page around everything on it. */
+    fun write(note: Notebook, only: List<Int>?, target: OutputStream, checkActive: () -> Unit = {}, onPage: (Int) -> Unit = {}) {
+        val pages = if (only == null) note.pages else only.map(note.pages::get)
         val pdf = Pdf(target)
         // Its own pictures: a whole book would push the ones on the screen out.
         val pictures = PagePictures()
@@ -50,7 +50,7 @@ internal object NotePdf {
     }
 
     /** Puts the PDF at [target] once all of it is written beside it, so after a failure what was there still is. */
-    fun save(note: Notebook, only: Int?, target: File, checkActive: () -> Unit, onPage: (Int) -> Unit) {
+    fun save(note: Notebook, only: List<Int>?, target: File, checkActive: () -> Unit, onPage: (Int) -> Unit) {
         val part = File.createTempFile(".folio", ".part", target.absoluteFile.parentFile)
         try {
             part.outputStream().buffered().use { write(note, only, it, checkActive, onPage) }

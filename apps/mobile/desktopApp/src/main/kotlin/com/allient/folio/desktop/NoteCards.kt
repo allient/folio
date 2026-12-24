@@ -74,6 +74,7 @@ import com.allient.folio.desktop.resources.note_open
 import com.allient.folio.desktop.resources.note_options
 import com.allient.folio.desktop.resources.pages
 import com.allient.folio.desktop.resources.pdf_notebook
+import com.allient.folio.desktop.resources.pdf_pages
 import com.allient.folio.desktop.resources.show_in_folder
 import com.allient.folio.folioFontFamily
 import com.allient.folio.home.FolderArtwork
@@ -82,6 +83,7 @@ import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.EllipsisVertical
 import com.composables.icons.lucide.FileDown
 import com.composables.icons.lucide.FolderOpen
+import com.composables.icons.lucide.ListChecks
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Star
 import org.jetbrains.compose.resources.pluralStringResource
@@ -115,7 +117,7 @@ internal fun SmallButton(icon: ImageVector, label: String, tag: String, modifier
     Box(modifier.size(32.dp).pressable(CircleShape, onClick = onClick).testTag(tag).semantics { contentDescription = label }, Alignment.Center) { LucideGlyph(icon, Modifier.size(18.dp), FolioColors.Muted) }
 
 /** What can be done with a note here. The tablet's notes are only read, so nothing changes them. */
-internal class NoteActions(val open: () -> Unit, val pdf: (() -> Unit)?, val showInFolder: (() -> Unit)?)
+internal class NoteActions(val open: () -> Unit, val pdf: (() -> Unit)?, val pdfPages: (() -> Unit)?, val showInFolder: (() -> Unit)?)
 
 /** Bound on the left, cut on the right. */
 private val Bound = RoundedCornerShape(topStart = 2.dp, bottomStart = 2.dp, topEnd = 10.dp, bottomEnd = 10.dp)
@@ -198,6 +200,7 @@ private fun NoteMenu(menu: MenuPlace, actions: NoteActions) {
         item(stringResource(Res.string.note_open), Lucide.BookOpen, "menu-open", act = actions.open)
         // One PDF is made at a time.
         item(stringResource(Res.string.pdf_notebook), Lucide.FileDown, "menu-pdf", actions.pdf != null) { actions.pdf?.invoke() }
+        actions.pdfPages?.let { item(stringResource(Res.string.pdf_pages), Lucide.ListChecks, "menu-pdf-pages", actions.pdf != null, it) }
         actions.showInFolder?.let { item(stringResource(Res.string.show_in_folder), Lucide.FolderOpen, "menu-show-in-folder", act = it) }
     }
 }

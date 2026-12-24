@@ -275,6 +275,7 @@
     <string name="block_write_note">नोट लिखें</string>
     <string name="panel_delete_pages_message">चुने गए पेज और उनकी इंक इस नोटबुक से हटा दिए जाएंगे।</string>
     <string name="panel_cancel_selection">चयन रद्द करें</string>
+    <string name="panel_pages_as_pdf">चुने गए पेज PDF के रूप में</string>
     <string name="panel_select_pages">पेज चुनें</string>
     <string name="panel_clear">साफ़ करें</string>
     <string name="panel_select_all">सभी चुनें</string>

@@ -222,6 +222,8 @@
     <string name="editor_save_backup">保存 Folio 备份（.folio）</string>
     <string name="editor_save_backup_detail">可编辑的笔记本，包含本地媒体文件</string>
     <string name="editor_share_pdf">分享 PDF</string>
+    <string name="editor_choose_pdf_pages">选择要存为 PDF 的页面…</string>
+    <string name="editor_choose_pdf_pages_detail">只保存或分享部分页面</string>
     <string name="editor_share_current_page">分享当前页面</string>
     <string name="editor_zoom_percent">缩放 · %1$d%%</string>
     <string name="editor_zoom_out">− 缩小</string>

@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -106,10 +107,14 @@ internal fun NotebookPageManager(
     onDeletePages: (Set<String>) -> Unit = {},
     onPagesColour: (Set<String>, String) -> Unit = { _, _ -> },
     onMovePage: (pageId: String, to: Int) -> Unit = { _, _ -> },
+    /** Makes one PDF of the chosen pages, to save or, with share, to send. */
+    onPdf: (pages: Set<String>, share: Boolean) -> Unit = { _, _ -> },
+    /** Opens with the pages ready to be ticked. */
+    startSelecting: Boolean = false,
 ) {
     var tab by remember { mutableIntStateOf(0) }
     var gridMode by remember { mutableStateOf(true) }
-    var selecting by rememberSaveable { mutableStateOf(false) }
+    var selecting by rememberSaveable { mutableStateOf(startSelecting) }
     var selectedIdList by rememberSaveable { mutableStateOf(listOf<String>()) }
     val pageIds = notebook.pages.map { it.id }.toSet()
     val selectedIds = selectedIdList.filter { it in pageIds }.toSet()
@@ -141,6 +146,8 @@ internal fun NotebookPageManager(
         },
         confirmButton = { TextButton(onClick = { colouringIds = null }) { Text(stringResource(R.string.tools_cancel)) } },
     ) }
+    val deleteLabel = stringResource(R.string.tools_delete)
+    val narrow = LocalConfiguration.current.screenWidthDp < 600
     Column(Modifier.fillMaxSize().background(FolioColors.SurfaceRaised)) {
         if (selecting && tab == 0) Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             InkToolButton(InkIcon.Close, stringResource(R.string.panel_cancel_selection), ::stopSelecting, tag = "Cancel selection")
@@ -149,10 +156,14 @@ internal fun NotebookPageManager(
             TextButton(onClick = { selectedIdList = if (selectedIds.size == notebook.pages.size) emptyList() else notebook.pages.map { it.id } }) {
                 Text(stringResource(if (selectedIds.size == notebook.pages.size) R.string.panel_clear else R.string.panel_select_all), color = Color(0xFF245B50))
             }
-            if (selectedIds.isNotEmpty()) InkToolButton(InkIcon.Fill, stringResource(R.string.editor_page_colour), { colouringIds = selectedIds }, tag = "Page colour")
+            if (selectedIds.isNotEmpty()) {
+                SelectedPagesPdf { share -> onPdf(selectedIds, share); stopSelecting() }
+                InkToolButton(InkIcon.Fill, stringResource(R.string.editor_page_colour), { colouringIds = selectedIds }, tag = "Page colour")
+            }
             Button(onClick = { confirmDelete = true }, enabled = canDelete, modifier = Modifier.testTag("pages-delete-selected"), shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E)), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
-                InkSymbol(InkIcon.Trash, Modifier.size(17.dp), color = if (canDelete) Color.White else ChromeMuted); Text(stringResource(R.string.tools_delete), Modifier.padding(start = 6.dp))
+                InkSymbol(InkIcon.Trash, Modifier.size(17.dp).then(if (narrow) Modifier.semantics { contentDescription = deleteLabel } else Modifier), color = if (canDelete) Color.White else ChromeMuted)
+                if (!narrow) Text(stringResource(R.string.tools_delete), Modifier.padding(start = 6.dp))
             }
         } else Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             InkToolButton(InkIcon.Back, stringResource(R.string.panel_back_to_notebook), onClose, tag = "Back to notebook")
@@ -251,6 +262,19 @@ internal fun NotebookPageManager(
                     }
                 }
             }
+        }
+    }
+}
+
+/** Save or share the pages that are ticked as one PDF. */
+@Composable
+private fun SelectedPagesPdf(onPdf: (share: Boolean) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        InkToolButton(InkIcon.Share, stringResource(R.string.panel_pages_as_pdf), { menu = true }, tag = "Pages as PDF")
+        DropdownMenu(menu, { menu = false }, modifier = Modifier.penPressureFilter()) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.editor_save_pdf)) }, leadingIcon = { InkSymbol(InkIcon.Save) }, onClick = { menu = false; onPdf(false) }, modifier = Modifier.testTag("pages-save-pdf"))
+            DropdownMenuItem(text = { Text(stringResource(R.string.editor_share_pdf)) }, leadingIcon = { InkSymbol(InkIcon.Share) }, onClick = { menu = false; onPdf(true) }, modifier = Modifier.testTag("pages-share-pdf"))
         }
     }
 }

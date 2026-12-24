@@ -45,6 +45,13 @@
     <string name="link_ended">The tablet stopped sharing. These are the notes from then.</string>
     <string name="pdf_notebook">Save as PDF…</string>
     <string name="pdf_page">Save this page as PDF…</string>
+    <string name="pdf_pages">Choose pages for a PDF…</string>
+    <string name="pdf_pages_title">Choose pages</string>
+    <string name="pdf_pages_body">Click the pages to put in the PDF. Hold Shift to choose a row of them.</string>
+    <string name="pdf_pages_save">Save PDF</string>
+    <string name="select_all">Select all</string>
+    <string name="select_none">Select none</string>
+    <string name="page_number">Page %1$d</string>
     <string name="pdf_making">Making the PDF…</string>
     <string name="pdf_failed">Folio could not save the PDF. Choose another place and try again.</string>
     <plurals name="pages">

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
@@ -57,7 +58,8 @@ class DesktopAppTest {
 
     private val chosen = mutableListOf<UploadWay>()
     private val settings = File(directory, "view.properties")
-    private val choose = object : Choose { override fun folioFile() = Unit; override fun uploads(way: UploadWay) { chosen += way }; override fun pdf(note: Notebook, only: Int?) { state.savePdf(note, only, File(directory, "saved.pdf")) } }
+    private val asked = mutableListOf<List<Int>?>()
+    private val choose = object : Choose { override fun folioFile() = Unit; override fun uploads(way: UploadWay) { chosen += way }; override fun pdf(note: Notebook, only: List<Int>?) { asked += only; state.savePdf(note, only, File(directory, "saved.pdf")) } }
 
     private fun app(theme: String = "light", width: Int = 1180, test: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(width, 820) {
         setContent {
@@ -390,13 +392,28 @@ class DesktopAppTest {
         }
     }
 
+    @Test fun onlyTheTickedPagesAreSaved() = app {
+        open(SampleLibrary.write(directory))
+        onNodeWithTag("options-Heart").performClick(); onNodeWithTag("menu-pdf-pages").performClick(); waitForIdle()
+        onNodeWithTag("pages-save").assertIsNotEnabled()
+        onNodeWithTag("tick-0").performClick(); onNodeWithTag("tick-2").performClick(); waitForIdle(); shot("pages-dialog")
+        onNodeWithTag("pages-save").performClick()
+        waitFor("saved") { state.pdf == null && File(directory, "saved.pdf").exists() }
+        assertEquals(listOf<List<Int>?>(listOf(0, 2)), asked); assertFalse(shows("pages-dialog"))
+        // The same from the open note.
+        onNodeWithTag("notebook-Heart").performClick(); onNodeWithTag("pdf").performClick(); onNodeWithTag("pdf-pages").performClick()
+        onNodeWithTag("pages-all").performClick(); onNodeWithTag("pages-save").performClick()
+        waitFor("saved again") { state.pdf == null && asked.size == 2 }
+        assertEquals(listOf(0, 1, 2), asked[1]); assertEquals(null, state.problem)
+    }
+
     @Test fun aNotebookIsSavedAsAPdf() = app {
         open(SampleLibrary.write(directory))
         onNodeWithTag("notebook-Heart").performClick()
         onNodeWithTag("pdf").performClick(); onNodeWithTag("pdf-notebook").performClick()
         waitFor("saved") { state.pdf == null && File(directory, "saved.pdf").exists() }
         assertEquals(null, state.problem)
-        runOnIdle { state.savePdf(state.notebook!!, 0, File(directory, "saved.pdf/x.pdf")) }
+        runOnIdle { state.savePdf(state.notebook!!, listOf(0), File(directory, "saved.pdf/x.pdf")) }
         waitFor("it says so") { state.problem != null && state.pdf == null }
     }
 

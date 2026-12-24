@@ -45,6 +45,13 @@
     <string name="link_ended">Das Tablet teilt nicht mehr. Das sind die Notizen von diesem Zeitpunkt.</string>
     <string name="pdf_notebook">Als PDF speichern…</string>
     <string name="pdf_page">Diese Seite als PDF speichern…</string>
+    <string name="pdf_pages">Seiten für ein PDF auswählen…</string>
+    <string name="pdf_pages_title">Seiten auswählen</string>
+    <string name="pdf_pages_body">Klicke auf die Seiten für das PDF. Mit gedrückter Umschalttaste wählst du mehrere hintereinander.</string>
+    <string name="pdf_pages_save">PDF speichern</string>
+    <string name="select_all">Alle auswählen</string>
+    <string name="select_none">Keine auswählen</string>
+    <string name="page_number">Seite %1$d</string>
     <string name="pdf_making">PDF wird erstellt…</string>
     <string name="pdf_failed">Folio konnte das PDF nicht speichern. Wähle einen anderen Ort und versuche es noch einmal.</string>
     <string name="library">Bibliothek</string>

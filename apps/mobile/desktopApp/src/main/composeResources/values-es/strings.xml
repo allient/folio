@@ -45,6 +45,13 @@
     <string name="link_ended">La tableta dejó de compartir. Estas son las notas de ese momento.</string>
     <string name="pdf_notebook">Guardar como PDF…</string>
     <string name="pdf_page">Guardar esta página como PDF…</string>
+    <string name="pdf_pages">Elegir páginas para un PDF…</string>
+    <string name="pdf_pages_title">Elegir páginas</string>
+    <string name="pdf_pages_body">Haz clic en las páginas que quieres en el PDF. Mantén Mayús para elegir varias seguidas.</string>
+    <string name="pdf_pages_save">Guardar PDF</string>
+    <string name="select_all">Seleccionar todo</string>
+    <string name="select_none">No seleccionar nada</string>
+    <string name="page_number">Página %1$d</string>
     <string name="pdf_making">Creando el PDF…</string>
     <string name="pdf_failed">Folio no pudo guardar el PDF. Elige otro lugar e inténtalo de nuevo.</string>
     <string name="library">Biblioteca</string>

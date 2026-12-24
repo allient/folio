@@ -75,8 +75,8 @@ internal interface Choose {
     fun folioFile()
     /** Files that can become [way], for the tablet. */
     fun uploads(way: UploadWay)
-    /** Asks where to put the PDF of [note], or of its page [only], and makes it. */
-    fun pdf(note: Notebook, only: Int?)
+    /** Asks where to put the PDF of [note], or of its pages [only], and makes it. */
+    fun pdf(note: Notebook, only: List<Int>?)
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -101,7 +101,7 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
                 library == null -> Welcome(state::chooseTablet, choose::folioFile, if (state.isKept) { { removing = true } } else null)
                 note != null -> {
                     val live = state.connection?.live?.takeIf { it.first == note.id }
-                    NotebookViewer(note, state.pictures, live?.let { Following(state.following, it.second, state::follow) }, { only -> choose.pdf(note, only) }, fullScreen, onFullScreen) { state.show(null) }
+                    NotebookViewer(note, state.pictures, live?.let { Following(state.following, it.second, state::follow) }, { only -> choose.pdf(note, only) }, { state.picking = note.id }, fullScreen, onFullScreen) { state.show(null) }
                 }
                 else -> LibraryScreen(library, state, choose, if (state.isKept) { { removing = true } } else null)
             }
@@ -112,6 +112,7 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
                 AlertDialog({ state.problem = null }, { TextButton({ state.problem = null }) { Text(stringResource(Res.string.ok)) } }, Modifier.testTag("problem"), text = { Text(stringResource(problem)) })
             }
             if (state.choosing) UploadDialog((state.place as? Place.Folder)?.let { state.library?.path(it.id)?.lastOrNull()?.name }, { way -> closeUpload(); choose.uploads(way) }, closeUpload)
+            library?.note(state.picking)?.let { picked -> PagesDialog(picked, state.pictures, { pages -> state.picking = null; choose.pdf(picked, pages) }) { state.picking = null } }
             state.getting?.let { TabletDialog(it, { tablet -> state.get(tablet) }, state::sameCode, state::stopGetting) }
             if (removing) AlertDialog({ removing = false },
                 { TextButton({ removing = false; state.removeKept() }, Modifier.testTag("remove-confirm")) { Text(stringResource(Res.string.remove), color = FolioColors.Danger) } },
@@ -156,9 +157,9 @@ fun main(args: Array<String>) {
                 }
                 override fun folioFile() { files(open, false, ".folio", ".knotes").firstOrNull()?.let(state::open) }
                 override fun uploads(way: UploadWay) { files(upload, true, *way.to.kinds.map { ".$it" }.toTypedArray()).takeIf { it.isNotEmpty() }?.let { state.send(it, way) } }
-                override fun pdf(note: Notebook, only: Int?) {
+                override fun pdf(note: Notebook, only: List<Int>?) {
                     val dialog = FileDialog(window, savePdf, FileDialog.SAVE)
-                    dialog.file = (if (only == null) note.title else "${note.title} ${only + 1}").toSafeFileName("Folio") + ".pdf"
+                    dialog.file = (if (only == null) note.title else "${note.title} (${pageRanges(only)})").toSafeFileName("Folio") + ".pdf"
                     dialog.isVisible = true
                     val name = dialog.file ?: return
                     state.savePdf(note, only, File(dialog.directory, if (name.endsWith(".pdf", true)) name else "$name.pdf"))

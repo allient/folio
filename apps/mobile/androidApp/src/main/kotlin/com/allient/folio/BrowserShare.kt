@@ -227,7 +227,7 @@ internal class BrowserShare(private val context: Context, private val post: (() 
         val visible = visible()
         val folders = if (only == null) library.activeFolders else emptyList()
         val known = folders.mapTo(HashSet()) { it.id }
-        val json = JSONObject().put("all", only == null).put("live", live?.takeIf { id -> visible.any { it.id == id } } ?: JSONObject.NULL)
+        val json = JSONObject().put("all", only == null).put("pick", true).put("live", live?.takeIf { id -> visible.any { it.id == id } } ?: JSONObject.NULL)
             .put("folders", JSONArray(folders.folderTree().map { (folder, depth) ->
                 val inside = folders.withSubfolders(setOf(folder.id))
                 JSONObject().put("id", folder.id).put("title", folder.name).put("depth", depth).put("parent", folders.parentOf(folder) ?: JSONObject.NULL).put("color", folder.color).put("style", folder.style).put("notes", JSONArray(visible.filter { it.folderId in inside }.map { it.id }))
@@ -275,7 +275,8 @@ internal class BrowserShare(private val context: Context, private val post: (() 
                     val known = versions[page.id]?.takeIf { it.first === page }?.second ?: (++revision).also { versions = versions + (page.id to (page to it)) }
                     ViewReply(ViewReply.PAGE, draw(note, page, PAGE_SCALE), revision = known)
                 }
-                ViewAsk.THUMB -> now.note(String(body))?.let { note -> note.shownPages().getOrNull(note.currentPage())?.let { ViewReply(ViewReply.THUMB, draw(note, it, THUMB_SCALE)) } } ?: nothing
+                // `id`, or `id` and the number of one of its pages.
+                ViewAsk.THUMB -> String(body).lines().let { asked -> now.note(asked[0])?.let { note -> note.shownPages().getOrNull(if (asked.size > 1) asked[1].toIntOrNull() ?: -1 else note.currentPage())?.let { ViewReply(ViewReply.THUMB, draw(note, it, THUMB_SCALE)) } } } ?: nothing
                 ViewAsk.PDF -> now.note(String(body))?.let { note -> files.exportPdf(note).let { file -> ViewReply(ViewReply.PDF, file.length()) { Disposable(file) } } } ?: nothing
                 ViewAsk.SEARCH -> {
                     val words = String(body)
@@ -283,7 +284,7 @@ internal class BrowserShare(private val context: Context, private val post: (() 
                         if (now.only == null) now.books.filter { matchesAll(words, listOf(it.title, it.author)) }.map { it.id } else emptyList()).toString().toByteArray())
                 }
                 ViewAsk.COVER -> now.book(String(body))?.cover()?.let { ViewReply(ViewReply.THUMB, it.readBytes()) } ?: nothing
-                ViewAsk.FILE -> file(now, String(body).substringBefore('\n'), String(body).substringAfter('\n')) ?: nothing
+                ViewAsk.FILE -> String(body).lines().let { file(now, it[0], it.getOrElse(1) { "" }, it.getOrNull(2)) } ?: nothing
                 ViewAsk.CHANGE -> ViewReply(ViewReply.CHANGED, index = if (now.only == null && LibraryChange.read(String(body))?.let(::make) == true) 1 else 0)
                 else -> nothing
             }
@@ -291,12 +292,19 @@ internal class BrowserShare(private val context: Context, private val post: (() 
         catch (error: OutOfMemoryError) { AppAnalytics.recordFailure(error, "browser_share"); nothing }
     }
 
-    /** What the browser saves: a note as PDF or as a Folio file, or a book as it was added. */
-    private fun file(now: Shared, format: String, id: String): ViewReply? {
+    /** What the browser saves: a note as PDF, whole or only the [pages] it lists (`0,2,3`), or as a Folio file, or a book as it was added. */
+    private fun file(now: Shared, format: String, id: String, pages: String?): ViewReply? {
         if (format == "book") return now.book(id)?.file()?.let { file -> ViewReply(ViewReply.FILE, file.length()) { file.inputStream().buffered() } }
         val note = now.note(id) ?: return null
-        val file = when (format) { "pdf" -> files.exportPdf(note); "folio" -> files.exportBackup(note); else -> return null }
+        val file = when (format) { "pdf" -> files.exportPdf(if (pages == null) note else note.only(pages) ?: return null); "folio" -> files.exportBackup(note); else -> return null }
         return ViewReply(ViewReply.FILE, file.length()) { Disposable(file) }
+    }
+
+    /** The note with only the pages numbered in [list], in its own order; null when one of them is not there. */
+    private fun Notebook.only(list: String): Notebook? {
+        val shown = shownPages()
+        val chosen = list.split(',').mapTo(HashSet()) { it.toIntOrNull()?.takeIf(shown.indices::contains) ?: return null }
+        return copy(pages = shown.filterIndexed { index, _ -> index in chosen })
     }
 
     /** Makes the change on the main thread, where the library lives, if all notes are still shown by then. */

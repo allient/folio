@@ -45,6 +45,13 @@
     <string name="link_ended">टैबलेट ने साझा करना बंद कर दिया। ये उस समय के नोट हैं।</string>
     <string name="pdf_notebook">PDF के रूप में सेव करें…</string>
     <string name="pdf_page">यह पेज PDF के रूप में सेव करें…</string>
+    <string name="pdf_pages">PDF के लिए पेज चुनें…</string>
+    <string name="pdf_pages_title">पेज चुनें</string>
+    <string name="pdf_pages_body">PDF में रखने वाले पेज पर क्लिक करें। लगातार कई पेज चुनने के लिए Shift दबाए रखें।</string>
+    <string name="pdf_pages_save">PDF सेव करें</string>
+    <string name="select_all">सभी चुनें</string>
+    <string name="select_none">कोई न चुनें</string>
+    <string name="page_number">पेज %1$d</string>
     <string name="pdf_making">PDF बनाया जा रहा है…</string>
     <string name="pdf_failed">Folio PDF सेव नहीं कर सका। दूसरी जगह चुनें और फिर से कोशिश करें।</string>
     <string name="library">लाइब्रेरी</string>

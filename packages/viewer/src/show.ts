@@ -46,7 +46,7 @@ export async function show(link: Link, app: HTMLElement) {
 
 	const arrange = (next: Library) => {
 		list = next;
-		uploads.allow(list.all, !!list.add); reader.alone(!list.all, !!list.edit); shelf.update(list); reader.live(list.live);
+		uploads.allow(list.all, !!list.add); reader.alone(!list.all, !!list.edit, !!list.pick); shelf.update(list); reader.live(list.live);
 		if (!list.all) { if (list.notes[0] && opened !== list.notes[0].id) void open(list.notes[0].id); }
 		else if (!opened) { shelf.view.hidden = false; document.title = `${say.library} - Folio`; }
 		else if (!list.notes.some((note) => note.id === opened)) close();
@@ -70,7 +70,7 @@ function noteView(ask: Asker, files: Downloads, back: () => void, leave: () => v
 	let note: Note | undefined;
 	let follow = true;
 	let zoom = 1;
-	let edit = false;
+	let edit = false, pick = false;
 	/** Grows with every note that is opened, so an answer for the one before is dropped. */
 	let turn = 0;
 	const title = el('h1', {}, say.loading);
@@ -85,7 +85,7 @@ function noteView(ask: Asker, files: Downloads, back: () => void, leave: () => v
 		zoom = Math.min(4, Math.max(0.5, next)); layout();
 		desk.scrollTop = middle * desk.scrollHeight - desk.clientHeight / 2;
 	};
-	const save = el('button', { type: 'button', 'aria-label': say.downloadIt, title: say.downloadIt, class: 'round', click: () => { if (note) files.offer(note, edit); } }, icon('download'));
+	const save = el('button', { type: 'button', 'aria-label': say.downloadIt, title: say.downloadIt, class: 'round', click: () => { if (note) files.offer(note, edit, pick ? note.pages.length : 0); } }, icon('download'));
 	const full = el('button', { type: 'button', class: 'round roomy', 'aria-label': say.full, title: say.full, click: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()) }, icon('maximize'));
 	full.hidden = !document.fullscreenEnabled;
 	const end = el('button', { type: 'button', class: 'quiet', click: leave }, say.disconnect);
@@ -154,7 +154,7 @@ function noteView(ask: Asker, files: Downloads, back: () => void, leave: () => v
 		view,
 		empty() { turn++; note = undefined; zoom = 1; setFollow(true); forget(sheets); sheets = []; title.textContent = say.loading; place.textContent = ''; },
 		/** Only one note is shown, so there is no list to go back to. */
-		alone(on: boolean, more: boolean) { backButton.hidden = on; end.hidden = !on; edit = more; },
+		alone(on: boolean, more: boolean, some: boolean) { backButton.hidden = on; end.hidden = !on; edit = more; pick = some; },
 		live(id: string | null) { dot.hidden = !id || id !== note?.id; dot.dataset.id = id ?? ''; followButton.hidden = dot.hidden; },
 		update(next: Note) {
 			const before = note;

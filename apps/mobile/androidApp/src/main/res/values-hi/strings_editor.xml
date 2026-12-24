@@ -223,6 +223,8 @@
     <string name="editor_save_backup">Folio बैकअप सेव करें (.folio)</string>
     <string name="editor_save_backup_detail">लोकल मीडिया सहित बदली जा सकने वाली नोटबुक</string>
     <string name="editor_share_pdf">PDF शेयर करें</string>
+    <string name="editor_choose_pdf_pages">PDF के लिए पेज चुनें…</string>
+    <string name="editor_choose_pdf_pages_detail">सिर्फ़ कुछ पेज सेव या शेयर करें</string>
     <string name="editor_share_current_page">मौजूदा पेज शेयर करें</string>
     <string name="editor_zoom_percent">ज़ूम · %1$d%%</string>
     <string name="editor_zoom_out">− ज़ूम आउट</string>

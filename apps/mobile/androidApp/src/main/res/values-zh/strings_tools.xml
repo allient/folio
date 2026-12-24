@@ -275,6 +275,7 @@
     <string name="block_write_note">写一条便签</string>
     <string name="panel_delete_pages_message">所选页面及其笔迹将从此笔记本中移除。</string>
     <string name="panel_cancel_selection">取消选择</string>
+    <string name="panel_pages_as_pdf">将所选页面存为 PDF</string>
     <string name="panel_select_pages">选择页面</string>
     <string name="panel_clear">清除</string>
     <string name="panel_select_all">全选</string>

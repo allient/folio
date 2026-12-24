@@ -89,6 +89,7 @@ import com.allient.folio.desktop.resources.full_screen
 import com.allient.folio.desktop.resources.next_page
 import com.allient.folio.desktop.resources.pdf_notebook
 import com.allient.folio.desktop.resources.pdf_page
+import com.allient.folio.desktop.resources.pdf_pages
 import com.allient.folio.desktop.resources.previous_page
 import com.allient.folio.desktop.resources.zoom_fit
 import com.allient.folio.desktop.resources.zoom_in
@@ -119,12 +120,12 @@ private const val STEP = 1.25f
 internal class Following(val on: Boolean, val page: String?, val turn: (Boolean) -> Unit)
 
 /** What the bar offers besides the pages and the zoom. */
-private class BarTools(val following: Following?, val onPdf: (Int?) -> Unit, val fullScreen: Boolean, val onFullScreen: () -> Unit, val onBack: () -> Unit)
+private class BarTools(val following: Following?, val onPdf: (List<Int>?) -> Unit, val onPickPages: () -> Unit, val fullScreen: Boolean, val onFullScreen: () -> Unit, val onBack: () -> Unit)
 
-/** A notebook, read-only. [onPdf] saves it, or only the page it is given. */
+/** A notebook, read-only. [onPdf] saves it, or only the pages it is given; [onPickPages] asks which. */
 @Composable
-internal fun NotebookViewer(note: Notebook, pictures: PagePictures, following: Following?, onPdf: (Int?) -> Unit, fullScreen: Boolean, onFullScreen: () -> Unit, onBack: () -> Unit) {
-    val tools = BarTools(following, onPdf, fullScreen, onFullScreen, onBack)
+internal fun NotebookViewer(note: Notebook, pictures: PagePictures, following: Following?, onPdf: (List<Int>?) -> Unit, onPickPages: () -> Unit, fullScreen: Boolean, onFullScreen: () -> Unit, onBack: () -> Unit) {
+    val tools = BarTools(following, onPdf, onPickPages, fullScreen, onFullScreen, onBack)
     if (note.infiniteCanvas) InfiniteViewer(note, pictures, tools) else PagesViewer(note, pictures, tools)
 }
 
@@ -148,7 +149,8 @@ private fun ViewerBar(note: Notebook, page: Int, zoom: Float, tools: BarTools, o
             BarButton(Lucide.FileDown, stringResource(Res.string.pdf_notebook), "pdf") { if (note.pages.size > 1) open = true else tools.onPdf(null) }
             DropdownMenu(open, { open = false }) {
                 DropdownMenuItem({ Text(stringResource(Res.string.pdf_notebook)) }, { open = false; tools.onPdf(null) }, Modifier.testTag("pdf-notebook"))
-                DropdownMenuItem({ Text(stringResource(Res.string.pdf_page)) }, { open = false; tools.onPdf(page) }, Modifier.testTag("pdf-page"))
+                DropdownMenuItem({ Text(stringResource(Res.string.pdf_page)) }, { open = false; tools.onPdf(listOf(page)) }, Modifier.testTag("pdf-page"))
+                DropdownMenuItem({ Text(stringResource(Res.string.pdf_pages)) }, { open = false; tools.onPickPages() }, Modifier.testTag("pdf-pages"))
             }
         }
         BarButton(if (tools.fullScreen) Lucide.Minimize2 else Lucide.Maximize2, stringResource(Res.string.full_screen), "full-screen", tools.onFullScreen)
@@ -281,7 +283,7 @@ private fun PagesViewer(note: Notebook, pictures: PagePictures, tools: BarTools)
 }
 
 @Composable
-private fun PageSheet(note: Notebook, page: NotebookPage, pictures: PagePictures, width: Dp, tag: String) {
+internal fun PageSheet(note: Notebook, page: NotebookPage, pictures: PagePictures, width: Dp, tag: String) {
     val picture = rememberPicture(page, note, pictures)
     Canvas(Modifier.size(width, width * note.pageRatio).clipToBounds().background(Color(PagePaper.argb(page.paperColor))).testTag(tag)) {
         if (picture == null) return@Canvas

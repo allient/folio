@@ -81,6 +81,24 @@ class BrowserShareTest {
         assertEquals(pdf.size, pdf.body().use { it.readBytes() }.also { assertEquals("%PDF", String(it, 0, 4)) }.size.toLong())
     }
 
+    /** Issue #37: some pages of a notebook as a PDF. */
+    @Test fun theBrowserGetsOnlyThePagesItTicked() {
+        share.update(listOf(shown.copy(pages = shown.pages + NotebookPage(id = "c", template = "dots")), other), library, "shown"); share.show("shown"); share.watching("Chrome")
+        assertTrue(news().getValue(ViewReply.LIBRARY).getBoolean("pick"))
+        fun pages(asked: String): Int? = ask(ViewAsk.FILE, asked)!!.takeIf { it.kind == ViewReply.FILE }?.let { reply ->
+            val file = File.createTempFile("some", ".pdf", context.cacheDir)
+            try {
+                reply.body().use { from -> file.outputStream().use(from::copyTo) }
+                android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { android.graphics.pdf.PdfRenderer(it).use { pdf -> pdf.pageCount } }
+            } finally { file.delete() }
+        }
+        assertEquals(3, pages("pdf\nshown")); assertEquals(2, pages("pdf\nshown\n0,2")); assertEquals(1, pages("pdf\nshown\n1"))
+        for (wrong in listOf("3", "-1", "", "0,x", "0,9")) assertNull(wrong, pages("pdf\nshown\n$wrong"))
+        assertNull(pages("pdf\nother\n0"))
+        assertEquals(ViewReply.THUMB, ask(ViewAsk.THUMB, "shown\n2")!!.kind)
+        for (wrong in listOf("shown\n3", "shown\nx", "other\n0")) assertEquals(wrong, ViewReply.NONE, ask(ViewAsk.THUMB, wrong)!!.kind)
+    }
+
     @Test fun onlyBooksAreTakenAndTheirNamesNeverLeaveTheFolder() {
         share.update(listOf(shown), library, null); share.show(null)
         for (name in listOf("photo.png", "book.pdf.exe", "pdf")) assertNull(name, share.expectBook(name, 10))

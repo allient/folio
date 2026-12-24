@@ -275,6 +275,7 @@
     <string name="block_write_note">Escribe una nota</string>
     <string name="panel_delete_pages_message">Las páginas seleccionadas y su tinta se quitan de este cuaderno.</string>
     <string name="panel_cancel_selection">Cancelar selección</string>
+    <string name="panel_pages_as_pdf">Páginas seleccionadas como PDF</string>
     <string name="panel_select_pages">Seleccionar páginas</string>
     <string name="panel_clear">Borrar selección</string>
     <string name="panel_select_all">Seleccionar todo</string>

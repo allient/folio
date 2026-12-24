@@ -85,7 +85,7 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 	const favorite = (items: Item[], on: boolean) => void changeAll({ do: 'favorite', on }, { notes: items.filter((it) => !it.book).map((it) => it.id), books: items.filter((it) => it.book).map((it) => it.id), folders: [] }, '');
 	const openItem = (item: Item) => (item.book ? showBook(item) : open(item.id));
 	const itemMenu = (item: Item, at: HTMLElement | { x: number; y: number }) => {
-		const choices: Choice[] = [{ icon: kindIcon[item.kind], text: say.open, run: () => openItem(item) }, { icon: 'download', text: say.downloadIt, run: () => files.offer(item, !!list.edit) }];
+		const choices: Choice[] = [{ icon: kindIcon[item.kind], text: say.open, run: () => openItem(item) }, { icon: 'download', text: say.downloadIt, run: () => files.offer(item, !!list.edit, list.pick && item.kind === 'notebook' ? item.note!.pages : 0) }];
 		if (list.edit) choices.push({ icon: 'star', text: item.favorite ? say.unfavorite : say.favorite, run: () => favorite([item], !item.favorite) }, { icon: 'pencil', text: say.rename, run: () => rename(item) },
 			{ icon: 'folder-input', text: say.move, run: () => askMove(say.moveTo.replace('{name}', () => item.title), thingsOf(item)) },
 			...(item.book ? [] : [{ icon: 'copy' as Icon, text: say.copy, run: () => void change({ do: 'copy', notes: [item.id] }, say.copied.replace('{name}', () => item.title)) }]),

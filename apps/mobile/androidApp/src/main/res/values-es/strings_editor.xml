@@ -224,6 +224,8 @@
     <string name="editor_save_backup">Guardar copia de seguridad de Folio (.folio)</string>
     <string name="editor_save_backup_detail">Cuaderno editable con su contenido multimedia local</string>
     <string name="editor_share_pdf">Compartir PDF</string>
+    <string name="editor_choose_pdf_pages">Elegir páginas para un PDF…</string>
+    <string name="editor_choose_pdf_pages_detail">Guarda o comparte solo algunas páginas</string>
     <string name="editor_share_current_page">Compartir la página actual</string>
     <string name="editor_zoom_percent">Zoom · %1$d%%</string>
     <string name="editor_zoom_out">− Alejar</string>

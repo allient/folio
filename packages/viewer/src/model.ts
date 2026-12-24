@@ -1,5 +1,5 @@
 /** What the tablet lists (Shared.list in BrowserShare.kt). An older Folio leaves out everything with a question mark; it can't be organised from here. */
-export type Library = { all: boolean; live: string | null; edit?: boolean; add?: boolean; folders: Folder[]; notes: NoteItem[]; books?: Book[] };
+export type Library = { all: boolean; live: string | null; edit?: boolean; add?: boolean; pick?: boolean; folders: Folder[]; notes: NoteItem[]; books?: Book[] };
 export type FolderLook = { color: string; style: string };
 export type Folder = { id: string; title: string; depth: number; notes: string[]; parent?: string | null; color?: string; style?: string };
 type Filed = { id: string; title: string; opened?: number; made?: number; favorite?: boolean; folder?: string | null };
@@ -82,3 +82,10 @@ export const addAs = (name: string, chosen: AddAs): AddAs | undefined => {
 	const kind = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '';
 	return takes[chosen].includes(kind) ? chosen : (['book', 'notebook', 'folio'] as const).find((it) => takes[it].includes(kind));
 };
+
+/** The pages ticked after a press on [at]: turned over, or, from [last] with Shift held, all in between made like it. */
+export function tick(ticked: ReadonlySet<number>, at: number, last?: number): Set<number> {
+	const next = new Set(ticked), on = !ticked.has(at);
+	for (let page = Math.min(at, last ?? at); page <= Math.max(at, last ?? at); page++) if (on) next.add(page); else next.delete(page);
+	return next;
+}

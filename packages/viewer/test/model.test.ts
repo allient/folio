@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { addAs, above, branches, counted, fileName, foldersIn, itemsIn, sorted, within, type Library } from "../src/model";
+import { addAs, above, branches, counted, fileName, foldersIn, itemsIn, sorted, tick, within, type Library } from "../src/model";
 
 const list: Library = {
 	all: true, live: null, edit: true,
@@ -47,4 +47,12 @@ test('a file becomes what was chosen, or the one thing it can be', () => {
 	expect(addAs('note.folio', 'book')).toBe('folio');
 	expect(addAs('a.epub', 'folio')).toBe('book');
 	for (const name of ['a.png', 'pdf', 'a.pdf.exe', '']) expect(addAs(name, 'notebook')).toBeUndefined();
+});
+
+test('pages are ticked one by one, or in a row with Shift', () => {
+	const pages = (ticked: Set<number>) => [...ticked].sort((a, b) => a - b).join(' ');
+	expect(pages(tick(new Set(), 3))).toBe('3');
+	expect(pages(tick(new Set([3]), 3))).toBe('');
+	expect(pages(tick(new Set([1]), 4, 1))).toBe('1 2 3 4');
+	expect(pages(tick(new Set([1, 2, 3, 4]), 2, 4))).toBe('1');
 });

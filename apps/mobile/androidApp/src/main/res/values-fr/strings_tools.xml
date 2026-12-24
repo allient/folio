@@ -275,6 +275,7 @@
     <string name="block_write_note">Écrire une note</string>
     <string name="panel_delete_pages_message">Les pages sélectionnées et leur encre sont retirées de ce carnet.</string>
     <string name="panel_cancel_selection">Annuler la sélection</string>
+    <string name="panel_pages_as_pdf">Pages sélectionnées en PDF</string>
     <string name="panel_select_pages">Sélectionner des pages</string>
     <string name="panel_clear">Effacer</string>
     <string name="panel_select_all">Tout sélectionner</string>

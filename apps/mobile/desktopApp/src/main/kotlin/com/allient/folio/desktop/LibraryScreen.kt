@@ -297,6 +297,7 @@ private fun Shelf(library: OpenLibrary, place: Place, state: DesktopState, choos
     fun columns(least: Dp) = ((room + gap) / (least + gap)).toInt().coerceAtLeast(2)
     val live = state.connection?.live?.first
     fun actions(note: Notebook) = NoteActions({ state.show(note) }, if (state.pdf == null) { { choose.pdf(note, null) } } else null,
+        if (note.pages.size > 1 && !note.infiniteCanvas) { { state.picking = note.id } } else null,
         note.folderId?.let { Place.Folder(it) }?.takeIf { it != place && library.reachable(it) == it }?.let { folder -> { state.go(folder) } })
     LazyColumn(Modifier.fillMaxSize().testTag("shelf"), state.scroll, PaddingValues(start = side, end = side, bottom = 24.dp + UPLOAD_ROOM)) {
         item("title") { Title(library, place, state, shown) }

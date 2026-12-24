@@ -234,10 +234,10 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
     } catch (_: IOException) { Uploaded.Refused }
 
     var pdf by mutableStateOf<PdfWork?>(null); private set
-    /** Writes [note], or its page [only], as a PDF to [target], which the person chose. */
-    fun savePdf(note: Notebook, only: Int?, target: File) {
+    /** Writes [note], or its pages [only], as a PDF to [target], which the person chose. */
+    fun savePdf(note: Notebook, only: List<Int>?, target: File) {
         if (pdf != null) return
-        val work = PdfWork(if (only == null) note.pages.size else 1); pdf = work
+        val work = PdfWork(only?.size ?: note.pages.size); pdf = work
         work.job = scope.launch {
             try {
                 withContext(Dispatchers.Default) { NotePdf.save(note, only, target, { ensureActive() }) { done -> scope.launch { work.done = done } } }
@@ -247,6 +247,8 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
             finally { pdf = null }
         }
     }
+    /** The note whose pages are being ticked for a PDF. */
+    var picking by mutableStateOf<String?>(null)
     fun cancelPdf() { pdf?.job?.cancel() }
 
     /** Shows the notes kept from last time, if any. */

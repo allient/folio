@@ -275,6 +275,7 @@
     <string name="block_write_note">Notiz schreiben</string>
     <string name="panel_delete_pages_message">Die ausgewählten Seiten und ihre Tinte werden aus diesem Notizbuch entfernt.</string>
     <string name="panel_cancel_selection">Auswahl abbrechen</string>
+    <string name="panel_pages_as_pdf">Ausgewählte Seiten als PDF</string>
     <string name="panel_select_pages">Seiten auswählen</string>
     <string name="panel_clear">Leeren</string>
     <string name="panel_select_all">Alle auswählen</string>

@@ -45,6 +45,13 @@
     <string name="link_ended">O tablet parou de compartilhar. Estas são as notas daquele momento.</string>
     <string name="pdf_notebook">Salvar como PDF…</string>
     <string name="pdf_page">Salvar esta página como PDF…</string>
+    <string name="pdf_pages">Escolher páginas para um PDF…</string>
+    <string name="pdf_pages_title">Escolher páginas</string>
+    <string name="pdf_pages_body">Clique nas páginas que quer no PDF. Segure Shift para escolher várias seguidas.</string>
+    <string name="pdf_pages_save">Salvar PDF</string>
+    <string name="select_all">Selecionar tudo</string>
+    <string name="select_none">Não selecionar nada</string>
+    <string name="page_number">Página %1$d</string>
     <string name="pdf_making">Criando o PDF…</string>
     <string name="pdf_failed">O Folio não conseguiu salvar o PDF. Escolha outro lugar e tente de novo.</string>
     <string name="library">Biblioteca</string>

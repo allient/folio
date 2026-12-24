@@ -224,6 +224,8 @@
     <string name="editor_save_backup">Enregistrer une sauvegarde Folio (.folio)</string>
     <string name="editor_save_backup_detail">Carnet modifiable avec ses médias locaux</string>
     <string name="editor_share_pdf">Partager en PDF</string>
+    <string name="editor_choose_pdf_pages">Choisir les pages d’un PDF…</string>
+    <string name="editor_choose_pdf_pages_detail">Enregistrez ou partagez seulement certaines pages</string>
     <string name="editor_share_current_page">Partager la page actuelle</string>
     <string name="editor_zoom_percent">Zoom · %1$d %%</string>
     <string name="editor_zoom_out">− Zoom arrière</string>

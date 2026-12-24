@@ -45,6 +45,13 @@
     <string name="link_ended">La tablette a arrêté le partage. Voici les notes à ce moment-là.</string>
     <string name="pdf_notebook">Enregistrer en PDF…</string>
     <string name="pdf_page">Enregistrer cette page en PDF…</string>
+    <string name="pdf_pages">Choisir les pages d’un PDF…</string>
+    <string name="pdf_pages_title">Choisir des pages</string>
+    <string name="pdf_pages_body">Cliquez sur les pages à mettre dans le PDF. Maintenez Maj pour en choisir plusieurs à la suite.</string>
+    <string name="pdf_pages_save">Enregistrer le PDF</string>
+    <string name="select_all">Tout sélectionner</string>
+    <string name="select_none">Ne rien sélectionner</string>
+    <string name="page_number">Page %1$d</string>
     <string name="pdf_making">Création du PDF…</string>
     <string name="pdf_failed">Folio n’a pas pu enregistrer le PDF. Choisissez un autre emplacement et réessayez.</string>
     <string name="library">Bibliothèque</string>
