@@ -16,7 +16,7 @@ The browser can then follow the open note while it is written, zoom, go full scr
 - **Places**: Library, Recent, Favorites, Notebooks, Infinite canvas, Books and the folders, in a sidebar that becomes a drawer on a phone. The arrow beside a folder hides or shows the folders in it, and the one beside **Folders** all of them; the browser remembers it. As on the tablet, Library and a folder show what lies directly in them; search looks everywhere.
 - **⋯ on a note, book or folder** (or a right click): open, download, favorites, rename, move, make a copy. **Select** does it for several.
 - **Dragging** notes, books and folders onto a folder, the sidebar or the way back. **Move** does the same by touch or keyboard.
-- **Download** says what each file is for: a note as PDF or as a Folio file, a book as its original file.
+- **Download** says what each file is for: a note as PDF or as a Folio file, a book as its original file. **Some pages** shows the pages of a notebook to tick (Shift for a row of them, **Select all**) and makes one PDF of them; it is also there with one note shared.
 - **Upload** asks what the files become, and puts them in the folder that is open. Files up to 1 GB, chosen or dropped:
   - **Book**: PDF, EPUB, to read.
   - **Notebook**: PDF, EPUB, Word and PowerPoint; their pages become pages to write on. For Word and PowerPoint, **Exact look** keeps the design as a picture and **Editable text** the words.
@@ -38,6 +38,7 @@ A sign at the bottom of Folio says that notes are being shown, with **Stop**. No
 - The library is one JSON message (`Shared.list`; its fields are in `packages/viewer/src/model.ts`). Changes come back as a `CHANGE` question that `LibraryChange` (shared) reads, checks and applies to the notes, folders and books; `organise` saves the result the same way the library screen does.
 - The page on the website and the Folio on a tablet can be of different ages. New fields and questions are only added: without `edit` in the list the page offers no changes, and it never asks an older Folio something new.
 - A file comes with the `ADD` question: its size and JSON with `name`, `as` (`book`, `notebook`, `editable`, `folio`) and `folder`. The answer is 0 refused, 1 added, 2 a whole library. Only a Folio that says `add` in its list is asked; an older one gets books with `BOOK`.
+- `FILE` asks for a download: the kind, the id and, for a PDF, optionally the numbers of the pages (`pdf\n<id>\n0,2,3`, counted from 0). A number the note does not have refuses the whole request. `THUMB` takes `<id>\n<page>` for the picture of one page. Only a Folio that says `pick` in its list is asked for either.
 - Pages are drawn by the device with the code of the exports and sent as WebP, so ink looks the same everywhere. Only pages that changed and are on the browser's screen are sent.
 
 ## Security

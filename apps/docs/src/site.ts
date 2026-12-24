@@ -22,6 +22,7 @@ export const KEYWORDS = [
 	'open source note taking app',
 	'offline notes app',
 	'whiteboard app for video calls',
+	'see tablet notes on a computer',
 ];
 
 // Answers for the landing page FAQ and its FAQPage structured data (Google and AI assistants read both).
@@ -53,6 +54,14 @@ export const FAQ = [
 	{
 		q: 'Where are my notes stored?',
 		a: 'On your device. Folio works offline and has no cloud. Smart backups go to a folder you choose, and notebooks export as PDF, PNG or editable .folio files with a documented format.',
+	},
+	{
+		q: 'Can I see my notes on a computer?',
+		a: 'Yes, with FolioDrop. Tap + and then FolioDrop on the tablet, open folio.allient.io/view in Chrome or Edge on a computer in the same network, type the address the tablet shows and compare the six-digit code. You can watch notes being written, organise your library, download notes as PDF or .folio files and upload PDF, EPUB, Word and PowerPoint files. The connection is direct and encrypted; nothing is stored on a server.',
+	},
+	{
+		q: 'Can I export only some pages of a notebook?',
+		a: 'Yes. Tap Share and then Choose pages for a PDF, or select pages in the page manager, and save or share just those pages. FolioDrop can download only the pages you tick, too.',
 	},
 	{
 		q: 'Can I use Folio as a whiteboard in a video call?',
