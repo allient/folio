@@ -75,6 +75,11 @@ internal class ReaderViewModel(application: Application) : AndroidViewModel(appl
         } }
         refresh()
     }
+    /** Changes several books at once; [done] runs once the list shows it. */
+    fun organise(ids: Set<String>, done: () -> Unit, update: (ReaderDocument) -> ReaderDocument) = task {
+        withContext(Dispatchers.IO) { ReaderWrites.ordered { ids.forEach { id -> store.document(id)?.let { store.saveDocument(update(it)) } } } }
+        refresh().join(); done()
+    }
     private fun change(id: String, update: (ReaderDocument) -> ReaderDocument) = task {
         withContext(Dispatchers.IO) { ReaderWrites.ordered { store.document(id)?.let { store.saveDocument(update(it)) } } }
         refresh()

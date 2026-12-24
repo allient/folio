@@ -137,7 +137,7 @@ internal class ComputerLink(private val context: Context, private val post: (() 
         computers = paired.all(); state = LinkState.Waiting
         val next = try { Sharing() } catch (_: java.io.IOException) { state = LinkState.Failed; return }
         ReceivedBooks.clean(context)
-        sharing = next; next.server.start(); running = true; current = this
+        sharing = next; next.server.start(); running = true; current = this; idle.begin()
         leaving = LeavingFolio(::stop).also(application::registerActivityLifecycleCallbacks)
         refreshAddress()
         val listener = object : NsdManager.RegistrationListener {
@@ -154,7 +154,11 @@ internal class ComputerLink(private val context: Context, private val post: (() 
     /** The device may join another network while the screen is open. */
     fun refreshAddress() { address = server?.let { server -> localAddress()?.let { "$it:${server.port}" } } }
 
+    /** As in [BrowserShare]; with its screen open the person is still at it. */
+    private val idle = IdleStop(IdleStop.LIMIT_MS) { if (open) false else { stop(); true } }
+
     fun stop() {
+        idle.end()
         announced?.let { runCatching { context.getSystemService(NsdManager::class.java).unregisterService(it) } }
         announced = null
         leaving?.let(application::unregisterActivityLifecycleCallbacks); leaving = null
@@ -204,8 +208,8 @@ internal class ComputerLink(private val context: Context, private val post: (() 
             return yes
         }
         override fun blocked() = tell { if (connected == null) state = LinkState.Blocked }
-        override fun connected(computer: PairedDevice) { feed.begin(); tell { connected = computer; if (state !is LinkState.Asking) state = resting() } }
-        override fun left(computer: PairedDevice) = tell { connected = null; if (state is LinkState.Connected) state = resting() }
+        override fun connected(computer: PairedDevice) { feed.begin(); tell { idle.end(); connected = computer; if (state !is LinkState.Asking) state = resting() } }
+        override fun left(computer: PairedDevice) = tell { connected = null; idle.begin(); if (state is LinkState.Connected) state = resting() }
 
         override fun news(): ViewReply? {
             // A note too big for the memory of the moment is left out until it changes; the next one follows.

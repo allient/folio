@@ -1,5 +1,6 @@
 package com.allient.folio.home
 
+import com.allient.folio.newFolderId
 import com.allient.folio.FolioDialogSurface
 
 import com.allient.folio.penPressureFilter
@@ -663,8 +664,7 @@ fun NotebookHome(
     if (folderDialog) FolderEditorDialog(existing = editedFolder, folders = folders, onDismiss = { folderDialog = false }, onSave = { name, color, style ->
             val edit = editedFolder
             val updated = if (edit != null) settings.folders.map { if (it.id == edit.id) it.copy(name = name, color = color, style = style) else it } else {
-                val id = generateSequence(1) { it + 1 }.map { "folder-$it" }.first { id -> settings.folders.none { it.id == id } }
-                settings.folders + NoteFolder(id, name, color, style, parentId = currentFolder?.id?.takeIf { screen == "home" })
+                settings.folders + NoteFolder(settings.newFolderId(), name, color, style, parentId = currentFolder?.id?.takeIf { screen == "home" })
             }
             onSettingsChange(settings.copy(folders = updated)); folderDialog = false
     }, contentPreview = { modifier ->

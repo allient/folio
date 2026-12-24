@@ -6,12 +6,12 @@
     <string name="share_step_open">Öffne diese Seite auf dem Computer oder Handy in Chrome oder Edge:</string>
     <string name="share_step_type">Gib dort dann diese Adresse ein:</string>
     <string name="share_all">Alle meine Notizen zeigen</string>
-    <string name="share_all_detail">Der Browser kann sie auch durchsuchen, als PDF herunterladen und Bücher hierher senden</string>
+    <string name="share_all_detail">Mit deinen Büchern. Der Browser kann auch suchen, herunterladen, sie in Ordner sortieren und Bücher hierher senden</string>
     <string name="share_offline">Kein Internet?</string>
     <string name="share_offline_detail">Öffnet die Seite von diesem Gerät. Nur in einem vertrauenswürdigen WLAN verwenden: Die Seite selbst ist unterwegs nicht geschützt.</string>
     <string name="share_ask_title">Gehört %1$s dir?</string>
     <string name="share_ask_note">Erlaube es nur, wenn dort derselbe Code steht. Diese Notiz ist dort zu sehen, solange du sie teilst.</string>
-    <string name="share_ask_all">Erlaube es nur, wenn dort derselbe Code steht. Alle deine Notizen sind dort zu sehen und Bücher können hierher gesendet werden, solange du teilst.</string>
+    <string name="share_ask_all">Erlaube es nur, wenn dort derselbe Code steht. Solange du teilst, sind dort alle deine Notizen und Bücher zu sehen, lassen sich ordnen, und Bücher können hierher gesendet werden. Löschen ist nicht möglich.</string>
     <string name="share_watching">Zu sehen in %1$s</string>
     <string name="share_stop">Beenden</string>
     <string name="share_close">Schließen</string>

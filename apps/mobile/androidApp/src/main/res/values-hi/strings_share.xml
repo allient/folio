@@ -6,12 +6,12 @@
     <string name="share_step_open">कंप्यूटर या फ़ोन पर Chrome या Edge में यह पेज खोलें:</string>
     <string name="share_step_type">फिर वहाँ यह पता लिखें:</string>
     <string name="share_all">मेरे सभी नोट दिखाएँ</string>
-    <string name="share_all_detail">ब्राउज़र उनमें खोज सकेगा, उन्हें PDF में डाउनलोड कर सकेगा और यहाँ किताबें भेज सकेगा</string>
+    <string name="share_all_detail">आपकी किताबों के साथ। ब्राउज़र खोज सकेगा, डाउनलोड कर सकेगा, उन्हें फ़ोल्डर में रख सकेगा और यहाँ किताबें भेज सकेगा</string>
     <string name="share_offline">इंटरनेट नहीं है?</string>
     <string name="share_offline_detail">पेज इस डिवाइस से खुलता है। इसे सिर्फ़ भरोसेमंद Wi-Fi पर इस्तेमाल करें: रास्ते में पेज खुद सुरक्षित नहीं होता।</string>
     <string name="share_ask_title">क्या %1$s आपका है?</string>
     <string name="share_ask_note">अनुमति तभी दें जब वहाँ यही कोड दिखे। साझा करने तक वह यह नोट देख सकेगा।</string>
-    <string name="share_ask_all">अनुमति तभी दें जब वहाँ यही कोड दिखे। साझा करने तक वह आपके सभी नोट देख सकेगा और यहाँ किताबें भेज सकेगा।</string>
+    <string name="share_ask_all">अनुमति तभी दें जब वहाँ यही कोड दिखे। साझा करने तक वह आपके सभी नोट और किताबें देख सकेगा, उन्हें व्यवस्थित कर सकेगा और यहाँ किताबें भेज सकेगा। वह कुछ भी मिटा नहीं सकता।</string>
     <string name="share_watching">%1$s में दिख रहा है</string>
     <string name="share_stop">रोकें</string>
     <string name="share_close">बंद करें</string>

@@ -65,11 +65,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.allient.folio.home.LibrarySettings
 import com.allient.folio.home.folderTree
+import com.allient.folio.home.parentOf
 import com.allient.folio.home.withSubfolders
 import com.allient.folio.link.ViewAsk
 import com.allient.folio.link.ViewReply
 import com.allient.folio.link.ViewServer
 import com.allient.folio.link.ViewerSide
+import com.allient.folio.reader.ReaderDocument
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ByteBuffer
@@ -91,12 +93,12 @@ internal sealed interface ShareState {
 
 /**
  * **Show in a browser**: the web app of `packages/viewer` shows [note], or with [all] every note, to a browser on the same
- * network the person said yes to. It goes on while the person works, until they stop it or leave Folio. The pages are drawn
+ * network the person said yes to. With all notes shown it also gets the books and can organise the library ([LibraryChange]). It goes on while the person works, until they stop it or leave Folio. The pages are drawn
  * here and sent as pictures, so they look the same as on the tablet.
  *
  * State and the public functions belong to the main thread; [ViewerSide] is called by the server.
  */
-internal class BrowserShare(private val context: Context, private val post: (() -> Unit) -> Unit, private val files: NotebookFiles, private val importBook: (File) -> Boolean) : ViewerSide {
+internal class BrowserShare(private val context: Context, private val post: (() -> Unit) -> Unit, private val files: NotebookFiles, private val change: BrowserShare.(LibraryChange) -> Boolean = { false }, idleMs: Long = IdleStop.LIMIT_MS, private val importBook: (File) -> Boolean) : ViewerSide {
     var state by mutableStateOf<ShareState>(ShareState.Waiting); private set
     var address by mutableStateOf<String?>(null); private set
     /** The reader's controls, a window over the page, show the sign themselves: under them it could not be touched. */
@@ -110,14 +112,14 @@ internal class BrowserShare(private val context: Context, private val post: (() 
     private val application = context.applicationContext as Application
 
     /** What the server's threads read: replaced as a whole, never changed. */
-    private class Shared(val notes: List<Notebook>, val library: LibrarySettings, val live: String?, val only: String?)
+    private class Shared(val notes: List<Notebook>, val library: LibrarySettings, val live: String?, val only: String?, val books: List<ReaderDocument> = emptyList())
     @Volatile private var shared = Shared(emptyList(), LibrarySettings(), null, null)
 
     override val name: String = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() } ?: Build.MODEL
 
     /** Shows the dialog, for the note [id] or for all of them. */
     fun show(id: String?) {
-        if (!running) { all = id == null; shared = Shared(shared.notes, shared.library, shared.live, id) }
+        if (!running) { all = id == null; shared = Shared(shared.notes, shared.library, shared.live, id, shared.books) }
         open = true
     }
 
@@ -127,7 +129,7 @@ internal class BrowserShare(private val context: Context, private val post: (() 
         catch (_: java.io.IOException) { state = ShareState.Failed; return }
         ReceivedBooks.clean(context)
         next.offline = offline; next.start(); server = next
-        running = true; state = ShareState.Waiting; current = this
+        running = true; state = ShareState.Waiting; current = this; idle.begin()
         leaving = LeavingFolio(::stop).also(application::registerActivityLifecycleCallbacks)
         refreshAddress()
     }
@@ -139,7 +141,11 @@ internal class BrowserShare(private val context: Context, private val post: (() 
     /** Where the web app is when it comes from here. */
     val offlineAddress get() = address?.let { "http://${it.substringBefore(':')}:${server?.port}" }
 
+    /** Nobody watches for a while: the server is never left on by itself. */
+    private val idle = IdleStop(idleMs) { if (state is ShareState.Asking) false else { stop(); true } }
+
     fun stop() {
+        idle.end()
         leaving?.let(application::unregisterActivityLifecycleCallbacks); leaving = null
         server?.close(); server = null
         (state as? ShareState.Asking)?.question?.reply?.complete(false)
@@ -155,11 +161,11 @@ internal class BrowserShare(private val context: Context, private val post: (() 
         if (!yes || android.os.SystemClock.elapsedRealtime() - asked.since >= READING_MS) question.reply.complete(yes)
     }
     fun changeOffline(on: Boolean) { offline = on; server?.offline = on }
-    fun changeAll(on: Boolean) { val only = shared.live; if (!on && only == null) return; all = on; shared = Shared(shared.notes, shared.library, shared.live, if (on) null else only); server?.changed() }
+    fun changeAll(on: Boolean) { val only = shared.live; if (!on && only == null) return; all = on; shared = Shared(shared.notes, shared.library, shared.live, if (on) null else only, shared.books); server?.changed() }
 
     /** Called on every change of the library or of the note on the screen ([live]). */
-    fun update(notes: List<Notebook>, library: LibrarySettings, live: String?) {
-        shared = Shared(notes, library, live, shared.only)
+    fun update(notes: List<Notebook>, library: LibrarySettings, live: String? = shared.live, books: List<ReaderDocument> = shared.books) {
+        shared = Shared(notes, library, live, shared.only, books.filter { it.deletedAt == 0L })
         // The one note that was shown was closed.
         if (running && !all && live != shared.only) stop() else server?.changed()
     }
@@ -178,8 +184,8 @@ internal class BrowserShare(private val context: Context, private val post: (() 
         return yes
     }
     override fun blocked() = post { if (running && state !is ShareState.Watching) state = ShareState.Blocked }
-    override fun watching(name: String) { opened = null; sent.clear(); post { if (running) { state = ShareState.Watching(name); open = false } } }
-    override fun left(name: String) = post { if (state == ShareState.Watching(name)) state = ShareState.Waiting }
+    override fun watching(name: String) { opened = null; sent.clear(); post { if (running) { idle.end(); state = ShareState.Watching(name); open = false } } }
+    override fun left(name: String) = post { if (state == ShareState.Watching(name)) { state = ShareState.Waiting; idle.begin() } }
 
     /** The note the browser looks at, its pages as they were sent and the number each got: a page is a new object after every change. */
     private var opened: String? = null
@@ -204,16 +210,35 @@ internal class BrowserShare(private val context: Context, private val post: (() 
     private fun Shared.list(): ByteArray {
         val visible = visible()
         val folders = if (only == null) library.activeFolders else emptyList()
-        return JSONObject().put("all", only == null).put("live", live?.takeIf { id -> visible.any { it.id == id } } ?: JSONObject.NULL)
+        val known = folders.mapTo(HashSet()) { it.id }
+        val json = JSONObject().put("all", only == null).put("live", live?.takeIf { id -> visible.any { it.id == id } } ?: JSONObject.NULL)
             .put("folders", JSONArray(folders.folderTree().map { (folder, depth) ->
                 val inside = folders.withSubfolders(setOf(folder.id))
-                JSONObject().put("id", folder.id).put("title", folder.name).put("depth", depth).put("notes", JSONArray(visible.filter { it.folderId in inside }.map { it.id }))
+                JSONObject().put("id", folder.id).put("title", folder.name).put("depth", depth).put("parent", folders.parentOf(folder) ?: JSONObject.NULL).put("color", folder.color).put("style", folder.style).put("notes", JSONArray(visible.filter { it.folderId in inside }.map { it.id }))
             }))
             .put("notes", JSONArray(visible.sortedByDescending { it.updatedAt }.map {
                 // To the minute, or every stroke would send the list again.
-                JSONObject().put("id", it.id).put("title", it.title).put("pages", it.pages.size).put("canvas", it.infiniteCanvas).put("at", it.updatedAt / 60_000 * 60_000).put("shape", it.shape().toDouble())
-            })).toString().toByteArray()
+                JSONObject().put("id", it.id).put("title", it.title).put("pages", it.pages.size).put("canvas", it.infiniteCanvas).put("at", it.updatedAt.toMinute()).put("shape", it.shape().toDouble())
+                    .put("opened", it.openedAt.toMinute()).put("made", it.createdAt.toMinute()).put("favorite", it.favorite).put("folder", it.folderId?.takeIf(known::contains) ?: JSONObject.NULL)
+            }))
+        // An older page does not look for these; a newer one without them offers no changes.
+        if (only == null) json.put("edit", true).put("books", bookList(known))
+        return json.toString().toByteArray()
     }
+    private fun Long.toMinute() = this / 60_000 * 60_000
+    /** The one made last: each asks the disk about every book, and the notes change far more often. */
+    private var booksBefore: Triple<List<ReaderDocument>, Set<String>, JSONArray>? = null
+    private fun Shared.bookList(known: Set<String>) = booksBefore?.takeIf { it.first === books && it.second == known }?.third ?: JSONArray(books.map { book ->
+        val file = book.file()
+        JSONObject().put("id", book.id).put("title", book.title).put("author", book.author).put("format", book.format).put("pages", book.pageCount).put("progress", book.progress.takeIf { it.isFinite() } ?: 0.0)
+            .put("opened", book.openedAt.toMinute()).put("made", book.createdAt.toMinute()).put("favorite", book.favorite).put("folder", book.folderId?.takeIf(known::contains) ?: JSONObject.NULL)
+            .put("cover", book.cover() != null).put("size", file?.length() ?: 0L)
+    }).also { booksBefore = Triple(books, known, it) }
+    /** Only from the reader's own folder, whatever the database says. */
+    private fun own(path: String) = path.takeIf { it.isNotBlank() }?.let(::File)?.takeIf { it.isFile && it.canonicalPath.startsWith(context.filesDir.canonicalPath + File.separator) }
+    private fun ReaderDocument.file() = own(path)
+    private fun ReaderDocument.cover() = own(coverPath)?.takeIf { it.length() in 1..MAX_COVER }
+    private fun Shared.book(id: String) = if (only == null) books.firstOrNull { it.id == id } else null
 
     private fun Notebook.outline(): ByteArray {
         versions = shownPages().associate { page -> page.id to (versions[page.id]?.takeIf { it.first === page } ?: (page to ++revision)) }
@@ -238,12 +263,31 @@ internal class BrowserShare(private val context: Context, private val post: (() 
                 ViewAsk.PDF -> now.note(String(body))?.let { note -> files.exportPdf(note).let { file -> ViewReply(ViewReply.PDF, file.length()) { Disposable(file) } } } ?: nothing
                 ViewAsk.SEARCH -> {
                     val words = String(body)
-                    ViewReply(ViewReply.FOUND, JSONArray(now.visible().filter { note -> matchesAll(words, note.words()) }.map { it.id }).toString().toByteArray())
+                    ViewReply(ViewReply.FOUND, JSONArray(now.visible().filter { note -> matchesAll(words, note.words()) }.map { it.id } +
+                        if (now.only == null) now.books.filter { matchesAll(words, listOf(it.title, it.author)) }.map { it.id } else emptyList()).toString().toByteArray())
                 }
+                ViewAsk.COVER -> now.book(String(body))?.cover()?.let { ViewReply(ViewReply.THUMB, it.readBytes()) } ?: nothing
+                ViewAsk.FILE -> file(now, String(body).substringBefore('\n'), String(body).substringAfter('\n')) ?: nothing
+                ViewAsk.CHANGE -> ViewReply(ViewReply.CHANGED, index = if (now.only == null && LibraryChange.read(String(body))?.let(::make) == true) 1 else 0)
                 else -> nothing
             }
         } catch (error: Exception) { AppAnalytics.recordFailure(error, "browser_share"); nothing }
         catch (error: OutOfMemoryError) { AppAnalytics.recordFailure(error, "browser_share"); nothing }
+    }
+
+    /** What the browser saves: a note as PDF or as a Folio file, or a book as it was added. */
+    private fun file(now: Shared, format: String, id: String): ViewReply? {
+        if (format == "book") return now.book(id)?.file()?.let { file -> ViewReply(ViewReply.FILE, file.length()) { file.inputStream().buffered() } }
+        val note = now.note(id) ?: return null
+        val file = when (format) { "pdf" -> files.exportPdf(note); "folio" -> files.exportBackup(note); else -> return null }
+        return ViewReply(ViewReply.FILE, file.length()) { Disposable(file) }
+    }
+
+    /** Makes the change on the main thread, where the library lives, if all notes are still shown by then. */
+    private fun make(asked: LibraryChange): Boolean {
+        val made = java.util.concurrent.CompletableFuture<Boolean>()
+        post { if (!made.isDone) made.complete(running && shared.only == null && change(asked)) }
+        return try { made.get(5, java.util.concurrent.TimeUnit.SECONDS) } catch (_: java.util.concurrent.TimeoutException) { made.complete(false); false }
     }
 
     private fun Notebook.words() = listOf(title) + tags + this.pages.flatMap { page -> page.texts.map { it.text } + page.blocks.filter { it.kind == InkBlock.Sticky }.map { it.text } + page.outline }
@@ -264,10 +308,29 @@ internal class BrowserShare(private val context: Context, private val post: (() 
         const val SITE = "https://folio.allient.io"
         private const val PAGE_SCALE = 1.4f
         private const val THUMB_SCALE = .3f
+        private const val MAX_COVER = 8L * 1024 * 1024
         const val READING_MS = 1000L
         /** The one that is running, for the reader, which is a screen of its own. */
         var current by mutableStateOf<BrowserShare?>(null); private set
     }
+}
+
+/** Makes a [change] a browser asked for, and tells it at once: with the reader in front, the library's screen does not. */
+internal fun organise(change: LibraryChange, repository: NotebookViewModel, reader: ReaderViewModel, copyTitle: (String) -> String, share: BrowserShare): Boolean {
+    if (repository.loading || repository.loadError != null || reader.loading) return false
+    val done = change.apply(repository.notebooks, repository.library, reader.documents, copyTitle) ?: return false
+    if (done.notes !== repository.notebooks || done.library !== repository.library) { repository.saveAll(done.notes, done.library); share.update(repository.notebooks, repository.library) }
+    if (done.books.isNotEmpty()) reader.organise(done.books, { share.update(repository.notebooks, repository.library, books = reader.documents) }, change::book)
+    return true
+}
+
+/** Calls [stop] after [limit] without anybody connected, and again later while it answers false. For the main thread. */
+internal class IdleStop(private val limit: Long, private val stop: () -> Boolean) {
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val over: Runnable = Runnable { if (!stop()) begin() }
+    fun begin() { end(); handler.postDelayed(over, limit) }
+    fun end() = handler.removeCallbacks(over)
+    companion object { const val LIMIT_MS = 10 * 60_000L }
 }
 
 /** Calls [stop] when the last of Folio's screens is gone: the reader is one of its own. It counts from now on, so each sharing needs a new one. */

@@ -6,12 +6,12 @@
     <string name="share_step_open">On the computer or phone, open this page in Chrome or Edge:</string>
     <string name="share_step_type">Then type this address there:</string>
     <string name="share_all">Show all my notes</string>
-    <string name="share_all_detail">The browser can also search them, download them as PDF and send books here</string>
+    <string name="share_all_detail">With your books. The browser can also search, download, organise them in folders and send books here</string>
     <string name="share_offline">No internet?</string>
     <string name="share_offline_detail">Opens the page from this device. Use it only on a Wi-Fi you trust: the page itself is not protected on its way.</string>
     <string name="share_ask_title">Is %1$s yours?</string>
     <string name="share_ask_note">Allow it only if it shows this same code. It will see this note while you share it.</string>
-    <string name="share_ask_all">Allow it only if it shows this same code. It will see all your notes and can send books here while you share them.</string>
+    <string name="share_ask_all">Allow it only if it shows this same code. It will see all your notes and books, and can organise them and send books here, while you share them. It can’t delete anything.</string>
     <string name="share_watching">Shown in %1$s</string>
     <string name="share_stop">Stop</string>
     <string name="share_close">Close</string>

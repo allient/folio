@@ -321,11 +321,12 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     }
     val current = notebooks.firstOrNull { it.id == openNotebookId && it.deletedAt == 0L }
     val shareView = androidx.compose.ui.platform.LocalView.current
-    val browserShare = remember { BrowserShare(context.applicationContext, { shareView.post(it) }, files, reader::receive) }
+    val copyTitle by rememberUpdatedState { title: String -> resources.getString(R.string.main_notebook_copy, title) }
+    val browserShare = remember { BrowserShare(context.applicationContext, { shareView.post(it) }, files, { organise(it, repository, reader, copyTitle, this) }, importBook = reader::receive) }
     androidx.compose.runtime.DisposableEffect(browserShare) { onDispose { browserShare.stop() } }
     val computerLink = remember { ComputerLink(context.applicationContext, { shareView.post(it) }, reader::receive) }
     androidx.compose.runtime.DisposableEffect(computerLink) { onDispose { computerLink.stop() } }
-    LaunchedEffect(notebooks, repository.library, current?.id) { browserShare.update(notebooks, repository.library, current?.id); computerLink.update(notebooks, repository.library, current?.id) }
+    LaunchedEffect(notebooks, repository.library, reader.documents, current?.id) { browserShare.update(notebooks, repository.library, current?.id, reader.documents); computerLink.update(notebooks, repository.library, current?.id) }
     BackHandler(enabled = current == null && homeBack != null && !importing) { homeBack?.invoke() }
     BackHandler(enabled = current != null && !importing) { openNotebookId = null }
     BackHandler(enabled = showSettings && !importing) { showSettings = false }
@@ -520,13 +521,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onMove = { id, folder -> repository.saveNotes(repository.notebooks.map { if (it.id == id) it.copy(folderId = folder) else it }) },
                         onRename = { id, title -> repository.saveNotes(repository.notebooks.map { if (it.id == id) it.copy(title = title, updatedAt = System.currentTimeMillis()) else it }) },
                         onCopy = { id -> repository.notebooks.firstOrNull { it.id == id }?.let { original ->
-                            val copied = original.copy(id = java.util.UUID.randomUUID().toString(), title = resources.getString(R.string.main_notebook_copy, original.title),updatedAt = System.currentTimeMillis(), openedAt = 0, lastViewedPageId = null,
-                                pages = original.pages.map { page -> page.copy(id = java.util.UUID.randomUUID().toString(),
-                                    strokes = page.strokes.map { it.copy(id = java.util.UUID.randomUUID().toString()) },
-                                    texts = page.texts.map { it.copy(id = java.util.UUID.randomUUID().toString()) },
-                                    images = page.images.map { it.copy(id = java.util.UUID.randomUUID().toString()) },
-                                ) }, attachments = original.attachments.map { it.copy(id = java.util.UUID.randomUUID().toString()) })
-                            repository.saveNotes(listOf(copied) + repository.notebooks)
+                            repository.saveNotes(listOf(original.duplicate(resources.getString(R.string.main_notebook_copy, original.title))) + repository.notebooks)
                         } },
                         onExport = { id, format -> repository.notebooks.firstOrNull { it.id == id }?.let { note ->
                             scope.launch {

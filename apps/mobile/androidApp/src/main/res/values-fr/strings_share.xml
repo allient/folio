@@ -6,12 +6,12 @@
     <string name="share_step_open">Sur l’ordinateur ou le téléphone, ouvrez cette page dans Chrome ou Edge :</string>
     <string name="share_step_type">Puis saisissez-y cette adresse :</string>
     <string name="share_all">Afficher toutes mes notes</string>
-    <string name="share_all_detail">Le navigateur pourra aussi y chercher, les télécharger en PDF et envoyer des livres ici</string>
+    <string name="share_all_detail">Avec vos livres. Le navigateur pourra aussi chercher, télécharger, les ranger dans des dossiers et envoyer des livres ici</string>
     <string name="share_offline">Pas d’internet ?</string>
     <string name="share_offline_detail">Ouvre la page depuis cet appareil. À utiliser seulement sur un Wi-Fi de confiance : la page elle-même n’est pas protégée en chemin.</string>
     <string name="share_ask_title">%1$s est à vous ?</string>
     <string name="share_ask_note">Autorisez-le seulement s’il affiche ce même code. Il verra cette note tant que vous la partagez.</string>
-    <string name="share_ask_all">Autorisez-le seulement s’il affiche ce même code. Il verra toutes vos notes et pourra envoyer des livres ici tant que vous les partagez.</string>
+    <string name="share_ask_all">Autorisez-le seulement s’il affiche ce même code. Il verra toutes vos notes et tous vos livres, et pourra les organiser et envoyer des livres ici, tant que vous les partagez. Il ne peut rien supprimer.</string>
     <string name="share_watching">Affichée dans %1$s</string>
     <string name="share_stop">Arrêter</string>
     <string name="share_close">Fermer</string>

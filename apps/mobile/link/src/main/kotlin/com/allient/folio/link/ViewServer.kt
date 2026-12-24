@@ -20,12 +20,12 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** What a browser asks for. The numbers are part of the protocol (`packages/viewer/src/link.ts`). */
-object ViewAsk { const val PAGE = 1; const val OPEN = 2; const val THUMB = 3; const val PDF = 4; const val SEARCH = 5; const val BOOK = 6 }
+object ViewAsk { const val PAGE = 1; const val OPEN = 2; const val THUMB = 3; const val PDF = 4; const val SEARCH = 5; const val BOOK = 6; const val CHANGE = 7; const val COVER = 8; const val FILE = 9 }
 
 /** Something for the browser: [kind] is a number of [ViewReply.Companion], [body] its content, read once. */
 class ViewReply(val kind: Int, val size: Long, val index: Int = 0, val revision: Int = 0, val body: () -> InputStream) {
     constructor(kind: Int, bytes: ByteArray = ByteArray(0), index: Int = 0, revision: Int = 0) : this(kind, bytes.size.toLong(), index, revision, { bytes.inputStream() })
-    companion object { const val NOTE = 0; const val PAGE = 1; const val NONE = 2; const val LIBRARY = 3; const val THUMB = 4; const val PDF = 5; const val FOUND = 6; const val BOOK = 7 }
+    companion object { const val NOTE = 0; const val PAGE = 1; const val NONE = 2; const val LIBRARY = 3; const val THUMB = 4; const val PDF = 5; const val FOUND = 6; const val BOOK = 7; const val FILE = 8; const val CHANGED = 9 }
 }
 
 /** What the tablet does for a browser. Called on the server's threads, for one browser at a time. */

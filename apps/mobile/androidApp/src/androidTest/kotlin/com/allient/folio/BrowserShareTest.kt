@@ -24,7 +24,8 @@ import java.io.File
 class BrowserShareTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val books = mutableListOf<String>()
-    private val share = BrowserShare(context, { android.os.Handler(android.os.Looper.getMainLooper()).post(it) }, NotebookFiles(context)) { books += it.name; true }
+    private val changes = mutableListOf<LibraryChange>()
+    private val share = BrowserShare(context, { android.os.Handler(android.os.Looper.getMainLooper()).post(it) }, NotebookFiles(context), { changes += it; true }) { books += it.name; true }
     private val shown = Notebook(id = "shown", title = "Shown \"one\"", folderId = "inner", pages = listOf(NotebookPage(id = "a", outline = "Birds"), NotebookPage(id = "b")), lastViewedPageId = "b")
     private val other = Notebook(id = "other", title = "Other")
     private val trashed = Notebook(id = "trashed", title = "Trashed", deletedAt = 5)
@@ -87,6 +88,50 @@ class BrowserShareTest {
         assertTrue(file.canonicalPath.startsWith(received)); assertEquals("knotes.pdf", file.name)
         file.writeText("abc"); assertTrue(share.takeBook(file))
         assertEquals(listOf("knotes.pdf"), books); assertFalse(file.parentFile!!.exists())
+    }
+
+    private fun change(text: String) = ask(ViewAsk.CHANGE, text)!!.let { assertEquals(ViewReply.CHANGED, it.kind); it.index == 1 }
+
+    @Test fun booksComeWithAllNotesOnly() {
+        val folder = File(context.filesDir, "browser-share-test").apply { mkdirs() }
+        try {
+            val file = File(folder, "dune.pdf").apply { writeText("%PDF dune") }; val cover = File(folder, "dune.jpg").apply { writeText("cover") }
+            val outside = File(context.cacheDir, "outside.pdf").apply { writeText("no") }
+            fun book(id: String, path: String) = com.allient.folio.reader.ReaderDocument(id = id, title = "Dune", author = "Herbert", format = "pdf", path = path, coverPath = cover.path, contentHash = id, folderId = "inner", favorite = true, progress = .5)
+            val all = listOf(book("dune", file.path), book("odd", outside.path), book("gone", file.path).copy(deletedAt = 4))
+            share.update(listOf(shown), library, "shown", all); share.show(null); share.watching("Chrome")
+            val list = news().getValue(ViewReply.LIBRARY)
+            assertTrue(list.getBoolean("edit"))
+            val told = list.getJSONArray("books"); assertEquals(2, told.length())
+            told.getJSONObject(0).run { assertEquals("Herbert", getString("author")); assertEquals("inner", getString("folder")); assertTrue(getBoolean("favorite")); assertTrue(getBoolean("cover")); assertEquals(9, getLong("size")) }
+            assertFalse(list.toString().contains(context.filesDir.path))
+            assertEquals("cover", ask(ViewAsk.COVER, "dune")!!.text()); assertEquals("%PDF dune", ask(ViewAsk.FILE, "book\ndune")!!.text()); assertTrue(file.exists())
+            assertEquals("[\"dune\",\"odd\"]", ask(ViewAsk.SEARCH, "herbert")!!.text())
+            for (id in listOf("odd", "gone", "none")) assertEquals(id, ViewReply.NONE, ask(ViewAsk.FILE, "book\n$id")!!.kind)
+            assertEquals("PK", ask(ViewAsk.FILE, "folio\nshown")!!.text().take(2)); assertEquals("%PDF", ask(ViewAsk.FILE, "pdf\nshown")!!.text().take(4))
+            share.changeAll(false)
+            assertFalse(news().getValue(ViewReply.LIBRARY).run { has("books") || has("edit") })
+            for (what in listOf(ViewAsk.COVER to "dune", ViewAsk.FILE to "book\ndune", ViewAsk.FILE to "pdf\nother")) assertEquals(ViewReply.NONE, ask(what.first, what.second)!!.kind)
+        } finally { folder.deleteRecursively() }
+    }
+
+    @Test fun aBrowserChangesTheLibraryOnlyWhenItSeesAllOfIt() {
+        onMain { share.update(listOf(shown, other), library, "shown"); share.show("shown"); share.start() }
+        val move = """{"do":"move","notes":["shown"]}"""
+        assertFalse(change(move)); assertTrue(changes.isEmpty())
+        onMain { share.changeAll(true) }
+        assertTrue(change(move)); assertEquals(1, changes.size)
+        assertFalse(change("{")); assertFalse(change("")); assertEquals(1, changes.size)
+        onMain { share.stop() }
+        assertFalse(change(move)); assertEquals(1, changes.size)
+    }
+
+    @Test fun aServerNobodyUsesEndsByItself() {
+        val short = BrowserShare(context, { android.os.Handler(android.os.Looper.getMainLooper()).post(it) }, NotebookFiles(context), idleMs = 700) { false }
+        onMain { short.update(listOf(shown), library, null); short.show(null); short.start() }
+        short.watching("Chrome"); Thread.sleep(1200); onMain { assertTrue(short.running) }
+        short.left("Chrome"); Thread.sleep(300); onMain { assertTrue(short.running) }
+        Thread.sleep(900); onMain { assertFalse(short.running) }
     }
 
     @Test fun closingTheOnlyNoteShownEndsTheSharing() = InstrumentationRegistry.getInstrumentation().runOnMainSync {
