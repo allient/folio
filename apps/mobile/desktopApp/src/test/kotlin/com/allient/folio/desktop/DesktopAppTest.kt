@@ -65,9 +65,12 @@ class DesktopAppTest {
     private val copied = mutableListOf<String>()
     private val choose = object : Choose { override fun folioFile() = Unit; override fun uploads(way: UploadWay) { chosen += way }; override fun pdf(note: Notebook, only: List<Int>?) { asked += only; state.savePdf(note, only, File(directory, "saved.pdf")) } }
 
+    /** Everything on the window's thread, as in the real app. The scope of a test goes on where a worker ended, so on several threads at once. */
+    @androidx.compose.runtime.Composable private fun windowScope() = rememberCoroutineScope().let { remember { kotlinx.coroutines.CoroutineScope(it.coroutineContext + kotlinx.coroutines.Dispatchers.Main.immediate) } }
+
     private fun app(theme: String = "light", width: Int = 1180, test: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(width, 820) {
         setContent {
-            val scope = rememberCoroutineScope()
+            val scope = windowScope()
             state = remember { DesktopState(workspace, kept, scope, ViewSettings(settings), Assistants.socket(directory)) }
             DesktopApp(state, HomePreferences(theme = theme), choose, copy = { copied += it; true })
         }
@@ -224,7 +227,7 @@ class DesktopAppTest {
         var left = 0
         for (theme in listOf("light", "dark")) runDesktopComposeUiTest(1180, 820) {
             setContent {
-                val scope = rememberCoroutineScope()
+                val scope = windowScope()
                 state = remember { DesktopState(workspace, kept, scope, ViewSettings(settings), null, { Updates(ViewSettings(), File(directory, "update"), it, source, "1.0.58", installer, "mac-apple-silicon.dmg") }) }
                 DesktopApp(state, HomePreferences(theme = theme), choose, leave = { left++ })
             }
