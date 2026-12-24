@@ -32,7 +32,7 @@ apps/mobile/                 Gradle root (Kotlin Multiplatform)
   fastlane/                  Google Play lanes and store listing (metadata/android/<locale>)
   artifacts/                 Demo books and local release builds (release/ is git-ignored)
 apps/docs/                   Astro + Starlight site: landing, /privacy/, developer docs; deployed to Cloudflare
-packages/viewer/             The web app of **Show in a browser**: one self-contained page, committed as `built/viewer/index.html` (after a change `bun run make`, tests `bun run test`), packed into the Android app and copied to `/view/` of the website
+packages/viewer/             The web app of **Show in a browser**: one self-contained page, committed as `built/viewer/index.html` (after a change `bun run make`, tests `bun run test`; `library.ts` is the library, `model.ts` what the tablet lists, `dialogs.ts` windows and menus, `files.ts` downloads and books, `art.ts` icons and the folder drawing of `FolderArtwork`; new fields and questions are only ever added, since page and app can be of different ages), packed into the Android app and copied to `/view/` of the website
 packages/brand/              Brand kit v1.0 (logo, icons, Android launcher resources, guide)
 .argent/flows/               Recorded UI automation flows
 .github/workflows/docs.yml   Docs deploy
@@ -51,7 +51,7 @@ Key Android files (`apps/mobile/androidApp/src/main/kotlin/com/allient/folio/`):
 | `NotebookStorage.kt` | SQLite storage and the notebook JSON format |
 | `NotebookFiles.kt`, `LocalBackup.kt` | Export, import, `.folio` archives, smart backups |
 | `ReaderActivity.kt`, `PdfReaderEngine.kt`, `EpubReaderEngine.kt`, `ReaderStore.kt`, `ReaderExport.kt`, `ReaderContentsUi.kt`, `ReaderInkText.kt` | PDF/EPUB reader, annotations, OCR, export, Contents panel pieces, handwriting text index |
-| `BrowserShare.kt` | **Show in a browser** (Preferences, and a note's More): shows one note or all of them to a browser on the same network through `ViewServer` (`:link`) and the web app of `packages/viewer`. Every request is checked against what is shared; see `docs/features/show-in-a-browser.md` |
+| `BrowserShare.kt` | **Show in a browser** (Preferences, and a note's More): shows one note or all of them to a browser on the same network through `ViewServer` (`:link`) and the web app of `packages/viewer`. Every request is checked against what is shared. With all notes shared the browser also gets the books and can rename, move, copy, favourite and make folders, never delete: all through `LibraryChange` (shared) and `organise`. `IdleStop` ends sharing after 10 minutes with nobody connected; see `docs/features/show-in-a-browser.md` |
 | `ComputerLink.kt` | **Preferences → Show on a computer**: shows all notes live in Folio for Mac and Windows, which can also send books. New computers only while that screen is open; with one connected it goes on until **Stop** or leaving Folio, with a sign (`SharingSign`; `SharingAbove` for a screen with controls at every edge, as live boards). Each run has its own `Sharing`, `LinkServer` and `LeavingFolio`, so an ended one can't touch the next. Paired computers in `noBackupFilesDir/computers` |
 | `AppUpdates.kt` | Google Play in-app updates |
 | `HandwritingRecognizer.kt` | ML Kit Digital Ink: lasso → Convert to text, recent-language chips and searchable language list, model download on first use |

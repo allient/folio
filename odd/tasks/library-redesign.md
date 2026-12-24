@@ -15,6 +15,8 @@ Branch `feature/library-redesign` (from development). Delivery: merged locally w
 - S8 "no seeems responsive mobile friely and sidebar?": on a phone the sidebar is a drawer; one top row; nothing cut off at 360 px.
 - S9 "teh ui mroe folio feeling .. smae desktop app shouls look betetr": brand colours, Geist, the folder drawing of the tablet; the desktop app follows the same design.
 - S10 (safety, assumption): a browser that sees one note changes nothing. It can never delete or put in Trash. The question on the tablet says that it can organise. Old page with new tablet and new page with old tablet both work.
+- S11 "thsi resizing of cards no looks great": every card of a section has the same frame, whatever the shape of the page; a landscape note lies whole inside the frame, on the tile ground. Cards are smaller on a phone, so several fit on one screen.
+- S12 "me gustari que en la tablet yo le prenda si se apaga a tablet apagar no siemrpe encedido": sharing starts only on the tablet, ends with the screen off or Folio left, and after 10 minutes with nobody connected; it never starts by itself.
 
 ## Design
 
@@ -37,8 +39,8 @@ Branch `feature/library-redesign` (from development). Delivery: merged locally w
 
 ## Tasks
 
-- [ ] T1 (S1, S2, S3, S5-S9) web app: design, sections, menus, dialogs, drag and drop, drawer, downloads. Inline.
-- [ ] T2 (S4, S6, S7, S10) tablet side: books, favourites and changes for the browser. Inline. High risk (stored data, contract): independent verifier.
+- [x] T1 (S1, S2, S3, S5-S9) web app: design, sections, menus, dialogs, drag and drop, drawer, downloads. Inline.
+- [x] T2 (S4, S6, S7, S10) tablet side: books, favourites and changes for the browser. Inline. High risk (stored data, contract): independent verifier.
 - [ ] T3 (S1, S2, S3, S9) desktop app library. Delegated: independent surface (`apps/mobile/desktopApp`), runs in parallel.
 - [ ] T4 docs, AGENTS.md, checks, Folio Dev on the tablet.
 
@@ -47,3 +49,7 @@ Branch `feature/library-redesign` (from development). Delivery: merged locally w
 - L1 (2026-12-23, user): "merge to main and later improve thsi Add logo here [Image #87] , for lib of books also impove the ui /frontend-design [Image #88] use modla and drag and drop modals... more amigabel also allor to sepaarre notebooks inite ones and books... make easier to undestand how donwload files... here 3 dots with optiosn [Image #89] aff filters ... nmore ui and ux intuitive like a library also improve thsi [Image #90] allow show favoties ones, folders, allow rename move reorganize make favorite liek on android home copy reoganize folsers the experience of book also can be betetr likae a library ... teh ui mroe folio feeling .. smae desktop app shouls look betetr"
 - L2 (user): "no seeems responsive mobile friely [Image #91] and sidebar?"
 - Only the web page itself went to main (cb0a01d, live at /view): a whole merge would have published the iPad text of the privacy policy.
+- L3 (user): "thsi resizing of cards no looks great [Image #92]" (a landscape note made a short card beside tall ones). Added S11.
+- L4 (user): "otra cosa que me preocupo el cloal server esta siempre encendido??" and "me gustari que en la tablet yo le prenda si se apaga a tablet apagar no siemrpe encedido en al tablet yo le active". Added S12 (`IdleStop`, also for the computer link).
+- T2 checks: `LibraryChangeTest` 8, `BrowserShareTest` 13 on the emulator. With a real Chrome against Folio Dev on the emulator: folder, copy, rename, drag, move, favourite, two downloads; all still there after a restart. Screen off ends the server (HTTP 200, then no answer, also after opening Folio again).
+- T1 checks: 8 unit tests; a scripted run of every menu, dialog, drag, filter, sort, search, keyboard and phone width (360 px; de, hi, fr) with a stand-in tablet; an older Folio gets no new questions.

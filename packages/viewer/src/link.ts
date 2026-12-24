@@ -15,8 +15,8 @@ const MAX_BLOB = 1024 * 1024 * 1024;
 
 export type Bytes = Uint8Array<ArrayBuffer>;
 /** The numbers of ViewAsk and ViewReply in ViewServer.kt. */
-export const Ask = { page: 1, open: 2, thumb: 3, pdf: 4, search: 5, book: 6 } as const;
-export const Reply = { note: 0, page: 1, none: 2, library: 3, thumb: 4, pdf: 5, found: 6, book: 7 } as const;
+export const Ask = { page: 1, open: 2, thumb: 3, pdf: 4, search: 5, book: 6, change: 7, cover: 8, file: 9 } as const;
+export const Reply = { note: 0, page: 1, none: 2, library: 3, thumb: 4, pdf: 5, found: 6, book: 7, file: 8, changed: 9 } as const;
 export type Blob = { kind: number; index: number; revision: number; bytes: Bytes };
 export class Refused extends Error {}
 
@@ -145,8 +145,8 @@ export class Link {
 		}
 	}
 
-	/** The next thing the tablet has to say. */
-	async next(): Promise<Blob> {
+	/** The next thing the tablet has to say. [onPart] hears how much of it is here. */
+	async next(onPart?: (kind: number, fraction: number) => void): Promise<Blob> {
 		const head = await this.receive();
 		if (head.type !== BLOB || head.body.length !== 15) throw this.broken();
 		const fields = view(head.body);
@@ -157,6 +157,7 @@ export class Link {
 			const part = await this.receive();
 			if (part.type !== DATA || !part.body.length || part.body.length > left) throw this.broken();
 			parts.push(part.body); left -= part.body.length;
+			onPart?.(head.body[0], 1 - left / size);
 		}
 		return { kind: head.body[0], index: fields.getUint16(1), revision: fields.getInt32(3), bytes: join(...parts) };
 	}

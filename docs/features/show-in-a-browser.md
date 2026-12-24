@@ -1,6 +1,6 @@
 ---
 title: Show in a browser
-description: See your Folio notes live in a browser on the same network, search them, download them as PDF and send books to the tablet.
+description: See your Folio notes and books in a browser on the same network, organise and search them, download them and send books to the tablet.
 ---
 
 **Show in a browser** shows notes from the Android device in Chrome or Edge on a computer, phone or tablet on the same network. Nothing passes through a server: the browser talks to the device directly.
@@ -11,9 +11,17 @@ description: See your Folio notes live in a browser on the same network, search 
 2. On the other device open `folio.allient.io/view` and type the address Folio shows. Chrome asks once for access to devices on the local network.
 3. Compare the six digits on both screens and tap **Same code**.
 
-The browser can then follow the open note while it is written, zoom, go full screen and download the PDF. With all notes shared it also has folders, search and **Send a book** (PDF and EPUB, up to 1 GB). It never changes a note.
+The browser can then follow the open note while it is written, zoom, go full screen and download the PDF. With all notes shared the browser shows the whole library:
 
-A sign at the bottom of Folio says that notes are being shown, with **Stop**. Sharing also ends when Folio is left, and, for one note, when that note is closed. The code is asked every time.
+- **Places**: Library, Recent, Favorites, Notebooks, Canvases, Books and the folders, in a sidebar that becomes a drawer on a phone. As on the tablet, Library and a folder show what lies directly in them; search looks everywhere.
+- **⋯ on a note, book or folder** (or a right click): open, download, favorites, rename, move, make a copy. **Select** does it for several.
+- **Dragging** notes, books and folders onto a folder, the sidebar or the way back. **Move** does the same by touch or keyboard.
+- **Download** says what each file is for: a note as PDF or as a Folio file, a book as its original file.
+- **Send a book**: PDF and EPUB, up to 1 GB, chosen or dropped on the page.
+
+The browser can't delete anything, put it in Trash or change what is written on a page. Books are not read there, only listed and downloaded.
+
+A sign at the bottom of Folio says that notes are being shown, with **Stop**. Nothing runs until you start it here. Sharing also ends when Folio is left or the screen goes off, after 10 minutes without a browser connected, and, for one note, when that note is closed. The code is asked every time.
 
 **No internet?** in the dialog makes the device serve the page itself, at `http://<address>:8785`. It is off by default and warns on both sides: see below.
 
@@ -21,13 +29,15 @@ A sign at the bottom of Folio says that notes are being shown, with **Stop**. Sh
 
 - `packages/viewer` makes one self-contained page, `built/viewer/index.html`, with no requests to anywhere else. It is committed, because the Android build puts it into the app and the website copies it to `/view/`. After a change run `bun run make` there.
 - `ViewServer` (`apps/mobile/link`) answers with a WebSocket at `/link`. `BrowserShare.kt` is the Android side: what may be seen, the pictures, and the dialog.
+- The library is one JSON message (`Shared.list`; its fields are in `packages/viewer/src/model.ts`). Changes come back as a `CHANGE` question that `LibraryChange` (shared) reads, checks and applies to the notes, folders and books; `organise` saves the result the same way the library screen does.
+- The page on the website and the Folio on a tablet can be of different ages. New fields and questions are only added: without `edit` in the list the page offers no changes, and it never asks an older Folio something new.
 - Pages are drawn by the device with the code of the exports and sent as WebP, so ink looks the same everywhere. Only pages that changed and are on the browser's screen are sent.
 
 ## Security
 
 - The handshake of the desktop link (P-256 with a commitment, a six-digit code, AES-256-GCM) runs inside the WebSocket, so the notes are encrypted on the network even though the address is `ws://`. The page brings its own cryptography, because browsers offer none to pages that came over `http://`.
 - What protects the person is that the **page** comes from a place nobody on the network can change. `https://folio.allient.io` is such a place; a page from the tablet over `http://` is not: someone able to change traffic on that network could change the page itself. That is why it is off by default.
-- `BrowserShare` checks every request against what is shared, never the browser: with one note shared, no other note, folder, search result or book gets through.
+- `BrowserShare` checks every request against what is shared, never the browser: with one note shared, no other note, folder, search result or book gets through, and nothing can be changed. Changes are possible only with all notes shared, which the question on the device says; unknown ids, things in Trash, a folder into itself and empty or repeated folder names are refused.
 - Five codes without a yes stop the answering until the dialog is opened again. Other websites are refused by their origin, and names that point to the device's address (DNS rebinding) by the host.
 
 ## Limits

@@ -1,0 +1,311 @@
+import { folderArt, folderColors, icon, mark, type Icon } from './art';
+import { askName, dialog, menu, type Choice } from './dialogs';
+import { el, picture } from './dom';
+import { weight, type Asker, type Downloads, type Tell } from './files';
+import { Ask, Reply } from './link';
+import { counted, foldersIn, itemsIn, itemsOf, kinds, sorted, within, type Folder, type Item, type Kind, type Library, type Place, type Sort } from './model';
+import { language, say } from './strings';
+
+type Things = { notes: string[]; books: string[]; folders: string[] };
+const kindName: Record<Kind, string> = { notebook: say.notebooks, canvas: say.canvases, book: say.books };
+const kindIcon: Record<Kind, Icon> = { notebook: 'notebook-text', canvas: 'infinity', book: 'book-open' };
+const decoder = new TextDecoder();
+const remember = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* private window */ } };
+const remembered = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
+
+/** The library: a sidebar (a drawer on a phone), and the folders, notebooks, canvases and books of the place that is open. */
+export function library(ask: Asker, tell: Tell, open: (id: string) => void, leave: () => void, send: () => void, files: Downloads, tablet: string) {
+	let list: Library = { all: true, live: null, folders: [], notes: [] };
+	let place: Place = { in: 'library' };
+	let kind: Kind | undefined;
+	let found: Set<string> | undefined;
+	let sort = (['edited', 'created', 'name'].find((it) => it === remembered('sort')) ?? 'edited') as Sort;
+	let rows = remembered('view') === 'list';
+	/** Chosen things while selecting; undefined otherwise. */
+	let picked: Set<string> | undefined;
+
+	// ---- What the tablet is asked to change -------------------------------------------------------------------------
+	const change = async (what: Record<string, unknown>, done?: string) => {
+		const answer = await ask(Ask.change, JSON.stringify(what));
+		if (answer.kind === Reply.changed && answer.index === 1) { if (done) tell(done); return true; }
+		tell(say.notChanged); return false;
+	};
+	/** A question has room for some hundred things. */
+	const changeAll = async (what: Record<string, unknown>, things: Things, done: string) => {
+		const { notes, books, folders } = things;
+		for (let at = 0; at < Math.max(notes.length, books.length, folders.length); at += 400)
+			if (!(await change({ ...what, notes: notes.slice(at, at + 400), books: books.slice(at, at + 400), folders: folders.slice(at, at + 400) }))) return;
+		if (done) tell(done);
+		pick(undefined);
+	};
+	const thingsOf = (item: Item): Things => ({ notes: item.book ? [] : [item.id], books: item.book ? [item.id] : [], folders: [] });
+	const pickedThings = (): Things => { const items = itemsOf(list).filter((item) => picked?.has(item.id)); return { notes: items.filter((it) => !it.book).map((it) => it.id), books: items.filter((it) => it.book).map((it) => it.id), folders: [] }; };
+	const folderName = (id: string | null) => list.folders.find((folder) => folder.id === id)?.title ?? say.library;
+	const canMove = (things: Things, to: string | null) => {
+		if (things.folders.length && to && within(list, new Set(things.folders)).has(to)) return false;
+		const items = new Map(itemsOf(list).map((item) => [item.id, item.folder]));
+		return [...things.notes, ...things.books].some((id) => items.get(id) !== to) || things.folders.some((id) => (list.folders.find((it) => it.id === id)?.parent ?? null) !== to);
+	};
+	const move = (things: Things, to: string | null) => void changeAll({ do: 'move', to }, things, say.moved.replace('{name}', () => folderName(to)));
+
+	// ---- Windows ----------------------------------------------------------------------------------------------------
+	const askMove = (title: string, things: Things) => {
+		const row = (id: string | null, name: string, depth: number, art: Node) => {
+			const button = el('button', { type: 'button', disabled: !canMove(things, id), click: () => { window.close(); move(things, id); } }, art, el('span', {}, name));
+			button.style.setProperty('--depth', String(depth));
+			return button;
+		};
+		const window = dialog(title, el('div', { class: 'places' }, row(null, say.noFolder, 0, icon('library')), ...list.folders.map((folder) => row(folder.id, folder.title, folder.depth, art(folder)))));
+	};
+	const taken = (except?: string) => (name: string) => (list.folders.some((folder) => folder.id !== except && folder.title.toLowerCase() === name.toLowerCase()) ? say.nameTaken : undefined);
+	const newFolder = (inside: string | null) => {
+		let color: string = 'sage';
+		const preview = el('div', { class: 'preview' }, folderArt({ color, style: 'classic' }));
+		const colors = el('fieldset', {}, el('legend', {}, say.folderColor), ...folderColors.map((id) => el('label', { class: `swatch tint-${id}`, title: say[id] },
+			el('input', { type: 'radio', name: 'color', value: id, checked: id === color, 'aria-label': say[id], change: () => { color = id; preview.replaceChildren(folderArt({ color, style: 'classic' })); } }))));
+		askName(say.newFolder, say.folderName, '', say.create, taken(), (title) => void change({ do: 'folder', title, color, to: inside }), [colors, preview]);
+	};
+	const rename = (item: Item) => askName(say.rename, say.name, item.title, say.save, () => undefined, (title) => void change({ do: 'rename', ...thingsOf(item), title }));
+	const showBook = (item: Item) => {
+		const book = item.book!;
+		const window = dialog(item.title, el('div', { class: 'about' }, cover(item, false), el('div', {},
+			...(book.author ? [el('p', { class: 'author' }, say.author.replace('{name}', () => book.author))] : []),
+			el('p', {}, [book.format.toUpperCase(), ...(book.pages ? [pages(book.pages)] : []), ...(book.size ? [weight(book.size)] : [])].join(', ')),
+			el('p', {}, progress(book.progress)), el('progress', { max: '1', value: String(book.progress), 'aria-hidden': 'true' }),
+			el('button', { type: 'button', class: 'main', click: () => { window.close(); files.offer(item, true); } }, icon('download'), say.downloadIt),
+			el('button', { type: 'button', click: () => { window.close(); favorite([item], !item.favorite); } }, icon('star'), item.favorite ? say.unfavorite : say.favorite))));
+	};
+
+	// ---- Menus ------------------------------------------------------------------------------------------------------
+	const favorite = (items: Item[], on: boolean) => void changeAll({ do: 'favorite', on }, { notes: items.filter((it) => !it.book).map((it) => it.id), books: items.filter((it) => it.book).map((it) => it.id), folders: [] }, '');
+	const openItem = (item: Item) => (item.book ? showBook(item) : open(item.id));
+	const itemMenu = (item: Item, at: HTMLElement | { x: number; y: number }) => {
+		const choices: Choice[] = [{ icon: kindIcon[item.kind], text: say.open, run: () => openItem(item) }, { icon: 'download', text: say.downloadIt, run: () => files.offer(item, !!list.edit) }];
+		if (list.edit) choices.push({ icon: 'star', text: item.favorite ? say.unfavorite : say.favorite, run: () => favorite([item], !item.favorite) }, { icon: 'pencil', text: say.rename, run: () => rename(item) },
+			{ icon: 'folder-input', text: say.move, run: () => askMove(say.moveTo.replace('{name}', () => item.title), thingsOf(item)) },
+			...(item.book ? [] : [{ icon: 'copy' as Icon, text: say.copy, run: () => void change({ do: 'copy', notes: [item.id] }, say.copied.replace('{name}', () => item.title)) }]),
+			{ icon: 'square-check', text: say.select, run: () => pick(new Set([item.id])) });
+		menu(item.title, at, choices);
+	};
+	const folderMenu = (folder: Folder, at: HTMLElement | { x: number; y: number }) => menu(folder.title, at, [
+		{ icon: 'folder', text: say.open, run: () => go({ in: 'folder', id: folder.id }) },
+		{ icon: 'pencil', text: say.rename, run: () => askName(say.rename, say.folderName, folder.title, say.save, taken(folder.id), (title) => void change({ do: 'rename', folders: [folder.id], title })) },
+		{ icon: 'folder-input', text: say.move, run: () => askMove(say.moveTo.replace('{name}', () => folder.title), { notes: [], books: [], folders: [folder.id] }) },
+		{ icon: 'folder-plus', text: say.newFolder, run: () => newFolder(folder.id) }]);
+	const more = (name: string, show: (at: HTMLElement) => void, key: string): HTMLElement => {
+		const button: HTMLElement = el('button', { type: 'button', class: 'round more', 'data-key': `more ${key}`, 'aria-haspopup': 'menu', 'aria-label': say.options.replace('{name}', () => name), title: say.options.replace('{name}', () => name), click: () => show(button) }, icon('ellipsis-vertical'));
+		return button;
+	};
+	const byRight = (node: HTMLElement, show: (at: { x: number; y: number }) => void) => node.addEventListener('contextmenu', (event) => { event.preventDefault(); show({ x: event.clientX, y: event.clientY }); });
+
+	// ---- Dragging onto folders --------------------------------------------------------------------------------------
+	let dragged: Things | undefined;
+	/** The page is not drawn anew under a drag: that would end it. */
+	let late = false;
+	const drag = (node: HTMLElement, things: () => Things) => {
+		if (!list.edit) return;
+		node.draggable = true;
+		node.addEventListener('dragstart', (event) => { dragged = things(); event.dataTransfer!.setData('text/plain', ''); event.dataTransfer!.effectAllowed = 'move'; view.classList.add('dragging'); });
+		node.addEventListener('dragend', () => { dragged = undefined; view.classList.remove('dragging'); if (late) { late = false; draw(); } });
+	};
+	const takes = (node: HTMLElement, to: string | null) => {
+		const ok = () => !!dragged && canMove(dragged, to);
+		node.addEventListener('dragover', (event) => { if (ok()) { event.preventDefault(); event.dataTransfer!.dropEffect = 'move'; node.classList.add('into'); } });
+		node.addEventListener('dragleave', (event) => { if (!node.contains(event.relatedTarget as Node | null)) node.classList.remove('into'); });
+		node.addEventListener('drop', (event) => { event.preventDefault(); node.classList.remove('into'); if (ok()) move(dragged!, to); });
+	};
+
+	// ---- Pictures ---------------------------------------------------------------------------------------------------
+	const pictures = new Map<string, { at: number; url: string }>();
+	const faces = new Map<string, HTMLElement>();
+	const wanted: string[] = [];
+	const itemOf = new Map<Element, string>();
+	const watch = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) { watch.unobserve(entry.target); const id = itemOf.get(entry.target); if (id) wanted.push(id); } void load(); }, { rootMargin: '200px' });
+	const stamp = (item: Item) => (item.note ? item.note.at : 1);
+	let loading = false;
+	const load = async () => {
+		if (loading) return;
+		loading = true;
+		while (wanted.length) {
+			const id = wanted.shift()!;
+			const item = items.get(id);
+			if (!item || pictures.get(id)?.at === stamp(item)) continue;
+			const at = stamp(item), answer = await ask(item.book ? Ask.cover : Ask.thumb, id);
+			if (answer.kind !== Reply.thumb) continue;
+			const old = pictures.get(id)?.url;
+			pictures.set(id, { at, url: picture(answer.bytes) });
+			const face = faces.get(id);
+			if (face) paint(face, id);
+			document.querySelectorAll<HTMLElement>('dialog .cover').forEach((other) => { if (other.dataset.id === id) paint(other, id); });
+			if (old) URL.revokeObjectURL(old);
+		}
+		loading = false;
+	};
+	const paint = (face: HTMLElement, id: string) => { const url = pictures.get(id)?.url; if (url) { face.querySelector('img')?.remove(); face.classList.add('painted'); face.prepend(el('img', { src: url, alt: '', draggable: 'false' })); } };
+	/** The same frame for all of one sort, whatever the shape of the page. [kept] ones move from drawing to drawing, so that nothing blinks. */
+	const cover = (item: Item, kept = true) => {
+		const known = kept ? faces.get(item.id) : undefined;
+		if (known) { known.classList.toggle('wide', !!item.note && !item.note.canvas && item.note.shape < 1); return known; }
+		const face = el('div', { class: `cover ${item.kind}` });
+		face.classList.toggle('wide', !!item.note && !item.note.canvas && item.note.shape < 1);
+		// Bound in cloth with its title until its cover is here, or when it has none.
+		if (item.book) { face.classList.add('cloth', `tint-${folderColors[[...item.id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % folderColors.length]}`); face.append(el('span', {}, item.title)); }
+		if (kept) { faces.set(item.id, face); itemOf.set(face, item.id); }
+		else face.dataset.id = item.id;
+		paint(face, item.id);
+		return face;
+	};
+
+	// ---- What is on the page ----------------------------------------------------------------------------------------
+	const day = new Intl.DateTimeFormat(language, { dateStyle: 'medium' });
+	const pages = (count: number) => (count === 1 ? say.onePage : say.pages.replace('{n}', String(count)));
+	const progress = (part: number) => (part > 0.001 ? say.read.replace('{p}', String(Math.max(1, Math.round(part * 100)))) : say.unread);
+	const art = (folder: Folder) => folderArt({ color: folder.color ?? 'sage', style: folder.style ?? 'classic' });
+	const card = (item: Item) => {
+		const live = item.id === list.live, on = picked?.has(item.id);
+		const book = item.book;
+		const face = el('button', { type: 'button', class: 'face', 'data-key': item.id, ...(picked ? { 'aria-pressed': String(!!on) } : {}), click: () => (picked ? toggle(item.id) : openItem(item)) },
+			cover(item), el('span', { class: 'words' }, el('strong', { title: item.title }, item.title),
+				el('small', {}, live ? say.live : book ? book.author || book.format.toUpperCase() : item.kind === 'canvas' ? day.format(item.at) : pages(item.note!.pages)),
+				...(live ? [] : [el('small', { class: 'when' }, book ? progress(book.progress) : item.kind === 'canvas' ? '' : day.format(item.at))])));
+		const node = el('article', { class: `item ${item.kind}` }, face);
+		if (live) node.classList.add('islive');
+		if (item.favorite) node.append(el('span', { class: 'starred', role: 'img', 'aria-label': say.favorites }, icon('star')));
+		if (picked) { node.classList.add('picking'); node.append(el('span', { class: 'tick', 'aria-hidden': 'true' }, icon('check'))); }
+		else { node.append(more(item.title, (at) => itemMenu(item, at), item.id)); byRight(node, (at) => itemMenu(item, at)); }
+		if (book) node.style.setProperty('--read', String(Math.min(1, Math.max(0, book.progress))));
+		drag(node, () => (picked?.has(item.id) ? pickedThings() : thingsOf(item)));
+		return node;
+	};
+	const folderTile = (folder: Folder) => {
+		const count = counted(list, folder.id);
+		const node = el('article', { class: 'folder' }, el('button', { type: 'button', class: 'face', 'data-key': `folder ${folder.id}`, click: () => go({ in: 'folder', id: folder.id }) }, art(folder), el('span', { class: 'words' }, el('strong', { title: folder.title }, folder.title), el('small', {}, count === 1 ? say.oneItem : say.items.replace('{n}', String(count))))));
+		if (list.edit) { node.append(more(folder.title, (at) => folderMenu(folder, at), folder.id)); byRight(node, (at) => folderMenu(folder, at)); drag(node, () => ({ notes: [], books: [], folders: [folder.id] })); takes(node, folder.id); }
+		return node;
+	};
+	let items = new Map<string, Item>();
+	const main = el('div', { class: 'sections' });
+	const heading = el('div', { class: 'heading' });
+	const chips = el('div', { class: 'chips' });
+	const side = el('nav', { 'aria-label': say.library });
+	const selection = el('div', { class: 'selection', role: 'toolbar', hidden: true });
+
+	const go = (to: Place) => { place = to; kind = undefined; drawer(false); if (search.value) { search.value = ''; found = undefined; } draw(); scroller.scrollTop = 0; };
+	const pick = (to: Set<string> | undefined) => { if (picked === to) return; picked = to; draw(); };
+	const toggle = (id: string) => { const next = new Set(picked); if (!next.delete(id)) next.add(id); pick(next); };
+
+	const drawSide = () => {
+		const all = itemsOf(list);
+		const link = (to: Place, art: Node, name: string, count: number | undefined, depth = 0) => {
+			const here = !found && to.in === place.in && (to.in !== 'folder' || place.in !== 'folder' || to.id === place.id);
+			const button = el('button', { type: 'button', 'data-key': `side ${to.in}${to.in === 'folder' ? to.id : ''}`, click: () => go(to) }, art, el('span', {}, name), ...(count === undefined ? [] : [el('small', {}, String(count))]));
+			button.style.setProperty('--depth', String(Math.min(depth, 5)));
+			if (here) button.setAttribute('aria-current', 'page');
+			return button;
+		};
+		const top = link({ in: 'library' }, icon('library'), say.library, undefined);
+		if (list.edit) takes(top, null);
+		side.replaceChildren(top,
+			...(list.edit ? [link({ in: 'recent' }, icon('clock'), say.recent, undefined), link({ in: 'favorites' }, icon('star'), say.favorites, all.filter((item) => item.favorite).length)] : []),
+			...kinds.filter((it) => it !== 'book' || list.books).map((it) => link({ in: it }, icon(kindIcon[it]), kindName[it], all.filter((item) => item.kind === it).length)),
+			el('div', { class: 'group' }, el('h2', {}, say.folders), ...(list.edit ? [el('button', { type: 'button', class: 'round', 'data-key': 'side new', 'aria-label': say.newFolder, title: say.newFolder, click: () => { drawer(false); newFolder(null); } }, icon('folder-plus'))] : [])),
+			...list.folders.map((folder) => { const row = link({ in: 'folder', id: folder.id }, art(folder), folder.title, undefined, folder.depth); if (list.edit) { takes(row, folder.id); byRight(row, (at) => folderMenu(folder, at)); drag(row, () => ({ notes: [], books: [], folders: [folder.id] })); } return row; }));
+	};
+
+	const draw = () => {
+		if (dragged) { late = true; return; }
+		const focused = (document.activeElement as HTMLElement | null)?.dataset?.key;
+		const here = itemsIn(list, place, found);
+		items = new Map(itemsOf(list).map((item) => [item.id, item]));
+		for (const id of [...faces.keys()]) if (!items.has(id)) { const face = faces.get(id)!; watch.unobserve(face); itemOf.delete(face); faces.delete(id); const old = pictures.get(id); if (old) { URL.revokeObjectURL(old.url); pictures.delete(id); } }
+		if (picked) picked = new Set([...picked].filter((id) => items.has(id)));
+		drawSide();
+
+		// Title, with the way back out of a folder.
+		const folder = place.in === 'folder' ? list.folders.find((it) => it.id === (place as { id: string }).id) : undefined;
+		const name = found ? say.search : folder?.title ?? (place.in === 'recent' ? say.recent : place.in === 'favorites' ? say.favorites : place.in === 'library' || place.in === 'folder' ? say.library : kindName[place.in]);
+		const parent = folder?.parent ?? null;
+		const back = folder && !found ? el('button', { type: 'button', class: 'round', 'data-key': 'back', 'aria-label': folderName(parent), title: folderName(parent), click: () => go(parent ? { in: 'folder', id: parent } : { in: 'library' }) }, icon('arrow-left')) : undefined;
+		if (back && list.edit) takes(back, parent);
+
+		// Filters, where there is more than one sort of thing.
+		const present = kinds.filter((it) => here.some((item) => item.kind === it));
+		const single = kinds.includes(place.in as Kind) && !found;
+		if (kind && !present.includes(kind)) kind = undefined;
+		const chip = (it: Kind | undefined, text: string, count: number) => { const button = el('button', { type: 'button', class: 'chip', 'data-key': `chip ${it}`, 'aria-pressed': String(kind === it), click: () => { kind = it; draw(); } }, text, el('small', {}, String(count))); return button; };
+		const sorts: Record<Sort, string> = { edited: say.sortEdited, created: say.sortCreated, name: say.sortName };
+		const sortButton: HTMLElement = el('button', { type: 'button', class: 'quiet sort', 'data-key': 'sort', 'aria-haspopup': 'menu', 'aria-label': `${say.sortBy}: ${sorts[sort]}`, title: say.sortBy, click: () => menu(say.sortBy, sortButton, (Object.keys(sorts) as Sort[]).filter((it) => it !== 'created' || list.edit).map((it) => ({ icon: 'arrow-up-down' as Icon, text: sorts[it], on: it === sort, run: () => { sort = it; remember('sort', it); draw(); } }))) }, icon('arrow-up-down'), el('span', {}, sorts[sort]));
+		chips.hidden = single || present.length < 2;
+		chips.replaceChildren(chip(undefined, say.filterAll, here.length), ...present.map((it) => chip(it, kindName[it], here.filter((item) => item.kind === it).length)));
+		heading.replaceChildren(...(back ? [back] : []), el('h1', {}, name), ...(folder && list.edit && !found ? [more(folder.title, (at) => folderMenu(folder, at), 'here')] : []), el('span', { class: 'gap' }),
+			...(place.in === 'recent' && !found ? [] : [sortButton]),
+			el('button', { type: 'button', class: 'round', 'data-key': 'view', 'aria-label': rows ? say.asGrid : say.asList, title: rows ? say.asGrid : say.asList, click: () => { rows = !rows; remember('view', rows ? 'list' : 'grid'); draw(); } }, icon(rows ? 'layout-grid' : 'list')),
+			...(list.edit && here.length ? [el('button', { type: 'button', class: 'round', 'data-key': 'select', 'aria-pressed': String(!!picked), 'aria-label': say.select, title: say.select, click: () => pick(picked ? undefined : new Set()) }, icon('square-check'))] : []));
+
+		// Folders first, then each sort of thing in a section of its own.
+		const ordered = place.in === 'recent' && !found ? here : sorted(here, sort, language);
+		const folders = found || kind ? [] : place.in === 'library' ? foldersIn(list, null) : folder ? foldersIn(list, folder.id) : [];
+		const section = (title: string, className: string, content: HTMLElement[]) => el('section', { class: className, 'aria-label': title }, ...(single ? [] : [el('h2', {}, title)]), el('div', { class: 'grid' }, ...content));
+		const sections = [...(folders.length ? [section(say.folders, 'folders', folders.map(folderTile))] : []),
+			...present.filter((it) => !kind || kind === it).map((it) => section(kindName[it], `${it}-shelf`, ordered.filter((item) => item.kind === it).map(card)))];
+		main.className = rows ? 'sections rows' : 'sections';
+		if (sections.length) main.replaceChildren(...sections);
+		else {
+			const [art, text, hint]: [Icon, string, string?] = found ? ['search', say.nothingFound] : place.in === 'favorites' ? ['star', say.noFavorites] : place.in === 'recent' ? ['clock', say.noRecent] : place.in === 'book' ? ['book-open', say.noBooks] : folder ? ['folder', say.emptyFolder, list.edit ? say.emptyHint : undefined] : ['library', say.nothing];
+			main.replaceChildren(el('div', { class: 'empty' }, icon(art), el('p', {}, text), ...(hint ? [el('p', {}, hint)] : []), ...(place.in === 'book' && !found ? [el('button', { type: 'button', class: 'main', click: send }, icon('book-up'), say.sendTitle)] : [])));
+		}
+		for (const [face, id] of itemOf) { watch.unobserve(face); const item = items.get(id)!; if (face.isConnected && (item.book ? item.book.cover : true) && pictures.get(id)?.at !== stamp(item)) watch.observe(face); }
+
+		selection.hidden = !picked;
+		if (picked) {
+			const count = picked.size, chosen = itemsOf(list).filter((item) => picked!.has(item.id));
+			selection.replaceChildren(el('span', { role: 'status' }, say.selected.replace('{n}', String(count))),
+				el('button', { type: 'button', disabled: !count, click: () => askMove(count === 1 ? say.moveTo.replace('{name}', () => chosen[0].title) : say.moveMany.replace('{n}', String(count)), pickedThings()) }, icon('folder-input'), el('span', {}, say.move)),
+				el('button', { type: 'button', disabled: !count, click: () => favorite(chosen, !chosen.every((item) => item.favorite)) }, icon('star'), el('span', {}, count && chosen.every((item) => item.favorite) ? say.unfavorite : say.favorite)),
+				el('button', { type: 'button', class: 'main', click: () => pick(undefined) }, say.done));
+		}
+		if (focused && !document.activeElement?.closest('dialog')) view.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+	};
+
+	// ---- The frame --------------------------------------------------------------------------------------------------
+	let typing = 0;
+	const search = el('input', { type: 'search', placeholder: say.search, 'aria-label': say.search, autocomplete: 'off', input: () => { clearTimeout(typing); typing = window.setTimeout(look, 250); } });
+	/** The tablet searches: the text of the notes stays there. */
+	const look = async () => {
+		const words = search.value.trim();
+		const answer = words ? new Set(JSON.parse(decoder.decode((await ask(Ask.search, words)).bytes) || '[]') as string[]) : undefined;
+		if (words === search.value.trim()) { if (!found !== !answer) kind = undefined; found = answer; draw(); }
+	};
+	const burger = el('button', { type: 'button', class: 'round burger', 'aria-label': say.menu, title: say.menu, 'aria-expanded': 'false', click: () => drawer(true) }, icon('menu'));
+	const narrow = matchMedia('(max-width: 860px)');
+	const drawer = (on: boolean) => {
+		const was = view.classList.contains('drawn');
+		view.classList.toggle('drawn', on); burger.setAttribute('aria-expanded', String(on)); body.inert = on; sidebar.inert = narrow.matches && !on;
+		if (on) sidebar.querySelector<HTMLElement>('nav button')?.focus(); else if (was) burger.focus();
+	};
+	const sidebar = el('aside', { keydown: (event) => { if (event.key === 'Escape') drawer(false); } }, el('div', { class: 'brand' }, mark(), 'Folio'), side,
+		el('div', { class: 'foot' }, el('p', {}, icon('radio'), el('span', {}, say.onTablet.replace('{name}', () => tablet || 'Folio'))), el('button', { type: 'button', click: leave }, icon('unplug'), say.disconnect)));
+	const sendButton = el('button', { type: 'button', class: 'main send', 'aria-label': say.sendTitle, title: say.sendTitle, click: send }, icon('book-up'), el('span', {}, say.send));
+	const scroller = el('div', { class: 'scroll' }, el('div', { class: 'page' }, heading, chips, main));
+	const body = el('div', { class: 'body' }, el('header', { class: 'top' }, burger, el('label', { class: 'search' }, icon('search'), search), sendButton), scroller, selection);
+	const veil = el('div', { class: 'veil', click: () => drawer(false) });
+	const view = el('div', { class: 'library' }, sidebar, body, veil);
+	const resized = () => drawer(false);
+	narrow.addEventListener('change', resized); drawer(false);
+	const key = (event: KeyboardEvent) => {
+		if (view.hidden || document.querySelector('dialog, .shade')) return;
+		if (event.key === '/' && !(event.target as HTMLElement).closest('input')) { event.preventDefault(); search.focus(); }
+		else if (event.key === 'Escape' && picked) pick(undefined);
+	};
+	document.addEventListener('keydown', key);
+	return {
+		view,
+		update(next: Library) {
+			list = next;
+			search.placeholder = next.books ? say.searchAll : say.search; search.setAttribute('aria-label', search.placeholder);
+			if (place.in === 'folder' && !list.folders.some((it) => it.id === (place as { id: string }).id)) place = { in: 'library' };
+			draw(); if (found) void look();
+		},
+		end() { watch.disconnect(); clearTimeout(typing); document.removeEventListener('keydown', key); narrow.removeEventListener('change', resized); pictures.forEach((it) => URL.revokeObjectURL(it.url)); },
+	};
+}
