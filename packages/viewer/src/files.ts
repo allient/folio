@@ -88,9 +88,10 @@ export function bookSender(link: Link, tell: Tell) {
 		view = dialog(say.sendTitle, el('div', { class: 'dropzone' }, icon('book-up'), el('p', {}, say.sendBody), el('button', { type: 'button', class: 'main', click: () => input.click() }, say.choose), input), rows);
 		view.box.addEventListener('close', () => { view = undefined; if (!busy) rows.replaceChildren(); });
 	};
-	const zone = el('div', { class: 'drop', hidden: true }, icon('book-up'), say.drop);
+	const invitation = el('span', {});
+	const zone = el('div', { class: 'drop', hidden: true }, icon('book-up'), invitation);
 	const files = (event: DragEvent) => [...(event.dataTransfer?.types ?? [])].includes('Files');
-	const over = (event: DragEvent) => { if (!files(event)) return; event.preventDefault(); if (allowed && !view) zone.hidden = false; };
+	const over = (event: DragEvent) => { if (!files(event)) return; event.preventDefault(); if (allowed && !view) { invitation.textContent = say.drop; zone.hidden = false; } };
 	const out = (event: DragEvent) => { if (!event.relatedTarget) zone.hidden = true; };
 	const drop = (event: DragEvent) => { if (!files(event)) return; event.preventDefault(); zone.hidden = true; if (allowed) void add([...event.dataTransfer!.files]); };
 	document.addEventListener('dragover', over); document.addEventListener('dragleave', out); document.addEventListener('drop', drop);

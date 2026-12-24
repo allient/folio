@@ -46,6 +46,8 @@ Play installs carry every language (`bundle.language.enableSplit = false` in `an
 
 No code changes per string are needed.
 
+The web app of **Show in a browser** has its own texts and language names in `packages/viewer/src/strings.ts` (`all`, `languageNames`); add the language there too and run `bun run make`.
+
 ## Status
 
 All seven languages cover every screen. The Spanish, Portuguese, French, German, Hindi and Chinese texts have not yet been reviewed by native speakers; terms to check first are listed in the project log (`odd/tasks/multilanguage.md`). The Google Play listing is in English and Spanish only.

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { derive, Inbox } from '../src/link';
-import { all } from '../src/strings';
+import { all, languageFor, languageNames } from '../src/strings';
 
 // The same numbers are in ViewServerTest.kt, so that the two sides can't drift apart.
 test('makes the keys the tablet makes', () => {
@@ -21,6 +21,12 @@ test('gives bytes in the pieces that are asked for', async () => {
 	expect(inbox.take(1)).rejects.toThrow('closed');
 });
 
+test('speaks the language that was picked, else one of the browser', () => {
+	expect(Object.keys(languageNames).sort()).toEqual(Object.keys(all).sort());
+	expect(languageFor(null, ['it-IT', 'fr-CA', 'es'])).toBe('fr');
+	expect(languageFor('de', ['fr'])).toBe('de');
+	expect([languageFor('xx', ['zh-TW']), languageFor(null, ['it']), languageFor('constructor', [])]).toEqual(['zh', 'en', 'en']);
+});
 test('says everything in every language', () => {
 	for (const [language, strings] of Object.entries(all)) {
 		expect([language, Object.keys(strings).sort()]).toEqual([language, Object.keys(all.en).sort()]);

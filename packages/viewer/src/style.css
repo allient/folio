@@ -59,9 +59,11 @@ aside nav .folder-art { width: 26px; margin: 0 -3px }
 .search { flex: 1; max-width: 520px; min-width: 0; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); color: var(--muted) }
 .search:focus-within { border-color: var(--sage); box-shadow: 0 0 0 1px var(--sage) }
 .search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--ink) } .search input::placeholder { color: var(--muted) }
-.send { margin-left: auto } .burger { display: none }
+.language { flex: none; gap: 8px; font-size: 15px } .language .icon { color: var(--muted) } .language .icon:last-child { width: 16px; height: 16px } .top .language { margin-left: auto } .language.narrow { display: none } .menu button[aria-checked=true] { background: var(--soft); font-weight: 600 } .menu button[aria-checked=true] .icon:last-child { color: var(--sage) }
+.send { flex: none } .burger { display: none }
 .scroll { flex: 1; min-height: 0; overflow: auto; overflow-x: clip }
-.page { max-width: 1480px; padding: 10px var(--pad) 64px }
+/* As wide as the bar above it, so that both end at the same line. */
+.page { padding: 10px var(--pad) 64px }
 .heading { display: flex; align-items: center; gap: 6px; min-height: 48px }
 .heading .round:first-child { margin-left: -12px }
 .heading h1 { min-width: 0; font-size: 28px; font-weight: 600; line-height: 1.2; letter-spacing: -.025em; overflow-wrap: anywhere }
@@ -80,7 +82,9 @@ aside nav .folder-art { width: 26px; margin: 0 -3px }
 .words small, .folder .words strong, .rows .words strong { white-space: nowrap }
 .item .words strong { margin-bottom: 2px; line-height: 1.3; overflow-wrap: break-word } .sections:not(.rows) .item .words strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
 .words strong { font-size: 15px; font-weight: 600 } .words small { color: var(--muted) }
-.item > .more { position: absolute; right: -12px; bottom: 0; color: var(--muted) }
+/* The menu stands on the line of the title, under a cover as tall as its sort. */
+.item { container-type: inline-size; --tall: 133.34cqw } .item.canvas { --tall: 75cqw } .item.book { --tall: 150cqw }
+.item > .more { position: absolute; z-index: 1; right: -14px; top: calc(var(--tall) - 2px); color: var(--muted) } .item.book > .more { top: calc(var(--tall) + 8px) }
 .islive .words small { color: var(--sage); font-weight: 600 }
 .cover { position: relative; overflow: hidden; background: #fff; border: 1px solid var(--edge) }
 .cover img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: top }
@@ -93,10 +97,11 @@ aside nav .folder-art { width: 26px; margin: 0 -3px }
 /* A canvas is a wide sheet that goes on. */
 .cover.canvas { aspect-ratio: 4 / 3; border-radius: 12px; background: #fff radial-gradient(#cbc5b8 1px, transparent 1.4px) 0 0 / 16px 16px } .cover.canvas img { object-position: center }
 /* Books stand on a board that runs the whole width. */
-.book-shelf .grid { gap: 28px 26px; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); overflow-x: clip; overflow-clip-margin: 4px }
+.book-shelf .grid { gap: 28px 26px; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); position: relative; margin-right: -16px; padding-right: 16px; overflow-x: clip }
+/* The board ends with the page; the last menu may reach past it. */
+.book-shelf .grid::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 16px; background: var(--back) }
 .cover.book { aspect-ratio: 2 / 3; border: 0; border-radius: 0; background: none; overflow: visible } .cover.book img { object-fit: contain; object-position: bottom; filter: drop-shadow(0 0 1px #0006) }
 .book .face::before { content: ""; position: absolute; left: -26px; width: 200vw; aspect-ratio: auto; height: 7px; top: calc((100cqw) * 1.5); background: var(--shelf); border-top: 1px solid var(--edge) }
-.item.book { container-type: inline-size }
 .book .words { padding-top: 20px }
 .book .face::after { content: ""; position: absolute; left: 0; top: calc(100cqw * 1.5); width: calc(100% * var(--read, 0)); height: 4px; background: var(--sage) }
 .cover.cloth { display: flex; align-items: flex-start; padding: 16% 12% 0; background: var(--tint); color: #1e2b28; border-radius: 3px 8px 0 0; box-shadow: inset 7px 0 #0000001a } .cover.cloth span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; font-size: clamp(11px, 10.5cqw, 16px); font-weight: 600; line-height: 1.25; hyphens: auto; overflow-wrap: break-word } .cover.cloth.painted { padding: 0; background: none; box-shadow: none } .cloth.painted span { display: none }
@@ -111,11 +116,11 @@ aside nav .folder-art { width: 26px; margin: 0 -3px }
 .item:has([aria-pressed=true]) .cover:not(.book) { border-color: var(--sage); box-shadow: 0 0 0 2px var(--sage) }
 .selection { position: absolute; left: 50%; bottom: 20px; display: flex; align-items: center; gap: 6px; max-width: calc(100% - 24px); padding: 8px 8px 8px 18px; border: 1px solid var(--edge); border-radius: 18px; background: var(--card); box-shadow: 0 8px 30px #0000002e; transform: translateX(-50%); white-space: nowrap } .selection > button:not(.main) { border-color: transparent; padding: 0 12px }
 /* As a list */
-.rows section { gap: 0 } .rows .grid, .rows .book-shelf .grid, .rows .canvas-shelf .grid { grid-template-columns: minmax(0, 1fr); gap: 0 }
+.rows section { gap: 0 } .rows section:not(.folders) .grid { grid-template-columns: minmax(0, 1fr); gap: 0 }
 .rows .item { border-bottom: 1px solid var(--line); border-radius: 0; container-type: normal } .rows .item .face { display: flex; align-items: center; gap: 16px; padding: 8px 88px 8px 4px } .rows .item .face:hover { background: var(--soft) }
 .rows .cover { flex: none; width: 44px; height: 56px; aspect-ratio: auto } .rows .cover.canvas { width: 60px; height: 44px; border-radius: 6px } .rows .cover.notebook { border-radius: 2px 6px 6px 2px } .rows .cover.notebook::after { width: 4px } .rows .cover.notebook img { left: 4px; width: calc(100% - 4px) } .rows .cover.cloth span { display: none }
-.rows .item .face { justify-content: flex-start } .rows .words { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 150px 150px; align-items: center; gap: 16px; padding: 0 } .rows .book .face::before, .rows .book .face::after { content: none }
-.rows .item > .more { right: 0; bottom: calc(50% - 22px) } .rows .starred { top: calc(50% - 14px); right: 48px; background: none } .rows .tick { left: auto !important; right: 8px; top: calc(50% - 14px) }
+.rows .item .face { justify-content: flex-start } .rows .item .words { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 150px 150px; align-items: center; gap: 16px; padding: 0 } .rows .book .face::before, .rows .book .face::after { content: none }
+.rows .item > .more, .rows .item.book > .more { right: 0; top: calc(50% - 22px) } .rows .book-shelf .grid { margin-right: 0; padding-right: 0 } .rows .book-shelf .grid::after { content: none } .rows .starred { top: calc(50% - 14px); right: 48px; background: none } .rows .tick { left: auto !important; right: 8px; top: calc(50% - 14px) }
 .empty { display: grid; justify-items: center; gap: 12px; padding: 72px 16px; color: var(--muted); text-align: center } .empty > .icon { width: 44px; height: 44px; stroke-width: 1.2; color: var(--sage) } .empty p { max-width: 44ch } .empty p:first-of-type { color: var(--ink) } .empty button { margin-top: 8px }
 
 /* Windows, menus and messages */
@@ -149,9 +154,16 @@ fieldset { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 18px; padding: 
 .desk { flex: 1; min-height: 0; overflow: auto; padding: 20px; background: var(--desk) }
 .sheet { position: relative; margin: 0 auto 20px; background: #fff; box-shadow: 0 1px 6px #0003 } .sheet img { display: block; width: 100%; height: 100% }
 
+/* A large screen gets larger covers and more air, not an empty side. */
+@media (min-width: 1500px) {
+	:root { --side-width: 272px; --pad: 44px }
+	.grid { gap: 32px 28px; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)) } .canvas-shelf .grid { grid-template-columns: repeat(auto-fill, minmax(256px, 1fr)) }
+	.book-shelf .grid { gap: 34px 26px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)) } .folders .grid { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)) }
+}
 .veil { display: none }
 @media (max-width: 860px) {
 	:root { --pad: 16px }
+	.language.wide { display: none } .foot .language.narrow { display: flex } .foot .language span { flex: 1; text-align: left }
 	.burger { display: inline-flex; margin-left: -8px } .top { gap: 8px; padding: 10px var(--pad) }
 	aside { position: fixed; inset: 0 auto 0 0; z-index: 4; width: min(300px, 86vw); visibility: hidden; transform: translateX(-100%); transition: transform .2s ease-out, visibility .2s }
 	.drawn aside { visibility: visible; transform: none }
@@ -160,7 +172,7 @@ fieldset { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 18px; padding: 
 	.book-shelf .grid { gap: 22px 18px; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)) } .folders .grid { gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) }
 	.folder .face { gap: 10px; padding: 10px 40px 10px 10px } .folder .folder-art { width: 38px }
 	.words { padding-right: 22px } .item > .more { right: -15px } .heading h1 { font-size: 25px }
-	.rows .words { grid-template-columns: minmax(0, 1fr); gap: 0 } .rows .item .face { gap: 12px } .rows .item > .more { right: -8px } .rows .starred { right: 34px }
+	.rows .item .words { grid-template-columns: minmax(0, 1fr); gap: 0 } .rows .item .face { gap: 12px } .rows .item > .more { right: -8px } .rows .starred { right: 34px }
 	.desk { padding: 8px }
 }
 @media (max-width: 620px) {

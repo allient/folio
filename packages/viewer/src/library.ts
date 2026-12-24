@@ -1,28 +1,30 @@
 import { folderArt, folderColors, icon, mark, type Icon } from './art';
-import { askName, dialog, menu, type Choice } from './dialogs';
+import { askName, dialog, languageButton, menu, type Choice } from './dialogs';
 import { el, picture } from './dom';
 import { weight, type Asker, type Downloads, type Tell } from './files';
 import { Ask, Reply } from './link';
 import { counted, foldersIn, itemsIn, itemsOf, kinds, sorted, within, type Folder, type Item, type Kind, type Library, type Place, type Sort } from './model';
 import { language, say } from './strings';
 
+/** What stays when the page is drawn anew in another language. */
+export type Kept = { place: Place; kind?: Kind; found?: Set<string>; words: string; picked?: Set<string>; top: number; pictures: Map<string, { at: number; url: string }> };
 type Things = { notes: string[]; books: string[]; folders: string[] };
-const kindName: Record<Kind, string> = { notebook: say.notebooks, canvas: say.canvases, book: say.books };
 const kindIcon: Record<Kind, Icon> = { notebook: 'notebook-text', canvas: 'infinity', book: 'book-open' };
 const decoder = new TextDecoder();
 const remember = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* private window */ } };
 const remembered = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 
 /** The library: a sidebar (a drawer on a phone), and the folders, notebooks, canvases and books of the place that is open. */
-export function library(ask: Asker, tell: Tell, open: (id: string) => void, leave: () => void, send: () => void, files: Downloads, tablet: string) {
+export function library(ask: Asker, tell: Tell, open: (id: string) => void, leave: () => void, send: () => void, files: Downloads, tablet: string, translate: () => void, was?: Kept) {
+	const kindName: Record<Kind, string> = { notebook: say.notebooks, canvas: say.canvases, book: say.books };
 	let list: Library = { all: true, live: null, folders: [], notes: [] };
-	let place: Place = { in: 'library' };
-	let kind: Kind | undefined;
-	let found: Set<string> | undefined;
+	let place: Place = was?.place ?? { in: 'library' };
+	let kind: Kind | undefined = was?.kind;
+	let found: Set<string> | undefined = was?.found;
 	let sort = (['edited', 'created', 'name'].find((it) => it === remembered('sort')) ?? 'edited') as Sort;
 	let rows = remembered('view') === 'list';
 	/** Chosen things while selecting; undefined otherwise. */
-	let picked: Set<string> | undefined;
+	let picked: Set<string> | undefined = was?.picked;
 
 	// ---- What the tablet is asked to change -------------------------------------------------------------------------
 	const change = async (what: Record<string, unknown>, done?: string) => {
@@ -93,7 +95,7 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 		{ icon: 'folder-input', text: say.move, run: () => askMove(say.moveTo.replace('{name}', () => folder.title), { notes: [], books: [], folders: [folder.id] }) },
 		{ icon: 'folder-plus', text: say.newFolder, run: () => newFolder(folder.id) }]);
 	const more = (name: string, show: (at: HTMLElement) => void, key: string): HTMLElement => {
-		const button: HTMLElement = el('button', { type: 'button', class: 'round more', 'data-key': `more ${key}`, 'aria-haspopup': 'menu', 'aria-label': say.options.replace('{name}', () => name), title: say.options.replace('{name}', () => name), click: () => show(button) }, icon('ellipsis-vertical'));
+		const button: HTMLElement = el('button', { type: 'button', class: 'round more', 'data-key': `more ${key}`, 'aria-haspopup': 'menu', 'aria-label': say.options.replace('{name}', () => name), click: () => show(button) }, icon('ellipsis-vertical'));
 		return button;
 	};
 	const byRight = (node: HTMLElement, show: (at: { x: number; y: number }) => void) => node.addEventListener('contextmenu', (event) => { event.preventDefault(); show({ x: event.clientX, y: event.clientY }); });
@@ -116,7 +118,7 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 	};
 
 	// ---- Pictures ---------------------------------------------------------------------------------------------------
-	const pictures = new Map<string, { at: number; url: string }>();
+	const pictures = was?.pictures ?? new Map<string, { at: number; url: string }>();
 	const faces = new Map<string, HTMLElement>();
 	const wanted: string[] = [];
 	const itemOf = new Map<Element, string>();
@@ -129,7 +131,8 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 		while (wanted.length) {
 			const id = wanted.shift()!;
 			const item = items.get(id);
-			if (!item || pictures.get(id)?.at === stamp(item)) continue;
+			if (!item) continue;
+			if (pictures.get(id)?.at === stamp(item)) { const face = faces.get(id); if (face) paint(face, id); continue; }
 			const at = stamp(item), answer = await ask(item.book ? Ask.cover : Ask.thumb, id);
 			if (answer.kind !== Reply.thumb) continue;
 			const old = pictures.get(id)?.url;
@@ -269,7 +272,7 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 
 	// ---- The frame --------------------------------------------------------------------------------------------------
 	let typing = 0;
-	const search = el('input', { type: 'search', placeholder: say.search, 'aria-label': say.search, autocomplete: 'off', input: () => { clearTimeout(typing); typing = window.setTimeout(look, 250); } });
+	const search = el('input', { type: 'search', placeholder: say.search, 'aria-label': say.search, autocomplete: 'off', value: was?.words ?? '', input: () => { clearTimeout(typing); typing = window.setTimeout(look, 250); } });
 	/** The tablet searches: the text of the notes stays there. */
 	const look = async () => {
 		const words = search.value.trim();
@@ -284,10 +287,10 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 		if (on) sidebar.querySelector<HTMLElement>('nav button')?.focus(); else if (was) burger.focus();
 	};
 	const sidebar = el('aside', { keydown: (event) => { if (event.key === 'Escape') drawer(false); } }, el('div', { class: 'brand' }, mark(), 'Folio'), side,
-		el('div', { class: 'foot' }, el('p', {}, icon('radio'), el('span', {}, say.onTablet.replace('{name}', () => tablet || 'Folio'))), el('button', { type: 'button', click: leave }, icon('unplug'), say.disconnect)));
+		el('div', { class: 'foot' }, languageButton('narrow', translate), el('p', {}, icon('radio'), el('span', {}, say.onTablet.replace('{name}', () => tablet || 'Folio'))), el('button', { type: 'button', click: leave }, icon('unplug'), say.disconnect)));
 	const sendButton = el('button', { type: 'button', class: 'main send', 'aria-label': say.sendTitle, title: say.sendTitle, click: send }, icon('book-up'), el('span', {}, say.send));
 	const scroller = el('div', { class: 'scroll' }, el('div', { class: 'page' }, heading, chips, main));
-	const body = el('div', { class: 'body' }, el('header', { class: 'top' }, burger, el('label', { class: 'search' }, icon('search'), search), sendButton), scroller, selection);
+	const body = el('div', { class: 'body' }, el('header', { class: 'top' }, burger, el('label', { class: 'search' }, icon('search'), search), languageButton('wide', translate), sendButton), scroller, selection);
 	const veil = el('div', { class: 'veil', click: () => drawer(false) });
 	const view = el('div', { class: 'library' }, sidebar, body, veil);
 	const resized = () => drawer(false);
@@ -298,14 +301,18 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 		else if (event.key === 'Escape' && picked) pick(undefined);
 	};
 	document.addEventListener('keydown', key);
+	const end = () => { watch.disconnect(); wanted.length = 0; clearTimeout(typing); document.removeEventListener('keydown', key); narrow.removeEventListener('change', resized); };
 	return {
 		view,
+		/** Ends this one, but not its pictures: the next one goes on with them. */
+		leave(): Kept { end(); return { place, kind, found, words: search.value, picked, top: scroller.scrollTop, pictures }; },
+		resume(from: Kept) { scroller.scrollTop = from.top; [...view.querySelectorAll<HTMLElement>('.language')].find((it) => it.offsetParent && !it.closest('[inert]'))?.focus(); if (search.value) void look(); },
 		update(next: Library) {
 			list = next;
 			search.placeholder = next.books ? say.searchAll : say.search; search.setAttribute('aria-label', search.placeholder);
 			if (place.in === 'folder' && !list.folders.some((it) => it.id === (place as { id: string }).id)) place = { in: 'library' };
 			draw(); if (found) void look();
 		},
-		end() { watch.disconnect(); clearTimeout(typing); document.removeEventListener('keydown', key); narrow.removeEventListener('change', resized); pictures.forEach((it) => URL.revokeObjectURL(it.url)); },
+		end() { end(); pictures.forEach((it) => URL.revokeObjectURL(it.url)); },
 	};
 }

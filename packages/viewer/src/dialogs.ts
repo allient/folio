@@ -1,6 +1,6 @@
 import { icon, type Icon } from './art';
 import { el } from './dom';
-import { say } from './strings';
+import { language, languageNames, say, speak } from './strings';
 
 /** Inside the app's own element, so that nothing stays open when the connection ends. */
 const host = () => document.getElementById('app')!;
@@ -34,14 +34,14 @@ export function askName(title: string, label: string, value: string, action: str
 	field.focus(); field.select();
 }
 
-export type Choice = { icon: Icon; text: string; run: () => void; on?: boolean };
+export type Choice = { icon?: Icon; lang?: string; text: string; run: () => void; on?: boolean };
 let closeMenu: (() => void) | undefined;
 /** The choices for one thing, beside [at], or rising from the bottom of a phone. */
 export function menu(title: string, at: HTMLElement | { x: number; y: number }, choices: Choice[]) {
 	closeMenu?.();
 	const before = document.activeElement as HTMLElement | null;
 	const close = () => { closeMenu = undefined; shade.remove(); if (before?.isConnected) before.focus(); };
-	const buttons = choices.map((choice) => el('button', { type: 'button', role: choice.on === undefined ? 'menuitem' : 'menuitemradio', ...(choice.on === undefined ? {} : { 'aria-checked': String(choice.on) }), click: () => { close(); choice.run(); } }, icon(choice.icon), el('span', {}, choice.text), ...(choice.on ? [icon('check')] : [])));
+	const buttons = choices.map((choice) => el('button', { type: 'button', role: choice.on === undefined ? 'menuitem' : 'menuitemradio', ...(choice.on === undefined ? {} : { 'aria-checked': String(choice.on) }), click: () => { close(); choice.run(); } }, ...(choice.icon ? [icon(choice.icon)] : []), el('span', choice.lang ? { lang: choice.lang } : {}, choice.text), ...(choice.on ? [icon('check')] : [])));
 	const list = el('div', { class: 'menu', role: 'menu', 'aria-label': title }, el('p', { class: 'of' }, title), ...buttons);
 	const shade = el('div', { class: 'shade', click: (event) => { if (event.target === shade) close(); }, contextmenu: (event) => { event.preventDefault(); close(); }, keydown: (event) => {
 		const step = { ArrowDown: 1, ArrowUp: -1 }[event.key as string];
@@ -54,4 +54,12 @@ export function menu(title: string, at: HTMLElement | { x: number; y: number }, 
 	list.style.setProperty('--x', `${Math.max(8, Math.min(x, innerWidth - list.offsetWidth - 8))}px`);
 	list.style.setProperty('--y', `${Math.max(8, y + list.offsetHeight > innerHeight - 8 ? (from ? from.top - list.offsetHeight - 4 : innerHeight - list.offsetHeight - 8) : y)}px`);
 	buttons[0]?.focus({ preventScroll: true });
+}
+
+/** The language of this page, by its own name. [changed] draws the page anew. */
+export function languageButton(className: string, changed: () => void) {
+	const button: HTMLElement = el('button', { type: 'button', class: `quiet language ${className}`, 'aria-haspopup': 'menu', 'aria-label': `${say.language}: ${languageNames[language]}`, title: say.language,
+		click: () => menu(say.language, button, Object.entries(languageNames).map(([tag, text]) => ({ text, lang: tag, on: tag === language, run: () => { if (tag !== language) { speak(tag); changed(); } } }))) },
+		icon('globe'), el('span', {}, languageNames[language]), icon('chevron-down'));
+	return button;
 }

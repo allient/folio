@@ -18,6 +18,7 @@ The browser can then follow the open note while it is written, zoom, go full scr
 - **Dragging** notes, books and folders onto a folder, the sidebar or the way back. **Move** does the same by touch or keyboard.
 - **Download** says what each file is for: a note as PDF or as a Folio file, a book as its original file.
 - **Send a book**: PDF and EPUB, up to 1 GB, chosen or dropped on the page.
+- **Language**: the page follows the browser's language. The globe (on the first screen, beside **Send a book**, and in the drawer on a phone) picks one of Folio's seven; the browser remembers it, and the connection goes on.
 
 The browser can't delete anything, put it in Trash or change what is written on a page. Books are not read there, only listed and downloaded.
 

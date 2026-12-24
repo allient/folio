@@ -42,7 +42,8 @@ Branch `feature/library-redesign` (from development). Delivery: merged locally w
 - [x] T1 (S1, S2, S3, S5-S9) web app: design, sections, menus, dialogs, drag and drop, drawer, downloads. Inline.
 - [x] T2 (S4, S6, S7, S10) tablet side: books, favourites and changes for the browser. Inline. High risk (stored data, contract): independent verifier.
 - [x] T3 (S1, S2, S3, S9) desktop app library. Delegated: independent surface (`apps/mobile/desktopApp`), runs in parallel.
-- [ ] T4 docs, AGENTS.md, checks, Folio Dev on the tablet.
+- [x] T4 docs, AGENTS.md, checks, Folio Dev on the tablet.
+- [x] T5 the right side of the web app ("esta parte ui d ela derecha no s eve bien ... no esta distirbuido corrretcamente espacios y horizontal pading") and a language picker ("make it multilnaguage too"; "use sam elanguage kipu is compatible": Kipu, checked, has English only, so Folio's seven). Inline. Checks: 9 unit tests; Chrome with a stand-in tablet from 390 to 2560 px, seven languages at three widths.
 
 ## Log
 

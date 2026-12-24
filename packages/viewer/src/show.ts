@@ -1,7 +1,7 @@
 import { icon } from './art';
 import { el, picture } from './dom';
 import { bookSender, downloads, type Asker, type Downloads } from './files';
-import { library } from './library';
+import { library, type Kept } from './library';
 import { Ask, Reply, type Blob, type Link } from './link';
 import type { Library } from './model';
 import { say } from './strings';
@@ -25,10 +25,16 @@ export async function show(link: Link, app: HTMLElement) {
 
 	const books = bookSender(link, tell);
 	const files = downloads(ask, tell);
-	const shelf = library(ask, tell, (id) => void open(id), leave, books.show, files, link.tablet);
-	const reader = noteView(ask, files, () => close(), leave);
-	app.replaceChildren(shelf.view, reader.view, status, books.zone);
-	reader.view.hidden = true; shelf.view.hidden = true;
+	let list: Library | undefined;
+	let shelf: ReturnType<typeof library>, reader: ReturnType<typeof noteView>;
+	const build = (was?: Kept) => {
+		shelf = library(ask, tell, (id) => void open(id), leave, books.show, files, link.tablet, () => translate(), was);
+		reader = noteView(ask, files, () => close(), leave);
+		reader.view.hidden = true; shelf.view.hidden = true;
+		app.replaceChildren(shelf.view, reader.view, status, books.zone);
+	};
+	/** The page anew in another language. The connection stays: a new one would need a yes on the tablet. */
+	const translate = () => { status.hidden = true; const was = shelf.leave(); reader.end(); build(was); if (list) arrange(list); shelf.resume(was); };
 
 	let opened = '';
 	const open = async (id: string) => {
@@ -38,21 +44,25 @@ export async function show(link: Link, app: HTMLElement) {
 	};
 	const close = () => { opened = ''; reader.empty(); link.ask(Ask.open, ''); reader.view.hidden = true; shelf.view.hidden = false; document.title = `${say.library} - Folio`; };
 
+	const arrange = (next: Library) => {
+		list = next;
+		books.allow(list.all); reader.alone(!list.all, !!list.edit); shelf.update(list); reader.live(list.live);
+		if (!list.all) { if (list.notes[0] && opened !== list.notes[0].id) void open(list.notes[0].id); }
+		else if (!opened) { shelf.view.hidden = false; document.title = `${say.library} - Folio`; }
+		else if (!list.notes.some((note) => note.id === opened)) close();
+	};
+	build();
+
 	try {
 		while (!left) {
 			const news = await link.next(files.part);
-			if (news.kind === Reply.library) {
-				const list = json<Library>(news);
-				books.allow(list.all); reader.alone(!list.all, !!list.edit); shelf.update(list); reader.live(list.live);
-				if (!list.all) { if (list.notes[0] && opened !== list.notes[0].id) void open(list.notes[0].id); }
-				else if (!opened) { shelf.view.hidden = false; document.title = `${say.library} - Folio`; }
-				else if (!list.notes.some((note) => note.id === opened)) close();
-			} else if (news.kind === Reply.note) {
+			if (news.kind === Reply.library) arrange(json<Library>(news));
+			else if (news.kind === Reply.note) {
 				const note = json<Note>(news);
-				if (note.id === opened) reader.update(note);
+				if (note.id === opened) reader!.update(note);
 			} else if (!books.answered(news)) waiting.shift()?.(news);
 		}
-	} catch (error) { if (!left) throw error; } finally { link.close(); shelf.end(); reader.end(); books.end(); }
+	} catch (error) { if (!left) throw error; } finally { link.close(); shelf!.end(); reader!.end(); books.end(); }
 }
 
 
