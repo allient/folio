@@ -214,6 +214,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     // The New note sheet's last colour, size and orientation, and the custom colours used lately.
     val paperStore = remember(context) { PaperColourStore(context) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showComputer by rememberSaveable { mutableStateOf(false) }
     var showPenSettings by remember { mutableStateOf(false) }
     if (showPenSettings) GlobalPenSettingsDialog { showPenSettings = false }
     var enableAfterFolderChoice by rememberSaveable { mutableStateOf(true) }
@@ -319,6 +320,12 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
         reader.purgeTrash(now, homePreferences.trashRetentionDays, purge.removedFolderIds)
     }
     val current = notebooks.firstOrNull { it.id == openNotebookId && it.deletedAt == 0L }
+    val shareView = androidx.compose.ui.platform.LocalView.current
+    val browserShare = remember { BrowserShare(context.applicationContext, { shareView.post(it) }, files, reader::receive) }
+    androidx.compose.runtime.DisposableEffect(browserShare) { onDispose { browserShare.stop() } }
+    val computerLink = remember { ComputerLink(context.applicationContext, { shareView.post(it) }, reader::receive) }
+    androidx.compose.runtime.DisposableEffect(computerLink) { onDispose { computerLink.stop() } }
+    LaunchedEffect(notebooks, repository.library, current?.id) { browserShare.update(notebooks, repository.library, current?.id); computerLink.update(notebooks, repository.library, current?.id) }
     BackHandler(enabled = current == null && homeBack != null && !importing) { homeBack?.invoke() }
     BackHandler(enabled = current != null && !importing) { openNotebookId = null }
     BackHandler(enabled = showSettings && !importing) { showSettings = false }
@@ -339,6 +346,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     Text(stringResource(R.string.main_open_failed_message), Modifier.padding(top = 14.dp))
                     Text(repository.loadError.orEmpty(), Modifier.padding(top = 14.dp), color = ChromeMuted, fontSize = 12.sp)
                 }
+                showComputer -> ComputerLinkScreen(computerLink) { showComputer = false }
                 showSettings -> {
                     val settings = backup.state
                     com.allient.folio.home.BackupSettingsScreen(
@@ -535,6 +543,9 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         } },
                         onOpenSettings = { showSettings = true },
                         onOpenPenSettings = { showPenSettings = true },
+                        // Waits for the first release of the desktop app.
+                        onOpenComputer = if (context.packageName.endsWith(".dev")) ({ showComputer = true }) else null,
+                        onOpenBrowser = { browserShare.show(null) },
                         onExportLibraryBackup = ::exportFullLibraryBackup,
                         templatePreview = { id, modifier -> NotebookPageThumbnail(NotebookPage(template = id), modifier) },
                         pagePreview = { id, paperColor, pageAspect, modifier ->
@@ -553,7 +564,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         } },
                     )
                 } }
-                else -> NotebookEditor(
+                else -> androidx.compose.runtime.CompositionLocalProvider(LocalShareNote provides { browserShare.show(current.id) }) { NotebookEditor(
                     notebook = current,
                     repository = repository,
                     onBack = { openNotebookId = null },
@@ -566,7 +577,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     onNotebookChange = { changed -> repository.saveNotes(repository.notebooks.map { if (it.id == changed.id) changed else it }) },
                     saveError = repository.saveError,
                     startInFocusMode = homePreferences.startFullscreen,
-                )
+                ) }
             }
             androidx.compose.animation.AnimatedVisibility(repository.loading || !openingDone, enter = androidx.compose.animation.EnterTransition.None,
                 exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(300))) {
@@ -588,6 +599,8 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
             repository.officeImportPrompt?.let { OfficeImportDialog(it.landscape, repository::answerOfficeImport) }
             repository.fontDownloadPrompt?.let { prompt -> FontDownloadDialog(prompt, repository::answerFontDownload) }
             ownFlow.Dialogs()
+            BrowserShareUi(browserShare)
+            ComputerLinkUi(computerLink) { showComputer = true }
             (importError ?: repository.importError ?: repository.audioError)?.let { message ->
                 AlertDialog(onDismissRequest = { importError = null; repository.clearImportError(); repository.clearAudioError() }, title = { Text(stringResource(R.string.main_operation_failed)) }, text = { Text(message) }, confirmButton = { TextButton(onClick = { importError = null; repository.clearImportError(); repository.clearAudioError() }) { Text(stringResource(R.string.main_ok)) } })
             }

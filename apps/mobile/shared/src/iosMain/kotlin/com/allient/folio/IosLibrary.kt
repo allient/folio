@@ -74,7 +74,7 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
     /** The library as it is now, to be written off the main thread. */
     fun backup(): IosLibraryCopy = IosLibraryCopy(core.notebooks, core.library, books.backup())
 
-    /** Adds what [IosArchives.read] found. */
+    /** Adds what [FolioArchives.read] found. */
     fun add(imported: ImportedArchive) {
         if (imported.settings.folders.isNotEmpty() || imported.settings.downloaded.isNotEmpty()) {
             core.updateLibrary(core.library.copy(folders = core.library.folders + imported.settings.folders, downloaded = core.library.downloaded + imported.settings.downloaded))
@@ -644,10 +644,10 @@ fun NotebookPage.lockedLayers(): Set<String> = layers.filter { it.locked }.map {
 /** Shapes and fills: drawn from their own points under the pen canvas, which could only redraw them as pen lines. */
 fun isDrawnShape(stroke: InkStroke) = stroke.filled || stroke.engine == "shape-v1" || stroke.engine == "fill-cut-v1"
 
-/** A library at one moment, for [IosArchives.exportLibrary]. */
+/** A library at one moment, for [FolioArchives.exportLibrary]. */
 class IosLibraryCopy internal constructor(private val notebooks: List<Notebook>, private val settings: LibrarySettings, private val books: List<ImportedBook>) {
     @Throws(Exception::class)
-    fun write(archives: IosArchives): String = archives.exportLibrary(notebooks, settings, books)
+    fun write(archives: FolioArchives): String = archives.exportLibrary(notebooks, settings, books)
 }
 
 /** A study cover waiting for review. */

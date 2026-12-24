@@ -25,7 +25,8 @@
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/docs/**"
+        "$TURBO_ROOT$/docs/**",
+        "$TURBO_ROOT$/packages/viewer/built/**"
       ],
       "outputs": [
         "dist/**"

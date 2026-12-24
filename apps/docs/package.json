@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "bunx --bun astro dev",
-    "build": "bunx --bun astro build && bun scripts/agent-files.mjs",
+    "build": "bunx --bun astro build && bun scripts/agent-files.mjs && bun scripts/viewer.mjs",
     "preview": "bunx --bun astro preview",
     "check": "bunx --bun astro check",
     "deploy": "bunx wrangler deploy"

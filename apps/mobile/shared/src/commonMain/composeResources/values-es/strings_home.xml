@@ -376,6 +376,10 @@
     <string name="prefs_pen_pressure_detail">Ignora el lápiz flotante y los toques ligeros en notas, lector y biblioteca; curvas de presión</string>
     <string name="prefs_backup_title">Copia de seguridad</string>
     <string name="prefs_backup_detail">Carpeta de copias local, copia ahora, exportar y restaurar</string>
+    <string name="prefs_browser_title">Mostrar en un navegador</string>
+    <string name="prefs_browser_detail">Ve tus notas en vivo en un ordenador o teléfono de tu wifi</string>
+    <string name="prefs_computer_title">Ver en un ordenador</string>
+    <string name="prefs_computer_detail">Envía tus notas a Folio para Mac o Windows por tu Wi-Fi</string>
     <string name="prefs_reset">Restablecer valores predeterminados</string>
     <string name="prefs_reset_title">¿Restablecer las preferencias?</string>
     <string name="prefs_reset_text">El color de acento, las esquinas, la vista, el orden, la pantalla completa y la retención de la papelera vuelven a sus valores predeterminados. Tus cuadernos y libros no cambian.</string>

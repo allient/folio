@@ -1,0 +1,184 @@
+package com.allient.folio.desktop
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.draganddrop.dragAndDropTarget
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draganddrop.DragAndDropEvent
+import androidx.compose.ui.draganddrop.DragAndDropTarget
+import androidx.compose.ui.draganddrop.awtTransferable
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.KeyShortcut
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.MenuBar
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
+import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
+import com.allient.folio.FolioColors
+import com.allient.folio.FolioTheme
+import com.allient.folio.desktop.resources.Res
+import com.allient.folio.desktop.resources.app_icon
+import com.allient.folio.desktop.resources.book_send
+import com.allient.folio.desktop.resources.cancel
+import com.allient.folio.desktop.resources.file_menu
+import com.allient.folio.desktop.resources.full_screen
+import com.allient.folio.desktop.resources.link_title
+import com.allient.folio.desktop.resources.ok
+import com.allient.folio.desktop.resources.open_file
+import com.allient.folio.desktop.resources.pdf_notebook
+import com.allient.folio.desktop.resources.remove
+import com.allient.folio.desktop.resources.remove_body
+import com.allient.folio.desktop.resources.remove_title
+import com.allient.folio.desktop.resources.search
+import com.allient.folio.desktop.resources.view_menu
+import com.allient.folio.home.HomePreferences
+import com.allient.folio.toSafeFileName
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import java.awt.Desktop
+import java.awt.Dimension
+import java.awt.FileDialog
+import java.awt.datatransfer.DataFlavor
+import java.io.File
+
+/** Choosing files, which only the window can do. */
+internal interface Choose {
+    fun folioFile()
+    fun books()
+    /** Asks where to put the PDF of the open note, or of its page [only], and makes it. */
+    fun pdf(only: Int?)
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = HomePreferences(), choose: Choose, fullScreen: Boolean = false, onFullScreen: () -> Unit = {}) {
+    var over by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
+    val drop = remember(state) { object : DragAndDropTarget {
+        override fun onEntered(event: DragAndDropEvent) { over = true }
+        override fun onExited(event: DragAndDropEvent) { over = false }
+        override fun onEnded(event: DragAndDropEvent) { over = false }
+        override fun onDrop(event: DragAndDropEvent): Boolean {
+            val files = runCatching { event.awtTransferable.getTransferData(DataFlavor.javaFileListFlavor) as List<*> }.getOrNull()
+            return state.dropped(files.orEmpty().filterIsInstance<File>())
+        }
+    } }
+    FolioTheme(preferences) {
+        Surface(Modifier.fillMaxSize().dragAndDropTarget({ true }, drop), color = FolioColors.Background, contentColor = FolioColors.Ink) { Box(Modifier.fillMaxSize()) {
+            val library = state.library; val note = state.notebook
+            when {
+                library == null -> Welcome(state::chooseTablet, choose::folioFile, if (state.isKept) { { removing = true } } else null)
+                note != null -> {
+                    val live = state.connection?.live?.takeIf { it.first == note.id }
+                    NotebookViewer(note, state.pictures, live?.let { Following(state.following, it.second, state::follow) }, choose::pdf, fullScreen, onFullScreen) { state.show(null) }
+                }
+                else -> LibraryScreen(library, state, choose, if (state.isKept) { { removing = true } } else null)
+            }
+            Column(Modifier.align(Alignment.BottomEnd).padding(16.dp).width(320.dp), Arrangement.spacedBy(8.dp)) { PdfCard(state); BooksCard(state) }
+            if (over) Box(Modifier.fillMaxSize().border(3.dp, FolioColors.Sage))
+            if (state.opening) Box(Modifier.fillMaxSize().background(FolioColors.Background.copy(alpha = .7f)).testTag("opening"), Alignment.Center) { CircularProgressIndicator() }
+            state.problem?.let { problem ->
+                AlertDialog({ state.problem = null }, { TextButton({ state.problem = null }) { Text(stringResource(Res.string.ok)) } }, Modifier.testTag("problem"), text = { Text(stringResource(problem)) })
+            }
+            state.getting?.let { TabletDialog(it, { tablet -> state.get(tablet) }, state::sameCode, state::stopGetting) }
+            if (removing) AlertDialog({ removing = false },
+                { TextButton({ removing = false; state.removeKept() }, Modifier.testTag("remove-confirm")) { Text(stringResource(Res.string.remove), color = FolioColors.Danger) } },
+                dismissButton = { TextButton({ removing = false }) { Text(stringResource(Res.string.cancel)) } },
+                title = { Text(stringResource(Res.string.remove_title)) }, text = { Text(stringResource(Res.string.remove_body)) })
+        } }
+    }
+}
+
+fun main(args: Array<String>) {
+    val workspace = Workspace()
+    Runtime.getRuntime().addShutdownHook(Thread(workspace::close))
+    val data = KeptLibrary.directory()
+    val kept = KeptLibrary(data, KeyVault.system(data))
+    val asked = MutableStateFlow(args.firstOrNull()?.let(::File))
+    // A Mac hands over a double-clicked file with an event, Windows as an argument.
+    if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_OPEN_FILE))
+        Desktop.getDesktop().setOpenFileHandler { event -> asked.value = event.files.firstOrNull() }
+    application {
+        val windowState = rememberWindowState(size = DpSize(1180.dp, 820.dp))
+        val mac = System.getProperty("os.name").startsWith("Mac")
+        val fullScreen = windowState.placement == WindowPlacement.Fullscreen
+        fun turnFullScreen() { windowState.placement = if (fullScreen) WindowPlacement.Floating else WindowPlacement.Fullscreen }
+        Window(::exitApplication, windowState, title = "Folio", icon = painterResource(Res.drawable.app_icon), onPreviewKeyEvent = { event ->
+            (event.type == KeyEventType.KeyDown && (event.key == Key.F11 || fullScreen && event.key == Key.Escape)).also { if (it) turnFullScreen() }
+        }) {
+            val scope = rememberCoroutineScope()
+            val state = remember { DesktopState(workspace, kept, scope) }
+            val open = stringResource(Res.string.open_file); val sendBook = stringResource(Res.string.book_send); val savePdf = stringResource(Res.string.pdf_notebook)
+            val choose = object : Choose {
+                private fun files(title: String, several: Boolean, vararg ends: String): List<File> {
+                    val dialog = FileDialog(window, title, FileDialog.LOAD)
+                    dialog.isMultipleMode = several
+                    dialog.setFilenameFilter { _, name -> ends.any { name.endsWith(it, true) } }
+                    dialog.isVisible = true
+                    return dialog.files.toList()
+                }
+                override fun folioFile() { files(open, false, ".folio", ".knotes").firstOrNull()?.let(state::open) }
+                override fun books() { files(sendBook, true, ".pdf", ".epub").takeIf { it.isNotEmpty() }?.let(state::send) }
+                override fun pdf(only: Int?) {
+                    val note = state.notebook ?: return
+                    val dialog = FileDialog(window, savePdf, FileDialog.SAVE)
+                    dialog.file = (if (only == null) note.title else "${note.title} ${only + 1}").toSafeFileName("Folio") + ".pdf"
+                    dialog.isVisible = true
+                    val name = dialog.file ?: return
+                    state.savePdf(note, only, File(dialog.directory, if (name.endsWith(".pdf", true)) name else "$name.pdf"))
+                }
+            }
+            LaunchedEffect(Unit) {
+                window.minimumSize = Dimension(480, 400)
+                // A file handed over at the start wins; otherwise the notes from last time.
+                if (asked.value == null) state.reopen().join()
+                asked.filterNotNull().collect { file ->
+                    asked.value = null // so the same file can be asked for again
+                    state.open(file).join()
+                    window.toFront()
+                }
+            }
+            MenuBar {
+                Menu(stringResource(Res.string.file_menu)) {
+                    Item(stringResource(Res.string.link_title), onClick = state::chooseTablet)
+                    Item(open, shortcut = KeyShortcut(Key.O, meta = mac, ctrl = !mac), onClick = choose::folioFile)
+                    Item(sendBook, onClick = choose::books)
+                    Item(savePdf, enabled = state.notebook != null, shortcut = KeyShortcut(Key.S, meta = mac, ctrl = !mac)) { choose.pdf(null) }
+                }
+                Menu(stringResource(Res.string.view_menu)) {
+                    Item(stringResource(Res.string.search), enabled = state.library != null, shortcut = KeyShortcut(Key.F, meta = mac, ctrl = !mac), onClick = state::search)
+                    Item(stringResource(Res.string.full_screen), shortcut = if (mac) KeyShortcut(Key.F, meta = true, ctrl = true) else null, onClick = ::turnFullScreen)
+                }
+            }
+            DesktopApp(state, choose = choose, fullScreen = fullScreen, onFullScreen = ::turnFullScreen)
+        }
+    }
+}

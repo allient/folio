@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Show on a computer": the screen that sends the notes to Folio for Mac and Windows. -->
+<resources>
+    <string name="link_title">Mostrar em um computador</string>
+    <string name="link_back">Voltar</string>
+    <string name="link_intro">O Folio para Mac e Windows pode mostrar suas notas. Elas vão direto deste dispositivo para o seu computador pela sua própria rede Wi-Fi, criptografadas, até você parar ou sair do Folio.</string>
+    <string name="link_waiting">Aguardando seu computador</string>
+    <string name="link_steps">No computador, abra o Folio, escolha Trazer notas do tablet e depois %1$s. Se não aparecer, digite %2$s lá.</string>
+    <string name="link_no_network">Conecte este dispositivo à mesma rede Wi-Fi do computador e abra esta tela novamente.</string>
+    <string name="link_ask_title">%1$s é o seu computador?</string>
+    <string name="link_ask_body">Permita somente se o computador mostrar este mesmo código. Depois confirme também no computador. Ele receberá uma cópia de todas as suas notas e poderá enviar livros para cá.</string>
+    <string name="link_yes">Mesmo código</string>
+    <string name="link_no">Não permitir</string>
+    <string name="link_connected">Conectado a %1$s</string>
+    <string name="link_connected_body">Ele mostra suas notas enquanto você escreve. Você pode fechar esta tela: o compartilhamento continua até você tocar em Parar ou sair do Folio.</string>
+    <string name="link_permission_title">O Folio precisa da sua rede local</string>
+    <string name="link_permission_body">O Android pergunta antes que um app possa se comunicar com outros dispositivos do seu Wi-Fi. O Folio usa isso somente para mostrar suas notas onde você disser.</string>
+    <string name="link_allow">Permitir</string>
+    <string name="link_known">Computadores que se conectam sem código</string>
+    <string name="link_forget">Esquecer</string>
+    <string name="link_blocked_title">Muitas tentativas</string>
+    <string name="link_blocked_body">Várias tentativas de conexão terminaram sem a sua aprovação, então o Folio parou de responder a computadores novos. Volte e abra esta tela novamente para continuar.</string>
+</resources>

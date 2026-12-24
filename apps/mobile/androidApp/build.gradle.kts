@@ -24,6 +24,7 @@ kotlin {
     }
 }
 dependencies {
+    implementation(project(":link"))
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // Handwriting to text (lasso → Convert to text). Language models download on first use.
     implementation("com.google.mlkit:digital-ink-recognition:19.0.0")
@@ -79,6 +80,8 @@ val uploadKey = Properties().apply {
 fun uploadSetting(key: String, env: String): String? = uploadKey.getProperty(key) ?: System.getenv(env)
 
 android {
+    // The web app of Show in a browser, one file made by packages/viewer.
+    sourceSets["main"].assets.srcDir("../../../packages/viewer/built")
     namespace = "com.allient.folio"
     compileSdk {
         version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = 2 }

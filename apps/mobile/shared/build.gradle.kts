@@ -8,6 +8,19 @@ plugins {
 }
 
 kotlin {
+    // What iPad and desktop share but Android has its own version of (the .folio archive reader).
+    applyDefaultHierarchyTemplate {
+        common {
+            group("portable") {
+                withJvm()
+                group("ios") { withIos() }
+            }
+        }
+    }
+
+    // The desktop app (Mac, Windows).
+    jvm { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }
+
     // Android ships today. The iOS targets stay so commonMain can't drift onto Android-only APIs;
     // Android builds don't compile them. Check with :shared:compileKotlinIosSimulatorArm64.
     listOf(
@@ -49,6 +62,8 @@ kotlin {
         }
         iosMain.dependencies {
             implementation(libs.androidx.sqlite.bundled)
+        }
+        getByName("portableMain").dependencies {
             implementation(libs.zstd.kmp.okio)
         }
         commonMain.dependencies {
@@ -65,6 +80,10 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+        }
+        jvmTest.dependencies {
+            // Compose reads the machine's Skia even for colours and shapes.
+            implementation(compose.desktop.currentOs)
         }
     }
 }

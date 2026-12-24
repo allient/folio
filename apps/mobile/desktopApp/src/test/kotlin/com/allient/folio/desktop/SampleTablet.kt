@@ -1,0 +1,58 @@
+package com.allient.folio.desktop
+
+import com.allient.folio.LibraryFeed
+import com.allient.folio.Notebook
+import com.allient.folio.SharedLibrary
+import com.allient.folio.home.LibrarySettings
+import com.allient.folio.home.NoteFolder
+import com.allient.folio.link.LinkAsk
+import com.allient.folio.link.LinkReply
+import com.allient.folio.link.LinkServer
+import com.allient.folio.link.PairedDevice
+import com.allient.folio.link.TabletSide
+import com.allient.folio.link.ViewReply
+import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+/** The sharing side of Folio with the sample notes, over the real protocol and the shared code the tablet runs. */
+internal class SampleTablet(private val directory: File, private val allow: Boolean = true, notes: List<Notebook> = SampleLibrary.notebooks) : TabletSide, AutoCloseable {
+    val devices = CopyOnWriteArrayList<PairedDevice>(); @Volatile var asked = 0; val compared = CountDownLatch(1)
+    /** Every page and file that went out. */
+    val sent = CopyOnWriteArrayList<String>()
+    val books = CopyOnWriteArrayList<String>()
+    @Volatile var hold = false
+    /** Runs before a question is answered. */
+    @Volatile var onAsk: ((Int) -> Unit)? = null
+    private var folders = listOf(NoteFolder("med", "Medicine"), NoteFolder("cardio", "Cardiology", parentId = "med"))
+    @Volatile var notes = notes; private set
+    @Volatile private var now = SharedLibrary(notes, LibrarySettings(folders), null)
+    private val feed = LibraryFeed { path -> File(path).takeIf { it.isFile }?.run { "${length()} ${lastModified()}" } }
+    val server = LinkServer(this).also { it.start() }
+
+    fun share(notes: List<Notebook> = this.notes, live: String? = now.live?.id) { this.notes = notes; now = SharedLibrary(notes, LibrarySettings(folders), live); server.changed() }
+    fun edit(id: String, change: (Notebook) -> Notebook) = share(notes.map { if (it.id == id) change(it) else it })
+
+    override val name = "My tablet"
+    override fun paired() = devices.toList()
+    override fun remember(device: PairedDevice) { devices += device }
+    override fun blocked() = Unit
+    override fun approve(name: String, code: String, gone: () -> Boolean): Boolean { asked++; compared.await(10, TimeUnit.SECONDS); return allow }
+    override fun connected(computer: PairedDevice) = feed.begin()
+    override fun left(computer: PairedDevice) = Unit
+    override fun news() = feed.next(now)?.let { ViewReply(it.kind, it.text.toByteArray()) }
+    override fun answer(ask: Int, body: ByteArray): ViewReply {
+        while (hold) Thread.sleep(10)
+        onAsk?.invoke(ask)
+        val what = String(body); sent += what
+        return when (ask) {
+            LinkAsk.PAGE -> feed.page(now, what.substringBefore('\n'), what.substringAfter('\n'))?.let { ViewReply(LinkReply.PAGE, it) }
+            LinkAsk.FILE -> feed.file(now, what)?.let(::File)?.let { ViewReply(LinkReply.FILE, it.readBytes()) }
+            else -> null
+        } ?: ViewReply(LinkReply.NONE)
+    }
+    override fun expectBook(name: String, size: Long) = if (name.endsWith(".pdf")) File(directory, "books/$name").apply { parentFile.mkdirs() } else null
+    override fun takeBook(file: File): Boolean { books += "${file.name} ${file.length()}"; return true }
+    override fun close() { compared.countDown(); hold = false; server.close() }
+}

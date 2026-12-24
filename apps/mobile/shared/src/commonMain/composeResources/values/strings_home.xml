@@ -383,6 +383,10 @@
     <string name="prefs_pen_pressure_detail">Ignore hovering and light contact in notes, the reader and the library; pressure curves</string>
     <string name="prefs_backup_title">Backup</string>
     <string name="prefs_backup_detail">Local backup folder, back up now, export and restore</string>
+    <string name="prefs_browser_title">Show in a browser</string>
+    <string name="prefs_browser_detail">See your notes live on a computer or phone on your Wi-Fi</string>
+    <string name="prefs_computer_title">Show on a computer</string>
+    <string name="prefs_computer_detail">Send your notes to Folio for Mac or Windows over your Wi-Fi</string>
     <string name="prefs_reset">Reset to defaults</string>
     <string name="prefs_reset_title">Reset preferences?</string>
     <string name="prefs_reset_text">Accent colour, corners, view, sort, fullscreen and Trash retention return to their defaults. Your notebooks and books are not changed.</string>

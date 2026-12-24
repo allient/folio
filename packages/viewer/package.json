@@ -1,0 +1,15 @@
+{
+  "name": "@folio/viewer",
+  "private": true,
+  "type": "module",
+  "description": "Web app that shows a note from the tablet in a browser. One file, served by the website and by the Android app.",
+  "scripts": {
+    "make": "bun build.mjs",
+    "test": "bun build.mjs --check && bun test"
+  },
+  "devDependencies": {
+    "@noble/ciphers": "2.5.0",
+    "@noble/curves": "2.5.2",
+    "@noble/hashes": "2.5.1"
+  }
+}
