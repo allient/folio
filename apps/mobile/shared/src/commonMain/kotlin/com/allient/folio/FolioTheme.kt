@@ -34,13 +34,14 @@ fun folioColorScheme(accent: AccentPreset, dark: Boolean = false): ColorScheme =
     secondary = FolioColors.Ink, onSecondary = Color.White, secondaryContainer = accent.soft, onSecondaryContainer = FolioColors.Ink,
     tertiary = accent.primary,
     background = FolioColors.Background, onBackground = FolioColors.Ink, surface = FolioColors.Surface, onSurface = FolioColors.Ink,
-    onSurfaceVariant = FolioColors.Muted, outline = FolioColors.Line, outlineVariant = FolioColors.Hairline,
+    surfaceVariant = FolioColors.SurfaceRaised, onSurfaceVariant = FolioColors.Muted, outline = FolioColors.Line, outlineVariant = FolioColors.Hairline,
+    inverseSurface = FolioColors.Ink, inverseOnSurface = FolioColors.Surface,
     surfaceTint = Color.Transparent,
     surfaceContainerLowest = FolioColors.Surface, surfaceContainerLow = FolioColors.Background,
-    // Menus, dialogs and sheets: the surface warmed with a touch of the chosen accent.
-    surfaceContainer = lerp(FolioColors.Surface, accent.soft, .35f),
-    surfaceContainerHigh = lerp(FolioColors.Surface, accent.soft, .6f),
-    surfaceContainerHighest = accent.soft,
+    // Menus, dialogs and sheets are plain surfaces: colour is kept for what is chosen, not for what lies underneath.
+    surfaceContainer = FolioColors.Surface,
+    surfaceContainerHigh = FolioColors.Surface,
+    surfaceContainerHighest = FolioColors.Tile,
 )
 
 /** The dark theme: warm-neutral dark greens from the brand ink, the accent kept as it is. Menus and dialogs lift a little with the accent. */
@@ -53,11 +54,12 @@ private fun folioDarkColorScheme(accent: AccentPreset): ColorScheme {
         secondary = FolioColors.Ink, onSecondary = FolioColors.Background, secondaryContainer = soft, onSecondaryContainer = FolioColors.Ink,
         tertiary = primary,
         background = FolioColors.Background, onBackground = FolioColors.Ink, surface = surface, onSurface = FolioColors.Ink,
-        onSurfaceVariant = FolioColors.Muted, outline = FolioColors.Line, outlineVariant = FolioColors.Hairline,
+        surfaceVariant = FolioColors.SurfaceRaised, onSurfaceVariant = FolioColors.Muted, outline = FolioColors.Line, outlineVariant = FolioColors.Hairline,
+        inverseSurface = FolioColors.Ink, inverseOnSurface = FolioColors.Surface,
         surfaceTint = Color.Transparent,
         surfaceContainerLowest = FolioColors.Background, surfaceContainerLow = surface,
-        surfaceContainer = lerp(surface, accent.primary, .08f),
-        surfaceContainerHigh = lerp(surface, accent.primary, .14f),
+        surfaceContainer = FolioColors.SurfaceRaised,
+        surfaceContainerHigh = FolioColors.SurfaceRaised,
         surfaceContainerHighest = soft,
     )
 }
@@ -73,7 +75,7 @@ fun folioDark(preferences: HomePreferences): Boolean = when (preferences.theme) 
 fun folioShapes(corners: String): Shapes = when (corners) {
     "sharp" -> Shapes(RoundedCornerShape(2.dp), RoundedCornerShape(3.dp), RoundedCornerShape(4.dp), RoundedCornerShape(6.dp), RoundedCornerShape(6.dp))
     "soft" -> Shapes(RoundedCornerShape(12.dp), RoundedCornerShape(18.dp), RoundedCornerShape(24.dp), RoundedCornerShape(30.dp), RoundedCornerShape(34.dp))
-    else -> Shapes(RoundedCornerShape(8.dp), RoundedCornerShape(12.dp), RoundedCornerShape(16.dp), RoundedCornerShape(24.dp), RoundedCornerShape(28.dp))
+    else -> Shapes(RoundedCornerShape(14.dp), RoundedCornerShape(12.dp), RoundedCornerShape(16.dp), RoundedCornerShape(24.dp), RoundedCornerShape(28.dp))
 }
 
 @Composable

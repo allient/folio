@@ -324,16 +324,14 @@
     <string name="main_opening">नोटबुक खुल रही हैं…</string>
     <string name="main_open_failed_title">आपकी नोटबुक खोली नहीं जा सकीं</string>
     <string name="main_open_failed_message">आपका मौजूदा लोकल डेटा सुरक्षित रखा गया है। फिर से कोशिश करने के लिए Folio बंद करके दोबारा खोलें।</string>
-    <string name="main_reminder_enabled">हाल के बदलावों का 3 दिनों से बैकअप नहीं हुआ है। सेटिंग में स्मार्ट बैकअप जांचें, या अभी एक कॉपी एक्सपोर्ट करें।</string>
-    <string name="main_reminder_disabled">हाल के बदलावों का 3 दिनों से बैकअप नहीं हुआ है। स्मार्ट बैकअप चालू करें ताकि Folio आपके लिए कॉपी सेव करे, या अभी एक एक्सपोर्ट करें।</string>
+    <string name="main_reminder_enabled">3 दिनों से बैकअप नहीं हुआ।</string>
+    <string name="main_reminder_disabled">आपके नोट्स का बैकअप नहीं है।</string>
     <string name="main_export_backup">बैकअप एक्सपोर्ट करें</string>
     <string name="main_settings">सेटिंग</string>
     <string name="main_turn_on">चालू करें</string>
     <string name="main_save_failed">बदलाव सेव नहीं हो सके: %1$s</string>
     <string name="main_retry">फिर कोशिश करें</string>
     <string name="main_importing_book">किताब इंपोर्ट हो रही है…</string>
-    <string name="main_book_read">पढ़ी गई %1$s</string>
-    <string name="main_book_added">जोड़ी गई %1$s</string>
     <string name="main_book_new">नई</string>
     <string name="main_notebook_copy">%1$s की कॉपी</string>
     <string name="main_export_failed">यह नोटबुक एक्सपोर्ट नहीं हो सकी।</string>
@@ -487,8 +485,6 @@
         <item quantity="one">पिछला बैकअप %1$s · %2$d वर्शन · %3$s</item>
         <item quantity="other">पिछला बैकअप %1$s · %2$d वर्शन · %3$s</item>
     </plurals>
-    <string name="tools_scroll_pens_back">बाईं ओर और पेन</string>
-    <string name="tools_scroll_pens_forward">दाईं ओर और पेन</string>
     <string name="block_text_title">टेक्स्ट</string>
     <string name="block_text_color">टेक्स्ट का रंग</string>
     <string name="block_text_color_named">टेक्स्ट का रंग %1$s</string>

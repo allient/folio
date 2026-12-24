@@ -29,9 +29,9 @@ import kotlin.math.roundToInt
 internal const val LEGACY_WORD_MIME = "application/msword"
 internal const val LEGACY_POWERPOINT_MIME = "application/vnd.ms-powerpoint"
 
-/** Word and PowerPoint files, by extension: the reader can't show them, so they always become notebooks. */
+/** Word and PowerPoint files and Anki decks, by extension: the reader can't show them, so they always become notebooks. */
 internal val NOTEBOOK_ONLY_IMPORTS: Map<String, String> = OfficeRenderer.Kind.entries.associate { it.extension to it.mimeType } +
-    mapOf("doc" to LEGACY_WORD_MIME, "ppt" to LEGACY_POWERPOINT_MIME)
+    mapOf("doc" to LEGACY_WORD_MIME, "ppt" to LEGACY_POWERPOINT_MIME) + AnkiImport.extensions.associateWith { AnkiImport.MIME }
 
 /**
  * Lays out a Word (.docx) or PowerPoint (.pptx) file and prints it to a PDF, fully offline: an off-screen WebView

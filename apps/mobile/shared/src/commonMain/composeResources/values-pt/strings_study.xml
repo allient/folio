@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sidebar_today">Estudar</string>
+    <string name="home_new">Novo</string>
+    <string name="nav_library">Biblioteca</string>
+    <string name="nav_folders">Pastas</string>
+    <string name="nav_search">Buscar</string>
+    <string name="home_page_chip">Página %1$d</string>
+    <string name="home_page_of">de %1$d</string>
+    <string name="study_start">Começar a sessão</string>
+    <string name="study_continue">Continuar</string>
+    <string name="study_length">Duração da sessão</string>
+    <string name="study_read">Ler %1$s</string>
+    <string name="study_map">Trabalhar em %1$s</string>
+    <string name="study_now">Agora</string>
+    <string name="study_empty_title">Sua próxima sessão aparecerá aqui</string>
+    <string name="study_empty_text">Abra um livro, comece uma tela infinita ou cubra parte de uma página para criar um cartão.</string>
+    <string name="study_exams">Provas</string>
+    <string name="study_add_exam">Adicionar data de prova</string>
+    <string name="study_exam_which">Para qual pasta é?</string>
+    <string name="study_exam_folder_hint">A data da prova pertence a uma pasta, para o Folio mostrar quantos cartões dela você lembra.</string>
+    <string name="study_exam_no_folders">Crie uma pasta primeiro e depois defina a data da prova.</string>
+    <string name="study_exam_remove">Remover data</string>
+    <string name="study_exam_save">Salvar</string>
+    <string name="study_exam_today">hoje</string>
+    <string name="study_exam_tomorrow">amanhã</string>
+    <string name="study_exam_edit">Alterar a data da prova de %1$s</string>
+    <string name="study_remembered">%1$d de %2$d cartões lembrados</string>
+    <string name="study_no_cards_yet">Ainda não há cartões nesta pasta</string>
+    <string name="study_make_cards">Para criar um cartão, abra uma página e escolha Estudar e depois Desenhar tampas.</string>
+    <string name="study_step_review">Revisar</string>
+    <string name="study_step_read">Ler</string>
+    <string name="study_step_map">Mapa</string>
+    <string name="study_pause">Pausar</string>
+    <string name="study_resume">Retomar</string>
+    <string name="study_next">Próximo: %1$s</string>
+    <string name="study_finish">Concluir</string>
+    <string name="study_end">Encerrar a sessão</string>
+    <string name="study_time_up">Tempo esgotado</string>
+    <string name="study_time_left">Restam %1$s</string>
+    <plurals name="study_minutes">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="many">%1$d minutos</item>
+        <item quantity="other">%1$d minutos</item>
+    </plurals>
+    <plurals name="study_review_cards">
+        <item quantity="one">Revisar %1$d cartão</item>
+        <item quantity="many">Revisar %1$d cartões</item>
+        <item quantity="other">Revisar %1$d cartões</item>
+    </plurals>
+    <plurals name="study_exam_days">
+        <item quantity="one">em %1$d dia</item>
+        <item quantity="many">em %1$d dias</item>
+        <item quantity="other">em %1$d dias</item>
+    </plurals>
+    <string name="study_reminder">Lembrete diário</string>
+    <string name="study_reminder_off">Desativado</string>
+    <string name="study_reminder_at">Por volta das %1$s</string>
+    <string name="study_reminder_text">O Folio avisa uma vez por dia quando há cartões para revisar. Num dia sem nada, ele não diz nada.</string>
+    <string name="study_reminder_on">Ativar</string>
+    <string name="study_reminder_save">Salvar</string>
+    <string name="study_reminder_turn_off">Desativar</string>
+    <string name="study_reminder_blocked">As notificações do Folio estão desativadas, então o lembrete não pode aparecer.</string>
+    <string name="study_reminder_allow">Abrir configurações</string>
+</resources>

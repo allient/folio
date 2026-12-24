@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_place">%1$s, Seite %2$d</string>
+    <string name="review_place_of">%1$d von %2$d</string>
+    <string name="review_open_page">Seite öffnen</string>
+    <string name="review_undo">Rückgängig</string>
+    <string name="review_close">Wiederholung schließen</string>
+    <string name="review_card_hidden">Karte mit verdeckter Antwort. Zum Anzeigen tippen.</string>
+    <string name="review_card_shown">Antwort sichtbar</string>
+    <string name="reminder_channel">Lernerinnerung</string>
+    <string name="reminder_text">Zum Starten tippen. Du kannst jederzeit aufhören.</string>
+    <string name="widget_name">Lernen und Notizen</string>
+    <string name="widget_description">Fällige Karten, deine letzte Notiz und eine neue Notiz.</string>
+    <string name="widget_nothing_due">Nichts zu wiederholen</string>
+    <string name="widget_continue">Weiter mit %1$s</string>
+    <string name="widget_open_folio">Folio öffnen</string>
+    <string name="widget_new_note">Neue Notiz</string>
+    <string name="quick_note_title">Notiz, %1$s</string>
+    <plurals name="cards_to_review">
+        <item quantity="one">%1$d Karte zu wiederholen</item>
+        <item quantity="other">%1$d Karten zu wiederholen</item>
+    </plurals>
+    <string name="scan_title">Scan, %1$s</string>
+    <string name="scan_paper">Papier scannen</string>
+    <string name="scan_unavailable">Der Scanner ist auf diesem Gerät nicht verfügbar. Er braucht die Google Play-Dienste. Du kannst stattdessen ein Foto der Seite einfügen.</string>
+    <string name="scan_failed">Der Scan konnte nicht gelesen werden. Versuche es noch einmal.</string>
+    <string name="app_lock_title">Folio ist gesperrt</string>
+    <string name="app_lock_text">Entsperren, um deine Notizen und Bücher zu sehen.</string>
+    <string name="app_lock_open">Entsperren</string>
+    <string name="app_lock_needs_title">Richte zuerst eine Displaysperre ein</string>
+    <string name="app_lock_needs_text">Folio öffnet sich mit Fingerabdruck, Gesicht, PIN, Muster oder Passwort dieses Geräts. Bisher ist nichts davon eingerichtet.</string>
+    <string name="restore_password_title">Dieses Backup hat ein Passwort</string>
+    <string name="restore_password_label">Backup-Passwort</string>
+    <string name="restore_password_open">Wiederherstellen</string>
+    <string name="sync_last">Zuletzt geprüft: %1$s</string>
+</resources>

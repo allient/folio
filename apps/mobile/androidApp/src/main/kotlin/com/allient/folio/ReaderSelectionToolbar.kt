@@ -1,5 +1,7 @@
 package com.allient.folio
 
+import android.app.SearchManager
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -25,6 +27,18 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Palette
 
 /**
+ * Looks [text] up with the apps on the device: a dictionary, a translator or a web search. Folio has no dictionary of its
+ * own and sends nothing itself; the words go only to the app the person picks.
+ */
+internal fun lookUpIntent(text: String, title: String): Intent {
+    val words = text.trim().take(LOOK_UP_LENGTH)
+    val others = listOf(Intent(Intent.ACTION_DEFINE).putExtra(Intent.EXTRA_TEXT, words), Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, words))
+    return Intent.createChooser(Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain").putExtra(Intent.EXTRA_PROCESS_TEXT, words).putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true), title)
+        .putExtra(Intent.EXTRA_INITIAL_INTENTS, others.toTypedArray())
+}
+private const val LOOK_UP_LENGTH = 200
+
+/**
  * One compact row: a grip to move the bar, the marks you use most, and a menu for the rest. It stays small so the
  * selection handles around the passage remain reachable, and it can be dragged out of the way.
  */
@@ -34,7 +48,7 @@ internal fun ReaderSelectionToolbar(
     onDrag: (Offset) -> Unit = {},
     onEditMark: (() -> Unit)? = null,
     onColor: (Int) -> Unit, onHighlight: () -> Unit, onUnderline: (String) -> Unit,
-    onCopy: () -> Unit, onNote: () -> Unit, onSearch: () -> Unit, onShare: () -> Unit,
+    onCopy: () -> Unit, onNote: () -> Unit, onLookUp: () -> Unit, onSearch: () -> Unit, onShare: () -> Unit,
     onRemove: () -> Unit, onDismiss: () -> Unit,
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
@@ -102,9 +116,10 @@ internal fun ReaderSelectionToolbar(
         Box {
             action(InkIcon.More, stringResource(R.string.reader_more_selection_actions), "More selection actions") { moreMenu = true }
             DropdownMenu(moreMenu, { moreMenu = false }) {
+                menuItem(InkIcon.Globe, stringResource(R.string.reader_look_up), "Look up") { moreMenu = false; onLookUp() }
                 menuItem(InkIcon.Search, stringResource(R.string.reader_search_in_book), "Search in book") { moreMenu = false; onSearch() }
                 menuItem(InkIcon.Share, stringResource(R.string.reader_share), "Share") { moreMenu = false; onShare() }
-                menuItem(InkIcon.Trash, stringResource(R.string.reader_remove_marks), "Remove marks", canRemove) { moreMenu = false; onRemove() }
+                if (canRemove) menuItem(InkIcon.Trash, stringResource(R.string.reader_remove_marks), "Remove marks") { moreMenu = false; onRemove() }
             }
         }
         action(InkIcon.Close, stringResource(R.string.reader_dismiss_selection), "Dismiss selection", action = onDismiss)

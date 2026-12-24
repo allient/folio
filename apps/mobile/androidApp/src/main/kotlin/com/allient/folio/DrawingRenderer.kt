@@ -94,7 +94,7 @@ internal object NotebookRenderer {
         covers.forEach { cover ->
             val left = cover.x * w; val top = cover.y * h; val right = (cover.x + cover.width) * w; val bottom = (cover.y + cover.height) * h
             val colour = if (cover.id == current) CoverAsked else if (cover.fill == 0) CoverFill else cover.fill
-            val radius = minOf(right - left, bottom - top) * .12f
+            val radius = minOf(minOf(right - left, bottom - top) * .12f, w * .014f) // a tall cover's corners never uncover what is under it
             if (studying && cover.id !in revealed) {
                 paint.style = Paint.Style.FILL; paint.pathEffect = null; paint.color = colour
                 canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint)

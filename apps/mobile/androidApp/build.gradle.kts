@@ -50,6 +50,10 @@ dependencies {
     implementation("androidx.ink:ink-rendering:1.1.0-alpha14")
     implementation("com.github.luben:zstd-jni:1.6.0-2@aar")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
+    // Scan paper: the scanner's screens live in Google Play services; no camera permission of our own.
+    implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
+    // A recording to text on the device (Android 12 and later; its speech model downloads on first use).
+    implementation("com.google.mlkit:genai-speech-recognition:1.0.0-beta1")
     // Google Play in-app updates (talks to the Play Store app over IPC; no network permission).
     implementation("com.google.android.play:app-update-ktx:2.1.0")
     implementation(platform(libs.firebase.bom))

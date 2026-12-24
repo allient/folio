@@ -10,7 +10,7 @@
       "type": "array",
       "items": {
         "type": "object", "required": ["id", "name"],
-        "properties": { "id": { "type": "string", "minLength": 1 }, "name": { "type": "string", "minLength": 1 }, "parentId": { "type": "string", "minLength": 1, "description": "Folder this one sits in; absent at the library root." } },
+        "properties": { "id": { "type": "string", "minLength": 1 }, "name": { "type": "string", "minLength": 1 }, "parentId": { "type": "string", "minLength": 1, "description": "Folder this one sits in; absent at the library root." }, "exam": { "type": "integer", "minimum": 1, "description": "Day of the exam this folder is for, as days since 1970-01-01; absent when there is none." } },
         "additionalProperties": true
       }
     },

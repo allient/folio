@@ -93,4 +93,22 @@
     <string name="error_handwriting_language">Handwriting in this language isn\'t supported.</string>
     <string name="error_template_page">A template cannot go here: an imported page picture would hide it, or the page already has 10 layers.</string>
     <string name="error_custom_template_limit">You can keep up to %1$d templates of your own. Delete one to add another.</string>
+    <string name="error_anki_not_anki">This file is not an Anki deck.</string>
+    <string name="error_anki_damaged">The Anki deck could not be read. Export it from Anki again and try once more.</string>
+    <string name="error_anki_empty">This Anki deck has no cards to show.</string>
+    <string name="error_anki_too_many">This deck has %1$d cards. Folio can import up to %2$d at once: export a smaller deck from Anki.</string>
+    <string name="error_backup_password">This password does not open the backup.</string>
+    <string name="error_backup_newer">This backup was made by a newer version of Folio. Update Folio and try again.</string>
+    <string name="error_backup_password_lost">Folio can\'t use the backup password any more, so no backup was made. Turn the password off and set it again.</string>
+    <string name="error_backup_password_set">The password could not be set. Try again.</string>
+    <string name="error_sync_folder">Folio could not read or write the sync folder. It will try again.</string>
+    <string name="error_sync_access">Folio no longer has access to the sync folder. Choose it again.</string>
+    <string name="error_sync_password">Some files in the folder were locked with another password. Choose the folder again and enter it.</string>
+    <string name="error_sync_failed">Sync could not finish. It will try again.</string>
+    <string name="error_sync_newer">This folder was set up by a newer version of Folio. Update Folio on this device.</string>
+    <string name="error_sync_unsaved">Folio is still saving your notes. Sync will start after that.</string>
+    <plurals name="error_sync_some">
+        <item quantity="one">%1$d item could not be synced yet. It may still be arriving. Folio will try again.</item>
+        <item quantity="other">%1$d items could not be synced yet. They may still be arriving. Folio will try again.</item>
+    </plurals>
 </resources>

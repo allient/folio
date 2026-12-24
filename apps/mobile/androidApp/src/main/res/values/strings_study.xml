@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_place">%1$s, page %2$d</string>
+    <string name="review_place_of">%1$d of %2$d</string>
+    <string name="review_open_page">Open the page</string>
+    <string name="review_undo">Undo</string>
+    <string name="review_close">Close review</string>
+    <string name="review_card_hidden">Card with its answer covered. Tap to show it.</string>
+    <string name="review_card_shown">Answer shown</string>
+    <string name="reminder_channel">Study reminder</string>
+    <string name="reminder_text">Tap to start. You can stop at any time.</string>
+    <string name="widget_name">Study and notes</string>
+    <string name="widget_description">Cards to review, the note you were in, and a new note.</string>
+    <string name="widget_nothing_due">Nothing to review</string>
+    <string name="widget_continue">Continue %1$s</string>
+    <string name="widget_open_folio">Open Folio</string>
+    <string name="widget_new_note">New note</string>
+    <string name="quick_note_title">Note, %1$s</string>
+    <plurals name="cards_to_review">
+        <item quantity="one">%1$d card to review</item>
+        <item quantity="other">%1$d cards to review</item>
+    </plurals>
+    <string name="scan_title">Scan, %1$s</string>
+    <string name="scan_paper">Scan paper</string>
+    <string name="scan_unavailable">The scanner isn\'t available on this device. It needs Google Play services. You can add a photo of the page instead.</string>
+    <string name="scan_failed">The scan could not be read. Try again.</string>
+    <string name="app_lock_title">Folio is locked</string>
+    <string name="app_lock_text">Unlock to see your notes and books.</string>
+    <string name="app_lock_open">Unlock</string>
+    <string name="app_lock_needs_title">Set a screen lock first</string>
+    <string name="app_lock_needs_text">Folio opens with the fingerprint, face, PIN, pattern or password of this device, and it has none yet.</string>
+    <string name="restore_password_title">This backup has a password</string>
+    <string name="restore_password_label">Backup password</string>
+    <string name="restore_password_open">Restore</string>
+    <string name="sync_last">Last checked: %1$s</string>
+</resources>

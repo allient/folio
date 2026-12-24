@@ -324,16 +324,14 @@
     <string name="main_opening">Abrindo cadernos…</string>
     <string name="main_open_failed_title">Não foi possível abrir seus cadernos</string>
     <string name="main_open_failed_message">Seus dados locais foram preservados. Feche e abra o Folio de novo para tentar outra vez.</string>
-    <string name="main_reminder_enabled">As alterações recentes estão há 3 dias sem backup. Confira Backups inteligentes em Configurações ou exporte uma cópia agora.</string>
-    <string name="main_reminder_disabled">As alterações recentes estão há 3 dias sem backup. Ative Backups inteligentes para o Folio salvar cópias para você ou exporte uma agora.</string>
+    <string name="main_reminder_enabled">Sem backup há 3 dias.</string>
+    <string name="main_reminder_disabled">Suas notas não têm backup.</string>
     <string name="main_export_backup">Exportar backup</string>
     <string name="main_settings">Configurações</string>
     <string name="main_turn_on">Ativar</string>
     <string name="main_save_failed">Não foi possível salvar as alterações: %1$s</string>
     <string name="main_retry">Tentar de novo</string>
     <string name="main_importing_book">Importando livro…</string>
-    <string name="main_book_read">Lido em %1$s</string>
-    <string name="main_book_added">Adicionado em %1$s</string>
     <string name="main_book_new">Novo</string>
     <string name="main_notebook_copy">%1$s (cópia)</string>
     <string name="main_export_failed">Não foi possível exportar este caderno.</string>
@@ -497,8 +495,6 @@
         <item quantity="many">Último backup %1$s · %2$d versões · %3$s</item>
         <item quantity="other">Último backup %1$s · %2$d versões · %3$s</item>
     </plurals>
-    <string name="tools_scroll_pens_back">Mais canetas à esquerda</string>
-    <string name="tools_scroll_pens_forward">Mais canetas à direita</string>
     <string name="block_text_title">Texto</string>
     <string name="block_text_color">Cor do texto</string>
     <string name="block_text_color_named">Cor do texto %1$s</string>

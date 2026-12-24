@@ -89,7 +89,7 @@ internal fun ReviewBar(
     }
 }
 
-private fun gradeName(grade: Grade) = when (grade) {
+internal fun gradeName(grade: Grade) = when (grade) {
     Grade.Again -> R.string.review_again
     Grade.Hard -> R.string.review_hard
     Grade.Good -> R.string.review_good

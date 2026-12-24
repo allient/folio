@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_all_tools">Todas</string>
+    <string name="editor_quick_width">Grosor %1$d de 3</string>
+    <string name="editor_quick_colour">Color %1$d</string>
+    <string name="editor_quick_more">Más opciones del lápiz</string>
+    <string name="editor_tools_write">Escribir y dibujar</string>
+    <string name="editor_tools_add">Añadir a la página</string>
+    <string name="editor_tools_page">Páginas y vista</string>
+    <string name="editor_tools_more">Estudio y ajustes</string>
+    <string name="editor_more_notebook">Cuaderno</string>
+    <string name="editor_more_page">Esta página</string>
+    <string name="editor_more_canvas">Este lienzo</string>
+    <string name="editor_more_view">Vista y herramientas</string>
+    <string name="editor_insert_media">Imágenes, sonido y archivos</string>
+    <string name="editor_insert_page">En la página</string>
+    <string name="editor_insert_links">Enlaces</string>
+    <string name="editor_tools_side">Mostrar las herramientas al lado</string>
+    <string name="editor_choose_pages">Elegir páginas</string>
+    <string name="editor_choose_pages_detail">Guarda o comparte solo algunas páginas en PDF</string>
+</resources>

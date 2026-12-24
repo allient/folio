@@ -93,4 +93,23 @@
     <string name="error_handwriting_language">L\'écriture manuscrite dans cette langue n\'est pas prise en charge.</string>
     <string name="error_template_page">Impossible d’ajouter un modèle ici : une image de page importée le masquerait, ou la page a déjà 10 calques.</string>
     <string name="error_custom_template_limit">Vous pouvez garder jusqu’à %1$d modèles personnels. Supprimez-en un pour en ajouter un autre.</string>
+    <string name="error_anki_not_anki">Ce fichier n\'est pas un paquet Anki.</string>
+    <string name="error_anki_damaged">Le paquet Anki n\'a pas pu être lu. Exportez-le à nouveau depuis Anki et réessayez.</string>
+    <string name="error_anki_empty">Ce paquet Anki n\'a aucune carte à afficher.</string>
+    <string name="error_anki_too_many">Ce paquet contient %1$d cartes. Folio peut en importer %2$d à la fois : exportez un paquet plus petit depuis Anki.</string>
+    <string name="error_backup_password">Ce mot de passe n\'ouvre pas la sauvegarde.</string>
+    <string name="error_backup_newer">Cette sauvegarde vient d\'une version plus récente de Folio. Mettez Folio à jour et réessayez.</string>
+    <string name="error_backup_password_lost">Folio ne peut plus utiliser le mot de passe des sauvegardes, aucune n\'a donc été faite. Désactivez-le puis définissez-le à nouveau.</string>
+    <string name="error_backup_password_set">Le mot de passe n\'a pas pu être défini. Réessayez.</string>
+    <string name="error_sync_folder">Folio n\'a pas pu lire ou écrire dans le dossier de synchronisation. Il réessaiera.</string>
+    <string name="error_sync_access">Folio n\'a plus accès au dossier de synchronisation. Choisissez-le à nouveau.</string>
+    <string name="error_sync_password">Certains fichiers du dossier ont un autre mot de passe. Choisissez à nouveau le dossier et saisissez-le.</string>
+    <string name="error_sync_failed">La synchronisation n\'a pas pu se terminer. Elle sera relancée.</string>
+    <string name="error_sync_newer">Ce dossier a été configuré par une version plus récente de Folio. Mettez Folio à jour sur cet appareil.</string>
+    <string name="error_sync_unsaved">Folio enregistre encore vos notes. La synchronisation commencera ensuite.</string>
+    <plurals name="error_sync_some">
+        <item quantity="one">%1$d élément n\'a pas encore pu être synchronisé. Il est peut-être en cours d\'arrivée. Folio réessaiera.</item>
+        <item quantity="many">%1$d éléments n\'ont pas encore pu être synchronisés. Ils sont peut-être en cours d\'arrivée. Folio réessaiera.</item>
+        <item quantity="other">%1$d éléments n\'ont pas encore pu être synchronisés. Ils sont peut-être en cours d\'arrivée. Folio réessaiera.</item>
+    </plurals>
 </resources>

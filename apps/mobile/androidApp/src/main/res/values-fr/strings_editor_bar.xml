@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_all_tools">Outils</string>
+    <string name="editor_quick_width">Épaisseur %1$d sur 3</string>
+    <string name="editor_quick_colour">Couleur %1$d</string>
+    <string name="editor_quick_more">Plus d\'options du stylo</string>
+    <string name="editor_tools_write">Écrire et dessiner</string>
+    <string name="editor_tools_add">Ajouter à la page</string>
+    <string name="editor_tools_page">Pages et affichage</string>
+    <string name="editor_tools_more">Étude et réglages</string>
+    <string name="editor_more_notebook">Carnet</string>
+    <string name="editor_more_page">Cette page</string>
+    <string name="editor_more_canvas">Cette toile</string>
+    <string name="editor_more_view">Affichage et outils</string>
+    <string name="editor_insert_media">Images, son et fichiers</string>
+    <string name="editor_insert_page">Sur la page</string>
+    <string name="editor_insert_links">Liens</string>
+    <string name="editor_tools_side">Afficher les outils sur le côté</string>
+    <string name="editor_choose_pages">Choisir des pages</string>
+    <string name="editor_choose_pages_detail">Enregistrer ou partager seulement certaines pages en PDF</string>
+</resources>

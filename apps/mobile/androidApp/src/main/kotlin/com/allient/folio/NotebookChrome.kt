@@ -91,6 +91,9 @@ internal enum class InkIcon(val path: String) {
     FlipVertical("M2 12 H5 M8 12 H11 M14 12 H16 M19 12 H22 M6 9 L18 3 V9 Z M6 15 L18 21 V15 Z"),
     Cut("M9 9 L21 21 M9 15 L21 3 M9 7 A3 3 0 1 1 3 7 A3 3 0 1 1 9 7 M9 17 A3 3 0 1 1 3 17 A3 3 0 1 1 9 17"),
     Undo("M8 5 L3 10 L8 15 M3 10 H14 Q21 10 21 17 V19"),
+    Picture("M3 5 H21 V19 H3 Z M4 17 L9 12 L13 16 L16 14 L20 18"),
+    LinkFile("M6 3 H14 L19 8 V21 H6 Z M14 3 V8 H19"),
+    Globe("M20 12 A8 8 0 1 1 4 12 A8 8 0 1 1 20 12 M4 12 H20"),
     Redo("M16 5 L21 10 L16 15 M21 10 H10 Q3 10 3 17 V19"),
     Locate("M12 8 A4 4 0 1 1 12 16 A4 4 0 1 1 12 8 M12 2 V6 M12 18 V22 M2 12 H6 M18 12 H22"),
     Table("M3 5 H21 V19 H3 Z M3 10 H21 M3 14.5 H21 M9 5 V19 M15 5 V19"),
@@ -153,76 +156,101 @@ internal enum class InkIcon(val path: String) {
     // Lucide pencil-sparkles (ISC), also missing from the bundled version.
     Beautify("M10 3 H8 M15.007 5.008 L18.994 8.994 M20 15 V19 M21.174 6.813 A2.82 2.82 0 0 0 17.188 2.826 L3.842 16.175 A2 2 0 0 0 3.342 17.005 L2.021 21.357 A0.5 0.5 0 0 0 2.644 21.979 L6.997 20.659 A2 2 0 0 0 7.827 20.162 Z M22 17 H18 M4 5 V9 M6 7 H2 M9 2 V4"),
     Laser("M4 17 L14 7 L18 11 L8 21 Z M11 10 L15 14 M18 5 L20 3 M20 9 H23 M15 4 V1"),
+    Scan("M4 8 V4 H8 M16 4 H20 V8 M20 16 V20 H16 M8 20 H4 V16 M4 12 H20"),
+    Listen("M4 10 V14 H7 L12 18 V6 L7 10 Z M16 8 A6 6 0 0 1 16 16"),
+    Transcript("M4 9 V15 M8 6 V18 M12 9 V15 M15 8 H21 M15 12 H21"),
+    Play("M7 4 L19 12 L7 20 Z"),
+    Pause("M8 5 V19 M16 5 V19"),
     Camera("M3 7 H7 L9 4 H15 L17 7 H21 V20 H3 Z M12 10 A3.5 3.5 0 1 0 12 17 A3.5 3.5 0 1 0 12 10"),
     HomeBack("M13 12 H3 M3 17.67 V19 A2 2 0 0 0 5 21 H19 A2 2 0 0 0 21 19 V5 A2 2 0 0 0 19 3 H5 A2 2 0 0 0 3 5 V6.33 M7 8 L3 12 L7 16"),
 }
 
 /**
- * Generic actions use Lucide; Folio's own tools (pens, erasers, lasso, reader underline styles, split
- * view, page fitting) keep their custom paths. [InkIcon.path] stays for the canvas-drawn action bar.
+ * Actions and tools use Folio's icon pack ([FolioIcons]), then Lucide for signs the pack lacks; the rest (eraser
+ * kinds, reader underline styles, split layouts, page fitting) keep their custom paths. [InkIcon.path] stays for the canvas-drawn action bar.
  */
 internal val InkIcon.lucide: ImageVector?
     get() = when (this) {
-        InkIcon.Back -> Lucide.ArrowLeft
+        InkIcon.Back -> FolioIcons.Back
         InkIcon.Previous -> Lucide.ChevronLeft
         InkIcon.Next -> Lucide.ChevronRight
-        InkIcon.Close -> Lucide.X
-        InkIcon.More -> Lucide.Ellipsis
-        InkIcon.Add, InkIcon.PlusSmall -> Lucide.Plus
+        InkIcon.Close -> FolioIcons.Close
+        InkIcon.More -> FolioIcons.More
+        InkIcon.Add, InkIcon.PlusSmall -> FolioIcons.Plus
         InkIcon.Minus -> Lucide.Minus
-        InkIcon.Camera -> Lucide.Camera
-        InkIcon.Search -> Lucide.Search
-        InkIcon.Trash -> Lucide.Trash2
-        InkIcon.Rename -> Lucide.PencilLine
-        InkIcon.Copy -> Lucide.Copy
-        InkIcon.Cut -> Lucide.Scissors
-        InkIcon.Paste -> Lucide.ClipboardPaste
-        InkIcon.Share -> Lucide.Share2
-        InkIcon.Tag -> Lucide.Tag
-        InkIcon.Undo -> Lucide.Undo2
-        InkIcon.Redo -> Lucide.Redo2
+        InkIcon.Camera -> FolioIcons.Camera
+        InkIcon.Scan -> FolioIcons.Scan
+        InkIcon.Listen -> FolioIcons.Listen
+        InkIcon.Transcript -> FolioIcons.Transcript
+        InkIcon.Play -> Lucide.Play
+        InkIcon.Pause -> Lucide.Pause
+        InkIcon.Search -> FolioIcons.Search
+        InkIcon.Picture -> FolioIcons.Image
+        InkIcon.LinkFile -> FolioIcons.File
+        InkIcon.Globe -> FolioIcons.Globe
+        InkIcon.Trash -> FolioIcons.Trash
+        InkIcon.Rename -> FolioIcons.Rename
+        InkIcon.Copy -> FolioIcons.Copy
+        InkIcon.Cut -> FolioIcons.Cut
+        InkIcon.Paste -> FolioIcons.Paste
+        InkIcon.Share -> FolioIcons.Share
+        InkIcon.Tag -> FolioIcons.Tag
+        InkIcon.Undo -> FolioIcons.Undo
+        InkIcon.Redo -> FolioIcons.Redo
         InkIcon.Save -> Lucide.Save
-        InkIcon.Saved -> Lucide.Check
-        InkIcon.Clock -> Lucide.Clock
-        InkIcon.Microphone -> Lucide.Mic
-        InkIcon.Text -> Lucide.Type
+        InkIcon.Saved -> FolioIcons.Check
+        InkIcon.Clock -> FolioIcons.Recent
+        InkIcon.Microphone -> FolioIcons.Record
+        InkIcon.Text -> FolioIcons.Text
         InkIcon.Insert -> Lucide.Paperclip
-        InkIcon.Table -> Lucide.Table
-        InkIcon.Sticker -> Lucide.Sticker
-        InkIcon.Sticky -> Lucide.StickyNote
-        InkIcon.Ruler -> Lucide.Ruler
-        InkIcon.Layers -> Lucide.Layers
-        InkIcon.Shapes -> Lucide.Shapes
-        InkIcon.Eyedropper -> Lucide.Pipette
+        InkIcon.Table -> FolioIcons.Table
+        InkIcon.Sticker -> FolioIcons.Sticker
+        InkIcon.Sticky -> FolioIcons.Sticky
+        InkIcon.Ruler -> FolioIcons.Ruler
+        InkIcon.Layers -> FolioIcons.Layers
+        InkIcon.Shapes -> FolioIcons.Shapes
+        InkIcon.Eyedropper -> FolioIcons.Dropper
         InkIcon.Hand -> Lucide.Hand
-        InkIcon.Zoom, InkIcon.ZoomIn -> Lucide.ZoomIn
-        InkIcon.ZoomOut -> Lucide.ZoomOut
+        InkIcon.Zoom, InkIcon.ZoomIn -> FolioIcons.ZoomIn
+        InkIcon.ZoomOut -> FolioIcons.ZoomOut
         InkIcon.Crop -> Lucide.Crop
         InkIcon.Rotate -> Lucide.RotateCcw
         InkIcon.RotateRight -> Lucide.RotateCw
         InkIcon.FlipHorizontal -> Lucide.FlipHorizontal2
         InkIcon.FlipVertical -> Lucide.FlipVertical2
-        InkIcon.BringFront -> Lucide.BringToFront
-        InkIcon.SendBack -> Lucide.SendToBack
+        InkIcon.BringFront -> FolioIcons.Front
+        InkIcon.SendBack -> FolioIcons.Behind
         InkIcon.Expand -> Lucide.Maximize2
         InkIcon.Collapse -> Lucide.Minimize2
-        InkIcon.Pages -> Lucide.Files
-        InkIcon.PageGrid -> Lucide.LayoutGrid
-        InkIcon.AddPage -> Lucide.FilePlus
+        InkIcon.Pages -> FolioIcons.Pages
+        InkIcon.PageGrid -> FolioIcons.Grid
+        InkIcon.AddPage -> FolioIcons.PageAdd
         InkIcon.Tools -> Lucide.SlidersHorizontal
-        InkIcon.Library -> Lucide.Library
+        InkIcon.Library -> FolioIcons.Library
         InkIcon.Locate -> Lucide.LocateFixed
         InkIcon.Lock -> Lucide.Lock
         InkIcon.LockOpen -> Lucide.LockOpen
-        InkIcon.Visibility -> Lucide.Eye
-        InkIcon.VisibilityOff -> Lucide.EyeOff
+        InkIcon.Visibility -> FolioIcons.Show
+        InkIcon.VisibilityOff -> FolioIcons.Hide
         InkIcon.Study -> Lucide.GraduationCap
         InkIcon.CoverBox -> Lucide.SquareDashedMousePointer
         InkIcon.Practice -> Lucide.MousePointerClick
-        InkIcon.Cards -> Lucide.SquareStack
-        InkIcon.ReaderBookmark -> Lucide.Bookmark
-        InkIcon.ReaderHighlight -> Lucide.Highlighter
-        InkIcon.ReaderTabList -> Lucide.List
+        InkIcon.Cards -> FolioIcons.Flashcards
+        InkIcon.ReaderBookmark -> FolioIcons.Bookmark
+        InkIcon.ReaderHighlight -> FolioIcons.Highlight
+        InkIcon.ReaderTabList -> FolioIcons.List
+        InkIcon.Laser -> FolioIcons.Laser
+        InkIcon.Beautify -> FolioIcons.Beautify
+        InkIcon.Stamp -> FolioIcons.Stamp
+        InkIcon.Timer -> FolioIcons.Timer
+        InkIcon.Code -> FolioIcons.Code
+        InkIcon.Connector -> FolioIcons.Connector
+        InkIcon.Pressure -> FolioIcons.Pressure
+        InkIcon.Template -> FolioIcons.Template
+        InkIcon.Lasso -> FolioIcons.Lasso
+        InkIcon.Fill -> FolioIcons.Fill
+        InkIcon.ReaderUnderline -> FolioIcons.Underline
+        InkIcon.SplitCurrent -> FolioIcons.Split
         else -> null
     }
 
@@ -266,30 +294,28 @@ internal fun InkToolButton(
 /** Runs after a rail tool is tapped: the More panel, which shows the tools not on the bar, uses it to close itself. */
 internal val LocalAfterRailTool = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
 
-/** True where rail buttons are listed in a panel (More): each is drawn as a full-width row like the panel's other actions, not as the narrow bar button. */
-internal val LocalRailAsRow = androidx.compose.runtime.staticCompositionLocalOf { false }
+/** True in the All tools panel, where each tool is a tile instead of a button of the bar. */
+internal val LocalRailAsTile = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /** The test tag of a rail button. Study keeps the tag it had with the old eye icon, because saved flows and tests use it. */
 private fun InkIcon.railTag() = "rail-" + if (this == InkIcon.Study) "visibilityoff" else name.lowercase(Locale.ROOT)
 
 @Composable
-internal fun InkRailButton(icon: InkIcon, label: String, onClick: () -> Unit, selected: Boolean = false) {
+internal fun InkRailButton(icon: InkIcon, label: String, onClick: () -> Unit, selected: Boolean = false, tag: String = icon.railTag()) {
     val after = LocalAfterRailTool.current
-    if (LocalRailAsRow.current) {
-        Box(Modifier.fillMaxWidth().testTag(icon.railTag())) { ToolAction(icon, label) { onClick(); after() } }
-        return
-    }
+    val tile = LocalRailAsTile.current
     Column(
-        Modifier.testTag(icon.railTag()).width(48.dp).height(51.dp)
-            .background(if (selected) FolioColors.ChromeLine else Color.Transparent)
+        Modifier.testTag(tag).then(if (tile) Modifier.fillMaxWidth().height(76.dp) else Modifier.width(56.dp).height(51.dp)).clip(RoundedCornerShape(12.dp))
+            .background(if (selected) FolioColors.Well else Color.Transparent)
             .clickable(role = Role.Button) { onClick(); after() }
             .semantics(mergeDescendants = true) { contentDescription = label; this.selected = selected },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+        verticalArrangement = if (tile) Arrangement.spacedBy(5.dp) else Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) {
+        if (tile) Spacer(Modifier.height(8.dp))
         InkSymbol(icon)
         // A tight line height keeps the label right under the icon.
-        Text(label, color = ChromeInk, fontSize = 9.sp, lineHeight = 10.sp, maxLines = 1)
+        Text(label, Modifier.padding(horizontal = 1.dp), color = ChromeInk, textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontSize = if (tile) 12.sp else 10.5.sp, lineHeight = if (tile) 15.sp else 13.sp, maxLines = if (tile) 2 else 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 

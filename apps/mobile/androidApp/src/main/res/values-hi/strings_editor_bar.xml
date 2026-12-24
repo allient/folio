@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_all_tools">सभी टूल</string>
+    <string name="editor_quick_width">लाइन की मोटाई %1$d / 3</string>
+    <string name="editor_quick_colour">रंग %1$d</string>
+    <string name="editor_quick_more">पेन के और विकल्प</string>
+    <string name="editor_tools_write">लिखें और बनाएँ</string>
+    <string name="editor_tools_add">पेज में जोड़ें</string>
+    <string name="editor_tools_page">पेज और दृश्य</string>
+    <string name="editor_tools_more">पढ़ाई और सेटिंग</string>
+    <string name="editor_more_notebook">नोटबुक</string>
+    <string name="editor_more_page">यह पेज</string>
+    <string name="editor_more_canvas">यह कैनवास</string>
+    <string name="editor_more_view">दृश्य और टूल</string>
+    <string name="editor_insert_media">तस्वीर, आवाज़ और फ़ाइलें</string>
+    <string name="editor_insert_page">पेज पर</string>
+    <string name="editor_insert_links">लिंक</string>
+    <string name="editor_tools_side">टूल किनारे पर दिखाएँ</string>
+    <string name="editor_choose_pages">पेज चुनें</string>
+    <string name="editor_choose_pages_detail">सिर्फ़ कुछ पेज PDF में सेव या शेयर करें</string>
+</resources>

@@ -1,0 +1,125 @@
+package com.allient.folio.home
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.allient.folio.FolioColors
+
+/**
+ * What a library item is, told by its shape instead of a badge: a notebook has a cloth spine and page edges, a canvas is
+ * one rounded sheet with no edges to run out of, an EPUB is a bound book, a PDF loose sheets.
+ */
+enum class DeskShape { Notebook, Canvas, Book, Sheets }
+
+/**
+ * Bookcloth, the colours of spines and covers. Like paper they belong to the object, not to the interface, so they are the
+ * same in both themes. A folder's items share its cloth ([folderCloth]); the rest take one from their id ([clothFor]).
+ */
+object BookCloth {
+    val Red = Color(0xFFB5443A)
+    val Blue = Color(0xFF2C4A7C)
+    val Ochre = Color(0xFFC0831B)
+    val Green = Color(0xFF2F7A68)
+    val Plum = Color(0xFF6B3F69)
+    val Rust = Color(0xFFB0602E)
+    private val all = listOf(Blue, Red, Green, Ochre, Plum)
+
+    /** The cloth for a folder's saved colour id: the deep version of its pastel. */
+    fun folderCloth(color: String): Color = when (color) {
+        "blue" -> Blue; "lavender" -> Plum; "rose" -> Red; "peach" -> Rust; "sand" -> Ochre; else -> Green
+    }
+
+    /** Always the same cloth for the same [id], on every device. */
+    fun clothFor(id: String): Color = all[id.fold(7) { hash, c -> (hash * 31 + c.code) and 0x7fffffff } % all.size]
+}
+
+/** The height of [shape] for its width: a page is 1.6 times as tall as wide, and a notebook adds its spine beside it. */
+internal fun deskAspect(shape: DeskShape, pageAspect: Float = 0f): Float {
+    val page = if (pageAspect > 0f) pageAspect else 1.6f
+    return when (shape) { DeskShape.Notebook -> (1f + SPINE) / page; DeskShape.Canvas -> 1f; DeskShape.Book -> .68f; DeskShape.Sheets -> .74f }
+}
+
+/** Width of a notebook's spine as a part of its page's width. */
+private const val SPINE = .085f
+
+/** A soft shadow under a thing lying on the desk. */
+private fun Modifier.resting(shape: Shape, elevation: Dp = 7.dp) = shadow(elevation, shape, clip = false,
+    ambientColor = Color.Black.copy(alpha = .5f), spotColor = Color.Black.copy(alpha = .55f))
+
+/**
+ * Draws [shape] at the size [modifier] gives it, with [content] as its page or cover. [read] (0 to 1) hangs a ribbon in a book
+ * that has been started; [frame] outlines a chosen one.
+ */
+@Composable
+fun DeskObject(shape: DeskShape, cloth: Color, modifier: Modifier = Modifier, read: Float = 0f, frame: Color? = null, content: @Composable BoxScope.() -> Unit) {
+    val corner = when (shape) {
+        DeskShape.Notebook -> RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 3.dp, bottomEnd = 3.dp)
+        DeskShape.Canvas -> RoundedCornerShape(16.dp)
+        DeskShape.Book -> RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp, topEnd = 5.dp, bottomEnd = 5.dp)
+        DeskShape.Sheets -> RoundedCornerShape(1.dp)
+    }
+    val outline = if (frame != null) Modifier.border(3.dp, frame, corner) else Modifier
+    Box(modifier) {
+        when (shape) {
+            DeskShape.Notebook -> {
+                // The edges of the pages under the open one, showing at the right.
+                Box(Modifier.fillMaxSize().padding(start = 6.dp).offset(x = 3.dp).padding(vertical = 2.dp).background(PageEdge, corner))
+                Row(Modifier.fillMaxSize().resting(corner).clip(corner).background(Color.White).then(outline)) {
+                    Spine(cloth, Modifier.weight(SPINE).fillMaxHeight())
+                    Box(Modifier.weight(1f).fillMaxHeight(), content = content)
+                }
+            }
+            DeskShape.Canvas -> Box(Modifier.fillMaxSize().resting(corner).clip(corner).background(Color.White).then(outline), content = content)
+            DeskShape.Book -> Box(Modifier.fillMaxSize().resting(corner).clip(corner).background(cloth).then(outline).drawWithContent {
+                drawContent()
+                // The hinge of a bound cover: a darker roll at the spine and a thin light beside it.
+                val hinge = size.width * .06f
+                drawRect(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = .28f), Color.White.copy(alpha = .16f), Color.Black.copy(alpha = .16f), Color.Transparent), 0f, hinge * 1.6f), size = Size(hinge * 1.6f, size.height))
+            }, content = content)
+            DeskShape.Sheets -> {
+                Box(Modifier.fillMaxSize().offset(4.dp, 4.dp).resting(corner, 3.dp).background(PageEdge, corner))
+                Box(Modifier.fillMaxSize().offset(2.dp, 2.dp).background(Color(0xFFF1F2F2), corner).border(.5.dp, PageEdge, corner))
+                Box(Modifier.fillMaxSize().resting(corner, 4.dp).clip(corner).background(Color.White).then(outline), content = content)
+            }
+        }
+        if (read > 0f && read < 1f) Ribbon(Modifier.align(Alignment.TopEnd).padding(end = 12.dp).width(11.dp).fillMaxHeight(.2f + .5f * read))
+    }
+}
+
+private val PageEdge = Color(0xFFD3D8DA)
+
+/** Woven cloth, darker where it rolls away from the light. */
+@Composable
+private fun Spine(cloth: Color, modifier: Modifier) = Canvas(modifier) {
+    drawRect(Brush.horizontalGradient(listOf(lerp(cloth, Color.Black, .18f), cloth, lerp(cloth, Color.White, .12f), lerp(cloth, Color.Black, .22f))))
+}
+
+/** The marker ribbon of a book in progress; the further the reading, the longer it hangs. */
+@Composable
+private fun Ribbon(modifier: Modifier) = Canvas(modifier) {
+    val notch = size.width * .45f
+    val shape = Path().apply { lineTo(size.width, 0f); lineTo(size.width, size.height); lineTo(size.width / 2, size.height - notch); lineTo(0f, size.height); close() }
+    drawPath(shape, FolioColors.Marker)
+    drawLine(Color.Black.copy(alpha = .12f), Offset(size.width - .5f, 0f), Offset(size.width - .5f, size.height), 1f)
+}
+
+/** A folder's cloth as a small swatch, for lists. */
+@Composable
+internal fun ClothSwatch(cloth: Color, modifier: Modifier = Modifier) = Box(modifier.size(width = 13.dp, height = 18.dp).clip(RoundedCornerShape(2.5.dp)).background(cloth))

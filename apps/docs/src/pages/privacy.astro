@@ -3,7 +3,7 @@ import Landing from '../layouts/Landing.astro';
 import { Box, Container, Stack } from '../components/ui';
 
 const github = 'https://github.com/allient/folio';
-const updated = 'December 22, 2026';
+const updated = 'December 25, 2026';
 ---
 
 <Landing title="Privacy policy · Folio" description="How Folio handles your notes, books and recordings: everything stays on your device.">
@@ -13,7 +13,7 @@ const updated = 'December 22, 2026';
 				<h1>Privacy policy</h1>
 				<p class="policy__meta">Folio: Handwritten Notes &amp; eReader · Last updated {updated}</p>
 
-				<p>Folio is a note-taking and reading app for Android. It is built to work offline. This policy explains what the app does with your information. The short version: <strong>your notes and books never leave your device. Folio collects anonymous usage statistics to improve the app, never sells data, and you can turn the statistics off.</strong></p>
+				<p>Folio is a note-taking and reading app for Android. It is built to work offline. This policy explains what the app does with your information. The short version: <strong>your notes and books stay on your device unless you export them or choose a backup or sync folder. Folio collects anonymous usage statistics to improve the app, never sells data, and you can turn the statistics off.</strong></p>
 
 				<h2>What stays on your device</h2>
 				<p>Notebooks, drawings, typed text, images, attachments, voice notes, books (PDF and EPUB) and their highlights and notes are stored in the app's private storage on your device. They are not uploaded to us or to any third party. Folio has no account and no sign-in.</p>
@@ -29,15 +29,30 @@ const updated = 'December 22, 2026';
 				<p><strong>Your choice:</strong> turn it off any time in <em>Preferences › Privacy › Share anonymous usage statistics</em>. In the European Economic Area, the United Kingdom and Switzerland, Folio asks first and sends nothing unless you allow it. Google processes this data as described in <a href="https://policies.google.com/privacy">Google's privacy policy</a> and <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from apps</a>. Analytics data is kept for 14 months.</p>
 				<h2>Crash reports (Firebase Crashlytics)</h2>
 				<p>When Folio crashes or hits a serious error, it sends a crash report through Firebase Crashlytics: the error and the code location, the kind of screen you were on (library, notebook, canvas, reader or live board) and whether Folio shared the screen with another app, app version, device model, Android version, free memory and disk space, and the same anonymous app instance ID. Crash reports never include your notes, books, titles or file names. The same switch in <em>Preferences › Privacy</em> turns crash reports off, and in the EEA, UK and Switzerland they are sent only after you allow it. Crash reports are kept for 90 days.</p>
-				<p>Apart from these statistics, crash reports, live boards, the update check and the font downloads below, Folio works fully offline. It has no advertising and no account. Text recognition (OCR), handwriting to text and the detection of the converted text's language run on the device; the first time you convert handwriting in a language, Folio downloads that language model from Google.</p>
+				<p>Apart from these statistics, crash reports, live boards, the update check, the scanner, and the model and font downloads below, Folio works fully offline. It has no advertising and no account. Text recognition (OCR), handwriting to text and the detection of the converted text's language run on the device; the first time you convert handwriting in a language, Folio downloads that language model from Google.</p>
+
+				<h2>Recordings as text and reading aloud</h2>
+				<p>When you ask Folio to write out a recording, the speech is recognized on your device by Google's on-device speech service (ML Kit). The recording and its text are not sent to us or to Google. The first time you use a language, its speech model is downloaded from Google. Books are read aloud only with voices installed on your device that work offline, so their text is not sent anywhere.</p>
+
+				<h2>Scanning paper</h2>
+				<p><em>Scan paper</em> opens the document scanner of Google Play services, which uses the camera itself and works on your device; Folio does not ask for the camera permission. Google downloads the scanner the first time. Folio receives only the pages you confirm.</p>
+
+				<p>Google's ML Kit may collect technical information about how these features perform, such as the device model and whether a request worked, but not the recordings, scans or text. See <a href="https://developers.google.com/ml-kit/terms">ML Kit's terms</a>.</p>
 
 				<h2>Permissions</h2>
 				<ul>
 					<li><strong>Microphone</strong> (optional): used only when you record a voice note. The recording is saved inside the notebook on your device. You can deny this permission and use the rest of the app.</li>
+					<li><strong>Notifications</strong> (optional, Android 13 and later): asked for only when you turn on the daily study reminder, and used only for it.</li>
 				</ul>
 
 				<h2>Files you choose</h2>
-				<p>When you open a book, import a backup, export a PDF or PNG, share a page, or pick a folder for smart backups, Folio reads or writes only the files and folders you select through Android's system file picker. Backups go only to the folder you choose. Anything you share with another app is then handled by that app's own policy.</p>
+				<p>When you open a book, import a backup, export a PDF or PNG, share a page, or pick a folder for smart backups, Folio reads or writes only the files and folders you select through Android's system file picker. Backups go only to the folder you choose, encrypted if you set a password. Folio never stores the password and cannot recover it. Anything you share with another app is then handled by that app's own policy.</p>
+
+				<h2>Sync between your devices</h2>
+				<p>Sync is off until you turn it on. Folio then keeps copies of your notebooks and folders in a folder you choose, and reads changes from it. Folio has no sync server and we never receive these files. If another app or service copies that folder between your devices, its own policy applies; with a folder password the contents are encrypted before they are written, so it can see only file names, sizes and dates.</p>
+
+				<h2>App lock</h2>
+				<p>If you turn on <em>Lock Folio</em>, Android checks your fingerprint, face, PIN, pattern or password. Folio only learns whether the check succeeded.</p>
 
 				<h2>Live boards</h2>
 				<p>Live boards run <a href="https://excalidraw.com">Excalidraw</a> inside Folio, so opening a board loads excalidraw.com. Your boards are saved on your device. If you start or join a live session, the drawing is sent through Excalidraw's servers so others in the session can see it; it is end-to-end encrypted, and the link you share is the key. See <a href="https://plus.excalidraw.com/privacy">Excalidraw's privacy policy</a>. Notebooks and books are never part of a live board.</p>

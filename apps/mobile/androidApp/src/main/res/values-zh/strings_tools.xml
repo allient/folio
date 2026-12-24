@@ -324,16 +324,14 @@
     <string name="main_opening">正在打开笔记本…</string>
     <string name="main_open_failed_title">无法打开你的笔记本</string>
     <string name="main_open_failed_message">你现有的本地数据已保留。请关闭并重新打开 Folio 后重试。</string>
-    <string name="main_reminder_enabled">最近的更改已有 3 天未备份。请在设置中检查智能备份，或立即导出一份副本。</string>
-    <string name="main_reminder_disabled">最近的更改已有 3 天未备份。开启智能备份让 Folio 为你保存副本，或立即导出一份。</string>
+    <string name="main_reminder_enabled">已有 3 天未备份。</string>
+    <string name="main_reminder_disabled">你的笔记尚未备份。</string>
     <string name="main_export_backup">导出备份</string>
     <string name="main_settings">设置</string>
     <string name="main_turn_on">开启</string>
     <string name="main_save_failed">无法保存更改：%1$s</string>
     <string name="main_retry">重试</string>
     <string name="main_importing_book">正在导入书籍…</string>
-    <string name="main_book_read">已读 %1$s</string>
-    <string name="main_book_added">添加于 %1$s</string>
     <string name="main_book_new">新</string>
     <string name="main_notebook_copy">%1$s 副本</string>
     <string name="main_export_failed">无法导出此笔记本。</string>
@@ -477,8 +475,6 @@
     <plurals name="main_last_backup_versions">
         <item quantity="other">上次备份：%1$s · %2$d 个版本 · %3$s</item>
     </plurals>
-    <string name="tools_scroll_pens_back">左侧还有更多笔</string>
-    <string name="tools_scroll_pens_forward">右侧还有更多笔</string>
     <string name="block_text_title">文字</string>
     <string name="block_text_color">文字颜色</string>
     <string name="block_text_color_named">文字颜色 %1$s</string>

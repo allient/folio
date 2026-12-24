@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_place">%1$s，第 %2$d 页</string>
+    <string name="review_place_of">%1$d / %2$d</string>
+    <string name="review_open_page">打开此页</string>
+    <string name="review_undo">撤销</string>
+    <string name="review_close">关闭复习</string>
+    <string name="review_card_hidden">答案已遮住的卡片，点按显示。</string>
+    <string name="review_card_shown">答案已显示</string>
+    <string name="reminder_channel">学习提醒</string>
+    <string name="reminder_text">点按开始，可随时停止。</string>
+    <string name="widget_name">学习与笔记</string>
+    <string name="widget_description">待复习的卡片、上次的笔记和新建笔记。</string>
+    <string name="widget_nothing_due">没有要复习的</string>
+    <string name="widget_continue">继续 %1$s</string>
+    <string name="widget_open_folio">打开 Folio</string>
+    <string name="widget_new_note">新建笔记</string>
+    <string name="quick_note_title">笔记，%1$s</string>
+    <plurals name="cards_to_review">
+        <item quantity="other">%1$d 张卡片待复习</item>
+    </plurals>
+    <string name="scan_title">扫描，%1$s</string>
+    <string name="scan_paper">扫描纸张</string>
+    <string name="scan_unavailable">此设备无法使用扫描功能，它需要 Google Play 服务。你可以改为添加页面照片。</string>
+    <string name="scan_failed">无法读取扫描结果，请重试。</string>
+    <string name="app_lock_title">Folio 已锁定</string>
+    <string name="app_lock_text">解锁后即可查看你的笔记和图书。</string>
+    <string name="app_lock_open">解锁</string>
+    <string name="app_lock_needs_title">请先设置屏幕锁定</string>
+    <string name="app_lock_needs_text">Folio 使用此设备的指纹、面孔、PIN 码、图案或密码打开，但设备尚未设置任何一种。</string>
+    <string name="restore_password_title">此备份有密码</string>
+    <string name="restore_password_label">备份密码</string>
+    <string name="restore_password_open">恢复</string>
+    <string name="sync_last">上次检查：%1$s</string>
+</resources>

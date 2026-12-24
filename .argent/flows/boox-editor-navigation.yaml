@@ -4,7 +4,7 @@ steps:
   - await: { visible: { text: New notebook } }
   - await: { idle: true }
   - tap: { text: New notebook }
-  - await: { visible: { id: action-focus-mode } }
+  - await: { visible: { id: action-more } }
   - await: { idle: true }
   - echo: Open Layers and add an editable layer.
   - tap: { id: rail-layers }
@@ -14,7 +14,7 @@ steps:
   - assert: { visible: { text: 2/6 layers } }
   - await: { idle: true }
   - tap: { id: action-close-layers }
-  - await: { visible: { id: action-focus-mode } }
+  - await: { visible: { id: action-more } }
   - await: { idle: true }
   - echo: Add a second page and inspect navigation.
   - tap: { id: rail-addpage }
@@ -27,7 +27,10 @@ steps:
   - await: { hidden: { id: action-close-page-navigation } }
   - await: { idle: true }
   - echo: Enter focus mode to expose the full-page surface and floating toolbox.
-  - tap: { id: action-focus-mode }
+  - tap: { id: action-more }
+  - await: { visible: { text: "Focus mode" } }
+  - await: { idle: true }
+  - tap: { text: "Focus mode" }
   - await: { visible: { id: action-exit-focus-mode } }
   - await: { idle: true }
   - tap: { id: action-exit-focus-mode }

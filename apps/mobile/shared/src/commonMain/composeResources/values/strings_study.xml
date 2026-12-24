@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sidebar_today">Study</string>
+    <string name="home_new">New</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_folders">Folders</string>
+    <string name="nav_search">Search</string>
+    <string name="home_page_chip">Page %1$d</string>
+    <string name="home_page_of">of %1$d</string>
+    <string name="study_start">Start session</string>
+    <string name="study_continue">Continue</string>
+    <string name="study_length">Session length</string>
+    <string name="study_read">Read %1$s</string>
+    <string name="study_map">Work on %1$s</string>
+    <string name="study_now">Now</string>
+    <string name="study_empty_title">Your next session will show up here</string>
+    <string name="study_empty_text">Open a book, start an infinite canvas, or cover part of a page to make a card.</string>
+    <string name="study_exams">Exams</string>
+    <string name="study_add_exam">Add an exam date</string>
+    <string name="study_exam_which">Which folder is it for?</string>
+    <string name="study_exam_folder_hint">An exam date belongs to a folder, so Folio can show how many of its cards you remember.</string>
+    <string name="study_exam_no_folders">Create a folder first, then give it an exam date.</string>
+    <string name="study_exam_remove">Remove date</string>
+    <string name="study_exam_save">Save</string>
+    <string name="study_exam_today">today</string>
+    <string name="study_exam_tomorrow">tomorrow</string>
+    <string name="study_exam_edit">Change the exam date for %1$s</string>
+    <string name="study_remembered">%1$d of %2$d cards remembered</string>
+    <string name="study_no_cards_yet">No cards in this folder yet</string>
+    <string name="study_make_cards">To make a card, open a page and choose Study, then Draw covers.</string>
+    <string name="study_step_review">Review</string>
+    <string name="study_step_read">Read</string>
+    <string name="study_step_map">Map</string>
+    <string name="study_pause">Pause</string>
+    <string name="study_resume">Resume</string>
+    <string name="study_next">Next: %1$s</string>
+    <string name="study_finish">Finish</string>
+    <string name="study_end">End session</string>
+    <string name="study_time_up">Time's up</string>
+    <string name="study_time_left">%1$s left</string>
+    <plurals name="study_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="study_review_cards">
+        <item quantity="one">Review %1$d card</item>
+        <item quantity="other">Review %1$d cards</item>
+    </plurals>
+    <plurals name="study_exam_days">
+        <item quantity="one">in %1$d day</item>
+        <item quantity="other">in %1$d days</item>
+    </plurals>
+    <string name="study_reminder">Daily reminder</string>
+    <string name="study_reminder_off">Off</string>
+    <string name="study_reminder_at">About %1$s</string>
+    <string name="study_reminder_text">Folio tells you once a day when cards are due. On a day with nothing to review, it stays quiet.</string>
+    <string name="study_reminder_on">Turn on</string>
+    <string name="study_reminder_save">Save</string>
+    <string name="study_reminder_turn_off">Turn off</string>
+    <string name="study_reminder_blocked">Notifications are off for Folio, so the reminder cannot show.</string>
+    <string name="study_reminder_allow">Open settings</string>
+</resources>

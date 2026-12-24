@@ -73,16 +73,19 @@ internal object ScratchFiles {
     private const val ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
     private val partial = Regex("""$ID(\.json\.zst)?\.partial""")
     private val scratch = Regex("(restore|backup-snapshot)-$ID")
+    private val sync = Regex("sync-$ID")
     private val inUse = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     /** Call before creating [file], and [release] once it is gone. */
     fun claim(file: File): File = file.also { inUse.add(it.absolutePath) }
     fun release(file: File) { inUse.remove(file.absolutePath) }
 
-    /** Only touches names this class's users create: `restore-<id>` and `backup-snapshot-<id>` folders and `exports/<id>.partial` files. */
+    /** Only touches names this class's users create: `restore-<id>` and `backup-snapshot-<id>` folders, `sync-<id>` and `exports/<id>.partial` files. */
     fun removeLeftovers(cacheDir: File) {
         cacheDir.listFiles().orEmpty().filter { scratch.matches(it.name) && it.isDirectory && it.absolutePath !in inUse }
             .forEach { it.deleteRecursively() }
+        // One is made without a claim and gone within a second.
+        cacheDir.listFiles().orEmpty().filter { sync.matches(it.name) && it.isFile && it.absolutePath !in inUse && System.currentTimeMillis() - it.lastModified() > 60 * 60 * 1000 }.forEach { it.delete() }
         File(cacheDir, "exports").listFiles().orEmpty().filter { partial.matches(it.name) && it.isFile && it.absolutePath !in inUse }
             .forEach { it.delete() }
     }
@@ -170,11 +173,12 @@ internal class NotebookFiles(
     }
 
     /** A .folio ZIP package (legacy .knotes packages import the same way). JSON uses the standard Zstandard frame format; legacy ZIP exports remain importable. */
-    fun exportBackup(note: Notebook): File = backingUp {
+    /** [sync] is what a synced copy says about its version, in the manifest. */
+    fun exportBackup(note: Notebook, sync: JSONObject? = null): File = backingUp {
         val assets = AssetEntries(single = true)
         // Every successful export must fit the same limits used by our importer.
         writeArchive(note.title) { archive ->
-            archive.stored("manifest.json", archiveManifest("notebook", 1).put("notebookPath", "notebook.json.zst").toString().toByteArray(Charsets.UTF_8))
+            archive.stored("manifest.json", archiveManifest("notebook", 1).put("notebookPath", "notebook.json.zst").apply { sync?.let { put("sync", it) } }.toString().toByteArray(Charsets.UTF_8))
             archive.notebook("notebook.json.zst", note, assets)
             requireUser(assets.files.size + 2 <= MAX_BACKUP_ENTRIES, R.string.error_backup_too_many_files) { "Backup contains too many files to restore." }
             archive.assets(assets.files)
@@ -394,6 +398,8 @@ internal class NotebookFiles(
     }
 
     fun backupArchiveType(uri: Uri): String? = runCatching {
+        // Only whole libraries are protected with a password.
+        if (input(uri).use(SealedBackup::isSealed)) return@runCatching "library"
         input(uri).use { source -> ZipInputStream(source.buffered()).use { zip ->
             val entry = zip.nextEntry ?: return@use null
             if (entry.name != "manifest.json") return@use null
@@ -403,8 +409,12 @@ internal class NotebookFiles(
         } }
     }.getOrNull()
 
-    /** Restores a library archive by merging it as fresh notebook/folder copies. It stops where [checkActive] throws. */
-    fun importLibraryBackup(uri: Uri, checkActive: () -> Unit = {}): ImportedLibrary = restoring {
+    /**
+     * Restores a library archive by merging it as fresh notebook/folder copies. It stops where [checkActive] throws. A
+     * protected one opens with this device's own backup password or with [password], else it throws [SealedBackup.WrongPassword].
+     */
+    fun importLibraryBackup(uri: Uri, password: String? = null, checkActive: () -> Unit = {}): ImportedLibrary = restoring {
+        fun open(uri: Uri) = SealedBackup.open(input(uri).buffered()) { salt, rounds -> BackupPassword(context).keyFor(salt) ?: password?.let { SealedBackup.key(it, salt, rounds) } }
         val staging = File(mediaDir, UUID.randomUUID().toString()).apply { mkdirs() }
         // Compressed notebook data waits here until the library index (written after it) says what it is; the index too.
         val scratch = ScratchFiles.claim(File(context.cacheDir, "restore-${UUID.randomUUID()}")).apply { mkdirs() }
@@ -416,7 +426,7 @@ internal class NotebookFiles(
             var assetBytes = 0L
             var entryCount = 0
             var manifest: JSONObject? = null
-            input(uri).use { source -> ZipInputStream(source.buffered()).use { zip ->
+            open(uri).use { source -> ZipInputStream(source.buffered()).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     requireUser(++entryCount <= MAX_BACKUP_ENTRIES, R.string.error_backup_too_many_files) { "Library backup contains too many files." }
@@ -474,7 +484,7 @@ internal class NotebookFiles(
                 val oldId = folder.getString("id")
                 val newId = UUID.randomUUID().toString(); folderIdMap[oldId] = newId
                 com.allient.folio.home.NoteFolder(newId, folder.optString("name", "Folder"), folder.optString("color", "sage"), folder.optString("style", "classic"),
-                    if (folder.optLong("deletedAt", 0) > 0) restoredAt else 0, parentId = folder.optString("parentId").takeIf { it.isNotBlank() })
+                    if (folder.optLong("deletedAt", 0) > 0) restoredAt else 0, parentId = folder.optString("parentId").takeIf { it.isNotBlank() }, exam = folder.optInt("exam", 0).coerceAtLeast(0))
             }.map { folder -> folder.copy(parentId = folder.parentId?.let { folderIdMap[it] }) }
             val records = libraryJson.optJSONArray("notebooks") ?: JSONArray()
             requireUser(records.length() == archiveManifest.optInt("notebookCount", -1), R.string.error_backup_damaged) { "Library backup notebook count does not match its manifest." }
@@ -706,7 +716,8 @@ internal class NotebookFiles(
         "jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "avif", "mp3", "m4a", "aac", "ogg", "opus", "mp4", "mov", "pdf", "zip", "gz", "webm",
     )
 
-    fun importBackup(uri: Uri): Notebook = restoring {
+    /** A notebook archive as a new notebook, or with [keepIds] as the same one it was on the other device (syncing). */
+    fun importBackup(uri: Uri, keepIds: Boolean = false): Notebook = restoring {
         val staging = File(mediaDir, UUID.randomUUID().toString()).apply { mkdirs() }
         // The notebook JSON is copied here (as it is in the archive) and then read page by page.
         val scratch = ScratchFiles.claim(File(context.cacheDir, "restore-${UUID.randomUUID()}")).apply { mkdirs() }
@@ -768,6 +779,7 @@ internal class NotebookFiles(
             }
             require(jsonFound) { "Notebook data is missing." }
             val note = readNotebookFile(jsonFile, jsonCompressed, assets, limits.totalBytes - assetBytes, "Backup is missing a referenced asset.").first
+            if (keepIds) { requireUniquePageIds(note.pages.map { it.id }); staging.delete(); return@restoring note }
             val pageIds = note.pages.map { UUID.randomUUID().toString() }
             val lastViewedIndex = note.pages.indexOfFirst { it.id == note.lastViewedPageId }
             staging.delete() // Only removes the folder when the backup had no assets.
@@ -1141,15 +1153,30 @@ internal class NotebookFiles(
         } finally { localEpub.delete() }
     }
 
+    /** An Anki deck as square pages of flashcards. Call on a worker thread. */
+    fun importAnki(uri: Uri): ImportedPages {
+        val local = File(context.cacheDir, "anki-import-${UUID.randomUUID()}.apkg")
+        try { copyForImport(uri, local); return ImportedPages(AnkiImport(context).read(local).pages, AnkiPages.ASPECT) } finally { local.delete() }
+    }
+
     private fun normalizeZipPath(path: String): String {
         val parts = ArrayDeque<String>()
         path.split('/').forEach { part -> when (part) { "", "." -> Unit; ".." -> parts.removeLastOrNull(); else -> parts.addLast(part) } }
         return parts.joinToString("/")
     }
 
-    private fun epubTextPages(chapters: List<List<String>>): List<NotebookPage> {
+    /** The text of a recording on pages of its own, in a notebook of [pageAspect] pages; its stretches of speech are gathered into paragraphs. */
+    fun transcriptPages(name: String, transcript: String, pageAspect: Float = 0f): List<NotebookPage> {
+        val paragraphs = mutableListOf<String>()
+        transcript.lineSequence().filter { it.isNotBlank() }.forEach { line ->
+            if (paragraphs.isEmpty() || paragraphs.last().length > 400) paragraphs += line.trim() else paragraphs[paragraphs.lastIndex] += " " + line.trim()
+        }
+        return epubTextPages(listOf(paragraphs), if (pageAspect > 0f) 1200f * pageAspect else 1920f).mapIndexed { index, page -> if (index == 0) page.copy(outline = name) else page }
+    }
+
+    private fun epubTextPages(chapters: List<List<String>>, pageHeight: Float = 1920f): List<NotebookPage> {
         // Measured on the reference page (1200 px wide); InkText scales with the page, so the wrap holds on any screen.
-        val pageWidth = 1200f; val pageHeight = 1920f
+        val pageWidth = 1200f
         val paint = android.text.TextPaint().apply { isAntiAlias = true; typeface = android.graphics.Typeface.SERIF; textSize = EPUB_TEXT_SIZE * pageWidth / 600f }
         val maxWidth = (EPUB_BOX_WIDTH * pageWidth).toInt()
         val lineHeight = paint.fontSpacing * EPUB_LINE_SPACING

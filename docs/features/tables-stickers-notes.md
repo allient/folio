@@ -3,7 +3,7 @@ title: "Tables, stickers and sticky notes"
 description: "Tables, stickers and sticky notes on Folio pages: how they work and how they are stored."
 ---
 
-Three page objects added to the notebook editor (rail buttons **Table**, **Stickers**, **Sticky**; also under **Insert**).
+Three page objects added to the notebook editor (**Insert** or **All tools** → **Table**, **Stickers**, **Sticky**).
 
 ## Data model
 
@@ -35,7 +35,7 @@ Strokes are not otherwise linked to the table: a stroke written outside it and l
 
 ## Cells, rows, columns and merges
 
-- Entering Objects mode (Text rail → **Arrange objects**, or long-press when "Long press to select" is on) and tapping a table selects it; **tapping a cell selects the cell**
+- Entering Objects mode (Text → **Arrange objects**, or long-press when "Long press to select" is on) and tapping a table selects it; **tapping a cell selects the cell**
   (blue highlight). Tapping a second cell extends the selection to the rectangle between them, grown to include any merged range it cuts through. Tapping the same single cell again clears it.
 - **Edit** on the table bar opens the table sheet. With a cell or range selected it starts with **Row above / Row below / Column left / Column right**,
   **Delete row / Delete column** (every selected row or column), **Merge** and **Unmerge**; below that come the Rows/Columns +/- counters, **Equal sizes** and the header toggles.

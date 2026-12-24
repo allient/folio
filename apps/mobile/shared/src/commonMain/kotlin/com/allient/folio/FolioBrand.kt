@@ -53,7 +53,8 @@ fun folioTypography(): Typography {
     val family = folioFontFamily()
     return remember(family) {
         val base = Typography()
-        fun TextStyle.geist() = copy(fontFamily = family)
+        // Material spaces its small text for Roboto; Geist is drawn to sit closer, so it keeps its own spacing.
+        fun TextStyle.geist() = copy(fontFamily = family, letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified)
         Typography(
             displayLarge = base.displayLarge.geist(), displayMedium = base.displayMedium.geist(), displaySmall = base.displaySmall.geist(),
             headlineLarge = base.headlineLarge.geist(), headlineMedium = base.headlineMedium.geist(), headlineSmall = base.headlineSmall.geist(),

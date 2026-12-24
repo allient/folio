@@ -17,7 +17,7 @@ Picking a pen hides the other reader controls and keeps the top bar on screen, w
 
 **Continuous scrolling** stays while a pen or the eraser is picked. The pen writes on the page under it; with **Write with finger** off one finger scrolls, and with it on two fingers do. A second finger cancels the stroke the first began, so scrolling never writes, and a hand resting on a neighbouring page is rejected like one on the page being written. Pinch zoom, the laser and the pen buttons work as in reading, Undo takes the newest stroke of the pages on screen, and the two-page view still shows a single page while writing.
 
-The top bar is one scrolling row after the back arrow. Tablets: the **eye (Read)**, the **saved pens** (five visible, scrolling), **Eraser**, Undo, Redo, Bookmark, Gestures, Doc, More; the order never changes when a pen is picked, and Undo and Redo are dimmed while reading. Phones (under 600 dp): the eye, the saved pens (three visible), Eraser, Bookmark, Gestures, Doc and More; while writing Undo and Redo join after the Eraser. Search is the first button of the bottom Progress panel (where Contents was; Contents stays in the tab bar). OCR is not in the bar; **More → Recognize scanned page** still runs it. Select text is in the bottom bar. EPUBs have no ink, so they keep a **Notes** button that opens highlights and notes.
+Two rows stand above the page. The first says where you are: back, the open books, Search (the page with previous and next while writing), Bookmark and More. The second is what you write with: **Read**, the **saved pens** as standing pens, **Eraser**, Undo, Redo and Laser, and while writing on a tablet the pen's widths and colours. Tap a pen to use it, tap it again to change it. The order never changes when a pen is picked. Phones show fewer pens at once; the strip scrolls. Gestures and Doc are in **More** until **More → Customize toolbar** puts them on the bar; **More → Recognize scanned page** runs OCR. EPUBs have no ink, so they have no second row, and a **Notes** button that opens highlights and notes. Below the page are Contents, the page slider, the page number and **Display**.
 
 Ink is stored in the annotation anchor: `brush`, `engine`, `variant`, `texture`, `grain`, `angle`, `sensitivity`, `pressures` and `times` (milliseconds since pen-down, so a saved stroke replays exactly like the live one). Older plain-line ink renders unchanged, and exporting the annotated PDF still flattens brush strokes to plain ink.
 
@@ -33,7 +33,9 @@ The reader only draws while a pen is picked. In reading mode (no pen chosen) the
 - Touching a handle with the stylus only moves the handle; it never draws.
 - A long press never opens the mark editor. When the selection touches a saved mark, the toolbar shows a **palette** button for it.
 
-The selection toolbar is one compact row: grip, highlight, underline (solid, wavy or dashed), color, copy, note, a **More** menu (search in book, share, remove marks) and close. Drag the grip to move it; it starts 40 dp clear of the selection handles.
+Holding a word selects it on the first try, whether or not the reader's bars show: their window covers the page, so it passes a held touch on to the page (`HeldTouch.kt`; taps and drags stay with the bars). EPUBs use the same toolbar as PDFs, straight away and while a handle is moved; Android's own selection menu is kept empty. `ReaderHoldTest` covers both formats.
+
+The selection toolbar is one compact row: grip, highlight, underline (solid, wavy or dashed), color, copy, note, a **More** menu (look up, search in book, share, and remove marks when there are any) and close. Drag the grip to move it; it starts 40 dp clear of the selection handles. **Look up** opens the system's app picker with the dictionary, translation and web search apps on the device (`lookUpIntent`); Folio has no dictionary of its own and sends nothing itself.
 
 ## Highlight and underline editor
 

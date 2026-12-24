@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_place">%1$s, पेज %2$d</string>
+    <string name="review_place_of">%1$d / %2$d</string>
+    <string name="review_open_page">पेज खोलें</string>
+    <string name="review_undo">पहले जैसा करें</string>
+    <string name="review_close">दोहराव बंद करें</string>
+    <string name="review_card_hidden">कार्ड का उत्तर ढका है। देखने के लिए टैप करें।</string>
+    <string name="review_card_shown">उत्तर दिख रहा है</string>
+    <string name="reminder_channel">पढ़ाई का रिमाइंडर</string>
+    <string name="reminder_text">शुरू करने के लिए टैप करें। कभी भी रुक सकते हैं।</string>
+    <string name="widget_name">पढ़ाई और नोट्स</string>
+    <string name="widget_description">दोहराने के कार्ड, पिछला नोट और नया नोट।</string>
+    <string name="widget_nothing_due">दोहराने को कुछ नहीं</string>
+    <string name="widget_continue">%1$s जारी रखें</string>
+    <string name="widget_open_folio">Folio खोलें</string>
+    <string name="widget_new_note">नया नोट</string>
+    <string name="quick_note_title">नोट, %1$s</string>
+    <plurals name="cards_to_review">
+        <item quantity="one">दोहराने को %1$d कार्ड</item>
+        <item quantity="other">दोहराने को %1$d कार्ड</item>
+    </plurals>
+    <string name="scan_title">स्कैन, %1$s</string>
+    <string name="scan_paper">कागज़ स्कैन करें</string>
+    <string name="scan_unavailable">इस डिवाइस पर स्कैनर उपलब्ध नहीं है। इसे Google Play services चाहिए। आप पेज की फ़ोटो जोड़ सकते हैं।</string>
+    <string name="scan_failed">स्कैन पढ़ा नहीं जा सका। फिर कोशिश करें।</string>
+    <string name="app_lock_title">Folio लॉक है</string>
+    <string name="app_lock_text">अपने नोट और किताबें देखने के लिए अनलॉक करें।</string>
+    <string name="app_lock_open">अनलॉक करें</string>
+    <string name="app_lock_needs_title">पहले स्क्रीन लॉक सेट करें</string>
+    <string name="app_lock_needs_text">Folio इस डिवाइस के फ़िंगरप्रिंट, चेहरे, PIN, पैटर्न या पासवर्ड से खुलता है, और अभी इनमें से कुछ भी सेट नहीं है।</string>
+    <string name="restore_password_title">इस बैकअप पर पासवर्ड है</string>
+    <string name="restore_password_label">बैकअप पासवर्ड</string>
+    <string name="restore_password_open">पुनर्स्थापित करें</string>
+    <string name="sync_last">पिछली जाँच: %1$s</string>
+</resources>

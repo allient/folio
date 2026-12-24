@@ -11,6 +11,7 @@ import kotlin.math.sqrt
 /** Vector hit testing in page pixels. A swept eraser also cuts between input samples. */
 internal object InkGeometry {
     private const val EPSILON = .000001f
+    private const val INSIDE_SAMPLES = 16
     private data class Interval(val start: Float, val end: Float)
     fun contains(point: Offset, polygon: List<Offset>): Boolean {
         if (polygon.size < 3) return false
@@ -58,6 +59,32 @@ internal object InkGeometry {
             for (i in polygon.indices) if (segmentsIntersect(a, b, polygon[i], polygon[(i + 1) % polygon.size])) return true
         }
         return false
+    }
+
+    /**
+     * What a loop picks of the strokes it [touched]: those that lie mostly inside it. Dots circled inside a big box leave
+     * the box alone, filled or not, and a line that only runs through the loop stays (issue #36). When nothing lies
+     * mostly inside, everything it touched is meant, so a piece of one long line is enough to pick the line.
+     */
+    fun lassoed(touched: List<InkStroke>, polygon: List<Offset>): List<InkStroke> =
+        if (touched.size < 2) touched else touched.filter { mostlyInside(it, polygon) }.ifEmpty { touched }
+
+    /** Whether more than half of the stroke's length lies inside [polygon], told by [INSIDE_SAMPLES] places along it. */
+    fun mostlyInside(stroke: InkStroke, polygon: List<Offset>): Boolean {
+        val points = stroke.points
+        if (points.isEmpty()) return false
+        var length = 0f
+        for (i in 0 until points.lastIndex) length += (Offset(points[i + 1].x, points[i + 1].y) - Offset(points[i].x, points[i].y)).getDistance()
+        if (length < EPSILON) return contains(Offset(points[0].x, points[0].y), polygon)
+        val step = length / INSIDE_SAMPLES
+        var inside = 0; var next = step / 2; var walked = 0f
+        for (i in 0 until points.lastIndex) {
+            val a = Offset(points[i].x, points[i].y); val b = Offset(points[i + 1].x, points[i + 1].y)
+            val part = (b - a).getDistance()
+            while (part > 0f && next <= walked + part) { if (contains(a + (b - a) * ((next - walked) / part), polygon)) inside++; next += step }
+            walked += part
+        }
+        return inside * 2 > INSIDE_SAMPLES
     }
 
     private fun segmentsIntersect(a: Offset, b: Offset, c: Offset, d: Offset): Boolean {

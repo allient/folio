@@ -93,4 +93,22 @@
     <string name="error_handwriting_language">Handschrift in dieser Sprache wird nicht unterstützt.</string>
     <string name="error_template_page">Hier ist keine Vorlage möglich: Ein importiertes Seitenbild würde sie verdecken, oder die Seite hat bereits 10 Ebenen.</string>
     <string name="error_custom_template_limit">Du kannst bis zu %1$d eigene Vorlagen behalten. Lösche eine, um eine neue hinzuzufügen.</string>
+    <string name="error_anki_not_anki">Diese Datei ist kein Anki-Stapel.</string>
+    <string name="error_anki_damaged">Der Anki-Stapel konnte nicht gelesen werden. Exportiere ihn noch einmal aus Anki und versuche es erneut.</string>
+    <string name="error_anki_empty">Dieser Anki-Stapel hat keine Karten zum Anzeigen.</string>
+    <string name="error_anki_too_many">Dieser Stapel hat %1$d Karten. Folio kann bis zu %2$d auf einmal importieren: Exportiere einen kleineren Stapel aus Anki.</string>
+    <string name="error_backup_password">Dieses Passwort öffnet das Backup nicht.</string>
+    <string name="error_backup_newer">Dieses Backup stammt von einer neueren Folio-Version. Aktualisiere Folio und versuche es erneut.</string>
+    <string name="error_backup_password_lost">Folio kann das Backup-Passwort nicht mehr verwenden, daher wurde kein Backup erstellt. Schalte das Passwort aus und lege es neu fest.</string>
+    <string name="error_backup_password_set">Das Passwort konnte nicht festgelegt werden. Versuche es erneut.</string>
+    <string name="error_sync_folder">Folio konnte den Abgleichordner nicht lesen oder beschreiben. Es versucht es erneut.</string>
+    <string name="error_sync_access">Folio hat keinen Zugriff mehr auf den Abgleichordner. Wähle ihn erneut.</string>
+    <string name="error_sync_password">Einige Dateien im Ordner haben ein anderes Passwort. Wähle den Ordner erneut und gib es ein.</string>
+    <string name="error_sync_failed">Der Abgleich konnte nicht beendet werden. Er wird erneut versucht.</string>
+    <string name="error_sync_newer">Dieser Ordner wurde mit einer neueren Version von Folio eingerichtet. Aktualisiere Folio auf diesem Gerät.</string>
+    <string name="error_sync_unsaved">Folio speichert deine Notizen noch. Danach beginnt der Abgleich.</string>
+    <plurals name="error_sync_some">
+        <item quantity="one">%1$d Element konnte noch nicht abgeglichen werden. Vielleicht kommt es gerade erst an. Folio versucht es erneut.</item>
+        <item quantity="other">%1$d Elemente konnten noch nicht abgeglichen werden. Vielleicht kommen sie gerade erst an. Folio versucht es erneut.</item>
+    </plurals>
 </resources>

@@ -1,0 +1,151 @@
+package com.allient.folio
+
+import android.content.Context
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntSize
+import androidx.lifecycle.compose.LifecycleResumeEffect
+
+/**
+ * The study session under way and the length the person likes, kept in the `study` preferences so a session survives the
+ * app being closed. One object for the process: the library, the editor and the reader (its own activity) show one clock.
+ */
+internal class StudyStore private constructor(context: Context) {
+    private val preferences = context.getSharedPreferences("study", Context.MODE_PRIVATE)
+
+    var run: StudyRun? by mutableStateOf(preferences.getString("run", null)?.let(StudyRun::decode))
+        private set
+    var length: Int by mutableIntStateOf(preferences.getInt("length", StudyPlan.DEFAULT_LENGTH).takeIf { it in StudyPlan.lengths } ?: StudyPlan.DEFAULT_LENGTH)
+        private set
+
+    fun update(value: StudyRun?) {
+        run = value
+        preferences.edit().apply { if (value == null) remove("run") else putString("run", value.encode()) }.apply()
+    }
+
+    fun chooseLength(minutes: Int) { length = minutes; preferences.edit().putInt("length", minutes).apply() }
+
+    companion object {
+        @Volatile private var instance: StudyStore? = null
+        fun get(context: Context): StudyStore = instance ?: synchronized(this) { instance ?: StudyStore(context.applicationContext).also { instance = it } }
+    }
+}
+
+/** The bar of the running session, or nothing. [onNext] is called after the store moved on (its run is null after the last step). */
+@Composable
+internal fun StudySessionBar(store: StudyStore, onNext: () -> Unit, modifier: Modifier = Modifier) {
+    val run = store.run ?: return
+    SessionBar(run, System::currentTimeMillis, store::update, onNext = { store.update(run.next(System.currentTimeMillis())); onNext() }, onEnd = { store.update(null) }, modifier)
+}
+
+/** The day, kept right when the app comes back after midnight. */
+@Composable
+internal fun rememberStudyToday(): Int {
+    var today by remember { mutableIntStateOf(studyToday()) }
+    LifecycleResumeEffect(Unit) { today = studyToday(); onPauseOrDispose {} }
+    return today
+}
+
+/** What every notebook has to review on [today]; notebooks without cards are left out. */
+internal fun studyCards(notebooks: List<Notebook>, today: Int): List<CardCount> = notebooks.mapNotNull { note ->
+    if (note.deletedAt > 0) return@mapNotNull null
+    var total = 0; var due = 0
+    for (page in note.pages) for (block in page.blocks) if (block.kind == InkBlock.Cover) {
+        total++
+        if (SpacedRepetition.isDue(SpacedRepetition.decode(block.review), today)) due++
+    }
+    if (total == 0) null else CardCount(note.id, note.title, note.folderId, due, total - due, total)
+}
+
+/** One card to ask: a cover on a page of a notebook. */
+internal data class StudyCard(val notebookId: String, val pageId: String, val coverId: String) {
+    fun encode() = "$notebookId|$pageId|$coverId"
+    companion object { fun decode(text: String) = text.split('|').takeIf { it.size == 3 }?.let { StudyCard(it[0], it[1], it[2]) } }
+}
+
+/** The due cards of [notebooks] (of one of them with [only]), notebook by notebook, the fullest first. */
+internal fun studyQueue(notebooks: List<Notebook>, today: Int, only: String? = null): List<StudyCard> {
+    val live = notebooks.associateBy { it.id }
+    return StudyPlan.order(studyCards(notebooks, today)).filter { only == null || it.notebookId == only }.flatMap { count ->
+        SpacedRepetition.queue(flashcards(live.getValue(count.notebookId)), { SpacedRepetition.decode(it.second.review) }, today).map { StudyCard(count.notebookId, it.first.id, it.second.id) }
+    }
+}
+
+/** Where a card's page lies behind its box: the page's size in pixels and the point of it at the box's top left corner. */
+internal data class CardView(val pageWidth: Float, val pageHeight: Float, val left: Float, val top: Float)
+
+/**
+ * Shows the covered part large enough to read with what stands around it. A page is never narrower than the card and
+ * never runs out inside it; an infinite canvas has no edges to keep to.
+ */
+internal fun cardView(cover: InkBlock, width: Float, height: Float, pageRatio: Float, infinite: Boolean, maxZoom: Float): CardView {
+    val zoom = (.44f / cover.width.coerceAtLeast(.02f)).coerceIn(if (infinite) .1f else 1f, if (infinite) maxOf(4f, maxZoom) else maxZoom)
+    val pageWidth = width * zoom; val pageHeight = pageWidth * pageRatio
+    val left = (cover.x + cover.width / 2) * pageWidth - width / 2
+    val top = (cover.y + cover.height / 2) * pageHeight - height / 2
+    return if (infinite) CardView(pageWidth, pageHeight, left, top)
+        else CardView(pageWidth, pageHeight, left.coerceIn(0f, maxOf(0f, pageWidth - width)), if (pageHeight <= height) (pageHeight - height) / 2 else top.coerceIn(0f, pageHeight - height))
+}
+
+/** The part of [page] behind a card, drawn off the main thread; null until it is ready. */
+@Composable
+internal fun rememberCardPicture(page: NotebookPage, view: CardView?, box: IntSize): android.graphics.Bitmap? {
+    val filesDir = LocalContext.current.filesDir
+    val paths = page.images.map { it.path }
+    var images by remember(paths) { mutableStateOf<Map<String, android.graphics.Bitmap>>(emptyMap()) }
+    DisposableEffect(paths, filesDir) {
+        val cancel = NotebookImageStore.preload(page.images, filesDir, maxPixels = 2 * 1024 * 1024) { images = it }
+        onDispose(cancel)
+    }
+    // Ratings change the page object but not what it looks like, so the picture is kept by what is drawn.
+    val content = listOf(page.id, page.strokes, page.texts, page.images, page.blocks.filter { it.kind != InkBlock.Cover }, page.layers, page.paperColor, page.template, view, box)
+    var picture by remember(page.id, view, box) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(content, images) {
+        if (view == null || box.width <= 0 || box.height <= 0) return@LaunchedEffect
+        if (!images.keys.containsAll(paths)) kotlinx.coroutines.delay(1200)
+        picture = ThumbnailCache.renderCard(page, view, box.width, box.height, filesDir, images)
+    }
+    return picture
+}
+
+/** The next due card of [notebook] as it will be asked, small: the pile on Today. */
+@Composable
+internal fun CardPreview(notebook: Notebook, today: Int, modifier: Modifier) {
+    val card = remember(notebook, today) { studyQueue(listOf(notebook), today).firstOrNull() }
+    val page = notebook.pages.firstOrNull { it.id == card?.pageId } ?: return
+    val asked = page.blocks.firstOrNull { it.id == card?.coverId } ?: return
+    var box by remember { mutableStateOf(IntSize.Zero) }
+    val view = if (box.width == 0) null else cardView(asked, box.width.toFloat(), box.height.toFloat(), notebook.pageRatio, notebook.infiniteCanvas, 1.8f)
+    val picture = rememberCardPicture(page, view, box)
+    Canvas(modifier.onSizeChanged { box = it }) {
+        drawIntoCanvas { canvas -> picture?.let { canvas.nativeCanvas.drawBitmap(it, 0f, 0f, null) } }
+        if (picture != null && view != null) drawCardCovers(page, asked.id, view, 1f)
+    }
+}
+
+/** Height over width of this notebook's pages. */
+internal val Notebook.pageRatio: Float get() = widePageAspect ?: 1.6f
+
+/** A day as people say it: today and yesterday by name, the last week by weekday, then the date. In the app's language. */
+internal fun friendlyDate(time: Long, now: Long): String {
+    val zone = java.time.ZoneId.systemDefault(); val locale = java.util.Locale.getDefault()
+    val day = java.time.Instant.ofEpochMilli(time).atZone(zone).toLocalDate(); val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    val ago = java.time.temporal.ChronoUnit.DAYS.between(day, today)
+    if (ago in 0..1) android.icu.text.RelativeDateTimeFormatter.getInstance(android.icu.util.ULocale.forLocale(locale))
+        .format(if (ago == 0L) android.icu.text.RelativeDateTimeFormatter.Direction.THIS else android.icu.text.RelativeDateTimeFormatter.Direction.LAST, android.icu.text.RelativeDateTimeFormatter.AbsoluteUnit.DAY)
+        .let { return it.replaceFirstChar { c -> c.titlecase(locale) } }
+    val pattern = when { ago in 2..6 -> "EEEE"; day.year == today.year -> "dMMM"; else -> "dMMMy" }
+    return day.format(java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, pattern), locale)).replaceFirstChar { it.titlecase(locale) }
+}
