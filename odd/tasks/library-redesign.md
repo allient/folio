@@ -1,0 +1,49 @@
+# Library redesign: web app and desktop app
+
+Objective: the library in the browser (`packages/viewer`) and in the desktop app looks and works like a library, in Folio's own style, and the browser can organise it.
+Branch `feature/library-redesign` (from development). Delivery: merged locally when the user asks; nothing is pushed without their word. Tests: `bun run test` in `packages/viewer`; `./gradlew :link:test :shared:testAndroidHostTest :shared:jvmTest :desktopApp:test`; device test `BrowserShareTest`.
+
+## Specs
+
+- S1 "Add logo here": Folio's mark next to the name, web and desktop.
+- S2 "allor to sepaarre notebooks inite ones and books": notebooks, infinite canvases and books are told apart, each in a section of its own and with a filter ("aff filters").
+- S3 "here 3 dots with optiosn": a menu on every note, book and folder.
+- S4 "allow show favoties ones, folders, allow rename move reorganize make favorite liek on android home copy reoganize folsers": favourites, folders (new, rename, move into each other), rename, move, copy, from the browser.
+- S5 "use modla and drag and drop modals... more amigabel": dialogs for these, for sending books (drop area) and for downloads; notes, books and folders can be dragged onto a folder.
+- S6 "make easier to undestand how donwload files": download says what the file is for, how far it is and where it went.
+- S7 "the experience of book also can be betetr likae a library": covers standing on shelves, author, progress, favourites, download.
+- S8 "no seeems responsive mobile friely and sidebar?": on a phone the sidebar is a drawer; one top row; nothing cut off at 360 px.
+- S9 "teh ui mroe folio feeling .. smae desktop app shouls look betetr": brand colours, Geist, the folder drawing of the tablet; the desktop app follows the same design.
+- S10 (safety, assumption): a browser that sees one note changes nothing. It can never delete or put in Trash. The question on the tablet says that it can organise. Old page with new tablet and new page with old tablet both work.
+
+## Design
+
+- Colours: the tokens of `FolioColors` (light and dark): Background `#FBF8F2`, Sidebar `#F6F1E6`, Surface `#FFFFFF`, Ink `#1E2B28`, Muted `#66716D`, Hairline `#E6E1D6`, Sage `#2F7A68`, AccentSoft `#E3EFEA`.
+- Type: Geist only. Page title 28/600 with slight negative tracking, section heading 17/600, item title 15/600, details 13/400. Sentence case everywhere, no capitals, no middle dots as separators where a second line does.
+- One bold idea: **things look like what they are**. A notebook has a bound left edge (a 7 px band of darker paper, square corners on the left, round on the right). A canvas is a wide sheet without edge, 4:3, on a dotted ground. A book is its cover, standing with its foot on a shelf board that runs the whole width of the row, with a thin progress line on the board. Folders use the tablet's folder drawing in their own colour (`FolderArtwork`). Everything else is quiet: no shadows on cards, one accent.
+- Left aligned. Sidebar (248 px): logo, Library, Recent, Favorites, Folders (tree with + ), at the foot the tablet's name with its state. Main: search and the one filled button (Send books), title, filter row (All, Notebooks, Canvases, Books with counts), sort and grid/list, then Folders, Notebooks, Canvases, Books.
+
+```
+| F Folio     | [ Search            ]        [Send books] |
+| Library     | Library                    Last edit v  # = |
+| Recent      | (All) (Notebooks 12) (Canvases 5) (Books 3)|
+| Favorites   | Folders    [Work] [Study] [+ New folder]   |
+| Folders   + | Notebooks  |▯ |▯ |▯ |▯                    |
+|   Work      | Canvases   [ : : ] [ : : ]                 |
+| * My tablet | Books      ▮ ▮ ▮ ▮  _____________________ |
+```
+
+- Reviewed against the brief: cream and sage are the brand's, not a default; the shelf is only for books, so it says something; the grid is not one identical card repeated.
+
+## Tasks
+
+- [ ] T1 (S1, S2, S3, S5-S9) web app: design, sections, menus, dialogs, drag and drop, drawer, downloads. Inline.
+- [ ] T2 (S4, S6, S7, S10) tablet side: books, favourites and changes for the browser. Inline. High risk (stored data, contract): independent verifier.
+- [ ] T3 (S1, S2, S3, S9) desktop app library. Delegated: independent surface (`apps/mobile/desktopApp`), runs in parallel.
+- [ ] T4 docs, AGENTS.md, checks, Folio Dev on the tablet.
+
+## Log
+
+- L1 (2026-12-23, user): "merge to main and later improve thsi Add logo here [Image #87] , for lib of books also impove the ui /frontend-design [Image #88] use modla and drag and drop modals... more amigabel also allor to sepaarre notebooks inite ones and books... make easier to undestand how donwload files... here 3 dots with optiosn [Image #89] aff filters ... nmore ui and ux intuitive like a library also improve thsi [Image #90] allow show favoties ones, folders, allow rename move reorganize make favorite liek on android home copy reoganize folsers the experience of book also can be betetr likae a library ... teh ui mroe folio feeling .. smae desktop app shouls look betetr"
+- L2 (user): "no seeems responsive mobile friely [Image #91] and sidebar?"
+- Only the web page itself went to main (cb0a01d, live at /view): a whole merge would have published the iPad text of the privacy policy.
