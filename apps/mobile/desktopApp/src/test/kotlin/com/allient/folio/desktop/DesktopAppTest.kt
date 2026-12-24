@@ -345,7 +345,7 @@ class DesktopAppTest {
         connect(tablet)
         runOnIdle { state.assistants.allow(true, true) }
         fun add(file: File, more: String = ""): JObject {
-            val answer = java.util.concurrent.CompletableFuture.supplyAsync { readJson(McpBridge.ask(Assistants.socket(directory), readJson("""{"name":"add_to_tablet","arguments":{"path":"${file.path}"$more}}"""))) }
+            val answer = java.util.concurrent.CompletableFuture.supplyAsync { readJson(McpBridge.ask(Assistants.socket(directory), readJson("""{"name":"add_to_tablet","arguments":{"path":"${file.path.replace("\\", "\\\\")}"$more}}"""))) }
             waitFor("the answer") { answer.isDone }
             return answer.get()
         }
@@ -456,6 +456,8 @@ class DesktopAppTest {
         app {
             connect(tablet); waitFor("kept") { state.isKept }; Thread.sleep(300)
             folder.setWritable(false)
+            // Windows has no folders that can't be written to, so there it can't be tried this way.
+            org.junit.Assume.assumeFalse(runCatching { File(folder, "try").run { createNewFile() && delete() } }.getOrDefault(false))
             try {
                 tablet.share(tablet.notes + pictured())
                 waitFor("it shows") { state.library!!.note("n") != null }

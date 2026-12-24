@@ -277,6 +277,7 @@ class LinkTest {
         val tablet = Tablet()
         for (bytes in listOf(ByteArray(0), "GET / HTTP/1.1\r\n\r\n".toByteArray(), byteArrayOf(0, 5, 1, 2, 3, 4, 5), ByteArray(3000) { -1 }))
             connected(tablet.server.port).use { it.getOutputStream().write(bytes) }
+        Thread.sleep(500) // Windows refuses a caller while the queue is full.
         assertContentEquals(notes, Computer().get(tablet.server.port))
     }
 
