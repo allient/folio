@@ -24,7 +24,7 @@
     <string name="remove_body">A cópia criptografada das suas notas e a chave dela são apagadas deste computador. Seu tablet e seus arquivos não são alterados.</string>
     <string name="remove_failed">O Folio não conseguiu remover as notas deste computador. Tente de novo.</string>
     <string name="link_title">Buscar notas do tablet</string>
-    <string name="link_steps">No tablet, no Folio Dev, toque em + → FolioDrop e mantenha pressionado o título “FolioDrop”. Os dois precisam estar no mesmo Wi-Fi. Seu tablet aparecerá aqui.</string>
+    <string name="link_steps">No tablet, toque em + → FolioDrop e mantenha pressionado o desenho no topo por 3 segundos. Os dois precisam estar no mesmo Wi-Fi. Seu tablet aparecerá aqui.</string>
     <string name="link_address">Ou digite o endereço que o tablet mostra</string>
     <string name="link_connect">Conectar</string>
     <string name="link_code">Seu tablet deve mostrar este mesmo código. Se mostrar, escolha “Mesmo código” aqui e no tablet.</string>
@@ -158,4 +158,5 @@
     <string name="update_auto_what">Uma vez por dia, o Folio pergunta ao GitHub qual é a versão mais recente. Nada sobre você ou suas notas é enviado.</string>
     <string name="update_close">Fechar o Folio e instalar</string>
     <string name="update_refused">O arquivo baixado não é o Folio que foi publicado, por isso foi excluído. Tente mais tarde.</string>
+    <string name="update_open_failed">O Folio não conseguiu abrir a nova versão. Verifique se há espaço livre neste computador e tente de novo.</string>
 </resources>

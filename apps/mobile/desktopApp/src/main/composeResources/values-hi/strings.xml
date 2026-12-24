@@ -24,7 +24,7 @@
     <string name="remove_body">आपके नोट की एन्क्रिप्टेड कॉपी और उसकी कुंजी इस कंप्यूटर से मिटा दी जाती है। आपके टैबलेट और फ़ाइलों को छुआ नहीं जाता।</string>
     <string name="remove_failed">Folio इस कंप्यूटर से नोट नहीं हटा सका। फिर से कोशिश करें।</string>
     <string name="link_title">टैबलेट से नोट लाएँ</string>
-    <string name="link_steps">टैबलेट पर Folio Dev में + → FolioDrop पर टैप करें, फिर “FolioDrop” शीर्षक को दबाकर रखें। दोनों एक ही वाई-फ़ाई पर होने चाहिए। तब आपका टैबलेट यहाँ दिखेगा।</string>
+    <string name="link_steps">टैबलेट पर + → FolioDrop पर टैप करें, फिर ऊपर की तस्वीर को 3 सेकंड दबाकर रखें। दोनों एक ही वाई-फ़ाई पर होने चाहिए। तब आपका टैबलेट यहाँ दिखेगा।</string>
     <string name="link_address">या वह पता लिखें जो टैबलेट दिखाता है</string>
     <string name="link_connect">कनेक्ट करें</string>
     <string name="link_code">आपके टैबलेट पर यही कोड दिखना चाहिए। अगर दिखे, तो यहाँ और टैबलेट पर “वही कोड” चुनें।</string>
@@ -158,4 +158,5 @@
     <string name="update_auto_what">Folio दिन में एक बार GitHub से अपना सबसे नया वर्शन पूछता है। आपके या आपके नोट के बारे में कुछ नहीं भेजा जाता।</string>
     <string name="update_close">Folio बंद करके इंस्टॉल करें</string>
     <string name="update_refused">डाउनलोड की गई फ़ाइल प्रकाशित Folio नहीं है, इसलिए उसे हटा दिया गया। बाद में फिर कोशिश करें।</string>
+    <string name="update_open_failed">Folio नया वर्शन नहीं खोल सका। देखें कि इस कंप्यूटर पर जगह खाली है, फिर कोशिश करें।</string>
 </resources>

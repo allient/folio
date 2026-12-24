@@ -63,9 +63,12 @@ import com.allient.folio.desktop.resources.help_menu
 import com.allient.folio.desktop.resources.update_menu
 import com.allient.folio.home.HomePreferences
 import com.allient.folio.toSafeFileName
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import java.awt.Desktop
@@ -133,9 +136,11 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
 
 fun main(args: Array<String>) {
     if (args.firstOrNull() == McpBridge.ARGUMENT) return McpBridge.run(Assistants.socket(KeptLibrary.directory()))
+    val data = KeptLibrary.directory()
+    val one = OneFolio(data)
+    if (!one.first()) return one.ask(args.firstOrNull()?.let(::File))
     val workspace = Workspace()
     Runtime.getRuntime().addShutdownHook(Thread(workspace::close))
-    val data = KeptLibrary.directory()
     val kept = KeptLibrary(data, KeyVault.system(data))
     val settings = ViewSettings(File(data, "view.properties"))
     val asked = MutableStateFlow(args.firstOrNull()?.let(::File))
@@ -177,6 +182,15 @@ fun main(args: Array<String>) {
             }
             val updates = stringResource(Res.string.update_menu)
             LaunchedEffect(Unit) { state.updates.watch() }
+            LaunchedEffect(Unit) {
+                while (true) {
+                    withContext(Dispatchers.IO) { one.heard() }?.let { other ->
+                        windowState.isMinimized = false; window.toFront()
+                        other.file?.let { asked.value = it }
+                    }
+                    delay(500)
+                }
+            }
             LaunchedEffect(updates) { if (mac) MacMenu.show(updates) { scope.launch { state.updates.show() } } }
             LaunchedEffect(Unit) {
                 window.minimumSize = Dimension(480, 400)

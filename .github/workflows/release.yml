@@ -6,7 +6,9 @@ name: Release
 # join the same GitHub Release: they are built apart, without secrets, and a failure there never stops the Android release.
 # Secrets live only in the `production` environment (required reviewer, tags v* only).
 # Manual run (workflow_dispatch, branch main): dry_run=true builds, signs and verifies only. It uploads nothing,
-# creates no Release and no artifact (an artifact with the signed APK would be downloadable from a public repo).
+# creates no Release and no artifact with the APK (it would be downloadable from a public repo).
+# Manual run with desktop_only=true, on any branch: builds only the desktop installers, as version 1.0.0 (a tag: its own), to try them. They are
+# kept as artifacts of the run for a week. It has no secrets and never reaches the job that releases.
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
@@ -16,6 +18,10 @@ on:
         description: 'Only build, sign and verify (no Google Play upload, no GitHub Release)'
         type: boolean
         default: true
+      desktop_only:
+        description: 'Only build the desktop installers (.dmg and .exe), to download from this run'
+        type: boolean
+        default: false
 
 concurrency:
   group: release-${{ github.ref }}
@@ -44,8 +50,11 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           SHA: ${{ github.sha }}
           DRY_RUN_INPUT: ${{ inputs.dry_run }}
+          DESKTOP_ONLY: ${{ inputs.desktop_only }}
         run: |
           set -euo pipefail
+          # Any branch: nothing is signed or published.
+          if [ "$EVENT" = workflow_dispatch ] && [ "$DESKTOP_ONLY" = true ]; then exit 0; fi
           if [ "$EVENT" = "workflow_dispatch" ]; then
             [ "$REF" = "refs/heads/main" ] || { echo "Manual runs are only allowed on main"; exit 1; }
             # A real release (Google Play upload and GitHub Release) only comes from a version tag.
@@ -78,7 +87,7 @@ jobs:
       matrix:
         include:
           - { os: macos-latest, task: packageDmg, file: dmg/*.dmg, name: mac-apple-silicon.dmg }
-          - { os: windows-latest, task: packageMsi, file: msi/*.msi, name: windows.msi }
+          - { os: windows-latest, task: packageExe, file: exe/*.exe, name: windows.exe }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     permissions:
@@ -125,8 +134,8 @@ jobs:
           [ -f "$app" ] || app=Folio/Folio.exe
           echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | "./$app" --mcp > answer.json
           grep -q '"name":"list_notes"' answer.json
-      - name: Hand the installer to the release
-        if: github.event_name == 'push'
+      - name: Hand the installer to the release, or to whoever tries it
+        if: github.event_name == 'push' || inputs.desktop_only
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-${{ matrix.name }}
@@ -137,7 +146,7 @@ jobs:
   release:
     needs: [verify, desktop]
     # Also when the desktop app was skipped or failed; never when the tag was refused.
-    if: ${{ !cancelled() && needs.verify.result == 'success' }}
+    if: ${{ !cancelled() && needs.verify.result == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.desktop_only) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: production
@@ -234,7 +243,7 @@ jobs:
             printf '\n\n---\n\n'
             printf '%s\n' "This APK is signed with Folio's upload key. Installing from Google Play is recommended: Play re-signs the app with its own key, so this APK may not update over a Play installation (uninstall first, which deletes local data). The SHA-256 of every file is in SHA256SUMS.txt and their build provenance is attested."
             if compgen -G 'release-out/Folio-Desktop-*' > /dev/null; then
-              printf '\n%s\n' "**Folio for computers (early version):** shows the notes in a .folio file or backup, read-only, on Macs with Apple silicon and on Windows. The installers are not signed yet, so the system warns about them. Mac: open it once, then System Settings → Privacy & Security → Open Anyway. Windows: More info → Run anyway."
+              printf '\n%s\n' "The Folio-Desktop files are test builds, not signed and not supported yet."
             fi
           } > release-notes.md
           gh release create "$TAG" release-out/* \

@@ -29,7 +29,7 @@ compose.desktop {
     application {
         mainClass = "com.allient.folio.desktop.MainKt"
         nativeDistributions {
-            targetFormats(TargetFormat.Dmg, TargetFormat.Msi)
+            targetFormats(TargetFormat.Dmg, TargetFormat.Exe)
             packageName = "Folio"
             // The release workflow passes the version of the tag.
             packageVersion = (findProperty("desktopVersion") as String?) ?: "1.0.0"

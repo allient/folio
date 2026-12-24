@@ -24,7 +24,7 @@
     <string name="remove_body">La copia cifrada de tus notas y su clave se borran de este ordenador. Tu tableta y tus archivos no se tocan.</string>
     <string name="remove_failed">Folio no pudo quitar las notas de este ordenador. Inténtalo de nuevo.</string>
     <string name="link_title">Traer notas de la tableta</string>
-    <string name="link_steps">En tu tableta, en Folio Dev, toca + → FolioDrop y mantén pulsado el título «FolioDrop». Los dos deben estar en el mismo wifi. Tu tableta aparecerá aquí.</string>
+    <string name="link_steps">En tu tableta, toca + → FolioDrop y mantén pulsado el dibujo de arriba durante 3 segundos. Los dos deben estar en el mismo wifi. Tu tableta aparecerá aquí.</string>
     <string name="link_address">O escribe la dirección que muestra la tableta</string>
     <string name="link_connect">Conectar</string>
     <string name="link_code">Tu tableta debe mostrar este mismo código. Si es así, elige «Mismo código» aquí y en la tableta.</string>
@@ -158,4 +158,5 @@
     <string name="update_auto_what">Una vez al día, Folio pregunta a GitHub cuál es su versión más reciente. No se envía nada sobre ti ni tus notas.</string>
     <string name="update_close">Cerrar Folio e instalar</string>
     <string name="update_refused">El archivo descargado no es la Folio que se publicó, así que se eliminó. Inténtalo más tarde.</string>
+    <string name="update_open_failed">Folio no pudo abrir la versión nueva. Comprueba que haya espacio libre en este ordenador e inténtalo de nuevo.</string>
 </resources>

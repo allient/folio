@@ -48,6 +48,7 @@ import com.allient.folio.desktop.resources.update_kept
 import com.allient.folio.desktop.resources.update_new
 import com.allient.folio.desktop.resources.update_newest
 import com.allient.folio.desktop.resources.update_open
+import com.allient.folio.desktop.resources.update_open_failed
 import com.allient.folio.desktop.resources.update_preparing
 import com.allient.folio.desktop.resources.update_ready
 import com.allient.folio.desktop.resources.update_restart
@@ -75,8 +76,9 @@ internal fun UpdateDialog(updates: Updates, browse: (String) -> Unit, leave: () 
                 UpdateStep.Downloading -> stringResource(Res.string.update_downloading, update?.version.orEmpty(), (updates.progress * 100).toInt())
                 UpdateStep.Preparing -> stringResource(Res.string.update_preparing)
                 UpdateStep.Ready -> stringResource(Res.string.update_ready, update?.version.orEmpty())
-                UpdateStep.ByHand -> stringResource(if (update?.file.orEmpty().endsWith(".msi")) Res.string.update_hand_windows else Res.string.update_hand_mac)
+                UpdateStep.ByHand -> stringResource(if (update?.forWindows == true) Res.string.update_hand_windows else Res.string.update_hand_mac)
                 UpdateStep.Refused -> stringResource(Res.string.update_refused)
+                UpdateStep.OpenFailed -> stringResource(Res.string.update_open_failed)
                 UpdateStep.DownloadFailed -> stringResource(Res.string.update_download_failed)
             }
             Text(news, Modifier.padding(top = 20.dp).testTag("update-news").semantics { liveRegion = LiveRegionMode.Polite }, style = type(16, FontWeight.Medium))
@@ -102,8 +104,8 @@ internal fun UpdateDialog(updates: Updates, browse: (String) -> Unit, leave: () 
                     UpdateStep.CheckFailed -> Button(updates::check, Modifier.testTag("update-try")) { Text(stringResource(Res.string.update_try)) }
                     // A copy that was not installed can't be replaced; “What’s new” leads to the files.
                     UpdateStep.Available -> if (updates.current != null) Button(updates::download, Modifier.testTag("update-download")) { Text(stringResource(Res.string.update_download)) }
-                    UpdateStep.DownloadFailed, UpdateStep.Refused -> Button(updates::download, Modifier.testTag("update-download")) { Text(stringResource(Res.string.update_try)) }
-                    UpdateStep.Ready -> Button({ updates.install(leave) }, Modifier.testTag("update-restart")) { Text(stringResource(if (update?.file.orEmpty().endsWith(".msi")) Res.string.update_close else Res.string.update_restart)) }
+                    UpdateStep.DownloadFailed, UpdateStep.OpenFailed, UpdateStep.Refused -> Button(updates::download, Modifier.testTag("update-download")) { Text(stringResource(Res.string.update_try)) }
+                    UpdateStep.Ready -> Button({ updates.install(leave) }, Modifier.testTag("update-restart")) { Text(stringResource(if (update?.forWindows == true) Res.string.update_close else Res.string.update_restart)) }
                     UpdateStep.ByHand -> Button(updates::byHand, Modifier.testTag("update-open")) { Text(stringResource(Res.string.update_open)) }
                     else -> Unit
                 }

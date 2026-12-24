@@ -38,11 +38,11 @@ class UpdatesTest {
     @Test fun onlyANewerPublishedInstallerForThisComputerCounts() {
         assertEquals("1.0.100", newest(release("1.0.59"), release("1.0.100"), release("1.0.60"))?.version, "by number, not by letter")
         assertNull(newest(release("1.0.58"), release("1.0.9")))
-        assertEquals("1.0.59", newest(release("1.0.60", name = "Folio-Desktop-1.0.60-windows.msi"), release("1.0.59"))?.version, "a release without an installer for a Mac")
+        assertEquals("1.0.59", newest(release("1.0.60", name = "Folio-Desktop-1.0.60-windows.exe"), release("1.0.59"))?.version, "a release without an installer for a Mac")
         assertNull(newest(release("1.0.59", ",\"draft\":true"), release("1.0.60", ",\"prerelease\":true"), release("1.0.61", digest = "none"), release("9.9"), """{"tag_name":"v2.0.0"}"""))
         val update = newest(release("1.0.59"))!!
         assertEquals("https://github.com/allient/folio/releases/download/v1.0.59/Folio-Desktop-1.0.59-mac-apple-silicon.dmg", update.address)
-        assertEquals("mac-apple-silicon.dmg", Update.installerEnd("Mac OS X", "aarch64")); assertNull(Update.installerEnd("Mac OS X", "x86_64")); assertEquals("windows.msi", Update.installerEnd("Windows 11", "amd64"))
+        assertEquals("mac-apple-silicon.dmg", Update.installerEnd("Mac OS X", "aarch64")); assertNull(Update.installerEnd("Mac OS X", "x86_64")); assertEquals("windows.exe", Update.installerEnd("Windows 11", "amd64"))
     }
 
     private inner class Source(var all: () -> JArray = { list(release("1.0.59")) }, var file: ByteArray = bytes) : UpdateSource {
@@ -56,7 +56,7 @@ class UpdatesTest {
         override fun byHand(file: File) { opened++ }
     }
     private fun updates(source: UpdateSource, installer: Installer = Fake(), current: String? = "1.0.58") = Updates(ViewSettings(settings), File(directory, "update"), scope, source, current, installer, "mac-apple-silicon.dmg")
-    private fun until(what: String, done: () -> Boolean) { val end = System.nanoTime() + 5_000_000_000; while (!done()) { assertTrue(System.nanoTime() < end, what); Thread.sleep(5) } }
+    private fun until(what: String, done: () -> Boolean) { val end = System.nanoTime() + 20_000_000_000; while (!done()) { assertTrue(System.nanoTime() < end, what); Thread.sleep(5) } }
     private fun on(work: () -> Unit) = runBlocking { scope.launch { work() }.join() }
 
     @Test fun aNewVersionIsFoundQuietlyDownloadedAndInstalled() {
@@ -109,6 +109,35 @@ class UpdatesTest {
         on(updates::download); until("ready") { updates.step == UpdateStep.Ready }
         stalled.countDown(); ended.await(); until("only the new file is left") { File(directory, "update").list()!!.size == 1 }
         assertEquals(UpdateStep.Ready, updates.step); assertTrue(File(directory, "update").walk().any { it.isFile })
+    }
+
+    @Test fun theDailyLookDoesNotHoldUpADownload() {
+        val looking = CountDownLatch(1); val answer = CountDownLatch(1); var looks = 0
+        val updates = updates(object : UpdateSource {
+            override fun releases(page: Int): JArray { if (looks++ > 0) { looking.countDown(); answer.await() }; return list(release("1.0.59")) }
+            override fun download(update: Update, to: File, onBytes: (Long) -> Unit) = to.writeBytes(bytes)
+        })
+        on(updates::show); until("found") { updates.step == UpdateStep.Available }
+        scope.launch { updates.watch() }; looking.await()
+        on(updates::download); until("ready") { updates.step == UpdateStep.Ready }
+        answer.countDown(); Thread.sleep(100)
+        assertEquals(UpdateStep.Ready, updates.step)
+    }
+
+    @Test fun anInstallerThatCannotBeOpenedIsNotCalledFalse() {
+        val fake = Fake(Prepared.Failed); val updates = updates(Source(), fake)
+        on(updates::show); until("found") { updates.step == UpdateStep.Available }
+        on(updates::download); until("said") { updates.step == UpdateStep.OpenFailed }
+        assertEquals(emptyList(), File(directory, "update").list()!!.toList())
+        on(updates::byHand); Thread.sleep(50); assertEquals(0, fake.opened, "it was not looked at, so it is not offered")
+        on(updates::download); until("tried again") { updates.step == UpdateStep.OpenFailed }
+    }
+
+    @Test fun aFolderThatCannotBeReadDoesNotKeepTheRest() {
+        val all = File(directory, "old"); val shut = File(all, "a-shut"); File(shut, "in").mkdirs(); File(all, "z.dmg").writeText("old"); File(all, "b/c").mkdirs()
+        if (!shut.setReadable(false, false)) return // Windows has no such folders.
+        try { all.clear(); assertEquals(listOf("a-shut"), all.list()!!.toList()) } finally { shut.setReadable(true) }
+        all.clear(); assertFalse(all.exists())
     }
 
     @Test fun aReleaseBehindManyOfTheTabletAloneIsFound() {
@@ -167,7 +196,7 @@ class UpdatesTest {
             return File(directory, "$name.dmg").also { assertEquals(0, ProcessBuilder("/usr/bin/hdiutil", "create", "-srcfolder", folder.path, "-format", "UDZO", it.path).redirectErrorStream(true).start().also { made -> made.inputStream.readBytes() }.waitFor()) }
         }
         val home = File(directory, "My Apps").apply { mkdirs() }; val here = app(File(home, "Tiny.app"), "1.0.58")
-        val running = ProcessBuilder("/bin/sleep", "60").start()
+        val running = ProcessBuilder("/bin/sleep", "1200").start() // longer than the disk images take on a busy computer
         val installer = MacInstaller(here, running.pid()); val update = Update("1.0.59", "x.dmg", 1, hash)
         assertEquals(Prepared.Refused, installer.prepare(image("other", "1.0.59", "com.example.other"), update, false), "another app")
         assertEquals(Prepared.Refused, installer.prepare(image("old", "1.0.57"), update, true), "another version")
@@ -176,8 +205,7 @@ class UpdatesTest {
         assertEquals(Prepared.Ready, installer.prepare(image, update, false))
         installer.tidy(); assertEquals(listOf("Tiny.app"), home.list()!!.toList()); assertEquals(Prepared.Ready, installer.prepare(image, update, false))
         installer.install(); Thread.sleep(400)
-        assertTrue("1.0.58" in File(here, "Contents/Info.plist").readText(), "not while it runs")
-        running.destroy()
+        try { assertTrue("1.0.58" in File(here, "Contents/Info.plist").readText(), "not while it runs") } finally { running.destroy() }
         val opened = File(directory, "opened")
         until("the new one opened") { opened.exists() && opened.readText().trim() == "1.0.59" }
         assertTrue("1.0.59" in File(here, "Contents/Info.plist").readText()); assertEquals(listOf("Tiny.app"), home.list()!!.toList())

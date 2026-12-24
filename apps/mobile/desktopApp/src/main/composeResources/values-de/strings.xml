@@ -24,7 +24,7 @@
     <string name="remove_body">Die verschlüsselte Kopie deiner Notizen und ihr Schlüssel werden von diesem Computer gelöscht. Dein Tablet und deine Dateien bleiben unberührt.</string>
     <string name="remove_failed">Folio konnte die Notizen nicht von diesem Computer entfernen. Versuche es noch einmal.</string>
     <string name="link_title">Notizen vom Tablet holen</string>
-    <string name="link_steps">Tippe auf dem Tablet in Folio Dev auf + → FolioDrop und halte dann den Titel „FolioDrop“ gedrückt. Beide müssen im selben WLAN sein. Dein Tablet erscheint dann hier.</string>
+    <string name="link_steps">Tippe auf dem Tablet auf + → FolioDrop und halte dann das Bild oben 3 Sekunden lang gedrückt. Beide müssen im selben WLAN sein. Dein Tablet erscheint dann hier.</string>
     <string name="link_address">Oder gib die Adresse ein, die das Tablet zeigt</string>
     <string name="link_connect">Verbinden</string>
     <string name="link_code">Dein Tablet muss denselben Code zeigen. Wenn ja, wähle „Gleicher Code“ hier und auf dem Tablet.</string>
@@ -158,4 +158,5 @@
     <string name="update_auto_what">Einmal am Tag fragt Folio bei GitHub nach der neuesten Version. Über dich oder deine Notizen wird nichts gesendet.</string>
     <string name="update_close">Folio schließen und installieren</string>
     <string name="update_refused">Die heruntergeladene Datei ist nicht das veröffentlichte Folio und wurde deshalb gelöscht. Versuche es später noch einmal.</string>
+    <string name="update_open_failed">Folio konnte die neue Version nicht öffnen. Prüfe, ob auf diesem Computer Speicherplatz frei ist, und versuche es noch einmal.</string>
 </resources>

@@ -17,7 +17,11 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
+import java.nio.file.FileVisitResult
 import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.attribute.BasicFileAttributes
 import java.security.MessageDigest
 import java.util.UUID
 
@@ -26,6 +30,8 @@ internal class Update(val version: String, val file: String, val size: Long, val
     /** Built from the version, never taken from an answer, so that it can only be Folio's own release. */
     val address get() = "$RELEASES/download/v$version/$file"
     val notes get() = "$RELEASES/tag/v$version"
+    /** Windows' installer does not open Folio again. */
+    val forWindows get() = file.endsWith(".exe")
 
     companion object {
         private const val RELEASES = "https://github.com/allient/folio/releases"
@@ -55,7 +61,7 @@ internal class Update(val version: String, val file: String, val size: Long, val
         /** How the name of the installer for this computer ends; null where Folio has none. */
         fun installerEnd(system: String = System.getProperty("os.name"), processor: String = System.getProperty("os.arch")) = when {
             system.startsWith("Mac") && processor == "aarch64" -> "mac-apple-silicon.dmg"
-            system.startsWith("Windows") -> "windows.msi"
+            system.startsWith("Windows") -> "windows.exe"
             else -> null
         }
     }
@@ -102,8 +108,8 @@ internal object GitHubReleases : UpdateSource {
     private const val MAX_LIST = 8 * 1024 * 1024
 }
 
-/** [Refused]: it is not Folio, or not the version it should be, and must not be offered at all. */
-internal enum class Prepared { Ready, ByHand, Refused }
+/** [Refused]: it is not Folio, or not the version it should be, and must not be offered at all. [Failed]: it could not be looked at. */
+internal enum class Prepared { Ready, ByHand, Refused, Failed }
 
 /** Puts a downloaded installer in place of the Folio that runs. */
 internal interface Installer {
@@ -117,14 +123,20 @@ internal interface Installer {
     fun byHand(file: File)
 }
 
-internal enum class UpdateStep { Idle, Checking, Newest, Available, Downloading, Preparing, Ready, ByHand, Refused, CheckFailed, DownloadFailed }
+internal enum class UpdateStep { Idle, Checking, Newest, Available, Downloading, Preparing, Ready, ByHand, Refused, CheckFailed, DownloadFailed, OpenFailed }
 
 /** The file is not the one that was published. */
 private class NotGenuine : IOException()
 
 /** Deletes a folder without ever following a link out of it. */
 internal fun File.clear() {
-    runCatching { Files.walk(toPath()).use { it.sorted(Comparator.reverseOrder()).forEach { path -> runCatching { Files.delete(path) } } } }
+    fun remove(path: Path) = FileVisitResult.CONTINUE.also { runCatching { Files.delete(path) } }
+    // What can't be read or deleted stays, and the rest goes.
+    runCatching { Files.walkFileTree(toPath(), object : SimpleFileVisitor<Path>() {
+        override fun visitFile(file: Path, attributes: BasicFileAttributes) = remove(file)
+        override fun visitFileFailed(file: Path, error: IOException) = remove(file)
+        override fun postVisitDirectory(folder: Path, error: IOException?) = remove(folder)
+    }) }
 }
 
 /** Looks for new versions of Folio, by itself once a day unless the person turns that off, and installs one when asked. */
@@ -185,7 +197,9 @@ internal class Updates(private val settings: ViewSettings, private val directory
 
     fun download() {
         val wanted = update ?: return
-        if (work?.isActive == true) return
+        if (step !in listOf(UpdateStep.Available, UpdateStep.DownloadFailed, UpdateStep.Refused, UpdateStep.OpenFailed)) return
+        // At most the look of every day, which must not hold up the person.
+        work?.cancel()
         step = UpdateStep.Downloading; progress = 0f
         work = scope.launch {
             // Its own folder: a download that was cancelled can still be waiting for the network, and then removes what it wrote.
@@ -203,9 +217,12 @@ internal class Updates(private val settings: ViewSettings, private val directory
                 }
                 step = UpdateStep.Preparing
                 val prepared = withContext(Dispatchers.IO) { installer?.prepare(target, wanted, byHand = missed == wanted.version) }
-                if (prepared == null || prepared == Prepared.Refused) throw NotGenuine()
-                file = target
-                if (prepared == Prepared.Ready) UpdateStep.Ready else UpdateStep.ByHand
+                when (prepared) {
+                    null, Prepared.Refused -> throw NotGenuine()
+                    Prepared.Failed -> { discard(); UpdateStep.OpenFailed }
+                    Prepared.Ready -> { file = target; UpdateStep.Ready }
+                    Prepared.ByHand -> { file = target; UpdateStep.ByHand }
+                }
             } catch (error: CancellationException) { discard(); throw error } catch (_: NotGenuine) { discard(); UpdateStep.Refused } catch (_: Exception) { discard(); UpdateStep.DownloadFailed }
         }
     }
@@ -250,7 +267,7 @@ internal class MacInstaller(private val app: File, private val pid: Long = Proce
 
     override fun prepare(file: File, update: Update, byHand: Boolean): Prepared {
         val mount = Files.createTempDirectory("folio-update").toFile()
-        run("/usr/bin/hdiutil", "attach", "-nobrowse", "-readonly", "-noautoopen", "-mountpoint", mount.path, file.path) ?: return Prepared.Refused.also { mount.delete() }
+        run("/usr/bin/hdiutil", "attach", "-nobrowse", "-readonly", "-noautoopen", "-mountpoint", mount.path, file.path) ?: return Prepared.Failed.also { mount.delete() }
         try {
             val new = mount.listFiles { inside -> inside.name.endsWith(".app") }?.singleOrNull() ?: return Prepared.Refused
             fun about(of: File, key: String) = run("/usr/bin/plutil", "-extract", key, "raw", "-o", "-", File(of, "Contents/Info.plist").path)?.trim()

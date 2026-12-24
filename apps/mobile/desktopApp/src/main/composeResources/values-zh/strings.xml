@@ -24,7 +24,7 @@
     <string name="remove_body">笔记的加密副本及其密钥会从这台电脑删除。你的平板和文件不受影响。</string>
     <string name="remove_failed">Folio 无法从这台电脑移除笔记。请重试。</string>
     <string name="link_title">从平板获取笔记</string>
-    <string name="link_steps">在平板的 Folio Dev 中点按 + → FolioDrop，然后长按标题“FolioDrop”。两台设备必须连接同一个 Wi-Fi。随后你的平板会出现在这里。</string>
+    <string name="link_steps">在平板上点按 + → FolioDrop，然后长按顶部图片 3 秒。两台设备必须连接同一个 Wi-Fi。随后你的平板会出现在这里。</string>
     <string name="link_address">或输入平板上显示的地址</string>
     <string name="link_connect">连接</string>
     <string name="link_code">平板应显示相同的代码。如果相同，请在这里和平板上选择“代码相同”。</string>
@@ -156,4 +156,5 @@
     <string name="update_auto_what">Folio 每天向 GitHub 查询一次最新版本，不会发送任何关于你或你笔记的信息。</string>
     <string name="update_close">关闭 Folio 并安装</string>
     <string name="update_refused">下载的文件不是已发布的 Folio，因此已被删除。请稍后重试。</string>
+    <string name="update_open_failed">Folio 无法打开新版本。请确认这台电脑有可用空间，然后重试。</string>
 </resources>

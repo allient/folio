@@ -24,7 +24,7 @@
     <string name="remove_body">La copie chiffrée de vos notes et sa clé sont supprimées de cet ordinateur. Votre tablette et vos fichiers ne sont pas touchés.</string>
     <string name="remove_failed">Folio n’a pas pu retirer les notes de cet ordinateur. Réessayez.</string>
     <string name="link_title">Récupérer les notes de la tablette</string>
-    <string name="link_steps">Sur votre tablette, dans Folio Dev, touchez + → FolioDrop, puis maintenez le doigt sur le titre « FolioDrop ». Les deux doivent être sur le même Wi-Fi. Votre tablette apparaît alors ici.</string>
+    <string name="link_steps">Sur votre tablette, touchez + → FolioDrop, puis maintenez le doigt sur le dessin du haut pendant 3 secondes. Les deux doivent être sur le même Wi-Fi. Votre tablette apparaît alors ici.</string>
     <string name="link_address">Ou saisissez l’adresse affichée par la tablette</string>
     <string name="link_connect">Connecter</string>
     <string name="link_code">Votre tablette doit afficher ce même code. Si c’est le cas, choisissez « Même code » ici et sur la tablette.</string>
@@ -158,4 +158,5 @@
     <string name="update_auto_what">Une fois par jour, Folio demande à GitHub quelle est sa dernière version. Rien sur vous ni sur vos notes n’est envoyé.</string>
     <string name="update_close">Fermer Folio et installer</string>
     <string name="update_refused">Le fichier téléchargé n’est pas le Folio publié, il a donc été supprimé. Réessayez plus tard.</string>
+    <string name="update_open_failed">Folio n’a pas pu ouvrir la nouvelle version. Vérifiez qu’il reste de la place sur cet ordinateur, puis réessayez.</string>
 </resources>

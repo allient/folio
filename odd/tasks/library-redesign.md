@@ -56,6 +56,10 @@ Branch `feature/library-redesign` (from development). Delivery: merged locally w
 - [x] T15 (L8) the tablet's reading of handwriting goes to the computer, for its search and for assistants. Inline.
 - [x] T16 (L9) updates of the desktop app. Inline. High risk (installer): independent verifier.
 - [x] T17 (L10) a shorter welcome, and a quiet screen while kept notes open. Inline.
+- [x] T18 (L11) holding the picture of FolioDrop for 3 seconds opens Show on a computer, in every build, told nowhere in the app. Inline.
+- [x] T19 (L11) release.yml builds a .dmg and an .exe, also by hand from any branch without a release. Inline. High risk (delivery).
+- [x] T20 (L11) one Folio at a time on a computer, and the three open points of T16. Inline. High risk (kept notes, installer).
+- [ ] T21 (L11) 1.0.58 ready: version, changelogs, docs, website without iPad or desktop, whole suite. Tag and push only with the user's word.
 
 ## Log
 
@@ -83,3 +87,6 @@ Branch `feature/library-redesign` (from development). Delivery: merged locally w
 - T14-T16: desktop, shared and web tests, 27 device tests on the emulator, 11 checks in Chrome with a stand-in tablet. The updater swapped a small app from a disk image in a test, and a copy of the real app showed the menu item and asked GitHub; no release has desktop installers yet, so a whole update of the real app has not run. Nothing ran on Windows.
 - T16 check: an independent verifier found 3 blockers (a file that is not Folio could still be opened by hand, a cancelled download could not be started again, releases past the first 30 were not seen) and a cleanup that followed links; all fixed with tests, and its recheck passed. 76 desktop tests pass. Open, minor: the cleanup of old downloads stops at a folder it cannot read; Download does nothing while the daily check is running; any failure to open the disk image, such as a full disk, is told as "not the Folio that was published". Not run: Windows, and a whole update of the real app from a published release.
 - L10 (2026-12-24, user): "improve thsi ui it is too verbose", with a picture of the desktop welcome shown faded while the kept notes opened. The welcome has one line and two actions; the Wi-Fi and the steps are in the next dialog. While notes open only the mark and "Opening your notes…" show. 77 desktop tests pass.
+- L11 (2026-12-24, user): "lets do somehting on the app on  drop modal add a featire if i press long on top image for 3 second swithch to connetc with computer. so ithsi is not availble fr all just for me and so on app user do not know about desktop app. on cic allow build exe and dmg so i cna test it and install it also allow the upgarde version of desktop app too work andprepare 58 version to ve deployed and released. is it clear"
+  - T18: tried on the emulator with real touches (2.5 s nothing, on the title nothing, 3.5 s opens it). No automatic test: the app has no Compose test library.
+  - T19/T20: independent check, no blockers (12 starts at once, 160 random orders of the updater, all event and input combinations of release.yml, actionlint clean). Two of its advisories fixed: a file asked for while the first Folio closes or starts is not lost, and a dry run keeps no installer. Not run: anything on Windows, and the workflow on GitHub.
