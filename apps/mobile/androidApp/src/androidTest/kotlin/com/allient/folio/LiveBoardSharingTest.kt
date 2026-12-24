@@ -52,7 +52,8 @@ class LiveBoardSharingTest {
             onMain { computer.start(); browser.update(emptyList(), LibrarySettings(), null); browser.start() }
             for ((tag, running) in listOf<Pair<String, () -> Boolean>>("computer-link" to { computer.running }, "browser-share" to { browser.running })) {
                 waitFor("the sign of $tag") { tagged("$tag-sign") != null }
-                assertTrue("over the board's own bar", tagged("$tag-sign")!!.bottom <= find { it.contentDescription == back }!!.top)
+                // The board moves down as the strip appears: the two places are read a moment apart, so wait until they settle.
+                waitFor("the sign beside the board's own bar") { val sign = tagged("$tag-sign"); val bar = find { it.contentDescription == back }; sign != null && bar != null && sign.bottom <= bar.top }
                 assertTrue(running()); tap(tagged("$tag-stop")!!)
                 waitFor("$tag stops") { !running() && tagged("$tag-sign") == null }
             }
