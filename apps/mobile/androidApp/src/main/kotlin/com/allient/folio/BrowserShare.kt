@@ -44,6 +44,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -64,8 +65,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.window.DialogProperties
 import com.allient.folio.home.FOLIO_DROP
 import com.allient.folio.home.NoteFolder
@@ -440,7 +446,7 @@ internal fun LinkState.Asking.await(gone: () -> Boolean): Boolean {
 
 /** The dialog of [share], and while a browser is watching a small sign that says so. */
 @Composable
-internal fun BrowserShareUi(share: BrowserShare, aboveBar: Dp = 0.dp, onTitleHeld: (() -> Unit)? = null) {
+internal fun BrowserShareUi(share: BrowserShare, aboveBar: Dp = 0.dp, onPictureHeld: (() -> Unit)? = null) {
     val context = LocalContext.current; val view = LocalView.current
     var allowed by androidx.compose.runtime.remember(share.open) { mutableStateOf(ComputerLink.allowed(context)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
@@ -450,7 +456,7 @@ internal fun BrowserShareUi(share: BrowserShare, aboveBar: Dp = 0.dp, onTitleHel
     DisposableEffect(view, share.running) { val before = view.keepScreenOn; if (share.running) view.keepScreenOn = true; onDispose { view.keepScreenOn = before } }
     if (share.open) Dialog(onDismissRequest = share::dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         // The steps get a big window; a question and a state are short.
-        FolioDialogSurface(Modifier.padding(16.dp).widthIn(max = if (allowed && share.state == ShareState.Waiting) 600.dp else 480.dp).fillMaxWidth()) { BrowserShareContent(share, allowed, onTitleHeld) { ask.launch(ComputerLink.PERMISSION) } }
+        FolioDialogSurface(Modifier.padding(16.dp).widthIn(max = if (allowed && share.state == ShareState.Waiting) 600.dp else 480.dp).fillMaxWidth()) { BrowserShareContent(share, allowed, onPictureHeld) { ask.launch(ComputerLink.PERMISSION) } }
     }
     if (!share.signInDialog) BrowserShareSign(share, aboveBar)
 }
@@ -508,9 +514,25 @@ internal fun CodeAnswers(tag: String, ready: Boolean, onAnswer: (Boolean) -> Uni
     Button({ onAnswer(true) }, Modifier.weight(1f).heightIn(min = 52.dp).testTag("$tag-yes"), enabled = ready) { Text(stringResource(R.string.link_yes), textAlign = TextAlign.Center) }
 }
 
+/** How long the picture of FolioDrop is held to reach the desktop app, which the app does not tell about yet. */
+internal const val PICTURE_HOLD_MS = 3000L
+
+/** Runs [action] once a finger has stayed for [PICTURE_HOLD_MS]. Says nothing to accessibility services either. */
+@Composable
+private fun Modifier.heldLong(action: () -> Unit): Modifier {
+    val now by rememberUpdatedState(action); val haptics = LocalHapticFeedback.current
+    return pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown()
+            try { withTimeout(PICTURE_HOLD_MS) { waitForUpOrCancellation() } }
+            catch (_: PointerEventTimeoutCancellationException) { haptics.performHapticFeedback(HapticFeedbackType.LongPress); now() }
+        }
+    }
+}
+
 /** This device and the other one, with a line between them. */
 @Composable
-private fun TwoDevices() = Row(Modifier.padding(bottom = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+private fun TwoDevices(modifier: Modifier) = Row(modifier.testTag("browser-share-picture").padding(bottom = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
     val ink = MaterialTheme.colorScheme.primary
     LucideGlyph(Lucide.Tablet, Modifier.size(40.dp), ink)
     repeat(3) { Box(Modifier.size(5.dp).background(ink, CircleShape)) }
@@ -527,7 +549,7 @@ private fun ShareStep(number: Int, text: String, below: @Composable () -> Unit =
 }
 
 @Composable
-private fun BrowserShareContent(share: BrowserShare, allowed: Boolean, onTitleHeld: (() -> Unit)?, onAllow: () -> Unit) {
+private fun BrowserShareContent(share: BrowserShare, allowed: Boolean, onPictureHeld: (() -> Unit)?, onAllow: () -> Unit) {
     val state = share.state
     Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("browser-share"), horizontalAlignment = Alignment.CenterHorizontally) {
         @Composable fun Heading(text: String, modifier: Modifier = Modifier) = Text(text, modifier, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, textAlign = TextAlign.Center)
@@ -559,9 +581,8 @@ private fun BrowserShareContent(share: BrowserShare, allowed: Boolean, onTitleHe
             state is ShareState.Failed -> { Heading(stringResource(R.string.share_title)); Body(stringResource(R.string.share_failed)) }
             else -> {
                 val watching = state as? ShareState.Watching
-                if (watching == null) TwoDevices()
-                Heading(if (watching != null) stringResource(R.string.share_watching, watching.browser) else if (share.all) FOLIO_DROP else stringResource(R.string.share_title),
-                    if (onTitleHeld != null && share.all) Modifier.pointerInput(onTitleHeld) { detectTapGestures(onLongPress = { onTitleHeld() }) } else Modifier)
+                if (watching == null) TwoDevices(if (onPictureHeld != null && share.all) Modifier.heldLong(onPictureHeld) else Modifier)
+                Heading(if (watching != null) stringResource(R.string.share_watching, watching.browser) else if (share.all) FOLIO_DROP else stringResource(R.string.share_title))
                 if (watching == null && share.all) Body(stringResource(R.string.share_drop_lead))
                 val address = share.address
                 if (address == null) { if (share.running) Body(stringResource(R.string.link_no_network)) }

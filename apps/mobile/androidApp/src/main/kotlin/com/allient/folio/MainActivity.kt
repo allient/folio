@@ -541,7 +541,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onOpenSettings = { showSettings = true },
                         onOpenPenSettings = { showPenSettings = true },
                         // Hidden until the desktop app is ready: `onOpenComputer = { showComputer = true }` shows it again. Until then
-                        // a debug build opens it with a long press on the title of FolioDrop.
+                        // holding the picture of FolioDrop for 3 seconds opens it.
                         onOpenComputer = null,
                         onOpenBrowser = { browserShare.show(null) },
                         onExportLibraryBackup = ::exportFullLibraryBackup,
@@ -598,7 +598,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
             repository.officeImportPrompt?.let { OfficeImportDialog(it.landscape, repository::answerOfficeImport) }
             repository.fontDownloadPrompt?.let { prompt -> FontDownloadDialog(prompt, repository::answerFontDownload) }
             ownFlow.Dialogs()
-            BrowserShareUi(browserShare, onTitleHeld = if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) { { browserShare.stop(); browserShare.dismiss(); showComputer = true } } else null)
+            BrowserShareUi(browserShare, onPictureHeld = { browserShare.stop(); browserShare.dismiss(); showComputer = true })
             ComputerLinkUi(computerLink) { showComputer = true }
             (importError ?: repository.importError ?: repository.audioError)?.let { message ->
                 AlertDialog(onDismissRequest = { importError = null; repository.clearImportError(); repository.clearAudioError() }, title = { Text(stringResource(R.string.main_operation_failed)) }, text = { Text(message) }, confirmButton = { TextButton(onClick = { importError = null; repository.clearImportError(); repository.clearAudioError() }) { Text(stringResource(R.string.main_ok)) } })
