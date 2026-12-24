@@ -62,7 +62,7 @@ internal class SentFile(val file: File, val to: AddAs?, private val editable: Bo
 internal class PdfWork(val pages: Int) { var done by mutableStateOf(0); internal var job: Job? = null }
 
 /** What the window shows. */
-internal class DesktopState(private val workspace: Workspace, private val kept: KeptLibrary, private val scope: CoroutineScope, private val settings: ViewSettings = ViewSettings(), assistantSocket: Path? = null) {
+internal class DesktopState(private val workspace: Workspace, private val kept: KeptLibrary, private val scope: CoroutineScope, private val settings: ViewSettings = ViewSettings(), assistantSocket: Path? = null, updates: (CoroutineScope) -> Updates = { Updates(settings, null, it, current = null, installer = null) }) {
     var library by mutableStateOf<OpenLibrary?>(null); private set
     var pictures by mutableStateOf(PagePictures()); private set
     var opening by mutableStateOf(false); private set
@@ -271,6 +271,9 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
     /** The note whose pages are being ticked for a PDF. */
     var picking by mutableStateOf<String?>(null)
     fun cancelPdf() { pdf?.job?.cancel() }
+
+    /** New versions of Folio itself. */
+    val updates = updates(scope)
 
     /** Assistants such as Claude, which read the notes when the person allows it. */
     val assistants = Assistants(this, settings, assistantSocket, scope)

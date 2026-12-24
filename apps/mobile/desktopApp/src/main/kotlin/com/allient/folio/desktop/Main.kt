@@ -59,10 +59,13 @@ import com.allient.folio.desktop.resources.remove_body
 import com.allient.folio.desktop.resources.remove_title
 import com.allient.folio.desktop.resources.search
 import com.allient.folio.desktop.resources.view_menu
+import com.allient.folio.desktop.resources.help_menu
+import com.allient.folio.desktop.resources.update_menu
 import com.allient.folio.home.HomePreferences
 import com.allient.folio.toSafeFileName
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import java.awt.Desktop
@@ -70,6 +73,7 @@ import java.awt.Dimension
 import java.awt.FileDialog
 import java.awt.datatransfer.DataFlavor
 import java.io.File
+import java.net.URI
 
 /** Choosing files, which only the window can do. */
 internal interface Choose {
@@ -82,7 +86,7 @@ internal interface Choose {
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = HomePreferences(), choose: Choose, fullScreen: Boolean = false, copy: (String) -> Boolean = ::copyText, onFullScreen: () -> Unit = {}) {
+internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = HomePreferences(), choose: Choose, fullScreen: Boolean = false, copy: (String) -> Boolean = ::copyText, leave: () -> Unit = {}, onFullScreen: () -> Unit = {}) {
     var over by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     val closeUpload = { state.choosing = false }
@@ -107,6 +111,7 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
                 else -> LibraryScreen(library, state, choose, if (state.isKept) { { removing = true } } else null)
             }
             Column(Modifier.align(Alignment.BottomEnd).padding(16.dp).padding(bottom = if (library != null && note == null) UPLOAD_ROOM else 0.dp).width(320.dp), Arrangement.spacedBy(8.dp)) { PdfCard(state); UploadsCard(state) }
+            if (library == null) UpdateLabel(state.updates, Modifier.align(Alignment.BottomStart).padding(16.dp).width(248.dp))
             if (over) Box(Modifier.fillMaxSize().border(3.dp, FolioColors.Sage))
             if (state.opening) Box(Modifier.fillMaxSize().background(FolioColors.Background.copy(alpha = .7f)).testTag("opening"), Alignment.Center) { CircularProgressIndicator() }
             state.problem?.let { problem ->
@@ -116,6 +121,7 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
             library?.note(state.picking)?.let { picked -> PagesDialog(picked, state.pictures, { pages -> state.picking = null; choose.pdf(picked, pages) }) { state.picking = null } }
             state.getting?.let { TabletDialog(it, { tablet -> state.get(tablet) }, state::sameCode, state::stopGetting) }
             if (state.assisting) AssistantDialog(state.assistants, remember { AssistantCommand.ofThisApp() }, copy) { state.assisting = false }
+            if (state.updates.open) UpdateDialog(state.updates, { page -> runCatching { Desktop.getDesktop().browse(URI(page)) } }, leave)
             if (removing) AlertDialog({ removing = false },
                 { TextButton({ removing = false; state.removeKept() }, Modifier.testTag("remove-confirm")) { Text(stringResource(Res.string.remove), color = FolioColors.Danger) } },
                 dismissButton = { TextButton({ removing = false }) { Text(stringResource(Res.string.cancel)) } },
@@ -148,7 +154,7 @@ fun main(args: Array<String>) {
             (event.type == KeyEventType.KeyDown && (event.key == Key.F11 || fullScreen && event.key == Key.Escape)).also { if (it) turnFullScreen() }
         }) {
             val scope = rememberCoroutineScope()
-            val state = remember { DesktopState(workspace, kept, scope, settings, Assistants.socket(data)).also { Runtime.getRuntime().addShutdownHook(Thread(it.assistants::close)) } }
+            val state = remember { DesktopState(workspace, kept, scope, settings, Assistants.socket(data), { Updates(settings, File(data, "update"), it) }).also { Runtime.getRuntime().addShutdownHook(Thread(it.assistants::close)) } }
             val open = stringResource(Res.string.open_file); val upload = stringResource(Res.string.upload); val savePdf = stringResource(Res.string.pdf_notebook); val assistant = stringResource(Res.string.assistant_title)
             val choose = object : Choose {
                 private fun files(title: String, several: Boolean, vararg ends: String): List<File> {
@@ -168,6 +174,9 @@ fun main(args: Array<String>) {
                     state.savePdf(note, only, File(dialog.directory, if (name.endsWith(".pdf", true)) name else "$name.pdf"))
                 }
             }
+            val updates = stringResource(Res.string.update_menu)
+            LaunchedEffect(Unit) { state.updates.watch() }
+            LaunchedEffect(updates) { if (mac) MacMenu.show(updates) { scope.launch { state.updates.show() } } }
             LaunchedEffect(Unit) {
                 window.minimumSize = Dimension(480, 400)
                 // A file handed over at the start wins; otherwise the notes from last time.
@@ -190,8 +199,9 @@ fun main(args: Array<String>) {
                     Item(stringResource(Res.string.search), enabled = state.library != null, shortcut = KeyShortcut(Key.F, meta = mac, ctrl = !mac), onClick = state::search)
                     Item(stringResource(Res.string.full_screen), shortcut = if (mac) KeyShortcut(Key.F, meta = true, ctrl = true) else null, onClick = ::turnFullScreen)
                 }
+                Menu(stringResource(Res.string.help_menu)) { Item(updates, onClick = state.updates::show) }
             }
-            DesktopApp(state, choose = choose, fullScreen = fullScreen, onFullScreen = ::turnFullScreen)
+            DesktopApp(state, choose = choose, fullScreen = fullScreen, leave = ::leave, onFullScreen = ::turnFullScreen)
         }
     }
 }

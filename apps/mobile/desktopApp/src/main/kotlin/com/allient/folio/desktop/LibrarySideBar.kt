@@ -51,11 +51,13 @@ import com.allient.folio.desktop.resources.open_file
 import com.allient.folio.desktop.resources.recent
 import com.allient.folio.desktop.resources.remove_title
 import com.allient.folio.desktop.resources.folders_inside
+import com.allient.folio.desktop.resources.update_label
 import com.allient.folio.home.FolderArtwork
 import com.allient.folio.home.unfolded
 import com.composables.icons.lucide.Bot
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Clock
+import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.FolderOpen
 import com.composables.icons.lucide.Library
 import com.composables.icons.lucide.Lucide
@@ -95,6 +97,7 @@ internal fun SideBar(library: OpenLibrary, place: Place, state: DesktopState, ch
                 if (low) item { HorizontalDivider(Modifier.padding(vertical = 12.dp), color = FolioColors.Hairline); Actions(state, choose, onRemove, onDone) }
             }
             if (!low) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) { Actions(state, choose, onRemove, onDone) }
+            UpdateLabel(state.updates, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp))
             HorizontalDivider(color = FolioColors.Hairline)
             TabletState(library, state, onDone)
         }
@@ -107,6 +110,20 @@ private fun Actions(state: DesktopState, choose: Choose, onRemove: (() -> Unit)?
     SideRow(Lucide.FolderOpen, stringResource(Res.string.open_file), false, "open-file") { choose.folioFile(); onDone() }
     SideRow({ LucideGlyph(Lucide.Bot, Modifier.size(18.dp), if (state.assistants.reading) FolioColors.Sage else FolioColors.Muted) }, stringResource(Res.string.assistant_title), false, "assistant", detail = if (state.assistants.reading) stringResource(Res.string.assistant_on) else null) { state.assisting = true; onDone() }
     if (onRemove != null) SideRow(Lucide.Trash2, stringResource(Res.string.remove_title), false, "remove-kept") { onRemove(); onDone() }
+}
+
+/** Says that there is a newer Folio, until it is installed. */
+@Composable
+internal fun UpdateLabel(updates: Updates, modifier: Modifier = Modifier) {
+    val version = updates.update?.version ?: return
+    val shape = RoundedCornerShape(10.dp)
+    Row(modifier.fillMaxWidth().heightIn(min = 48.dp).pressable(shape, onClick = updates::show).background(FolioColors.AccentSoft, shape).testTag("update-label").padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        LucideGlyph(Lucide.Download, Modifier.size(18.dp), FolioColors.Sage)
+        Column {
+            Text(stringResource(Res.string.update_label), style = type(14, FontWeight.SemiBold))
+            Text("Folio $version", style = type(13), color = FolioColors.Muted)
+        }
+    }
 }
 
 /** Whose notes these are, and whether they are those of right now. */

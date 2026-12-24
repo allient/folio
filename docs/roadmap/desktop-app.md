@@ -22,6 +22,9 @@ description: An early first version opens Folio files read-only. Connected to th
 - The search looks at titles, tags, typed text and page outlines, inside the place that shows, and at the names of folders.
 - Shows pages and infinite canvases read-only. Keys: Page Up / Page Down or the arrows turn and scroll, Ctrl or Command with + − 0 or the wheel zooms, F11 (Control Command F on a Mac) is full screen, Ctrl or Command F searches, Esc goes back.
 - Keeps the last library, opened or received, on the computer, encrypted, and shows it at the next start. **Remove from this computer** deletes the copy and its key.
+- **Connected or not**: a green or a red dot with its word, the tablet's name and when the notes were last the same as on the tablet, at the foot of the sidebar; the dot and the word also show above an open note and in a narrow window. Kept notes say when they were last synced, and a button there connects again.
+- **Handwriting is searched** once the tablet has read it: with **Preferences → Search handwriting** on there, the text goes to the computer with the list of pages (an optional field, so older versions still connect), and is kept encrypted with the notes.
+- **Updates**: see [Updates](#updates).
 - **Connect an assistant**: a local MCP server for Claude, Codex and others, off until it is turned on. See [MCP](#mcp).
 - Speaks the seven languages of Folio, following the computer (`desktopApp/src/main/composeResources/values*`).
 - In the clear, notes are only in a private temporary folder while Folio runs; it is removed on closing, or by the next start after a crash.
@@ -32,7 +35,7 @@ Installers: `just desktop-dmg` makes the Mac one (80 MB, with its own Java) in `
 
 How it draws: each page is recorded once on a worker (`PagePictures`) and replayed by the GPU at any zoom; an R-tree in the recording skips what is off the screen. On an Apple silicon Mac (Metal), 10,000 strokes move at 60 frames a second (`./gradlew :desktopApp:measureFrames`). `AndroidLookTest` compares every pen with a picture Android drew: pencil, chalk, spray and paint brush are the same; the pens drawn by Jetpack Ink on Android differ in 2 to 6 % of their ink, mostly at the edges.
 
-Not there yet: editing, books of a backup (it holds no book files), recordings, study mode, handwriting search, signing, and any test on Windows. Typed text uses the computer's nearest font to Android's, so line widths can differ a little.
+Not there yet: editing, books of a backup (it holds no book files), recordings, study mode, signing, and any test on Windows. Typed text uses the computer's nearest font to Android's, so line widths can differ a little.
 
 ## What it is for
 
@@ -105,6 +108,17 @@ Send the strokes: points while the pen moves, then the finished stroke, page cha
 
 A cheaper first test: the tablet serves a small web page and the computer opens it in a browser, with a code. It needs no desktop app and would show whether people use it.
 
+## Updates
+
+Built (`Updates.kt`, `UpdateDialog.kt`, `MacMenu.kt`). **Check for Updates…** is in the Folio menu on a Mac and in **Help** everywhere. Folio also looks by itself when it opens and then once a day, unless **Look for updates automatically** is off. When there is a newer version, **Update available** shows in the sidebar until it is installed. Nothing is downloaded before the person asks.
+
+- **Source:** the releases of `allient/folio` on GitHub. The newest one that has an installer for this computer counts, as many releases are of the Android app alone. The request holds nothing about the person or the notes.
+- **Checks:** the address is built from the version and is never taken from the answer. The file must have the size and the SHA-256 that GitHub gives for it. On a Mac the app in it must also have Folio's bundle id, the promised version and a whole signature, and the same maker once Folio is signed.
+- **Mac:** the new app is unpacked beside the old one. **Restart to update** closes Folio, changes their places and opens the new one; if that fails, the old one is put back. When Folio runs from the disk image or can't write there, it opens the installer and says what to do.
+- **Windows:** **Restart to update** closes Folio and starts the installer, which replaces the old version. Not tested on Windows yet.
+- **Until Folio is signed**, the hash comes from the same place as the file, so it finds a damaged download but not a break-in at GitHub. After an update macOS also asks again for the key of the kept notes, as the new app counts as another one. Sign it before the desktop app is announced.
+- A version gets here when a tag is released whose `desktopApp/` or `link/` changed. The first version with this can't be updated to by older ones: they have to be replaced by hand.
+
 ## MCP
 
 Built (`Mcp.kt`, `AssistantTools.kt`, `Assistants.kt`, `AssistantDialog.kt`). **Connect an assistant** (sidebar and File menu) has two switches, both off at first:
@@ -125,7 +139,7 @@ codex mcp add folio -- /Applications/Folio.app/Contents/MacOS/Folio --mcp
 
 - **How it works:** the assistant starts `Folio --mcp` (`McpBridge`), which has no window and reads no notes. It speaks MCP over its standard input and output and hands each call to the open Folio through a socket file, `assistants/folio.sock` in the app's data folder, which only the person's account can enter. There is no network port. With Folio closed or the switch off, every tool answers how to turn it on.
 - **Protocol:** written by hand, only tools: version 2026-07-28 (`server/discover`, a version with each request) and those with `initialize` back to 2024-11-05.
-- **Handwriting** is seen as a picture of the page. It is not searched: the tablet's index of it (**Search handwriting**) is not sent yet.
+- **Handwriting** is searched and read as text where the tablet has read it (**Search handwriting** there), and says on which pages a word is. That reading can be wrong, so `view_page` still shows the page itself. When the tablet sent no text, `list_notes` says so and how to turn it on.
 - **Privacy:** what an assistant reads leaves the computer for the company that runs it, and the dialog says so. It shows what was read last. Any program run by the same person can use the socket while the switch is on.
 - **Untrusted text:** a note can hold text written to steer an assistant. The server tells assistants to treat notes as content, and the tools limit what such text could do: no deleting, no replacing of files.
 - `.folio` files get new note ids each time they are opened; notes from a tablet keep theirs.
@@ -133,7 +147,7 @@ codex mcp add folio -- /Applications/Folio.app/Contents/MacOS/Folio --mcp
 
 ## Privacy
 
-Folio says that notes never leave the device. Sending them to the person's own computer changes that sentence, so the privacy policy, the store listing and the Data safety form are reviewed before release. The policy must also say what happens when the person connects an assistant (MCP).
+Folio says that notes never leave the device. Sending them to the person's own computer changes that sentence, so the privacy policy, the store listing and the Data safety form are reviewed before release. The policy must also say that the desktop app asks GitHub for new versions. The policy must also say what happens when the person connects an assistant (MCP).
 
 ## Phases
 

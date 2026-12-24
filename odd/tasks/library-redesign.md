@@ -52,6 +52,9 @@ Branch `feature/library-redesign` (from development). Delivery: merged locally w
 - [x] T11 only some pages of a notebook as PDF (issue #37), on Android, in the browser and in the desktop app. Inline. 134fa4e.
 - [x] T12 docs, README and landing page with FolioDrop. Inline. Not published: it goes live with the release that has FolioDrop.
 - [x] T13 MCP server in the desktop app, with instructions to copy, and desktop installers in the release workflow. Inline. Tested on Mac; the workflow and Windows have not run yet.
+- [x] T14 (L7) connected or disconnected, with a dot and the time of the last sync, on desktop and web. Inline.
+- [x] T15 (L8) the tablet's reading of handwriting goes to the computer, for its search and for assistants. Inline.
+- [ ] T16 (L9) updates of the desktop app. Inline. High risk (installer): independent verifier.
 
 ## Log
 
@@ -73,3 +76,7 @@ Branch `feature/library-redesign` (from development). Delivery: merged locally w
 - T10: three tests seen failing first; causes: a loop inside a filled shape always hit its fill, and a tap took the shape by its box. 135 device tests ran together (canvas, index, groups, connectors, FolioDrop, page manager); all passed but one new page manager test, whose own taps were wrong; it passes since.
 - T11: 10 checks in Chrome with a stand-in tablet (an older Folio is never asked), `BrowserShareTest` and `PageManagerScrollTest` on the emulator, 55 desktop tests, and by hand on the emulator: pages 1 and 3 of 3 gave a PDF of two. The iPad app has no PDF of selected pages yet.
 - L6 (2026-12-24, user): "implment mcp serve ron desktop app allow read and allow operacion now you cna on desktop also include isntructions how install mcp server or command or isntructions that can be copied ans users paste on agents so they know how install mcp server on desktop app", "also condifure cic cd"
+- L7 (2026-12-24, user): "I think desktop and webapp need to have a label and connecte dor diconneted with  color and a point red or green analso last synced at .. .. so it is mor eintutive"
+- L8 (2026-12-24, user): "improve thsi too", about: "the tablet can already turn handwriting into text for its own search (Search handwriting), but that text isn't sent to the Mac yet."
+- L9 (2026-12-24, user): "Somehting important is how i cna manage folio app updates when a new desktop aversion is launched can have automatic or a button to [picture of Ghostty's app menu with Check for Updates...] and it allow donwloasd nad how install or manage updates  also a lebel when new aupdated availbale .."
+- T14-T16: desktop, shared and web tests, 27 device tests on the emulator, 11 checks in Chrome with a stand-in tablet. The updater swapped a small app from a disk image in a test, and a copy of the real app showed the menu item and asked GitHub; no release has desktop installers yet, so a whole update of the real app has not run. Nothing ran on Windows.

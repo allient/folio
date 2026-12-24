@@ -215,6 +215,29 @@ class DesktopAppTest {
         tablet.handwriting = emptyMap(); tablet.share(); waitFor("turned off there") { !shows("notebook-Heart") }
     } }
 
+    @Test fun aNewVersionShowsALabelAndInstallsFromTheDialog() {
+        val list = readJson("""{"all":[{"tag_name":"v1.0.59","assets":[{"name":"Folio-Desktop-1.0.59-mac-apple-silicon.dmg","size":3,"digest":"sha256:039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81"}]}]}""").getArray("all")
+        var installed = 0
+        val source = object : UpdateSource { override fun releases() = list; override fun download(update: Update, to: File, onBytes: (Long) -> Unit) = to.writeBytes(byteArrayOf(1, 2, 3)) }
+        val installer = object : Installer { override fun prepare(file: File, update: Update) = true; override fun install() { installed++ }; override fun byHand(file: File) = Unit }
+        var left = 0
+        for (theme in listOf("light", "dark")) runDesktopComposeUiTest(1180, 820) {
+            setContent {
+                val scope = rememberCoroutineScope()
+                state = remember { DesktopState(workspace, kept, scope, ViewSettings(settings), null, { Updates(ViewSettings(), File(directory, "update"), it, source, "1.0.58", installer, "mac-apple-silicon.dmg") }) }
+                DesktopApp(state, HomePreferences(theme = theme), choose, leave = { left++ })
+            }
+            assertFalse(shows("update-label"))
+            open(SampleLibrary.write(directory))
+            runOnIdle { state.updates.show() }; waitFor("found") { shows("update-download") }
+            shot("update-$theme")
+            onNodeWithTag("update-close").performClick(); waitForIdle(); assertTrue(shows("update-label") && !shows("update-dialog")); shot("update-label-$theme")
+            onNodeWithTag("update-label").performClick(); onNodeWithTag("update-download").performClick(); waitFor("ready") { shows("update-restart") }
+            onNodeWithTag("update-restart").performClick(); waitForIdle()
+        }
+        assertEquals(2, installed); assertEquals(2, left)
+    }
+
     @Test fun theOpenNoteIsFollowedWhileItIsWritten() = SampleTablet(directory).use { tablet -> app {
         connect(tablet)
         assertFalse(shows("live-mark"))
