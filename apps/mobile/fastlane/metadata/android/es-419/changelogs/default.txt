@@ -1,3 +1,6 @@
-Folio 1.0.57
-- Relleno ahora pinta las partes cerradas de los sellos. Antes, el color elegido se guardaba pero no se veía.
-- El borrador y el lazo funcionan mejor con sellos y figuras 3D rellenos.
+Folio 1.0.58
+- Nuevo FolioDrop: abre tus notas y libros en el navegador de una computadora por tu propia red wifi, organízalos y sube archivos. Toca + y luego FolioDrop.
+- Guarda o comparte en PDF solo las páginas que elijas.
+- El lazo toma lo que está dentro de un cuadro, no el cuadro.
+- Convertir a texto se lee mejor en el tema oscuro.
+- Las carpetas se pliegan en la barra lateral.

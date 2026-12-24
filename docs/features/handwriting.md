@@ -26,7 +26,7 @@ A chosen handwritten font is copied to `files/media/hand-fonts` and stored in th
 
 Open **Font** in Convert to text, Beautify or the text box editor and tap **Add font**.
 
-- **Free fonts, one tap:** the gallery shows 100 handwritten fonts from Google Fonts, in a tab per style. Tap one to add it. To add another Google font, type its name in the search and tap **Add … from Google Fonts**. This needs a connection and, on Android, Google Play services (the iPad asks Google Fonts directly); Google receives only the font's name.
+- **Free fonts, one tap:** the gallery shows 100 handwritten fonts from Google Fonts, in a tab per style. Tap one to add it. To add another Google font, type its name in the search and tap **Add … from Google Fonts**. This needs a connection and Google Play services; Google receives only the font's name.
 - **A font file:** tap **Use a font file** for the steps: open Google Fonts (or another font site), tap **Get font** and **Download all**, then come back and tap **Choose the file**. The downloaded ZIP works as it is, up to 100 MB: Folio adds the regular style of each font in it. A TrueType (`.ttf`) or OpenType (`.otf`) file also works, up to 20 MB. Use only fonts you have the right to use.
 
 The font stays on your device. Removing it from the list does not change notes already written with it. Backups include the fonts your notes use; keep your original files, because fonts you have not used are not backed up.

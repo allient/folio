@@ -3,7 +3,7 @@ import Landing from '../layouts/Landing.astro';
 import { Box, Container, Stack } from '../components/ui';
 
 const github = 'https://github.com/allient/folio';
-const updated = 'December 23, 2026';
+const updated = 'December 24, 2026';
 ---
 
 <Landing title="Privacy policy · Folio" description="How Folio handles your notes, books and recordings: everything stays on your device.">
@@ -13,7 +13,7 @@ const updated = 'December 23, 2026';
 				<h1>Privacy policy</h1>
 				<p class="policy__meta">Folio: Handwritten Notes &amp; eReader · Last updated {updated}</p>
 
-				<p>Folio is a note-taking and reading app for Android and iPad. It is built to work offline. This policy explains what the app does with your information. The short version: <strong>your notes and books never leave your device. Folio collects anonymous usage statistics to improve the app, never sells data, and you can turn the statistics off.</strong></p>
+				<p>Folio is a note-taking and reading app for Android. It is built to work offline. This policy explains what the app does with your information. The short version: <strong>your notes and books never leave your device. Folio collects anonymous usage statistics to improve the app, never sells data, and you can turn the statistics off.</strong></p>
 
 				<h2>What stays on your device</h2>
 				<p>Notebooks, drawings, typed text, images, attachments, voice notes, books (PDF and EPUB) and their highlights and notes are stored in the app's private storage on your device. They are not uploaded to us or to any third party. Folio has no account and no sign-in.</p>
@@ -27,27 +27,25 @@ const updated = 'December 23, 2026';
 				</ul>
 				<p><strong>It never collects</strong> the content of your notes or books, titles, file names, search text, recordings or images. Folio does not use the advertising ID, does not show ads and does not use the data for advertising or personalization.</p>
 				<p><strong>Your choice:</strong> turn it off any time in <em>Preferences › Privacy › Share anonymous usage statistics</em>. In the European Economic Area, the United Kingdom and Switzerland, Folio asks first and sends nothing unless you allow it. Google processes this data as described in <a href="https://policies.google.com/privacy">Google's privacy policy</a> and <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from apps</a>. Analytics data is kept for 14 months.</p>
-				<p>On iPad the same statistics are collected under the same choice, with the iPadOS version instead of the Android version. Folio does not use the advertising identifier.</p>
 				<h2>Crash reports (Firebase Crashlytics)</h2>
 				<p>When Folio crashes or hits a serious error, it sends a crash report through Firebase Crashlytics: the error and the code location, the kind of screen you were on (library, notebook, canvas, reader or live board) and whether Folio shared the screen with another app, app version, device model, Android version, free memory and disk space, and the same anonymous app instance ID. Crash reports never include your notes, books, titles or file names. The same switch in <em>Preferences › Privacy</em> turns crash reports off, and in the EEA, UK and Switzerland they are sent only after you allow it. Crash reports are kept for 90 days.</p>
 				<p>Apart from these statistics, crash reports, live boards, the update check and the font downloads below, Folio works fully offline. It has no advertising and no account. Text recognition (OCR), handwriting to text and the detection of the converted text's language run on the device; the first time you convert handwriting in a language, Folio downloads that language model from Google.</p>
 
 				<h2>Permissions</h2>
 				<ul>
-					<li><strong>Camera</strong> (iPad, optional): used only when you choose Take photo. The photo goes into the notebook on your device; it is not sent anywhere or added to your photo library.</li>
 					<li><strong>Microphone</strong> (optional): used only when you record a voice note. The recording is saved inside the notebook on your device. You can deny this permission and use the rest of the app.</li>
 				</ul>
 
 				<h2>Files you choose</h2>
 				<p>When you open a book, import a backup, export a PDF or PNG, share a page, or pick a folder for smart backups, Folio reads or writes only the files and folders you select through Android's system file picker. Backups go only to the folder you choose. Anything you share with another app is then handled by that app's own policy.</p>
-				<p>If you open <em>Show on a computer</em> in Preferences, Folio sends a copy of your notes, encrypted, straight to a computer of yours on the same network. New computers are let in only while that screen is open and after you confirm them with a code. A connected computer shows your notes as you write them and can send books to this device, until you tap Stop or leave Folio. Nothing passes through our servers. Folio on the computer keeps that copy encrypted until you remove it, and notes you delete here are deleted there the next time it connects. On Android 17 and later this screen asks for the local network permission.</p>
+				<p>If you connect Folio to the Folio app on a computer of yours, it sends a copy of your notes, encrypted, straight to a computer of yours on the same network. New computers are let in only while the connection screen is open and after you confirm them with a code. A connected computer shows your notes as you write them and can send books to this device, until you tap Stop or leave Folio. Nothing passes through our servers. Folio on the computer keeps that copy encrypted until you remove it, and notes you delete here are deleted there the next time it connects. On Android 17 and later this asks for the local network permission. The Folio on the computer asks GitHub, once a day unless you turn it off, whether there is a newer version; that request holds nothing about you or your notes. If you let an AI assistant there read your notes, what it reads goes to the company that runs it, under its own policy.</p>
 				<p>If you open <em>FolioDrop</em>, or <em>Show in a browser</em> in a note, Folio shows the note you chose, or all your notes and books, to a browser on the same network, encrypted and only after you confirm it with a code. With all of them shown, that browser can also rename and organise them and upload files to this device; it can't delete any. It ends when you stop it, leave Folio or nobody is connected for ten minutes. The page at folio.allient.io/view talks straight to your device: your notes never reach our servers, and it keeps no copy of them. It needs the same local network permission.</p>
 
 				<h2>Live boards</h2>
 				<p>Live boards run <a href="https://excalidraw.com">Excalidraw</a> inside Folio, so opening a board loads excalidraw.com. Your boards are saved on your device. If you start or join a live session, the drawing is sent through Excalidraw's servers so others in the session can see it; it is end-to-end encrypted, and the link you share is the key. See <a href="https://plus.excalidraw.com/privacy">Excalidraw's privacy policy</a>. Notebooks and books are never part of a live board.</p>
 
 				<h2>Fonts you add</h2>
-				<p>When you tap a font under <em>Add font</em>, or ask for one by name there, Folio asks for that font from Google Fonts: through Google Play services on Android, and directly from Google's font servers on iPad. Google receives the font's name and, as with any download, your device's IP address, never your notes or their text. Looking through the fonts sends nothing. <em>Open Google Fonts</em> opens Google's website, which has its own policy. A font file you choose yourself stays on your device. See <a href="https://policies.google.com/privacy">Google's privacy policy</a>.</p>
+				<p>When you tap a font under <em>Add font</em>, or ask for one by name there, Folio asks for that font from Google Fonts: through Google Play services. Google receives the font's name and, as with any download, your device's IP address, never your notes or their text. Looking through the fonts sends nothing. <em>Open Google Fonts</em> opens Google's website, which has its own policy. A font file you choose yourself stays on your device. See <a href="https://policies.google.com/privacy">Google's privacy policy</a>.</p>
 
 				<h2>Fonts for imported documents</h2>
 				<p>When you import a Word or PowerPoint file written in a language whose letters Folio's built-in fonts don't have (for example Hindi, Bengali, Tamil or Thai), Folio first uses the fonts already on your phone. If the phone lacks one, Folio asks you first; only if you choose Download does it ask Google Play services for the free Noto font for that writing system from Google Fonts. Google receives only the font's name, never the document, its text or its file name. Play services keeps the font on the phone for later imports. If you choose Import without, or have no connection, the document is imported with the fonts available. See <a href="https://policies.google.com/privacy">Google's privacy policy</a>.</p>

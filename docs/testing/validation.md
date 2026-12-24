@@ -5,6 +5,14 @@ description: "Test results for Folio on the Android tablet emulator: builds, ins
 
 Validated on the isolated `Knotes_Tablet` Android API 36 emulator, configured at 1200 × 1920. The XPPen tablet was disconnected during this work.
 
+## Version 1.0.58 (2026-12-24)
+
+The whole suite (650 device tests) ran on the `Knotes_Tablet` emulator (API 36, portrait). The shared, connection and web app tests pass, lint has no errors, and shared code compiles for iOS.
+
+- **10 tests failed in the suite, none from a change in this version.** Five need an empty library (`HeavyInfiniteCanvasTest`, two of `QuickStrokesTest`): their card was below the first screen; they pass with one. Two backup tests need a heap of 512 MB or less (this emulator has 576 MB). `ReaderReadScrollTest.oneFingerScrollsAfterALongPress` fails the same way on 1.0.57. `NotebookScrollPenTest.aFlickKeepsScrolling…` and `InkMeshCacheTest` depend on timing: they failed and passed, the first on both versions.
+- The progress in the log stopped at 594 of 650, so the last 13 classes ran again: 98 tests, all pass.
+- **R8 build** (debug key): writing in a note and finding it after a restart, a PDF with text recognition and annotated export, an EPUB, FolioDrop.
+
 ## Version 1.0.57 (2026-12-23)
 
 The whole suite (602 device tests) ran split between the `Tab_API33` emulator (portrait, 512 MB heap) and the MNP1095. Lint has no errors, the shared tests pass and the R8 build opens.

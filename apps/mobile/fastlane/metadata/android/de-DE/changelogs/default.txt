@@ -1,3 +1,6 @@
-Folio 1.0.57
-- Füllen färbt jetzt die geschlossenen Teile von Stempeln. Vorher wurde die Farbe gespeichert, aber nicht angezeigt.
-- Radierer und Lasso arbeiten besser mit gefüllten Stempeln und 3D-Formen.
+Folio 1.0.58
+- Neu: FolioDrop. Öffne Notizen und Bücher über dein eigenes WLAN im Browser eines Computers, ordne sie und lade Dateien hoch. Tippe auf + und dann auf FolioDrop.
+- Nur ausgewählte Seiten als PDF sichern oder teilen.
+- Das Lasso nimmt, was in einem Kasten liegt, nicht den Kasten.
+- „In Text umwandeln“ ist im dunklen Design besser lesbar.
+- Ordner lassen sich in der Seitenleiste einklappen.

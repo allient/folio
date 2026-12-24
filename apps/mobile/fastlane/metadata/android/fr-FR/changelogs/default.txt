@@ -1,3 +1,6 @@
-Folio 1.0.57
-- Le remplissage colore désormais les parties fermées des tampons. Avant, la couleur choisie était enregistrée sans s’afficher.
-- La gomme et le lasso gèrent mieux les tampons et les formes 3D remplis.
+Folio 1.0.58
+- Nouveau FolioDrop : ouvrez vos notes et livres dans le navigateur d’un ordinateur via votre propre Wi-Fi, organisez-les et envoyez des fichiers. Touchez +, puis FolioDrop.
+- Enregistrez ou partagez en PDF seulement les pages choisies.
+- Le lasso prend ce qui est dans un cadre, pas le cadre.
+- Convertir en texte se lit mieux dans le thème sombre.
+- Les dossiers se replient dans la barre latérale.
