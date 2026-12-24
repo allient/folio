@@ -58,7 +58,9 @@ export default {
 		const headers = new Headers(response.headers);
 		if (type.startsWith('text/html')) {
 			headers.append('Vary', 'Accept');
-			headers.append('Link', `<${markdownPath(url.pathname)}>; rel="alternate"; type="text/markdown"`);
+			// The web app that shows notes from a tablet is no document, and no other site may put it in a frame.
+			if (url.pathname.startsWith('/view')) headers.set('X-Frame-Options', 'DENY');
+			else headers.append('Link', `<${markdownPath(url.pathname)}>; rel="alternate"; type="text/markdown"`);
 			if (url.pathname === '/') DISCOVERY.forEach((link) => headers.append('Link', link));
 			headers.set('X-Content-Type-Options', 'nosniff');
 			headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
