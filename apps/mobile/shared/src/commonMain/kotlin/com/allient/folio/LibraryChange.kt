@@ -59,13 +59,23 @@ class LibraryChange private constructor(private val what: String, val notes: Set
             val json = NotebookJsonReader().metadata(text)
             fun ids(key: String) = if (!json.has(key)) emptySet() else json.getArray(key).let { list -> require(list.length <= MAX_ITEMS); (0 until list.length).mapTo(LinkedHashSet()) { list.getString(it) } }
             LibraryChange(json.getString("do"), ids("notes"), ids("books"), ids("folders"),
-                json.optString("title").map { if (it.isISOControl()) ' ' else it }.joinToString("").trim().replace(Regex(" {2,}"), " ").take(MAX_NAME).trim(),
+                json.optString("title").map { if (it.isISOControl()) ' ' else it }.joinToString("").trim().replace(Regex(" {2,}"), " ").take(MAX_NAME).trimEnd { it.isHighSurrogate() }.trim(),
                 if (json.isNull("to")) null else json.getString("to"), json.optString("color").takeIf { it in FolderColorIds } ?: "sage", json.optBoolean("on"))
         } catch (_: Exception) { null }
     }
 }
 
 internal fun LibrarySettings.newFolderId() = generateSequence(1) { it + 1 }.map { "folder-$it" }.first { id -> folders.none { it.id == id } }
+
+/**
+ * This note as the editor wants to save it, made from [shown]. Its name, folder and favourite may have been changed from a
+ * browser since: what the editor left as it was shown stays as it is [now].
+ */
+fun Notebook.keepingChangesSince(shown: Notebook, now: Notebook): Notebook = copy(
+    title = if (title == shown.title) now.title else title,
+    folderId = if (folderId == shown.folderId) now.folderId else folderId,
+    favorite = if (favorite == shown.favorite) now.favorite else favorite,
+)
 
 /** A copy of the note called [title], with ids of its own. */
 fun Notebook.duplicate(title: String): Notebook = copy(id = newId(), title = title, updatedAt = nowMillis(), openedAt = 0, lastViewedPageId = null,

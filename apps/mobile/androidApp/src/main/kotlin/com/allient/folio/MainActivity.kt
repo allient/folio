@@ -559,7 +559,8 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         } },
                     )
                 } }
-                else -> androidx.compose.runtime.CompositionLocalProvider(LocalShareNote provides { browserShare.show(current.id) }) { NotebookEditor(
+                else -> { val shown by androidx.compose.runtime.rememberUpdatedState(current)
+                  androidx.compose.runtime.CompositionLocalProvider(LocalShareNote provides { browserShare.show(current.id) }) { NotebookEditor(
                     notebook = current,
                     repository = repository,
                     onBack = { openNotebookId = null },
@@ -569,10 +570,10 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             openNotebookId = id
                         }
                     },
-                    onNotebookChange = { changed -> repository.saveNotes(repository.notebooks.map { if (it.id == changed.id) changed else it }) },
+                    onNotebookChange = { changed -> repository.saveNotes(repository.notebooks.map { if (it.id == changed.id) (if (shown.id == it.id) changed.keepingChangesSince(shown, it) else changed) else it }) },
                     saveError = repository.saveError,
                     startInFocusMode = homePreferences.startFullscreen,
-                ) }
+                ) } }
             }
             androidx.compose.animation.AnimatedVisibility(repository.loading || !openingDone, enter = androidx.compose.animation.EnterTransition.None,
                 exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(300))) {

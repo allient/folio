@@ -134,6 +134,17 @@ class BrowserShareTest {
         Thread.sleep(900); onMain { assertFalse(short.running) }
     }
 
+    @Test fun aBrowserThatLeavesDuringAnotherOnesQuestionIsNotTakenForWatching() {
+        val short = BrowserShare(context, { android.os.Handler(android.os.Looper.getMainLooper()).post(it) }, NotebookFiles(context), idleMs = 700) { false }
+        onMain { short.update(listOf(shown), library, null); short.show(null); short.start() }
+        short.watching("First")
+        val second = ask("Second", short); short.left("First")
+        onMain { short.dismiss() }
+        assertFalse(second.get(3, java.util.concurrent.TimeUnit.SECONDS))
+        Thread.sleep(200); onMain { assertEquals(ShareState.Waiting, short.state) }
+        Thread.sleep(1500); onMain { assertFalse(short.running) }
+    }
+
     @Test fun closingTheOnlyNoteShownEndsTheSharing() = InstrumentationRegistry.getInstrumentation().runOnMainSync {
         share.update(listOf(shown, other), library, "shown"); share.show("shown"); share.start()
         assertTrue(share.running)
@@ -142,7 +153,7 @@ class BrowserShareTest {
     }
 
     private fun onMain(action: () -> Unit) = InstrumentationRegistry.getInstrumentation().runOnMainSync(action)
-    private fun ask(name: String): java.util.concurrent.Future<Boolean> {
+    private fun ask(name: String, share: BrowserShare = this.share): java.util.concurrent.Future<Boolean> {
         val answer = java.util.concurrent.Executors.newSingleThreadExecutor().submit(java.util.concurrent.Callable { share.approve(name, "123456") { false } })
         val until = System.currentTimeMillis() + 3000
         while ((share.state as? ShareState.Asking)?.question?.computer != name && System.currentTimeMillis() < until) Thread.sleep(5)

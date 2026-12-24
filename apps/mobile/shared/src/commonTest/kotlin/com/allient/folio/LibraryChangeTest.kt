@@ -72,6 +72,18 @@ class LibraryChangeTest {
         assertEquals("sage", apply("""{"do":"folder","title":"Ideas","color":"<b>"}""")!!.library.folders.last().color)
     }
 
+    @Test fun aNameIsNeverCutThroughALetter() {
+        val title = apply("""{"do":"rename","notes":["n1"],"title":"${"a".repeat(LibraryChange.MAX_NAME - 1)}😀"}""")!!.notes[0].title
+        assertEquals("a".repeat(LibraryChange.MAX_NAME - 1), title)
+    }
+
+    @Test fun writingOnANoteDoesNotTakeBackWhatABrowserChanged() {
+        val shown = notes[0]; val now = shown.copy(title = "From the web", folderId = null, favorite = !shown.favorite)
+        val written = shown.copy(pages = shown.pages + NotebookPage(id = "new")).keepingChangesSince(shown, now)
+        assertEquals(now.copy(pages = written.pages), written); assertEquals(shown.pages.size + 1, written.pages.size)
+        assertEquals("Here", shown.copy(title = "Here").keepingChangesSince(shown, now).title)
+    }
+
     @Test fun whatItDoesNotKnowChangesNothing() {
         for (text in listOf("", "[]", "{", "{}", """{"do":"delete","notes":["n1"]}""", """{"do":"trash","notes":["n1"]}""", """{"do":"move","notes":["n2"]}""", """{"do":"move","notes":["zz"]}""", """{"do":"move","notes":"n1"}""", """{"do":"move"}""", """{"do":"copy","notes":["n2"]}"""))
             assertNull(apply(text), text)

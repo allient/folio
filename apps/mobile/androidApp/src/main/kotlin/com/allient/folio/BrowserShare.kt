@@ -109,6 +109,8 @@ internal class BrowserShare(private val context: Context, private val post: (() 
     var all by mutableStateOf(false); private set
     var offline by mutableStateOf(false); private set
     private var server: ViewServer? = null
+    /** Who is connected, also while another browser's question is showing. */
+    private var watcher: ShareState.Watching? = null
     private val application = context.applicationContext as Application
 
     /** What the server's threads read: replaced as a whole, never changed. */
@@ -147,7 +149,7 @@ internal class BrowserShare(private val context: Context, private val post: (() 
     fun stop() {
         idle.end()
         leaving?.let(application::unregisterActivityLifecycleCallbacks); leaving = null
-        server?.close(); server = null
+        server?.close(); server = null; watcher = null
         (state as? ShareState.Asking)?.question?.reply?.complete(false)
         if (current === this) current = null
         running = false; open = false; offline = false; state = ShareState.Waiting
@@ -165,27 +167,31 @@ internal class BrowserShare(private val context: Context, private val post: (() 
 
     /** Called on every change of the library or of the note on the screen ([live]). */
     fun update(notes: List<Notebook>, library: LibrarySettings, live: String? = shared.live, books: List<ReaderDocument> = shared.books) {
-        shared = Shared(notes, library, live, shared.only, books.filter { it.deletedAt == 0L })
+        // The same list again when the books did not change, so [bookList] need not ask the disk about each on every stroke.
+        val kept = if (books === shared.books || books === booksGiven) shared.books else books.filter { it.deletedAt == 0L }
+        booksGiven = books
+        shared = Shared(notes, library, live, shared.only, kept)
         // The one note that was shown was closed.
         if (running && !all && live != shared.only) stop() else server?.changed()
     }
 
+    private var booksGiven: List<ReaderDocument>? = null
     private var leaving: LeavingFolio? = null
 
     // From here on the server's threads call.
 
     override fun approve(name: String, code: String, gone: () -> Boolean): Boolean {
         val question = LinkState.Asking(name, code)
-        var before: ShareState = ShareState.Waiting; var wasOpen = true
-        post { if (running) { before = state; wasOpen = open; state = ShareState.Asking(question); open = true } else question.reply.complete(false) }
+        var wasOpen = true
+        post { if (running) { wasOpen = open; state = ShareState.Asking(question); open = true } else question.reply.complete(false) }
         val yes = question.await(gone)
         // Also after a yes: the browser may be gone by now, and otherwise [watching] follows.
-        post { if ((state as? ShareState.Asking)?.question === question) { state = before.takeIf { it is ShareState.Watching } ?: ShareState.Waiting; open = wasOpen && !yes } }
+        post { if ((state as? ShareState.Asking)?.question === question) { state = watcher ?: ShareState.Waiting; open = wasOpen && !yes } }
         return yes
     }
     override fun blocked() = post { if (running && state !is ShareState.Watching) state = ShareState.Blocked }
-    override fun watching(name: String) { opened = null; sent.clear(); post { if (running) { idle.end(); state = ShareState.Watching(name); open = false } } }
-    override fun left(name: String) = post { if (state == ShareState.Watching(name)) { state = ShareState.Waiting; idle.begin() } }
+    override fun watching(name: String) { opened = null; sent.clear(); post { if (running) { idle.end(); watcher = ShareState.Watching(name).also { state = it }; open = false } } }
+    override fun left(name: String) = post { if (running && watcher?.browser == name) { watcher = null; if (state is ShareState.Watching) state = ShareState.Waiting; idle.begin() } }
 
     /** The note the browser looks at, its pages as they were sent and the number each got: a page is a new object after every change. */
     private var opened: String? = null
