@@ -89,7 +89,7 @@ jobs:
           - { os: macos-latest, task: packageDmg, file: dmg/*.dmg, name: mac-apple-silicon.dmg }
           - { os: windows-latest, task: packageExe, file: exe/*.exe, name: windows.exe }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 30
     permissions:
       contents: read
     defaults:
@@ -121,6 +121,10 @@ jobs:
           NAME: ${{ matrix.name }}
         run: |
           set -euo pipefail
+          # Tests that hang say where, and end.
+          (sleep 600; for pid in $(jps -l | grep 'worker.org.gradle.process' | cut -d' ' -f1); do echo "Stuck: $pid"; jstack -l "$pid"; taskkill //F //PID "$pid" 2>/dev/null || kill -9 "$pid"; done) &
+          watch=$!
+          trap 'kill $watch 2>/dev/null || true' EXIT
           ./gradlew --continue :link:test :desktopApp:test :desktopApp:createDistributable ":desktopApp:$TASK" "-PdesktopVersion=${TAG#v}"
           mkdir "$GITHUB_WORKSPACE/desktop-out"
           # shellcheck disable=SC2086
