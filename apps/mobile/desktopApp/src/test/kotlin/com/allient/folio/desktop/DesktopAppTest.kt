@@ -10,12 +10,17 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.runDesktopComposeUiTest
@@ -50,7 +55,7 @@ class DesktopAppTest {
     @BeforeTest fun english() = Locale.setDefault(Locale.ENGLISH)
     @AfterTest fun clean() { workspace.close(); directory.deleteRecursively() }
 
-    private val choose = object : Choose { override fun folioFile() = Unit; override fun books() = Unit; override fun pdf(only: Int?) { state.savePdf(state.notebook!!, only, File(directory, "saved.pdf")) } }
+    private val choose = object : Choose { override fun folioFile() = Unit; override fun books() = Unit; override fun pdf(note: Notebook, only: Int?) { state.savePdf(note, only, File(directory, "saved.pdf")) } }
 
     private fun app(theme: String = "light", width: Int = 1180, test: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(width, 820) {
         setContent {
@@ -352,6 +357,79 @@ class DesktopAppTest {
         assertEquals(null, state.problem)
         runOnIdle { state.savePdf(state.notebook!!, 0, File(directory, "saved.pdf/x.pdf")) }
         waitFor("it says so") { state.problem != null && state.pdf == null }
+    }
+
+    private fun ComposeUiTest.frame(tag: String) = onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().size
+    private fun notes() = SampleLibrary.notebooks.map { if (it.id == "map") it.copy(favorite = true) else it } + Notebook(id = "square", title = "Square", pageAspect = 1f)
+
+    @Test fun theLibraryIsSortedIntoSectionsFiltersAndPlaces() = app {
+        open(SampleLibrary.write(directory, notes()))
+        assertTrue(shows("section-notebooks") && shows("section-canvases") && shows("folder-card-Medicine") && !shows("folder-card-Cardiology"))
+        onNodeWithTag("filter-canvases").performClick(); waitForIdle()
+        assertTrue(shows("notebook-Big map") && !shows("notebook-Heart") && !shows("folder-card-Medicine"))
+        onNodeWithTag("filter-all").performClick(); onNodeWithTag("folder-card-Medicine").performClick(); waitForIdle()
+        assertTrue(shows("folder-card-Cardiology") && shows("notebook-Heart") && !shows("notebook-Big map"))
+        onNodeWithTag("favorites").performClick(); waitForIdle()
+        assertTrue(shows("notebook-Big map") && shows("favorite-mark") && !shows("notebook-Heart"))
+        // Nothing was opened on the tablet yet: the screen says what to do.
+        onNodeWithTag("recent").performClick(); waitForIdle(); assertTrue(shows("empty"))
+        onNodeWithTag("folder-all").performClick(); onNodeWithTag("search").performTextInput("zzz"); waitForIdle(); assertTrue(shows("empty"))
+        onNodeWithTag("clear-search").performClick(); waitForIdle(); assertTrue(shows("notebook-Heart"))
+        onNodeWithTag("sort").performClick(); onNodeWithTag("sort-name").performClick(); waitForIdle()
+        assertEquals(NoteSort.Name, state.sort)
+        onNodeWithTag("view-list").performClick(); waitForIdle(); assertTrue(shows("notebook-Heart") && shows("notebook-Big map")); shot("list")
+    }
+
+    @Test fun everyCardOfASectionHasTheSameFrame() = app {
+        open(SampleLibrary.write(directory, notes()))
+        // Portrait, wide and square pages.
+        val frame = frame("frame-Heart")
+        for (title in listOf("Slides", "Square")) assertEquals(frame, frame("frame-$title"), title)
+        // The wide page lies whole inside it, with the tile above and below.
+        fun colour(y: Float) = onNodeWithTag("frame-Slides", useUnmergedTree = true).captureToImage().asSkiaBitmap().let { it.getColor(it.width * 3 / 4, (it.height * y).toInt()) }
+        val tile = 0xFFFAFAFA.toInt()
+        waitFor("its page") { colour(.5f) == -1 }
+        assertEquals(listOf(tile, tile), listOf(colour(.08f), colour(.92f)))
+    }
+
+    @Test fun aNoteHasAMenuThatOnlyReads() = app {
+        open(SampleLibrary.write(directory))
+        assertFalse(shows("menu-show-in-folder"))
+        onNodeWithTag("options-Slides").performClick(); waitForIdle(); shot("menu")
+        onNodeWithTag("menu-show-in-folder").performClick(); waitForIdle()
+        assertEquals("Cardiology", state.library!!.folders.single { Place.Folder(it.id) == state.place }.name); assertTrue(!shows("notebook-Heart") && shows("notebook-Slides"))
+        // It is there already, and a note outside every folder has none to show.
+        onNodeWithTag("notebook-Slides").performMouseInput { rightClick() }; waitForIdle()
+        assertTrue(shows("menu-open") && !shows("menu-show-in-folder") && state.notebook == null)
+        onNodeWithTag("menu-pdf").performClick()
+        waitFor("saved without opening it") { state.pdf == null && File(directory, "saved.pdf").exists() }
+        assertEquals(null, state.notebook)
+        onNodeWithTag("folder-all").performClick(); onNodeWithTag("filter-canvases").performClick(); onNodeWithTag("options-Big map").performClick(); waitForIdle(); assertFalse(shows("menu-show-in-folder"))
+        onNodeWithTag("menu-open").performClick(); waitForIdle()
+        assertEquals("Big map", state.notebook?.title)
+    }
+
+    @Test fun theKeyboardReachesEverythingAndStaysInTheDrawer() = app(width = 480) {
+        open(SampleLibrary.write(directory))
+        fun focused() = onAllNodes(isFocused(), useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) }
+        fun tab() { onAllNodes(isRoot()).onLast().performKeyInput { pressKey(Key.Tab) }; waitForIdle() }
+        runOnIdle { state.search() }; waitForIdle()
+        val met = List(14) { tab(); focused() }.flatten().toSet()
+        assertTrue(met.containsAll(listOf("sort", "view-list", "filter-canvases", "folder-card-Medicine", "notebook-Heart", "options-Heart")), "$met")
+        shot("focus")
+        onNodeWithTag("folders").performClick(); waitForIdle()
+        val inside = List(16) { tab(); focused() }.flatten().toSet()
+        assertTrue("recent" in inside && "open-file" in inside && inside.none { it.startsWith("notebook-") || it == "search" }, "$inside")
+    }
+
+    @Test fun theDrawerOfANarrowWindowClosesWithEscapeAndAClickBesideIt() = app(width = 480) {
+        open(SampleLibrary.write(directory))
+        onNodeWithTag("folders").performClick(); waitForIdle(); assertTrue(shows("folder-all")); shot("drawer")
+        onAllNodes(isRoot()).onLast().performKeyInput { pressKey(Key.Escape) }; waitForIdle()
+        assertFalse(shows("folder-all"))
+        onNodeWithTag("folders").performClick(); waitForIdle()
+        onNodeWithTag("drawer-close").performMouseInput { click(centerRight - androidx.compose.ui.geometry.Offset(20f, 0f)) }; waitForIdle()
+        assertTrue(!shows("folder-all") && state.notebook == null)
     }
 
     @Test fun aNarrowWindowKeepsEverythingAtHand() = app(width = 480) {

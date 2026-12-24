@@ -22,6 +22,13 @@ internal const val PAGE_UNITS = 1200f
 /** Height / width of the pages of a notebook. */
 internal val Notebook.pageRatio get() = if (infiniteCanvas) 1.6f else pageHeightRatio(pageAspect)
 
+/** Height / width of the card of a notebook and of a canvas, whatever the shape of their pages. */
+internal const val NOTEBOOK_FRAME = 1.25f
+internal const val CANVAS_FRAME = .75f
+
+/** Height / width of the small picture of a note: a portrait page shows its top, a wide one is whole, a canvas has everything in view. */
+internal val Notebook.thumbnailRatio get() = if (infiniteCanvas) CANVAS_FRAME else minOf(pageRatio, NOTEBOOK_FRAME)
+
 /**
  * Recorded drawings of pages. Working out the ink's shapes happens once, on a worker; showing the page, at any zoom, is
  * the GPU replaying the recording. An R-tree in it skips what is off the screen.
@@ -51,13 +58,21 @@ internal class PagePictures {
         return recorder.finishRecordingAsPicture()
     }
 
-    /** The first page of [note] as a small picture, [width] pixels wide. */
+    private fun small(note: Notebook, width: Int) = "${note.pages.first().id}/$width"
+
+    /** The small picture of [note] if it is made already, so that a card seen before never blinks. */
+    fun thumbnailReady(note: Notebook, width: Int): Image? {
+        val page = note.pages.firstOrNull() ?: return null
+        return synchronized(thumbnails) { thumbnails[small(note, width)] }?.takeIf { it.first === page }?.second
+    }
+
+    /** The first page of [note] as a small picture, [width] pixels wide and as high as [thumbnailRatio] says. */
     suspend fun thumbnail(note: Notebook, width: Int): Image? {
         val page = note.pages.firstOrNull() ?: return null
-        synchronized(thumbnails) { thumbnails["${page.id}/$width"] }?.let { if (it.first === page) return it.second }
+        thumbnailReady(note, width)?.let { return it }
         return withContext(Dispatchers.Default) {
             workers.withPermit {
-                val height = (width * THUMBNAIL_RATIO).roundToInt()
+                val height = (width * note.thumbnailRatio).roundToInt()
                 val surface = Surface.makeRasterN32Premul(width, height)
                 val canvas = surface.canvas
                 // Not kept as a page picture: a library shows many first pages and opens few.
@@ -72,14 +87,11 @@ internal class PagePictures {
                 } else canvas.scale(width / PAGE_UNITS, width / PAGE_UNITS)
                 canvas.drawPicture(picture)
                 surface.makeImageSnapshot()
-            }.also { synchronized(thumbnails) { thumbnails["${page.id}/$width"] = page to it } }
+            }.also { synchronized(thumbnails) { thumbnails[small(note, width)] = page to it } }
         }
     }
 
     companion object {
-        /** Height / width of a thumbnail: the top of a page. */
-        const val THUMBNAIL_RATIO = 1.25f
-
         /** What a page covers, in page units: the page itself, or everything on an infinite canvas. */
         fun bounds(page: NotebookPage, ratio: Float): Rect {
             if (!page.template.startsWith("inf-")) return Rect(0f, 0f, PAGE_UNITS, PAGE_UNITS * ratio)

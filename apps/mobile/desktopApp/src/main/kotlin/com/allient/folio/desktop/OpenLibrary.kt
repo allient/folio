@@ -5,7 +5,6 @@ import com.allient.folio.InkBlock
 import com.allient.folio.Notebook
 import com.allient.folio.home.NoteFolder
 import com.allient.folio.home.folderTree
-import com.allient.folio.home.withSubfolders
 import com.allient.folio.matchesAll
 import com.allient.folio.migrateInfiniteCanvas
 import java.io.File
@@ -26,11 +25,20 @@ internal class OpenLibrary(val name: String, notebooks: List<Notebook>, val fold
     /** The same library after the tablet sent something. */
     fun updated(now: Mirrored) = OpenLibrary(now.name, now.notes.map { it.notebook }, now.folders, directory, now, this)
 
-    /** The notebooks of [folder] and the folders inside it (null: all) that hold every word of [query]. */
-    fun find(query: String, folder: String?): List<Notebook> {
-        val inside = folder?.let { folders.withSubfolders(setOf(it)) }
-        return notebooks.filter { (inside == null || it.folderId in inside) && matchesAll(query, searched.getValue(it.id).all) }
+    /** Whether [note] holds every word of [query]. */
+    fun matches(note: Notebook, query: String) = matchesAll(query, searched.getValue(note.id).all)
+
+    /** [folder] and every folder inside it, as they stand in [tree]. */
+    fun subtree(folder: String): List<Pair<NoteFolder, Int>> {
+        val at = tree.indexOfFirst { it.first.id == folder }
+        return if (at < 0) emptyList() else listOf(tree[at]) + tree.drop(at + 1).takeWhile { it.second > tree[at].second }
     }
+    private val held by lazy {
+        val own = this.notebooks.groupingBy { it.folderId }.eachCount()
+        tree.associate { (folder, _) -> folder.id to subtree(folder.id).sumOf { own[it.first.id] ?: 0 } }
+    }
+    /** How many notes [folder] holds, with the folders inside it. */
+    fun held(folder: String) = held[folder] ?: 0
 
     fun note(id: String?) = notebooks.firstOrNull { it.id == id }
     fun close() { directory.deleteRecursively() }

@@ -41,7 +41,7 @@ Branch `feature/library-redesign` (from development). Delivery: merged locally w
 
 - [x] T1 (S1, S2, S3, S5-S9) web app: design, sections, menus, dialogs, drag and drop, drawer, downloads. Inline.
 - [x] T2 (S4, S6, S7, S10) tablet side: books, favourites and changes for the browser. Inline. High risk (stored data, contract): independent verifier.
-- [ ] T3 (S1, S2, S3, S9) desktop app library. Delegated: independent surface (`apps/mobile/desktopApp`), runs in parallel.
+- [x] T3 (S1, S2, S3, S9) desktop app library. Delegated: independent surface (`apps/mobile/desktopApp`), runs in parallel.
 - [ ] T4 docs, AGENTS.md, checks, Folio Dev on the tablet.
 
 ## Log
@@ -53,3 +53,5 @@ Branch `feature/library-redesign` (from development). Delivery: merged locally w
 - L4 (user): "otra cosa que me preocupo el cloal server esta siempre encendido??" and "me gustari que en la tablet yo le prenda si se apaga a tablet apagar no siemrpe encedido en al tablet yo le active". Added S12 (`IdleStop`, also for the computer link).
 - T2 checks: `LibraryChangeTest` 8, `BrowserShareTest` 13 on the emulator. With a real Chrome against Folio Dev on the emulator: folder, copy, rename, drag, move, favourite, two downloads; all still there after a restart. Screen off ends the server (HTTP 200, then no answer, also after opening Folio again).
 - T1 checks: 8 unit tests; a scripted run of every menu, dialog, drag, filter, sort, search, keyboard and phone width (360 px; de, hi, fr) with a stand-in tablet; an older Folio gets no new questions.
+- Independent review (2026-12-23): no lost ink and nothing beyond the shared note. One blocker, fixed with a test seen failing first: a browser that left while another one's question was showing was still taken for watching, so sharing did not end. Also fixed: writing within a frame of a browser's rename could take it back (`keepingChangesSince`), the book list asked the disk again on every stroke, a name could be cut through an emoji. Left open: a note edited in the reader's study mode and from a browser at once becomes an "(unsaved copy)"; a failed save of a book change shows only on the tablet; **Show on a computer** does not end by itself while its own screen is open.
+- T3 checks: 49 desktop tests with a simulated tablet; pictures at 1280, 900 and 480 dp in both themes. Not tried in a real window with a real tablet, nor on Windows.

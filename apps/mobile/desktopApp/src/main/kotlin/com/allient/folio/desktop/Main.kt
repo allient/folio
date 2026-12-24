@@ -42,6 +42,7 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.allient.folio.FolioColors
 import com.allient.folio.FolioTheme
+import com.allient.folio.Notebook
 import com.allient.folio.desktop.resources.Res
 import com.allient.folio.desktop.resources.app_icon
 import com.allient.folio.desktop.resources.book_send
@@ -73,8 +74,8 @@ import java.io.File
 internal interface Choose {
     fun folioFile()
     fun books()
-    /** Asks where to put the PDF of the open note, or of its page [only], and makes it. */
-    fun pdf(only: Int?)
+    /** Asks where to put the PDF of [note], or of its page [only], and makes it. */
+    fun pdf(note: Notebook, only: Int?)
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -98,7 +99,7 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
                 library == null -> Welcome(state::chooseTablet, choose::folioFile, if (state.isKept) { { removing = true } } else null)
                 note != null -> {
                     val live = state.connection?.live?.takeIf { it.first == note.id }
-                    NotebookViewer(note, state.pictures, live?.let { Following(state.following, it.second, state::follow) }, choose::pdf, fullScreen, onFullScreen) { state.show(null) }
+                    NotebookViewer(note, state.pictures, live?.let { Following(state.following, it.second, state::follow) }, { only -> choose.pdf(note, only) }, fullScreen, onFullScreen) { state.show(null) }
                 }
                 else -> LibraryScreen(library, state, choose, if (state.isKept) { { removing = true } } else null)
             }
@@ -147,8 +148,7 @@ fun main(args: Array<String>) {
                 }
                 override fun folioFile() { files(open, false, ".folio", ".knotes").firstOrNull()?.let(state::open) }
                 override fun books() { files(sendBook, true, ".pdf", ".epub").takeIf { it.isNotEmpty() }?.let(state::send) }
-                override fun pdf(only: Int?) {
-                    val note = state.notebook ?: return
+                override fun pdf(note: Notebook, only: Int?) {
                     val dialog = FileDialog(window, savePdf, FileDialog.SAVE)
                     dialog.file = (if (only == null) note.title else "${note.title} ${only + 1}").toSafeFileName("Folio") + ".pdf"
                     dialog.isVisible = true
@@ -171,7 +171,7 @@ fun main(args: Array<String>) {
                     Item(stringResource(Res.string.link_title), onClick = state::chooseTablet)
                     Item(open, shortcut = KeyShortcut(Key.O, meta = mac, ctrl = !mac), onClick = choose::folioFile)
                     Item(sendBook, onClick = choose::books)
-                    Item(savePdf, enabled = state.notebook != null, shortcut = KeyShortcut(Key.S, meta = mac, ctrl = !mac)) { choose.pdf(null) }
+                    Item(savePdf, enabled = state.notebook != null, shortcut = KeyShortcut(Key.S, meta = mac, ctrl = !mac)) { state.notebook?.let { choose.pdf(it, null) } }
                 }
                 Menu(stringResource(Res.string.view_menu)) {
                     Item(stringResource(Res.string.search), enabled = state.library != null, shortcut = KeyShortcut(Key.F, meta = mac, ctrl = !mac), onClick = state::search)

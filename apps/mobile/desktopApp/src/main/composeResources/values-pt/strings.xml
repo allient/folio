@@ -3,7 +3,6 @@
     <string name="open_file">Abrir arquivo do Folio…</string>
     <string name="file_menu">Arquivo</string>
     <string name="welcome_title">Suas notas, neste computador</string>
-    <string name="all_notes">Todas as notas</string>
     <string name="search">Buscar notas</string>
     <string name="nothing_found">Nenhuma nota encontrada</string>
     <string name="infinite_canvas">Tela infinita</string>
@@ -15,7 +14,7 @@
     <string name="zoom_fit">Ajustar</string>
     <string name="open_failed">O Folio não consegue abrir este arquivo. Ele está danificado ou não é um arquivo do Folio.</string>
     <string name="ok">OK</string>
-    <string name="welcome_body">Abra ou solte um arquivo .folio: um caderno ou um backup de toda a biblioteca feito no Folio no seu tablet. As notas são apenas exibidas, nunca alteradas. O Folio guarda uma cópia criptografada neste computador, que você pode remover quando quiser.</string>
+    <string name="welcome_body">Veja, pesquise e salve como PDF o que você escreveu no seu tablet. Aqui as notas são apenas exibidas, nunca alteradas. O Folio guarda uma cópia criptografada neste computador, que você pode remover quando quiser.</string>
     <string name="not_kept">Suas notas estão abertas, mas o Folio não conseguiu guardar uma cópia criptografada neste computador. Abra o arquivo novamente na próxima vez.</string>
     <string name="kept_unreadable">O Folio não consegue ler as notas guardadas neste computador. Abra seu arquivo do Folio novamente.</string>
     <string name="remove">Remover</string>
@@ -55,5 +54,38 @@
         <item quantity="one">%1$d página</item>
         <item quantity="many">%1$d páginas</item>
         <item quantity="other">%1$d páginas</item>
+    </plurals>
+    <string name="library">Biblioteca</string>
+    <string name="recent">Recentes</string>
+    <string name="favorites">Favoritos</string>
+    <string name="kind_all">Tudo</string>
+    <string name="kind_notebooks">Cadernos</string>
+    <string name="kind_canvases">Telas</string>
+    <string name="sort_by">Ordenar por</string>
+    <string name="sort_edited">Última edição</string>
+    <string name="sort_created">Data de criação</string>
+    <string name="sort_name">Nome</string>
+    <string name="view_grid">Grade</string>
+    <string name="view_list">Lista</string>
+    <string name="note_options">Opções de %1$s</string>
+    <string name="note_open">Abrir</string>
+    <string name="show_in_folder">Mostrar na pasta</string>
+    <string name="clear_search">Limpar pesquisa</string>
+    <string name="show_all">Mostrar tudo</string>
+    <string name="empty_library">Nenhuma nota ainda</string>
+    <string name="empty_library_hint">Crie um caderno no Folio no seu tablet. Ele aparece aqui enquanto o tablet está conectado.</string>
+    <string name="empty_recent">Nada aberto ainda</string>
+    <string name="empty_recent_hint">As notas que você abre no Folio no seu tablet aparecem aqui, a última primeiro.</string>
+    <string name="empty_favorites">Nenhum favorito ainda</string>
+    <string name="empty_favorites_hint">Marque uma nota como favorita no Folio no seu tablet para encontrá-la aqui.</string>
+    <string name="empty_folder">Esta pasta está vazia</string>
+    <string name="empty_folder_hint">Mova notas para ela no Folio no seu tablet e elas aparecerão aqui.</string>
+    <string name="nothing_found_hint">Tente outras palavras ou mostre tudo novamente.</string>
+    <string name="link_welcome">Suas notas aparecem aqui e ficam atualizadas enquanto você escreve. Os dois dispositivos precisam estar no mesmo Wi-Fi.</string>
+    <string name="file_welcome">Um caderno ou um backup da biblioteca feito no Folio (.folio). Você também pode soltá-lo nesta janela.</string>
+    <plurals name="items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="many">%1$d itens</item>
+        <item quantity="other">%1$d itens</item>
     </plurals>
 </resources>

@@ -1,5 +1,6 @@
 package com.allient.folio.desktop
 
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -63,7 +64,15 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
     /** The open note as it is now: it can change while it is read. */
     val notebook: Notebook? get() = library?.note(opened)
     var query by mutableStateOf("")
-    var folder by mutableStateOf<String?>(null)
+    var place by mutableStateOf<Place>(Place.Library); private set
+    var kind by mutableStateOf(NoteKind.All)
+    var sort by mutableStateOf(NoteSort.Edited)
+    /** Rows instead of cards. */
+    var asList by mutableStateOf(false)
+    /** Where the library is scrolled to, also while a note is open. */
+    val scroll = LazyListState()
+    /** Shows [to] with everything in it. */
+    fun go(to: Place) { place = to; query = ""; kind = NoteKind.All }
     /** The person asked for the search field, which has yet to take the keys. */
     var searching by mutableStateOf(false)
 
@@ -238,7 +247,7 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
 
     private suspend fun display(next: OpenLibrary?) {
         val before = library
-        pictures = PagePictures(); library = next; query = ""; folder = null; ended = false
+        pictures = PagePictures(); library = next; go(Place.Library); scroll.requestScrollToItem(0); ended = false
         opened = next?.notebooks?.singleOrNull()?.id
         withContext(Dispatchers.IO) { before?.close() }
     }

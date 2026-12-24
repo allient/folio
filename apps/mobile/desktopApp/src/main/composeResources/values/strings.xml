@@ -3,7 +3,6 @@
     <string name="open_file">Open Folio file…</string>
     <string name="file_menu">File</string>
     <string name="welcome_title">Your notes, on this computer</string>
-    <string name="all_notes">All notes</string>
     <string name="search">Search notes</string>
     <string name="nothing_found">No notes found</string>
     <string name="infinite_canvas">Infinite canvas</string>
@@ -15,7 +14,7 @@
     <string name="zoom_fit">Fit</string>
     <string name="open_failed">Folio can't open this file. It is damaged or it is not a Folio file.</string>
     <string name="ok">OK</string>
-    <string name="welcome_body">Open or drop a .folio file: a notebook or a whole library backup made in Folio on your tablet. Notes are only shown, never changed. Folio keeps an encrypted copy on this computer, which you can remove at any time.</string>
+    <string name="welcome_body">See, search and save as PDF what you wrote on your tablet. Notes are only shown here, never changed. Folio keeps an encrypted copy on this computer, which you can remove at any time.</string>
     <string name="not_kept">Your notes are open, but Folio could not keep an encrypted copy on this computer. Open the file again next time.</string>
     <string name="kept_unreadable">Folio can’t read the notes kept on this computer. Open your Folio file again.</string>
     <string name="remove">Remove</string>
@@ -54,5 +53,37 @@
     <plurals name="pages">
         <item quantity="one">%1$d page</item>
         <item quantity="other">%1$d pages</item>
+    </plurals>
+    <string name="library">Library</string>
+    <string name="recent">Recent</string>
+    <string name="favorites">Favorites</string>
+    <string name="kind_all">All</string>
+    <string name="kind_notebooks">Notebooks</string>
+    <string name="kind_canvases">Canvases</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_edited">Last edit</string>
+    <string name="sort_created">Date created</string>
+    <string name="sort_name">Name</string>
+    <string name="view_grid">Grid</string>
+    <string name="view_list">List</string>
+    <string name="note_options">Options for %1$s</string>
+    <string name="note_open">Open</string>
+    <string name="show_in_folder">Show in folder</string>
+    <string name="clear_search">Clear search</string>
+    <string name="show_all">Show all</string>
+    <string name="empty_library">No notes yet</string>
+    <string name="empty_library_hint">Create a notebook in Folio on your tablet. It shows here while the tablet is connected.</string>
+    <string name="empty_recent">Nothing opened yet</string>
+    <string name="empty_recent_hint">Notes you open in Folio on your tablet are listed here, the last one first.</string>
+    <string name="empty_favorites">No favorites yet</string>
+    <string name="empty_favorites_hint">Mark a note as a favorite in Folio on your tablet to find it here.</string>
+    <string name="empty_folder">This folder is empty</string>
+    <string name="empty_folder_hint">Move notes into it in Folio on your tablet and they show here.</string>
+    <string name="nothing_found_hint">Try other words, or show everything again.</string>
+    <string name="link_welcome">Your notes appear here and stay up to date while you write. Both devices must be on the same Wi-Fi.</string>
+    <string name="file_welcome">A notebook or a library backup made in Folio (.folio). You can also drop it on this window.</string>
+    <plurals name="items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
     </plurals>
 </resources>

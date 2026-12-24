@@ -3,7 +3,6 @@
     <string name="open_file">Folio फ़ाइल खोलें…</string>
     <string name="file_menu">फ़ाइल</string>
     <string name="welcome_title">आपके नोट्स, इस कंप्यूटर पर</string>
-    <string name="all_notes">सभी नोट्स</string>
     <string name="search">नोट्स खोजें</string>
     <string name="nothing_found">कोई नोट नहीं मिला</string>
     <string name="infinite_canvas">अनंत कैनवास</string>
@@ -15,7 +14,7 @@
     <string name="zoom_fit">फ़िट करें</string>
     <string name="open_failed">Folio यह फ़ाइल नहीं खोल सकता। यह क्षतिग्रस्त है या Folio फ़ाइल नहीं है।</string>
     <string name="ok">ठीक है</string>
-    <string name="welcome_body">.folio फ़ाइल खोलें या यहाँ छोड़ें: आपके टैबलेट पर Folio में बनी एक नोटबुक या पूरी लाइब्रेरी का बैकअप। नोट्स केवल दिखाए जाते हैं, कभी बदले नहीं जाते। Folio इस कंप्यूटर पर एक एन्क्रिप्टेड कॉपी रखता है, जिसे आप कभी भी हटा सकते हैं।</string>
+    <string name="welcome_body">टैबलेट पर लिखे अपने नोट देखें, खोजें और PDF के रूप में सहेजें। यहां नोट केवल दिखाए जाते हैं, कभी बदले नहीं जाते। Folio इस कंप्यूटर पर एक एन्क्रिप्टेड कॉपी रखता है, जिसे आप कभी भी हटा सकते हैं।</string>
     <string name="not_kept">आपके नोट्स खुले हैं, लेकिन Folio इस कंप्यूटर पर एन्क्रिप्टेड कॉपी नहीं रख सका। अगली बार फ़ाइल फिर से खोलें।</string>
     <string name="kept_unreadable">Folio इस कंप्यूटर पर रखे नोट्स नहीं पढ़ सकता। अपनी Folio फ़ाइल फिर से खोलें।</string>
     <string name="remove">हटाएँ</string>
@@ -54,5 +53,37 @@
     <plurals name="pages">
         <item quantity="one">%1$d पृष्ठ</item>
         <item quantity="other">%1$d पृष्ठ</item>
+    </plurals>
+    <string name="library">लाइब्रेरी</string>
+    <string name="recent">हाल के</string>
+    <string name="favorites">पसंदीदा</string>
+    <string name="kind_all">सभी</string>
+    <string name="kind_notebooks">नोटबुक</string>
+    <string name="kind_canvases">कैनवास</string>
+    <string name="sort_by">इसके हिसाब से क्रम</string>
+    <string name="sort_edited">पिछला बदलाव</string>
+    <string name="sort_created">बनाने की तारीख</string>
+    <string name="sort_name">नाम</string>
+    <string name="view_grid">ग्रिड</string>
+    <string name="view_list">सूची</string>
+    <string name="note_options">%1$s के विकल्प</string>
+    <string name="note_open">खोलें</string>
+    <string name="show_in_folder">फ़ोल्डर में दिखाएं</string>
+    <string name="clear_search">खोज साफ़ करें</string>
+    <string name="show_all">सभी दिखाएं</string>
+    <string name="empty_library">अभी कोई नोट नहीं है</string>
+    <string name="empty_library_hint">अपने टैबलेट पर Folio में एक नोटबुक बनाएं। टैबलेट कनेक्ट रहने पर वह यहां दिखेगी।</string>
+    <string name="empty_recent">अभी कुछ नहीं खोला गया</string>
+    <string name="empty_recent_hint">टैबलेट पर Folio में खोले गए नोट यहां दिखते हैं, सबसे हाल का पहले।</string>
+    <string name="empty_favorites">अभी कोई पसंदीदा नहीं है</string>
+    <string name="empty_favorites_hint">किसी नोट को यहां पाने के लिए टैबलेट पर Folio में उसे पसंदीदा बनाएं।</string>
+    <string name="empty_folder">यह फ़ोल्डर खाली है</string>
+    <string name="empty_folder_hint">टैबलेट पर Folio में नोट इस फ़ोल्डर में ले जाएं, वे यहां दिखेंगे।</string>
+    <string name="nothing_found_hint">दूसरे शब्द आज़माएं या फिर से सब कुछ दिखाएं।</string>
+    <string name="link_welcome">आपके नोट यहां दिखते हैं और लिखते समय अपडेट होते रहते हैं। दोनों डिवाइस एक ही Wi-Fi पर होने चाहिए।</string>
+    <string name="file_welcome">Folio में बनी नोटबुक या लाइब्रेरी का बैकअप (.folio)। आप उसे इस विंडो पर भी छोड़ सकते हैं।</string>
+    <plurals name="items">
+        <item quantity="one">%1$d आइटम</item>
+        <item quantity="other">%1$d आइटम</item>
     </plurals>
 </resources>

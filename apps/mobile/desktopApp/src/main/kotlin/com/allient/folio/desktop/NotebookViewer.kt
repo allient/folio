@@ -4,6 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.scrollBy
@@ -154,8 +156,10 @@ private fun ViewerBar(note: Notebook, page: Int, zoom: Float, tools: BarTools, o
 }
 
 @Composable
-internal fun BarButton(icon: ImageVector, label: String, tag: String, onClick: () -> Unit) =
-    IconButton(onClick, Modifier.testTag(tag).semantics { contentDescription = label }) { LucideGlyph(icon, Modifier.size(20.dp), FolioColors.Ink) }
+internal fun BarButton(icon: ImageVector, label: String, tag: String, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    IconButton(onClick, Modifier.testTag(tag).focusRing(source, CircleShape).semantics { contentDescription = label }, interactionSource = source) { LucideGlyph(icon, Modifier.size(20.dp), FolioColors.Ink) }
+}
 
 /** Keys every notebook answers to; [onKey] takes the rest. */
 @Composable

@@ -3,7 +3,6 @@
     <string name="open_file">Folio-Datei öffnen…</string>
     <string name="file_menu">Datei</string>
     <string name="welcome_title">Deine Notizen, auf diesem Computer</string>
-    <string name="all_notes">Alle Notizen</string>
     <string name="search">Notizen suchen</string>
     <string name="nothing_found">Keine Notizen gefunden</string>
     <string name="infinite_canvas">Unendliche Leinwand</string>
@@ -15,7 +14,7 @@
     <string name="zoom_fit">Einpassen</string>
     <string name="open_failed">Folio kann diese Datei nicht öffnen. Sie ist beschädigt oder keine Folio-Datei.</string>
     <string name="ok">OK</string>
-    <string name="welcome_body">Öffne eine .folio-Datei oder ziehe sie hierher: ein Notizbuch oder eine Sicherung der ganzen Bibliothek, erstellt in Folio auf deinem Tablet. Notizen werden nur angezeigt, nie geändert. Folio behält eine verschlüsselte Kopie auf diesem Computer, die du jederzeit entfernen kannst.</string>
+    <string name="welcome_body">Sieh dir an, was du auf deinem Tablet geschrieben hast, durchsuche es und sichere es als PDF. Notizen werden hier nur angezeigt, nie geändert. Folio behält eine verschlüsselte Kopie auf diesem Computer, die du jederzeit entfernen kannst.</string>
     <string name="not_kept">Deine Notizen sind geöffnet, aber Folio konnte keine verschlüsselte Kopie auf diesem Computer behalten. Öffne die Datei beim nächsten Mal erneut.</string>
     <string name="kept_unreadable">Folio kann die auf diesem Computer gespeicherten Notizen nicht lesen. Öffne deine Folio-Datei erneut.</string>
     <string name="remove">Entfernen</string>
@@ -54,5 +53,37 @@
     <plurals name="pages">
         <item quantity="one">%1$d Seite</item>
         <item quantity="other">%1$d Seiten</item>
+    </plurals>
+    <string name="library">Bibliothek</string>
+    <string name="recent">Zuletzt</string>
+    <string name="favorites">Favoriten</string>
+    <string name="kind_all">Alle</string>
+    <string name="kind_notebooks">Notizbücher</string>
+    <string name="kind_canvases">Leinwände</string>
+    <string name="sort_by">Sortieren nach</string>
+    <string name="sort_edited">Letzte Bearbeitung</string>
+    <string name="sort_created">Erstellungsdatum</string>
+    <string name="sort_name">Name</string>
+    <string name="view_grid">Raster</string>
+    <string name="view_list">Liste</string>
+    <string name="note_options">Optionen für %1$s</string>
+    <string name="note_open">Öffnen</string>
+    <string name="show_in_folder">Im Ordner anzeigen</string>
+    <string name="clear_search">Suche löschen</string>
+    <string name="show_all">Alles anzeigen</string>
+    <string name="empty_library">Noch keine Notizen</string>
+    <string name="empty_library_hint">Erstelle ein Notizbuch in Folio auf deinem Tablet. Es erscheint hier, solange das Tablet verbunden ist.</string>
+    <string name="empty_recent">Noch nichts geöffnet</string>
+    <string name="empty_recent_hint">Notizen, die du in Folio auf deinem Tablet öffnest, stehen hier, die letzte zuerst.</string>
+    <string name="empty_favorites">Noch keine Favoriten</string>
+    <string name="empty_favorites_hint">Markiere eine Notiz in Folio auf deinem Tablet als Favorit, um sie hier zu finden.</string>
+    <string name="empty_folder">Dieser Ordner ist leer</string>
+    <string name="empty_folder_hint">Verschiebe in Folio auf deinem Tablet Notizen hierher, dann erscheinen sie hier.</string>
+    <string name="nothing_found_hint">Versuche andere Wörter oder zeige wieder alles an.</string>
+    <string name="link_welcome">Deine Notizen erscheinen hier und bleiben aktuell, während du schreibst. Beide Geräte müssen im selben WLAN sein.</string>
+    <string name="file_welcome">Ein Notizbuch oder eine Sicherung der Bibliothek aus Folio (.folio). Du kannst die Datei auch in dieses Fenster ziehen.</string>
+    <plurals name="items">
+        <item quantity="one">%1$d Element</item>
+        <item quantity="other">%1$d Elemente</item>
     </plurals>
 </resources>

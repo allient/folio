@@ -3,7 +3,6 @@
     <string name="open_file">打开 Folio 文件…</string>
     <string name="file_menu">文件</string>
     <string name="welcome_title">在这台电脑上查看你的笔记</string>
-    <string name="all_notes">所有笔记</string>
     <string name="search">搜索笔记</string>
     <string name="nothing_found">未找到笔记</string>
     <string name="infinite_canvas">无限画布</string>
@@ -15,7 +14,7 @@
     <string name="zoom_fit">适应窗口</string>
     <string name="open_failed">Folio 无法打开此文件。文件已损坏或不是 Folio 文件。</string>
     <string name="ok">确定</string>
-    <string name="welcome_body">打开或拖入 .folio 文件：在平板电脑上用 Folio 导出的笔记本或整个资料库备份。笔记仅供查看，不会被修改。Folio 会在这台电脑上保留一份加密副本，你可以随时移除。</string>
+    <string name="welcome_body">查看、搜索你在平板电脑上书写的内容，并保存为 PDF。笔记在这里仅供查看，不会被修改。Folio 会在这台电脑上保留一份加密副本，你可以随时移除。</string>
     <string name="not_kept">笔记已打开，但 Folio 无法在这台电脑上保留加密副本。下次请重新打开该文件。</string>
     <string name="kept_unreadable">Folio 无法读取保留在这台电脑上的笔记。请重新打开你的 Folio 文件。</string>
     <string name="remove">移除</string>
@@ -53,5 +52,36 @@
     <string name="pdf_failed">Folio 无法保存 PDF。请选择其他位置，然后重试。</string>
     <plurals name="pages">
         <item quantity="other">%1$d 页</item>
+    </plurals>
+    <string name="library">资料库</string>
+    <string name="recent">最近</string>
+    <string name="favorites">收藏</string>
+    <string name="kind_all">全部</string>
+    <string name="kind_notebooks">笔记本</string>
+    <string name="kind_canvases">画布</string>
+    <string name="sort_by">排序方式</string>
+    <string name="sort_edited">最近编辑</string>
+    <string name="sort_created">创建日期</string>
+    <string name="sort_name">名称</string>
+    <string name="view_grid">网格</string>
+    <string name="view_list">列表</string>
+    <string name="note_options">%1$s 的选项</string>
+    <string name="note_open">打开</string>
+    <string name="show_in_folder">在文件夹中显示</string>
+    <string name="clear_search">清除搜索</string>
+    <string name="show_all">显示全部</string>
+    <string name="empty_library">暂无笔记</string>
+    <string name="empty_library_hint">在平板电脑上的 Folio 中创建笔记本。平板电脑连接时，它会显示在这里。</string>
+    <string name="empty_recent">尚未打开任何笔记</string>
+    <string name="empty_recent_hint">你在平板电脑上的 Folio 中打开的笔记会显示在这里，最近打开的排在最前。</string>
+    <string name="empty_favorites">暂无收藏</string>
+    <string name="empty_favorites_hint">在平板电脑上的 Folio 中收藏笔记，即可在这里找到。</string>
+    <string name="empty_folder">此文件夹为空</string>
+    <string name="empty_folder_hint">在平板电脑上的 Folio 中将笔记移入此文件夹，它们就会显示在这里。</string>
+    <string name="nothing_found_hint">试试其他词语，或重新显示全部。</string>
+    <string name="link_welcome">你的笔记会显示在这里，并在你书写时保持更新。两台设备必须连接同一 Wi-Fi。</string>
+    <string name="file_welcome">在 Folio 中制作的笔记本或资料库备份（.folio）。你也可以将它拖到此窗口。</string>
+    <plurals name="items">
+        <item quantity="other">%1$d 项</item>
     </plurals>
 </resources>

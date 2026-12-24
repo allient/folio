@@ -1,0 +1,143 @@
+package com.allient.folio.desktop
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.allient.folio.FolioColors
+import com.allient.folio.FolioSymbol
+import com.allient.folio.LucideGlyph
+import com.allient.folio.desktop.resources.Res
+import com.allient.folio.desktop.resources.book_send
+import com.allient.folio.desktop.resources.favorites
+import com.allient.folio.desktop.resources.folders
+import com.allient.folio.desktop.resources.library
+import com.allient.folio.desktop.resources.link_connected
+import com.allient.folio.desktop.resources.link_disconnect
+import com.allient.folio.desktop.resources.link_ended
+import com.allient.folio.desktop.resources.link_getting
+import com.allient.folio.desktop.resources.link_title
+import com.allient.folio.desktop.resources.live
+import com.allient.folio.desktop.resources.open_file
+import com.allient.folio.desktop.resources.recent
+import com.allient.folio.desktop.resources.remove_title
+import com.allient.folio.home.FolderArtwork
+import com.composables.icons.lucide.BookUp
+import com.composables.icons.lucide.Clock
+import com.composables.icons.lucide.FolderOpen
+import com.composables.icons.lucide.Library
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.PenLine
+import com.composables.icons.lucide.Star
+import com.composables.icons.lucide.TabletSmartphone
+import com.composables.icons.lucide.Trash2
+import com.composables.icons.lucide.Unplug
+import org.jetbrains.compose.resources.stringResource
+
+/** The mark and the name. */
+@Composable
+internal fun FolioName(modifier: Modifier = Modifier) = Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    FolioSymbol(Modifier.size(23.dp, 26.dp), FolioColors.Sage)
+    Text("Folio", Modifier.padding(start = 10.dp), style = type(20, FontWeight.SemiBold, -.3f), color = FolioColors.Ink)
+}
+
+@Composable
+internal fun SideBar(library: OpenLibrary, place: Place, state: DesktopState, choose: Choose, onRemove: (() -> Unit)?, modifier: Modifier = Modifier, onDone: () -> Unit) {
+    fun go(to: Place) { state.go(to); onDone() }
+    BoxWithConstraints(modifier.width(248.dp).fillMaxHeight().background(FolioColors.Sidebar)) {
+        // In a low window the actions scroll with the rest, or the folders would have no room.
+        val low = maxHeight < 620.dp
+        Column {
+            FolioName(Modifier.padding(start = 24.dp, top = 24.dp, bottom = 16.dp))
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
+                item {
+                    SideRow(Lucide.Library, stringResource(Res.string.library), place == Place.Library, "folder-all") { go(Place.Library) }
+                    SideRow(Lucide.Clock, stringResource(Res.string.recent), place == Place.Recent, "recent") { go(Place.Recent) }
+                    SideRow(Lucide.Star, stringResource(Res.string.favorites), place == Place.Favorites, "favorites") { go(Place.Favorites) }
+                }
+                if (library.tree.isNotEmpty()) item { Text(stringResource(Res.string.folders), Modifier.padding(start = 12.dp, top = 20.dp, bottom = 6.dp), style = type(13, FontWeight.SemiBold), color = FolioColors.Muted) }
+                items(library.tree, key = { it.first.id }) { (each, depth) ->
+                    SideRow({ FolderArtwork(each.color, each.style, Modifier.size(22.dp, 19.dp)) }, each.name, place == Place.Folder(each.id), "folder-${each.name}", depth) { go(Place.Folder(each.id)) }
+                }
+                if (low) item { HorizontalDivider(Modifier.padding(vertical = 12.dp), color = FolioColors.Hairline); Actions(state, choose, onRemove, onDone) }
+            }
+            if (!low) Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) { Actions(state, choose, onRemove, onDone) }
+            HorizontalDivider(color = FolioColors.Hairline)
+            TabletState(library, state, onDone)
+        }
+    }
+}
+
+@Composable
+private fun Actions(state: DesktopState, choose: Choose, onRemove: (() -> Unit)?, onDone: () -> Unit) = Column {
+    if (state.connection == null) SideRow(Lucide.TabletSmartphone, stringResource(Res.string.link_title), false, "get-from-tablet") { state.chooseTablet(); onDone() }
+    SideRow(Lucide.BookUp, stringResource(Res.string.book_send), false, "send-book") { choose.books(); onDone() }
+    SideRow(Lucide.FolderOpen, stringResource(Res.string.open_file), false, "open-file") { choose.folioFile(); onDone() }
+    if (onRemove != null) SideRow(Lucide.Trash2, stringResource(Res.string.remove_title), false, "remove-kept") { onRemove(); onDone() }
+}
+
+/** Whose notes these are, and whether they are those of right now. */
+@Composable
+private fun TabletState(library: OpenLibrary, state: DesktopState, onDone: () -> Unit) = Column(Modifier.padding(12.dp)) {
+    val connection = state.connection
+    connection?.live?.first?.let(library::note)?.let { note ->
+        SideRow({ LucideGlyph(Lucide.PenLine, Modifier.size(18.dp), FolioColors.Sage) }, stringResource(Res.string.live), false, "live", detail = note.title) { state.show(note); onDone() }
+    }
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (connection == null) Column {
+            Text(library.name, style = type(14, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (state.ended) Text(stringResource(Res.string.link_ended), Modifier.padding(top = 2.dp).testTag("tablet-ended"), style = type(13), color = FolioColors.Muted)
+        } else {
+            Box(Modifier.size(8.dp).background(FolioColors.Sage, CircleShape))
+            Column(Modifier.weight(1f).padding(start = 12.dp).testTag("tablet-connected")) {
+                if (connection.fraction < 1f) {
+                    Text(stringResource(Res.string.link_getting), style = type(13), color = FolioColors.Muted)
+                    LinearProgressIndicator({ connection.fraction }, Modifier.padding(vertical = 6.dp).fillMaxWidth())
+                } else Text(stringResource(Res.string.link_connected, connection.tablet), style = type(14, FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            BarButton(Lucide.Unplug, stringResource(Res.string.link_disconnect), "tablet-disconnect") { state.disconnect() }
+        }
+    }
+}
+
+@Composable
+private fun SideRow(icon: ImageVector, label: String, selected: Boolean, tag: String, onClick: () -> Unit) =
+    SideRow({ LucideGlyph(icon, Modifier.size(18.dp), if (selected) FolioColors.Sage else FolioColors.Muted) }, label, selected, tag, onClick = onClick)
+
+@Composable
+private fun SideRow(icon: @Composable () -> Unit, label: String, selected: Boolean, tag: String, depth: Int = 0, detail: String? = null, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).pressable(RoundedCornerShape(8.dp), onClick = onClick).background(if (selected) FolioColors.AccentSoft else FolioColors.Sidebar).semantics { this.selected = selected }.testTag(tag)
+        .padding(start = 12.dp + 16.dp * depth.coerceAtMost(6), end = 12.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Box(Modifier.width(22.dp), Alignment.Center) { icon() }
+        Column {
+            Text(label, style = type(14, if (selected) FontWeight.SemiBold else FontWeight.Normal), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (detail != null) Text(detail, style = type(13), color = FolioColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
