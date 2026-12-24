@@ -268,6 +268,18 @@ internal class ConnectTool(private val view: InkCanvasView) {
         return ShapeConnections.shapeAt(here, at, reach / 2f, width, height)
     }
 
+    /**
+     * What a lasso's tap at [at], or a [loop] too small to be more than one, picks: the ink there rather than the shape
+     * around it, whose line is elsewhere (a dot in a box).
+     */
+    fun pick(at: Offset, loop: List<Offset>): List<InkStroke> {
+        val shape = hit(at) ?: return emptyList()
+        val reach = 12f * d
+        if (!ShapeConnections.isShape(shape, width, height) || touches(listOf(shape), at, reach)) return listOf(shape)
+        val ink = near(at, reach + view.strokeIndex.widest(view.strokes) * unit).filter { it.id != shape.id && view.editable(it.layerId) && !ShapeConnections.isShape(it, width, height) }
+        return ink.filter { InkGeometry.intersects(it, loop) }.ifEmpty { ink.filter { touches(listOf(it), at, reach) }.takeLast(1) }.ifEmpty { listOf(shape) }
+    }
+
     /** Whether [at] is on the line of the connector [c] or on the words written on it. */
     fun holds(c: InkStroke, at: Offset) = touches(ShapeConnections.parts(c), at, 14f * d) ||
         (view.texts.isNotEmpty() && view.links(emptySet()).labelsOf(c).any { view.textBox(it).inflate(8f * d).contains(at) })

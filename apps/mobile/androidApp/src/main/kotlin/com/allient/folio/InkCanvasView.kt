@@ -929,8 +929,10 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         return RectF(boxes.minOf { it.left }, boxes.minOf { it.top }, boxes.maxOf { it.right }, boxes.maxOf { it.bottom })
     }
     /** The items on editable layers whose middle the lasso encloses, as the single-object pick does for one. */
-    private fun objectsInLasso(polygon: List<Offset>): GroupMembers {
-        fun inside(b: RectF) = InkGeometry.contains(Offset(b.centerX() / width, b.centerY() / documentHeight), polygon)
+    private fun objectsInLasso(polygon: List<Offset>, besides: Boolean): GroupMembers {
+        val loop = RectF(polygon.minOf { it.x } * width, polygon.minOf { it.y } * documentHeight, polygon.maxOf { it.x } * width, polygon.maxOf { it.y } * documentHeight)
+        // With ink in the loop ([besides]), an item the whole loop was drawn on is not meant.
+        fun inside(b: RectF) = InkGeometry.contains(Offset(b.centerX() / width, b.centerY() / documentHeight), polygon) && !(besides && b.contains(loop))
         return GroupMembers(
             texts = textContent.filter { editable(it.layerId) && inside(textPageBounds(it)) }.map { it.id }.toSet(),
             images = imageContent.filter { editable(it.layerId) && inside(imagePageBounds(it)) }.map { it.id }.toSet(),
@@ -2450,18 +2452,21 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         val tiny = lasso.isNotEmpty() && (lasso.maxOf { it.x } - lasso.minOf { it.x }) * width < dp(12f) &&
             (lasso.maxOf { it.y } - lasso.minOf { it.y }) * documentHeight < dp(12f)
         if (!erase && gestureMode == CanvasMode.Lasso && tiny) {
-            val tap = lasso.first(); lasso.clear()
-            if (!selectObjectIn(emptyList(), tap)) connect.hit(Offset(tap.x * width, tap.y * documentHeight))?.let { selectedStrokeIds = setOf(it.id); onSelectionChanged(selectedStrokeIds) }
+            val tap = lasso.first()
+            val picked = if (selectObjectIn(emptyList(), tap)) emptyList() else connect.pick(Offset(tap.x * width, tap.y * documentHeight), polygon)
+            lasso.clear()
+            if (picked.isNotEmpty()) { selectedStrokeIds = picked.map { it.id }.toSet(); onSelectionChanged(selectedStrokeIds) }
             return
         }
         if (polygon.size >= 3) {
-            val ids = strokeIndex.near(strokes, polygon.minOf { it.x }, polygon.minOf { it.y }, polygon.maxOf { it.x }, polygon.maxOf { it.y }, .00001f)
-                .filter { (if (erase) canErase(it) else editable(it.layerId)) && InkGeometry.intersects(it, polygon) }.map { it.id }.toSet()
+            val found = strokeIndex.near(strokes, polygon.minOf { it.x }, polygon.minOf { it.y }, polygon.maxOf { it.x }, polygon.maxOf { it.y }, .00001f)
+                .filter { (if (erase) canErase(it) else editable(it.layerId)) && InkGeometry.intersects(it, polygon) }
+            // What the loop was drawn inside of (a filled box, a picture) is taken only when nothing else is in the loop.
+            val within = found.filterNot { InkGeometry.surrounds(it, polygon) }
             // Several items of any kind are one selection; a single object or only ink keeps its own selection.
-            if (!erase && gestureMode == CanvasMode.Lasso) {
-                val objects = objectsInLasso(polygon)
-                if (objects.count > 0 && ids.size + objects.count >= 2) { selectGroup(objects.copy(strokes = ids)); lasso.clear(); return }
-            }
+            val objects = if (!erase && gestureMode == CanvasMode.Lasso) objectsInLasso(polygon, besides = within.isNotEmpty()) else null
+            val ids = (if (within.isEmpty() && (objects == null || objects.count == 0)) found else within).map { it.id }.toSet()
+            if (objects != null && objects.count > 0 && ids.size + objects.count >= 2) { selectGroup(objects.copy(strokes = ids)); lasso.clear(); return }
             if (erase && ids.isNotEmpty()) {
                 if (editBaseline == null) editBaseline = strokes
                 strokes = strokes.filterNot { it.id in ids }

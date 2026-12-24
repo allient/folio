@@ -60,6 +60,9 @@ internal object InkGeometry {
         return false
     }
 
+    /** Whether [polygon] lies wholly in the paint of a filled [stroke], away from its line: the stroke is only around it. */
+    fun surrounds(stroke: InkStroke, polygon: List<Offset>) = stroke.filled && !intersects(stroke.copy(filled = false), polygon)
+
     private fun segmentsIntersect(a: Offset, b: Offset, c: Offset, d: Offset): Boolean {
         fun cross(p: Offset, q: Offset, r: Offset) = (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)
         if (max(a.x, b.x) + EPSILON < min(c.x, d.x) || max(c.x, d.x) + EPSILON < min(a.x, b.x) ||
