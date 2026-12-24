@@ -157,4 +157,6 @@
     <string name="update_try">फिर कोशिश करें</string>
     <string name="update_auto">अपडेट अपने-आप देखें</string>
     <string name="update_auto_what">Folio दिन में एक बार GitHub से अपना सबसे नया वर्शन पूछता है। आपके या आपके नोट के बारे में कुछ नहीं भेजा जाता।</string>
+    <string name="update_close">Folio बंद करके इंस्टॉल करें</string>
+    <string name="update_refused">डाउनलोड की गई फ़ाइल प्रकाशित Folio नहीं है, इसलिए उसे हटा दिया गया। बाद में फिर कोशिश करें।</string>
 </resources>

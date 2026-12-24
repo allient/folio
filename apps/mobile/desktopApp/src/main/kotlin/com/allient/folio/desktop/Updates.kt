@@ -17,7 +17,9 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
+import java.nio.file.Files
 import java.security.MessageDigest
+import java.util.UUID
 
 /** An installer of Folio for this computer that is newer than the one that runs. */
 internal class Update(val version: String, val file: String, val size: Long, val sha256: String) {
@@ -47,6 +49,9 @@ internal class Update(val version: String, val file: String, val size: Long, val
                 Update(version, file.optString("name"), file.optLong("size"), hash).takeIf { it.size in 1..MAX_SIZE && newer(version, current) }
             }.reduceOrNull { best, next -> if (newer(next.version, best.version)) next else best }
 
+        /** Whether [releases], which GitHub gives newest first, go back to [current]: what comes after them is older. */
+        fun reaches(releases: JArray, current: String) = List(releases.length) { releases.optObject(it)?.optString("tag_name").orEmpty() }.any { tag -> VERSION.matchEntire(tag)?.let { !newer(it.groupValues[1], current) } == true }
+
         /** How the name of the installer for this computer ends; null where Folio has none. */
         fun installerEnd(system: String = System.getProperty("os.name"), processor: String = System.getProperty("os.arch")) = when {
             system.startsWith("Mac") && processor == "aarch64" -> "mac-apple-silicon.dmg"
@@ -58,10 +63,12 @@ internal class Update(val version: String, val file: String, val size: Long, val
 
 /** Where updates come from. Nothing about the person, the computer or the notes is sent. */
 internal interface UpdateSource {
-    /** GitHub's list of releases, as JSON. */
-    fun releases(): JArray
+    /** A [page], from 1, of GitHub's list of releases, as JSON: the newest first, [PAGE] at most. */
+    fun releases(page: Int): JArray
     /** Writes the installer to [to] and tells after each piece how many bytes are here; that can throw to stop. */
     fun download(update: Update, to: File, onBytes: (Long) -> Unit)
+
+    companion object { const val PAGE = 100 }
 }
 
 internal object GitHubReleases : UpdateSource {
@@ -75,7 +82,7 @@ internal object GitHubReleases : UpdateSource {
         } finally { connection.disconnect() }
     }
 
-    override fun releases(): JArray = get("https://api.github.com/repos/allient/folio/releases?per_page=30") { connection ->
+    override fun releases(page: Int): JArray = get("https://api.github.com/repos/allient/folio/releases?per_page=${UpdateSource.PAGE}&page=$page") { connection ->
         val bytes = connection.inputStream.use { it.readNBytes(MAX_LIST + 1) }
         if (bytes.size > MAX_LIST) throw IOException("Too much")
         readJson("{\"all\":${bytes.decodeToString()}}").getArray("all")
@@ -95,17 +102,30 @@ internal object GitHubReleases : UpdateSource {
     private const val MAX_LIST = 8 * 1024 * 1024
 }
 
+/** [Refused]: it is not Folio, or not the version it should be, and must not be offered at all. */
+internal enum class Prepared { Ready, ByHand, Refused }
+
 /** Puts a downloaded installer in place of the Folio that runs. */
 internal interface Installer {
-    /** Gets everything ready while Folio is still open. False when it can only be done by hand. */
-    fun prepare(file: File, update: Update): Boolean
+    /** Looks at what is in [file] and gets everything ready while Folio is still open, unless it is to be done [byHand]. */
+    fun prepare(file: File, update: Update, byHand: Boolean): Prepared
+    /** Removes what an update that was never finished left. */
+    fun tidy() = Unit
     /** Starts what replaces Folio once this process has ended, and opens the new one. */
     fun install()
     /** Opens the installer for the person to go on. */
     fun byHand(file: File)
 }
 
-internal enum class UpdateStep { Idle, Checking, Newest, Available, Downloading, Preparing, Ready, ByHand, CheckFailed, DownloadFailed }
+internal enum class UpdateStep { Idle, Checking, Newest, Available, Downloading, Preparing, Ready, ByHand, Refused, CheckFailed, DownloadFailed }
+
+/** The file is not the one that was published. */
+private class NotGenuine : IOException()
+
+/** Deletes a folder without ever following a link out of it. */
+internal fun File.clear() {
+    runCatching { Files.walk(toPath()).use { it.sorted(Comparator.reverseOrder()).forEach { path -> runCatching { Files.delete(path) } } } }
+}
 
 /** Looks for new versions of Folio, by itself once a day unless the person turns that off, and installs one when asked. */
 internal class Updates(private val settings: ViewSettings, private val directory: File?, private val scope: CoroutineScope, private val source: UpdateSource = GitHubReleases,
@@ -130,9 +150,9 @@ internal class Updates(private val settings: ViewSettings, private val directory
     /** Runs as long as Folio: looks now and then once a day. A copy that was not installed has nothing to update. */
     suspend fun watch() {
         if (current == null || end == null) return
-        withContext(Dispatchers.IO) { directory?.deleteRecursively() }
+        withContext(Dispatchers.IO) { directory?.clear(); installer?.tidy() }
         while (true) {
-            if (automatic && update == null && step == UpdateStep.Idle) look(quietly = true)
+            if (automatic && work?.isActive != true && step in listOf(UpdateStep.Idle, UpdateStep.Available)) scope.launch { look(quietly = true) }.also { work = it }.join()
             delay(DAY_MS)
         }
     }
@@ -141,15 +161,26 @@ internal class Updates(private val settings: ViewSettings, private val directory
 
     /** [quietly]: without a word when there is nothing new or no internet. */
     private suspend fun look(quietly: Boolean) {
+        val before = step
         if (!quietly) step = UpdateStep.Checking
         val failed = try {
-            update = end?.let { end -> withContext(Dispatchers.IO) { Update.newest(source.releases(), current ?: "0", end) } }; false
+            update = end?.let { end -> withContext(Dispatchers.IO) { newest(end) } }; false
         } catch (error: CancellationException) { throw error } catch (_: Exception) { true }
         step = when {
-            failed -> if (quietly && !open) UpdateStep.Idle else UpdateStep.CheckFailed
+            failed -> if (quietly && (!open || update != null)) before else UpdateStep.CheckFailed
             update != null -> UpdateStep.Available
             else -> if (quietly && !open) UpdateStep.Idle else UpdateStep.Newest
         }
+    }
+
+    private fun newest(end: String): Update? {
+        val current = current ?: "0"
+        for (page in 1..MAX_PAGES) {
+            val releases = source.releases(page)
+            Update.newest(releases, current, end)?.let { return it }
+            if (releases.length < UpdateSource.PAGE || Update.reaches(releases, current)) return null
+        }
+        return null
     }
 
     fun download() {
@@ -157,7 +188,9 @@ internal class Updates(private val settings: ViewSettings, private val directory
         if (work?.isActive == true) return
         step = UpdateStep.Downloading; progress = 0f
         work = scope.launch {
-            val target = File(directory ?: return@launch, wanted.file)
+            // Its own folder: a download that was cancelled can still be waiting for the network, and then removes what it wrote.
+            val target = File(File(directory ?: return@launch, UUID.randomUUID().toString()), wanted.file)
+            fun discard() = target.parentFile.clear()
             step = try {
                 withContext(Dispatchers.IO) {
                     target.parentFile.mkdirs()
@@ -166,12 +199,14 @@ internal class Updates(private val settings: ViewSettings, private val directory
                         ensureActive()
                         if (bytes - told > wanted.size / 200) { told = bytes; scope.launch { progress = bytes / wanted.size.toFloat() } }
                     }
-                    if (target.length() != wanted.size || sha256(target) != wanted.sha256) throw IOException("The file is not the one that was published")
+                    if (target.length() != wanted.size || sha256(target) != wanted.sha256) throw NotGenuine()
                 }
-                file = target; step = UpdateStep.Preparing
-                val ready = withContext(Dispatchers.IO) { missed != wanted.version && current != null && runCatching { installer?.prepare(target, wanted) }.getOrNull() == true }
-                if (ready) UpdateStep.Ready else UpdateStep.ByHand
-            } catch (error: CancellationException) { target.delete(); throw error } catch (_: Exception) { target.delete(); UpdateStep.DownloadFailed }
+                step = UpdateStep.Preparing
+                val prepared = withContext(Dispatchers.IO) { installer?.prepare(target, wanted, byHand = missed == wanted.version) }
+                if (prepared == null || prepared == Prepared.Refused) throw NotGenuine()
+                file = target
+                if (prepared == Prepared.Ready) UpdateStep.Ready else UpdateStep.ByHand
+            } catch (error: CancellationException) { discard(); throw error } catch (_: NotGenuine) { discard(); UpdateStep.Refused } catch (_: Exception) { discard(); UpdateStep.DownloadFailed }
         }
     }
     fun cancel() { work?.cancel(); work = null; step = UpdateStep.Available }
@@ -192,7 +227,7 @@ internal class Updates(private val settings: ViewSettings, private val directory
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    private companion object { const val DAY_MS = 24 * 60 * 60 * 1000L }
+    private companion object { const val DAY_MS = 24 * 60 * 60 * 1000L; const val MAX_PAGES = 10 }
 }
 
 internal object Installers {
@@ -211,22 +246,27 @@ internal class MacInstaller(private val app: File, private val pid: Long = Proce
     private val next = File(app.parentFile, ".${app.nameWithoutExtension}-new.app")
     private val before = File(app.parentFile, ".${app.nameWithoutExtension}-old.app")
 
-    override fun prepare(file: File, update: Update): Boolean {
-        // Opened from the disk image, or not moved since it was downloaded: there is nothing to replace.
-        if (app.path.startsWith("/Volumes/") || "/AppTranslocation/" in app.path || !app.canWrite() || !app.parentFile.canWrite()) return false
-        val mount = File(file.parentFile, "image").apply { mkdirs() }
-        run("/usr/bin/hdiutil", "attach", "-nobrowse", "-readonly", "-noautoopen", "-mountpoint", mount.path, file.path) ?: return false
+    override fun tidy() { if (app.exists()) { next.clear(); before.clear() } }
+
+    override fun prepare(file: File, update: Update, byHand: Boolean): Prepared {
+        val mount = Files.createTempDirectory("folio-update").toFile()
+        run("/usr/bin/hdiutil", "attach", "-nobrowse", "-readonly", "-noautoopen", "-mountpoint", mount.path, file.path) ?: return Prepared.Refused.also { mount.delete() }
         try {
-            val new = mount.listFiles { inside -> inside.name.endsWith(".app") }?.singleOrNull() ?: return false
+            val new = mount.listFiles { inside -> inside.name.endsWith(".app") }?.singleOrNull() ?: return Prepared.Refused
             fun about(of: File, key: String) = run("/usr/bin/plutil", "-extract", key, "raw", "-o", "-", File(of, "Contents/Info.plist").path)?.trim()
-            if (about(new, "CFBundleIdentifier").let { it == null || it != about(app, "CFBundleIdentifier") } || about(new, "CFBundleShortVersionString") != update.version) return false
-            run("/usr/bin/codesign", "--verify", "--deep", "--strict", new.path) ?: return false
+            if (about(new, "CFBundleIdentifier").let { it == null || it != about(app, "CFBundleIdentifier") } || about(new, "CFBundleShortVersionString") != update.version) return Prepared.Refused
+            run("/usr/bin/codesign", "--verify", "--deep", "--strict", new.path) ?: return Prepared.Refused
             // Once Folio is signed by its maker, only the same maker can replace it.
-            if (maker(app).let { it != null && it != maker(new) }) return false
-            next.deleteRecursively()
-            run("/usr/bin/ditto", new.path, next.path) ?: return false.also { next.deleteRecursively() }
-            return true
-        } finally { run("/usr/bin/hdiutil", "detach", "-force", mount.path) }
+            if (maker(app).let { it != null && it != maker(new) }) return Prepared.Refused
+            // Opened from the disk image, or not moved since it was downloaded: there is nothing to replace.
+            if (byHand || app.path.startsWith("/Volumes/") || "/AppTranslocation/" in app.path || !app.canWrite() || !app.parentFile.canWrite()) return Prepared.ByHand
+            next.clear()
+            run("/usr/bin/ditto", new.path, next.path) ?: return Prepared.ByHand.also { next.clear() }
+            return Prepared.Ready
+        } finally {
+            // Only the empty folder is deleted: while the image is still in it, that fails and nothing is lost.
+            run("/usr/bin/hdiutil", "detach", "-force", mount.path); mount.delete()
+        }
     }
 
     private fun maker(of: File) = run("/usr/bin/codesign", "-dv", of.path)?.lines()?.firstOrNull { it.startsWith("TeamIdentifier=") }?.substringAfter('=')?.takeIf { it != "not set" }
@@ -249,7 +289,7 @@ internal class MacInstaller(private val app: File, private val pid: Long = Proce
         /** Whatever fails, a whole app is left in its place and is opened. -n: an assistant may be running the same program. */
         val SWAP = """
             tries=0
-            while kill -0 "$1" 2>/dev/null; do tries=$((tries + 1)); [ ${'$'}tries -gt 300 ] && exit 1; sleep 0.2; done
+            while kill -0 "$1" 2>/dev/null; do tries=$((tries + 1)); if [ ${'$'}tries -gt 1500 ]; then rm -rf "$3"; exit 1; fi; sleep 0.2; done
             rm -rf "$4"
             if mv "$2" "$4"; then
               if mv "$3" "$2"; then rm -rf "$4"; else mv "$4" "$2"; fi
@@ -263,7 +303,8 @@ internal class MacInstaller(private val app: File, private val pid: Long = Proce
 /** Windows' own installer replaces the version that is there, after asking the person. */
 internal object WindowsInstaller : Installer {
     private var file: File? = null
-    override fun prepare(file: File, update: Update): Boolean { this.file = file; return true }
+    override fun prepare(file: File, update: Update, byHand: Boolean): Prepared { this.file = file; return if (byHand) Prepared.ByHand else Prepared.Ready }
     override fun install() = byHand(file!!)
-    override fun byHand(file: File) { ProcessBuilder("msiexec", "/i", file.path).start() }
+    // By the desktop, as a double click: started by Folio itself, it could end together with it.
+    override fun byHand(file: File) { ProcessBuilder("explorer.exe", file.path).start() }
 }

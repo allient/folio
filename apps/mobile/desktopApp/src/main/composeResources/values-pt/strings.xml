@@ -157,4 +157,6 @@
     <string name="update_try">Tentar de novo</string>
     <string name="update_auto">Buscar atualizações automaticamente</string>
     <string name="update_auto_what">Uma vez por dia, o Folio pergunta ao GitHub qual é a versão mais recente. Nada sobre você ou suas notas é enviado.</string>
+    <string name="update_close">Fechar o Folio e instalar</string>
+    <string name="update_refused">O arquivo baixado não é o Folio que foi publicado, por isso foi excluído. Tente mais tarde.</string>
 </resources>

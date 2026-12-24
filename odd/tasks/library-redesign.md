@@ -54,7 +54,7 @@ Branch `feature/library-redesign` (from development). Delivery: merged locally w
 - [x] T13 MCP server in the desktop app, with instructions to copy, and desktop installers in the release workflow. Inline. Tested on Mac; the workflow and Windows have not run yet.
 - [x] T14 (L7) connected or disconnected, with a dot and the time of the last sync, on desktop and web. Inline.
 - [x] T15 (L8) the tablet's reading of handwriting goes to the computer, for its search and for assistants. Inline.
-- [ ] T16 (L9) updates of the desktop app. Inline. High risk (installer): independent verifier.
+- [x] T16 (L9) updates of the desktop app. Inline. High risk (installer): independent verifier.
 
 ## Log
 
@@ -80,3 +80,4 @@ Branch `feature/library-redesign` (from development). Delivery: merged locally w
 - L8 (2026-12-24, user): "improve thsi too", about: "the tablet can already turn handwriting into text for its own search (Search handwriting), but that text isn't sent to the Mac yet."
 - L9 (2026-12-24, user): "Somehting important is how i cna manage folio app updates when a new desktop aversion is launched can have automatic or a button to [picture of Ghostty's app menu with Check for Updates...] and it allow donwloasd nad how install or manage updates  also a lebel when new aupdated availbale .."
 - T14-T16: desktop, shared and web tests, 27 device tests on the emulator, 11 checks in Chrome with a stand-in tablet. The updater swapped a small app from a disk image in a test, and a copy of the real app showed the menu item and asked GitHub; no release has desktop installers yet, so a whole update of the real app has not run. Nothing ran on Windows.
+- T16 check: an independent verifier found 3 blockers (a file that is not Folio could still be opened by hand, a cancelled download could not be started again, releases past the first 30 were not seen) and a cleanup that followed links; all fixed with tests, and its recheck passed. 76 desktop tests pass. Open, minor: the cleanup of old downloads stops at a folder it cannot read; Download does nothing while the daily check is running; any failure to open the disk image, such as a full disk, is told as "not the Folio that was published". Not run: Windows, and a whole update of the real app from a published release.

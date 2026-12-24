@@ -155,4 +155,6 @@
     <string name="update_try">重试</string>
     <string name="update_auto">自动检查更新</string>
     <string name="update_auto_what">Folio 每天向 GitHub 查询一次最新版本，不会发送任何关于你或你笔记的信息。</string>
+    <string name="update_close">关闭 Folio 并安装</string>
+    <string name="update_refused">下载的文件不是已发布的 Folio，因此已被删除。请稍后重试。</string>
 </resources>

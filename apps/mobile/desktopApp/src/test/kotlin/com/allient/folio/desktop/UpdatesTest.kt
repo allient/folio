@@ -9,7 +9,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import java.security.MessageDigest
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -44,12 +46,12 @@ class UpdatesTest {
     }
 
     private inner class Source(var all: () -> JArray = { list(release("1.0.59")) }, var file: ByteArray = bytes) : UpdateSource {
-        override fun releases() = all()
+        override fun releases(page: Int) = all()
         override fun download(update: Update, to: File, onBytes: (Long) -> Unit) { to.writeBytes(file); onBytes(file.size.toLong()) }
     }
-    private class Fake(val able: Boolean = true) : Installer {
+    private class Fake(val answer: Prepared = Prepared.Ready) : Installer {
         var installed = 0; var opened = 0
-        override fun prepare(file: File, update: Update) = able
+        override fun prepare(file: File, update: Update, byHand: Boolean) = if (byHand) Prepared.ByHand else answer
         override fun install() { installed++ }
         override fun byHand(file: File) { opened++ }
     }
@@ -80,9 +82,62 @@ class UpdatesTest {
         for (wrong in listOf(bytes.copyOf().also { it[7] = 0 }, bytes.copyOf(100))) {
             val updates = updates(Source(file = wrong))
             on(updates::show); until("found") { updates.step == UpdateStep.Available }
-            on(updates::download); until("refused") { updates.step == UpdateStep.DownloadFailed }
+            on(updates::download); until("refused") { updates.step == UpdateStep.Refused }
             assertEquals(emptyList(), File(directory, "update").list()!!.toList())
         }
+        // The right file with another app in it is not offered to be installed by hand either.
+        val fake = Fake(Prepared.Refused); val updates = updates(Source(), fake)
+        on(updates::show); until("found") { updates.step == UpdateStep.Available }
+        on(updates::download); until("refused") { updates.step == UpdateStep.Refused }
+        on(updates::byHand); on { updates.install { error("left") } }; Thread.sleep(50)
+        assertEquals(0, fake.opened + fake.installed); assertEquals(emptyList(), File(directory, "update").list()!!.toList())
+    }
+
+    @Test fun aStalledDownloadCanBeCancelledAndStartedAgain() {
+        val stalled = CountDownLatch(1); val ended = CountDownLatch(1); var times = 0
+        val source = object : UpdateSource {
+            override fun releases(page: Int) = list(release("1.0.59"))
+            override fun download(update: Update, to: File, onBytes: (Long) -> Unit) {
+                to.writeBytes(bytes)
+                if (times++ == 0) try { stalled.await(); onBytes(bytes.size.toLong()) } finally { ended.countDown() }
+            }
+        }
+        val updates = updates(source)
+        on(updates::show); until("found") { updates.step == UpdateStep.Available }
+        on(updates::download); until("stalled") { times == 1 }
+        on(updates::cancel); assertEquals(UpdateStep.Available, updates.step)
+        on(updates::download); until("ready") { updates.step == UpdateStep.Ready }
+        stalled.countDown(); ended.await(); until("only the new file is left") { File(directory, "update").list()!!.size == 1 }
+        assertEquals(UpdateStep.Ready, updates.step); assertTrue(File(directory, "update").walk().any { it.isFile })
+    }
+
+    @Test fun aReleaseBehindManyOfTheTabletAloneIsFound() {
+        fun page(from: Int) = list(*Array(UpdateSource.PAGE) { release("1.0.${from - it}", name = "SHA256SUMS.txt") })
+        var asked = 0
+        val source = object : UpdateSource {
+            override fun releases(page: Int) = run { asked++; if (page == 1) page(400) else list(release("1.0.300")) }
+            override fun download(update: Update, to: File, onBytes: (Long) -> Unit) = Unit
+        }
+        updates(source).let { on(it::show); until("found") { it.step == UpdateStep.Available }; assertEquals("1.0.300", it.update?.version); assertEquals(2, asked) }
+        // Older ones are not asked for.
+        asked = 0; updates(source, current = "1.0.350").let { on(it::show); until("newest") { it.step == UpdateStep.Newest }; assertEquals(1, asked) }
+    }
+
+    @Test fun whatWasLeftIsRemovedWithoutFollowingLinks() {
+        val outside = File(directory, "Applications/Other.app").apply { parentFile.mkdirs(); writeText("mine") }
+        File(directory, "update/image").mkdirs(); File(directory, "update/image/old.dmg").writeText("old")
+        Files.createSymbolicLink(File(directory, "update/image/Applications").toPath(), outside.parentFile.toPath())
+        scope.launch { updates(Source()).watch() }
+        until("removed") { !File(directory, "update").exists() }
+        assertEquals("mine", outside.readText())
+    }
+
+    @Test fun aSlowCheckByItselfNeverUndoesWhatThePersonDid() {
+        val slow = CountDownLatch(1); var asked = 0
+        val updates = updates(Source({ asked++; slow.await(); throw IOException("offline") }))
+        scope.launch { updates.watch() }; until("asked") { asked == 1 }
+        on(updates::show); Thread.sleep(50); assertEquals(1, asked, "one at a time")
+        slow.countDown(); until("the dialog is told") { updates.step == UpdateStep.CheckFailed }
     }
 
     @Test fun withoutInternetOnlyWhoAsksIsTold() {
@@ -114,15 +169,18 @@ class UpdatesTest {
         val home = File(directory, "My Apps").apply { mkdirs() }; val here = app(File(home, "Tiny.app"), "1.0.58")
         val running = ProcessBuilder("/bin/sleep", "60").start()
         val installer = MacInstaller(here, running.pid()); val update = Update("1.0.59", "x.dmg", 1, hash)
-        assertFalse(installer.prepare(image("other", "1.0.59", "com.example.other"), update), "another app")
-        assertFalse(installer.prepare(image("old", "1.0.57"), update), "another version")
-        assertTrue(installer.prepare(image("new", "1.0.59"), update))
+        assertEquals(Prepared.Refused, installer.prepare(image("other", "1.0.59", "com.example.other"), update, false), "another app")
+        assertEquals(Prepared.Refused, installer.prepare(image("old", "1.0.57"), update, true), "another version")
+        val image = image("new", "1.0.59")
+        assertEquals(Prepared.ByHand, installer.prepare(image, update, true)); assertEquals(listOf("Tiny.app"), home.list()!!.toList())
+        assertEquals(Prepared.Ready, installer.prepare(image, update, false))
+        installer.tidy(); assertEquals(listOf("Tiny.app"), home.list()!!.toList()); assertEquals(Prepared.Ready, installer.prepare(image, update, false))
         installer.install(); Thread.sleep(400)
         assertTrue("1.0.58" in File(here, "Contents/Info.plist").readText(), "not while it runs")
         running.destroy()
         val opened = File(directory, "opened")
         until("the new one opened") { opened.exists() && opened.readText().trim() == "1.0.59" }
         assertTrue("1.0.59" in File(here, "Contents/Info.plist").readText()); assertEquals(listOf("Tiny.app"), home.list()!!.toList())
-        assertFalse(MacInstaller(File("/Volumes/Folio/Folio.app")).prepare(opened, update), "opened from the image")
+        File(home, "Tiny.app").setWritable(false); assertEquals(Prepared.ByHand, installer.prepare(image, update, false), "may not be replaced"); File(home, "Tiny.app").setWritable(true)
     }
 }

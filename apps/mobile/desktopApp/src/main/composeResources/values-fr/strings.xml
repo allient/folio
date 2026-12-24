@@ -157,4 +157,6 @@
     <string name="update_try">Réessayer</string>
     <string name="update_auto">Rechercher les mises à jour automatiquement</string>
     <string name="update_auto_what">Une fois par jour, Folio demande à GitHub quelle est sa dernière version. Rien sur vous ni sur vos notes n’est envoyé.</string>
+    <string name="update_close">Fermer Folio et installer</string>
+    <string name="update_refused">Le fichier téléchargé n’est pas le Folio publié, il a donc été supprimé. Réessayez plus tard.</string>
 </resources>

@@ -218,8 +218,8 @@ class DesktopAppTest {
     @Test fun aNewVersionShowsALabelAndInstallsFromTheDialog() {
         val list = readJson("""{"all":[{"tag_name":"v1.0.59","assets":[{"name":"Folio-Desktop-1.0.59-mac-apple-silicon.dmg","size":3,"digest":"sha256:039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81"}]}]}""").getArray("all")
         var installed = 0
-        val source = object : UpdateSource { override fun releases() = list; override fun download(update: Update, to: File, onBytes: (Long) -> Unit) = to.writeBytes(byteArrayOf(1, 2, 3)) }
-        val installer = object : Installer { override fun prepare(file: File, update: Update) = true; override fun install() { installed++ }; override fun byHand(file: File) = Unit }
+        val source = object : UpdateSource { override fun releases(page: Int) = list; override fun download(update: Update, to: File, onBytes: (Long) -> Unit) = to.writeBytes(byteArrayOf(1, 2, 3)) }
+        val installer = object : Installer { override fun prepare(file: File, update: Update, byHand: Boolean) = Prepared.Ready; override fun install() { installed++ }; override fun byHand(file: File) = Unit }
         var left = 0
         for (theme in listOf("light", "dark")) runDesktopComposeUiTest(1180, 820) {
             setContent {

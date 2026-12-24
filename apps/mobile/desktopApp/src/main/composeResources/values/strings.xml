@@ -157,4 +157,6 @@
     <string name="update_try">Try again</string>
     <string name="update_auto">Look for updates automatically</string>
     <string name="update_auto_what">Once a day, Folio asks GitHub for its newest version. Nothing about you or your notes is sent.</string>
+    <string name="update_close">Close Folio and install</string>
+    <string name="update_refused">The downloaded file is not the Folio that was published, so it was deleted. Try again later.</string>
 </resources>
