@@ -71,6 +71,8 @@
 	<string>Folio uses the camera only when you take a photo to put on a page. It stays on this device.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Folio records audio only when you start a recording in a notebook. It stays on this device.</string>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 </dict>
