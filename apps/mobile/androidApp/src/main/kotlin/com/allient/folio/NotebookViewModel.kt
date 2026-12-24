@@ -390,13 +390,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                     }
                 }
                 val imported = readImportedNotebook(request.uri, source, request.allowFontDownload == true, request.editableText != false, request.landscape).copy(folderId = null, openedAt = System.currentTimeMillis())
-                synchronized(lock) { completedImports[imported.id] = imported }
-                postMain {
-                    // Merge against the current state after disk work, including edits made meanwhile.
-                    // The folder may have been deleted while the file was read: then the notebook goes to the root.
-                    val folder = request.folderId?.takeIf { id -> library.activeFolders.any { it.id == id } }
-                    saveNotes(listOf(imported.copy(folderId = folder)) + notebooks)
-                    synchronized(lock) { completedImports.remove(imported.id) }
+                addImported(imported, request.folderId) {
                     importedNotebookId = imported.id
                     importing = false
                     startNextImport()
@@ -409,6 +403,41 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                 }
             }
         }
+    }
+
+    /** Puts a notebook just read from a file in the library, on the main thread, and runs [then]. On the worker. */
+    private fun addImported(imported: Notebook, folderId: String?, then: () -> Unit = {}) {
+        synchronized(lock) { completedImports[imported.id] = imported }
+        postMain {
+            // Merge against the current state after disk work, including edits made meanwhile.
+            // The folder may have been deleted while the file was read: then the notebook goes to the root.
+            val folder = folderId?.takeIf { id -> library.activeFolders.any { it.id == id } }
+            saveNotes(listOf(imported.copy(folderId = folder)) + notebooks)
+            synchronized(lock) { completedImports.remove(imported.id) }
+            then()
+        }
+    }
+
+    /**
+     * Adds a file sent from a browser as a notebook in [folderId], without opening it or asking anything on this screen: a Word or
+     * PowerPoint file keeps its orientation and uses only the fonts of the device. Not on the main thread; waits for the import.
+     */
+    fun receive(file: File, editableText: Boolean, folderId: String?): ReceivedFile {
+        if (loading || loadError != null) return ReceivedFile.Refused
+        val uri = Uri.fromFile(file)
+        val answer = java.util.concurrent.CompletableFuture<ReceivedFile>()
+        worker.execute {
+            answer.complete(try {
+                val source = importSource(uri)
+                if (source.extension in FOLIO_ARCHIVES && files.backupArchiveType(uri) == "library") ReceivedFile.WholeLibrary
+                else {
+                    addImported(readImportedNotebook(uri, source, allowFontDownload = false, editableText = editableText).copy(folderId = null, openedAt = System.currentTimeMillis()), folderId)
+                    ReceivedFile.Added
+                }
+            } catch (error: Exception) { AppAnalytics.recordFailure(error, "browser_import"); ReceivedFile.Refused }
+            catch (error: OutOfMemoryError) { AppAnalytics.recordFailure(error, "browser_import"); ReceivedFile.Refused })
+        }
+        return answer.get()
     }
 
     private fun startEditorImport(request: EditorImportRequest) {

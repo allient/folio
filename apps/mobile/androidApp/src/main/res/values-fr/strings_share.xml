@@ -3,15 +3,18 @@
 <resources>
     <string name="share_title">Afficher dans un navigateur</string>
     <string name="share_detail">En direct sur un ordinateur ou un téléphone de votre Wi-Fi</string>
+    <string name="share_drop_lead">Retrouvez vos notes et vos livres dans un navigateur, organisez-les et importez des fichiers depuis là. Tout passe directement entre vos appareils, sans câble ni compte.</string>
+    <string name="share_step_wifi">Connectez l’ordinateur ou le téléphone au même Wi-Fi que cet appareil.</string>
     <string name="share_step_open">Sur l’ordinateur ou le téléphone, ouvrez cette page dans Chrome ou Edge :</string>
     <string name="share_step_type">Puis saisissez-y cette adresse :</string>
+    <string name="share_step_code">Les deux affichent un code. S’il est identique, touchez « %1$s » ici.</string>
     <string name="share_all">Afficher toutes mes notes</string>
-    <string name="share_all_detail">Avec vos livres. Le navigateur pourra aussi chercher, télécharger, les ranger dans des dossiers et importer des livres ici</string>
+    <string name="share_all_detail">Avec vos livres. Le navigateur pourra aussi chercher, télécharger, les ranger dans des dossiers et importer des fichiers ici</string>
     <string name="share_offline">Pas d’internet ?</string>
     <string name="share_offline_detail">Ouvre la page depuis cet appareil. À utiliser seulement sur un Wi-Fi de confiance : la page elle-même n’est pas protégée en chemin.</string>
     <string name="share_ask_title">%1$s est à vous ?</string>
     <string name="share_ask_note">Autorisez-le seulement s’il affiche ce même code. Il verra cette note tant que vous la partagez.</string>
-    <string name="share_ask_all">Autorisez-le seulement s’il affiche ce même code. Il verra toutes vos notes et tous vos livres, et pourra les organiser et importer des livres ici, tant que vous les partagez. Il ne peut rien supprimer.</string>
+    <string name="share_ask_all">Autorisez-le seulement s’il affiche ce même code. Il verra toutes vos notes et tous vos livres, et pourra les organiser et importer des fichiers ici, tant que vous les partagez. Il ne peut rien supprimer.</string>
     <string name="share_watching">Affichée dans %1$s</string>
     <string name="share_stop">Arrêter</string>
     <string name="share_close">Fermer</string>

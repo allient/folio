@@ -47,11 +47,11 @@ internal class ReaderViewModel(application: Application) : AndroidViewModel(appl
             documents = withContext(Dispatchers.IO) { store.documents() }; importedId = document.id
         } finally { busy = false }
     }
-    /** Adds a book sent from a browser, without opening it. Not on the main thread; false when it is not a book Folio reads. */
-    fun receive(file: java.io.File): Boolean {
+    /** Adds a book sent from a browser to [folderId], without opening it. Not on the main thread; false when it is not a book Folio reads. */
+    fun receive(file: java.io.File, folderId: String? = null): Boolean {
         val context = getApplication<Application>()
         val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-        val added = runCatching { kotlinx.coroutines.runBlocking { ReaderWrites.ordered { store.importDocument(uri) } } }.isSuccess
+        val added = runCatching { kotlinx.coroutines.runBlocking { ReaderWrites.ordered { store.importDocument(uri, folderId) } } }.isSuccess
         viewModelScope.launch { refresh() }
         return added
     }

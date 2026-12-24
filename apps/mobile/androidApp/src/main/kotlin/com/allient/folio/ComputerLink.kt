@@ -229,7 +229,7 @@ internal class ComputerLink(private val context: Context, private val post: (() 
             } catch (error: OutOfMemoryError) { AppAnalytics.recordFailure(error, "computer_link"); null } ?: ViewReply(LinkReply.NONE)
         }
         override fun expectBook(name: String, size: Long) = ReceivedBooks.expect(context, name, size)
-        override fun takeBook(file: File) = ReceivedBooks.take(file, importBook)
+        override fun takeBook(file: File) = ReceivedBooks.take(file, false, importBook)
     }
 
     companion object {

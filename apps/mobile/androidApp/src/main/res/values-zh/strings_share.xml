@@ -3,15 +3,18 @@
 <resources>
     <string name="share_title">在浏览器中显示</string>
     <string name="share_detail">在同一 Wi-Fi 的电脑或手机上实时查看</string>
+    <string name="share_drop_lead">在浏览器中查看和整理你的笔记与图书，并从那里上传文件。所有内容都直接在你的设备之间传输，无需数据线，也无需账号。</string>
+    <string name="share_step_wifi">将电脑或手机连接到与此设备相同的 Wi-Fi。</string>
     <string name="share_step_open">在电脑或手机上，用 Chrome 或 Edge 打开此页面：</string>
     <string name="share_step_type">然后在那里输入此地址：</string>
+    <string name="share_step_code">两台设备会显示代码。如果相同，请在这里点按“%1$s”。</string>
     <string name="share_all">显示我的所有笔记</string>
-    <string name="share_all_detail">包括你的图书。浏览器还可以搜索、下载、用文件夹整理，并把图书上传到这里</string>
+    <string name="share_all_detail">包括你的图书。浏览器还可以搜索、下载、用文件夹整理，并把文件上传到这里</string>
     <string name="share_offline">没有互联网？</string>
     <string name="share_offline_detail">从本设备打开页面。请仅在你信任的 Wi-Fi 上使用：页面本身在传输途中不受保护。</string>
     <string name="share_ask_title">%1$s 是你的吗？</string>
     <string name="share_ask_note">仅当它显示相同代码时才允许。在你共享期间，它可以看到这份笔记。</string>
-    <string name="share_ask_all">仅当它显示相同代码时才允许。在你共享期间，它可以看到并整理你的所有笔记和图书，还可以把图书上传到这里。它无法删除任何内容。</string>
+    <string name="share_ask_all">仅当它显示相同代码时才允许。在你共享期间，它可以看到并整理你的所有笔记和图书，还可以把文件上传到这里。它无法删除任何内容。</string>
     <string name="share_watching">正在 %1$s 中显示</string>
     <string name="share_stop">停止</string>
     <string name="share_close">关闭</string>

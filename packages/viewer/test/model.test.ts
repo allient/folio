@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { above, branches, counted, fileName, foldersIn, itemsIn, sorted, within, type Library } from '../src/model';
+import { addAs, above, branches, counted, fileName, foldersIn, itemsIn, sorted, within, type Library } from "../src/model";
 
 const list: Library = {
 	all: true, live: null, edit: true,
@@ -38,4 +38,13 @@ test('closes a branch of the folders with all that is in it', () => {
 	const shown = (...folded: string[]) => branches(folders, new Set(folded)).map(({ folder, holds, shut }) => folder.id + (shut ? '+' : holds ? '-' : '')).join(' ');
 	expect([shown(), shown('b'), shown('a'), shown('a', 'b'), shown('e')]).toEqual(['a- b- c d e', 'a- b+ d e', 'a+ e', 'a+ e', 'a- b- c d e']);
 	expect([above(folders, 'c'), above(folders, 'd'), above(folders, 'e'), above(folders, 'gone')]).toEqual([['b', 'a'], ['a'], [], []]);
+});
+
+test('a file becomes what was chosen, or the one thing it can be', () => {
+	expect(addAs('a.pdf', 'book')).toBe('book');
+	expect(addAs('a.PDF', 'notebook')).toBe('notebook');
+	expect(addAs('slides.v2.pptx', 'book')).toBe('notebook');
+	expect(addAs('note.folio', 'book')).toBe('folio');
+	expect(addAs('a.epub', 'folio')).toBe('book');
+	for (const name of ['a.png', 'pdf', 'a.pdf.exe', '']) expect(addAs(name, 'notebook')).toBeUndefined();
 });

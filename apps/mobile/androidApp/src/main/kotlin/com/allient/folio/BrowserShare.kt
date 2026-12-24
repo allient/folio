@@ -64,6 +64,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.allient.folio.home.FOLIO_DROP
 import com.allient.folio.home.LibrarySettings
 import com.allient.folio.home.folderTree
 import com.allient.folio.home.parentOf
@@ -73,6 +75,9 @@ import com.allient.folio.link.ViewReply
 import com.allient.folio.link.ViewServer
 import com.allient.folio.link.ViewerSide
 import com.allient.folio.reader.ReaderDocument
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Monitor
+import com.composables.icons.lucide.Tablet
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ByteBuffer
@@ -99,7 +104,8 @@ internal sealed interface ShareState {
  *
  * State and the public functions belong to the main thread; [ViewerSide] is called by the server.
  */
-internal class BrowserShare(private val context: Context, private val post: (() -> Unit) -> Unit, private val files: NotebookFiles, private val change: BrowserShare.(LibraryChange) -> Boolean = { false }, idleMs: Long = IdleStop.LIMIT_MS, private val importBook: (File) -> Boolean) : ViewerSide {
+internal class BrowserShare(private val context: Context, private val post: (() -> Unit) -> Unit, private val files: NotebookFiles, private val change: BrowserShare.(LibraryChange) -> Boolean = { false }, idleMs: Long = IdleStop.LIMIT_MS,
+    private val importNotebook: (File, Boolean, String?) -> ReceivedFile = { _, _, _ -> ReceivedFile.Refused }, private val importBook: (File, String?) -> Boolean) : ViewerSide {
     var state by mutableStateOf<ShareState>(ShareState.Waiting); private set
     var address by mutableStateOf<String?>(null); private set
     /** The reader's controls, a window over the page, show the sign themselves: under them it could not be touched. */
@@ -229,7 +235,7 @@ internal class BrowserShare(private val context: Context, private val post: (() 
                     .put("opened", it.openedAt.toMinute()).put("made", it.createdAt.toMinute()).put("favorite", it.favorite).put("folder", it.folderId?.takeIf(known::contains) ?: JSONObject.NULL)
             }))
         // An older page does not look for these; a newer one without them offers no changes.
-        if (only == null) json.put("edit", true).put("books", bookList(known))
+        if (only == null) json.put("edit", true).put("add", true).put("books", bookList(known))
         return json.toString().toByteArray()
     }
     private fun Long.toMinute() = this / 60_000 * 60_000
@@ -309,7 +315,18 @@ internal class BrowserShare(private val context: Context, private val post: (() 
     private class Disposable(private val file: File) : java.io.FilterInputStream(file.inputStream().buffered()) { override fun close() { super.close(); file.delete() } }
 
     override fun expectBook(name: String, size: Long) = if (shared.only != null) null else ReceivedBooks.expect(context, name, size)
-    override fun takeBook(file: File) = ReceivedBooks.take(file) { shared.only == null && importBook(it) }
+    override fun takeBook(file: File) = ReceivedBooks.take(file, false) { shared.only == null && importBook(it, null) }
+
+    override fun expectFile(about: String, size: Long) = if (shared.only != null) null else AddedFile.read(about)?.let { ReceivedBooks.expect(context, it.name, size, it.how.kinds) }
+    override fun takeFile(about: String, file: File) = ReceivedBooks.take(file, ReceivedFile.Refused) { whole ->
+        val asked = AddedFile.read(about); val now = shared
+        val folder = asked?.folder?.takeIf { id -> now.library.activeFolders.any { it.id == id } }
+        when {
+            asked == null || now.only != null -> ReceivedFile.Refused
+            asked.how == AddedFile.How.Book -> if (importBook(whole, folder)) ReceivedFile.Added else ReceivedFile.Refused
+            else -> importNotebook(whole, asked.how == AddedFile.How.Editable, folder)
+        }
+    }.ordinal
 
     companion object {
         const val SITE = "https://folio.allient.io"
@@ -352,21 +369,40 @@ internal class LeavingFolio(private val stop: () -> Unit) : Application.Activity
     override fun onActivityDestroyed(activity: Activity) = Unit
 }
 
-/** Books on their way here from a browser or a computer, each in a folder of its own until it is in the reader's library. */
+/** What became of a file from a browser. The order is part of the protocol: the browser gets the ordinal. */
+internal enum class ReceivedFile { Refused, Added, WholeLibrary }
+
+internal val FOLIO_ARCHIVES = setOf("folio", "knotes")
+
+/** What a browser says about a file it sends ([ViewAsk.ADD]): its name, what it becomes, and the folder it goes in. */
+internal class AddedFile(val name: String, val how: How, val folder: String?) {
+    /** [Notebook] keeps the look of a Word or PowerPoint file, [Editable] its text; for the other files they are the same. */
+    enum class How(val kinds: Set<String>) {
+        Book(setOf("pdf", "epub")), Notebook(Book.kinds + NOTEBOOK_ONLY_IMPORTS.keys), Editable(Notebook.kinds), Folio(FOLIO_ARCHIVES)
+    }
+    companion object {
+        fun read(about: String): AddedFile? = try {
+            val json = JSONObject(about)
+            How.entries.firstOrNull { it.name.lowercase() == json.getString("as") }?.let { AddedFile(json.getString("name"), it, json.optString("folder").ifEmpty { null }) }
+        } catch (_: org.json.JSONException) { null }
+    }
+}
+
+/** Files on their way here from a browser or a computer, each in a folder of its own until it is in the library. */
 internal object ReceivedBooks {
     private fun folder(context: Context) = File(context.cacheDir, "exports/received")
 
-    /** Where to put the book called [name], or null when it is not one, or too big. */
-    fun expect(context: Context, name: String, size: Long): File? {
+    /** Where to put the file called [name], or null when it is not one of [kinds], or too big. */
+    fun expect(context: Context, name: String, size: Long, kinds: Set<String> = AddedFile.How.Book.kinds): File? {
         val kind = name.substringAfterLast('.', "").lowercase()
-        if (size > ReaderStore.MAX_DOCUMENT_BYTES || kind != "pdf" && kind != "epub") return null
+        if (size > ReaderStore.MAX_DOCUMENT_BYTES || kind !in kinds) return null
         val title = name.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.').toSafeFileName("Book").withinBytes(240) + ".$kind"
         // It is there twice for a moment: here and in the reader's folder.
         if (context.cacheDir.usableSpace < size * 2 + 100L * 1024 * 1024) return null
         return File(folder(context), "${UUID.randomUUID()}/$title").apply { parentFile?.mkdirs() }
     }
-    fun take(file: File, import: (File) -> Boolean) = try { import(file) } catch (_: Exception) { false } finally { file.delete(); file.parentFile?.delete() }
-    /** Removes books that never arrived whole because Folio was closed. */
+    fun <T> take(file: File, failed: T, import: (File) -> T): T = try { import(file) } catch (_: Exception) { failed } finally { file.delete(); file.parentFile?.delete() }
+    /** Removes files that never arrived whole because Folio was closed. */
     fun clean(context: Context) { folder(context).listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 3_600_000 }?.forEach { it.deleteRecursively() } }
 }
 
@@ -396,8 +432,9 @@ internal fun BrowserShareUi(share: BrowserShare, aboveBar: Dp = 0.dp) {
     LaunchedEffect(share.running) { while (share.running) { delay(3000); share.refreshAddress() } }
     // A sleeping screen would end the sharing.
     DisposableEffect(view, share.running) { val before = view.keepScreenOn; if (share.running) view.keepScreenOn = true; onDispose { view.keepScreenOn = before } }
-    if (share.open) Dialog(onDismissRequest = share::dismiss) {
-        FolioDialogSurface(Modifier.widthIn(max = 480.dp).fillMaxWidth()) { BrowserShareContent(share, allowed) { ask.launch(ComputerLink.PERMISSION) } }
+    if (share.open) Dialog(onDismissRequest = share::dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        // The steps get a big window; a question and a state are short.
+        FolioDialogSurface(Modifier.padding(16.dp).widthIn(max = if (allowed && share.state == ShareState.Waiting) 600.dp else 480.dp).fillMaxWidth()) { BrowserShareContent(share, allowed) { ask.launch(ComputerLink.PERMISSION) } }
     }
     if (!share.signInDialog) BrowserShareSign(share, aboveBar)
 }
@@ -455,13 +492,31 @@ internal fun CodeAnswers(tag: String, ready: Boolean, onAnswer: (Boolean) -> Uni
     Button({ onAnswer(true) }, Modifier.weight(1f).heightIn(min = 52.dp).testTag("$tag-yes"), enabled = ready) { Text(stringResource(R.string.link_yes), textAlign = TextAlign.Center) }
 }
 
+/** This device and the other one, with a line between them. */
+@Composable
+private fun TwoDevices() = Row(Modifier.padding(bottom = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+    val ink = MaterialTheme.colorScheme.primary
+    LucideGlyph(Lucide.Tablet, Modifier.size(40.dp), ink)
+    repeat(3) { Box(Modifier.size(5.dp).background(ink, CircleShape)) }
+    LucideGlyph(Lucide.Monitor, Modifier.size(48.dp), ink)
+}
+
+/** One of the things to do, in order. [below]: what it needs, like an address. */
+@Composable
+private fun ShareStep(number: Int, text: String, below: @Composable () -> Unit = {}) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
+    Box(Modifier.size(28.dp).background(MaterialTheme.colorScheme.primary, CircleShape), Alignment.Center) {
+        Text("$number", color = MaterialTheme.colorScheme.onPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    }
+    Column(Modifier.weight(1f).padding(top = 3.dp)) { Text(text, fontSize = 15.sp, lineHeight = 22.sp, color = FolioColors.Ink); below() }
+}
+
 @Composable
 private fun BrowserShareContent(share: BrowserShare, allowed: Boolean, onAllow: () -> Unit) {
     val state = share.state
     Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("browser-share"), horizontalAlignment = Alignment.CenterHorizontally) {
         @Composable fun Heading(text: String) = Text(text, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, textAlign = TextAlign.Center)
         @Composable fun Body(text: String) = Text(text, Modifier.padding(top = 8.dp), fontSize = 15.sp, lineHeight = 22.sp, color = FolioColors.Muted, textAlign = TextAlign.Center)
-        @Composable fun Address(text: String, tag: String) = LinkSlip(text, Modifier.padding(top = 8.dp, bottom = 6.dp).testTag(tag))
+        @Composable fun Address(text: String, tag: String) = LinkSlip(text, Modifier.padding(top = 8.dp).testTag(tag))
         @Composable fun Choice(title: String, detail: String, on: Boolean, tag: String, change: (Boolean) -> Unit) =
             Row(Modifier.padding(top = 12.dp).fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = change).heightIn(min = 56.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -487,13 +542,18 @@ private fun BrowserShareContent(share: BrowserShare, allowed: Boolean, onAllow: 
             state is ShareState.Blocked -> { Heading(stringResource(R.string.link_blocked_title)); Body(stringResource(R.string.share_blocked_body)) }
             state is ShareState.Failed -> { Heading(stringResource(R.string.share_title)); Body(stringResource(R.string.share_failed)) }
             else -> {
-                Heading(if (state is ShareState.Watching) stringResource(R.string.share_watching, state.browser) else stringResource(R.string.share_title))
+                val watching = state as? ShareState.Watching
+                if (watching == null) TwoDevices()
+                Heading(if (watching != null) stringResource(R.string.share_watching, watching.browser) else if (share.all) FOLIO_DROP else stringResource(R.string.share_title))
+                if (watching == null && share.all) Body(stringResource(R.string.share_drop_lead))
                 val address = share.address
                 if (address == null) { if (share.running) Body(stringResource(R.string.link_no_network)) }
-                else if (state !is ShareState.Watching) {
-                    Body(stringResource(R.string.share_step_open))
-                    Address(if (share.offline) share.offlineAddress.orEmpty() else "folio.allient.io/view", "browser-share-site")
-                    if (!share.offline) { Body(stringResource(R.string.share_step_type)); Address(address, "browser-share-address") }
+                else if (watching == null) Column(Modifier.padding(top = 20.dp, bottom = 8.dp), Arrangement.spacedBy(16.dp)) {
+                    var step = 1
+                    ShareStep(step++, stringResource(R.string.share_step_wifi))
+                    ShareStep(step++, stringResource(R.string.share_step_open)) { Address(if (share.offline) share.offlineAddress.orEmpty() else "folio.allient.io/view", "browser-share-site") }
+                    if (!share.offline) ShareStep(step++, stringResource(R.string.share_step_type)) { Address(address, "browser-share-address") }
+                    ShareStep(step, stringResource(R.string.share_step_code, stringResource(R.string.link_yes)))
                 }
                 if (share.canChooseAll) Choice(stringResource(R.string.share_all), stringResource(R.string.share_all_detail), share.all, "browser-share-all", share::changeAll)
                 if (state !is ShareState.Watching) Choice(stringResource(R.string.share_offline), stringResource(R.string.share_offline_detail), share.offline, "browser-share-offline", share::changeOffline)

@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** What a browser asks for. The numbers are part of the protocol (`packages/viewer/src/link.ts`). */
-object ViewAsk { const val PAGE = 1; const val OPEN = 2; const val THUMB = 3; const val PDF = 4; const val SEARCH = 5; const val BOOK = 6; const val CHANGE = 7; const val COVER = 8; const val FILE = 9 }
+object ViewAsk { const val PAGE = 1; const val OPEN = 2; const val THUMB = 3; const val PDF = 4; const val SEARCH = 5; const val BOOK = 6; const val CHANGE = 7; const val COVER = 8; const val FILE = 9; const val ADD = 10 }
 
 /** Something for the browser: [kind] is a number of [ViewReply.Companion], [body] its content, read once. */
 class ViewReply(val kind: Int, val size: Long, val index: Int = 0, val revision: Int = 0, val body: () -> InputStream) {
@@ -44,6 +44,10 @@ interface ViewerSide {
     fun expectBook(name: String, size: Long): File?
     /** Takes the whole book into the library; the file is deleted afterwards. */
     fun takeBook(file: File): Boolean
+    /** As [expectBook], for a file the browser says more [about] ([ViewAsk.ADD]): JSON, as the browser wrote it. */
+    fun expectFile(about: String, size: Long): File?
+    /** Takes the whole file; it is deleted afterwards. The answer is the [ViewReply.index] of a [ViewReply.BOOK]: 1 when it was added. */
+    fun takeFile(about: String, file: File): Int
 }
 
 /**
@@ -178,23 +182,25 @@ class ViewServer(private val side: ViewerSide, port: Int, private val site: Stri
                     if (!allowed) throw IOException("Not allowed yet")
                     if (message.type == DATA) {
                         val coming = book ?: throw IOException("Unknown request")
-                        if (coming.add(message.body)) { book = null; want { ViewReply(ViewReply.BOOK, index = if (coming.take()) 1 else 0) } }
+                        if (coming.add(message.body)) { book = null; want { ViewReply(ViewReply.BOOK, index = coming.take()) } }
                         continue
                     }
                     if (message.type != ASK || message.body.isEmpty()) throw IOException("Unknown request")
                     val ask = message.body[0].toInt(); val body = message.body.copyOfRange(1, message.body.size)
-                    if (ask == ViewAsk.BOOK) {
+                    if (ask == ViewAsk.BOOK || ask == ViewAsk.ADD) {
                         if (book != null || body.size < 9) throw IOException("Bad book")
                         val size = ByteBuffer.wrap(body).long
                         if (size <= 0) throw IOException("Bad book")
-                        book = Incoming(side.expectBook(String(body, 8, body.size - 8), size), size).also { arrived += it }
+                        val about = String(body, 8, body.size - 8)
+                        book = (if (ask == ViewAsk.BOOK) Incoming(side.expectBook(about, size), size) { if (side.takeBook(it)) 1 else 0 }
+                            else Incoming(side.expectFile(about, size), size) { side.takeFile(about, it) }).also { arrived += it }
                     } else want { side.answer(ask, body) }
                 }
             } catch (_: IOException) { } finally { ended = true; book?.drop(); socket.close(); silent.countDown() }
         }
 
         /** A book on its way here. Without a [file] it is read and dropped: the browser is sending it already. */
-        private inner class Incoming(private val file: File?, private var left: Long) {
+        private inner class Incoming(private val file: File?, private var left: Long, private val taken: (File) -> Int) {
             private var output = file?.let { try { it.outputStream() } catch (_: IOException) { null } }
             fun add(bytes: ByteArray): Boolean {
                 left -= bytes.size
@@ -203,7 +209,7 @@ class ViewServer(private val side: ViewerSide, port: Int, private val site: Stri
                 if (left == 0L) output?.close()
                 return left == 0L
             }
-            fun take() = try { file != null && output != null && side.takeBook(file) } finally { drop() }
+            fun take() = try { if (file != null && output != null) taken(file) else 0 } finally { drop() }
             fun drop() { arrived -= this; runCatching { output?.close() }; file?.delete() }
         }
 

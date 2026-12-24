@@ -25,7 +25,9 @@ class BrowserShareTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val books = mutableListOf<String>()
     private val changes = mutableListOf<LibraryChange>()
-    private val share = BrowserShare(context, { android.os.Handler(android.os.Looper.getMainLooper()).post(it) }, NotebookFiles(context), { changes += it; true }) { books += it.name; true }
+    private val notebooks = mutableListOf<String>()
+    private val folders = mutableListOf<String?>()
+    private val share = BrowserShare(context, { android.os.Handler(android.os.Looper.getMainLooper()).post(it) }, NotebookFiles(context), { changes += it; true }, importNotebook = { file, editable, folder -> notebooks += "${file.name} $editable $folder"; if (file.name.startsWith("whole")) ReceivedFile.WholeLibrary else ReceivedFile.Added }) { file, folder -> books += file.name; folders += folder; true }
     private val shown = Notebook(id = "shown", title = "Shown \"one\"", folderId = "inner", pages = listOf(NotebookPage(id = "a", outline = "Birds"), NotebookPage(id = "b")), lastViewedPageId = "b")
     private val other = Notebook(id = "other", title = "Other")
     private val trashed = Notebook(id = "trashed", title = "Trashed", deletedAt = 5)
@@ -90,6 +92,21 @@ class BrowserShareTest {
         assertEquals(listOf("knotes.pdf"), books); assertFalse(file.parentFile!!.exists())
     }
 
+    @Test fun aFileBecomesWhatTheBrowserAskedForInItsFolder() {
+        share.update(listOf(shown), library, null); share.show(null)
+        fun about(name: String, how: String, folder: String? = null) = JSONObject().put("name", name).put("as", how).apply { if (folder != null) put("folder", folder) }.toString()
+        fun add(about: String): Int { val file = share.expectFile(about, 3)!!; file.writeText("abc"); return share.takeFile(about, file).also { assertFalse(file.parentFile!!.exists()) } }
+        assertTrue(JSONObject(share.news().first { it.kind == ViewReply.LIBRARY }.text()).getBoolean("add"))
+        assertEquals(1, add(about("a.pdf", "book", "inner"))); assertEquals(1, add(about("a.pdf", "book", "gone")))
+        assertEquals(listOf("inner", null), folders)
+        assertEquals(1, add(about("a.docx", "notebook", "outer"))); assertEquals(1, add(about("b.pptx", "editable"))); assertEquals(1, add(about("c.folio", "folio"))); assertEquals(2, add(about("whole.folio", "folio")))
+        assertEquals(listOf("a.docx false outer", "b.pptx true null", "c.folio false null", "whole.folio false null"), notebooks)
+        for (wrong in listOf(about("a.docx", "book"), about("a.pdf", "folio"), about("a.exe", "notebook"), about("a.pdf", "other"), "{}", "a.pdf", "")) assertNull(wrong, share.expectFile(wrong, 3))
+        val late = share.expectFile(about("late.docx", "notebook"), 3)!!.apply { writeText("abc") }
+        share.update(listOf(shown), library, "shown"); share.changeAll(false)
+        assertNull(share.expectFile(about("a.pdf", "book"), 3)); assertEquals(0, share.takeFile(about("late.docx", "notebook"), late)); assertEquals(4, notebooks.size)
+    }
+
     private fun change(text: String) = ask(ViewAsk.CHANGE, text)!!.let { assertEquals(ViewReply.CHANGED, it.kind); it.index == 1 }
 
     @Test fun booksComeWithAllNotesOnly() {
@@ -127,7 +144,7 @@ class BrowserShareTest {
     }
 
     @Test fun aServerNobodyUsesEndsByItself() {
-        val short = BrowserShare(context, { android.os.Handler(android.os.Looper.getMainLooper()).post(it) }, NotebookFiles(context), idleMs = 700) { false }
+        val short = BrowserShare(context, { android.os.Handler(android.os.Looper.getMainLooper()).post(it) }, NotebookFiles(context), idleMs = 700) { _, _ -> false }
         onMain { short.update(listOf(shown), library, null); short.show(null); short.start() }
         short.watching("Chrome"); Thread.sleep(1200); onMain { assertTrue(short.running) }
         short.left("Chrome"); Thread.sleep(300); onMain { assertTrue(short.running) }
@@ -135,7 +152,7 @@ class BrowserShareTest {
     }
 
     @Test fun aBrowserThatLeavesDuringAnotherOnesQuestionIsNotTakenForWatching() {
-        val short = BrowserShare(context, { android.os.Handler(android.os.Looper.getMainLooper()).post(it) }, NotebookFiles(context), idleMs = 700) { false }
+        val short = BrowserShare(context, { android.os.Handler(android.os.Looper.getMainLooper()).post(it) }, NotebookFiles(context), idleMs = 700) { _, _ -> false }
         onMain { short.update(listOf(shown), library, null); short.show(null); short.start() }
         short.watching("First")
         val second = ask("Second", short); short.left("First")

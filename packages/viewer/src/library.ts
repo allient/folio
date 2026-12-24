@@ -264,7 +264,7 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 		if (sections.length) main.replaceChildren(...sections);
 		else {
 			const [art, text, hint]: [Icon, string, string?] = found ? ['search', say.nothingFound] : place.in === 'favorites' ? ['star', say.noFavorites] : place.in === 'recent' ? ['clock', say.noRecent] : place.in === 'book' ? ['book-open', say.noBooks] : folder ? ['folder', say.emptyFolder, list.edit ? say.emptyHint : undefined] : ['library', say.nothing];
-			main.replaceChildren(el('div', { class: 'empty' }, icon(art), el('p', {}, text), ...(hint ? [el('p', {}, hint)] : []), ...(place.in === 'book' && !found ? [el('button', { type: 'button', class: 'main', click: send }, icon('book-up'), say.sendTitle)] : [])));
+			main.replaceChildren(el('div', { class: 'empty' }, icon(art), el('p', {}, text), ...(hint ? [el('p', {}, hint)] : []), ...(place.in === 'book' && !found ? [el('button', { type: 'button', class: 'main', click: send }, icon('upload'), say.sendTitle)] : [])));
 		}
 		for (const [face, id] of itemOf) { watch.unobserve(face); const item = items.get(id)!; if (face.isConnected && (item.book ? item.book.cover : true) && pictures.get(id)?.at !== stamp(item)) watch.observe(face); }
 
@@ -297,7 +297,7 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 	};
 	const sidebar = el('aside', { keydown: (event) => { if (event.key === 'Escape') drawer(false); } }, el('div', { class: 'brand' }, mark(), 'Folio'), side,
 		el('div', { class: 'foot' }, languageButton('narrow', translate), el('p', {}, icon('radio'), el('span', {}, say.onTablet.replace('{name}', () => tablet || 'Folio'))), el('button', { type: 'button', click: leave }, icon('unplug'), say.disconnect)));
-	const sendButton = el('button', { type: 'button', class: 'main send', 'aria-label': say.sendTitle, title: say.sendTitle, click: send }, icon('book-up'), el('span', {}, say.send));
+	const sendButton = el('button', { type: 'button', class: 'main send', 'aria-label': say.sendTitle, title: say.sendTitle, click: send }, icon('upload'), el('span', {}, say.send));
 	const scroller = el('div', { class: 'scroll' }, el('div', { class: 'page' }, heading, chips, main));
 	const body = el('div', { class: 'body' }, el('header', { class: 'top' }, burger, el('label', { class: 'search' }, icon('search'), search), languageButton('wide', translate), sendButton), scroller, selection);
 	const veil = el('div', { class: 'veil', click: () => drawer(false) });
@@ -313,6 +313,8 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 	const end = () => { watch.disconnect(); wanted.length = 0; clearTimeout(typing); document.removeEventListener('keydown', key); narrow.removeEventListener('change', resized); };
 	return {
 		view,
+		/** The folder that is open: what is uploaded goes there. */
+		here: () => (place.in === 'folder' ? list.folders.find((it) => it.id === (place as { id: string }).id) : undefined),
 		/** Ends this one, but not its pictures: the next one goes on with them. */
 		leave(): Kept { end(); return { place, kind, found, words: search.value, picked, top: scroller.scrollTop, pictures }; },
 		resume(from: Kept) { scroller.scrollTop = from.top; [...view.querySelectorAll<HTMLElement>('.language')].find((it) => it.offsetParent && !it.closest('[inert]'))?.focus(); if (search.value) void look(); },

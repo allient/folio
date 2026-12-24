@@ -1,5 +1,5 @@
 /** What the tablet lists (Shared.list in BrowserShare.kt). An older Folio leaves out everything with a question mark; it can't be organised from here. */
-export type Library = { all: boolean; live: string | null; edit?: boolean; folders: Folder[]; notes: NoteItem[]; books?: Book[] };
+export type Library = { all: boolean; live: string | null; edit?: boolean; add?: boolean; folders: Folder[]; notes: NoteItem[]; books?: Book[] };
 export type FolderLook = { color: string; style: string };
 export type Folder = { id: string; title: string; depth: number; notes: string[]; parent?: string | null; color?: string; style?: string };
 type Filed = { id: string; title: string; opened?: number; made?: number; favorite?: boolean; folder?: string | null };
@@ -73,3 +73,12 @@ export function within(list: Library, ids: Set<string>): Set<string> {
 
 export const counted = (list: Library, folder: string) => (list.edit ? itemsOf(list).filter((item) => item.folder === folder).length + foldersIn(list, folder).length : list.folders.find((it) => it.id === folder)?.notes.length ?? 0);
 export const fileName = (title: string, kind: string) => `${title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Folio'}.${kind}`;
+
+/** What a file becomes on the tablet. */
+export type AddAs = 'book' | 'notebook' | 'folio';
+export const takes: Record<AddAs, string[]> = { book: ['pdf', 'epub'], notebook: ['pdf', 'epub', 'docx', 'doc', 'pptx', 'ppt'], folio: ['folio', 'knotes'] };
+/** [chosen], when the file can be that; else the one thing it can be, or nothing. */
+export const addAs = (name: string, chosen: AddAs): AddAs | undefined => {
+	const kind = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '';
+	return takes[chosen].includes(kind) ? chosen : (['book', 'notebook', 'folio'] as const).find((it) => takes[it].includes(kind));
+};

@@ -72,6 +72,8 @@ import org.jetbrains.compose.resources.stringResource
 private val Ink: Color get() = HomeInk
 private val Muted: Color get() = HomeMuted
 private val Line: Color get() = HomeLine
+/** The name of the feature, the same in every language. */
+const val FOLIO_DROP = "FolioDrop"
 private enum class HomeView { Home, Recent, Favorites }
 internal enum class Symbol(val icon: ImageVector) {
     Trash(Lucide.Trash2), Copy(Lucide.Copy), Rename(Lucide.PencilLine), Share(Lucide.Share2), Folder(Lucide.Folder),
@@ -82,7 +84,7 @@ internal enum class Symbol(val icon: ImageVector) {
     Dots(Lucide.EllipsisVertical), Moon(Lucide.Moon), Sun(Lucide.Sun), Select(Lucide.SquareCheck), Open(Lucide.ExternalLink),
     // Create menu: one distinct icon per action.
     NewNotebook(Lucide.NotebookPen), NewCanvas(Lucide.Infinity), NewFolder(Lucide.FolderPlus),
-    ImportBook(Lucide.BookPlus), ImportAsNotebook(Lucide.FileInput), ImportBackup(Lucide.ArchiveRestore),
+    ImportBook(Lucide.BookPlus), ImportAsNotebook(Lucide.FileInput), ImportBackup(Lucide.ArchiveRestore), FolioDrop(Lucide.MonitorSmartphone),
 }
 private val segments = listOf("all" to Res.string.home_segment_all, "notes" to Res.string.home_segment_notes, "canvas" to Res.string.home_segment_canvas, "books" to Res.string.home_segment_books)
 
@@ -121,6 +123,7 @@ fun NotebookHome(
     onOpenPenSettings: (() -> Unit)? = null,
     /** Opens the screen that sends the notes to a computer; null where there is none (iPad). */
     onOpenComputer: (() -> Unit)? = null,
+    /** Opens **FolioDrop**, the notes in a browser; null where there is none (iPad). */
     onOpenBrowser: (() -> Unit)? = null,
     onExportLibraryBackup: () -> Unit = {},
     templatePreview: (@Composable (String, Modifier) -> Unit)? = null,
@@ -596,6 +599,10 @@ fun NotebookHome(
                                     item(stringResource(Res.string.home_import_pdf_notebook), Symbol.ImportAsNotebook, "home-import-pdf-notebook", stringResource(Res.string.home_import_notebook_formats)) { onImportPdfNotebook(currentFolder?.id) }
                                     item(stringResource(Res.string.home_import_book), Symbol.ImportBook, "home-import-book") { onImportBook(currentFolder?.id) }
                                     item(stringResource(Res.string.home_import_backup), Symbol.ImportBackup, "home-import") { onImport() }
+                                    if (onOpenBrowser != null) {
+                                        HorizontalDivider(Modifier.padding(vertical = 4.dp), color = HomeHairline)
+                                        item(FOLIO_DROP, Symbol.FolioDrop, "home-folio-drop", stringResource(Res.string.home_folio_drop_detail)) { onOpenBrowser() }
+                                    }
                                 }
                             }
                             if (newBoard) BoardNameDialog(stringResource(Res.string.boards_new_title), "", stringResource(Res.string.home_create), onDismiss = { newBoard = false }) { newBoard = false; onNewBoard(it) }

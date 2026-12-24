@@ -1,6 +1,6 @@
 import { icon } from './art';
 import { el, picture } from './dom';
-import { bookSender, downloads, type Asker, type Downloads } from './files';
+import { fileSender, downloads, type Asker, type Downloads } from './files';
 import { library, type Kept } from './library';
 import { Ask, Reply, type Blob, type Link } from './link';
 import type { Library } from './model';
@@ -23,15 +23,15 @@ export async function show(link: Link, app: HTMLElement) {
 	let hiding = 0;
 	const tell = (text: string, stays = false) => { status.textContent = text; status.hidden = false; clearTimeout(hiding); if (!stays) hiding = window.setTimeout(() => (status.hidden = true), 6000); };
 
-	const books = bookSender(link, tell);
+	const uploads = fileSender(link, tell, () => shelf?.here());
 	const files = downloads(ask, tell);
 	let list: Library | undefined;
 	let shelf: ReturnType<typeof library>, reader: ReturnType<typeof noteView>;
 	const build = (was?: Kept) => {
-		shelf = library(ask, tell, (id) => void open(id), leave, books.show, files, link.tablet, () => translate(), was);
+		shelf = library(ask, tell, (id) => void open(id), leave, uploads.show, files, link.tablet, () => translate(), was);
 		reader = noteView(ask, files, () => close(), leave);
 		reader.view.hidden = true; shelf.view.hidden = true;
-		app.replaceChildren(shelf.view, reader.view, status, books.zone);
+		app.replaceChildren(shelf.view, reader.view, status, uploads.zone);
 	};
 	/** The page anew in another language. The connection stays: a new one would need a yes on the tablet. */
 	const translate = () => { status.hidden = true; const was = shelf.leave(); reader.end(); build(was); if (list) arrange(list); shelf.resume(was); };
@@ -46,7 +46,7 @@ export async function show(link: Link, app: HTMLElement) {
 
 	const arrange = (next: Library) => {
 		list = next;
-		books.allow(list.all); reader.alone(!list.all, !!list.edit); shelf.update(list); reader.live(list.live);
+		uploads.allow(list.all, !!list.add); reader.alone(!list.all, !!list.edit); shelf.update(list); reader.live(list.live);
 		if (!list.all) { if (list.notes[0] && opened !== list.notes[0].id) void open(list.notes[0].id); }
 		else if (!opened) { shelf.view.hidden = false; document.title = `${say.library} - Folio`; }
 		else if (!list.notes.some((note) => note.id === opened)) close();
@@ -60,9 +60,9 @@ export async function show(link: Link, app: HTMLElement) {
 			else if (news.kind === Reply.note) {
 				const note = json<Note>(news);
 				if (note.id === opened) reader!.update(note);
-			} else if (!books.answered(news)) waiting.shift()?.(news);
+			} else if (!uploads.answered(news)) waiting.shift()?.(news);
 		}
-	} catch (error) { if (!left) throw error; } finally { link.close(); shelf!.end(); reader!.end(); books.end(); }
+	} catch (error) { if (!left) throw error; } finally { link.close(); shelf!.end(); reader!.end(); uploads.end(); }
 }
 
 

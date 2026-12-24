@@ -2,7 +2,7 @@ import { icon, type Icon } from './art';
 import { dialog } from './dialogs';
 import { el, picture } from './dom';
 import { Ask, Reply, type Blob, type Link } from './link';
-import { fileName, type Item } from './model';
+import { addAs, fileName, takes, type AddAs, type Folder, type Item } from './model';
 import { say } from './strings';
 
 export type Asker = (kind: number, body?: Uint8Array | string) => Promise<Blob>;
@@ -47,58 +47,76 @@ export function downloads(ask: Asker, tell: Tell) {
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 export const weight = (bytes: number) => (bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(bytes < 10_000_000 ? 1 : 0)} MB`);
 
-/** Books on their way to the tablet: chosen, or dropped anywhere on the page. */
-export function bookSender(link: Link, tell: Tell) {
+/** Files on their way to the tablet: chosen, or dropped anywhere on the page. They go to the folder that is open ([here]). */
+export function fileSender(link: Link, tell: Tell, here: () => Folder | undefined) {
 	let allowed = false;
+	/** The tablet's Folio makes notebooks of files too; an older one takes only books. */
+	let more = false;
+	let chosen: AddAs = 'book';
+	let editable = false;
 	let busy = false;
 	let arrived: ((answer: Blob) => void) | undefined;
-	type Sent = { file: File; row: HTMLElement; bar: HTMLProgressElement; words: HTMLElement };
+	type Sent = { file: File; as?: AddAs; editable: boolean; folder?: string; row: HTMLElement; bar: HTMLProgressElement; words: HTMLElement };
 	const queue: Sent[] = [];
-	/** Stays while the window is closed, so opening it again shows how far the books are. */
+	/** Stays while the window is closed, so opening it again shows how far the files are. */
 	const rows = el('ul', { class: 'sending' });
 	let view: ReturnType<typeof dialog> | undefined;
 	const add = async (files: Iterable<File>) => {
+		const folder = here()?.id;
 		for (const file of files) {
+			const as = addAs(file.name, chosen);
 			const bar = el('progress', { max: '1', value: '0', 'aria-label': file.name });
 			const words = el('small', { role: 'status' }, weight(file.size));
 			const row = el('li', {}, el('strong', {}, file.name), words, bar);
-			rows.prepend(row); queue.push({ file, row, bar, words });
+			rows.prepend(row); queue.push({ file, as: more || as === 'book' ? as : undefined, editable, folder, row, bar, words });
 		}
 		if (queue.length) show();
 		if (busy) return;
 		busy = true;
 		try {
 			for (let next = queue.shift(); next; next = queue.shift()) {
-				const { file, row, bar, words } = next, name = file.name;
+				const { file, as, row, bar, words } = next, name = file.name;
 				const end = (text: string, good: boolean) => { const said = text.replace('{name}', () => name); words.textContent = said; bar.hidden = true; row.className = good ? 'good' : 'bad'; if (!view) tell(said); };
-				if (!/\.(pdf|epub)$/i.test(name) || !file.size) { end(say.notSent, false); continue; }
-				const say100 = (part: number) => { bar.value = part; words.textContent = `${Math.round(part * 100)}%`; };
+				if (!as) { end(more ? say.notTaken : say.notSent, false); continue; }
+				if (!file.size) { end(say.notAdded, false); continue; }
+				// Making a notebook of a long document takes the tablet a while after the last part.
+				const say100 = (part: number) => { if (part < 1) bar.value = part; else bar.removeAttribute('value'); words.textContent = part < 1 ? `${Math.round(part * 100)}%` : say.adding; };
 				say100(0);
-				// Other questions may be answered while the book is on its way: its answer is the one of its kind.
+				// Other questions may be answered while the file is on its way: its answer is the one of its kind.
 				const answered = new Promise<Blob>((done) => (arrived = done));
-				await link.sendBook(file, say100);
-				const good = (await answered).index === 1;
-				end(good ? say.sent : say.notSent, good);
+				await link.sendFile(file, more ? { as: as === 'notebook' && next.editable ? 'editable' : as, ...(next.folder ? { folder: next.folder } : {}) } : undefined, say100);
+				const { index } = await answered;
+				end(index === 1 ? say.sent : index === 2 ? say.wholeBackup : say.notAdded, index === 1);
 			}
 		} catch { /* the connection ended, which the page shows by itself */ } finally { busy = false; }
 	};
-	const input = el('input', { type: 'file', accept: '.pdf,.epub,application/pdf,application/epub+zip', multiple: true, hidden: true, change: () => { void add([...(input.files ?? [])]); input.value = ''; } });
+	const input = el('input', { type: 'file', multiple: true, hidden: true, change: () => { void add([...(input.files ?? [])]); input.value = ''; } });
+	/** One of a few, as radio buttons that look like [content]. */
+	const radio = (group: string, on: boolean, pick: () => void, ...content: Node[]) => el('label', { class: group }, el('input', { type: 'radio', name: group, checked: on, change: pick }), ...content);
 	const show = () => {
 		if (view) return;
-		view = dialog(say.sendTitle, el('div', { class: 'dropzone' }, icon('book-up'), el('p', {}, say.sendBody), el('button', { type: 'button', class: 'main', click: () => input.click() }, say.choose), input), rows);
-		view.box.addEventListener('close', () => { view = undefined; if (!busy) rows.replaceChildren(); });
+		const office = el('fieldset', { class: 'office' }, el('legend', {}, say.officeAs), radio('look', !editable, () => { editable = false; }, el('span', {}, say.officeLook)), radio('look', editable, () => { editable = true; }, el('span', {}, say.officeText)));
+		const choose = (as: AddAs) => { chosen = as; office.hidden = as !== 'notebook'; input.accept = takes[as].map((kind) => `.${kind}`).join(','); };
+		const way = (as: AddAs, name: Icon, title: string, what: string, kinds: string) => radio('way', chosen === as, () => choose(as), icon(name), el('strong', {}, title), el('span', {}, what), el('small', {}, kinds));
+		const folder = here();
+		choose(chosen);
+		view = dialog(say.sendTitle, ...(more ? [el('fieldset', { class: 'ways' }, el('legend', {}, say.addAs),
+			way('book', 'book-open', say.asBook, say.asBookWhat, 'PDF, EPUB'), way('notebook', 'notebook-text', say.asNotebook, say.asNotebookWhat, 'PDF, EPUB, Word, PowerPoint'), way('folio', 'file-text', say.folioFile, say.asFolioWhat, '.folio')), office] : []),
+			el('div', { class: 'dropzone' }, icon('upload'), el('p', {}, more ? (folder ? say.dropInto.replace('{name}', () => folder.title) : say.dropFiles) : say.sendBody), el('button', { type: 'button', class: 'main', click: () => input.click() }, say.choose), input), rows);
+		view.box.classList.toggle('wide', more);
+		view.box.addEventListener('close', () => { view = undefined; chosen = 'book'; if (!busy) rows.replaceChildren(); });
 	};
 	const invitation = el('span', {});
-	const zone = el('div', { class: 'drop', hidden: true }, icon('book-up'), invitation);
+	const zone = el('div', { class: 'drop', hidden: true }, icon('upload'), invitation);
 	const files = (event: DragEvent) => [...(event.dataTransfer?.types ?? [])].includes('Files');
-	const over = (event: DragEvent) => { if (!files(event)) return; event.preventDefault(); if (allowed && !view) { invitation.textContent = say.drop; zone.hidden = false; } };
+	const over = (event: DragEvent) => { if (!files(event)) return; event.preventDefault(); if (allowed && !view) { invitation.textContent = more ? say.dropAny : say.drop; zone.hidden = false; } };
 	const out = (event: DragEvent) => { if (!event.relatedTarget) zone.hidden = true; };
 	const drop = (event: DragEvent) => { if (!files(event)) return; event.preventDefault(); zone.hidden = true; if (allowed) void add([...event.dataTransfer!.files]); };
 	document.addEventListener('dragover', over); document.addEventListener('dragleave', out); document.addEventListener('drop', drop);
 	return {
 		zone, show,
-		allow(on: boolean) { allowed = on; },
-		/** Whether [answer] was about a book. */
+		allow(on: boolean, any: boolean) { allowed = on; more = any; },
+		/** Whether [answer] was about a file sent. */
 		answered(answer: Blob) { if (answer.kind !== Reply.book) return false; arrived?.(answer); return true; },
 		end() { document.removeEventListener('dragover', over); document.removeEventListener('dragleave', out); document.removeEventListener('drop', drop); },
 	};

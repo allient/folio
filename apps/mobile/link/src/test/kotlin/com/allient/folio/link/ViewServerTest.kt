@@ -37,6 +37,8 @@ internal class FakeTablet(testing: Boolean = false) : ViewerSide, Closeable {
     override fun answer(ask: Int, body: ByteArray) = if (ask == ViewAsk.PDF) ViewReply(ViewReply.PDF, ByteArray(200_000) { it.toByte() }) else ViewReply(ViewReply.NONE)
     override fun expectBook(name: String, size: Long): File? { events += "book $name $size"; return if (size > 100_000) null else temporary }
     override fun takeBook(file: File): Boolean { books += file.readBytes(); return true }
+    override fun expectFile(about: String, size: Long): File? { events += "file $about $size"; return temporary }
+    override fun takeFile(about: String, file: File): Int { books += file.readBytes(); return 2 }
     override fun close() { server.close(); temporary.delete() }
 }
 
@@ -166,12 +168,14 @@ class ViewServerTest {
         browser.reply().let { assertEquals(ViewReply.BOOK, it.kind); assertEquals(1, it.index) }
         assertEquals(90_000, tablet.books.single().size)
         assertTrue(!tablet.temporary.exists())
+        browser.ask(ViewAsk.ADD, ByteBuffer.allocate(8).putLong(3).array() + "{\"as\":\"notebook\"}".toByteArray()); browser.shake.channel.send(6, "abc".toByteArray())
+        assertEquals(2, browser.reply().index); assertEquals("file {\"as\":\"notebook\"} 3", tablet.events.last()); assertEquals("abc", String(tablet.books.last()))
         send(120_000, "big.pdf")
         assertEquals(0, browser.reply().index)
         send(80_000, "cut.pdf", sent = SecureChannel.MAX_BODY); browser.close()
         until("the end") { tablet.events.last() == "left" }
         until("the clean-up") { !tablet.temporary.exists() }
-        assertEquals(1, tablet.books.size)
+        assertEquals(2, tablet.books.size)
     }
 
     @Test fun theLastBrowserAllowedIsTheOneThatSees() {

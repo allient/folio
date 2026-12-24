@@ -322,7 +322,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     val current = notebooks.firstOrNull { it.id == openNotebookId && it.deletedAt == 0L }
     val shareView = androidx.compose.ui.platform.LocalView.current
     val copyTitle by rememberUpdatedState { title: String -> resources.getString(R.string.main_notebook_copy, title) }
-    val browserShare = remember { BrowserShare(context.applicationContext, { shareView.post(it) }, files, { organise(it, repository, reader, copyTitle, this) }, importBook = reader::receive) }
+    val browserShare = remember { BrowserShare(context.applicationContext, { shareView.post(it) }, files, { organise(it, repository, reader, copyTitle, this) }, importNotebook = repository::receive, importBook = reader::receive) }
     androidx.compose.runtime.DisposableEffect(browserShare) { onDispose { browserShare.stop() } }
     val computerLink = remember { ComputerLink(context.applicationContext, { shareView.post(it) }, reader::receive) }
     androidx.compose.runtime.DisposableEffect(computerLink) { onDispose { computerLink.stop() } }
@@ -538,8 +538,8 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         } },
                         onOpenSettings = { showSettings = true },
                         onOpenPenSettings = { showPenSettings = true },
-                        // Waits for the first release of the desktop app.
-                        onOpenComputer = if (context.packageName.endsWith(".dev")) ({ showComputer = true }) else null,
+                        // Hidden until the desktop app is ready: `onOpenComputer = { showComputer = true }` shows it again.
+                        onOpenComputer = null,
                         onOpenBrowser = { browserShare.show(null) },
                         onExportLibraryBackup = ::exportFullLibraryBackup,
                         templatePreview = { id, modifier -> NotebookPageThumbnail(NotebookPage(template = id), modifier) },

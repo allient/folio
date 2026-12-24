@@ -46,7 +46,7 @@ Play installs carry every language (`bundle.language.enableSplit = false` in `an
 
 No code changes per string are needed.
 
-The web app of **Show in a browser** has its own texts and language names in `packages/viewer/src/strings.ts` (`all`, `languageNames`); add the language there too and run `bun run make`.
+The web app of **FolioDrop** has its own texts and language names in `packages/viewer/src/strings.ts` (`all`, `languageNames`); add the language there too and run `bun run make`.
 
 ## Status
 

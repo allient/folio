@@ -285,7 +285,7 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
                         Modifier.clickable(onClick = onOpenBackup).testTag("pref-backup-settings")) { HomeSymbol(Symbol.ChevronRight, Modifier.size(16.dp)) }
                     if (onOpenBrowser != null) {
                         PreferenceDivider()
-                        PreferenceRow(stringResource(Res.string.prefs_browser_title), stringResource(Res.string.prefs_browser_detail),
+                        PreferenceRow(FOLIO_DROP, stringResource(Res.string.prefs_browser_detail),
                             Modifier.clickable(onClick = onOpenBrowser).testTag("pref-browser")) { HomeSymbol(Symbol.ChevronRight, Modifier.size(16.dp)) }
                     }
                     if (onOpenComputer != null) {

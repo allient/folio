@@ -26,7 +26,7 @@ class LiveBoardSharingTest {
     private val context = instrumentation.targetContext
     private val main = Handler(Looper.getMainLooper())
     private val computer = ComputerLink(context, { main.post(it) }) { false }
-    private val browser = BrowserShare(context, { main.post(it) }, NotebookFiles(context)) { false }
+    private val browser = BrowserShare(context, { main.post(it) }, NotebookFiles(context)) { _, _ -> false }
     private val board = LiveBoardStore(context).create("Sharing test")
 
     private fun onMain(work: () -> Unit) = instrumentation.runOnMainSync(work)
