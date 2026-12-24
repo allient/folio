@@ -61,6 +61,9 @@ export class Inbox {
 	}
 }
 
+/** Half of what a message may hold: a full one, with its encryption, passes 65535 bytes, and a Folio before 1.0.58 hangs up on such a frame. */
+const PIECE = 32768;
+
 export class Link {
 	tablet = '';
 	private inbox = new Inbox();
@@ -137,11 +140,11 @@ export class Link {
 	async sendBook(file: File, onProgress: (fraction: number) => void) {
 		const size = new Uint8Array(8); view(size).setBigUint64(0, BigInt(file.size));
 		this.ask(Ask.book, join(size, text.encode(file.name.slice(-120))));
-		for (let at = 0; at < file.size; at += 65536) {
-			this.send(DATA, new Uint8Array(await file.slice(at, at + 65536).arrayBuffer()));
+		for (let at = 0; at < file.size; at += PIECE) {
+			this.send(DATA, new Uint8Array(await file.slice(at, at + PIECE).arrayBuffer()));
 			while (this.socket.bufferedAmount > 1_000_000) await new Promise((done) => setTimeout(done, 20));
 			if (this.socket.readyState !== WebSocket.OPEN) throw new Error('closed');
-			onProgress(Math.min(1, (at + 65536) / file.size));
+			onProgress(Math.min(1, (at + PIECE) / file.size));
 		}
 	}
 

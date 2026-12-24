@@ -42,8 +42,8 @@
     <string name="link_connected">已连接到 %1$s</string>
     <string name="link_disconnect">断开连接</string>
     <string name="link_ended">平板电脑已停止共享。这些是当时的笔记。</string>
-    <string name="book_send">将图书发送到平板电脑…</string>
-    <string name="book_sending">正在发送 %1$s… %2$d%</string>
+    <string name="book_send">将图书上传到平板…</string>
+    <string name="book_sending">正在上传 %1$s… %2$d%</string>
     <string name="book_sent">%1$s 已在你的平板电脑上</string>
     <string name="book_failed">无法添加 %1$s。Folio 支持不超过 1 GB 的 PDF 和 EPUB 文件。</string>
     <string name="pdf_notebook">保存为 PDF…</string>

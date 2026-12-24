@@ -11,7 +11,7 @@ document.documentElement.lang = language;
 
 /** The tablet serves this page itself when there is no internet; then its address is known, and the page is not to be trusted everywhere. */
 const fromTablet = location.protocol === 'http:' && /^[0-9.]+$/.test(location.hostname);
-const warning = () => (fromTablet ? [el('p', { class: 'note' }, say.insecure)] : []);
+const warning = () => (fromTablet ? [el('p', { class: 'aside' }, say.insecure)] : []);
 const remembered = () => { try { return localStorage.getItem('address') ?? ''; } catch { return ''; } };
 
 const browserName = () => {
@@ -44,21 +44,21 @@ function start(problem?: keyof Strings, typed = fromTablet ? location.host : rem
 	} }, ...(fromTablet ? [field] : [el('label', { for: 'address' }, say.address), field]), el('button', { class: 'main', type: 'submit' }, say.connect));
 	field.hidden = fromTablet;
 	const speech = languageButton('', () => { start(problem, field.value); app.querySelector<HTMLElement>('.language')?.focus(); });
-	app.replaceChildren(el('div', { class: 'start' }, brand(), el('section', { class: 'card' }, el('h1', {}, say.title), ...(fromTablet ? [] : [el('p', {}, say.intro)]), form, status, ...warning()), speech));
+	app.replaceChildren(el('div', { class: 'start' }, brand(), el('section', { class: 'card' }, el('h1', {}, say.title), ...(fromTablet ? [] : [el('p', {}, say.intro)]), status, form, ...warning()), speech));
 	if (!fromTablet) field.focus();
 }
 
 async function connect(address: string) {
 	const stop = new AbortController();
 	const card = el('section', { class: 'card', 'aria-live': 'polite' }, el('h1', {}, say.connecting), ...(fromTablet ? [] : [el('p', {}, say.permission)]));
-	const cancel = el('button', { type: 'button', click: () => stop.abort() }, say.cancel);
+	const cancel = el('button', { type: 'button', class: 'quiet', click: () => stop.abort() }, say.cancel);
 	const actions = el('form', { submit: (event) => event.preventDefault() }, cancel);
 	card.append(actions);
 	app.replaceChildren(el('div', { class: 'start' }, brand(), card));
 	let link: Link | undefined;
 	try {
 		link = await Link.open(address, browserName(), (code, tablet) => card.replaceChildren(el('h1', {}, say.compare),
-			el('div', { class: 'code', id: 'code', 'aria-label': [...code].join(' ') }, `${code.slice(0, 3)} ${code.slice(3)}`), el('p', {}, say.compareBody.replace('{name}', () => tablet)), actions, ...warning()), stop.signal);
+			el('div', { class: 'code', id: 'code', 'aria-label': [...code].join(' ') }, `${code.slice(0, 3)} ${code.slice(3)}`), el('p', {}, say.compareBody.replace('{name}', () => tablet)), actions), stop.signal);
 		await show(link, app);
 		start();
 	} catch (error) {

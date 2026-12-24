@@ -1,6 +1,6 @@
 ---
 title: Show in a browser
-description: See your Folio notes and books in a browser on the same network, organise and search them, download them and send books to the tablet.
+description: See your Folio notes and books in a browser on the same network, organise and search them, download them and upload books to the tablet.
 ---
 
 **Show in a browser** shows notes from the Android device in Chrome or Edge on a computer, phone or tablet on the same network. Nothing passes through a server: the browser talks to the device directly.
@@ -17,8 +17,8 @@ The browser can then follow the open note while it is written, zoom, go full scr
 - **⋯ on a note, book or folder** (or a right click): open, download, favorites, rename, move, make a copy. **Select** does it for several.
 - **Dragging** notes, books and folders onto a folder, the sidebar or the way back. **Move** does the same by touch or keyboard.
 - **Download** says what each file is for: a note as PDF or as a Folio file, a book as its original file.
-- **Send a book**: PDF and EPUB, up to 1 GB, chosen or dropped on the page.
-- **Language**: the page follows the browser's language. The globe (on the first screen, beside **Send a book**, and in the drawer on a phone) picks one of Folio's seven; the browser remembers it, and the connection goes on.
+- **Upload a book**: PDF and EPUB, up to 1 GB, chosen or dropped on the page.
+- **Language**: the page follows the browser's language. The globe (on the first screen, beside **Upload a book**, and in the drawer on a phone) picks one of Folio's seven; the browser remembers it, and the connection goes on.
 
 The browser can't delete anything, put it in Trash or change what is written on a page. Books are not read there, only listed and downloaded.
 

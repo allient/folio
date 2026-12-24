@@ -159,7 +159,8 @@ class ViewServerTest {
         val tablet = tablet(); val browser = tablet.browser().hello().accepted(); browser.reply()
         fun send(size: Int, name: String, sent: Int = size) {
             browser.ask(ViewAsk.BOOK, ByteBuffer.allocate(8).putLong(size.toLong()).array() + name.toByteArray())
-            for (at in 0 until sent step 60_000) browser.shake.channel.send(6, ByteArray(minOf(60_000, sent - at)) { 7 })
+            // The biggest message there is: with its encryption it needs a frame with a long length.
+            for (at in 0 until sent step SecureChannel.MAX_BODY) browser.shake.channel.send(6, ByteArray(minOf(SecureChannel.MAX_BODY, sent - at)) { 7 })
         }
         send(90_000, "a.pdf")
         browser.reply().let { assertEquals(ViewReply.BOOK, it.kind); assertEquals(1, it.index) }
@@ -167,7 +168,7 @@ class ViewServerTest {
         assertTrue(!tablet.temporary.exists())
         send(120_000, "big.pdf")
         assertEquals(0, browser.reply().index)
-        send(80_000, "cut.pdf", sent = 60_000); browser.close()
+        send(80_000, "cut.pdf", sent = SecureChannel.MAX_BODY); browser.close()
         until("the end") { tablet.events.last() == "left" }
         until("the clean-up") { !tablet.temporary.exists() }
         assertEquals(1, tablet.books.size)

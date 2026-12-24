@@ -21,10 +21,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.allient.folio.FolioColors
+import com.allient.folio.LinkCode
 import com.allient.folio.LucideGlyph
 import com.allient.folio.desktop.resources.Res
 import com.allient.folio.desktop.resources.cancel
@@ -131,7 +132,7 @@ internal fun TabletDialog(state: Getting, onTablet: (FoundTablet) -> Unit, onSam
         if (state is Getting.Comparing && !state.agreed) TextButton({ onSame(state) }, Modifier.testTag("tablet-same-code"), enabled = readable) { Text(stringResource(Res.string.link_same_code)) }
         if (choosing) TextButton({ tabletAt(address)?.let(onTablet) }, Modifier.testTag("tablet-connect"), enabled = tabletAt(address) != null) { Text(stringResource(Res.string.link_connect)) }
     }, Modifier.testTag("tablet-dialog"), dismissButton = { TextButton(onClose, Modifier.testTag("tablet-cancel")) { Text(stringResource(Res.string.cancel)) } },
-        title = { Text(if (state is Getting.Comparing) state.tablet else stringResource(Res.string.link_title)) },
+        title = { if (state is Getting.Comparing) Text(state.tablet, Modifier.fillMaxWidth(), textAlign = TextAlign.Center) else Text(stringResource(Res.string.link_title)) },
         text = { Column(Modifier.fillMaxWidth()) {
             when (state) {
                 Getting.Choosing -> {
@@ -152,8 +153,8 @@ internal fun TabletDialog(state: Getting, onTablet: (FoundTablet) -> Unit, onSam
                 Getting.Calling -> LinearProgressIndicator(Modifier.fillMaxWidth())
                 is Getting.Comparing -> {
                     if (state.unknown) Text(stringResource(Res.string.link_unknown), Modifier.padding(bottom = 12.dp).testTag("tablet-unknown"), color = FolioColors.Danger)
-                    Text(stringResource(if (state.agreed) Res.string.link_agreed else Res.string.link_code))
-                    Text(state.code.chunked(3).joinToString(" "), Modifier.padding(top = 16.dp).testTag("tablet-code"), fontSize = 40.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, letterSpacing = 2.sp)
+                    Text(stringResource(if (state.agreed) Res.string.link_agreed else Res.string.link_code), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                    LinkCode(state.code, Modifier.padding(top = 20.dp).testTag("tablet-code"))
                     if (state.agreed) LinearProgressIndicator(Modifier.padding(top = 16.dp).fillMaxWidth())
                 }
             }

@@ -42,8 +42,8 @@
     <string name="link_connected">Verbunden mit %1$s</string>
     <string name="link_disconnect">Trennen</string>
     <string name="link_ended">Das Tablet hat die Freigabe beendet. Das sind die Notizen von diesem Zeitpunkt.</string>
-    <string name="book_send">Buch ans Tablet senden…</string>
-    <string name="book_sending">%1$s wird gesendet… %2$d %</string>
+    <string name="book_send">Bücher auf dein Tablet hochladen…</string>
+    <string name="book_sending">%1$s wird hochgeladen… %2$d %</string>
     <string name="book_sent">%1$s ist auf deinem Tablet</string>
     <string name="book_failed">%1$s konnte nicht hinzugefügt werden. Folio nimmt PDF- und EPUB-Dateien bis 1 GB.</string>
     <string name="pdf_notebook">Als PDF sichern…</string>

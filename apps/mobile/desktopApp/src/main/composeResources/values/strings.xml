@@ -42,8 +42,8 @@
     <string name="link_connected">Connected to %1$s</string>
     <string name="link_disconnect">Disconnect</string>
     <string name="link_ended">The tablet stopped sharing. These are the notes from then.</string>
-    <string name="book_send">Send a book to the tablet…</string>
-    <string name="book_sending">Sending %1$s… %2$d%</string>
+    <string name="book_send">Upload a book to the tablet…</string>
+    <string name="book_sending">Uploading %1$s… %2$d%</string>
     <string name="book_sent">%1$s is on your tablet</string>
     <string name="book_failed">%1$s could not be added. Folio takes PDF and EPUB files of up to 1 GB.</string>
     <string name="pdf_notebook">Save as PDF…</string>

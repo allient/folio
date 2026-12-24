@@ -42,8 +42,8 @@
     <string name="link_connected">Conectado a %1$s</string>
     <string name="link_disconnect">Desconectar</string>
     <string name="link_ended">O tablet parou de compartilhar. Estas são as notas daquele momento.</string>
-    <string name="book_send">Enviar um livro para o tablet…</string>
-    <string name="book_sending">Enviando %1$s… %2$d%</string>
+    <string name="book_send">Carregar livros no tablet…</string>
+    <string name="book_sending">Carregando %1$s… %2$d%</string>
     <string name="book_sent">%1$s está no seu tablet</string>
     <string name="book_failed">Não foi possível adicionar %1$s. O Folio aceita arquivos PDF e EPUB de até 1 GB.</string>
     <string name="pdf_notebook">Salvar como PDF…</string>

@@ -68,7 +68,8 @@ internal class WebSocket(from: InputStream, private val to: OutputStream) {
             val second = source.readUnsignedByte()
             // Browsers must mask what they send.
             if (second and 128 == 0) throw IOException("Not masked")
-            val size = when (val short = second and 127) { 126 -> source.readUnsignedShort(); 127 -> throw IOException("Long message"); else -> short }
+            val size = when (val short = second and 127) { 126 -> source.readUnsignedShort(); 127 -> source.readLong().let { if (it !in 0..MAX_FRAME) throw IOException("Long message"); it.toInt() }; else -> short }
+            if (kind and 8 != 0 && size > 125) throw IOException("Long signal")
             source.readFully(mask); at = 0
             when (kind and 15) {
                 CONTINUED, BINARY -> left = size
@@ -97,6 +98,8 @@ internal class WebSocket(from: InputStream, private val to: OutputStream) {
     }
 
     private companion object {
+        /** A piece of a book with its encryption takes a little more than 64 KB. It is read as it comes, never kept whole. */
+        const val MAX_FRAME = 1L shl 20
         const val CONTINUED = 0; const val BINARY = 2; const val CLOSE = 8; const val PING = 9; const val PONG = 10
         const val LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 

@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -294,9 +295,10 @@ internal fun ComputerLinkContent(allowed: Boolean, state: LinkState, address: St
             Column(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
                 Text(stringResource(R.string.link_intro), color = FolioColors.Muted, fontSize = 15.sp, lineHeight = 22.sp)
                 Surface(Modifier.padding(top = 20.dp).fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, RoundedCornerShape(16.dp), FolioColors.Surface) {
-                    Column(Modifier.padding(20.dp)) {
-                        @Composable fun Heading(text: String) = Text(text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
-                        @Composable fun Body(text: String) = Text(text, Modifier.padding(top = 6.dp), fontSize = 14.sp, lineHeight = 21.sp, color = FolioColors.Muted)
+                    val asking = state is LinkState.Asking; val align = if (asking) TextAlign.Center else TextAlign.Start
+                    Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = if (asking) Alignment.CenterHorizontally else Alignment.Start) {
+                        @Composable fun Heading(text: String) = Text(text, fontSize = if (asking) 22.sp else 17.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, textAlign = align)
+                        @Composable fun Body(text: String) = Text(text, Modifier.padding(top = 6.dp), fontSize = 14.sp, lineHeight = 21.sp, color = FolioColors.Muted, textAlign = align)
                         when {
                             !allowed -> {
                                 Heading(stringResource(R.string.link_permission_title)); Body(stringResource(R.string.link_permission_body))
@@ -304,15 +306,10 @@ internal fun ComputerLinkContent(allowed: Boolean, state: LinkState, address: St
                             }
                             state is LinkState.Asking -> {
                                 Heading(stringResource(R.string.link_ask_title, state.computer)); Body(stringResource(R.string.link_ask_body))
-                                // Spaced for the eye, read digit by digit by TalkBack.
-                                Text(state.code.chunked(3).joinToString(" "), Modifier.padding(vertical = 14.dp).testTag("computer-link-code").semantics { contentDescription = state.code.toList().joinToString(" ") },
-                                    fontSize = 40.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, letterSpacing = 2.sp)
+                                LinkCode(state.code, Modifier.padding(vertical = 20.dp).testTag("computer-link-code"))
                                 var ready by remember(state) { mutableStateOf(false) }
                                 LaunchedEffect(state) { delay(BrowserShare.READING_MS); ready = true }
-                                Row {
-                                    Button({ onAnswer(state, true) }, Modifier.heightIn(min = 48.dp).testTag("computer-link-yes"), enabled = ready) { Text(stringResource(R.string.link_yes)) }
-                                    TextButton({ onAnswer(state, false) }, Modifier.padding(start = 8.dp).heightIn(min = 48.dp).testTag("computer-link-no")) { Text(stringResource(R.string.link_no)) }
-                                }
+                                CodeAnswers("computer-link", ready) { onAnswer(state, it) }
                             }
                             state is LinkState.Blocked -> { Heading(stringResource(R.string.link_blocked_title)); Body(stringResource(R.string.link_blocked_body)) }
                             state is LinkState.Connected -> {

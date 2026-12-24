@@ -42,8 +42,8 @@
     <string name="link_connected">%1$s से कनेक्ट है</string>
     <string name="link_disconnect">डिस्कनेक्ट करें</string>
     <string name="link_ended">टैबलेट ने साझा करना बंद कर दिया। ये उसी समय के नोट्स हैं।</string>
-    <string name="book_send">टैबलेट पर किताब भेजें…</string>
-    <string name="book_sending">%1$s भेजी जा रही है… %2$d%</string>
+    <string name="book_send">अपने टैबलेट पर किताबें अपलोड करें…</string>
+    <string name="book_sending">%1$s अपलोड हो रही है… %2$d%</string>
     <string name="book_sent">%1$s आपके टैबलेट पर है</string>
     <string name="book_failed">%1$s नहीं जोड़ी जा सकी। Folio 1 GB तक की PDF और EPUB फ़ाइलें लेता है।</string>
     <string name="pdf_notebook">PDF के रूप में सहेजें…</string>

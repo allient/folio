@@ -34,6 +34,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -53,11 +54,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -447,13 +448,20 @@ internal fun SharingAbove(content: @Composable () -> Unit) {
     }
 }
 
+/** The two answers to a code, side by side and equally easy to reach. */
+@Composable
+internal fun CodeAnswers(tag: String, ready: Boolean, onAnswer: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+    OutlinedButton({ onAnswer(false) }, Modifier.weight(1f).heightIn(min = 52.dp).testTag("$tag-no")) { Text(stringResource(R.string.link_no), textAlign = TextAlign.Center) }
+    Button({ onAnswer(true) }, Modifier.weight(1f).heightIn(min = 52.dp).testTag("$tag-yes"), enabled = ready) { Text(stringResource(R.string.link_yes), textAlign = TextAlign.Center) }
+}
+
 @Composable
 private fun BrowserShareContent(share: BrowserShare, allowed: Boolean, onAllow: () -> Unit) {
     val state = share.state
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("browser-share")) {
-        @Composable fun Heading(text: String) = Text(text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
-        @Composable fun Body(text: String) = Text(text, Modifier.padding(top = 8.dp), fontSize = 15.sp, lineHeight = 22.sp, color = FolioColors.Muted)
-        @Composable fun Address(text: String, tag: String) = Text(text, Modifier.padding(top = 2.dp).testTag(tag), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("browser-share"), horizontalAlignment = Alignment.CenterHorizontally) {
+        @Composable fun Heading(text: String) = Text(text, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, textAlign = TextAlign.Center)
+        @Composable fun Body(text: String) = Text(text, Modifier.padding(top = 8.dp), fontSize = 15.sp, lineHeight = 22.sp, color = FolioColors.Muted, textAlign = TextAlign.Center)
+        @Composable fun Address(text: String, tag: String) = LinkSlip(text, Modifier.padding(top = 8.dp, bottom = 6.dp).testTag(tag))
         @Composable fun Choice(title: String, detail: String, on: Boolean, tag: String, change: (Boolean) -> Unit) =
             Row(Modifier.padding(top = 12.dp).fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = change).heightIn(min = 56.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -473,12 +481,8 @@ private fun BrowserShareContent(share: BrowserShare, allowed: Boolean, onAllow: 
                 LaunchedEffect(question) { delay(BrowserShare.READING_MS); ready = true }
                 Heading(stringResource(R.string.share_ask_title, question.computer))
                 Body(stringResource(if (share.all) R.string.share_ask_all else R.string.share_ask_note))
-                Text(question.code.chunked(3).joinToString(" "), Modifier.padding(vertical = 14.dp).testTag("browser-share-code").semantics { contentDescription = question.code.toList().joinToString(" ") },
-                    fontSize = 40.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, letterSpacing = 2.sp)
-                Row {
-                    Button({ share.answer(question, true) }, Modifier.heightIn(min = 48.dp).testTag("browser-share-yes"), enabled = ready) { Text(stringResource(R.string.link_yes)) }
-                    TextButton({ share.answer(question, false) }, Modifier.padding(start = 8.dp).heightIn(min = 48.dp).testTag("browser-share-no")) { Text(stringResource(R.string.link_no)) }
-                }
+                LinkCode(question.code, Modifier.padding(vertical = 20.dp).testTag("browser-share-code"))
+                CodeAnswers("browser-share", ready) { share.answer(question, it) }
             }
             state is ShareState.Blocked -> { Heading(stringResource(R.string.link_blocked_title)); Body(stringResource(R.string.share_blocked_body)) }
             state is ShareState.Failed -> { Heading(stringResource(R.string.share_title)); Body(stringResource(R.string.share_failed)) }
@@ -495,7 +499,7 @@ private fun BrowserShareContent(share: BrowserShare, allowed: Boolean, onAllow: 
                 if (state !is ShareState.Watching) Choice(stringResource(R.string.share_offline), stringResource(R.string.share_offline_detail), share.offline, "browser-share-offline", share::changeOffline)
             }
         }
-        if (state !is ShareState.Asking) Row(Modifier.padding(top = 16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        if (state !is ShareState.Asking) Row(Modifier.padding(top = 16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
             if (state is ShareState.Watching) TextButton(share::stop, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.share_stop)) }
             TextButton(share::dismiss, Modifier.heightIn(min = 48.dp).testTag("browser-share-close")) { Text(stringResource(R.string.share_close)) }
         }

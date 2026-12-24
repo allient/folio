@@ -29,15 +29,17 @@ progress::-webkit-progress-bar { background: var(--line) } progress::-webkit-pro
 /* Before the connection */
 .start { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 24px 16px }
 .start .brand { font-size: 30px } .start .mark { width: 38px; height: 45px }
-.card { width: 100%; max-width: 460px; padding: 32px; border: 1px solid var(--line); border-radius: 20px; background: var(--card) }
-.card h1 { font-size: 24px; line-height: 1.25; letter-spacing: -.02em }
-.card p { margin-top: 10px; color: var(--muted) }
+.card { width: 100%; max-width: 460px; padding: 36px 36px 32px; text-align: center; border: 1px solid var(--line); border-radius: 20px; background: var(--card) }
+.card h1 { font-size: 25px; text-wrap: balance; line-height: 1.25; letter-spacing: -.02em }
+.card p { margin-top: 10px; color: var(--muted); text-wrap: pretty }
 .card form { margin-top: 22px }
 .card label { display: block; font-size: 14px; font-weight: 600 }
-.card input { width: 100%; height: 52px; margin: 6px 0 16px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 12px; background: var(--back); font-size: 18px; font-variant-numeric: tabular-nums }
+.card input { width: 100%; height: 52px; margin: 6px 0 16px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 12px; background: var(--back); font-size: 20px; text-align: center; font-variant-numeric: tabular-nums }
 .card form button { width: 100%; min-height: 50px }
-.code { margin: 22px 0 6px; font-size: 52px; font-weight: 650; letter-spacing: .06em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap }
+/* The same slip as LinkSlip.kt on the tablet: two screens side by side are compared at a glance. */
+.code { margin: 22px 0 20px; padding: 18px 8px 18px calc(8px + .06em); border-radius: 14px; background: var(--soft); font-size: 52px; font-weight: 600; letter-spacing: .06em; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap }
 .note { margin-top: 18px; padding: 12px 14px; border-radius: 12px; background: var(--warn); color: var(--warn-ink) !important; font-size: 14px }
+.card .aside { margin-top: 20px; font-size: 14px }
 
 /* The library */
 .library { display: flex; height: 100% }
