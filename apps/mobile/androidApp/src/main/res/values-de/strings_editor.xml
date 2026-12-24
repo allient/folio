@@ -17,7 +17,6 @@
     <string name="editor_error_sticker">Dieser Sticker konnte nicht erstellt werden.</string>
     <string name="editor_error_no_app">Keine App zum Öffnen dieser Datei verfügbar.</string>
     <string name="editor_error_play_recording">Diese Aufnahme konnte nicht abgespielt werden.</string>
-    <string name="editor_notebook_saved">Notizbuch gespeichert.</string>
     <string name="editor_sheet_templates">Vorlagen</string>
     <string name="editor_sheet_pens">Stifte</string>
     <string name="editor_sheet_erase_layer_ink">Tinte der Ebene löschen</string>
@@ -52,10 +51,10 @@
     <string name="editor_rail_stickers">Sticker</string>
     <string name="editor_rail_sticky">Notiz</string>
     <string name="editor_rail_ruler">Lineal</string>
-    <string name="editor_rail_page">Seite</string>
+    <string name="editor_rail_page">Ansicht</string>
     <string name="editor_rail_text">Text</string>
     <string name="editor_rail_insert">Einfügen</string>
-    <string name="editor_rail_page_add">Seite +</string>
+    <string name="editor_rail_page_add">Neue Seite</string>
     <string name="editor_rail_share">Teilen</string>
     <string name="editor_tool_page_layout">Seitenlayout</string>
     <string name="editor_more">Mehr</string>
@@ -150,7 +149,6 @@
     <string name="editor_rail_study">Lernen</string>
     <string name="editor_study_title">Lernen</string>
     <string name="editor_cover">Abdeckung</string>
-    <string name="editor_cover_detail">Einen Teil der Seite verdecken, um sich abzufragen</string>
     <string name="editor_study_draw">Abdeckungen zeichnen</string>
     <string name="editor_study_draw_detail">Über ein Wort ziehen, um es zu verdecken</string>
     <string name="editor_study_mode">Üben</string>
@@ -177,20 +175,12 @@
     <string name="editor_save">Speichern</string>
     <string name="editor_tags_for_notebook">Tags für dieses Notizbuch</string>
     <string name="editor_remove_tag">Tag %1$s entfernen</string>
-    <string name="editor_insert_table_detail">Eine bearbeitbare Tabelle einfügen, die die darauf geschriebene Tinte mitnimmt</string>
-    <string name="editor_stickers_detail">Einen Emoji-Sticker auf der Seite platzieren</string>
     <string name="editor_sticky_note">Haftnotiz</string>
-    <string name="editor_sticky_note_detail">Eine farbige Notiz platzieren, auf die du schreiben kannst</string>
     <string name="editor_image">Bild</string>
-    <string name="editor_image_detail">Ein Bild auf der aktuellen Seite platzieren</string>
     <string name="editor_link_notes">Link zu Notizen</string>
-    <string name="editor_link_notes_detail">Einen Seitenlink zu einem anderen Notizbuch hinzufügen</string>
     <string name="editor_link_file">Link zu Datei</string>
-    <string name="editor_link_file_detail">Einen Verweis auf eine lokale Datei hinzufügen</string>
     <string name="editor_link_website">Link zu Website</string>
-    <string name="editor_link_website_detail">Eine Website-URL zur Seite hinzufügen</string>
     <string name="editor_attachment">Anhang</string>
-    <string name="editor_attachment_detail">Eine lokale Kopie mit diesem Notizbuch aufbewahren</string>
     <string name="editor_stop_recording">Aufnahme beenden</string>
     <string name="editor_record_audio">Audio aufnehmen</string>
     <string name="editor_no_attachments">Noch keine Anhänge.</string>
@@ -250,7 +240,6 @@
     <string name="editor_touch_zoom">Zoomen per Berührung</string>
     <string name="editor_swipe_pages">Nach links/rechts wischen zum Blättern</string>
     <string name="editor_long_press_select">Gedrückt halten zum Auswählen</string>
-    <string name="editor_toolbar_show_tools">Werkzeuge in der Seitenleiste zeigen</string>
     <string name="editor_toolbar_on_right">Werkzeugleiste rechts</string>
     <string name="editor_customize_toolbar">Werkzeugleiste anpassen</string>
     <string name="editor_layout_single_page">Einzelseite</string>
@@ -337,7 +326,6 @@
     <string name="editor_finish">Fertig</string>
     <string name="editor_close_player">Player schließen</string>
     <string name="editor_play">Abspielen</string>
-    <string name="editor_stop">Stopp</string>
     <string name="editor_release_to_add_page">Loslassen, um Seite hinzuzufügen</string>
     <string name="editor_swipe_to_add_page">Wischen, um Seite hinzuzufügen</string>
     <plurals name="editor_pin_count">
@@ -388,7 +376,6 @@
     <string name="pen_action_next_page">Nächste Seite</string>
     <string name="pen_action_previous_page">Vorherige Seite</string>
     <string name="editor_take_photo">Foto aufnehmen</string>
-    <string name="editor_take_photo_detail">Mit der Kamera aufnehmen und auf der Seite platzieren</string>
     <string name="editor_error_camera">Das Foto konnte nicht aufgenommen werden</string>
     <string name="editor_reorder_done">Fertig</string>
     <string name="editor_toolbar_reorder_hint">⠿ ziehen, um die Reihenfolge zu ändern</string>
@@ -518,9 +505,7 @@
     <string name="stamps_music">Musik</string>
     <string name="editor_rail_stamps">Stempel</string>
     <string name="editor_stamps_title">Stempel</string>
-    <string name="editor_stamps_detail">Fertige Zeichnungen zum Umfärben, Skalieren und Radieren</string>
     <string name="editor_code_block">Codeblock</string>
-    <string name="editor_code_block_detail">Festbreitenschrift mit Zeilennummern und farbigen Schlüsselwörtern</string>
     <string name="editor_convert_as_code">Als Codeblock</string>
     <string name="timer_title">Timer</string>
     <string name="timer_detail">Crazy-8s-Runden oder eine Fokuszeit</string>
@@ -537,4 +522,18 @@
     <string name="editor_drawing_scale">Zeichnungsmaßstab</string>
     <string name="editor_drawing_scale_detail">%1$s · Maßlinien zeigen echte Längen</string>
     <string name="editor_drawing_scale_help">Die kurze Seite der Seite zählt als 210 mm (A4). Zeichne eine Maßlinie (Formen → Messen), sie schreibt ihre Länge in diesem Maßstab.</string>
+    <string name="lecture_title">Aufnahme als Text</string>
+    <string name="lecture_intro">Folio hört sich die Aufnahme auf diesem Gerät an und schreibt mit. Nichts wird gesendet. Lass Folio geöffnet, bis es fertig ist.</string>
+    <string name="lecture_start">Mitschreiben</string>
+    <string name="lecture_again">Noch einmal mitschreiben</string>
+    <string name="lecture_language">Gesprochene Sprache: %1$s</string>
+    <string name="lecture_downloading">Das Sprachmodell wird geladen. Das passiert nur einmal.</string>
+    <string name="lecture_working">Hört zu. Du kannst das schließen und weiterschreiben.</string>
+    <string name="lecture_add_pages">Auf neue Seiten setzen</string>
+    <string name="lecture_copy">Text kopieren</string>
+    <string name="lecture_needs_android">Dafür ist Android 12 oder neuer nötig.</string>
+    <string name="lecture_unavailable">Sprache in Text ist auf diesem Gerät für diese Sprache nicht verfügbar.</string>
+    <string name="lecture_silent">In dieser Aufnahme waren keine Wörter zu hören.</string>
+    <string name="lecture_stopped_early">Es wurde vor dem Ende abgebrochen. Das bisher Geschriebene bleibt erhalten.</string>
+    <string name="lecture_failed">Die Aufnahme konnte nicht mitgeschrieben werden. Lass Folio geöffnet und verbunden, damit das Sprachmodell geladen wird, und versuche es erneut.</string>
 </resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_display">显示</string>
+    <string name="reader_close_display">关闭显示选项</string>
+    <string name="reader_more_book">本书</string>
+    <string name="reader_more_export">导出</string>
+    <string name="reader_more_tools">工具与手势</string>
+    <string name="reader_doc_info">图书信息</string>
+    <string name="reader_look_up">查词</string>
+</resources>

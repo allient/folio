@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_all_tools">全部工具</string>
+    <string name="editor_quick_width">线宽 %1$d，共 3 种</string>
+    <string name="editor_quick_colour">颜色 %1$d</string>
+    <string name="editor_quick_more">更多画笔选项</string>
+    <string name="editor_tools_write">书写与绘画</string>
+    <string name="editor_tools_add">添加到页面</string>
+    <string name="editor_tools_page">页面与视图</string>
+    <string name="editor_tools_more">学习与设置</string>
+    <string name="editor_more_notebook">笔记本</string>
+    <string name="editor_more_page">本页</string>
+    <string name="editor_more_canvas">此画布</string>
+    <string name="editor_more_view">视图与工具</string>
+    <string name="editor_insert_media">图片、录音与文件</string>
+    <string name="editor_insert_page">页面内容</string>
+    <string name="editor_insert_links">链接</string>
+    <string name="editor_tools_side">在侧边显示工具</string>
+    <string name="editor_choose_pages">选择页面</string>
+    <string name="editor_choose_pages_detail">只将部分页面保存或分享为 PDF</string>
+</resources>

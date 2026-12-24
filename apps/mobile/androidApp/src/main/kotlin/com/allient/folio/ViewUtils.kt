@@ -14,10 +14,10 @@ internal fun View.dp(value: Float): Float = value * resources.displayMetrics.den
  * touches in these bands to the Compose controls, so both sides must agree on the values.
  */
 internal object ReaderChromeBands {
-    const val TOP_DP = 88f
+    const val TOP_DP = 109f
     /** Fixed strip above the page, so showing the top bar never moves the text. */
     const val PAGE_TOP_DP = 28f
-    const val BOTTOM_DP = 176f
+    const val BOTTOM_DP = 65f
 }
 
 /** The window is smaller than the display (split screen, freeform, pop-up view). */

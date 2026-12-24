@@ -11,19 +11,21 @@ Every interface colour is a token in `shared/.../FolioColors.kt`, with its light
 
 | Token | Light | Dark | Used for |
 |---|---|---|---|
-| `Background` | `#FBF8F2` | `#14201D` | screens |
-| `Sidebar` | `#F6F1E6` | `#0F1715` | sidebar, navigation |
-| `Surface` | white | `#1E2B28` (brand ink) | cards, sheets, dialogs, menus, editor panels |
-| `SurfaceRaised` | `#F3F4F2` | `#2A3A36` | fields, chips, pressed rows |
-| `Tile` | `#FAFAFA` | `#263632` | behind folder, book and template thumbnails |
-| `AccentSoft` | `#E3EFEA` | `#234339` | selected rows, soft buttons |
-| `Desk` | `#E4E4E0` | `#0C1311` | the desk around a page |
-| `Ink` / `Muted` / `ChromeMuted` | `#1E2B28` / `#66716D` / `#7D8582` | `#F6F1E6` / `#A3B0AA` / `#9FADA7` | text and icons |
-| `Hairline` / `Line` / `ChromeLine` | `#E6E1D6` / `#CBC5B8` / `#E2E2E2` | `#2A3A36` / `#3B4D48` / `#31423D` | dividers and borders |
+| `Background` | `#ECEEEF` | `#17191B` | screens |
+| `Sidebar` | `#ECEEEF` | `#17191B` | sidebar, navigation |
+| `Surface` | white | `#232629` | cards, sheets, dialogs, menus, editor panels |
+| `SurfaceRaised` | `#F3F4F5` | `#2B2E31` | fields, chips, pressed rows |
+| `Tile` | `#DEE2E4` | `#2B2E31` | behind folder, book and template thumbnails |
+| `AccentSoft` | `#E3EFEA` | `#213B35` | selected rows, soft buttons |
+| `Desk` | `#ECEEEF` | `#17191B` | the desk around a page |
+| `Well` | `#DDE1E2` | `#0F1112` | a chosen row, a pressed key |
+| `Marker` / `OnMarker` | `#FFD43B` / `#1E2B28` | the same | "you are here": a page, a minute in a session |
+| `Ink` / `Muted` / `ChromeMuted` | `#1E2B28` / `#505A5C` / `#5F696B` | `#F0F1F1` / `#A9AFB2` / `#A9AFB2` | text and icons |
+| `Hairline` / `Line` / `ChromeLine` | `#DADEE0` / `#BFC6C8` / `#DADEE0` | `#33373A` / `#4A4F53` / `#33373A` | dividers and borders |
 | `Sage`, `SageStrong` | `#2F7A68`, `#287463` | `#4F9A86`, `#3F8F7A` | chrome that is not tied to the chosen accent |
 | `Danger`, `DangerContainer`, `OnDangerContainer`, `WarningContainer` | | | errors and warnings |
 
-The dark theme is the brand's own ink: surfaces are steps of the deep green-black `#1E2B28`, text is the cream of the paper, and the chosen accent is lifted 20 % (`FolioColors.accent`) so it reads on dark. It is not neutral grey and not pure black. `FolioBrand.Ink`, `Paper`, `Cream`, `Muted`, `Hairline`, `HomeInk`, `ChromeInk` and the other older names are getters over these tokens, so existing code follows the theme without being edited.
+Only paper is white. Everything around it is one neutral grey (charcoal in the dark theme), so pages, covers and pens carry the colour; the chosen accent is lifted 20 % in the dark theme (`FolioColors.accent`) so it reads. Text is the brand ink on light surfaces. `FolioBrand.Ink`, `Paper`, `Cream`, `Muted`, `Hairline`, `HomeInk`, `ChromeInk` and the other older names are getters over these tokens, so existing code follows the theme without being edited.
 
 ## What does not change
 

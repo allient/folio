@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -193,9 +194,12 @@ private fun SelectionCheck(modifier: Modifier) {
 /** Resolution-independent artwork shared by the editor preview and saved library cards. */
 @Composable
 fun FolderArtwork(color: String, style: String, modifier: Modifier = Modifier) {
-    val tint = FolderColors.firstOrNull { it.first == color }?.second ?: FolderColors.first().second
+    // The same cloth as the spines of the notebooks inside it.
+    val tint = BookCloth.folderCloth(color)
     Canvas(modifier) {
-        val w = size.width; val h = size.height
+        // The drawing has air at its sides; stretched out to them, a folder lines up with its name and its neighbours.
+        val w = size.width / .9f; val h = size.height
+        translate(left = -w * .055f) {
         val back = Path().apply {
             moveTo(w * .06f, h * .25f); quadraticTo(w * .06f, h * .1f, w * .17f, h * .1f)
             lineTo(w * .38f, h * .1f); lineTo(w * .48f, h * .24f)
@@ -218,10 +222,11 @@ fun FolderArtwork(color: String, style: String, modifier: Modifier = Modifier) {
             quadraticTo(w * .04f, h * top, w * .13f, h * top); close()
         }
         drawPath(front, tint)
-        drawPath(front, Color.White.copy(alpha = .45f), style = Stroke(1.dp.toPx()))
+        drawPath(front, Color.White.copy(alpha = .2f), style = Stroke(1.dp.toPx()))
         if (style == "tabbed") {
             drawRoundRect(Color.White.copy(alpha = .75f), Offset(w * .23f, h * .55f), Size(w * .42f, h * .16f), CornerRadius(w * .025f))
             drawLine(FolderInk.copy(alpha = .3f), Offset(w * .29f, h * .63f), Offset(w * .57f, h * .63f), 1.dp.toPx())
+        }
         }
     }
 }

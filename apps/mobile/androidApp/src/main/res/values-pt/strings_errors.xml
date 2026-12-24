@@ -92,4 +92,23 @@
     <string name="error_handwriting_language">A escrita à mão neste idioma não é compatível.</string>
     <string name="error_template_page">Não é possível colocar um modelo aqui: uma imagem de página importada o esconderia, ou a página já tem 10 camadas.</string>
     <string name="error_custom_template_limit">Você pode guardar até %1$d modelos próprios. Exclua um para adicionar outro.</string>
+    <string name="error_anki_not_anki">Este arquivo não é um baralho do Anki.</string>
+    <string name="error_anki_damaged">Não foi possível ler o baralho do Anki. Exporte-o de novo no Anki e tente outra vez.</string>
+    <string name="error_anki_empty">Este baralho do Anki não tem cartões para mostrar.</string>
+    <string name="error_anki_too_many">Este baralho tem %1$d cartões. O Folio importa até %2$d de uma vez: exporte um baralho menor no Anki.</string>
+    <string name="error_backup_password">Esta senha não abre o backup.</string>
+    <string name="error_backup_newer">Este backup foi feito por uma versão mais nova do Folio. Atualize o Folio e tente de novo.</string>
+    <string name="error_backup_password_lost">O Folio não consegue mais usar a senha dos backups, então nenhum backup foi feito. Desative a senha e defina-a de novo.</string>
+    <string name="error_backup_password_set">Não foi possível definir a senha. Tente de novo.</string>
+    <string name="error_sync_folder">O Folio não conseguiu ler ou gravar na pasta de sincronização. Ele tentará de novo.</string>
+    <string name="error_sync_access">O Folio não tem mais acesso à pasta de sincronização. Escolha-a de novo.</string>
+    <string name="error_sync_password">Alguns arquivos da pasta têm outra senha. Escolha a pasta de novo e digite-a.</string>
+    <string name="error_sync_failed">Não foi possível concluir a sincronização. Ela será tentada de novo.</string>
+    <string name="error_sync_newer">Esta pasta foi configurada por uma versão mais nova do Folio. Atualize o Folio neste dispositivo.</string>
+    <string name="error_sync_unsaved">O Folio ainda está salvando suas notas. A sincronização começará depois.</string>
+    <plurals name="error_sync_some">
+        <item quantity="one">%1$d item ainda não pôde ser sincronizado. Talvez ainda esteja chegando. O Folio tentará de novo.</item>
+        <item quantity="many">%1$d itens ainda não puderam ser sincronizados. Talvez ainda estejam chegando. O Folio tentará de novo.</item>
+        <item quantity="other">%1$d itens ainda não puderam ser sincronizados. Talvez ainda estejam chegando. O Folio tentará de novo.</item>
+    </plurals>
 </resources>

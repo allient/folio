@@ -370,7 +370,7 @@ internal class NotebookStorage(context: Context) {
             else if (seen != null) {
                 fun <T> field(get: (com.allient.folio.home.NoteFolder) -> T): T = if (get(now) == get(seen)) get(folder) else get(now)
                 folders[folder.id] = now.copy(name = field { it.name }, color = field { it.color }, style = field { it.style },
-                    deletedAt = field { it.deletedAt }, parentId = field { it.parentId })
+                    deletedAt = field { it.deletedAt }, parentId = field { it.parentId }, exam = field { it.exam })
             }
         }
         val listed = mine.folders.mapTo(HashSet()) { it.id }
@@ -465,10 +465,7 @@ internal class NotebookStorage(context: Context) {
             val folders = json.optJSONArray("folders") ?: JSONArray()
             val downloads = json.optJSONArray("downloads") ?: JSONArray()
             return com.allient.folio.home.LibrarySettings(
-                folders = List(folders.length()) { index -> folders.getJSONObject(index).let {
-                    com.allient.folio.home.NoteFolder(it.getString("id"), it.getString("name"), it.optString("color", "sage"), it.optString("style", "classic"), it.optLong("deletedAt", 0).coerceAtLeast(0),
-                        it.optString("parentId").takeIf { parent -> parent.isNotBlank() })
-                } },
+                folders = List(folders.length()) { index -> readFolder(folders.getJSONObject(index)) },
                 downloaded = List(downloads.length()) { downloads.getString(it) }.toSet(),
             )
         }
@@ -936,7 +933,7 @@ internal class NotebookStorage(context: Context) {
             NoteAttachment(it.id(), it.optString("name", "Attachment"), it.optString("path", ""), it.optString("mimeType", "application/octet-stream"),
                 inkTimes = it.optJSONObject("inkTimes")?.let { times ->
                     times.keys().asSequence().associateWith { id -> times.optLong(id).coerceAtLeast(0) }
-                }.orEmpty())
+                }.orEmpty(), transcript = it.optString("transcript", ""))
         },
     ).let { if (it.infiniteCanvas && it.canvasVersion == 0) migrateInfiniteCanvas(it) else it }
 
@@ -952,6 +949,7 @@ internal class NotebookStorage(context: Context) {
         .put("tags", array(note.tags)).put("attachments", array(note.attachments.map {
             JSONObject().put("id", it.id).put("name", it.name).put("path", it.path).put("mimeType", it.mimeType)
                 .apply { if (it.inkTimes.isNotEmpty()) put("inkTimes", JSONObject().also { times -> it.inkTimes.forEach { (id, at) -> times.put(id, at) } }) }
+                .apply { if (it.transcript.isNotEmpty()) put("transcript", it.transcript) }
         })).put("pages", array(note.pages.map { page ->
             JSONObject().put("id", page.id).put("template", page.template).put("outline", page.outline)
                 .put("layers", array(page.layers.map { layer ->
@@ -1020,9 +1018,12 @@ internal class NotebookStorage(context: Context) {
 }
 }
 
-/** Shared by SQLite, library backups and the backup signature. deletedAt is written only for folders in Trash, parentId only for folders inside another folder. */
+/** Shared by SQLite, library backups and the backup signature. deletedAt is written only for folders in Trash, parentId only for folders inside another folder, exam only for folders with an exam date. */
 internal fun folderJson(folder: com.allient.folio.home.NoteFolder): JSONObject = JSONObject().put("id", folder.id).put("name", folder.name)
-    .put("color", folder.color).put("style", folder.style).apply { if (folder.deletedAt > 0) put("deletedAt", folder.deletedAt); folder.parentId?.let { put("parentId", it) } }
+    .put("color", folder.color).put("style", folder.style).apply { if (folder.deletedAt > 0) put("deletedAt", folder.deletedAt); folder.parentId?.let { put("parentId", it) }; if (folder.exam > 0) put("exam", folder.exam) }
+
+internal fun readFolder(json: JSONObject) = com.allient.folio.home.NoteFolder(json.getString("id"), json.getString("name"), json.optString("color", "sage"), json.optString("style", "classic"),
+    json.optLong("deletedAt", 0).coerceAtLeast(0), json.optString("parentId", "").ifBlank { null }, json.optInt("exam", 0).coerceAtLeast(0))
 
 internal fun serializeNotebook(note: Notebook): String = NotebookStorage.serializeNotebook(note)
 internal fun deserializeNotebook(json: String): Notebook = NotebookStorage.deserializeNotebook(json)

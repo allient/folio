@@ -93,4 +93,21 @@
     <string name="error_handwriting_language">不支持此语言的手写识别。</string>
     <string name="error_template_page">无法在此添加模板：导入的页面图片会遮住它，或该页面已有 10 个图层。</string>
     <string name="error_custom_template_limit">最多可保存 %1$d 个自己的模板。请先删除一个再添加。</string>
+    <string name="error_anki_not_anki">此文件不是 Anki 牌组。</string>
+    <string name="error_anki_damaged">无法读取此 Anki 牌组。请从 Anki 重新导出后再试。</string>
+    <string name="error_anki_empty">此 Anki 牌组没有可显示的卡片。</string>
+    <string name="error_anki_too_many">此牌组有 %1$d 张卡片。Folio 一次最多导入 %2$d 张，请从 Anki 导出较小的牌组。</string>
+    <string name="error_backup_password">此密码无法打开备份。</string>
+    <string name="error_backup_newer">此备份由更新版本的 Folio 创建。请更新 Folio 后重试。</string>
+    <string name="error_backup_password_lost">Folio 无法再使用备份密码，因此没有创建备份。请关闭密码后重新设置。</string>
+    <string name="error_backup_password_set">无法设置密码。请重试。</string>
+    <string name="error_sync_folder">Folio 无法读取或写入同步文件夹，稍后会重试。</string>
+    <string name="error_sync_access">Folio 已无法访问同步文件夹，请重新选择。</string>
+    <string name="error_sync_password">文件夹中有些文件使用了其他密码。请重新选择该文件夹并输入密码。</string>
+    <string name="error_sync_failed">同步未能完成，稍后会重试。</string>
+    <string name="error_sync_newer">此文件夹由更新版本的 Folio 设置。请在此设备上更新 Folio。</string>
+    <string name="error_sync_unsaved">Folio 正在保存笔记，之后会开始同步。</string>
+    <plurals name="error_sync_some">
+        <item quantity="other">还有 %1$d 个项目未能同步，可能仍在传输中。Folio 会重试。</item>
+    </plurals>
 </resources>

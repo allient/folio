@@ -34,7 +34,6 @@
     <string name="reader_next_page">Nächste Seite</string>
     <string name="reader_previous">Zurück</string>
     <string name="reader_next">Weiter</string>
-    <string name="reader_percent_read">%1$s gelesen</string>
     <string name="reader_go_to_page">Gehe zu Seite</string>
     <string name="reader_go_to_a_page">Zu einer Seite springen</string>
     <string name="reader_go">Los</string>
@@ -104,20 +103,17 @@
     <string name="reader_pick_custom_color">Eigene Farbe wählen</string>
 
     <!-- Bottom controls -->
-    <string name="reader_tab_progress">Fortschritt</string>
-    <string name="reader_tab_format">Format</string>
-    <string name="reader_tab_contrast">Kontrast</string>
-    <string name="reader_tab_navigation">Navigation</string>
+    <string name="reader_tab_format">Seite</string>
+    <string name="reader_tab_contrast">Farben</string>
     <string name="reader_tab_split_view">Geteilt</string>
     <string name="reader_search">Suchen</string>
     <string name="reader_select">Auswählen</string>
     <string name="reader_handwriting">Handschrift</string>
-    <string name="reader_export_notes">Notizen exportieren</string>
-    <string name="reader_page_display">Seitenanzeige</string>
-    <string name="reader_single_page">Einzelseite</string>
-    <string name="reader_scrolling_view">Scrollansicht</string>
-    <string name="reader_ltr">LTR</string>
-    <string name="reader_rtl">RTL</string>
+    <string name="reader_page_display">Seiten</string>
+    <string name="reader_single_page">Eine Seite</string>
+    <string name="reader_scrolling_view">Scrollen</string>
+    <string name="reader_ltr">Zwei Seiten</string>
+    <string name="reader_rtl">Rechts–links</string>
     <string name="reader_zoom">Zoom</string>
     <string name="reader_zoom_in">Vergrößern</string>
     <string name="reader_zoom_out">Verkleinern</string>
@@ -127,12 +123,12 @@
     <string name="reader_crop">Zuschneiden</string>
     <string name="reader_fit_screen">Ganze Seite</string>
     <string name="reader_fit_width">Breite</string>
-    <string name="reader_marquee_crop">Bereich zuschneiden</string>
+    <string name="reader_marquee_crop">Bereich zuschn.</string>
     <string name="reader_crop_hint">Ziehe, um einen Bereich auszuwählen. Ziehe an den Ecken, um ihn anzupassen.</string>
     <string name="reader_apply_crop">Zuschnitt anwenden</string>
     <string name="reader_reset">Zurücksetzen</string>
     <string name="reader_margin">Rand</string>
-    <string name="reader_text_enhancement">Textverbesserung</string>
+    <string name="reader_text_enhancement">Kräftigerer Text</string>
     <string name="reader_text_size">Textgröße</string>
     <string name="reader_text_size_value">Textgröße · %1$s</string>
     <string name="reader_line_spacing">Zeilenabstand</string>
@@ -142,12 +138,11 @@
     <string name="reader_theme_light">Hell</string>
     <string name="reader_theme_sepia">Sepia</string>
     <string name="reader_theme_dark">Dunkel</string>
-    <string name="reader_reading_theme">Lesedesign</string>
-    <string name="reader_embolden">Fetter</string>
+    <string name="reader_embolden">Fetterer Text</string>
     <string name="reader_brightness">Helligkeit</string>
-    <string name="reader_sharpen">Bild schärfen</string>
+    <string name="reader_sharpen">Bilder schärfen</string>
     <string name="reader_watermark_bleaching">Wasserzeichen aufhellen</string>
-    <string name="reader_dark_color_enhancement">Dunkle Farben verstärken</string>
+    <string name="reader_dark_color_enhancement">Dunkles dunkler</string>
     <string name="reader_page_theme">Seitendesign</string>
     <string name="reader_page_theme_auto">Wie die App</string>
     <string name="reader_image_smoothing">Bildglättung</string>
@@ -326,4 +321,12 @@
     <string name="reader_customize_toolbar_hint">Wähle, was in der oberen Leiste erscheint. Was du ausschaltest, findest du unter Mehr.</string>
     <string name="reader_undo_redo">Rückgängig und Wiederholen</string>
     <string name="reader_remove_bookmark">Lesezeichen entfernen</string>
+    <string name="read_aloud">Vorlesen</string>
+    <string name="read_aloud_back">Vorheriger Satz</string>
+    <string name="read_aloud_next">Nächster Satz</string>
+    <string name="read_aloud_close">Vorlesen beenden</string>
+    <string name="read_aloud_no_text">Hier gibt es keinen Text zum Vorlesen.</string>
+    <string name="read_aloud_no_voice">Dieses Gerät hat keine Offline-Stimme für %1$s.</string>
+    <string name="read_aloud_voices">Stimme hinzufügen</string>
+    <string name="playback_speed">Geschwindigkeit: %1$s</string>
 </resources>

@@ -42,14 +42,10 @@ internal fun BoardsGrid(
                     Modifier.padding(top = 6.dp, start = 24.dp, end = 24.dp), fontSize = 13.sp, color = HomeMuted)
             }
         } else {
-            item(key = "title", span = { GridItemSpan(maxLineSpan) }) {
-                SectionHeader("boards", stringResource(Res.string.home_segment_live), boards.size, foldable = false, open = true, onToggle = {})
-            }
             items(boards, key = { "board:${it.id}" }) { board ->
                 LibraryTile(grid, board.title, formatDate(board.updatedAt), stringResource(Res.string.home_options_for, board.title), { options = board },
-                    Modifier.clickable { onOpen(board.id) }.testTag("board-${board.id}"), selected = null) {
+                    Modifier.clickable { onOpen(board.id) }.testTag("board-${board.id}"), selected = null, shape = DeskShape.Canvas) {
                     preview(board.id, Modifier.fillMaxSize())
-                    TileBadge(stringResource(Res.string.boards_badge), Modifier.align(Alignment.TopStart), filled = true)
                 }
             }
         }

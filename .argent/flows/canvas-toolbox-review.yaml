@@ -8,7 +8,7 @@ steps:
   - await: { visible: { id: "confirm-create-notebook" } }
   - await: { idle: true }
   - tap: { id: confirm-create-notebook }
-  - await: { visible: { id: "action-focus-mode" } }
+  - await: { visible: { id: "action-more" } }
   - await: { idle: true }
   - tap:
       id: action-eraser
@@ -27,8 +27,9 @@ steps:
   - await: { idle: true }
   - tap:
       id: action-close-eraser
-  - await: { visible: { id: "action-focus-mode" } }
+  - await: { visible: { id: "action-more" } }
   - await: { idle: true }
+  - tap: { id: rail-shapes }
   - tap: { id: rail-shapes }
   - await: { visible: { id: "action-close-shapes" } }
   - await: { idle: true }
@@ -42,8 +43,10 @@ steps:
   - tap: { id: drawing-rectangle-selection }
   - await: { visible: { text: "Rectangle selection" } }
   - await: { idle: true }
-  - tap:
-      id: action-focus-mode
+  - tap: { id: action-more }
+  - await: { visible: { text: "Focus mode" } }
+  - await: { idle: true }
+  - tap: { text: "Focus mode" }
   - await: { visible: { id: "action-exit-focus-mode" } }
   - await: { idle: true }
   - tap:
@@ -61,14 +64,15 @@ steps:
   - await: { idle: true }
   - tap:
       id: action-exit-focus-mode
-  - await: { visible: { id: "action-focus-mode" } }
+  - await: { visible: { id: "action-more" } }
   - await: { idle: true }
+  - tap: { id: rail-shapes }
   - tap: { id: rail-shapes }
   - await: { visible: { id: "action-close-shapes" } }
   - await: { idle: true }
   - tap:
       id: action-close-shapes
-  - await: { visible: { id: "action-focus-mode" } }
+  - await: { visible: { id: "action-more" } }
   - await: { idle: true }
   - tap: { id: rail-lasso }
   - tap: { id: rail-lasso }
@@ -76,7 +80,7 @@ steps:
   - await: { idle: true }
   - tap:
       id: action-close-lasso
-  - await: { visible: { id: "action-focus-mode" } }
+  - await: { visible: { id: "action-more" } }
   - await: { idle: true }
   - tap:
       id: action-eraser
@@ -86,7 +90,7 @@ steps:
   - await: { idle: true }
   - tap:
       id: action-close-eraser
-  - await: { visible: { id: "action-focus-mode" } }
+  - await: { visible: { id: "action-more" } }
   - await: { idle: true }
   - tap:
       id: action-back-to-notebooks

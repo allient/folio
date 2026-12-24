@@ -25,6 +25,7 @@ internal class HomePreferencesStore(private val context: Context) {
             language = AppLocales.choice(context),
             profession = Professions.stored(preferences.getString(PROFESSION, null)),
             theme = preferences.getString(THEME, null)?.takeIf { it in ThemeModes } ?: defaults.theme,
+            appLock = AppLock.enabled(context),
         )
     }
 

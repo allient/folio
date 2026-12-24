@@ -324,16 +324,14 @@
     <string name="main_opening">Notizbücher werden geöffnet…</string>
     <string name="main_open_failed_title">Deine Notizbücher konnten nicht geöffnet werden</string>
     <string name="main_open_failed_message">Deine vorhandenen lokalen Daten wurden beibehalten. Schließe Folio und öffne es erneut, um es noch einmal zu versuchen.</string>
-    <string name="main_reminder_enabled">Letzte Änderungen wurden seit 3 Tagen nicht gesichert. Prüfe „Intelligente Sicherungen“ in den Einstellungen oder exportiere jetzt eine Kopie.</string>
-    <string name="main_reminder_disabled">Letzte Änderungen wurden seit 3 Tagen nicht gesichert. Aktiviere „Intelligente Sicherungen“, damit Folio Kopien für dich speichert, oder exportiere jetzt eine.</string>
+    <string name="main_reminder_enabled">Seit 3 Tagen nicht gesichert.</string>
+    <string name="main_reminder_disabled">Deine Notizen sind nicht gesichert.</string>
     <string name="main_export_backup">Sicherung exportieren</string>
     <string name="main_settings">Einstellungen</string>
     <string name="main_turn_on">Aktivieren</string>
     <string name="main_save_failed">Änderungen konnten nicht gespeichert werden: %1$s</string>
     <string name="main_retry">Wiederholen</string>
     <string name="main_importing_book">Buch wird importiert…</string>
-    <string name="main_book_read">Gelesen: %1$s</string>
-    <string name="main_book_added">Hinzugefügt: %1$s</string>
     <string name="main_book_new">Neu</string>
     <string name="main_notebook_copy">%1$s (Kopie)</string>
     <string name="main_export_failed">Dieses Notizbuch konnte nicht exportiert werden.</string>
@@ -487,8 +485,6 @@
         <item quantity="one">Letzte Sicherung %1$s · %2$d Version · %3$s</item>
         <item quantity="other">Letzte Sicherung %1$s · %2$d Versionen · %3$s</item>
     </plurals>
-    <string name="tools_scroll_pens_back">Weitere Stifte links</string>
-    <string name="tools_scroll_pens_forward">Weitere Stifte rechts</string>
     <string name="block_text_title">Text</string>
     <string name="block_text_color">Textfarbe</string>
     <string name="block_text_color_named">Textfarbe %1$s</string>

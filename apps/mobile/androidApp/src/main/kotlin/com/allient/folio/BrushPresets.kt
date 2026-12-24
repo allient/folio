@@ -1,7 +1,6 @@
 package com.allient.folio
 
 import android.content.SharedPreferences
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -19,25 +18,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Text
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.testTag
 import java.util.UUID
 
 /** Brush presets in the `editor` preferences, shared by every screen that draws with notebook pens. */
@@ -51,6 +43,8 @@ internal class BrushPresetStore(private val prefs: SharedPreferences) {
             brush.copy(width = if (width.isFinite()) width.coerceIn(.5f, 32f) else brush.width,
                 color = prefs.getInt("brush-${brush.name}-color", brush.color))
         }
+        // A new install starts with four pens; whoever wrote with an older version keeps every one of theirs.
+        val first = if (brushes.any { prefs.contains("brush-${it.name}-width") }) legacy else STARTERS.map { name -> legacy.first { it.name == name } }
         val options = runCatching {
             val json = org.json.JSONArray(prefs.getString("brush-presets-v2", "[]"))
             (0 until json.length()).map { index -> val item = json.getJSONObject(index)
@@ -59,12 +53,14 @@ internal class BrushPresetStore(private val prefs: SharedPreferences) {
                     sensitivity = item.optDouble("sensitivity", .5).toFloat().coerceIn(0f, 1f), presetId = item.getString("id"), label = item.optString("label", type.name),
                     texture = item.optDouble("texture", .65).toFloat(), grain = item.optDouble("grain", 1.0).toFloat(),
                     angle = item.optDouble("angle", 0.0).toFloat(), variant = item.optString("variant", ""))
-            }.distinctBy { it.presetId }.ifEmpty { legacy }
+            }.distinctBy { it.presetId }.ifEmpty { first }
         }.getOrDefault(legacy)
         val ids = (0 until options.size).mapNotNull { prefs.getString("brush-preset-id-$it", null) }
         val ordered = (ids.mapNotNull { id -> options.firstOrNull { it.presetId == id } } + options.filter { brush -> ids.none { it == brush.presetId } }).distinctBy { it.presetId }
         return Snapshot(options, ordered)
     }
+
+    private companion object { val STARTERS = listOf("Pen", "Fountain pen", "Pencil", "Highlighter") }
 
     fun save(options: List<BrushStyle>, presets: List<BrushStyle>) {
         prefs.edit().apply {
@@ -133,8 +129,8 @@ internal fun rememberBrushPresetsState(prefs: SharedPreferences, key: Any? = nul
 }
 
 /**
- * The top-bar brush strip: as many 36dp presets as fit (at most [maxVisible]); more scroll, with faded edges and ‹ ›
- * buttons so the strip shows it scrolls. A long press lifts a pen: letting go opens its [settings] (like the reader),
+ * The pens standing in the top bar: at most [maxVisible]; when there are more, half of the next one shows at a faded edge
+ * and the strip scrolls. A long press lifts a pen: letting go opens its [settings] (like the reader),
  * moving it reorders. Tapping the selected preset again (when [reselectOpensSettings]) also toggles the settings.
  */
 @Composable
@@ -144,8 +140,7 @@ internal fun BrushPresetBar(
     onMove: (id: String, direction: Int) -> Boolean, modifier: Modifier = Modifier,
     settings: @Composable () -> Unit,
 ) {
-    Box(modifier) { Row(verticalAlignment = Alignment.CenterVertically) {
-        val slotPx = with(LocalDensity.current) { 36.dp.toPx() }
+    Box(modifier) {
         val listState = rememberLazyListState()
         // Reordering is tracked on the strip, whose coordinates stay put while pens swap places: the lifted pen moves to
         // the slot under the finger. A long press let go without moving opens that pen's settings.
@@ -180,33 +175,27 @@ internal fun BrushPresetBar(
             if (index >= 0 && visible.isNotEmpty() && (index <= visible.first().index || index >= visible.last().index))
                 listState.animateScrollToItem((index - 2).coerceAtLeast(0))
         }
-        val scope = rememberCoroutineScope()
         val scrollable = listState.canScrollBackward || listState.canScrollForward
-        val step = slotPx * 3
-        if (scrollable) ScrollHint("‹", stringResource(R.string.tools_scroll_pens_back), listState.canScrollBackward) { scope.launch { listState.animateScrollBy(-step) } }
-        LazyRow(Modifier.weight(1f, fill = false).widthIn(max = (36 * presets.size.coerceIn(1, maxVisible) - 4).dp).height(36.dp).horizontalFadeEdges(listState, scrollable, fade = 18.dp).then(reorder),
-            state = listState, userScrollEnabled = liftedId == null, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        LazyRow(Modifier.width(if (presets.size > maxVisible) PenSlot * maxVisible + PenSlot / 2 else PenSlot * presets.size).height(EditorBarHeight).horizontalFadeEdges(listState, scrollable, fade = 18.dp).then(reorder),
+            state = listState, userScrollEnabled = liftedId == null) {
             items(presets, key = { it.presetId }) { brush ->
-                BrushPreset(brush.name, brush.width, brush.color, highlighted && selectedId == brush.presetId,
-                    id = brush.presetId, modifier = Modifier.animateItem(),
-                    onClick = { if (selectedId == brush.presetId && reselectOpensSettings) onSettingsOpenChange(!settingsOpen) else onSelect(brush) },
-                    lifted = liftedId == brush.presetId, reorderable = false)
+                PenPreset(brush, highlighted && selectedId == brush.presetId, lifted = liftedId == brush.presetId, modifier = Modifier.animateItem()) {
+                    if (selectedId == brush.presetId && reselectOpensSettings) onSettingsOpenChange(!settingsOpen) else onSelect(brush)
+                }
             }
-        }
-        if (scrollable) ScrollHint("›", stringResource(R.string.tools_scroll_pens_forward), listState.canScrollForward) { scope.launch { listState.animateScrollBy(step) } }
         }
         DropdownMenu(settingsOpen, onDismissRequest = { onSettingsOpenChange(false) },
             modifier = Modifier.penPressureFilter().width(400.dp).heightIn(max = 900.dp)) { settings() }
     }
 }
 
-/** A slim ‹ or › beside a scrolling strip: it shows there is more and scrolls by a few items. */
+/** One pen of the bar. Its width and type are read out, not printed: the drawing and its colour tell pens apart. */
 @Composable
-private fun ScrollHint(symbol: String, label: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(Modifier.width(18.dp).height(36.dp).clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = label },
-        contentAlignment = Alignment.Center) {
-        Text(symbol, fontSize = 20.sp, color = if (enabled) ChromeInk else Color(0xFFCCCCCC))
-    }
+private fun PenPreset(brush: BrushStyle, inUse: Boolean, lifted: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val description = stringResource(R.string.tools_brush_preset_description, brush.name, stringResource(R.string.tools_decimal, brush.width))
+    // No press, hover or focus overlay: it could stay on a pen and look like a second selection.
+    StandingPen(brush.name, Color(brush.color), inUse, lifted, modifier.testTag("preset-${stableControlSlug(brush.presetId)}")
+        .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick).semantics { contentDescription = description; selected = inUse })
 }
 
 /** Ends a long press on the strip: let go without moving, it picks that pen and opens its settings. */

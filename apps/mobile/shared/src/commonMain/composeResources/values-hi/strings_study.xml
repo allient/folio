@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sidebar_today">पढ़ाई</string>
+    <string name="home_new">नया</string>
+    <string name="nav_library">लाइब्रेरी</string>
+    <string name="nav_folders">फ़ोल्डर</string>
+    <string name="nav_search">खोजें</string>
+    <string name="home_page_chip">पेज %1$d</string>
+    <string name="home_page_of">/ %1$d</string>
+    <string name="study_start">सत्र शुरू करें</string>
+    <string name="study_continue">जारी रखें</string>
+    <string name="study_length">सत्र की अवधि</string>
+    <string name="study_read">%1$s पढ़ें</string>
+    <string name="study_map">%1$s पर काम करें</string>
+    <string name="study_now">अभी</string>
+    <string name="study_empty_title">आपका अगला सत्र यहाँ दिखेगा</string>
+    <string name="study_empty_text">कोई किताब खोलें, अनंत कैनवास शुरू करें, या कार्ड बनाने के लिए पेज का कोई हिस्सा ढकें।</string>
+    <string name="study_exams">परीक्षाएँ</string>
+    <string name="study_add_exam">परीक्षा की तारीख जोड़ें</string>
+    <string name="study_exam_which">यह किस फ़ोल्डर के लिए है?</string>
+    <string name="study_exam_folder_hint">परीक्षा की तारीख किसी फ़ोल्डर से जुड़ती है, ताकि Folio दिखा सके कि उसके कितने कार्ड आपको याद हैं।</string>
+    <string name="study_exam_no_folders">पहले एक फ़ोल्डर बनाएँ, फिर उसे परीक्षा की तारीख दें।</string>
+    <string name="study_exam_remove">तारीख हटाएँ</string>
+    <string name="study_exam_save">सेव करें</string>
+    <string name="study_exam_today">आज</string>
+    <string name="study_exam_tomorrow">कल</string>
+    <string name="study_exam_edit">%1$s की परीक्षा की तारीख बदलें</string>
+    <string name="study_remembered">%2$d में से %1$d कार्ड याद हैं</string>
+    <string name="study_no_cards_yet">इस फ़ोल्डर में अभी कोई कार्ड नहीं</string>
+    <string name="study_make_cards">कार्ड बनाने के लिए कोई पेज खोलें और अभ्यास, फिर आवरण बनाएँ चुनें।</string>
+    <string name="study_step_review">दोहराएँ</string>
+    <string name="study_step_read">पढ़ें</string>
+    <string name="study_step_map">नक्शा</string>
+    <string name="study_pause">रोकें</string>
+    <string name="study_resume">फिर शुरू करें</string>
+    <string name="study_next">अगला: %1$s</string>
+    <string name="study_finish">समाप्त</string>
+    <string name="study_end">सत्र समाप्त करें</string>
+    <string name="study_time_up">समय पूरा</string>
+    <string name="study_time_left">%1$s बाकी</string>
+    <plurals name="study_minutes">
+        <item quantity="one">%1$d मिनट</item>
+        <item quantity="other">%1$d मिनट</item>
+    </plurals>
+    <plurals name="study_review_cards">
+        <item quantity="one">%1$d कार्ड दोहराएँ</item>
+        <item quantity="other">%1$d कार्ड दोहराएँ</item>
+    </plurals>
+    <plurals name="study_exam_days">
+        <item quantity="one">%1$d दिन में</item>
+        <item quantity="other">%1$d दिनों में</item>
+    </plurals>
+    <string name="study_reminder">रोज़ का रिमाइंडर</string>
+    <string name="study_reminder_off">बंद</string>
+    <string name="study_reminder_at">लगभग %1$s</string>
+    <string name="study_reminder_text">जब कार्ड दोहराने हों तो Folio दिन में एक बार बताता है। जिस दिन कुछ न हो, वह चुप रहता है।</string>
+    <string name="study_reminder_on">चालू करें</string>
+    <string name="study_reminder_save">सहेजें</string>
+    <string name="study_reminder_turn_off">बंद करें</string>
+    <string name="study_reminder_blocked">Folio की सूचनाएँ बंद हैं, इसलिए रिमाइंडर नहीं दिख सकता।</string>
+    <string name="study_reminder_allow">सेटिंग खोलें</string>
+</resources>

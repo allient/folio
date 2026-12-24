@@ -50,6 +50,8 @@ class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(AppLocales.wrap(newBase))
     private val penFilter = PenPressureFilter()
     private lateinit var updates: PlayUpdates
+    /** What a tap on the reminder or the widget asked for, until the library has loaded and does it ([AppShortcut]). */
+    private var shortcut by mutableStateOf<String?>(null)
 
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean = penFilter.dispatch(event) { super.dispatchTouchEvent(it) }
 
@@ -86,6 +88,7 @@ class MainActivity : ComponentActivity() {
         val repository = ViewModelProvider(this)[NotebookViewModel::class.java]
         val backup = ViewModelProvider(this)[LocalBackupViewModel::class.java]
         val reader = ViewModelProvider(this)[ReaderViewModel::class.java]
+        val sync = ViewModelProvider(this)[SyncViewModel::class.java]
         LocalBackupScheduler.observeProcess(this)
         updates = PlayUpdates(this)
         if (savedInstanceState == null) updates.check()
@@ -93,7 +96,7 @@ class MainActivity : ComponentActivity() {
             androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue, LocalInAppBrowser provides { url -> openInAppBrowser(url) },
                 LocalPenButtonTest provides { startActivity(android.content.Intent(this, PenButtonTestActivity::class.java)) }) {
                 Box(Modifier.fillMaxSize()) {
-                    FolioApp(repository, backup, reader)
+                    FolioApp(repository, backup, sync, reader, shortcut) { shortcut = null }
                     UpdateReadyBar(updates)
                     UsageStatsPrompt()
                 }
@@ -113,6 +116,7 @@ class MainActivity : ComponentActivity() {
      * Telegram, WhatsApp, Gmail or a file manager). Word and PowerPoint become notebooks; PDF and EPUB open in the reader.
      */
     private fun openViewIntent(intent: android.content.Intent) {
+        intent.getStringExtra(AppShortcut.EXTRA)?.let { shortcut = it }
         val uris = when (intent.action) {
             android.content.Intent.ACTION_VIEW -> listOfNotNull(intent.data)
             android.content.Intent.ACTION_SEND -> listOfNotNull(androidx.core.content.IntentCompat.getParcelableExtra(intent, android.content.Intent.EXTRA_STREAM, android.net.Uri::class.java))
@@ -168,7 +172,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel, reader: ReaderViewModel) {
+private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel, sync: SyncViewModel, reader: ReaderViewModel, shortcut: String?, onShortcutDone: () -> Unit) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val files = remember(context) { NotebookFiles(context.applicationContext) }
@@ -177,8 +181,14 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     val homeStore = remember(context) { HomePreferencesStore(context.applicationContext) }
     var homePreferences by remember { mutableStateOf(homeStore.read()) }
     val appVersion = remember(context) { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: resources.getString(R.string.main_version_unknown) }
-    val dateFormat = remember { java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US) }
+    fun day(time: Long) = friendlyDate(time, System.currentTimeMillis())
+    val study = remember(context) { StudyStore.get(context) }
+    val studyDay = rememberStudyToday()
+    // The review on screen: null is none, "" every due card, else one notebook's cards.
+    var reviewing by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingReaderFolderId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The reader closed because its step of the study session is over: the next one opens here.
+    var studyNext by rememberSaveable { mutableStateOf(false) }
     val readBook = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         // Re-reading every notebook took seconds behind a full-screen spinner. Only reload when the reader's notebook
         // editor saved something, and keep the library on screen meanwhile.
@@ -186,6 +196,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
         if (result.data?.getBooleanExtra(ReaderActivity.EXTRA_NOTEBOOKS_CHANGED, true) != false) repository.reload(showLoading = false)
         // Closing the reader is a natural pause: back up its notes and highlights soon, if anything changed.
         LocalBackupScheduler.soon(context)
+        if (result.data?.getBooleanExtra(ReaderActivity.EXTRA_STUDY_NEXT, false) == true) studyNext = true
     }
     val boardStore = remember(context) { LiveBoardStore(context.applicationContext) }
     // index.json is read off the main thread: the Live tab is empty for a moment, then fills.
@@ -196,7 +207,8 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     val boardScreen = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { refreshBoards() }
     fun openBoard(id: String) = boardScreen.launch(android.content.Intent(context, LiveBoardActivity::class.java).putExtra(LiveBoardActivity.EXTRA_BOARD_ID, id))
     fun openReader(id: String) {
-        readBook.launch(android.content.Intent(context, ReaderActivity::class.java).putExtra("documentId", id))
+        // A book opens with its bars showing, so what can be done is seen; a tap on the page puts them away. In a session the page comes first.
+        readBook.launch(android.content.Intent(context, ReaderActivity::class.java).putExtra("documentId", id).putExtra("showReaderControls", study.run == null))
     }
     LaunchedEffect(reader.importedId) {
         reader.importedId?.let { id -> reader.importedId = null; openReader(id) }
@@ -214,6 +226,10 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     // The New note sheet's last colour, size and orientation, and the custom colours used lately.
     val paperStore = remember(context) { PaperColourStore(context) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showSync by rememberSaveable { mutableStateOf(false) }
+    // Not only folders on the device: a provider such as Nextcloud's is a folder that other devices see.
+    val chooseSyncFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> if (uri != null) sync.choose(uri) }
+    SyncWhileInLibrary(sync, repository, inLibrary = openNotebookId == null && reviewing == null)
     var showPenSettings by remember { mutableStateOf(false) }
     if (showPenSettings) GlobalPenSettingsDialog { showPenSettings = false }
     var enableAfterFolderChoice by rememberSaveable { mutableStateOf(true) }
@@ -235,6 +251,11 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
         if (uri != null) repository.importDocument(uri, pendingNotebookFolderId)
         pendingNotebookFolderId = null
     }
+    val scanPaper = rememberDocumentScanner(onUnavailable = { importError = it }, onScanned = { scan ->
+        AppAnalytics.event("notebook_created", "kind" to "scan")
+        scan.pdf?.let { repository.importDocument(it, pendingNotebookFolderId, resources.getString(R.string.scan_title, localDate("MMMd", System.currentTimeMillis()))) }
+        pendingNotebookFolderId = null
+    })
     val importDocument = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             if (withContext(Dispatchers.IO) { isReaderDocument(context, uri) }) {
@@ -245,6 +266,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
             if (archiveType == "library") repository.importLibraryDocument(uri) else repository.importDocument(uri)
         }
     }
+    val changeLock = rememberAppLockChange { homePreferences = homeStore.read() }
     val chooseBackupFolder = rememberLauncherForActivityResult(object : ActivityResultContracts.OpenDocumentTree() {
         override fun createIntent(context: android.content.Context, input: Uri?): android.content.Intent =
             super.createIntent(context, input).putExtra(android.content.Intent.EXTRA_LOCAL_ONLY, true)
@@ -269,7 +291,10 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
         if (repository.isSaving || backup.running || pendingLibraryBackup != null) return
         scope.launch {
             try {
-                val archive = withContext(Dispatchers.IO) { files.exportLibraryBackup(repository.notebooks, repository.library) }
+                val archive = withContext(Dispatchers.IO) {
+                    val password = BackupPassword(context).key()
+                    files.exportLibraryBackup(repository.notebooks, repository.library).let { if (password == null) it else SealedBackup.sealFile(it, password) }
+                }
                 pendingLibraryBackup = archive.absolutePath
                 val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())
                 backupPickerOpenedAt = System.currentTimeMillis()
@@ -319,9 +344,47 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
         reader.purgeTrash(now, homePreferences.trashRetentionDays, purge.removedFolderIds)
     }
     val current = notebooks.firstOrNull { it.id == openNotebookId && it.deletedAt == 0L }
-    BackHandler(enabled = current == null && homeBack != null && !importing) { homeBack?.invoke() }
+    /** Opens what the session's step is about, or goes back to the library when the session is over. */
+    fun openStudy(step: com.allient.folio.StudyStep?) {
+        reviewing = null; openNotebookId = null; showSettings = false; showSync = false
+        when (step?.kind) {
+            StudyStepKind.Review -> reviewing = ""
+            StudyStepKind.Read -> if (reader.documents.any { it.id == step.target && it.deletedAt == 0L }) openReader(step.target)
+            StudyStepKind.Map -> if (repository.notebooks.any { it.id == step.target && it.deletedAt == 0L }) { repository.markOpened(step.target); openNotebookId = step.target }
+            null -> Unit
+        }
+    }
+    fun openStep() = openStudy(study.run?.current)
+    LaunchedEffect(studyNext, repository.loading) { if (studyNext && !repository.loading) { studyNext = false; openStep() } }
+    LaunchedEffect(shortcut, repository.loading, reader.loading) {
+        if (shortcut == null || repository.loading || reader.loading || repository.loadError != null) return@LaunchedEffect
+        onShortcutDone(); showSettings = false; showSync = false; reviewing = null
+        when (shortcut) {
+            AppShortcut.REVIEW -> { openNotebookId = null; if (studyCards(repository.notebooks, studyToday()).any { it.due > 0 }) reviewing = "" }
+            AppShortcut.LAST -> studySummary(repository.notebooks, reader.documents).last?.let { last ->
+                if (last.kind == "note") { repository.markOpened(last.id); openNotebookId = last.id } else { openNotebookId = null; openReader(last.id) }
+            }
+            AppShortcut.NEW_NOTE -> {
+                val created = Notebook(title = resources.getString(R.string.quick_note_title, localDate("MMMd", System.currentTimeMillis())), openedAt = System.currentTimeMillis())
+                repository.saveNotes(listOf(created) + repository.notebooks)
+                AppAnalytics.event("notebook_created", "kind" to "widget")
+                openNotebookId = created.id
+            }
+        }
+    }
+    // The reminder and the widget read this instead of the library. It waits for a pause, so writing never pays for it.
+    LaunchedEffect(repository.notebooks, reader.documents, repository.loading, reader.loading) {
+        if (repository.loading || reader.loading || repository.loadError != null) return@LaunchedEffect
+        kotlinx.coroutines.delay(1500)
+        val notes = repository.notebooks; val books = reader.documents
+        withContext(Dispatchers.Default) { if (StudySummaryStore(context).write(studySummary(notes, books))) StudyWidget.refresh(context) }
+    }
+    val reminder = rememberReminderHost()
+    BackHandler(enabled = current == null && reviewing != null && !importing) { reviewing = null }
+    BackHandler(enabled = current == null && reviewing == null && homeBack != null && !importing) { homeBack?.invoke() }
     BackHandler(enabled = current != null && !importing) { openNotebookId = null }
     BackHandler(enabled = showSettings && !importing) { showSettings = false }
+    BackHandler(enabled = showSync && !importing) { showSync = false }
 
     // The opening animation plays only on a fresh start: when Android brings the app back (the activity is restored, or a new one is
     // made in a process that already showed it) the screen is the finished mark with no sequence.
@@ -339,20 +402,29 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     Text(stringResource(R.string.main_open_failed_message), Modifier.padding(top = 14.dp))
                     Text(repository.loadError.orEmpty(), Modifier.padding(top = 14.dp), color = ChromeMuted, fontSize = 12.sp)
                 }
+                showSync -> {
+                    val settings = sync.state
+                    com.allient.folio.home.SyncScreen(com.allient.folio.home.SyncUi(settings.on, settings.folderName?.label(resources),
+                        if (settings.lastSuccess > 0) stringResource(R.string.sync_last, backupDate(resources, settings.lastSuccess)) else "",
+                        sync.running, sync.preparing, settings.locked, sync.error ?: SyncProblems.message(resources, settings).takeIf { settings.on },
+                        sync.setup?.let { com.allient.folio.home.SyncUi.Setup(it.locked, it.wrong) }, SealedBackup.SHORTEST_PASSWORD),
+                        onBack = { showSync = false; sync.clearError() }, onChooseFolder = { chooseSyncFolder.launch(settings.folderUri?.let { LocalBackupStore.initialFolder(it) }) },
+                        onSync = { sync.sync(repository.syncLibrary) }, onTurnOff = sync::turnOff, onAnswer = sync::answer, onCancelSetup = sync::cancelSetup)
+                }
                 showSettings -> {
                     val settings = backup.state
                     com.allient.folio.home.BackupSettingsScreen(
                         state = com.allient.folio.home.BackupSettingsUi(
                             enabled = settings.enabled, folder = settings.folderName?.label(resources),
                             status = backupStatus(resources, settings.mostRecentBackup, backup.versions),
-                            keep = settings.keep, keepOptions = BackupRetention.LIMITS,
+                            keep = settings.keep, keepOptions = BackupRetention.LIMITS, protected = backup.protected, protecting = backup.protecting, shortestPassword = SealedBackup.SHORTEST_PASSWORD,
                             lastFile = settings.mostRecentFile, running = backup.running, choosingFolder = backup.choosingFolder,
                             error = backup.folderError ?: BackupProblems.message(resources, settings), savingNotes = repository.isSaving,
                             versions = backup.versions.map { com.allient.folio.home.BackupVersionUi(it.id, backupDate(resources, it.createdAt), formatBackupSize(resources, it.size)) },
                         ),
                         onBack = { showSettings = false },
                         onKeep = backup::keepBackups,
-                        onDeleteVersion = backup::deleteVersion,
+                        onDeleteVersion = backup::deleteVersion, onPassword = backup::setPassword,
                         onEnabled = { if (it) openBackupFolderPicker(true) else backup.disable() },
                         onChooseFolder = { openBackupFolderPicker(settings.enabled) },
                         onBackUpNow = backup::backUpNow,
@@ -362,17 +434,32 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onRestoreVersion = { id -> repository.importLibraryDocument(Uri.parse(id)) },
                     )
                 }
+                current == null && reviewing != null -> Column(Modifier.fillMaxSize()) {
+                    StudySessionBar(study, onNext = ::openStep)
+                    val run = study.run
+                    val began = remember { run != null }
+                    // Ending the session ends its review as well.
+                    if (began && run == null) LaunchedEffect(Unit) { reviewing = null }
+                    ReviewScreen(notebooks, studyDay, reviewing?.takeIf { it.isNotEmpty() },
+                        onReview = { card, review -> repository.saveNotes(repository.notebooks.map { note -> if (note.id != card.notebookId) note else note.copy(pages = note.pages.map { page ->
+                            if (page.id != card.pageId) page else page.copy(blocks = page.blocks.map { if (it.id == card.coverId) it.copy(review = review) else it }) }) }) },
+                        onOpenPage = { card -> repository.markOpened(card.notebookId, card.pageId); openNotebookId = card.notebookId },
+                        onClose = { reviewing = null },
+                        doneLabel = run?.steps?.getOrNull(run.step + 1)?.let { studyStepName(it.kind) } ?: stringResource(R.string.editor_study_done),
+                        onDone = { if (run != null) { study.update(run.next(System.currentTimeMillis())); openStep() } else reviewing = null },
+                        inSession = run != null)
+                }
                 current == null -> libraryStateHolder.SaveableStateProvider("library") { Column(Modifier.fillMaxSize()) {
-                    if (backupReminder) {
-                        Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).testTag("backup-reminder"), shape = RoundedCornerShape(16.dp), color = FolioColors.WarningContainer) {
-                            Row(Modifier.padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(if (backup.state.enabled) R.string.main_reminder_enabled else R.string.main_reminder_disabled),
-                                    Modifier.weight(1f), fontSize = 13.sp, color = FolioColors.Ink)
-                                TextButton(onClick = ::exportFullLibraryBackup, enabled = !repository.isSaving && !backup.running) { Text(stringResource(R.string.main_export_backup)) }
-                                if (backup.state.enabled) TextButton(onClick = { showSettings = true }, Modifier.testTag("backup-reminder-settings")) { Text(stringResource(R.string.main_settings)) }
-                                else Button(onClick = { showSmartBackupGuide = true }, Modifier.testTag("backup-reminder-turn-on"), enabled = !backup.choosingFolder) { Text(stringResource(R.string.main_turn_on)) }
-                            }
-                        }
+                    val banner: @Composable () -> Unit = {
+                    if (backupReminder) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 12.dp).background(FolioColors.SurfaceRaised, RoundedCornerShape(14.dp)).padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp).testTag("backup-reminder"),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        com.allient.folio.LucideGlyph(FolioIcons.Backup, Modifier.size(22.dp), FolioColors.Ink)
+                        Text(stringResource(if (backup.state.enabled) R.string.main_reminder_enabled else R.string.main_reminder_disabled),
+                            Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 14.sp, lineHeight = 19.sp, color = FolioColors.Ink)
+                        // A phone has room for the one thing to do; exporting a copy is in the library menu too.
+                        if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) TextButton(onClick = ::exportFullLibraryBackup, enabled = !repository.isSaving && !backup.running) { Text(stringResource(R.string.main_export_backup), color = FolioColors.Ink) }
+                        if (backup.state.enabled) TextButton(onClick = { showSettings = true }, Modifier.testTag("backup-reminder-settings")) { Text(stringResource(R.string.main_settings)) }
+                        else TextButton(onClick = { showSmartBackupGuide = true }, Modifier.testTag("backup-reminder-turn-on"), enabled = !backup.choosingFolder) { Text(stringResource(R.string.main_turn_on), fontWeight = FontWeight.SemiBold) }
                     }
                     if (repository.saveError != null) {
                         Row(Modifier.fillMaxWidth().background(FolioColors.DangerContainer).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -384,14 +471,12 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         LinearProgressIndicator(Modifier.weight(1f), color = ChromeInk)
                         Text(stringResource(R.string.main_importing_book), Modifier.padding(start = 12.dp), fontSize = 12.sp, color = ChromeMuted)
                     }
+                    }
                     val homeBooks = remember(reader.documents, resources) { reader.documents.map { doc ->
                         com.allient.folio.home.HomeBook(doc.id, doc.title, doc.author, doc.format, doc.folderId, doc.favorite, doc.openedAt, doc.createdAt.takeIf { it > 0 } ?: doc.openedAt,
-                            when {
-                                doc.openedAt > 0 -> resources.getString(R.string.main_book_read, dateFormat.format(java.util.Date(doc.openedAt)))
-                                doc.createdAt > 0 -> resources.getString(R.string.main_book_added, dateFormat.format(java.util.Date(doc.createdAt)))
-                                else -> resources.getString(R.string.main_book_new)
-                            },
-                            doc.progress.toFloat(), doc.pageCount, !java.io.File(doc.path).isFile, doc.deletedAt)
+                            if (doc.openedAt > 0) day(doc.openedAt) else if (doc.createdAt > 0) day(doc.createdAt) else resources.getString(R.string.main_book_new),
+                            doc.progress.toFloat(), doc.pageCount, !java.io.File(doc.path).isFile, doc.deletedAt,
+                            page = if (doc.openedAt > 0 && doc.pageCount > 0 && doc.format == "pdf") kotlin.math.round(doc.progress * doc.pageCount).toInt().coerceIn(1, doc.pageCount) else 0)
                     } }
                     // Handwriting is read only while the library shows, so it never competes with the pen.
                     var inkText by remember { mutableStateOf(emptyMap<String, String>()) }
@@ -407,17 +492,28 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             ) { texts -> withContext(Dispatchers.Main) { inkText = texts } }
                         }
                     }
-                    com.allient.folio.home.NotebookHome(
-                        notebooks = notebooks.map { note -> com.allient.folio.home.HomeNotebook(
+                    val cards = remember(notebooks, studyDay) { studyCards(notebooks, studyDay) }
+                    val today = com.allient.folio.home.TodayHost(studyDay, cards, study.length, study::chooseLength, study.run, System::currentTimeMillis,
+                        onStart = { steps -> if (steps.isNotEmpty()) { study.update(StudyRun(steps, startedAt = System.currentTimeMillis())); openStep() } },
+                        onContinue = { study.run?.let { study.update(it.resume(System.currentTimeMillis())) }; openStep() },
+                        onEnd = { study.update(null) },
+                        onOpen = ::openStudy,
+                        cardPreview = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { CardPreview(it, studyDay, modifier) } },
+                        reminder = reminder)
+                    val homeNotebooks = remember(notebooks, inkText, resources, studyDay) { notebooks.map { note -> com.allient.folio.home.HomeNotebook(
                             note.id, note.title, note.pages.size, note.folderId, note.favorite, note.openedAt, note.updatedAt,
-                            dateFormat.format(java.util.Date(note.updatedAt)),
+                            day(note.updatedAt),
                             (note.tags + note.pages.flatMap { page -> page.strokes.flatMap { it.tags } }).distinct(),
-                            note.pages.joinToString(" ") { page -> page.outline + " " + page.texts.joinToString(" ") { it.text } } + " " + inkText[note.id].orEmpty(),
+                            note.pages.joinToString(" ") { page -> page.outline + " " + page.texts.joinToString(" ") { it.text } } + note.attachments.joinToString("") { " " + it.transcript } + " " + inkText[note.id].orEmpty(),
                             currentPage = note.pages.indexOfFirst { it.id == note.lastViewedPageId }.coerceAtLeast(0) + 1,
-                            infinite = note.infiniteCanvas, createdAt = note.createdAt, deletedAt = note.deletedAt,
-                        ) },
+                            infinite = note.infiniteCanvas, createdAt = note.createdAt, deletedAt = note.deletedAt, pageAspect = note.widePageAspect ?: 0f,
+                        ) } }
+                    com.allient.folio.home.NotebookHome(
+                        today = today, banner = banner,
+                        notebooks = homeNotebooks,
                         books = homeBooks,
-                        bookCover = { id, modifier -> reader.documents.firstOrNull { it.id == id }?.let { BookCover(it, modifier) } },
+                        bookCover = { id, modifier -> reader.documents.firstOrNull { it.id == id }?.let { doc ->
+                            BookCover(doc, modifier, repository.library.folders.firstOrNull { it.id == doc.folderId && it.deletedAt == 0L }?.let { com.allient.folio.home.BookCloth.folderCloth(it.color) } ?: com.allient.folio.home.BookCloth.clothFor(doc.id)) } },
                         onOpenBook = ::openReader,
                         boards = homeBoards,
                         boardPreview = { id, modifier -> LiveBoardPreview(boardStore, id, homeBoards.firstOrNull { it.id == id }?.updatedAt ?: 0L, modifier) },
@@ -427,7 +523,10 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onDeleteBoard = { id -> boardScope.launch { withContext(kotlinx.coroutines.Dispatchers.IO) { boardStore.delete(id) }; refreshBoards() } },
                         canvasOpeningZoom = canvasOpeningZoom,
                         onCanvasOpeningZoom = { canvasOpeningZoom = it; editorPreferences.edit().putFloat("canvas-opening-zoom", it).apply() },
-                        onImportPdfNotebook = { folderId -> pendingNotebookFolderId = folderId; importPdfNotebook.launch(arrayOf("application/pdf", "application/epub+zip") + NOTEBOOK_ONLY_IMPORTS.values) },
+                        onImportPdfNotebook = { folderId -> pendingNotebookFolderId = folderId; importPdfNotebook.launch(arrayOf("application/pdf", "application/epub+zip") + NOTEBOOK_ONLY_IMPORTS.values.distinct() +
+                            // Android knows no type for an Anki deck, so files without one of their own can be picked too.
+                            arrayOf("application/octet-stream", "application/zip")) },
+                        onScan = { folderId -> pendingNotebookFolderId = folderId; scanPaper() },
                         onImportBook = { folderId ->
                             pendingReaderFolderId = folderId
                             importBook.launch(arrayOf("application/pdf", "application/epub+zip"))
@@ -470,7 +569,8 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         // The usage-statistics choice lives in AppAnalytics (the first-run prompt can change it).
                         preferences = homePreferences.copy(shareUsageStats = AppAnalytics.collecting),
                         professionPromptReady = !AppAnalytics.choicePending,
-                        onPreferencesChange = {
+                        onPreferencesChange = change@{
+                            if (it.appLock != homePreferences.appLock) { changeLock(it.appLock); return@change }
                             if (it.shareUsageStats != AppAnalytics.collecting) AppAnalytics.setEnabled(it.shareUsageStats)
                             // Which field people pick (a fixed id such as "medical"; "general" is Skip, closing the dialog or Something else).
                             if (it.profession != homePreferences.profession && it.profession != Professions.UNSET)
@@ -480,7 +580,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             if (it.language != AppLocales.choice(context)) (context as? android.app.Activity)?.let { activity -> AppLocales.choose(activity, it.language) }
                         },
                         now = System::currentTimeMillis,
-                        formatDate = { dateFormat.format(java.util.Date(it)) },
+                        formatDate = ::day,
                         appVersion = appVersion,
                         onBackAction = { homeBack = it },
                         settings = repository.library,
@@ -534,6 +634,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             }
                         } },
                         onOpenSettings = { showSettings = true },
+                        onOpenSync = { showSync = true },
                         onOpenPenSettings = { showPenSettings = true },
                         onExportLibraryBackup = ::exportFullLibraryBackup,
                         templatePreview = { id, modifier -> NotebookPageThumbnail(NotebookPage(template = id), modifier) },
@@ -549,11 +650,11 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         newNoteMemory = paperStore.read(), onNewNoteMemory = { change -> paperStore.update(change) },
                         colourPicker = { initial, onDismiss, onApply -> BrushColorPicker(initial, onDismiss, {}, paper = true, onNamedApply = onApply) },
                         thumbnail = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { note ->
-                            (note.pages.firstOrNull { it.id == note.lastViewedPageId } ?: note.pages.firstOrNull())?.let { NotebookPageThumbnail(it, modifier, pageAspect = note.widePageAspect) }
+                            (note.pages.firstOrNull { it.id == note.lastViewedPageId } ?: note.pages.firstOrNull())?.let { NotebookPageThumbnail(it, modifier, bordered = false, pageAspect = note.widePageAspect) }
                         } },
                     )
                 } }
-                else -> NotebookEditor(
+                else -> Column(Modifier.fillMaxSize()) { StudySessionBar(study, onNext = ::openStep); Box(Modifier.weight(1f)) { NotebookEditor(
                     notebook = current,
                     repository = repository,
                     onBack = { openNotebookId = null },
@@ -566,7 +667,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     onNotebookChange = { changed -> repository.saveNotes(repository.notebooks.map { if (it.id == changed.id) changed else it }) },
                     saveError = repository.saveError,
                     startInFocusMode = homePreferences.startFullscreen,
-                )
+                ) } }
             }
             androidx.compose.animation.AnimatedVisibility(repository.loading || !openingDone, enter = androidx.compose.animation.EnterTransition.None,
                 exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(300))) {
@@ -585,6 +686,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     }
                 }
             }
+            repository.libraryPasswordPrompt?.let { LibraryPasswordDialog(it.wrong, repository::answerLibraryPassword) }
             repository.officeImportPrompt?.let { OfficeImportDialog(it.landscape, repository::answerOfficeImport) }
             repository.fontDownloadPrompt?.let { prompt -> FontDownloadDialog(prompt, repository::answerFontDownload) }
             ownFlow.Dialogs()
@@ -619,6 +721,30 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
             }
         }
     }
+}
+
+/** Syncs when the library appears and every few minutes while it stays; leaving Folio sends this device's changes. */
+@Composable
+private fun SyncWhileInLibrary(sync: SyncViewModel, repository: NotebookViewModel, inLibrary: Boolean) {
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val active by lifecycle.currentStateFlow.collectAsState()
+    val here = inLibrary && active.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+    androidx.compose.runtime.DisposableEffect(here) { repository.syncMayReplace = here; onDispose { repository.syncMayReplace = false } }
+    LaunchedEffect(here, sync.ready, repository.loading) {
+        if (!here || repository.loading || repository.loadError != null) return@LaunchedEffect
+        while (true) { sync.sync(repository.syncLibrary); kotlinx.coroutines.delay(3 * 60_000L) }
+    }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { sync.sync(repository.syncLibrary, receive = false) }
+}
+
+/** The password of a protected backup made on another device, or before the app was installed again. */
+@Composable
+private fun LibraryPasswordDialog(wrong: Boolean, onAnswer: (String?) -> Unit) {
+    var password by remember { mutableStateOf("") }
+    AlertDialog(onDismissRequest = { onAnswer(null) }, title = { Text(stringResource(R.string.restore_password_title)) },
+        text = { com.allient.folio.home.PasswordField(password, { password = it }, stringResource(R.string.restore_password_label), false, "restore-password", if (wrong) stringResource(R.string.error_backup_password) else null) },
+        confirmButton = { TextButton(onClick = { onAnswer(password) }, Modifier.testTag("restore-password-open"), enabled = password.isNotEmpty()) { Text(stringResource(R.string.restore_password_open)) } },
+        dismissButton = { TextButton(onClick = { onAnswer(null) }) { Text(stringResource(R.string.reader_cancel)) } })
 }
 
 private fun isToday(time: Long): Boolean {

@@ -10,7 +10,9 @@ import androidx.compose.ui.unit.dp
 /** [deletedAt] > 0 means the folder is in Trash; its notebooks and books keep their folderId and show as unfiled. */
 data class NoteFolder(val id: String, val name: String, val color: String = "sage", val style: String = "classic", val deletedAt: Long = 0,
     /** The folder this one sits in; null (or a folder that is gone or in Trash) means the library root. */
-    val parentId: String? = null)
+    val parentId: String? = null,
+    /** The day of the exam this folder's notes are for, as days since 1970-01-01; 0 when there is none. Stored as `exam`, only when set. */
+    val exam: Int = 0)
 /**
  * The folder [folder] sits in, or null for the library root. A parent that is missing, in Trash (not in this list) or
  * that would close a loop counts as the root, so every folder stays reachable.
@@ -60,11 +62,15 @@ data class HomeNotebook(
     val favorite: Boolean, val openedAt: Long, val updatedAt: Long, val dateLabel: String,
     val tags: List<String>, val searchableText: String, val currentPage: Int = 1,
     val infinite: Boolean = false, val createdAt: Long = updatedAt, val deletedAt: Long = 0,
+    /** Page height / width of a notebook of wide pages; 0 for the usual portrait page. */
+    val pageAspect: Float = 0f,
 )
 data class HomeBook(
     val id: String, val title: String, val author: String, val format: String, val folderId: String?,
     val favorite: Boolean, val openedAt: Long, val createdAt: Long, val dateLabel: String,
     val progress: Float, val pageCount: Int, val missing: Boolean, val deletedAt: Long = 0,
+    /** The page a PDF is open at, from 1; 0 when it was never opened or has no fixed pages (EPUB). */
+    val page: Int = 0,
 )
 
 internal data class FolderMosaicItem(val id: String, val folderId: String?, val isBook: Boolean, val updatedAt: Long)
@@ -99,6 +105,8 @@ data class HomePreferences(
     val profession: String = "",
     /** [ThemeModes]: "system" follows the device's light or dark setting. */
     val theme: String = "system",
+    /** Ask for the device's fingerprint, face or PIN to open Folio. Stored by the platform, which also does the asking. */
+    val appLock: Boolean = false,
 )
 
 /** [id] is stored; [name] is the English fallback, the UI shows [accentName]. */

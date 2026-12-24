@@ -17,7 +17,6 @@
     <string name="editor_error_sticker">Não foi possível criar esta figurinha.</string>
     <string name="editor_error_no_app">Nenhum app disponível para abrir este arquivo.</string>
     <string name="editor_error_play_recording">Não foi possível reproduzir esta gravação.</string>
-    <string name="editor_notebook_saved">Caderno salvo.</string>
     <string name="editor_sheet_templates">Modelos</string>
     <string name="editor_sheet_pens">Canetas</string>
     <string name="editor_sheet_erase_layer_ink">Apagar tinta da camada</string>
@@ -52,10 +51,10 @@
     <string name="editor_rail_stickers">Figurinhas</string>
     <string name="editor_rail_sticky">Nota</string>
     <string name="editor_rail_ruler">Régua</string>
-    <string name="editor_rail_page">Página</string>
+    <string name="editor_rail_page">Layout</string>
     <string name="editor_rail_text">Texto</string>
     <string name="editor_rail_insert">Inserir</string>
-    <string name="editor_rail_page_add">Página +</string>
+    <string name="editor_rail_page_add">Adicionar</string>
     <string name="editor_rail_share">Exportar</string>
     <string name="editor_tool_page_layout">Layout da página</string>
     <string name="editor_more">Mais</string>
@@ -150,7 +149,6 @@
     <string name="editor_rail_study">Estudar</string>
     <string name="editor_study_title">Estudar</string>
     <string name="editor_cover">Tampa</string>
-    <string name="editor_cover_detail">Oculte parte da página para se testar</string>
     <string name="editor_study_draw">Desenhar tampas</string>
     <string name="editor_study_draw_detail">Arraste sobre uma palavra para ocultá-la</string>
     <string name="editor_study_mode">Praticar</string>
@@ -178,20 +176,12 @@
     <string name="editor_save">Salvar</string>
     <string name="editor_tags_for_notebook">Etiquetas deste caderno</string>
     <string name="editor_remove_tag">Remover a etiqueta %1$s</string>
-    <string name="editor_insert_table_detail">Insere uma tabela editável que mantém a tinta escrita nela</string>
-    <string name="editor_stickers_detail">Coloca uma figurinha de emoji na página</string>
     <string name="editor_sticky_note">Nota adesiva</string>
-    <string name="editor_sticky_note_detail">Coloca uma nota colorida na qual você pode escrever</string>
     <string name="editor_image">Imagem</string>
-    <string name="editor_image_detail">Coloca uma imagem na página atual</string>
     <string name="editor_link_notes">Link para notas</string>
-    <string name="editor_link_notes_detail">Adiciona um link para uma página de outro caderno</string>
     <string name="editor_link_file">Link para arquivo</string>
-    <string name="editor_link_file_detail">Adiciona uma referência a um arquivo local</string>
     <string name="editor_link_website">Link para site</string>
-    <string name="editor_link_website_detail">Adiciona o URL de um site à página</string>
     <string name="editor_attachment">Anexo</string>
-    <string name="editor_attachment_detail">Mantém uma cópia local com este caderno</string>
     <string name="editor_stop_recording">Parar gravação</string>
     <string name="editor_record_audio">Gravar áudio</string>
     <string name="editor_no_attachments">Ainda não há anexos.</string>
@@ -251,7 +241,6 @@
     <string name="editor_touch_zoom">Zoom por toque</string>
     <string name="editor_swipe_pages">Deslize para a esquerda ou direita para mudar de página</string>
     <string name="editor_long_press_select">Tocar e segurar para selecionar</string>
-    <string name="editor_toolbar_show_tools">Mostrar ferramentas na barra lateral</string>
     <string name="editor_toolbar_on_right">Barra à direita</string>
     <string name="editor_customize_toolbar">Personalizar barra</string>
     <string name="editor_layout_single_page">Uma página</string>
@@ -338,7 +327,6 @@
     <string name="editor_finish">Concluir</string>
     <string name="editor_close_player">Fechar player</string>
     <string name="editor_play">Reproduzir</string>
-    <string name="editor_stop">Parar</string>
     <string name="editor_release_to_add_page">Solte para adicionar uma página</string>
     <string name="editor_swipe_to_add_page">Deslize para adicionar uma página</string>
     <plurals name="editor_pin_count">
@@ -394,7 +382,6 @@
     <string name="pen_action_next_page">Próxima página</string>
     <string name="pen_action_previous_page">Página anterior</string>
     <string name="editor_take_photo">Tirar foto</string>
-    <string name="editor_take_photo_detail">Use a câmera e coloque a foto na página</string>
     <string name="editor_error_camera">Não foi possível tirar a foto</string>
     <string name="editor_reorder_done">Pronto</string>
     <string name="editor_toolbar_reorder_hint">Arraste ⠿ para mudar a ordem</string>
@@ -527,9 +514,7 @@
     <string name="stamps_music">Música</string>
     <string name="editor_rail_stamps">Carimbos</string>
     <string name="editor_stamps_title">Carimbos</string>
-    <string name="editor_stamps_detail">Desenhos prontos que você pode recolorir, redimensionar e apagar</string>
     <string name="editor_code_block">Bloco de código</string>
-    <string name="editor_code_block_detail">Monoespaçado com números de linha e palavras-chave coloridas</string>
     <string name="editor_convert_as_code">Como bloco de código</string>
     <string name="timer_title">Timer</string>
     <string name="timer_detail">Rodadas Crazy 8s ou uma sessão de foco</string>
@@ -546,4 +531,18 @@
     <string name="editor_drawing_scale">Escala do desenho</string>
     <string name="editor_drawing_scale_detail">%1$s · as cotas mostram comprimentos reais</string>
     <string name="editor_drawing_scale_help">O lado menor da página conta como 210 mm (A4). Desenhe uma cota (Formas → Medir) e ela escreve o comprimento nesta escala.</string>
+    <string name="lecture_title">Gravação em texto</string>
+    <string name="lecture_intro">O Folio ouve a gravação neste dispositivo e escreve o que é dito. Nada é enviado. Deixe o Folio aberto até terminar.</string>
+    <string name="lecture_start">Escrever</string>
+    <string name="lecture_again">Escrever de novo</string>
+    <string name="lecture_language">Idioma falado: %1$s</string>
+    <string name="lecture_downloading">Baixando o modelo de fala. Isso acontece só uma vez.</string>
+    <string name="lecture_working">Ouvindo. Você pode fechar isto e continuar escrevendo.</string>
+    <string name="lecture_add_pages">Colocar em novas páginas</string>
+    <string name="lecture_copy">Copiar o texto</string>
+    <string name="lecture_needs_android">Isso precisa do Android 12 ou posterior.</string>
+    <string name="lecture_unavailable">A conversão de fala em texto não está disponível neste dispositivo para este idioma.</string>
+    <string name="lecture_silent">Nenhuma palavra foi ouvida nesta gravação.</string>
+    <string name="lecture_stopped_early">Parou antes do fim. O que já foi escrito fica guardado.</string>
+    <string name="lecture_failed">Não foi possível escrever a gravação. Deixe o Folio aberto e conectado para baixar o modelo de fala e tente de novo.</string>
 </resources>

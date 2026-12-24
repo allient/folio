@@ -125,7 +125,7 @@ internal class ReaderStore(private val context: Context) : Closeable {
             val base = ReaderDocument(existing?.id ?: UUID.randomUUID().toString(), name.substringBeforeLast('.', name), format = format, path = local.absolutePath, contentHash = hash, sourceUri = uri.toString(), folderId = targetFolderId ?: existing?.folderId, favorite = existing?.favorite ?: false, createdAt = existing?.createdAt?.takeIf { it > 0 } ?: System.currentTimeMillis())
             val doc = if (format == "pdf") PdfReaderSession(local).use { pdf ->
                 val cover = File(documentsDir, "$hash.jpg")
-                val bitmap = pdf.render(0, 320)
+                val bitmap = pdf.render(0, 640)
                 try { cover.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) } } finally { bitmap.recycle() }
                 base.copy(pageCount = pdf.pageCount, coverPath = cover.absolutePath)
             } else {

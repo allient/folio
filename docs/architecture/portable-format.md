@@ -16,7 +16,7 @@ Every new archive contains `manifest.json` validated by `apps/docs/public/schema
 - Asset paths inside JSON are relative archive paths. They never contain device-private absolute paths.
 - The importer continues to accept legacy ZIP backups that contain only `notebook.json` and `assets/`.
 
-JSON is compressed with Zstandard level 3 inside standard ZIP entries. Zstandard is specified in [RFC 8878](https://www.rfc-editor.org/rfc/rfc8878.html), and the ZIP container remains easy to list/extract with common desktop tools; reading notebook data requires Zstandard decompression before JSON parsing. Known already-compressed media (for example JPEG, PNG, WebP, MP3, MP4, and PDF) is stored without recompressing it. Existing legacy ZIP archives with plain `notebook.json` and `assets/` remain importable. The package is not encrypted.
+JSON is compressed with Zstandard level 3 inside standard ZIP entries. Zstandard is specified in [RFC 8878](https://www.rfc-editor.org/rfc/rfc8878.html), and the ZIP container remains easy to list/extract with common desktop tools; reading notebook data requires Zstandard decompression before JSON parsing. Known already-compressed media (for example JPEG, PNG, WebP, MP3, MP4, and PDF) is stored without recompressing it. Existing legacy ZIP archives with plain `notebook.json` and `assets/` remain importable. The package itself is not encrypted; a password puts a sealed file around it (below).
 
 The JSON schemas document the current portable contract. Format changes must add a new schema/version and an explicit import migration; do not reuse SQLite's schema version as a portable-format version. The importer tolerates additional JSON properties, but this version does not preserve unknown properties when importing and re-exporting.
 
@@ -50,7 +50,37 @@ The existing notebook v2 `engine`, `filled` and `points` properties also represe
 
 Current Folio preserves those vectors through backup/import and selection transformations. Older builds may not reproduce the appearance of new engine identifiers exactly. PDF and PNG are the interoperable visual exports for other applications; `.folio` preserves editable Folio data.
 
-## Security TODO
+## Recordings as text
 
-- [ ] Add optional client-side encryption for exported backups and future sync. Define key derivation, recovery, wrong-password handling, and metadata leakage before implementation. Current `.knotes` exports are unencrypted ZIP packages.
+An attachment may carry `transcript`, the words of a recording as plain text, one sentence or passage per line. It is written only when set; older readers ignore it and drop it when they save.
+
+## Protected files
+
+A library backup or synced file with a password is a *sealed* file around the ordinary archive (`SealedBackup.kt`). It is not a ZIP; it starts with:
+
+| Bytes | Content |
+|---|---|
+| 8 | `FOLIOSEA` |
+| 1 | Version, `1` |
+| 4 | PBKDF2 rounds (600,000 now) |
+| 16 | Password salt |
+| 16 | File salt |
+| 16 | Check value, which tells a wrong password from a damaged file |
+
+The archive follows in pieces of 64 KiB, each AES-256-GCM with a 16-byte tag. PBKDF2 (HMAC-SHA256) makes a master key from the password and its salt, and the file salt gives every file a key of its own. A piece's number and whether it is the last one are part of its nonce, and the header is authenticated with every piece, so pieces cannot be changed, moved, repeated or left out unnoticed.
+
+The file name, size and date stay visible. There is no recovery without the password. A sealed file counts as a backup only after it was opened again and compared with the archive.
+
+## Sync folder
+
+Sync keeps one file per item in a folder the user chose ([how it works](/features/lock-and-sync/)):
+
+| File | Content |
+|---|---|
+| `folio-sync.json` | Marks the folder. Format `application/vnd.folio.sync+json`; with a password also its salt, rounds and check value |
+| `n-<id>.<rev>.folio` | One notebook as an ordinary archive, whose manifest also has a `sync` object: `rev`, `history`, `content`, `updatedAt`, `trashed`, `gone` |
+| `f-<id>.<rev>.json` | One folder of the library, with the same `sync` object |
+| `….gone.json` | The item was deleted for good |
+
+With a password every file but `folio-sync.json` is sealed. The names still show how many notebooks there are and when they change. Files an item no longer needs are removed after a run without errors.
 

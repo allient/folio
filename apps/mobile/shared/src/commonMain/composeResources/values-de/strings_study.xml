@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sidebar_today">Lernen</string>
+    <string name="home_new">Neu</string>
+    <string name="nav_library">Bibliothek</string>
+    <string name="nav_folders">Ordner</string>
+    <string name="nav_search">Suchen</string>
+    <string name="home_page_chip">Seite %1$d</string>
+    <string name="home_page_of">von %1$d</string>
+    <string name="study_start">Sitzung starten</string>
+    <string name="study_continue">Weiter</string>
+    <string name="study_length">Länge der Sitzung</string>
+    <string name="study_read">%1$s lesen</string>
+    <string name="study_map">An %1$s arbeiten</string>
+    <string name="study_now">Jetzt</string>
+    <string name="study_empty_title">Deine nächste Sitzung erscheint hier</string>
+    <string name="study_empty_text">Öffne ein Buch, beginne eine unendliche Leinwand oder verdecke einen Teil einer Seite, um eine Karte zu erstellen.</string>
+    <string name="study_exams">Prüfungen</string>
+    <string name="study_add_exam">Prüfungstermin hinzufügen</string>
+    <string name="study_exam_which">Für welchen Ordner?</string>
+    <string name="study_exam_folder_hint">Ein Prüfungstermin gehört zu einem Ordner, damit Folio zeigen kann, wie viele seiner Karten du behalten hast.</string>
+    <string name="study_exam_no_folders">Erstelle zuerst einen Ordner und gib ihm dann einen Prüfungstermin.</string>
+    <string name="study_exam_remove">Termin entfernen</string>
+    <string name="study_exam_save">Speichern</string>
+    <string name="study_exam_today">heute</string>
+    <string name="study_exam_tomorrow">morgen</string>
+    <string name="study_exam_edit">Prüfungstermin für %1$s ändern</string>
+    <string name="study_remembered">%1$d von %2$d Karten behalten</string>
+    <string name="study_no_cards_yet">Noch keine Karten in diesem Ordner</string>
+    <string name="study_make_cards">Für eine Karte eine Seite öffnen und Lernen, dann Abdeckungen zeichnen wählen.</string>
+    <string name="study_step_review">Wiederholen</string>
+    <string name="study_step_read">Lesen</string>
+    <string name="study_step_map">Karte</string>
+    <string name="study_pause">Pause</string>
+    <string name="study_resume">Fortsetzen</string>
+    <string name="study_next">Weiter: %1$s</string>
+    <string name="study_finish">Fertig</string>
+    <string name="study_end">Sitzung beenden</string>
+    <string name="study_time_up">Zeit ist um</string>
+    <string name="study_time_left">Noch %1$s</string>
+    <plurals name="study_minutes">
+        <item quantity="one">%1$d Minute</item>
+        <item quantity="other">%1$d Minuten</item>
+    </plurals>
+    <plurals name="study_review_cards">
+        <item quantity="one">%1$d Karte wiederholen</item>
+        <item quantity="other">%1$d Karten wiederholen</item>
+    </plurals>
+    <plurals name="study_exam_days">
+        <item quantity="one">in %1$d Tag</item>
+        <item quantity="other">in %1$d Tagen</item>
+    </plurals>
+    <string name="study_reminder">Tägliche Erinnerung</string>
+    <string name="study_reminder_off">Aus</string>
+    <string name="study_reminder_at">Gegen %1$s</string>
+    <string name="study_reminder_text">Folio meldet sich einmal am Tag, wenn Karten fällig sind. Gibt es nichts zu wiederholen, bleibt es still.</string>
+    <string name="study_reminder_on">Einschalten</string>
+    <string name="study_reminder_save">Speichern</string>
+    <string name="study_reminder_turn_off">Ausschalten</string>
+    <string name="study_reminder_blocked">Benachrichtigungen sind für Folio aus, daher kann die Erinnerung nicht erscheinen.</string>
+    <string name="study_reminder_allow">Einstellungen öffnen</string>
+</resources>

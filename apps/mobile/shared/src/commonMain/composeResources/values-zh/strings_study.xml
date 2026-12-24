@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sidebar_today">学习</string>
+    <string name="home_new">新建</string>
+    <string name="nav_library">资料库</string>
+    <string name="nav_folders">文件夹</string>
+    <string name="nav_search">搜索</string>
+    <string name="home_page_chip">第 %1$d 页</string>
+    <string name="home_page_of">共 %1$d 页</string>
+    <string name="study_start">开始学习</string>
+    <string name="study_continue">继续</string>
+    <string name="study_length">学习时长</string>
+    <string name="study_read">阅读《%1$s》</string>
+    <string name="study_map">继续画《%1$s》</string>
+    <string name="study_now">进行中</string>
+    <string name="study_empty_title">下一次学习会显示在这里</string>
+    <string name="study_empty_text">打开一本书、新建无限画布，或遮住页面的一部分来制作卡片。</string>
+    <string name="study_exams">考试</string>
+    <string name="study_add_exam">添加考试日期</string>
+    <string name="study_exam_which">属于哪个文件夹？</string>
+    <string name="study_exam_folder_hint">考试日期属于某个文件夹，这样 Folio 就能显示你记住了其中多少张卡片。</string>
+    <string name="study_exam_no_folders">请先创建文件夹，再为它设置考试日期。</string>
+    <string name="study_exam_remove">移除日期</string>
+    <string name="study_exam_save">保存</string>
+    <string name="study_exam_today">今天</string>
+    <string name="study_exam_tomorrow">明天</string>
+    <string name="study_exam_edit">更改 %1$s 的考试日期</string>
+    <string name="study_remembered">已记住 %2$d 张卡片中的 %1$d 张</string>
+    <string name="study_no_cards_yet">此文件夹还没有卡片</string>
+    <string name="study_make_cards">要制作卡片，请打开一页，选择“学习”，再选择“绘制遮挡块”。</string>
+    <string name="study_step_review">复习</string>
+    <string name="study_step_read">阅读</string>
+    <string name="study_step_map">导图</string>
+    <string name="study_pause">暂停</string>
+    <string name="study_resume">继续</string>
+    <string name="study_next">下一步：%1$s</string>
+    <string name="study_finish">完成</string>
+    <string name="study_end">结束学习</string>
+    <string name="study_time_up">时间到</string>
+    <string name="study_time_left">剩余 %1$s</string>
+    <plurals name="study_minutes">
+        <item quantity="other">%1$d 分钟</item>
+    </plurals>
+    <plurals name="study_review_cards">
+        <item quantity="other">复习 %1$d 张卡片</item>
+    </plurals>
+    <plurals name="study_exam_days">
+        <item quantity="other">%1$d 天后</item>
+    </plurals>
+    <string name="study_reminder">每日提醒</string>
+    <string name="study_reminder_off">关闭</string>
+    <string name="study_reminder_at">约 %1$s</string>
+    <string name="study_reminder_text">有卡片需要复习时，Folio 每天提醒一次。没有要复习的内容时不会打扰你。</string>
+    <string name="study_reminder_on">开启</string>
+    <string name="study_reminder_save">保存</string>
+    <string name="study_reminder_turn_off">关闭提醒</string>
+    <string name="study_reminder_blocked">Folio 的通知已关闭，无法显示提醒。</string>
+    <string name="study_reminder_allow">打开设置</string>
+</resources>

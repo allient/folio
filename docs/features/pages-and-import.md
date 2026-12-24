@@ -69,7 +69,7 @@ Whether a paper counts as dark is decided by its luminance, not by its name: und
 
 ## Page manager
 
-Open it from the page counter. Cards are small (about four per row on a tablet). **Select** (or a long press on a page) switches to selection mode: tick pages, **Select all**, then **Delete** after a confirmation. A notebook always keeps at least one page.
+Open it from the page counter. Cards are small (about four per row on a tablet). **Select** (or a long press on a page) switches to selection mode: tick pages, **Select all**, then share or save just those pages as a PDF (issue #37), change their paper colour, or **Delete** them after a confirmation. **Share & export → Choose pages** opens the same selection. A notebook always keeps at least one page.
 
 **Reorder:** drag the six dots on a page (top-left of a card in the grid, left of a row in the list); the pages scroll near the top and bottom edges, and the new order is saved when you let go. **Move earlier / Move later** do the same from the page's ⋯ menu, which also has **Insert page before** and **Insert page after** (same paper as that page). Grips are hidden while selecting. PDF books are not affected.
 

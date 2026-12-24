@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_display">दृश्य</string>
+    <string name="reader_close_display">दृश्य विकल्प बंद करें</string>
+    <string name="reader_more_book">यह किताब</string>
+    <string name="reader_more_export">एक्सपोर्ट</string>
+    <string name="reader_more_tools">टूल और जेस्चर</string>
+    <string name="reader_doc_info">किताब की जानकारी</string>
+    <string name="reader_look_up">अर्थ देखें</string>
+</resources>
