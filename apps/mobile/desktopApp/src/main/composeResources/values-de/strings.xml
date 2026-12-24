@@ -111,4 +111,23 @@
         <item quantity="one">%1$d Element</item>
         <item quantity="other">%1$d Elemente</item>
     </plurals>
+    <string name="assistant_title">Assistenten verbinden</string>
+    <string name="assistant_on">Ein</string>
+    <string name="assistant_body">Claude, Codex und andere Apps mit MCP können mit den hier gezeigten Notizen arbeiten, solange Folio geöffnet ist. Was ein Assistent liest, geht an das Unternehmen, das ihn betreibt.</string>
+    <string name="assistant_read">Notizen lesen</string>
+    <string name="assistant_read_what">Notizen auflisten, suchen und lesen und ihre Seiten ansehen</string>
+    <string name="assistant_act">Folio bedienen</string>
+    <string name="assistant_act_what">Eine Notiz hier öffnen, PDFs in Downloads sichern und Dateien zum verbundenen Tablet hinzufügen. Notizen werden nie geändert oder gelöscht.</string>
+    <string name="assistant_failed">Folio konnte dies nicht einschalten. Schließe andere geöffnete Kopien von Folio und schalte es aus und wieder ein.</string>
+    <string name="assistant_last">Zuletzt gelesen: %1$s, %2$s</string>
+    <string name="assistant_set_up">Folio zum Assistenten hinzufügen</string>
+    <string name="assistant_any">Jeder Assistent</string>
+    <string name="assistant_any_how">Kopiere diese Anleitung und füge sie in deinen Assistenten ein. Er richtet sich selbst ein.</string>
+    <string name="assistant_terminal_how">Führe diesen Befehl in einem Terminal aus.</string>
+    <string name="assistant_desktop_how">Öffne in Claude Desktop Settings → Developer → Edit Config, füge dies in die Datei ein, beende Claude und öffne es wieder.</string>
+    <string name="assistant_other">Andere Apps</string>
+    <string name="assistant_other_how">Füge dies in die MCP-Einstellungen der App ein.</string>
+    <string name="assistant_move">Bewege Folio zuerst in den Ordner Programme und öffne es von dort. Am jetzigen Ort funktioniert dies bald nicht mehr.</string>
+    <string name="assistant_copy">Kopieren</string>
+    <string name="assistant_copied">Kopiert</string>
 </resources>

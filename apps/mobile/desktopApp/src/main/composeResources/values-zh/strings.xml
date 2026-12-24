@@ -109,4 +109,23 @@
     <plurals name="items">
         <item quantity="other">%1$d 项</item>
     </plurals>
+    <string name="assistant_title">连接助手</string>
+    <string name="assistant_on">已开启</string>
+    <string name="assistant_body">Folio 打开时，Claude、Codex 和其他支持 MCP 的应用可以使用这里显示的笔记。助手读取的内容会发送给提供它的公司。</string>
+    <string name="assistant_read">读取笔记</string>
+    <string name="assistant_read_what">列出、搜索和阅读笔记，并查看页面</string>
+    <string name="assistant_act">使用 Folio</string>
+    <string name="assistant_act_what">在这里打开笔记，将 PDF 保存到“下载”文件夹，并向已连接的平板添加文件。绝不会更改或删除笔记。</string>
+    <string name="assistant_failed">Folio 无法开启此功能。请关闭其他打开的 Folio，然后关闭并重新开启。</string>
+    <string name="assistant_last">上次读取：%1$s，%2$s</string>
+    <string name="assistant_set_up">将 Folio 添加到你的助手</string>
+    <string name="assistant_any">任何助手</string>
+    <string name="assistant_any_how">复制这些说明并粘贴到你的助手中，它会自行完成设置。</string>
+    <string name="assistant_terminal_how">在终端中运行此命令。</string>
+    <string name="assistant_desktop_how">在 Claude Desktop 中打开 Settings → Developer → Edit Config，将以下内容添加到文件中，然后退出并重新打开 Claude。</string>
+    <string name="assistant_other">其他应用</string>
+    <string name="assistant_other_how">将以下内容添加到该应用的 MCP 设置中。</string>
+    <string name="assistant_move">请先将 Folio 移到“应用程序”文件夹，再从那里打开。在当前位置，此功能很快会失效。</string>
+    <string name="assistant_copy">复制</string>
+    <string name="assistant_copied">已复制</string>
 </resources>

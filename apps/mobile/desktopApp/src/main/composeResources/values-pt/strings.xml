@@ -111,4 +111,23 @@
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d itens</item>
     </plurals>
+    <string name="assistant_title">Conectar um assistente</string>
+    <string name="assistant_on">Ativado</string>
+    <string name="assistant_body">Claude, Codex e outros apps compatíveis com MCP podem trabalhar com as notas mostradas aqui enquanto o Folio está aberto. O que um assistente lê vai para a empresa que o oferece.</string>
+    <string name="assistant_read">Ler notas</string>
+    <string name="assistant_read_what">Listar, buscar e ler notas, e ver suas páginas</string>
+    <string name="assistant_act">Usar o Folio</string>
+    <string name="assistant_act_what">Abrir uma nota aqui, salvar PDFs em Downloads e adicionar arquivos ao tablet conectado. As notas nunca são alteradas nem excluídas.</string>
+    <string name="assistant_failed">O Folio não conseguiu ativar esta opção. Feche outras cópias abertas do Folio, desative e ative de novo.</string>
+    <string name="assistant_last">Última leitura: %1$s, %2$s</string>
+    <string name="assistant_set_up">Adicionar o Folio ao seu assistente</string>
+    <string name="assistant_any">Qualquer assistente</string>
+    <string name="assistant_any_how">Copie estas instruções e cole no seu assistente. Ele se configura sozinho.</string>
+    <string name="assistant_terminal_how">Execute este comando em um terminal.</string>
+    <string name="assistant_desktop_how">No Claude Desktop, abra Settings → Developer → Edit Config, adicione isto ao arquivo, encerre o Claude e abra de novo.</string>
+    <string name="assistant_other">Outros apps</string>
+    <string name="assistant_other_how">Adicione isto às configurações de MCP do app.</string>
+    <string name="assistant_move">Primeiro mova o Folio para a pasta Aplicativos e abra-o de lá. Onde está agora, isto vai parar de funcionar.</string>
+    <string name="assistant_copy">Copiar</string>
+    <string name="assistant_copied">Copiado</string>
 </resources>

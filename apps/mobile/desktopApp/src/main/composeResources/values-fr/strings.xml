@@ -111,4 +111,23 @@
         <item quantity="one">%1$d élément</item>
         <item quantity="other">%1$d éléments</item>
     </plurals>
+    <string name="assistant_title">Connecter un assistant</string>
+    <string name="assistant_on">Activé</string>
+    <string name="assistant_body">Claude, Codex et d’autres apps compatibles MCP peuvent utiliser les notes affichées ici tant que Folio est ouvert. Ce qu’un assistant lit est transmis à l’entreprise qui le propose.</string>
+    <string name="assistant_read">Lire les notes</string>
+    <string name="assistant_read_what">Lister, chercher et lire les notes, et voir leurs pages</string>
+    <string name="assistant_act">Utiliser Folio</string>
+    <string name="assistant_act_what">Ouvrir une note ici, enregistrer des PDF dans Téléchargements et ajouter des fichiers à la tablette connectée. Les notes ne sont jamais modifiées ni supprimées.</string>
+    <string name="assistant_failed">Folio n’a pas pu activer cette option. Fermez les autres copies ouvertes de Folio, puis désactivez-la et réactivez-la.</string>
+    <string name="assistant_last">Dernière lecture : %1$s, %2$s</string>
+    <string name="assistant_set_up">Ajouter Folio à votre assistant</string>
+    <string name="assistant_any">Tout assistant</string>
+    <string name="assistant_any_how">Copiez ces instructions et collez-les dans votre assistant. Il se configure tout seul.</string>
+    <string name="assistant_terminal_how">Exécutez cette commande dans un terminal.</string>
+    <string name="assistant_desktop_how">Dans Claude Desktop, ouvrez Settings → Developer → Edit Config, ajoutez ceci au fichier, puis quittez Claude et rouvrez-le.</string>
+    <string name="assistant_other">Autres apps</string>
+    <string name="assistant_other_how">Ajoutez ceci aux réglages MCP de l’app.</string>
+    <string name="assistant_move">Placez d’abord Folio dans le dossier Applications et ouvrez-le de là. À son emplacement actuel, ceci cessera de fonctionner.</string>
+    <string name="assistant_copy">Copier</string>
+    <string name="assistant_copied">Copié</string>
 </resources>

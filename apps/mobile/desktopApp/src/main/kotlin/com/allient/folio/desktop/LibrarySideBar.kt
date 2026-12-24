@@ -38,6 +38,8 @@ import com.allient.folio.FolioColors
 import com.allient.folio.FolioSymbol
 import com.allient.folio.LucideGlyph
 import com.allient.folio.desktop.resources.Res
+import com.allient.folio.desktop.resources.assistant_on
+import com.allient.folio.desktop.resources.assistant_title
 import com.allient.folio.desktop.resources.favorites
 import com.allient.folio.desktop.resources.folders
 import com.allient.folio.desktop.resources.library
@@ -53,6 +55,7 @@ import com.allient.folio.desktop.resources.remove_title
 import com.allient.folio.desktop.resources.folders_inside
 import com.allient.folio.home.FolderArtwork
 import com.allient.folio.home.unfolded
+import com.composables.icons.lucide.Bot
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Clock
 import com.composables.icons.lucide.FolderOpen
@@ -103,6 +106,7 @@ internal fun SideBar(library: OpenLibrary, place: Place, state: DesktopState, ch
 private fun Actions(state: DesktopState, choose: Choose, onRemove: (() -> Unit)?, onDone: () -> Unit) = Column {
     if (state.connection == null) SideRow(Lucide.TabletSmartphone, stringResource(Res.string.link_title), false, "get-from-tablet") { state.chooseTablet(); onDone() }
     SideRow(Lucide.FolderOpen, stringResource(Res.string.open_file), false, "open-file") { choose.folioFile(); onDone() }
+    SideRow({ LucideGlyph(Lucide.Bot, Modifier.size(18.dp), if (state.assistants.reading) FolioColors.Sage else FolioColors.Muted) }, stringResource(Res.string.assistant_title), false, "assistant", detail = if (state.assistants.reading) stringResource(Res.string.assistant_on) else null) { state.assisting = true; onDone() }
     if (onRemove != null) SideRow(Lucide.Trash2, stringResource(Res.string.remove_title), false, "remove-kept") { onRemove(); onDone() }
 }
 

@@ -1,8 +1,10 @@
 package com.allient.folio.desktop
 
 import com.allient.folio.Notebook
+import com.allient.folio.NotebookPage
 import com.allient.folio.PagePaper
 import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
 import java.io.File
 import java.io.IOException
@@ -11,6 +13,20 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.PosixFilePermissions
 import kotlin.math.roundToInt
+
+internal class Jpeg(val bytes: ByteArray, val width: Int, val height: Int)
+
+/** Draws the part [box] of a page of [note], [scale] times its size in page units. */
+internal fun drawJpeg(note: Notebook, page: NotebookPage, box: Rect, scale: Float, pictures: PagePictures, quality: Int): Jpeg {
+    val width = (box.width * scale).roundToInt().coerceAtLeast(1); val height = (box.height * scale).roundToInt().coerceAtLeast(1)
+    return Surface.makeRasterN32Premul(width, height).use { surface ->
+        val canvas = surface.canvas
+        canvas.clear(PagePaper.argb(page.paperColor)); canvas.scale(scale, scale); canvas.translate(-box.left, -box.top)
+        if (note.infiniteCanvas) PagePainter(PageImages()).drawInfinitePaper(canvas, page.template, PAGE_UNITS, box.left, box.top, box.right, box.bottom, scale)
+        pictures.record(page, note.pageRatio).use(canvas::drawPicture)
+        Jpeg(surface.makeImageSnapshot().use { it.encodeToData(EncodedImageFormat.JPEG, quality) ?: throw IOException("The page could not be drawn") }.use { it.bytes }, width, height)
+    }
+}
 
 /**
  * A PDF with one picture for each page: Skiko has no PDF support, so its pages are drawn as on the screen and stored as JPEG.
@@ -33,17 +49,9 @@ internal object NotePdf {
         pages.forEachIndexed { index, page ->
             checkActive()
             val box = PagePictures.bounds(page, note.pageRatio)
-            val scale = minOf(PIXELS / PAGE_UNITS, LONGEST / maxOf(box.width, box.height))
-            val width = (box.width * scale).roundToInt().coerceAtLeast(1); val height = (box.height * scale).roundToInt().coerceAtLeast(1)
-            val jpeg = Surface.makeRasterN32Premul(width, height).use { surface ->
-                val canvas = surface.canvas
-                canvas.clear(PagePaper.argb(page.paperColor)); canvas.scale(scale, scale); canvas.translate(-box.left, -box.top)
-                if (note.infiniteCanvas) PagePainter(PageImages()).drawInfinitePaper(canvas, page.template, PAGE_UNITS, box.left, box.top, box.right, box.bottom, scale)
-                pictures.record(page, note.pageRatio).use(canvas::drawPicture)
-                surface.makeImageSnapshot().use { it.encodeToData(EncodedImageFormat.JPEG, 93) ?: throw IOException("The page could not be drawn") }.use { it.bytes }
-            }
+            val jpeg = drawJpeg(note, page, box, minOf(PIXELS / PAGE_UNITS, LONGEST / maxOf(box.width, box.height)), pictures, 93)
             val points = minOf(POINTS / PAGE_UNITS, LONGEST_POINTS / maxOf(box.width, box.height))
-            pdf.page(jpeg, width, height, box.width * points, box.height * points)
+            pdf.page(jpeg.bytes, jpeg.width, jpeg.height, box.width * points, box.height * points)
             onPage(index + 1)
         }
         pdf.end()

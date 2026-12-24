@@ -111,4 +111,23 @@
     <string name="upload_failed">%1$s could not be added. The file may be damaged, protected or over 1 GB.</string>
     <string name="upload_not_taken">%1$s is not a kind of file Folio opens.</string>
     <string name="upload_whole">%1$s is a backup of a whole library. Restore it on the tablet with + → Import notebook or backup.</string>
+    <string name="assistant_title">Connect an assistant</string>
+    <string name="assistant_on">On</string>
+    <string name="assistant_body">Claude, Codex and other apps that speak MCP can work with the notes shown here while Folio is open. What an assistant reads goes to the company that runs it.</string>
+    <string name="assistant_read">Read notes</string>
+    <string name="assistant_read_what">List, search and read notes, and look at their pages</string>
+    <string name="assistant_act">Use Folio</string>
+    <string name="assistant_act_what">Open a note here, save PDFs in Downloads and add files to the connected tablet. Notes are never changed or deleted.</string>
+    <string name="assistant_failed">Folio could not make this available. Close other open copies of Folio, then turn it off and on again.</string>
+    <string name="assistant_last">Last read: %1$s, %2$s</string>
+    <string name="assistant_set_up">Add Folio to your assistant</string>
+    <string name="assistant_any">Any assistant</string>
+    <string name="assistant_any_how">Copy these instructions and paste them into your assistant. It sets itself up.</string>
+    <string name="assistant_terminal_how">Run this command in a terminal.</string>
+    <string name="assistant_desktop_how">In Claude Desktop, open Settings → Developer → Edit Config, add this to the file, then quit Claude and open it again.</string>
+    <string name="assistant_other">Other apps</string>
+    <string name="assistant_other_how">Add this to the MCP settings of the app.</string>
+    <string name="assistant_move">Move Folio to the Applications folder and open it from there first. Where it is now, this stops working.</string>
+    <string name="assistant_copy">Copy</string>
+    <string name="assistant_copied">Copied</string>
 </resources>

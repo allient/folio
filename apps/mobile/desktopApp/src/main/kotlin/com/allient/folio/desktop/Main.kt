@@ -45,6 +45,7 @@ import com.allient.folio.FolioTheme
 import com.allient.folio.Notebook
 import com.allient.folio.desktop.resources.Res
 import com.allient.folio.desktop.resources.app_icon
+import com.allient.folio.desktop.resources.assistant_title
 import com.allient.folio.desktop.resources.upload
 import com.allient.folio.desktop.resources.cancel
 import com.allient.folio.desktop.resources.file_menu
@@ -81,7 +82,7 @@ internal interface Choose {
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = HomePreferences(), choose: Choose, fullScreen: Boolean = false, onFullScreen: () -> Unit = {}) {
+internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = HomePreferences(), choose: Choose, fullScreen: Boolean = false, copy: (String) -> Boolean = ::copyText, onFullScreen: () -> Unit = {}) {
     var over by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     val closeUpload = { state.choosing = false }
@@ -114,6 +115,7 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
             if (state.choosing) UploadDialog((state.place as? Place.Folder)?.let { state.library?.path(it.id)?.lastOrNull()?.name }, { way -> closeUpload(); choose.uploads(way) }, closeUpload)
             library?.note(state.picking)?.let { picked -> PagesDialog(picked, state.pictures, { pages -> state.picking = null; choose.pdf(picked, pages) }) { state.picking = null } }
             state.getting?.let { TabletDialog(it, { tablet -> state.get(tablet) }, state::sameCode, state::stopGetting) }
+            if (state.assisting) AssistantDialog(state.assistants, remember { AssistantCommand.ofThisApp() }, copy) { state.assisting = false }
             if (removing) AlertDialog({ removing = false },
                 { TextButton({ removing = false; state.removeKept() }, Modifier.testTag("remove-confirm")) { Text(stringResource(Res.string.remove), color = FolioColors.Danger) } },
                 dismissButton = { TextButton({ removing = false }) { Text(stringResource(Res.string.cancel)) } },
@@ -123,6 +125,7 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
 }
 
 fun main(args: Array<String>) {
+    if (args.firstOrNull() == McpBridge.ARGUMENT) return McpBridge.run(Assistants.socket(KeptLibrary.directory()))
     val workspace = Workspace()
     Runtime.getRuntime().addShutdownHook(Thread(workspace::close))
     val data = KeptLibrary.directory()
@@ -145,8 +148,8 @@ fun main(args: Array<String>) {
             (event.type == KeyEventType.KeyDown && (event.key == Key.F11 || fullScreen && event.key == Key.Escape)).also { if (it) turnFullScreen() }
         }) {
             val scope = rememberCoroutineScope()
-            val state = remember { DesktopState(workspace, kept, scope, settings) }
-            val open = stringResource(Res.string.open_file); val upload = stringResource(Res.string.upload); val savePdf = stringResource(Res.string.pdf_notebook)
+            val state = remember { DesktopState(workspace, kept, scope, settings, Assistants.socket(data)).also { Runtime.getRuntime().addShutdownHook(Thread(it.assistants::close)) } }
+            val open = stringResource(Res.string.open_file); val upload = stringResource(Res.string.upload); val savePdf = stringResource(Res.string.pdf_notebook); val assistant = stringResource(Res.string.assistant_title)
             val choose = object : Choose {
                 private fun files(title: String, several: Boolean, vararg ends: String): List<File> {
                     val dialog = FileDialog(window, title, FileDialog.LOAD)
@@ -179,6 +182,7 @@ fun main(args: Array<String>) {
                 Menu(stringResource(Res.string.file_menu)) {
                     Item(stringResource(Res.string.link_title), onClick = state::chooseTablet)
                     Item(open, shortcut = KeyShortcut(Key.O, meta = mac, ctrl = !mac), onClick = choose::folioFile)
+                    Item(assistant) { state.assisting = true }
                     Item(upload, enabled = state.library != null, shortcut = KeyShortcut(Key.U, meta = mac, ctrl = !mac)) { state.choosing = true }
                     Item(savePdf, enabled = state.notebook != null, shortcut = KeyShortcut(Key.S, meta = mac, ctrl = !mac)) { state.notebook?.let { choose.pdf(it, null) } }
                 }

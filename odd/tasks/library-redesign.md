@@ -51,6 +51,7 @@ Branch `feature/library-redesign` (from development). Delivery: merged locally w
 - [x] T10 the lasso takes dots inside a box (issue #36, a reply there). Inline. d9586aa.
 - [x] T11 only some pages of a notebook as PDF (issue #37), on Android, in the browser and in the desktop app. Inline. 134fa4e.
 - [x] T12 docs, README and landing page with FolioDrop. Inline. Not published: it goes live with the release that has FolioDrop.
+- [x] T13 MCP server in the desktop app, with instructions to copy, and desktop installers in the release workflow. Inline. Tested on Mac; the workflow and Windows have not run yet.
 
 ## Log
 
@@ -71,3 +72,4 @@ Branch `feature/library-redesign` (from development). Delivery: merged locally w
 - L5 (2026-12-24, user): "I want you to update docs and landing also tell thsi foliodrop feature. check this request [About the lasso, could you tell us a bit more? inside a big box i had many dots iwanted to select the dots but every time i try to apply lasso on dots it select the whole box, you can try it out on you own. i did it with finger] also do thsi https://github.com/allient/folio/issues/37 on the app also on webapp and desktop alow this kind https://github.com/allient/folio/issues/37"
 - T10: three tests seen failing first; causes: a loop inside a filled shape always hit its fill, and a tap took the shape by its box. 135 device tests ran together (canvas, index, groups, connectors, FolioDrop, page manager); all passed but one new page manager test, whose own taps were wrong; it passes since.
 - T11: 10 checks in Chrome with a stand-in tablet (an older Folio is never asked), `BrowserShareTest` and `PageManagerScrollTest` on the emulator, 55 desktop tests, and by hand on the emulator: pages 1 and 3 of 3 gave a PDF of two. The iPad app has no PDF of selected pages yet.
+- L6 (2026-12-24, user): "implment mcp serve ron desktop app allow read and allow operacion now you cna on desktop also include isntructions how install mcp server or command or isntructions that can be copied ans users paste on agents so they know how install mcp server on desktop app", "also condifure cic cd"

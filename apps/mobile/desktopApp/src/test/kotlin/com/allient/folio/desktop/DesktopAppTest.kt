@@ -16,6 +16,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.runDesktopComposeUiTest
+import com.allient.folio.JObject
 import com.allient.folio.Notebook
 import com.allient.folio.desktop.resources.Res
 import com.allient.folio.desktop.resources.link_failed
@@ -47,7 +49,8 @@ import kotlin.test.assertTrue
 /** The desktop app from a file to its pages, without a window. Pictures of the screens go to `build/screens`. */
 @OptIn(ExperimentalTestApi::class)
 class DesktopAppTest {
-    private val directory = createTempDirectory("folio-desktop-test").toFile()
+    // Short, because the path of a socket may have about 100 characters.
+    private val directory = createTempDirectory("app").toFile()
     private val workspace = Workspace(directory)
     private val vault = MemoryVault()
     private val kept = KeptLibrary(File(directory, "kept"), vault)
@@ -59,13 +62,14 @@ class DesktopAppTest {
     private val chosen = mutableListOf<UploadWay>()
     private val settings = File(directory, "view.properties")
     private val asked = mutableListOf<List<Int>?>()
+    private val copied = mutableListOf<String>()
     private val choose = object : Choose { override fun folioFile() = Unit; override fun uploads(way: UploadWay) { chosen += way }; override fun pdf(note: Notebook, only: List<Int>?) { asked += only; state.savePdf(note, only, File(directory, "saved.pdf")) } }
 
     private fun app(theme: String = "light", width: Int = 1180, test: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(width, 820) {
         setContent {
             val scope = rememberCoroutineScope()
-            state = remember { DesktopState(workspace, kept, scope, ViewSettings(settings)) }
-            DesktopApp(state, HomePreferences(theme = theme), choose)
+            state = remember { DesktopState(workspace, kept, scope, ViewSettings(settings), Assistants.socket(directory)) }
+            DesktopApp(state, HomePreferences(theme = theme), choose, copy = { copied += it; true })
         }
         test()
     }
@@ -275,6 +279,43 @@ class DesktopAppTest {
         assertTrue(shows("upload-photo.png")); shot("uploads")
         onNodeWithTag("uploads-close").performClick(); waitForIdle()
         assertFalse(shows("uploads")); assertEquals(state.library!!.notebooks.size, 3)
+    } }
+
+    @Test fun anAssistantIsConnectedFromTheSideBar() {
+        for ((width, language) in listOf(1180 to "en", 480 to "de")) {
+            Locale.setDefault(Locale.forLanguageTag(language)); copied.clear()
+            app(if (width == 480) "dark" else "light", width) {
+                open(SampleLibrary.write(directory))
+                runOnIdle { state.assistants.allow(false); state.assisting = true }; waitForIdle()
+                onNodeWithTag("assistant-act").assertIsNotEnabled()
+                onNodeWithTag("assistant-read").performClick(); onNodeWithTag("assistant-act").performClick(); waitForIdle()
+                assertTrue(state.assistants.reading && state.assistants.acting && !state.assistants.failed)
+                shot("assistant-$language")
+                for ((way, start) in listOf("any" to "Set up the MCP server of Folio", "claude-code" to "claude mcp add", "codex" to "codex mcp add", "claude-desktop" to "{", "other" to "{")) {
+                    onNodeWithTag("assistant-$way").performScrollTo().performClick(); onNodeWithTag("assistant-copy").performScrollTo().performClick(); waitForIdle()
+                    assertTrue(copied.last().startsWith(start) && "--mcp" in copied.last(), way)
+                }
+                shot("assistant-file-$language")
+                onNodeWithTag("assistant-read").performScrollTo().performClick(); waitForIdle()
+                assertTrue(!state.assistants.reading && !state.assistants.acting, "without reading there is nothing to do either")
+                onNodeWithTag("assistant-close").performClick(); waitForIdle(); assertFalse(shows("assistant-dialog"))
+            }
+        }
+    }
+
+    @Test fun anAssistantAddsAFileToTheTablet() = SampleTablet(directory).use { tablet -> app {
+        connect(tablet)
+        runOnIdle { state.assistants.allow(true, true) }
+        fun add(file: File, more: String = ""): JObject {
+            val answer = java.util.concurrent.CompletableFuture.supplyAsync { readJson(McpBridge.ask(Assistants.socket(directory), readJson("""{"name":"add_to_tablet","arguments":{"path":"${file.path}"$more}}"""))) }
+            waitFor("the answer") { answer.isDone }
+            return answer.get()
+        }
+        assertFalse(add(file("Anatomy.pdf", 2000), ""","as":"notebook","folder_id":"cardio"""").optBoolean("isError"))
+        assertEquals("""{"name":"Anatomy.pdf","as":"notebook","folder":"cardio"}""", tablet.abouts.single())
+        for (bad in listOf(file("photo.png"), file("empty.epub", 0), file("whole.folio"), File("relative.pdf"))) assertTrue(add(bad).optBoolean("isError"), bad.name)
+        assertEquals(1, tablet.books.count { it.startsWith("Anatomy") })
+        runOnIdle { state.assistants.close() }
     } }
 
     @Test fun uploadingAsksWhatTheFilesBecome() {

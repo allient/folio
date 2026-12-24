@@ -126,6 +126,6 @@ private fun WayCard(to: AddAs, chosen: Boolean, modifier: Modifier, onClick: () 
 }
 
 @Composable
-private fun LookChip(label: String, chosen: Boolean, tag: String, onClick: () -> Unit) =
+internal fun LookChip(label: String, chosen: Boolean, tag: String, onClick: () -> Unit) =
     Row(Modifier.heightIn(min = 36.dp).pressable(CircleShape, Role.RadioButton, onClick).background(if (chosen) FolioColors.AccentSoft else FolioColors.Surface).border(1.dp, if (chosen) FolioColors.Sage else FolioColors.Line, CircleShape)
         .semantics { selected = chosen }.testTag(tag).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) { Text(label, style = type(14, if (chosen) FontWeight.SemiBold else FontWeight.Medium)) }

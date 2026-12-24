@@ -1,6 +1,6 @@
 ---
 title: Desktop app
-description: An early first version opens Folio files read-only. Connected to the tablet it shows notes live, stays up to date, uploads files and saves PDFs. Planned next is an assistant such as Claude reading the notes.
+description: An early first version opens Folio files read-only. Connected to the tablet it shows notes live, stays up to date, uploads files and saves PDFs. Assistants such as Claude can read the notes through MCP.
 ---
 
 # Desktop app
@@ -22,6 +22,7 @@ description: An early first version opens Folio files read-only. Connected to th
 - The search looks at titles, tags, typed text and page outlines, inside the place that shows, and at the names of folders.
 - Shows pages and infinite canvases read-only. Keys: Page Up / Page Down or the arrows turn and scroll, Ctrl or Command with + − 0 or the wheel zooms, F11 (Control Command F on a Mac) is full screen, Ctrl or Command F searches, Esc goes back.
 - Keeps the last library, opened or received, on the computer, encrypted, and shows it at the next start. **Remove from this computer** deletes the copy and its key.
+- **Connect an assistant**: a local MCP server for Claude, Codex and others, off until it is turned on. See [MCP](#mcp).
 - Speaks the seven languages of Folio, following the computer (`desktopApp/src/main/composeResources/values*`).
 - In the clear, notes are only in a private temporary folder while Folio runs; it is removed on closing, or by the next start after a crash.
 
@@ -31,7 +32,7 @@ Installers: `just desktop-dmg` makes the Mac one (80 MB, with its own Java) in `
 
 How it draws: each page is recorded once on a worker (`PagePictures`) and replayed by the GPU at any zoom; an R-tree in the recording skips what is off the screen. On an Apple silicon Mac (Metal), 10,000 strokes move at 60 frames a second (`./gradlew :desktopApp:measureFrames`). `AndroidLookTest` compares every pen with a picture Android drew: pencil, chalk, spray and paint brush are the same; the pens drawn by Jetpack Ink on Android differ in 2 to 6 % of their ink, mostly at the edges.
 
-Not there yet: MCP, editing, books of a backup (it holds no book files), recordings, study mode, handwriting search, signing, and any test on Windows. Typed text uses the computer's nearest font to Android's, so line widths can differ a little.
+Not there yet: editing, books of a backup (it holds no book files), recordings, study mode, handwriting search, signing, and any test on Windows. Typed text uses the computer's nearest font to Android's, so line widths can differ a little.
 
 ## What it is for
 
@@ -106,22 +107,39 @@ A cheaper first test: the tablet serves a small web page and the computer opens 
 
 ## MCP
 
-The desktop app runs a local MCP server (Kotlin SDK, stdio) that Claude Desktop and other clients start.
+Built (`Mcp.kt`, `AssistantTools.kt`, `Assistants.kt`, `AssistantDialog.kt`). **Connect an assistant** (sidebar and File menu) has two switches, both off at first:
 
-- **Tools, read-only at first:** list folders and notebooks, search, read a notebook's text, get a page as a picture, read book highlights and notes.
-- **Handwriting** needs text. The tablet makes it with ML Kit (**Search handwriting**), which has no desktop version, so that index is sent with the notes. A page picture is the other way.
-- **Privacy:** what an assistant reads leaves the computer for the company that runs it. Off by default, with a choice of folders and a list of what was read.
-- **Untrusted text:** a note or a book can hold text written to steer an assistant. Read-only tools limit what that could do; writing would need the person's confirmation.
+| Switch | Tools |
+|---|---|
+| **Read notes** | `list_notes` (also finds by words, folder and favorites), `list_folders`, `read_note` (typed text, sticky notes, code), `view_page` (a picture of a page or of a part of it), `get_open_note` |
+| **Use Folio** | `open_note`, `save_pdf` (always a new file in Downloads), `add_to_tablet` (a book, notebook or Folio file, to the connected tablet) |
+
+Nothing changes, moves or deletes a note: the computer cannot do that either. Opening another Folio file is not offered, because it replaces the kept copy.
+
+**Setting it up:** the dialog has instructions to paste into any assistant, which then adds Folio itself, the commands for Claude Code and Codex, and the JSON for Claude Desktop and other apps. By hand, with the installed Mac app:
+
+```sh
+claude mcp add --scope user folio -- /Applications/Folio.app/Contents/MacOS/Folio --mcp
+codex mcp add folio -- /Applications/Folio.app/Contents/MacOS/Folio --mcp
+```
+
+- **How it works:** the assistant starts `Folio --mcp` (`McpBridge`), which has no window and reads no notes. It speaks MCP over its standard input and output and hands each call to the open Folio through a socket file, `assistants/folio.sock` in the app's data folder, which only the person's account can enter. There is no network port. With Folio closed or the switch off, every tool answers how to turn it on.
+- **Protocol:** written by hand, only tools: version 2026-07-28 (`server/discover`, a version with each request) and those with `initialize` back to 2024-11-05.
+- **Handwriting** is seen as a picture of the page. It is not searched: the tablet's index of it (**Search handwriting**) is not sent yet.
+- **Privacy:** what an assistant reads leaves the computer for the company that runs it, and the dialog says so. It shows what was read last. Any program run by the same person can use the socket while the switch is on.
+- **Untrusted text:** a note can hold text written to steer an assistant. The server tells assistants to treat notes as content, and the tools limit what such text could do: no deleting, no replacing of files.
+- `.folio` files get new note ids each time they are opened; notes from a tablet keep theirs.
+- Not there: a choice of folders, a full list of what was read, books and their highlights.
 
 ## Privacy
 
-Folio says that notes never leave the device. Sending them to the person's own computer changes that sentence, so the privacy policy, the store listing and the Data safety form are reviewed before release.
+Folio says that notes never leave the device. Sending them to the person's own computer changes that sentence, so the privacy policy, the store listing and the Data safety form are reviewed before release. The policy must also say what happens when the person connects an assistant (MCP).
 
 ## Phases
 
 1. **Prove the risky parts:** pairing and transfer between a tablet and a Windows and a Mac computer, and a page shown the same on both.
 2. **Read-only app:** library, search, pages, sending books (done).
-3. **MCP**, read-only.
+3. **MCP** (done).
 4. **Live view** (done, stroke by stroke).
 5. **Perhaps later:** editing with text blocks and shapes, after two-way sync.
 

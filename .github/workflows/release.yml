@@ -112,11 +112,19 @@ jobs:
           NAME: ${{ matrix.name }}
         run: |
           set -euo pipefail
-          ./gradlew :link:test :desktopApp:test ":desktopApp:$TASK" "-PdesktopVersion=${TAG#v}"
+          ./gradlew :link:test :desktopApp:test :desktopApp:createDistributable ":desktopApp:$TASK" "-PdesktopVersion=${TAG#v}"
           mkdir "$GITHUB_WORKSPACE/desktop-out"
           # shellcheck disable=SC2086
           cp desktopApp/build/compose/binaries/main/$FILE "$GITHUB_WORKSPACE/desktop-out/Folio-Desktop-${TAG#v}-$NAME"
           ls -l "$GITHUB_WORKSPACE/desktop-out"
+      - name: Check that the built app answers assistants (MCP)
+        working-directory: apps/mobile/desktopApp/build/compose/binaries/main/app
+        run: |
+          set -euo pipefail
+          app=Folio.app/Contents/MacOS/Folio
+          [ -f "$app" ] || app=Folio/Folio.exe
+          echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | "./$app" --mcp > answer.json
+          grep -q '"name":"list_notes"' answer.json
       - name: Hand the installer to the release
         if: github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

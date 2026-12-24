@@ -111,4 +111,23 @@
         <item quantity="one">%1$d आइटम</item>
         <item quantity="other">%1$d आइटम</item>
     </plurals>
+    <string name="assistant_title">असिस्टेंट जोड़ें</string>
+    <string name="assistant_on">चालू</string>
+    <string name="assistant_body">Folio खुला रहने पर Claude, Codex और MCP वाले दूसरे ऐप यहाँ दिख रहे नोट्स के साथ काम कर सकते हैं। असिस्टेंट जो पढ़ता है, वह उसे चलाने वाली कंपनी तक जाता है।</string>
+    <string name="assistant_read">नोट्स पढ़ना</string>
+    <string name="assistant_read_what">नोट्स की सूची देखना, उन्हें खोजना और पढ़ना, और उनके पेज देखना</string>
+    <string name="assistant_act">Folio का इस्तेमाल करना</string>
+    <string name="assistant_act_what">यहाँ नोट खोलना, Downloads में PDF सहेजना और कनेक्ट किए गए टैबलेट में फ़ाइलें जोड़ना। नोट्स कभी बदले या हटाए नहीं जाते।</string>
+    <string name="assistant_failed">Folio इसे चालू नहीं कर सका। Folio की दूसरी खुली कॉपी बंद करें, फिर इसे बंद करके दोबारा चालू करें।</string>
+    <string name="assistant_last">पिछली बार पढ़ा: %1$s, %2$s</string>
+    <string name="assistant_set_up">अपने असिस्टेंट में Folio जोड़ें</string>
+    <string name="assistant_any">कोई भी असिस्टेंट</string>
+    <string name="assistant_any_how">ये निर्देश कॉपी करके अपने असिस्टेंट में पेस्ट करें। वह खुद सेट अप कर लेगा।</string>
+    <string name="assistant_terminal_how">यह कमांड टर्मिनल में चलाएँ।</string>
+    <string name="assistant_desktop_how">Claude Desktop में Settings → Developer → Edit Config खोलें, इसे फ़ाइल में जोड़ें, फिर Claude को पूरी तरह बंद करके दोबारा खोलें।</string>
+    <string name="assistant_other">दूसरे ऐप</string>
+    <string name="assistant_other_how">इसे ऐप की MCP सेटिंग में जोड़ें।</string>
+    <string name="assistant_move">पहले Folio को Applications फ़ोल्डर में ले जाएँ और वहीं से खोलें। अभी वाली जगह से यह काम करना बंद कर देगा।</string>
+    <string name="assistant_copy">कॉपी करें</string>
+    <string name="assistant_copied">कॉपी हो गया</string>
 </resources>

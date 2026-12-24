@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import com.allient.folio.Notebook
 import com.allient.folio.uploadAbout
 import com.allient.folio.home.above
@@ -25,6 +26,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
@@ -32,6 +35,7 @@ import org.jetbrains.compose.resources.StringResource
 import java.io.File
 import java.io.IOException
 import java.net.InetAddress
+import java.nio.file.Path
 
 /** The tablet this computer is connected to. */
 internal class Connection(val tablet: String, val call: LinkCall) {
@@ -58,7 +62,7 @@ internal class SentFile(val file: File, val to: AddAs?, private val editable: Bo
 internal class PdfWork(val pages: Int) { var done by mutableStateOf(0); internal var job: Job? = null }
 
 /** What the window shows. */
-internal class DesktopState(private val workspace: Workspace, private val kept: KeptLibrary, private val scope: CoroutineScope, private val settings: ViewSettings = ViewSettings()) {
+internal class DesktopState(private val workspace: Workspace, private val kept: KeptLibrary, private val scope: CoroutineScope, private val settings: ViewSettings = ViewSettings(), assistantSocket: Path? = null) {
     var library by mutableStateOf<OpenLibrary?>(null); private set
     var pictures by mutableStateOf(PagePictures()); private set
     var opening by mutableStateOf(false); private set
@@ -202,6 +206,14 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
         uploads += files.map { SentFile(it, AddAs.of(it, way.to), way.editable, folder) }
         if (connection != null) sendWaiting() else chooseTablet()
     }
+    /** Sends one file to the connected tablet and waits for how that ends. */
+    suspend fun add(file: File, way: UploadWay, folder: String?): Uploaded {
+        val sent = SentFile(file, AddAs.of(file, way.to), way.editable, folder)
+        uploads.removeAll { it.result != null }; uploads += sent
+        sendWaiting()
+        // One that is no longer waiting was given up when the connection ended.
+        return snapshotFlow { sent.result ?: Uploaded.Refused.takeIf { sent !in uploads } }.filterNotNull().first()
+    }
     /** Files let go over the window: a Folio file is opened here, the others go to the tablet. */
     fun dropped(files: List<File>): Boolean {
         val ours = files.firstOrNull { it.extension.lowercase() in AddAs.Folio.kinds }
@@ -250,6 +262,11 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
     /** The note whose pages are being ticked for a PDF. */
     var picking by mutableStateOf<String?>(null)
     fun cancelPdf() { pdf?.job?.cancel() }
+
+    /** Assistants such as Claude, which read the notes when the person allows it. */
+    val assistants = Assistants(this, settings, assistantSocket, scope)
+    /** The dialog about them is open. */
+    var assisting by mutableStateOf(false)
 
     /** Shows the notes kept from last time, if any. */
     fun reopen(): Job = working(Res.string.kept_unreadable) {
