@@ -306,8 +306,17 @@ fun NotebookHome(
             currentFolder != null -> "folder:${currentFolder.id}"
             view == HomeView.Recent -> "recent"; view == HomeView.Favorites -> "favorites"; else -> "home"
         }
+        // The open folder is never hidden in the sidebar when it is opened from elsewhere.
+        LaunchedEffect(currentFolder?.id) {
+            val hiding = currentFolder?.let { folders.above(it.id) }.orEmpty()
+            if (preferences.foldedFolders.any(hiding::contains)) onPreferencesChange(preferences.copy(foldedFolders = preferences.foldedFolders - hiding))
+        }
         val sidebar: @Composable (Modifier) -> Unit = { modifier ->
-            HomeSidebar(folders, sidebarKey, trashItems.size, modifier, onCreateFolder = { drawerOpen = false; editedFolderId = null; folderDialog = true }, onSelect = { key ->
+            HomeSidebar(folders, sidebarKey, trashItems.size, modifier, folded = preferences.foldedFolders, onFold = { id ->
+                // Folders that are gone are forgotten here.
+                val kept = preferences.foldedFolders.filterTo(mutableSetOf()) { known -> folders.any { it.id == known } }
+                onPreferencesChange(preferences.copy(foldedFolders = if (id in kept) kept - id else kept + id))
+            }, onCreateFolder = { drawerOpen = false; editedFolderId = null; folderDialog = true }, onSelect = { key ->
                 drawerOpen = false; exitSelection(); searchMode = ""; search = ""; tag = null; dragArmedId = null; notice = null
                 when {
                     key == "trash" || key == "preferences" || key == "about" -> changeScreen(key)

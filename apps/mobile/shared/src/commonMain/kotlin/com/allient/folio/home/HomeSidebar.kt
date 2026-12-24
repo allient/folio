@@ -28,7 +28,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Library navigation. [current] is "home", "recent", "favorites", "trash", "preferences", "about" or "folder:<id>". */
 @Composable
-internal fun HomeSidebar(folders: List<NoteFolder>, current: String, trashCount: Int, modifier: Modifier, onSelect: (String) -> Unit, onCreateFolder: () -> Unit) {
+internal fun HomeSidebar(folders: List<NoteFolder>, current: String, trashCount: Int, modifier: Modifier, onSelect: (String) -> Unit, onCreateFolder: () -> Unit,
+                         folded: Set<String> = emptySet(), onFold: (String) -> Unit = {}) {
+    val rows = remember(folders, folded) { folders.folderTree().unfolded(folded) }
     var expanded by rememberSaveable { mutableStateOf(true) }
     Column(modifier.background(HomeSidebarBackground).padding(horizontal = 12.dp).testTag("home-sidebar")) {
         Row(Modifier.padding(start = 12.dp, top = 20.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -46,8 +48,16 @@ internal fun HomeSidebar(folders: List<NoteFolder>, current: String, trashCount:
                     contentAlignment = Alignment.Center) { HomeSymbol(Symbol.ChevronDown, Modifier.size(15.dp).rotate(if (expanded) 0f else -90f)) }
             }
             if (expanded) {
-                folders.folderTree().forEach { (folder, depth) ->
-                    SidebarItem(null, folder.name, current == "folder:${folder.id}", { onSelect("folder:${folder.id}") }, tag = folder.name.lowercase().replace(' ', '-'), indent = true, folder = folder, depth = depth)
+                rows.forEach { (folder, depth, holds) ->
+                    val tag = folder.name.lowercase().replace(' ', '-')
+                    SidebarItem(null, folder.name, current == "folder:${folder.id}", { onSelect("folder:${folder.id}") }, tag = tag, indent = true, folder = folder, depth = depth) {
+                        if (holds) {
+                            val open = folder.id !in folded
+                            val label = stringResource(if (open) Res.string.sidebar_collapse_folders else Res.string.sidebar_expand_folders) + ": " + folder.name
+                            Box(Modifier.size(48.dp).clip(CircleShape).clickable { onFold(folder.id) }.semantics { contentDescription = label }.testTag("sidebar-fold-$tag"),
+                                contentAlignment = Alignment.Center) { HomeSymbol(Symbol.ChevronDown, Modifier.size(15.dp).rotate(if (open) 0f else -90f)) }
+                        }
+                    }
                 }
                 if (folders.isEmpty()) Text(stringResource(Res.string.sidebar_no_folders), Modifier.padding(start = 52.dp, top = 4.dp, bottom = 8.dp), fontSize = 12.sp, color = HomeMuted)
             }

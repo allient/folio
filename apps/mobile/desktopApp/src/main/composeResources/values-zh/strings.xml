@@ -36,6 +36,7 @@
     <string name="live">正在平板电脑上打开</string>
     <string name="follow">跟随</string>
     <string name="folders">文件夹</string>
+    <string name="folders_inside">“%1$s”中的文件夹</string>
     <string name="close">关闭</string>
     <string name="full_screen">全屏</string>
     <string name="view_menu">显示</string>
@@ -58,7 +59,7 @@
     <string name="favorites">收藏</string>
     <string name="kind_all">全部</string>
     <string name="kind_notebooks">笔记本</string>
-    <string name="kind_canvases">画布</string>
+    <string name="kind_canvases">无限画布</string>
     <string name="sort_by">排序方式</string>
     <string name="sort_edited">最近编辑</string>
     <string name="sort_created">创建日期</string>

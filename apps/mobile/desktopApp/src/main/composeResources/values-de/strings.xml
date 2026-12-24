@@ -36,6 +36,7 @@
     <string name="live">Auf dem Tablet geöffnet</string>
     <string name="follow">Folgen</string>
     <string name="folders">Ordner</string>
+    <string name="folders_inside">Ordner in %1$s</string>
     <string name="close">Schließen</string>
     <string name="full_screen">Vollbild</string>
     <string name="view_menu">Ansicht</string>
@@ -59,7 +60,7 @@
     <string name="favorites">Favoriten</string>
     <string name="kind_all">Alle</string>
     <string name="kind_notebooks">Notizbücher</string>
-    <string name="kind_canvases">Leinwände</string>
+    <string name="kind_canvases">Unendliche Leinwand</string>
     <string name="sort_by">Sortieren nach</string>
     <string name="sort_edited">Letzte Bearbeitung</string>
     <string name="sort_created">Erstellungsdatum</string>

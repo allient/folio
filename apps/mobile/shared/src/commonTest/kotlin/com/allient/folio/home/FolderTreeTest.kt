@@ -58,4 +58,13 @@ class FolderTreeTest {
         val tree = listOf(bank, home, clients, work).folderTree().map { (folder, depth) -> folder.id to depth }
         assertEquals(listOf("home" to 0, "work" to 0, "clients" to 1, "bank" to 2), tree)
     }
+
+    @Test fun aFoldedFolderHidesAllThatIsInIt() {
+        val folders = listOf(bank, home, clients, work); val tree = folders.folderTree()
+        fun shown(vararg folded: String) = tree.unfolded(folded.toSet()).map { it.folder.id to it.holds }
+        assertEquals(listOf("home" to false, "work" to true, "clients" to true, "bank" to false), shown("home", "gone"))
+        assertEquals(listOf("home" to false, "work" to true, "clients" to true), shown("clients"))
+        assertEquals(listOf("home" to false, "work" to true), shown("work", "clients"))
+        assertEquals(setOf("clients", "work"), folders.above("bank")); assertEquals(emptySet(), folders.above("home"))
+    }
 }

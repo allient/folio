@@ -22,6 +22,7 @@ internal class IosPreferences(private val store: NSUserDefaults = NSUserDefaults
             profession = Professions.stored(store.stringForKey("profession")),
             theme = text("theme", defaults.theme) { it in ThemeModes },
             searchHandwriting = store.boolForKey("search_handwriting"),
+            foldedFolders = store.stringArrayForKey("folded_folders").orEmpty().filterIsInstance<String>().toSet(),
         )
     }
 
@@ -29,6 +30,6 @@ internal class IosPreferences(private val store: NSUserDefaults = NSUserDefaults
         store.setObject(value.accent, "accent"); store.setObject(value.corners, "corners"); store.setObject(value.viewMode, "view_mode")
         store.setObject(value.sort, "sort"); store.setInteger(value.trashRetentionDays.toLong(), "trash_retention_days")
         store.setObject(value.profession, "profession"); store.setObject(value.theme, "theme")
-        store.setBool(value.searchHandwriting, "search_handwriting")
+        store.setBool(value.searchHandwriting, "search_handwriting"); store.setObject(value.foldedFolders.toList(), "folded_folders")
     }
 }

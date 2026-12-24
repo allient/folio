@@ -36,6 +36,7 @@
     <string name="live">Aberto no tablet</string>
     <string name="follow">Seguir</string>
     <string name="folders">Pastas</string>
+    <string name="folders_inside">Pastas em %1$s</string>
     <string name="close">Fechar</string>
     <string name="full_screen">Tela cheia</string>
     <string name="view_menu">Exibir</string>
@@ -60,7 +61,7 @@
     <string name="favorites">Favoritos</string>
     <string name="kind_all">Tudo</string>
     <string name="kind_notebooks">Cadernos</string>
-    <string name="kind_canvases">Telas</string>
+    <string name="kind_canvases">Tela infinita</string>
     <string name="sort_by">Ordenar por</string>
     <string name="sort_edited">Última edição</string>
     <string name="sort_created">Data de criação</string>

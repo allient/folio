@@ -3,7 +3,7 @@ import { askName, dialog, languageButton, menu, type Choice } from './dialogs';
 import { el, picture } from './dom';
 import { weight, type Asker, type Downloads, type Tell } from './files';
 import { Ask, Reply } from './link';
-import { counted, foldersIn, itemsIn, itemsOf, kinds, sorted, within, type Folder, type Item, type Kind, type Library, type Place, type Sort } from './model';
+import { above, branches, counted, foldersIn, itemsIn, itemsOf, kinds, sorted, within, type Folder, type Item, type Kind, type Library, type Place, type Sort } from './model';
 import { language, say } from './strings';
 
 /** What stays when the page is drawn anew in another language. */
@@ -23,6 +23,9 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 	let found: Set<string> | undefined = was?.found;
 	let sort = (['edited', 'created', 'name'].find((it) => it === remembered('sort')) ?? 'edited') as Sort;
 	let rows = remembered('view') === 'list';
+	/** Closed folders of the sidebar, and '' while it lists none at all. */
+	const folded = new Set<string>((() => { try { const kept: unknown = JSON.parse(remembered('folded') ?? '[]'); return Array.isArray(kept) ? kept.map(String) : []; } catch { return []; } })());
+	const fold = (id: string, shut: boolean) => { if (shut === folded.has(id)) return; if (shut) folded.add(id); else folded.delete(id); remember('folded', JSON.stringify([...folded])); };
 	/** Chosen things while selecting; undefined otherwise. */
 	let picked: Set<string> | undefined = was?.picked;
 
@@ -65,7 +68,7 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 		const preview = el('div', { class: 'preview' }, folderArt({ color, style: 'classic' }));
 		const colors = el('fieldset', {}, el('legend', {}, say.folderColor), ...folderColors.map((id) => el('label', { class: `swatch tint-${id}`, title: say[id] },
 			el('input', { type: 'radio', name: 'color', value: id, checked: id === color, 'aria-label': say[id], change: () => { color = id; preview.replaceChildren(folderArt({ color, style: 'classic' })); } }))));
-		askName(say.newFolder, say.folderName, '', say.create, taken(), (title) => void change({ do: 'folder', title, color, to: inside }), [colors, preview]);
+		askName(say.newFolder, say.folderName, '', say.create, taken(), (title) => { if (inside) [inside, ...above(list.folders, inside)].forEach((id) => fold(id, false)); else fold('', false); void change({ do: 'folder', title, color, to: inside }); }, [colors, preview]);
 	};
 	const rename = (item: Item) => askName(say.rename, say.name, item.title, say.save, () => undefined, (title) => void change({ do: 'rename', ...thingsOf(item), title }));
 	const showBook = (item: Item) => {
@@ -144,7 +147,7 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 		}
 		loading = false;
 	};
-	const paint = (face: HTMLElement, id: string) => { const url = pictures.get(id)?.url; if (url) { face.querySelector('img')?.remove(); face.classList.add('painted'); face.prepend(el('img', { src: url, alt: '', draggable: 'false' })); } };
+	const paint = (face: HTMLElement, id: string) => { const url = pictures.get(id)?.url; if (url) { face.querySelector('img')?.remove(); face.classList.add('painted'); const img = el('img', { src: url, alt: '', draggable: 'false' }); if (face.classList.contains('book')) img.onload = () => face.classList.toggle('lying', img.naturalWidth > img.naturalHeight); face.prepend(img); } };
 	/** The same frame for all of one sort, whatever the shape of the page. [kept] ones move from drawing to drawing, so that nothing blinks. */
 	const cover = (item: Item, kept = true) => {
 		const known = kept ? faces.get(item.id) : undefined;
@@ -193,10 +196,11 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 	const side = el('nav', { 'aria-label': say.library });
 	const selection = el('div', { class: 'selection', role: 'toolbar', hidden: true });
 
-	const go = (to: Place) => { place = to; kind = undefined; drawer(false); if (search.value) { search.value = ''; found = undefined; } draw(); scroller.scrollTop = 0; };
+	const go = (to: Place) => { place = to; if (to.in === 'folder') above(list.folders, to.id).forEach((id) => fold(id, false)); kind = undefined; drawer(false); if (search.value) { search.value = ''; found = undefined; } draw(); scroller.scrollTop = 0; };
 	const pick = (to: Set<string> | undefined) => { if (picked === to) return; picked = to; draw(); };
 	const toggle = (id: string) => { const next = new Set(picked); if (!next.delete(id)) next.add(id); pick(next); };
 
+	const refocus = (key: string) => side.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
 	const drawSide = () => {
 		const all = itemsOf(list);
 		const link = (to: Place, art: Node, name: string, count: number | undefined, depth = 0) => {
@@ -211,8 +215,13 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 		side.replaceChildren(top,
 			...(list.edit ? [link({ in: 'recent' }, icon('clock'), say.recent, undefined), link({ in: 'favorites' }, icon('star'), say.favorites, all.filter((item) => item.favorite).length)] : []),
 			...kinds.filter((it) => it !== 'book' || list.books).map((it) => link({ in: it }, icon(kindIcon[it]), kindName[it], all.filter((item) => item.kind === it).length)),
-			el('div', { class: 'group' }, el('h2', {}, say.folders), ...(list.edit ? [el('button', { type: 'button', class: 'round', 'data-key': 'side new', 'aria-label': say.newFolder, title: say.newFolder, click: () => { drawer(false); newFolder(null); } }, icon('folder-plus'))] : [])),
-			...list.folders.map((folder) => { const row = link({ in: 'folder', id: folder.id }, art(folder), folder.title, undefined, folder.depth); if (list.edit) { takes(row, folder.id); byRight(row, (at) => folderMenu(folder, at)); drag(row, () => ({ notes: [], books: [], folders: [folder.id] })); } return row; }));
+			el('div', { class: 'group' }, el('h2', {}, list.folders.length ? el('button', { type: 'button', 'data-key': 'side folders', 'aria-expanded': String(!folded.has('')), click: () => { fold('', !folded.has('')); drawSide(); refocus('side folders'); } }, say.folders, icon('chevron-down')) : say.folders), ...(list.edit ? [el('button', { type: 'button', class: 'round', 'data-key': 'side new', 'aria-label': say.newFolder, title: say.newFolder, click: () => { drawer(false); newFolder(null); } }, icon('folder-plus'))] : [])),
+			...(folded.has('') ? [] : branches(list.folders, folded)).map(({ folder, holds, shut }) => { const row = link({ in: 'folder', id: folder.id }, art(folder), folder.title, undefined, folder.depth); if (list.edit) { takes(row, folder.id); byRight(row, (at) => folderMenu(folder, at)); drag(row, () => ({ notes: [], books: [], folders: [folder.id] })); }
+				if (!holds) return row;
+				// Beside the row, not in it: one opens the folder, the other its branch.
+				const key = `fold ${folder.id}`, label = say.foldersInside.replace('{name}', () => folder.title);
+				return el('div', { class: 'branch' }, row, el('button', { type: 'button', class: 'fold', 'data-key': key, 'aria-expanded': String(!shut), 'aria-label': label, title: label, click: () => { fold(folder.id, !shut); drawSide(); refocus(key); } }, icon('chevron-down')));
+			}));
 	};
 
 	const draw = () => {

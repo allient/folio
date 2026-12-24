@@ -35,6 +35,25 @@ fun List<NoteFolder>.folderTree(): List<Pair<NoteFolder, Int>> {
     visit(null, 0)
     return tree
 }
+/** A line of a sidebar: [holds] when there are folders in it, which show unless it is folded. */
+data class FolderRow(val folder: NoteFolder, val depth: Int, val holds: Boolean)
+/** The lines of [folderTree] while the folders of [folded] are closed. */
+fun List<Pair<NoteFolder, Int>>.unfolded(folded: Set<String>): List<FolderRow> {
+    var closed = Int.MAX_VALUE
+    return mapIndexedNotNull { index, (folder, depth) ->
+        if (depth > closed) return@mapIndexedNotNull null
+        val holds = (getOrNull(index + 1)?.second ?: 0) > depth
+        closed = if (holds && folder.id in folded) depth else Int.MAX_VALUE
+        FolderRow(folder, depth, holds)
+    }
+}
+/** The folders that [id] lies in: open these and it shows. */
+fun List<NoteFolder>.above(id: String): Set<String> {
+    val byId = associateBy { it.id }; val all = mutableSetOf<String>()
+    var step = byId[id]?.let(::parentOf)
+    while (step != null && all.add(step)) step = byId[step]?.let(::parentOf)
+    return all
+}
 /** [ids] and every folder inside them at any depth: a folder can't move into itself or one of its own subfolders. */
 fun List<NoteFolder>.withSubfolders(ids: Set<String>): Set<String> {
     val result = ids.toMutableSet()
@@ -99,6 +118,8 @@ data class HomePreferences(
     val profession: String = "",
     /** [ThemeModes]: "system" follows the device's light or dark setting. */
     val theme: String = "system",
+    /** Folders whose subfolders the sidebar hides. */
+    val foldedFolders: Set<String> = emptySet(),
 )
 
 /** [id] is stored; [name] is the English fallback, the UI shows [accentName]. */

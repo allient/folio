@@ -13,7 +13,7 @@ description: See your Folio notes and books in a browser on the same network, or
 
 The browser can then follow the open note while it is written, zoom, go full screen and download the PDF. With all notes shared the browser shows the whole library:
 
-- **Places**: Library, Recent, Favorites, Notebooks, Canvases, Books and the folders, in a sidebar that becomes a drawer on a phone. As on the tablet, Library and a folder show what lies directly in them; search looks everywhere.
+- **Places**: Library, Recent, Favorites, Notebooks, Infinite canvas, Books and the folders, in a sidebar that becomes a drawer on a phone. The arrow beside a folder hides or shows the folders in it, and the one beside **Folders** all of them; the browser remembers it. As on the tablet, Library and a folder show what lies directly in them; search looks everywhere.
 - **⋯ on a note, book or folder** (or a right click): open, download, favorites, rename, move, make a copy. **Select** does it for several.
 - **Dragging** notes, books and folders onto a folder, the sidebar or the way back. **Move** does the same by touch or keyboard.
 - **Download** says what each file is for: a note as PDF or as a Folio file, a book as its original file.

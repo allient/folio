@@ -46,11 +46,15 @@ progress::-webkit-progress-bar { background: var(--line) } progress::-webkit-pro
 aside { flex: 0 0 var(--side-width); min-width: 0; width: var(--side-width); display: flex; flex-direction: column; min-height: 0; background: var(--side); border-right: 1px solid var(--line) }
 aside .brand { padding: 20px 24px 16px }
 aside nav { flex: 1; min-height: 0; overflow: auto; padding: 4px 12px 16px }
-aside nav > button { width: 100%; justify-content: flex-start; gap: 12px; padding: 0 12px 0 calc(12px + var(--depth, 0) * 16px); border: 0; border-radius: 10px }
-aside nav > button span { flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap }
+aside nav > button, .branch > button:first-child { width: 100%; justify-content: flex-start; gap: 12px; padding: 0 12px 0 calc(12px + var(--depth, 0) * 16px); border: 0; border-radius: 10px }
+aside nav > button span, .branch span { flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap }
 aside nav > button small { color: var(--muted); font-variant-numeric: tabular-nums }
-aside nav > button[aria-current] { background: var(--soft); font-weight: 600 } aside nav > button[aria-current] .icon { color: var(--sage) }
+aside nav button[aria-current] { background: var(--soft); font-weight: 600 } aside nav > button[aria-current] .icon { color: var(--sage) }
 aside nav .folder-art { width: 26px; margin: 0 -3px }
+.branch { position: relative } .branch > button:first-child { padding-right: 44px }
+.fold { position: absolute; inset: 0 0 0 auto; width: 44px; min-height: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--muted) } .fold:hover { color: var(--ink) }
+.fold .icon, .group h2 .icon { width: 16px; height: 16px; transition: transform .15s ease-out } [aria-expanded="false"] > .icon { transform: rotate(-90deg) }
+.group h2 button { min-height: 44px; margin-left: -12px; padding: 0 12px; gap: 6px; border: 0; background: none; color: inherit; font: inherit }
 .group { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-top: 16px; padding-left: 12px }
 .group h2 { font-size: 14px; font-weight: 600; color: var(--muted) }
 .foot { padding: 14px 12px; border-top: 1px solid var(--line) }
@@ -85,7 +89,7 @@ aside nav .folder-art { width: 26px; margin: 0 -3px }
 .item .words strong { margin-bottom: 2px; line-height: 1.3; overflow-wrap: break-word } .sections:not(.rows) .item .words strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
 .words strong { font-size: 15px; font-weight: 600 } .words small { color: var(--muted) }
 /* The menu stands on the line of the title, under a cover as tall as its sort. */
-.item { container-type: inline-size; --tall: 133.34cqw } .item.canvas { --tall: 75cqw } .item.book { --tall: 150cqw }
+.item { container-type: inline-size; --tall: 133.34cqw } .item.canvas { --tall: 75cqw } .item.book { --tall: 140cqw }
 .item > .more { position: absolute; z-index: 1; right: -14px; top: calc(var(--tall) - 2px); color: var(--muted) } .item.book > .more { top: calc(var(--tall) + 8px) }
 .islive .words small { color: var(--sage); font-weight: 600 }
 .cover { position: relative; overflow: hidden; background: #fff; border: 1px solid var(--edge) }
@@ -98,15 +102,15 @@ aside nav .folder-art { width: 26px; margin: 0 -3px }
 .cover.wide { background: var(--tile) } .cover.wide img { inset: 0 8% 0 calc(9px + 6%); width: calc(86% - 9px); object-fit: contain; object-position: center }
 /* A canvas is a wide sheet that goes on. */
 .cover.canvas { aspect-ratio: 4 / 3; border-radius: 12px; background: #fff radial-gradient(#cbc5b8 1px, transparent 1.4px) 0 0 / 16px 16px } .cover.canvas img { object-position: center }
-/* Books stand on a board that runs the whole width. */
+/* Books stand on a board that runs the whole width, all of one height as in a series: the sides of a cover may be cut a little, a lying one is shown whole. */
 .book-shelf .grid { gap: 28px 26px; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); position: relative; margin-right: -16px; padding-right: 16px; overflow-x: clip }
 /* The board ends with the page; the last menu may reach past it. */
 .book-shelf .grid::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 16px; background: var(--back) }
-.cover.book { aspect-ratio: 2 / 3; border: 0; border-radius: 0; background: none; overflow: visible } .cover.book img { object-fit: contain; object-position: bottom; filter: drop-shadow(0 0 1px #0006) }
-.book .face::before { content: ""; position: absolute; left: -26px; width: 200vw; aspect-ratio: auto; height: 7px; top: calc((100cqw) * 1.5); background: var(--shelf); border-top: 1px solid var(--edge) }
+.cover.book { aspect-ratio: 5 / 7; border: 0; border-radius: 3px 8px 0 0 } .cover.book img { object-position: center } .cover.book.painted::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px #0002 }
+.book .face::before { content: ""; position: absolute; left: -26px; width: 200vw; aspect-ratio: auto; height: 7px; top: var(--tall); background: var(--shelf); border-top: 1px solid var(--edge) }
 .book .words { padding-top: 20px }
-.book .face::after { content: ""; position: absolute; left: 0; top: calc(100cqw * 1.5); width: calc(100% * var(--read, 0)); height: 4px; background: var(--sage) }
-.cover.cloth { display: flex; align-items: flex-start; padding: 16% 12% 0; background: var(--tint); color: #1e2b28; border-radius: 3px 8px 0 0; box-shadow: inset 7px 0 #0000001a } .cover.cloth span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; font-size: clamp(11px, 10.5cqw, 16px); font-weight: 600; line-height: 1.25; hyphens: auto; overflow-wrap: break-word } .cover.cloth.painted { padding: 0; background: none; box-shadow: none } .cloth.painted span { display: none }
+.book .face::after { content: ""; position: absolute; left: 0; top: var(--tall); width: calc(100% * var(--read, 0)); height: 4px; background: var(--sage) }
+.cover.cloth { display: flex; align-items: flex-start; padding: 16% 12% 0; background: var(--tint); color: #1e2b28; border-radius: 3px 8px 0 0; box-shadow: inset 7px 0 #0000001a } .cover.cloth span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; font-size: clamp(11px, 10.5cqw, 16px); font-weight: 600; line-height: 1.25; hyphens: auto; overflow-wrap: break-word } .cover.cloth.painted { padding: 0; box-shadow: none } .cover.lying img { inset: 8%; width: 84%; height: 84%; object-fit: contain } .cloth.painted span { display: none }
 .starred { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--card); color: var(--sage); pointer-events: none } .starred .icon { width: 16px; height: 16px; fill: currentColor }
 .folders .grid { gap: 12px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)) }
 .folder { background: var(--card); border: 1px solid var(--line) } .folder:hover { border-color: var(--sage) }

@@ -36,6 +36,7 @@
     <string name="live">टैबलेट पर खुला है</string>
     <string name="follow">साथ चलें</string>
     <string name="folders">फ़ोल्डर</string>
+    <string name="folders_inside">%1$s के फ़ोल्डर</string>
     <string name="close">बंद करें</string>
     <string name="full_screen">पूरी स्क्रीन</string>
     <string name="view_menu">देखें</string>
@@ -59,7 +60,7 @@
     <string name="favorites">पसंदीदा</string>
     <string name="kind_all">सभी</string>
     <string name="kind_notebooks">नोटबुक</string>
-    <string name="kind_canvases">कैनवास</string>
+    <string name="kind_canvases">अनंत कैनवास</string>
     <string name="sort_by">इसके हिसाब से क्रम</string>
     <string name="sort_edited">पिछला बदलाव</string>
     <string name="sort_created">बनाने की तारीख</string>

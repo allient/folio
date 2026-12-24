@@ -153,7 +153,7 @@ class TrashTest {
     @Test fun homePreferencesPersistAndRejectUnknownValues() {
         val store = HomePreferencesStore(context)
         assertEquals(HomePreferences(), store.read())
-        val custom = HomePreferences(accent = "sea", corners = "soft", viewMode = "list", sort = "name", startFullscreen = true, trashRetentionDays = 7)
+        val custom = HomePreferences(accent = "sea", corners = "soft", viewMode = "list", sort = "name", startFullscreen = true, trashRetentionDays = 7, foldedFolders = setOf("a", "b"))
         store.write(custom)
         assertEquals(custom, HomePreferencesStore(context).read())
         context.getSharedPreferences(HomePreferencesStore.NAME, Context.MODE_PRIVATE).edit()

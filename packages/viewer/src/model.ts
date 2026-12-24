@@ -44,6 +44,25 @@ export function sorted(items: Item[], sort: Sort, language: string): Item[] {
 /** The folders directly in [id], or at the top for null. An older Folio tells no parents, only how deep each lies. */
 export const foldersIn = (list: Library, id: string | null) => (list.edit ? list.folders.filter((folder) => (folder.parent ?? null) === id) : id === null ? list.folders.filter((folder) => !folder.depth) : []);
 
+/** What a sidebar lists while the folders of [folded] are closed, and which of these hold others. Goes by depth: an older Folio tells no parents. */
+export function branches(folders: Folder[], folded: Set<string>) {
+	let closed = Infinity;
+	return folders.flatMap((folder, at) => {
+		if (folder.depth > closed) return [];
+		const holds = (folders[at + 1]?.depth ?? 0) > folder.depth, shut = holds && folded.has(folder.id);
+		closed = shut ? folder.depth : Infinity;
+		return [{ folder, holds, shut }];
+	});
+}
+
+/** The folders that [id] lies in, the nearest first. */
+export function above(folders: Folder[], id: string): string[] {
+	let at = folders.findIndex((folder) => folder.id === id);
+	const all: string[] = [];
+	for (let depth = folders[at]?.depth ?? 0; at >= 0 && depth > 0; at--) if (folders[at].depth < depth) { depth = folders[at].depth; all.push(folders[at].id); }
+	return all;
+}
+
 /** [ids] and every folder inside them: none of these can take them in. */
 export function within(list: Library, ids: Set<string>): Set<string> {
 	const all = new Set(ids);

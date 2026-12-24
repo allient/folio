@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.allient.folio.Notebook
+import com.allient.folio.home.above
 import com.allient.folio.desktop.resources.Res
 import com.allient.folio.desktop.resources.kept_unreadable
 import com.allient.folio.desktop.resources.link_failed
@@ -72,7 +73,10 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
     /** Where the library is scrolled to, also while a note is open. */
     val scroll = LazyListState()
     /** Shows [to] with everything in it. */
-    fun go(to: Place) { place = to; query = ""; kind = NoteKind.All }
+    /** Folders whose subfolders the sidebar hides. */
+    var folded by mutableStateOf(emptySet<String>()); private set
+    fun fold(id: String) { folded = if (id in folded) folded - id else folded + id }
+    fun go(to: Place) { place = to; if (to is Place.Folder) folded = folded - library?.folders?.above(to.id).orEmpty(); query = ""; kind = NoteKind.All }
     /** The person asked for the search field, which has yet to take the keys. */
     var searching by mutableStateOf(false)
 

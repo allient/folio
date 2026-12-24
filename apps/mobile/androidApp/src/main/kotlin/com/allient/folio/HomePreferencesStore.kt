@@ -25,13 +25,14 @@ internal class HomePreferencesStore(private val context: Context) {
             language = AppLocales.choice(context),
             profession = Professions.stored(preferences.getString(PROFESSION, null)),
             theme = preferences.getString(THEME, null)?.takeIf { it in ThemeModes } ?: defaults.theme,
+            foldedFolders = preferences.getStringSet(FOLDED, null)?.toSet().orEmpty(),
         )
     }
 
     fun write(value: HomePreferences) {
         preferences.edit().putString(ACCENT, value.accent).putString(CORNERS, value.corners).putString(VIEW, value.viewMode)
             .putString(SORT, value.sort).putBoolean(FULLSCREEN, value.startFullscreen).putBoolean(INK_SEARCH, value.searchHandwriting).putInt(RETENTION, value.trashRetentionDays)
-            .putString(PROFESSION, value.profession).putString(THEME, value.theme).apply()
+            .putString(PROFESSION, value.profession).putString(THEME, value.theme).putStringSet(FOLDED, value.foldedFolders).apply()
     }
 
     companion object {
@@ -45,6 +46,7 @@ internal class HomePreferencesStore(private val context: Context) {
         const val RETENTION = "trash_retention_days"
         const val PROFESSION = "profession"
         const val THEME = "theme"
+        const val FOLDED = "folded_folders"
 
         /** What the person uses Folio for, for the editor's stamps and symbols. */
         fun profession(context: Context): String =

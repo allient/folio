@@ -36,6 +36,7 @@
     <string name="live">Ouvert sur la tablette</string>
     <string name="follow">Suivre</string>
     <string name="folders">Dossiers</string>
+    <string name="folders_inside">Dossiers dans %1$s</string>
     <string name="close">Fermer</string>
     <string name="full_screen">Plein écran</string>
     <string name="view_menu">Affichage</string>
@@ -60,7 +61,7 @@
     <string name="favorites">Favoris</string>
     <string name="kind_all">Tout</string>
     <string name="kind_notebooks">Carnets</string>
-    <string name="kind_canvases">Canevas</string>
+    <string name="kind_canvases">Canevas infini</string>
     <string name="sort_by">Trier par</string>
     <string name="sort_edited">Dernière modification</string>
     <string name="sort_created">Date de création</string>
