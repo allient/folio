@@ -90,6 +90,8 @@ internal sealed interface ShareState {
 internal class BrowserShare(private val context: Context, private val post: (() -> Unit) -> Unit, private val files: NotebookFiles, private val importBook: (File) -> Boolean) : ViewerSide {
     var state by mutableStateOf<ShareState>(ShareState.Waiting); private set
     var address by mutableStateOf<String?>(null); private set
+    /** The reader's controls, a window over the page, show the sign themselves: under them it could not be touched. */
+    var signInDialog by mutableStateOf(false)
     /** The dialog is on the screen. Sharing goes on without it once a browser is watching. */
     var open by mutableStateOf(false); private set
     var running by mutableStateOf(false); private set
@@ -279,7 +281,7 @@ internal object ReceivedBooks {
     fun expect(context: Context, name: String, size: Long): File? {
         val kind = name.substringAfterLast('.', "").lowercase()
         if (size > ReaderStore.MAX_DOCUMENT_BYTES || kind != "pdf" && kind != "epub") return null
-        val title = name.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.').toSafeFileName("Book") + ".$kind"
+        val title = name.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.').toSafeFileName("Book").withinBytes(240) + ".$kind"
         // It is there twice for a moment: here and in the reader's folder.
         if (context.cacheDir.usableSpace < size * 2 + 100L * 1024 * 1024) return null
         return File(folder(context), "${UUID.randomUUID()}/$title").apply { parentFile?.mkdirs() }
@@ -287,6 +289,13 @@ internal object ReceivedBooks {
     fun take(file: File, import: (File) -> Boolean) = try { import(file) } catch (_: Exception) { false } finally { file.delete(); file.parentFile?.delete() }
     /** Removes books that never arrived whole because Folio was closed. */
     fun clean(context: Context) { folder(context).listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 3_600_000 }?.forEach { it.deleteRecursively() } }
+}
+
+/** Cut to [limit] bytes: Android allows 255 in a file name, and a letter of Hindi or Chinese takes three. */
+private fun String.withinBytes(limit: Int): String {
+    var end = length
+    while (substring(0, end).toByteArray().size > limit) end--
+    return substring(0, if (end in 1 until length && this[end - 1].isHighSurrogate()) end - 1 else end).trim()
 }
 
 /** Waits up to two minutes for the person, or until the other side is [gone]. */
@@ -311,6 +320,12 @@ internal fun BrowserShareUi(share: BrowserShare, aboveBar: Dp = 0.dp) {
     if (share.open) Dialog(onDismissRequest = share::dismiss) {
         FolioDialogSurface(Modifier.widthIn(max = 480.dp).fillMaxWidth()) { BrowserShareContent(share, allowed) { ask.launch(ComputerLink.PERMISSION) } }
     }
+    if (!share.signInDialog) BrowserShareSign(share, aboveBar)
+}
+
+/** Says that notes are being shown, with **Stop**, on whichever screen of Folio is in front. */
+@Composable
+internal fun BrowserShareSign(share: BrowserShare, aboveBar: Dp) {
     // Also after a browser left: it may come back, and the person should know that the sharing goes on.
     if (share.running && !share.open) SharingSign("browser-share", (share.state as? ShareState.Watching)?.let { stringResource(R.string.share_watching, it.browser) } ?: stringResource(R.string.share_waiting), aboveBar, { share.show(null) }, share::stop)
 }

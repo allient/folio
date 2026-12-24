@@ -144,7 +144,7 @@ class ReaderActivity : AppCompatActivity() {
             catch (error: OutOfMemoryError) { AppAnalytics.recordError(error, "reader-open"); engineError = getString(R.string.reader_error_memory_open) }
             finally { engineLoading = false }
         }
-        setContent { val appStyle = HomePreferencesStore(this).read(); val accent = folioAccent(appStyle.accent); val dark = folioDark(appStyle) || themeName == "Dark"; FolioColors.dark = dark; MaterialTheme(shapes = folioShapes(appStyle.corners), colorScheme = if (dark) folioColorScheme(accent, true) else lightColorScheme(primary = FolioBrand.Ink, secondary = FolioBrand.Muted, secondaryContainer = accent.soft, onSecondaryContainer = FolioBrand.Ink, tertiary = accent.primary, surfaceContainerHigh = androidx.compose.ui.graphics.lerp(Color.White, accent.soft, .6f), surface = Color.White, onSurface = FolioBrand.Ink, surfaceContainerLow = Color.White), typography = folioTypography()) { androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue) { ReaderContent(); BrowserShare.current?.let { BrowserShareUi(it, 72.dp) }; ComputerLink.current?.let { ComputerLinkSign(it, 72.dp) } } } }
+        setContent { val appStyle = HomePreferencesStore(this).read(); val accent = folioAccent(appStyle.accent); val dark = folioDark(appStyle) || themeName == "Dark"; FolioColors.dark = dark; MaterialTheme(shapes = folioShapes(appStyle.corners), colorScheme = if (dark) folioColorScheme(accent, true) else lightColorScheme(primary = FolioBrand.Ink, secondary = FolioBrand.Muted, secondaryContainer = accent.soft, onSecondaryContainer = FolioBrand.Ink, tertiary = accent.primary, surfaceContainerHigh = androidx.compose.ui.graphics.lerp(Color.White, accent.soft, .6f), surface = Color.White, onSurface = FolioBrand.Ink, surfaceContainerLow = Color.White), typography = folioTypography()) { androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue) { ReaderContent(); BrowserShare.current?.let { BrowserShareUi(it, 72.dp) }; ComputerLink.current?.let { ComputerLinkUi(it, 72.dp) } } } }
     }
     // API 36+ displays may ignore app orientation requests even at phone-sized
     // window widths (for example a resized tablet). Follow the display to avoid letterboxing.
@@ -1443,6 +1443,15 @@ class ReaderActivity : AppCompatActivity() {
                     }
                 }
             }
+                }
+                // Beside the box, not in it: the box takes the touches on the page for itself.
+                BrowserShare.current?.let { share ->
+                    DisposableEffect(share) { share.signInDialog = true; onDispose { share.signInDialog = false } }
+                    BrowserShareSign(share, with(androidx.compose.ui.platform.LocalDensity.current) { bottomChromeHeight.toDp() })
+                }
+                ComputerLink.current?.let { link ->
+                    DisposableEffect(link) { link.signInDialog = true; onDispose { link.signInDialog = false } }
+                    ComputerLinkSign(link, with(androidx.compose.ui.platform.LocalDensity.current) { bottomChromeHeight.toDp() })
                 }
             }
             } }

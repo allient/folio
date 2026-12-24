@@ -600,7 +600,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
             repository.fontDownloadPrompt?.let { prompt -> FontDownloadDialog(prompt, repository::answerFontDownload) }
             ownFlow.Dialogs()
             BrowserShareUi(browserShare)
-            ComputerLinkSign(computerLink) { showComputer = true }
+            ComputerLinkUi(computerLink) { showComputer = true }
             (importError ?: repository.importError ?: repository.audioError)?.let { message ->
                 AlertDialog(onDismissRequest = { importError = null; repository.clearImportError(); repository.clearAudioError() }, title = { Text(stringResource(R.string.main_operation_failed)) }, text = { Text(message) }, confirmButton = { TextButton(onClick = { importError = null; repository.clearImportError(); repository.clearAudioError() }) { Text(stringResource(R.string.main_ok)) } })
             }

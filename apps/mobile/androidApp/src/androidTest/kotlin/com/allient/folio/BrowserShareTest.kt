@@ -130,6 +130,8 @@ class BrowserShareTest {
         share.update(listOf(shown), library, "shown"); share.show(null)
         val file = share.expectBook("b".repeat(140) + ".PDF", 3)!!
         assertTrue(file.name.endsWith(".pdf")); assertTrue(file.name.length <= 104)
+        for (letter in listOf("क", "书", "😀")) share.expectBook(letter.repeat(140) + ".epub", 3)!!.let { it.writeText("abc"); assertTrue(it.name.endsWith(".epub")); assertTrue(share.takeBook(it)) }
+        books.clear()
         file.writeText("abc"); share.changeAll(false)
         assertFalse(share.takeBook(file)); assertTrue(books.isEmpty()); assertFalse(file.exists())
     }

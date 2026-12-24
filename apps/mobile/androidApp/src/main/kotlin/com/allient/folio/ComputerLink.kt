@@ -116,6 +116,8 @@ internal class ComputerLink(private val context: Context, private val post: (() 
     var computers by mutableStateOf<List<PairedDevice>>(emptyList()); private set
     var running by mutableStateOf(false); private set
     var open by mutableStateOf(false); private set
+    /** As [BrowserShare.signInDialog]. */
+    var signInDialog by mutableStateOf(false)
     private val paired = PairedComputers(context)
     private var server: LinkServer? = null
     private var announced: NsdManager.RegistrationListener? = null
@@ -225,12 +227,19 @@ internal class ComputerLink(private val context: Context, private val post: (() 
     }
 }
 
-/** While [link] runs without its screen, a sign that says so. [browser]'s own sign goes below it. */
+/** Belongs on every screen of Folio, over the rest of it: keeps the screen on, and shows the sign. */
 @Composable
-internal fun ComputerLinkSign(link: ComputerLink, aboveBar: Dp = 0.dp, onOpen: (() -> Unit)? = null) {
+internal fun ComputerLinkUi(link: ComputerLink, aboveBar: Dp = 0.dp, onOpen: (() -> Unit)? = null) {
     val view = LocalView.current; val browser = BrowserShare.current
     // A sleeping screen would end the sharing. The browser's sign does the same on this view, so this one looks again when that changes.
     DisposableEffect(view, link.running, browser) { val before = view.keepScreenOn; if (link.running) view.keepScreenOn = true; onDispose { view.keepScreenOn = before } }
+    if (!link.signInDialog) ComputerLinkSign(link, aboveBar, onOpen)
+}
+
+/** While [link] runs without its screen, a sign that says so, with **Stop**. The browser's own sign goes below it. */
+@Composable
+internal fun ComputerLinkSign(link: ComputerLink, aboveBar: Dp, onOpen: (() -> Unit)? = null) {
+    val browser = BrowserShare.current
     if (link.running && !link.open) SharingSign("computer-link", (link.state as? LinkState.Connected)?.let { stringResource(R.string.link_connected, it.computer) } ?: stringResource(R.string.link_waiting),
         aboveBar + if (browser != null && !browser.open) 64.dp else 0.dp, onOpen, link::stop)
 }
