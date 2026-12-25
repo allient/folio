@@ -102,7 +102,16 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The Mac machines have Java 17, but setup-java does not find it there and asks Adoptium for it, which can be offline.
+      - name: Use the JDK 17 of the Mac machine
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          "$JAVA_HOME_17_arm64/bin/java" -version
+          echo "JAVA_HOME=$JAVA_HOME_17_arm64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_arm64/bin" >> "$GITHUB_PATH"
       - name: Set up JDK 17
+        if: runner.os != 'macOS'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
