@@ -1,6 +1,3 @@
-Folio 1.0.58
-- Neu: FolioDrop. Öffne Notizen und Bücher über dein eigenes WLAN im Browser eines Computers, ordne sie und lade Dateien hoch. Tippe auf + und dann auf FolioDrop.
-- Nur ausgewählte Seiten als PDF sichern oder teilen.
-- Das Lasso nimmt, was in einem Kasten liegt, nicht den Kasten.
-- „In Text umwandeln“ ist im dunklen Design besser lesbar.
-- Ordner lassen sich in der Seitenleiste einklappen.
+Folio 1.0.59
+- Zoom und dann „An Bildschirm anpassen“ zeigt jetzt im Querformat und in der geteilten Ansicht die ganze Seite. Folio merkt sich deine Wahl.
+- Seiten neben einem Buch in der geteilten Ansicht behalten ihre Form: Sie werden nicht mehr verzerrt oder abgeschnitten.

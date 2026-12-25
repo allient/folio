@@ -240,7 +240,7 @@
     <string name="editor_fit_screen">Ajustar à tela</string>
     <string name="editor_fit_width">Ajustar à largura</string>
     <string name="editor_fit_height">Ajustar à altura</string>
-    <string name="editor_fit_canvas">Ajustar à tela de desenho</string>
+    <string name="editor_fit_chosen">Usado em todas as páginas. Toque de novo para desativar.</string>
     <string name="editor_pan_tool">Ferramenta Mover</string>
     <string name="editor_pan_tool_detail">Arraste a página com o dedo ou a caneta</string>
     <string name="editor_write_with_finger">Escrever com o dedo</string>

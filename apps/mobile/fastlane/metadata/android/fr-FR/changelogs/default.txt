@@ -1,6 +1,3 @@
-Folio 1.0.58
-- Nouveau FolioDrop : ouvrez vos notes et livres dans le navigateur d’un ordinateur via votre propre Wi-Fi, organisez-les et envoyez des fichiers. Touchez +, puis FolioDrop.
-- Enregistrez ou partagez en PDF seulement les pages choisies.
-- Le lasso prend ce qui est dans un cadre, pas le cadre.
-- Convertir en texte se lit mieux dans le thème sombre.
-- Les dossiers se replient dans la barre latérale.
+Folio 1.0.59
+- Zoom, puis Ajuster à l’écran, affiche maintenant la page entière en paysage et en écran partagé, et Folio retient votre choix.
+- À côté d’un livre en écran partagé, les pages gardent leur forme : elles ne sont plus étirées ni coupées.

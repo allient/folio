@@ -238,7 +238,7 @@
     <string name="editor_fit_screen">适应屏幕</string>
     <string name="editor_fit_width">适应宽度</string>
     <string name="editor_fit_height">适应高度</string>
-    <string name="editor_fit_canvas">适应画布</string>
+    <string name="editor_fit_chosen">用于所有页面。再次点按可关闭。</string>
     <string name="editor_pan_tool">平移工具</string>
     <string name="editor_pan_tool_detail">用手指或笔拖动页面</string>
     <string name="editor_write_with_finger">用手指书写</string>

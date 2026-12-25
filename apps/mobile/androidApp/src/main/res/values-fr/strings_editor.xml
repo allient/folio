@@ -240,7 +240,7 @@
     <string name="editor_fit_screen">Ajuster à l\'écran</string>
     <string name="editor_fit_width">Ajuster à la largeur</string>
     <string name="editor_fit_height">Ajuster à la hauteur</string>
-    <string name="editor_fit_canvas">Ajuster au canevas</string>
+    <string name="editor_fit_chosen">Utilisé pour toutes les pages. Touchez à nouveau pour désactiver.</string>
     <string name="editor_pan_tool">Outil Déplacer</string>
     <string name="editor_pan_tool_detail">Faites glisser la page avec un doigt ou le stylet</string>
     <string name="editor_write_with_finger">Écrire avec le doigt</string>

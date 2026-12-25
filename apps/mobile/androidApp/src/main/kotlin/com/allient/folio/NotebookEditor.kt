@@ -162,6 +162,8 @@ internal fun NotebookEditor(
     saveError: String? = null,
     backLabel: String = stringResource(R.string.editor_back_to_notebooks),
     startInFocusMode: Boolean = false,
+    /** Beside a book in the reader: the drawing area is a part of the screen, never the shape of a full page. */
+    inSplitView: Boolean = false,
 ) {
     val context = LocalContext.current
     // Tags stay English whatever the app language (see rememberEnglishResources).
@@ -376,23 +378,26 @@ internal fun NotebookEditor(
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val reducedWindow = remember(configuration) { context.isReducedWindow() }
     val landscapeDisplay = remember(configuration) { context.displayIsLandscape() }
-    LaunchedEffect(reducedWindow, landscapeDisplay, drawingViewportWidthPx, drawingViewportHeightPx) {
-        if (!reducedWindow && !landscapeDisplay && drawingViewportWidthPx > 0 && drawingViewportHeightPx > 0)
-            preferences.edit().putFloat("page-aspect-portrait", drawingViewportHeightPx.toFloat() / drawingViewportWidthPx)
-                .putInt("page-width-portrait", drawingViewportWidthPx).apply()
+    val fillsPortraitScreen = !reducedWindow && !landscapeDisplay && !inSplitView
+    LaunchedEffect(fillsPortraitScreen, drawingViewportWidthPx, drawingViewportHeightPx) {
+        if (fillsPortraitScreen && drawingViewportWidthPx > 0 && drawingViewportHeightPx > 0)
+            FullPageShape.save(preferences, drawingViewportWidthPx, drawingViewportHeightPx)
     }
+    val fullPage = remember(configuration, fillsPortraitScreen) { if (fillsPortraitScreen) null else FullPageShape.read(preferences, context) }
     // A notebook imported from a landscape document has wide pages of its own shape (Notebook.pageAspect).
     val widePageAspect = notebook.widePageAspect
-    val pageAspect = widePageAspect ?: if (notebook.infiniteCanvas || (!reducedWindow && !landscapeDisplay)) 0f
-        else preferences.getFloat("page-aspect-portrait", 0f).takeIf { it > 0f }
-            ?: if (landscapeDisplay) context.displayPortraitAspect() else context.estimatedFullPageAspect(drawingViewportWidthPx, drawingViewportHeightPx)
+    val pageAspect = widePageAspect ?: if (notebook.infiniteCanvas || fillsPortraitScreen) 0f
+        else fullPage?.first ?: if (landscapeDisplay || (inSplitView && !reducedWindow)) context.displayPortraitAspect() else context.estimatedFullPageAspect(drawingViewportWidthPx, drawingViewportHeightPx)
     // Landscape: the page keeps its portrait width on screen, centred, and scrolls down for the rest. A wide page is
     // as wide as the screen, or narrower when that is what it takes to show it whole.
-    val landscapePageWidthPx = if (widePageAspect != null) {
+    val usualPageWidthPx = if (widePageAspect != null) {
         val fitWidth = (drawingViewportHeightPx / widePageAspect).toInt()
         if (drawingViewportHeightPx > 0 && fitWidth < drawingViewportWidthPx) fitWidth else 0
     } else if (!landscapeDisplay || reducedWindow || notebook.infiniteCanvas) 0
-        else preferences.getInt("page-width-portrait", 0).takeIf { it > 0 } ?: context.estimatedPortraitPageWidth(drawingViewportWidthPx)
+        else fullPage?.second ?: context.estimatedPortraitPageWidth(drawingViewportWidthPx)
+    // Zoom → Fit replaces that width by the one that shows the whole page, or fills the view.
+    val pageFit = remember { PageFitChoice(preferences) }
+    val landscapePageWidthPx = PageFit.pageWidth(pageFit.fit, drawingViewportWidthPx, drawingViewportHeightPx, pageAspect, usualPageWidthPx)
     val panelXdpi = context.resources.displayMetrics.xdpi
     var zoom by remember(savedPage.id) { mutableFloatStateOf(1f) }
     var viewportCenterX by remember(savedPage.id) { mutableFloatStateOf(.5f) }
@@ -559,6 +564,21 @@ internal fun NotebookEditor(
     val pageShift = remember { Animatable(0f) }
     var pageTurning by remember { mutableStateOf(false) }
     // Counts page turns, so an older turn's cleanup never clears the preview of a newer one.
+    // The Scroll layout keeps its own zoom, of which 1 fills the width.
+    fun scrollFit(fit: String) = PageFit.pageWidth(fit, drawingViewportWidthPx, drawingViewportHeightPx, pageAspect, 0)
+        .let { if (it > 0 && drawingViewportWidthPx > 0) (it.toFloat() / drawingViewportWidthPx).coerceIn(.25f, 1f) else 1f }
+    fun zoomDocument(value: Float) {
+        documentZoom = value; zoom = value; documentPanX = drawingViewportWidthPx * (1f - value) / 2f
+        pageListState.requestScrollToItem(safeIndex)
+    }
+    if (effectivePageLayout == "Scroll") FollowPageFit(if (drawingViewportWidthPx > 0) scrollFit(pageFit.fit) else null, { documentZoom }, ::zoomDocument)
+    fun resetZoom() { if (effectivePageLayout == "Scroll") { canvas?.flushInput(); zoomDocument(scrollFit(pageFit.fit)) } else canvas?.resetViewport() }
+    fun fitPage(next: String) {
+        pageFit.toggle(next)
+        resetZoom() // in the Single Page layout the page then follows its new usual size
+        val taller = if (pageFit.fit == PageFit.HEIGHT) PageFit.heightZoom(drawingViewportWidthPx, drawingViewportHeightPx, pageAspect) else 1f
+        if (taller > 1f) { if (effectivePageLayout == "Scroll") zoomDocument(taller.coerceAtMost(5f)) else canvas?.setZoom(taller) }
+    }
     val pageTurnCount = remember { intArrayOf(0) }
     val minTurnPx = with(androidx.compose.ui.platform.LocalDensity.current) { 96.dp.toPx() }
     val pageTurnThresholdPx = maxOf(minTurnPx, drawingViewportWidthPx * .22f)
@@ -1732,16 +1752,7 @@ internal fun NotebookEditor(
                     // The infinite canvas has no page to fit: its one fit shows all of its content.
                     if (notebook.infiniteCanvas) ToolAction(InkIcon.Search, stringResource(R.string.tools_canvas_back_to_content)) { canvas?.locateContent(); sheet = null }
                     else Text(stringResource(R.string.editor_fit), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = ChromeMuted)
-                    if (!notebook.infiniteCanvas) listOf(R.string.editor_fit_screen, R.string.editor_fit_width, R.string.editor_fit_height, R.string.editor_fit_canvas).forEach { action ->
-                        ToolAction(InkIcon.Expand, stringResource(action)) {
-                            when (action) {
-                                R.string.editor_fit_screen -> canvas?.fitToScreen()
-                                R.string.editor_fit_width -> canvas?.fitToWidth()
-                                R.string.editor_fit_height -> canvas?.fitToHeight()
-                                else -> canvas?.fitToCanvas()
-                            }
-                        }
-                    }
+                    if (!notebook.infiniteCanvas) PageFitRows(pageFit.fit, ::fitPage)
                     ToolAction(InkIcon.Hand, stringResource(R.string.editor_pan_tool), stringResource(R.string.editor_pan_tool_detail)) { mode = CanvasMode.Pan; sheet = null }
                 }
                 "drawing scale" -> {
@@ -2313,7 +2324,7 @@ internal fun NotebookEditor(
                         val zoomResetLabel = stringResource(R.string.editor_zoom_reset_description, (zoom * 100).toInt())
                         Surface(
                             modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)
-                                .clickable { canvas?.resetViewport() }
+                                .clickable { resetZoom() }
                                 .semantics { contentDescription = zoomResetLabel },
                             shape = RoundedCornerShape(20.dp),
                             color = FolioColors.SurfaceRaised,

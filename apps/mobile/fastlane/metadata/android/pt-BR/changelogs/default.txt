@@ -1,6 +1,3 @@
-Folio 1.0.58
-- Novo FolioDrop: abra suas notas e livros no navegador de um computador pelo seu próprio Wi-Fi, organize e envie arquivos. Toque em + e depois em FolioDrop.
-- Salve ou compartilhe em PDF só as páginas que escolher.
-- O laço pega o que está dentro de uma caixa, não a caixa.
-- Converter em texto ficou mais legível no tema escuro.
-- As pastas se recolhem na barra lateral.
+Folio 1.0.59
+- Zoom e depois Ajustar à tela agora mostra a página inteira na horizontal e na tela dividida, e o Folio lembra sua escolha.
+- As páginas ao lado de um livro na tela dividida mantêm a forma: não ficam mais esticadas nem cortadas.

@@ -736,7 +736,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     /** The zoom of the default view: 1, or less when [pageWidthPx] keeps the page narrower than the view. */
     private var baseZoom = 1f
     private fun updateBaseZoom() {
-        val next = if (pageWidthPx > 0 && !infiniteCanvas && width > 0) (pageWidthPx.toFloat() / width).coerceIn(.25f, 1f) else 1f
+        val next = if (pageWidthPx > 0 && !infiniteCanvas && width > 0) (pageWidthPx.toFloat() / width).coerceIn(.05f, 1f) else 1f
         // Follow the new default only while the user is on the old one, so a zoom they chose is kept.
         if (kotlin.math.abs(zoomValue - baseZoom) < .001f) zoomValue = next
         baseZoom = next
@@ -1028,8 +1028,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private fun frontToBack(layerId: String) = PageOrder.objects(NotebookPage(texts = texts, images = images, blocks = blockContent), layerId).asReversed()
     fun deselectObject() { group = null; selectedObjectId = null; selectedBlockId = null; onBlockSelectionChanged(null); onObjectSelectionChanged(null, false); invalidate() }
     val zoom: Float get() = zoomValue
-    /** Pages stop at 25 %; the infinite canvas zooms out far enough to see a whole large map (issue #11). */
-    private val minZoom: Float get() = if (infiniteCanvas) MIN_INFINITE_ZOOM else .25f
+    /** Pages stop at 25 %, or where a low, wide view shows the whole page; the infinite canvas zooms out far enough to see a whole large map (issue #11). */
+    private val minZoom: Float get() = if (infiniteCanvas) MIN_INFINITE_ZOOM else minOf(.25f, baseZoom)
     private var pinchZoom: Float? = null
     /** Where the page is drawn: on whole pixels while it is drawn from a texture (not zoomed in), so its ink stays sharp (issue #33). */
     private fun drawnPan(pan: Float) = if (zoomValue <= 1.01f && pinchZoom == null) kotlin.math.round(pan) else pan
@@ -1065,10 +1065,6 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         constrainPan(); onZoomChanged(zoomValue); postInvalidateOnAnimation()
     }
     fun resetViewport() { finishGesture(); resetFrontInk(); zoomValue = baseZoom; panX = 0f; panY = 0f; constrainPan(); onZoomChanged(zoomValue); postInvalidateOnAnimation() }
-    fun fitToScreen() = resetViewport()
-    fun fitToWidth() = resetViewport()
-    fun fitToHeight() = resetViewport()
-    fun fitToCanvas() = resetViewport()
     fun panToFraction(x: Float, y: Float) {
         if (infiniteCanvas) { jumpTo(x, y); return }
         panX = (width * (1f - zoomValue) / 2f) - (x.coerceIn(0f, 1f) - .5f) * width * zoomValue

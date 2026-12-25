@@ -124,6 +124,8 @@ and Landscape right lock the reader to that landscape direction; Auto follows de
 The layout and orientation are saved, and an active split reopens with its original document.
 Secondary navigation does not overwrite the main reader’s reading position.
 
+A notebook beside a book keeps the page's full-screen shape (`NotebookEditor(inSplitView = true)`): it fills the pane's width and scrolls, and **Zoom → Fit to screen** shows the whole page. Up to 1.0.58 a pane in portrait squashed the page and saved the pane's shape as the full page's; such saved values are ignored (`PageFit.plausible`).
+
 On Android 16 and later, the reader follows display rotation and disables app-level landscape locks. Keep the
 reader adaptive: opting into `PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY` letterboxes
 its entire window on portrait tablets. Devices on Android 15 and earlier retain landscape left/right locks. See [Android’s large-screen behavior changes](https://developer.android.com/about/versions/16/behavior-changes-16#large-screens).

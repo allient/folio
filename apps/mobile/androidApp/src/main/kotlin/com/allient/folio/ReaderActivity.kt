@@ -1496,6 +1496,7 @@ class ReaderActivity : AppCompatActivity() {
                         }
                         else -> NotebookEditor(
                         notebook=studyNotebook!!,
+                        inSplitView=true,
                         repository=notebookRepository,
                         onBack={studyMode=false},
                         onNavigateNotebook={id, pageId ->

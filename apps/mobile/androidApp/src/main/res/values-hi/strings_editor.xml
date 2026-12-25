@@ -239,7 +239,7 @@
     <string name="editor_fit_screen">स्क्रीन में फ़िट करें</string>
     <string name="editor_fit_width">चौड़ाई में फ़िट करें</string>
     <string name="editor_fit_height">ऊंचाई में फ़िट करें</string>
-    <string name="editor_fit_canvas">कैनवास में फ़िट करें</string>
+    <string name="editor_fit_chosen">हर पेज पर लागू। बंद करने के लिए फिर से टैप करें।</string>
     <string name="editor_pan_tool">खिसकाने का टूल</string>
     <string name="editor_pan_tool_detail">उंगली या पेन से पेज खींचें</string>
     <string name="editor_write_with_finger">उंगली से लिखें</string>

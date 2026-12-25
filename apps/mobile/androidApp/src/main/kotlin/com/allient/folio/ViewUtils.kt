@@ -38,6 +38,14 @@ fun android.content.Context.displayIsLandscape(): Boolean {
     val metrics = resources.displayMetrics; return metrics.widthPixels > metrics.heightPixels
 }
 
+/** The display's short and long side in pixels, whatever the window's size. */
+fun android.content.Context.displaySides(): Pair<Int, Int> {
+    val activity = findActivity()
+    val (width, height) = if (Build.VERSION.SDK_INT >= 30 && activity != null) activity.windowManager.maximumWindowMetrics.bounds.let { it.width() to it.height() }
+        else resources.displayMetrics.let { it.widthPixels to it.heightPixels }
+    return minOf(width, height) to maxOf(width, height)
+}
+
 /** Before a portrait page width was recorded: the display's short side minus the same side chrome (rail) as now. */
 fun android.content.Context.estimatedPortraitPageWidth(viewportWidth: Int): Int {
     val metrics = resources.displayMetrics

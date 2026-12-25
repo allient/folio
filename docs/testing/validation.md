@@ -5,6 +5,15 @@ description: "Test results for Folio on the Android tablet emulator: builds, ins
 
 Validated on the isolated `Knotes_Tablet` Android API 36 emulator, configured at 1200 × 1920. The XPPen tablet was disconnected during this work.
 
+## Version 1.0.59 (2026-12-24)
+
+A report from a Galaxy Tab A8 (1.0.57) was repeated on the `Knotes_Tablet` emulator at that tablet's size (1920 × 1200, 240 dpi). All four Fit choices only reset the zoom, so none showed a whole page in landscape; and opening a notebook beside a book in portrait saved the pane's shape as the full page's (1.58 became 3.26), which stretched and cut pages from then on.
+
+- `PageFitTest` (shared) and `PageFitDeviceTest` (5 tests): each Fit in landscape in both page layouts, turning the tablet, beside a book in both orientations, a wrong shape saved by an older version, and a very low view.
+- **The whole suite:** 651 device tests on `Knotes_Tablet` (API 36, portrait), 10 failures, the same 10 as for 1.0.58 (below). `InkMeshCacheTest` passed when run again. `NotebookScrollPenTest.aFlickKeepsScrollingFingerWritingOff` fails most times: the page stops where the finger lifts. It does the same without this version's changes (3 of 4 runs), so it is still to be looked into.
+- Lint has no errors, the shared tests pass, and shared code compiles for iOS and desktop.
+- **R8 build:** a notebook in landscape, before and after Fit to screen.
+
 ## Version 1.0.58 (2026-12-24)
 
 The whole suite (650 device tests) ran on the `Knotes_Tablet` emulator (API 36, portrait). The shared, connection and web app tests pass, lint has no errors, and shared code compiles for iOS.

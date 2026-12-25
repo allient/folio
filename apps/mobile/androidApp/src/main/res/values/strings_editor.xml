@@ -239,7 +239,7 @@
     <string name="editor_fit_screen">Fit to screen</string>
     <string name="editor_fit_width">Fit to width</string>
     <string name="editor_fit_height">Fit to height</string>
-    <string name="editor_fit_canvas">Fit to canvas</string>
+    <string name="editor_fit_chosen">Used for every page. Tap again to turn it off.</string>
     <string name="editor_pan_tool">Pan tool</string>
     <string name="editor_pan_tool_detail">Drag the page with a finger or pen</string>
     <string name="editor_write_with_finger">Write with finger</string>

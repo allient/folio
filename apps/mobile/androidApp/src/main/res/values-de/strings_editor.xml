@@ -239,7 +239,7 @@
     <string name="editor_fit_screen">An Bildschirm anpassen</string>
     <string name="editor_fit_width">An Breite anpassen</string>
     <string name="editor_fit_height">An Höhe anpassen</string>
-    <string name="editor_fit_canvas">An Leinwand anpassen</string>
+    <string name="editor_fit_chosen">Gilt für alle Seiten. Zum Ausschalten erneut tippen.</string>
     <string name="editor_pan_tool">Hand-Werkzeug</string>
     <string name="editor_pan_tool_detail">Seite mit Finger oder Stift verschieben</string>
     <string name="editor_write_with_finger">Mit dem Finger schreiben</string>

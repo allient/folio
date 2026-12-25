@@ -1,6 +1,3 @@
-Folio 1.0.58
-- New FolioDrop: open your notes and books in a computer's browser over your own Wi-Fi, organise them and upload files. Tap +, then FolioDrop.
-- Save or share only the pages you choose as a PDF.
-- The lasso takes what is inside a box, not the box.
-- Convert to text is easier to read in the dark theme.
-- Folders fold in the sidebar.
+Folio 1.0.59
+- Zoom, then Fit to screen, now shows the whole page in landscape and in split view, and Folio remembers your choice.
+- Pages beside a book in split view keep their shape: they are no longer stretched or cut off.

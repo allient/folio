@@ -240,7 +240,7 @@
     <string name="editor_fit_screen">Ajustar a la pantalla</string>
     <string name="editor_fit_width">Ajustar al ancho</string>
     <string name="editor_fit_height">Ajustar a la altura</string>
-    <string name="editor_fit_canvas">Ajustar al lienzo</string>
+    <string name="editor_fit_chosen">Se usa en todas las páginas. Toca otra vez para quitarlo.</string>
     <string name="editor_pan_tool">Herramienta Mover</string>
     <string name="editor_pan_tool_detail">Arrastra la página con un dedo o la pluma</string>
     <string name="editor_write_with_finger">Escribir con el dedo</string>
