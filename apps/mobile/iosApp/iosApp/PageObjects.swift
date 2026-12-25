@@ -33,12 +33,12 @@ private func cardFrame(_ text: InkText, size: CGSize) -> CGRect {
 private func drawCard(_ text: InkText, size: CGSize) {
     let card = cardFrame(text, size: size)
     let high = card.height
-    let gray = UIColor(red: 105 / 255, green: 111 / 255, blue: 116 / 255, alpha: 1)
+    let ink = uiColor(CardColours.shared.ink(card: text))
     let edge = UIBezierPath(roundedRect: card, cornerRadius: high * 0.18)
-    UIColor.white.setFill(); edge.fill()
-    gray.setStroke(); edge.lineWidth = max(size.width * 0.0017, 1); edge.stroke()
+    uiColor(CardColours.shared.paper(card: text)).setFill(); edge.fill()
+    ink.setStroke(); edge.lineWidth = max(size.width * 0.0017, 1); edge.stroke()
     func icon(_ name: String, x: CGFloat, side: CGFloat) {
-        guard let image = UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: max(side, 1)))?.withTintColor(gray) else { return }
+        guard let image = UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: max(side, 1)))?.withTintColor(ink) else { return }
         image.draw(at: CGPoint(x: x - image.size.width / 2, y: card.midY - image.size.height / 2))
     }
     let dated = text.kind == "timestamp"
@@ -51,7 +51,7 @@ private func drawCard(_ text: InkText, size: CGSize) {
     let width = card.maxX - high * (dated ? 0.2 : 0.83) - left
     guard width > 0 else { return }
     (text.text.replacingOccurrences(of: "\n", with: " ") as NSString)
-        .draw(in: CGRect(x: left, y: card.midY - face.lineHeight / 2, width: width, height: face.lineHeight), withAttributes: [.font: face, .foregroundColor: gray, .paragraphStyle: line])
+        .draw(in: CGRect(x: left, y: card.midY - face.lineHeight / 2, width: width, height: face.lineHeight), withAttributes: [.font: face, .foregroundColor: ink, .paragraphStyle: line])
 }
 
 /// The box a text or picture takes on a page of [size]. A text's `y` is the baseline of its first line, as on Android.

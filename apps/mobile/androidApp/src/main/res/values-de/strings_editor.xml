@@ -318,6 +318,11 @@
     <string name="editor_card_date">Datumsmarke</string>
     <string name="editor_card_recording">Aufnahme</string>
     <string name="editor_card_link">Link</string>
+    <string name="editor_sheet_card">Name und Farben</string>
+    <string name="editor_card_background">Hintergrundfarbe</string>
+    <string name="editor_card_background_named">Hintergrundfarbe %1$s</string>
+    <string name="editor_card_custom_background">Eigene Hintergrundfarbe</string>
+    <string name="editor_card_automatic_text">Automatische Textfarbe</string>
     <string name="editor_text_box">Textfeld</string>
     <string name="editor_edit_selected">Ausgewähltes Element bearbeiten</string>
     <string name="editor_mirror_horizontal">Horizontal spiegeln</string>

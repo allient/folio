@@ -1,5 +1,6 @@
 package com.allient.folio.desktop
 
+import com.allient.folio.CardColours
 import com.allient.folio.CodeHighlight
 import com.allient.folio.InfinitePaper
 import com.allient.folio.InkBlock
@@ -104,8 +105,9 @@ internal class PagePainter(private val images: PageImages) {
         val height = h * (.055f * (text.size / 22f)).coerceIn(.035f, .16f)
         val right = left + text.boxWidth.coerceIn(.08f, 1f) * w; val bottom = top + height
         val card = RRect.makeLTRB(left, top, right, bottom, height * .18f)
-        canvas.drawRRect(card, fresh().apply { color = 0xFFFFFFFF.toInt() })
-        val pen = fresh().apply { color = CARD_INK; mode = PaintMode.STROKE; strokeWidth = (w * .0017f).coerceAtLeast(1f) }
+        val ink = CardColours.ink(text)
+        canvas.drawRRect(card, fresh().apply { color = CardColours.paper(text) })
+        val pen = fresh().apply { color = ink; mode = PaintMode.STROKE; strokeWidth = (w * .0017f).coerceAtLeast(1f) }
         canvas.drawRRect(card, pen)
         val x = left + height * .48f; val y = top + height * .5f; val r = height * .19f
         pen.strokeWidth = (w * .0022f).coerceAtLeast(1f)
@@ -141,7 +143,7 @@ internal class PagePainter(private val images: PageImages) {
             while (label.isNotEmpty() && Fonts.line("$label…", font).width > available) label = label.dropLast(1)
             label += "…"
         }
-        canvas.drawTextLine(Fonts.line(label, font), from, y - (font.metrics.ascent + font.metrics.descent) / 2f, fresh().apply { color = CARD_INK })
+        canvas.drawTextLine(Fonts.line(label, font), from, y - (font.metrics.ascent + font.metrics.descent) / 2f, fresh().apply { color = ink })
     }
 
     // ---- Ink
@@ -379,7 +381,6 @@ internal class PagePainter(private val images: PageImages) {
     }
 
     private companion object {
-        const val CARD_INK = 0xFF696F74.toInt()
         const val STICKY = 0xFFFDDC8C.toInt()
         const val STICKY_INK = 0xFF3A3326.toInt()
         const val COVER = 0xFF6F9F92.toInt()

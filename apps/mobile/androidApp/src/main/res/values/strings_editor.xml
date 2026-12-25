@@ -318,6 +318,11 @@
     <string name="editor_card_date">Date marker</string>
     <string name="editor_card_recording">Recording</string>
     <string name="editor_card_link">Link</string>
+    <string name="editor_sheet_card">Name and colors</string>
+    <string name="editor_card_background">Background color</string>
+    <string name="editor_card_background_named">Background color %1$s</string>
+    <string name="editor_card_custom_background">Custom background color</string>
+    <string name="editor_card_automatic_text">Automatic text color</string>
     <string name="editor_text_box">Text box</string>
     <string name="editor_edit_selected">Edit selected item</string>
     <string name="editor_mirror_horizontal">Mirror left-right</string>

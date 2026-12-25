@@ -319,6 +319,11 @@
     <string name="editor_card_date">Marcador de data</string>
     <string name="editor_card_recording">Gravação</string>
     <string name="editor_card_link">Link</string>
+    <string name="editor_sheet_card">Nome e cores</string>
+    <string name="editor_card_background">Cor de fundo</string>
+    <string name="editor_card_background_named">Cor de fundo %1$s</string>
+    <string name="editor_card_custom_background">Cor de fundo personalizada</string>
+    <string name="editor_card_automatic_text">Cor de texto automática</string>
     <string name="editor_text_box">Caixa de texto</string>
     <string name="editor_edit_selected">Editar item selecionado</string>
     <string name="editor_mirror_horizontal">Espelhar horizontalmente</string>

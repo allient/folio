@@ -70,6 +70,8 @@ data class InkText(
      * built-in name and is used when the files are missing and by versions that don't know this field.
      */
     val fontFiles: List<String> = emptyList(),
+    /** The background of a link, file or recording card; 0 = white. JSON `fill`, written only when set; see [CardColours]. */
+    val fill: Int = 0,
 )
 
 data class InkImage(

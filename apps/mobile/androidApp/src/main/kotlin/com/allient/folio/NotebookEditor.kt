@@ -144,9 +144,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Calendar
 import android.content.Intent
 import android.net.Uri
 import android.media.MediaPlayer
@@ -1489,48 +1486,18 @@ internal fun NotebookEditor(
                     }
                     Text(stringResource(R.string.editor_text_boxes_hint), fontSize = 11.sp, color = ChromeMuted)
                 }
-                "timestamp" -> {
-                    val marker = page.texts.firstOrNull { it.id == editingTextId && it.kind == "timestamp" }
-                    val formats = listOf(
-                        "MMMM d, yyyy" to R.string.editor_date_long, "yyyy-MM-dd" to R.string.editor_date_short,
-                        "EEE, MMM d, yyyy" to R.string.editor_date_day, "MMM d, yyyy · h:mm a" to R.string.editor_date_time,
-                        "yyyy-MM-dd HH:mm" to R.string.editor_date_time_24, "h:mm a" to R.string.editor_time_12, "HH:mm" to R.string.editor_time_24,
-                    )
-                    // Read through the configuration so a locale change recomposes the formatted labels.
-                    val locale = LocalConfiguration.current.locales[0]
-                    var moment by remember(marker?.id) { mutableStateOf(marker?.target?.toLongOrNull() ?: System.currentTimeMillis()) }
-                    var pattern by remember(marker?.id) { mutableStateOf(formats.firstOrNull { (value, _) ->
-                        marker?.text == SimpleDateFormat(value, locale).format(Date(moment))
-                    }?.first ?: "MMMM d, yyyy") }
-                    Text(stringResource(R.string.editor_choose_date_time), fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = {
-                            val current = Calendar.getInstance().apply { timeInMillis = moment }
-                            android.app.DatePickerDialog(context, { _, year, month, day ->
-                                moment = Calendar.getInstance().apply { timeInMillis = moment; set(year, month, day) }.timeInMillis
-                            }, current.get(Calendar.YEAR), current.get(Calendar.MONTH), current.get(Calendar.DAY_OF_MONTH)).show()
-                        }) { Text(java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, locale).format(Date(moment))) }
-                        OutlinedButton(onClick = {
-                            val current = Calendar.getInstance().apply { timeInMillis = moment }
-                            android.app.TimePickerDialog(context, { _, hour, minute ->
-                                moment = Calendar.getInstance().apply { timeInMillis = moment; set(Calendar.HOUR_OF_DAY, hour); set(Calendar.MINUTE, minute) }.timeInMillis
-                            }, current.get(Calendar.HOUR_OF_DAY), current.get(Calendar.MINUTE), false).show()
-                        }) { Text(java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, locale).format(Date(moment))) }
-                    }
-                    Text(stringResource(R.string.editor_display_format), fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    formats.chunked(2).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            row.forEach { (value, label) -> FilterChip(selected = pattern == value, onClick = { pattern = value }, label = { Text(stringResource(label), fontSize = 11.sp) }) }
-                        }
-                    }
-                    val preview = SimpleDateFormat(pattern, locale).format(Date(moment))
-                    Text(stringResource(R.string.editor_preview, preview), fontSize = 14.sp)
-                    Button(onClick = {
-                        val updated = marker?.copy(text = preview, target = moment.toString())
-                            ?: nextMarkerPosition().let { (x, y) -> InkText(text = preview, x = x, y = y, layerId = activeLayer, kind = "timestamp", target = moment.toString(), boxWidth = .45f) }
-                        applyPage(page.copy(texts = page.texts.filterNot { it.id == updated.id } + updated))
+                "card" -> editingText?.let { card ->
+                    CardEditor(card, cardDefaultName(card, repository.notebooks, notebook.attachments)) { edited ->
+                        canvas?.flushInput()
+                        applyPage(page.copy(texts = page.texts.map { if (it.id == edited.id) it.copy(text = edited.text, fill = edited.fill, color = edited.color) else it }))
                         sheet = null
-                    }, modifier = Modifier.fillMaxWidth()) { Text(if (marker == null) stringResource(R.string.editor_add_date_time) else stringResource(R.string.editor_update_date_time)) }
+                    }
+                }
+                "timestamp" -> DateCardEditor(editingText?.takeIf { it.kind == "timestamp" }) { marker, words, moment ->
+                    val updated = marker?.copy(text = words, target = moment)
+                        ?: nextMarkerPosition().let { (x, y) -> InkText(text = words, x = x, y = y, layerId = activeLayer, kind = "timestamp", target = moment, boxWidth = .45f) }
+                    applyPage(page.copy(texts = page.texts.filterNot { it.id == updated.id } + updated))
+                    sheet = null
                 }
                 "edit text", "rename", "tags", "outline" -> {
                     // Kept with its selection so a symbol goes in at the caret; follows the draft when it changes elsewhere.
@@ -2420,8 +2387,9 @@ internal fun NotebookEditor(
                         Surface(Modifier.align(Alignment.TopCenter).padding(10.dp), shape = RoundedCornerShape(16.dp), shadowElevation = 3.dp) {
                             Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(when (selectedText?.kind) { "timestamp" -> R.string.editor_card_date; "audio" -> R.string.editor_card_recording; "link-note", "link-web", "link-file" -> R.string.editor_card_link; else -> if (selectedObjectIsText) R.string.editor_text_box else R.string.editor_image }), fontSize = 11.sp, modifier = Modifier.padding(horizontal = 8.dp))
-                                if (selectedText?.kind == "plain" || selectedText?.kind == "timestamp") InkToolButton(InkIcon.Rename, stringResource(R.string.editor_edit_selected), {
-                                    selectedText?.let { editingTextId = it.id; draft = it.text; sheet = if (it.kind == "timestamp") "timestamp" else "edit text" }
+                                if (selectedText != null) InkToolButton(InkIcon.Rename, stringResource(R.string.editor_edit_selected), {
+                                    editingTextId = selectedText.id; draft = selectedText.text
+                                    sheet = when (selectedText.kind) { "timestamp" -> "timestamp"; in NamedCards -> "card"; else -> "edit text" }
                                 }, tag = english.getString(R.string.editor_edit_selected))
                                 if (selectedText == null || selectedText.kind == "plain") {
                                     InkToolButton(InkIcon.FlipHorizontal, stringResource(R.string.editor_mirror_horizontal), { transformObject(flipX = true) }, tag = english.getString(R.string.editor_mirror_horizontal))
@@ -2429,7 +2397,7 @@ internal fun NotebookEditor(
                                     InkToolButton(InkIcon.Rotate, stringResource(R.string.editor_rotate_left), { transformObject(rotation = -90f) }, tag = english.getString(R.string.editor_rotate_left))
                                     InkToolButton(InkIcon.RotateRight, stringResource(R.string.editor_rotate_right), { transformObject(rotation = 90f) }, tag = english.getString(R.string.editor_rotate_right))
                                 }
-                                if (selectedText != null && selectedText.kind in listOf("link-note", "link-web", "link-file", "audio")) InkToolButton(InkIcon.Next, stringResource(R.string.editor_open_selected), { openEmbedded(selectedText) }, tag = english.getString(R.string.editor_open_selected))
+                                if (selectedText != null && selectedText.kind in NamedCards) InkToolButton(InkIcon.Next, stringResource(R.string.editor_open_selected), { openEmbedded(selectedText) }, tag = english.getString(R.string.editor_open_selected))
                                 InkToolButton(InkIcon.Trash, if (selectedText?.kind != "plain" && selectedText != null) stringResource(R.string.editor_remove_marker) else stringResource(R.string.editor_delete_selected_object), {
                                     if (selectedText != null && selectedText.kind != "plain") markerToDelete = selectedText.id
                                     else {
@@ -2880,6 +2848,7 @@ private fun editorSheetTitle(sheet: String): String = when (sheet) {
     "selection color" -> stringResource(R.string.editor_sheet_selection_color)
     "fill" -> stringResource(R.string.editor_fill)
     "text" -> stringResource(R.string.editor_rail_text)
+    "card" -> stringResource(R.string.editor_sheet_card)
     "timestamp" -> stringResource(R.string.editor_date_time)
     "edit text" -> stringResource(R.string.editor_text_box)
     "rename" -> stringResource(R.string.editor_rename)

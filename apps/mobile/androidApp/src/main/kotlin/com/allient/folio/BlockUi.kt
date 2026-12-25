@@ -193,11 +193,24 @@ internal fun InkBlock.cellAt(x: Float, y: Float): Pair<Int, Int>? {
 }
 
 @Composable
-private fun ColorDot(color: Int, selected: Boolean, label: String, diameter: Int = 28, onClick: () -> Unit) {
+internal fun ColorDot(color: Int, selected: Boolean, label: String, diameter: Int = 28, onClick: () -> Unit) {
     Box(Modifier.size(diameter.dp).clip(CircleShape).background(if (color == 0) Color.White else Color(color))
         .border(if (selected) 3.dp else 1.5.dp, if (selected) Color(0xFF1976D2) else Color(0xFF9A9AA0), CircleShape)
         .clickable(onClick = onClick).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
         if (color == 0) Canvas(Modifier.fillMaxSize()) { drawLine(Color(0xFFD32F2F), Offset(size.width * .2f, size.height * .8f), Offset(size.width * .8f, size.height * .2f), 3f, StrokeCap.Round) }
+    }
+}
+
+/** Any other colour: a rainbow ring, filled with that colour once one is chosen. */
+@Composable
+internal fun CustomColorDot(color: Int, chosen: Boolean, label: String, onClick: () -> Unit) {
+    Box(Modifier.size(36.dp).clip(CircleShape)
+        .background(androidx.compose.ui.graphics.Brush.sweepGradient(listOf(Color(0xFFE53935), Color(0xFFFDD835), Color(0xFF43A047), Color(0xFF1E88E5), Color(0xFF8E24AA), Color(0xFFE53935))))
+        .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label; selected = chosen },
+        contentAlignment = Alignment.Center) {
+        Box(Modifier.size(if (chosen) 26.dp else 22.dp).clip(CircleShape).background(if (chosen) Color(color) else Color.White), contentAlignment = Alignment.Center) {
+            if (!chosen) Text("+", fontSize = 16.sp, color = Color(0xFF1E2B28))
+        }
     }
 }
 
@@ -450,17 +463,9 @@ internal fun StickyNoteEditor(block: InkBlock, onChange: (InkBlock) -> Unit, onD
                     onChange(block.copy(textColor = if (color == StickyInk) 0 else color))
                 }
             }
-            // Any other colour: a rainbow ring, filled with that colour once one is chosen.
             val custom = current !in StickyInks
             val customLabel = stringResource(R.string.block_text_custom_color)
-            Box(Modifier.size(36.dp).clip(CircleShape)
-                .background(androidx.compose.ui.graphics.Brush.sweepGradient(listOf(Color(0xFFE53935), Color(0xFFFDD835), Color(0xFF43A047), Color(0xFF1E88E5), Color(0xFF8E24AA), Color(0xFFE53935))))
-                .clickable(role = Role.Button) { picking = true }.semantics { contentDescription = customLabel; selected = custom },
-                contentAlignment = Alignment.Center) {
-                Box(Modifier.size(if (custom) 26.dp else 22.dp).clip(CircleShape).background(if (custom) Color(current) else Color.White), contentAlignment = Alignment.Center) {
-                    if (!custom) Text("+", fontSize = 16.sp, color = ChromeInk)
-                }
-            }
+            CustomColorDot(current, custom, customLabel) { picking = true }
         }
         if (picking) BrushColorPicker(current, onDismiss = { picking = false }, onApply = { color ->
             picking = false

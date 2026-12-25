@@ -49,6 +49,7 @@ object LegacyNotebookJson {
                         .put("rotation", finite(text.rotation).toDouble()).put("flipX", text.flipX).put("flipY", text.flipY).put("z", finite(text.z, 3f).toDouble())
                         // "path" keys are what .folio export bundles and import maps to the restored copy.
                         .apply { if (text.fontFiles.isNotEmpty()) put("fonts", array(text.fontFiles.map { JSONObject().put("path", it) })) }
+                        .apply { if (text.fill != 0) put("fill", text.fill) }
                 })).put("images", array(page.images.map { image ->
                     JSONObject().put("id", image.id).put("path", image.path).put("x", finite(image.x).toDouble()).put("y", finite(image.y).toDouble())
                         .put("width", finite(image.width, .6f).toDouble()).put("height", finite(image.height, .4f).toDouble()).put("layerId", image.layerId)

@@ -130,10 +130,10 @@ internal object NotebookRenderer {
         val bottom = top + cardHeight
         val radius = cardHeight * .18f
         val paint = scratch.paint.apply { reset(); isAntiAlias = true }
-        paint.color = Color.WHITE
+        paint.color = CardColours.paper(text)
         paint.style = Paint.Style.FILL
         canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint)
-        paint.color = Color.rgb(105, 111, 116)
+        paint.color = CardColours.ink(text)
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = (w * .0017f).coerceAtLeast(1f)
         canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint)

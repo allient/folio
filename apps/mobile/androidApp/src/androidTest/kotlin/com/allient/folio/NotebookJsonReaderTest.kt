@@ -22,7 +22,8 @@ class NotebookJsonReaderTest {
                 InkStroke("Pen", 0xFF123456.toInt(), 2.5f, listOf(InkPoint(.1f, .2f, .5f, 0), InkPoint(.9f, 1f, 0f, 9_000_000L)), id = "s1", tags = listOf("a", "b"), filled = true, engine = JetpackInkEngine.FORMAT, fillColor = 0x5AF7D33B, variant = "v"),
                 InkStroke("Marker", 0, 16f, listOf(InkPoint(0f, 0f, 1f)), id = "s2", fillColor = null),
             ),
-            texts = listOf(InkText(id = "t1", text = "Hello \"x\" / \n ñ 🖊️", x = .1f, y = .5f, kind = "note", rotation = 12.5f, fontFiles = listOf("/data/x/files/media/a.ttf"))),
+            texts = listOf(InkText(id = "t1", text = "Hello \"x\" / \n ñ 🖊️", x = .1f, y = .5f, kind = "note", rotation = 12.5f, fontFiles = listOf("/data/x/files/media/a.ttf")),
+                InkText(id = "t2", text = "Site", kind = "link-web", target = "https://example.com", fill = 0xFFFDDC8C.toInt())),
             images = listOf(InkImage(id = "i1", path = "media/p.jpg", rotation = -45f, flipY = true)),
             blocks = listOf(
                 InkBlock(id = "b1", kind = InkBlock.Table, rows = listOf(.25f, .75f), columns = listOf(.5f, .5f), merges = listOf(listOf(0, 0, 1, 1)), textColor = 0xFF112233.toInt()),

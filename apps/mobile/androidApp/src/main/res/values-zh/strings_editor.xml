@@ -317,6 +317,11 @@
     <string name="editor_card_date">日期标记</string>
     <string name="editor_card_recording">录音</string>
     <string name="editor_card_link">链接</string>
+    <string name="editor_sheet_card">名称和颜色</string>
+    <string name="editor_card_background">背景颜色</string>
+    <string name="editor_card_background_named">背景颜色 %1$s</string>
+    <string name="editor_card_custom_background">自定义背景颜色</string>
+    <string name="editor_card_automatic_text">自动文字颜色</string>
     <string name="editor_text_box">文本框</string>
     <string name="editor_edit_selected">编辑所选项目</string>
     <string name="editor_mirror_horizontal">左右镜像</string>

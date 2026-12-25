@@ -80,6 +80,7 @@
         "color": { "type": "integer" },
         "layerId": { "type": "string" },
         "font": { "type": "string", "description": "Built-in font: Sans, Serif or Mono. Used when fonts is absent or its files are missing." },
+        "fill": { "type": "integer", "description": "Optional background of a link, file or recording card, as an ARGB integer. Absent means white." },
         "fonts": {
           "type": "array",
           "description": "Optional font files that draw this text, primary face first, then fallbacks for characters it lacks. Readers that ignore it draw font.",

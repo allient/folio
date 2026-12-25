@@ -318,6 +318,11 @@
     <string name="editor_card_date">तारीख मार्कर</string>
     <string name="editor_card_recording">रिकॉर्डिंग</string>
     <string name="editor_card_link">लिंक</string>
+    <string name="editor_sheet_card">नाम और रंग</string>
+    <string name="editor_card_background">बैकग्राउंड का रंग</string>
+    <string name="editor_card_background_named">बैकग्राउंड का रंग %1$s</string>
+    <string name="editor_card_custom_background">अपना बैकग्राउंड रंग</string>
+    <string name="editor_card_automatic_text">अपने-आप टेक्स्ट का रंग</string>
     <string name="editor_text_box">टेक्स्ट बॉक्स</string>
     <string name="editor_edit_selected">चुना गया आइटम बदलें</string>
     <string name="editor_mirror_horizontal">बाएं-दाएं पलटें</string>

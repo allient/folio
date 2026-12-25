@@ -58,6 +58,7 @@ class PageJsonTest {
             InkText(id = "t1", text = "Tab\there\nnew line \u0001 control </script> / \\ \" ñandú 🖊️ — 日本語", x = .1f, y = 1f, size = 22f, color = 0xFF252525.toInt(), alignment = "Center",
                 lineSpacing = 1.15f, kind = "note", target = "x/y", boxWidth = .5f, rotation = 12.5f, flipX = true, z = 3.25f, fontFiles = listOf("media/hand-fonts/a.ttf", "b\"c.otf")),
             InkText(id = "t2", text = "", fontFiles = emptyList()),
+            InkText(id = "t3", text = "Course site", kind = "link-web", target = "https://example.com", color = 0xFF1F4E8C.toInt(), fill = 0xFFFDDC8C.toInt()),
         ),
         images = listOf(InkImage(id = "i1", path = "media/images/p/q.jpg", x = .25f, y = .3333f, width = .6f, height = .4f, rotation = -45f, flipY = true, z = 2f)),
         blocks = listOf(

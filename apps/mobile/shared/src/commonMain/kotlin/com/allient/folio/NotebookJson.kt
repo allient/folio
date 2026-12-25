@@ -116,6 +116,7 @@ object NotebookJson {
             if (text.fontFiles.isNotEmpty()) {
                 json.name("fonts").beginArray(); text.fontFiles.forEach { json.beginObject().field("path", it).endObject() }; json.endArray()
             }
+            if (text.fill != 0) json.field("fill", text.fill)
             json.endObject()
         }
         json.endArray()
