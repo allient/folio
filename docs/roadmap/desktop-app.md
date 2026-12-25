@@ -122,7 +122,20 @@ Built (`Updates.kt`, `UpdateDialog.kt`, `MacMenu.kt`). **Check for Updates…** 
 
 ### Building the installers
 
-When `apps/mobile/desktopApp` or `apps/mobile/link` changed since the tag before, the job `desktop` tests the desktop app and builds `Folio-Desktop-X.Y.Z-mac-apple-silicon.dmg` and `Folio-Desktop-X.Y.Z-windows.exe`, which join the same GitHub Release, `SHA256SUMS.txt` and attestation. A dry run builds them too and keeps nothing. **To try the installers without a release:** Actions → Release → Run workflow, any branch, `desktop_only` on; it builds them as version 1.0.0, uses no secret, publishes nothing and keeps them as artifacts of the run for a week. The job has no secrets and can only read the repository. If it fails, the Android release goes on without the installers. A Release without them means that the last ones are still current, or that the job failed: check the run. They are **not signed**, so macOS and Windows warn before opening them.
+When `apps/mobile/desktopApp` or `apps/mobile/link` changed since the last release with both installers, the job `desktop` tests the desktop app and builds `Folio-Desktop-X.Y.Z-mac-apple-silicon.dmg` and `Folio-Desktop-X.Y.Z-windows.exe`, without any secret. They join the same GitHub Release, `SHA256SUMS.txt` and attestation. If one fails, the Android release goes on without it and the next tag builds both again. A published release can't be changed, so look at the installers before approving `production`.
+
+**The Mac installer is signed** by the job `sign-mac` with `scripts/sign-mac-installer.sh`: every program and library in it, also those inside `.jar` files, then Apple checks it (notarization) and its answer is put into the app and the `.dmg`. An unsigned Mac installer is never published. The job runs no build and no dependency while the certificate is there. Its secrets are in the GitHub environment `desktop-signing`, which needs an approval and takes only `main`, `development` and `v*` tags:
+
+| Secret | What it is |
+|---|---|
+| `MAC_CERTIFICATE_BASE64`, `MAC_CERTIFICATE_PASSWORD` | The **Developer ID Application** certificate with its private key (`.p12`, `base64 -i`) and its password. Only the Account Holder of the Apple team can make one. The present one ends on 24 January 2028; what it signed before keeps opening |
+| `APPLE_API_KEY_BASE64`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER_ID` | An App Store Connect **team** key (`.p8`, role Developer), for Apple's check |
+
+A new certificate has to be of the same Apple team: Folio refuses an update of another maker.
+
+**To try the installers without a release:** Actions → Release → Run workflow, `desktop_only` on. It builds them as version 1.0.0, publishes nothing and keeps them as artifacts of the run for a week. On `main` and `development` the Mac one is signed too, after an approval; on other branches it stays unsigned (`unsigned-mac`). To try the script alone: `scripts/sign-mac-installer.sh in.dmg out.dmg -` signs without a certificate.
+
+**The Windows installer is not signed yet**, so Windows warns before opening it.
 
 ## MCP
 

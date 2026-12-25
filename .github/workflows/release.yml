@@ -2,13 +2,16 @@ name: Release
 
 # A version tag (vX.Y.Z) builds the signed PRODUCTION release, uploads the AAB to Google Play (Internal testing)
 # with fastlane and publishes a stable GitHub Release with the signed APK. Promotion to Production stays manual
-# (`just play-promote`). When the desktop app changed since the tag before, its installers for Mac and Windows (unsigned)
-# join the same GitHub Release: they are built apart, without secrets, and a failure there never stops the Android release.
-# Secrets live only in the `production` environment (required reviewer, tags v* only).
+# (`just play-promote`). When the desktop app changed since the last release with both installers, new ones for
+# Mac and Windows join the same GitHub Release: they are built apart, without secrets, and a failure there never stops the Android
+# release. The job `sign-mac` then signs the Mac one and has Apple check it; the Windows one is not signed yet.
+# Secrets live only in two environments, each with a required reviewer: `production` (Android, tags v* only) and `desktop-signing`
+# (Apple; tags v*, main and development). `production` waits until the installers are done: look at them before approving it,
+# because a published release can't be changed.
 # Manual run (workflow_dispatch, branch main): dry_run=true builds, signs and verifies only. It uploads nothing,
 # creates no Release and no artifact with the APK (it would be downloadable from a public repo).
 # Manual run with desktop_only=true, on any branch: builds only the desktop installers, as version 1.0.0 (a tag: its own), to try them. They are
-# kept as artifacts of the run for a week. It has no secrets and never reaches the job that releases.
+# kept as artifacts of the run for a week. On main and development the Mac one is signed too. It never reaches the job that releases.
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
@@ -64,15 +67,18 @@ jobs:
             [[ "$REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Tag must look like v1.2.3"; exit 1; }
           fi
           git merge-base --is-ancestor "$SHA" origin/main || { echo "The commit is not on main"; exit 1; }
-      - name: See whether the desktop app changed since the tag before
+      - name: See whether the desktop app changed since the last release with both installers
         id: desktop
         env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           changed=true
-          before=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$SHA^" 2>/dev/null || true)
+          # Not simply the tag before: an installer that failed there would then stay missing.
+          before=$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[] | select(.draft or .prerelease | not) | select([.assets[].name | select(startswith("Folio-Desktop-")) | select(endswith(".dmg") or endswith(".exe"))] | length == 2)][0].tag_name // ""')
           # link: what the app and a tablet say to each other. A dry run always builds.
           if [ "$EVENT" = push ] && [ -n "$before" ] && git diff --quiet "$before" "$SHA" -- apps/mobile/desktopApp apps/mobile/link; then changed=false; fi
           echo "Desktop app changed since ${before:-the beginning}: $changed"
@@ -86,8 +92,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-latest, task: packageDmg, file: dmg/*.dmg, name: mac-apple-silicon.dmg }
-          - { os: windows-latest, task: packageExe, file: exe/*.exe, name: windows.exe }
+          - { os: macos-latest, task: packageDmg, file: dmg/*.dmg, name: mac-apple-silicon.dmg, artifact: unsigned-mac }
+          - { os: windows-latest, task: packageExe, file: exe/*.exe, name: windows.exe, artifact: desktop-windows }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     permissions:
@@ -151,13 +157,79 @@ jobs:
         if: github.event_name == 'push' || inputs.desktop_only
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: desktop-${{ matrix.name }}
+          name: ${{ matrix.artifact }}
+          path: desktop-out/
+          if-no-files-found: error
+          retention-days: 7
+
+  # Runs no build and no dependency while the certificate is there, only this repository's script.
+  sign-mac:
+    needs: [verify, desktop]
+    # Also when only the Windows installer failed. A try on another branch stays unsigned.
+    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.verify.outputs.desktop == 'true' && (github.event_name == 'push' || (inputs.desktop_only && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development'))) }}
+    runs-on: macos-latest
+    timeout-minutes: 90
+    environment: desktop-signing
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get the unsigned installer
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-mac
+          path: unsigned
+      - name: Sign, and have Apple check it
+        env:
+          CERTIFICATE_BASE64: ${{ secrets.MAC_CERTIFICATE_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          NOTARY_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          NOTARY_ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          for name in CERTIFICATE_BASE64 CERTIFICATE_PASSWORD API_KEY_BASE64 NOTARY_KEY_ID NOTARY_ISSUER; do
+            [ -n "${!name}" ] || { echo "::error::The environment desktop-signing lacks the secret for $name (see docs/roadmap/desktop-app.md)"; exit 1; }
+          done
+          umask 077
+          keychain=$RUNNER_TEMP/signing.keychain-db
+          trap 'security delete-keychain "$keychain" 2>/dev/null || true; rm -f "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/notary.p8"' EXIT
+          printf '%s' "$CERTIFICATE_BASE64" | base64 -D > "$RUNNER_TEMP/certificate.p12"
+          printf '%s' "$API_KEY_BASE64" | base64 -D > "$RUNNER_TEMP/notary.p8"
+          password=$(openssl rand -hex 24)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -f pkcs12 -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign > /dev/null
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk '/"Developer ID Application:/ { print $2; exit }')
+          [ -n "$identity" ] || { echo "::error::The certificate is not a valid Developer ID Application certificate with its private key"; exit 1; }
+          unset CERTIFICATE_BASE64 CERTIFICATE_PASSWORD API_KEY_BASE64
+          mkdir desktop-out
+          file=$(basename unsigned/*.dmg)
+          NOTARY_KEY="$RUNNER_TEMP/notary.p8" scripts/sign-mac-installer.sh "unsigned/$file" "desktop-out/$file" "$identity"
+      # The certificate is gone by now. Under Apple's rules Java can fail to start in ways an unsigned app does not.
+      - name: Check that the signed app starts
+        run: |
+          set -euo pipefail
+          hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$RUNNER_TEMP/folio" desktop-out/*.dmg
+          echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | "$RUNNER_TEMP/folio/Folio.app/Contents/MacOS/Folio" --mcp > "$RUNNER_TEMP/answer.json"
+          grep -q '"name":"list_notes"' "$RUNNER_TEMP/answer.json"
+          hdiutil detach -quiet "$RUNNER_TEMP/folio" || true
+      - name: Hand the signed installer to the release, or to whoever tries it
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-mac
           path: desktop-out/
           if-no-files-found: error
           retention-days: 7
 
   release:
-    needs: [verify, desktop]
+    needs: [verify, desktop, sign-mac]
     # Also when the desktop app was skipped or failed; never when the tag was refused.
     if: ${{ !cancelled() && needs.verify.result == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.desktop_only) }}
     runs-on: ubuntu-latest
@@ -256,7 +328,7 @@ jobs:
             printf '\n\n---\n\n'
             printf '%s\n' "This APK is signed with Folio's upload key. Installing from Google Play is recommended: Play re-signs the app with its own key, so this APK may not update over a Play installation (uninstall first, which deletes local data). The SHA-256 of every file is in SHA256SUMS.txt and their build provenance is attested."
             if compgen -G 'release-out/Folio-Desktop-*' > /dev/null; then
-              printf '\n%s\n' "The Folio-Desktop files are test builds, not signed and not supported yet."
+              printf '\n%s\n' "The Folio-Desktop files are test builds and not supported yet. The Mac one is signed and checked by Apple. The Windows one is not signed yet, so Windows warns before it opens."
             fi
           } > release-notes.md
           gh release create "$TAG" release-out/* \
