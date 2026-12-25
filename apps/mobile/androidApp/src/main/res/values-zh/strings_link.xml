@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Show on a computer": the screen that sends the notes to Folio for Mac and Windows. -->
+<resources>
+    <string name="link_title">在电脑上显示</string>
+    <string name="link_back">返回</string>
+    <string name="link_intro">Mac 和 Windows 版 Folio 可以显示你的笔记。笔记通过你自己的 Wi-Fi 从这台设备直接加密传到电脑，直到你停止或离开 Folio。</string>
+    <string name="link_waiting">正在等待你的电脑</string>
+    <string name="link_steps">在电脑上打开 Folio，选择“从平板电脑获取笔记”，然后选择 %1$s。如果未列出，请在电脑上输入 %2$s。</string>
+    <string name="link_no_network">请将这台设备连接到与电脑相同的 Wi-Fi，然后重新打开此屏幕。</string>
+    <string name="link_ask_title">%1$s 是你的电脑吗？</string>
+    <string name="link_ask_body">仅当电脑显示相同代码时才允许。然后在电脑上也确认。它将获得你所有笔记的副本，并可以向这里发送图书。</string>
+    <string name="link_yes">代码相同</string>
+    <string name="link_no">不允许</string>
+    <string name="link_connected">已连接到 %1$s</string>
+    <string name="link_connected_body">它会在你书写时显示你的笔记。你可以关闭此屏幕：共享会持续到你点按“停止”或离开 Folio。</string>
+    <string name="link_permission_title">Folio 需要访问本地网络</string>
+    <string name="link_permission_body">应用与 Wi-Fi 上的其他设备通信前，Android 会先询问。Folio 仅用它在你指定的地方显示笔记。</string>
+    <string name="link_allow">允许</string>
+    <string name="link_known">无需代码即可连接的电脑</string>
+    <string name="link_forget">忘记</string>
+    <string name="link_blocked_title">尝试次数过多</string>
+    <string name="link_blocked_body">多次连接尝试未经你同意便已结束，因此 Folio 不再响应新的电脑。请返回并重新打开此屏幕以继续。</string>
+</resources>

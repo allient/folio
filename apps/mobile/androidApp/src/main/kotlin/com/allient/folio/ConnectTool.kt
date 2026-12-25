@@ -245,7 +245,7 @@ internal class ConnectTool(private val view: InkCanvasView) {
 
     /** A line or arrow of the Shapes tool ([kind], pixels) that starts or ends by a shape, as a connector holding it; null when it touches none. */
     fun joined(kind: ShapeKind, from: Offset, to: Offset, look: () -> InkStroke): InkStroke? {
-        val style = LINES[kind] ?: return null
+        val style = ShapeConnections.lines[kind] ?: return null
         fun end(at: Offset): ShapeConnections.End? {
             val shape = target(at, null) ?: return null
             val side = ShapeConnections.nearestSide(shape, at, width, height)
@@ -266,6 +266,18 @@ internal class ConnectTool(private val view: InkCanvasView) {
         here.lastOrNull { s -> ShapeConnections.isConnector(s) && touches(ShapeConnections.parts(s), at, reach) }?.let { return it }
         here.lastOrNull { s -> !ShapeConnections.isShape(s, width, height) && !ShapeConnections.isConnector(s) && touches(listOf(s), at, reach) }?.let { return it }
         return ShapeConnections.shapeAt(here, at, reach / 2f, width, height)
+    }
+
+    /**
+     * What a lasso's tap at [at], or a [loop] too small to be more than one, picks: the ink there rather than the shape
+     * around it, whose line is elsewhere (a dot in a box).
+     */
+    fun pick(at: Offset, loop: List<Offset>): List<InkStroke> {
+        val shape = hit(at) ?: return emptyList()
+        val reach = 12f * d
+        if (!ShapeConnections.isShape(shape, width, height) || touches(listOf(shape), at, reach)) return listOf(shape)
+        val ink = near(at, reach + view.strokeIndex.widest(view.strokes) * unit).filter { it.id != shape.id && view.editable(it.layerId) && !ShapeConnections.isShape(it, width, height) }
+        return ink.filter { InkGeometry.intersects(it, loop) }.ifEmpty { ink.filter { touches(listOf(it), at, reach) }.takeLast(1) }.ifEmpty { listOf(shape) }
     }
 
     /** Whether [at] is on the line of the connector [c] or on the words written on it. */
@@ -364,17 +376,7 @@ internal class ConnectTool(private val view: InkCanvasView) {
      */
     fun relabelled(before: NotebookPage, after: NotebookPage): NotebookPage {
         if (before.texts === after.texts || before.id != after.id || view.width == 0) return after
-        val old = before.texts.toSet(); val new = after.texts.toSet()
-        val changed = (before.texts.filter { it !in new } + after.texts.filter { it !in old }).filter { it.kind == "plain" }.map { view.textBox(it).inflate(8f * unit) }
-        if (changed.isEmpty() || after.strokes.none { it.variant.startsWith("connector:") }) return after
-        val links by lazy { view.links(emptySet(), after.strokes, after.texts) }
-        var any = false
-        val strokes = after.strokes.map { s ->
-            val style = ShapeConnections.style(s) ?: return@map s
-            if (changed.none { it.overlaps(ShapeConnections.box(s, width, height).inflate(1f)) }) return@map s
-            links.redraw(s, style).let { if (it == s) s else { any = true; it } }
-        }
-        return if (any) after.copy(strokes = strokes) else after
+        return ShapeLinks.relabelled(before, after, width, height, view::textBox) { view.links(emptySet(), after.strokes, after.texts) }
     }
 
     // ---- Drawing ----
@@ -414,7 +416,7 @@ internal class ConnectTool(private val view: InkCanvasView) {
 
     /** While a line of the Shapes tool is drawn: the shape its end would take. */
     fun drawTargetAt(canvas: Canvas, kind: ShapeKind, at: Offset) {
-        if (kind in LINES) target(at, null)?.let { drawTarget(canvas, it, at) }
+        if (kind in ShapeConnections.lines) target(at, null)?.let { drawTarget(canvas, it, at) }
     }
 
     private fun drawTarget(canvas: Canvas, shape: InkStroke, at: Offset) {
@@ -444,26 +446,5 @@ internal class ConnectTool(private val view: InkCanvasView) {
         private const val SNAP = 28f
         private val BLUE = Color.rgb(55, 108, 177)
         private const val DEFAULT_INK = 0xFF252525.toInt()
-
-        private val LINES = mapOf(
-            ShapeKind.Line to ConnectorStyle(ConnectorPath.Straight, end = ConnectorEnd.None),
-            ShapeKind.Arrow to ConnectorStyle(ConnectorPath.Straight, end = ConnectorEnd.Arrow),
-            ShapeKind.DoubleArrow to ConnectorStyle(ConnectorPath.Straight, ConnectorEnd.Arrow, ConnectorEnd.Arrow),
-            ShapeKind.ElbowLine to ConnectorStyle(ConnectorPath.Elbow, end = ConnectorEnd.None),
-            ShapeKind.ElbowArrow to ConnectorStyle(ConnectorPath.Elbow, end = ConnectorEnd.Arrow),
-            ShapeKind.ElbowDouble to ConnectorStyle(ConnectorPath.Elbow, ConnectorEnd.Arrow, ConnectorEnd.Arrow),
-            ShapeKind.SCurve to ConnectorStyle(ConnectorPath.Curved, end = ConnectorEnd.None),
-            ShapeKind.SCurveArrow to ConnectorStyle(ConnectorPath.Curved, end = ConnectorEnd.Arrow),
-            ShapeKind.SCurveDouble to ConnectorStyle(ConnectorPath.Curved, ConnectorEnd.Arrow, ConnectorEnd.Arrow),
-        )
     }
-}
-
-/** The points of [kind] inside [place] (pixels). Those with a fixed proportion (square, circle) go to its middle, not its corner. */
-internal fun centredShape(kind: ShapeKind, place: Rect, width: Float, height: Float): List<InkPoint> {
-    val points = ShapeGeometry.coded(kind, Offset(place.left / width, place.top / height), Offset(place.right / width, place.bottom / height), width, height, unbounded = true)
-    if (points.isEmpty()) return emptyList()
-    val dx = place.center.x / width - (points.minOf { it.first.x } + points.maxOf { it.first.x }) / 2f
-    val dy = place.center.y / height - (points.minOf { it.first.y } + points.maxOf { it.first.y }) / 2f
-    return points.map { (p, code) -> InkPoint(p.x + dx, p.y + dy, code) }
 }

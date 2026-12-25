@@ -72,6 +72,7 @@ import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.epub.*
 import org.readium.r2.navigator.preferences.Theme
 import org.readium.r2.shared.publication.*
+import org.readium.r2.shared.publication.services.positions
 import org.readium.r2.shared.publication.services.search.search
 import org.readium.r2.shared.util.getOrElse
 import java.io.File
@@ -143,7 +144,7 @@ class ReaderActivity : AppCompatActivity() {
             catch (error: OutOfMemoryError) { AppAnalytics.recordError(error, "reader-open"); engineError = getString(R.string.reader_error_memory_open) }
             finally { engineLoading = false }
         }
-        setContent { val appStyle = HomePreferencesStore(this).read(); val accent = folioAccent(appStyle.accent); val dark = folioDark(appStyle) || themeName == "Dark"; FolioColors.dark = dark; MaterialTheme(shapes = folioShapes(appStyle.corners), colorScheme = if (dark) folioColorScheme(accent, true) else lightColorScheme(primary = FolioBrand.Ink, secondary = FolioBrand.Muted, secondaryContainer = accent.soft, onSecondaryContainer = FolioBrand.Ink, tertiary = accent.primary, surfaceContainerHigh = androidx.compose.ui.graphics.lerp(Color.White, accent.soft, .6f), surface = Color.White, onSurface = FolioBrand.Ink, surfaceContainerLow = Color.White), typography = folioTypography()) { androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue) { ReaderContent() } } }
+        setContent { val appStyle = HomePreferencesStore(this).read(); val accent = folioAccent(appStyle.accent); val dark = folioDark(appStyle) || themeName == "Dark"; FolioColors.dark = dark; MaterialTheme(shapes = folioShapes(appStyle.corners), colorScheme = if (dark) folioColorScheme(accent, true) else lightColorScheme(primary = FolioBrand.Ink, secondary = FolioBrand.Muted, secondaryContainer = accent.soft, onSecondaryContainer = FolioBrand.Ink, tertiary = accent.primary, surfaceContainerHigh = androidx.compose.ui.graphics.lerp(Color.White, accent.soft, .6f), surface = Color.White, onSurface = FolioBrand.Ink, surfaceContainerLow = Color.White), typography = folioTypography()) { androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue) { ReaderContent(); BrowserShare.current?.let { BrowserShareUi(it, 72.dp) }; ComputerLink.current?.let { ComputerLinkUi(it, 72.dp) } } } }
     }
     // API 36+ displays may ignore app orientation requests even at phone-sized
     // window widths (for example a resized tablet). Follow the display to avoid letterboxing.
@@ -361,6 +362,13 @@ class ReaderActivity : AppCompatActivity() {
         var jumpDialog by rememberSaveable { mutableStateOf(false) }
         var pageDraft by rememberSaveable { mutableStateOf("") }
         var scrubPage by remember { mutableFloatStateOf(page.toFloat()) }
+        // EPUB progress slider: the book's reading positions (about one per screen of text), read once off the main thread.
+        var epubScrub by remember { mutableFloatStateOf(epubProgress.toFloat()) }
+        var epubScrubbing by remember { mutableStateOf(false) }
+        val epubPositions by produceState<List<org.readium.r2.shared.publication.Locator>>(emptyList(), publication) {
+            value = publication?.let { book -> try { withContext(Dispatchers.IO) { book.positions() } } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() } }.orEmpty()
+        }
+        LaunchedEffect(epubProgress) { if (!epubScrubbing) epubScrub = epubProgress.toFloat() }
         var exporting by remember { mutableStateOf(false) }
         var exportProgress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
         var exportJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
@@ -1129,8 +1137,14 @@ class ReaderActivity : AppCompatActivity() {
                         Text(stringResource(R.string.reader_page_of, shownPage + 1, pdf!!.pageCount), Modifier.clickable { pageDraft = (page + 1).toString(); jumpDialog = true },
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
-                        LinearProgressIndicator(progress = { epubProgress.toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-                        Text(stringResource(R.string.reader_percent_read, readerPercent(epubProgress)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                        Slider(value = epubScrub.coerceIn(0f, 1f), onValueChange = { epubScrubbing = true; epubScrub = it },
+                            onValueChangeFinished = {
+                                epubScrubbing = false
+                                val target = epubPositions.takeIf { it.isNotEmpty() }?.let { it[(epubScrub.coerceIn(0f, 1f) * (it.size - 1)).roundToInt()] }
+                                if (target != null) { selected = null; nav?.go(target, true) }
+                            },
+                            enabled = epubPositions.size > 1 && nav != null, modifier = Modifier.fillMaxWidth().height(34.dp).testTag("epub-progress"))
+                        Text(stringResource(R.string.reader_percent_read, readerPercent(if (epubScrubbing) epubScrub.toDouble() else epubProgress)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
                 TextButton(onClick = { selected = null; if (pdf != null) page = (page + if (pdfSpread) 2 else 1).coerceAtMost(pdf!!.pageCount - 1) else nav?.goForward(true) },
@@ -1429,6 +1443,15 @@ class ReaderActivity : AppCompatActivity() {
                     }
                 }
             }
+                }
+                // Beside the box, not in it: the box takes the touches on the page for itself.
+                BrowserShare.current?.let { share ->
+                    DisposableEffect(share) { share.signInDialog = true; onDispose { share.signInDialog = false } }
+                    BrowserShareSign(share, with(androidx.compose.ui.platform.LocalDensity.current) { bottomChromeHeight.toDp() })
+                }
+                ComputerLink.current?.let { link ->
+                    DisposableEffect(link) { link.signInDialog = true; onDispose { link.signInDialog = false } }
+                    ComputerLinkSign(link, with(androidx.compose.ui.platform.LocalDensity.current) { bottomChromeHeight.toDp() })
                 }
             }
             } }

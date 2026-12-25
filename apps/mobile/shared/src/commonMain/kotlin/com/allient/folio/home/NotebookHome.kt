@@ -1,5 +1,6 @@
 package com.allient.folio.home
 
+import com.allient.folio.newFolderId
 import com.allient.folio.FolioDialogSurface
 
 import com.allient.folio.penPressureFilter
@@ -71,6 +72,8 @@ import org.jetbrains.compose.resources.stringResource
 private val Ink: Color get() = HomeInk
 private val Muted: Color get() = HomeMuted
 private val Line: Color get() = HomeLine
+/** The name of the feature, the same in every language. */
+const val FOLIO_DROP = "FolioDrop"
 private enum class HomeView { Home, Recent, Favorites }
 internal enum class Symbol(val icon: ImageVector) {
     Trash(Lucide.Trash2), Copy(Lucide.Copy), Rename(Lucide.PencilLine), Share(Lucide.Share2), Folder(Lucide.Folder),
@@ -81,7 +84,7 @@ internal enum class Symbol(val icon: ImageVector) {
     Dots(Lucide.EllipsisVertical), Moon(Lucide.Moon), Sun(Lucide.Sun), Select(Lucide.SquareCheck), Open(Lucide.ExternalLink),
     // Create menu: one distinct icon per action.
     NewNotebook(Lucide.NotebookPen), NewCanvas(Lucide.Infinity), NewFolder(Lucide.FolderPlus),
-    ImportBook(Lucide.BookPlus), ImportAsNotebook(Lucide.FileInput), ImportBackup(Lucide.ArchiveRestore),
+    ImportBook(Lucide.BookPlus), ImportAsNotebook(Lucide.FileInput), ImportBackup(Lucide.ArchiveRestore), FolioDrop(Lucide.MonitorSmartphone),
 }
 private val segments = listOf("all" to Res.string.home_segment_all, "notes" to Res.string.home_segment_notes, "canvas" to Res.string.home_segment_canvas, "books" to Res.string.home_segment_books)
 
@@ -118,6 +121,10 @@ fun NotebookHome(
     onOpenSettings: () -> Unit = {},
     /** Opens the host's pen pressure settings; the Preferences screen hides the row when null. */
     onOpenPenSettings: (() -> Unit)? = null,
+    /** Opens the screen that sends the notes to a computer; null where there is none (iPad). */
+    onOpenComputer: (() -> Unit)? = null,
+    /** Opens **FolioDrop**, the notes in a browser; null where there is none (iPad). */
+    onOpenBrowser: (() -> Unit)? = null,
     onExportLibraryBackup: () -> Unit = {},
     templatePreview: (@Composable (String, Modifier) -> Unit)? = null,
     /** Draws a template on a page of the chosen colour and shape; the New note sheet falls back to [templatePreview]. */
@@ -302,8 +309,17 @@ fun NotebookHome(
             currentFolder != null -> "folder:${currentFolder.id}"
             view == HomeView.Recent -> "recent"; view == HomeView.Favorites -> "favorites"; else -> "home"
         }
+        // The open folder is never hidden in the sidebar when it is opened from elsewhere.
+        LaunchedEffect(currentFolder?.id) {
+            val hiding = currentFolder?.let { folders.above(it.id) }.orEmpty()
+            if (preferences.foldedFolders.any(hiding::contains)) onPreferencesChange(preferences.copy(foldedFolders = preferences.foldedFolders - hiding))
+        }
         val sidebar: @Composable (Modifier) -> Unit = { modifier ->
-            HomeSidebar(folders, sidebarKey, trashItems.size, modifier, onCreateFolder = { drawerOpen = false; editedFolderId = null; folderDialog = true }, onSelect = { key ->
+            HomeSidebar(folders, sidebarKey, trashItems.size, modifier, folded = preferences.foldedFolders, onFold = { id ->
+                // Folders that are gone are forgotten here.
+                val kept = preferences.foldedFolders.filterTo(mutableSetOf()) { known -> folders.any { it.id == known } }
+                onPreferencesChange(preferences.copy(foldedFolders = if (id in kept) kept - id else kept + id))
+            }, onCreateFolder = { drawerOpen = false; editedFolderId = null; folderDialog = true }, onSelect = { key ->
                 drawerOpen = false; exitSelection(); searchMode = ""; search = ""; tag = null; dragArmedId = null; notice = null
                 when {
                     key == "trash" || key == "preferences" || key == "about" -> changeScreen(key)
@@ -346,7 +362,7 @@ fun NotebookHome(
                             else -> settings.folders.firstOrNull { it.id == item.id }?.let { FolderArtwork(it.color, it.style, Modifier.fillMaxWidth(.85f).aspectRatio(1.35f)) }
                         }
                     }, onBack = { changeScreen("home") }, onRestore = { onRestore(it.kind, it.id) }, onDelete = { onDeleteForever(it.kind, setOf(it.id)) }, onEmpty = onEmptyTrash)
-                    "preferences" -> PreferencesScreen(preferences, onPreferencesChange, onBack = { changeScreen("home") }, onOpenBackup = onOpenSettings, onOpenPen = onOpenPenSettings)
+                    "preferences" -> PreferencesScreen(preferences, onPreferencesChange, onBack = { changeScreen("home") }, onOpenBackup = onOpenSettings, onOpenPen = onOpenPenSettings, onOpenComputer = onOpenComputer, onOpenBrowser = onOpenBrowser)
                     "about" -> AboutScreen(appVersion, onBack = { changeScreen("home") })
                     else -> Column(Modifier.fillMaxSize()) {
                         if (selecting) Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp).testTag("selection-bar"), verticalAlignment = Alignment.CenterVertically) {
@@ -437,12 +453,20 @@ fun NotebookHome(
                             val compact = maxWidth < 480.dp
                             val pad = if (compact) 16.dp else 28.dp
                             val gap = if (!grid) 12.dp else if (compact) 14.dp else 22.dp
-                            val cell = if (compact) 100.dp else 112.dp
-                            val columns = if (grid) ((maxWidth - pad * 2 + gap) / (cell + gap)).toInt().coerceAtLeast(2) else if (maxWidth >= 720.dp) 2 else 1
+                            // Tablet cards are at least 136 dp: 4 columns beside the sidebar on a 13" iPad instead of 5 small ones with an empty last column.
+                            val cell = if (compact) 100.dp else 136.dp
+                            // On a screen with the sidebar, cards keep the size they have beside it whether it shows or not: hiding it
+                            // adds columns instead of shrinking every card.
+                            val sized = if (wide) screenWidth - 265.dp else maxWidth
+                            val sizedColumns = ((sized - pad * 2 + gap) / (cell + gap)).toInt().coerceAtLeast(2)
+                            val tile = (sized - pad * 2 - gap * (sizedColumns - 1)) / sizedColumns
+                            val columns = if (grid) ((maxWidth - pad * 2 + gap) / (tile + gap)).toInt().coerceAtLeast(2) else if (maxWidth >= 720.dp) 2 else 1
+                            // The grid is as wide as its columns of fixed cards, so a narrower window leaves room on the right, never squeezed cards.
+                            val gridWidth = if (grid && wide) minOf(maxWidth, tile * columns + gap * (columns - 1) + pad * 2) else maxWidth
                             val itemSections = sections.count { it.key != "folders" && it.key != "parent" }
                             if (segment == "boards" && onOpenBoard != null) BoardsGrid(boards.filter { query.isEmpty() || it.title.contains(query, true) },
                                 grid, columns, pad, gap, boardPreview, formatDate, onOpenBoard, onRenameBoard, onDeleteBoard)
-                            else LazyVerticalGrid(columns = GridCells.Fixed(columns), modifier = Modifier.fillMaxSize().testTag("notebook-grid"), contentPadding = PaddingValues(start = pad, end = pad, top = 4.dp, bottom = 112.dp),
+                            else LazyVerticalGrid(columns = GridCells.Fixed(columns), modifier = Modifier.fillMaxHeight().width(gridWidth).testTag("notebook-grid"), contentPadding = PaddingValues(start = pad, end = pad, top = 4.dp, bottom = 112.dp),
                                 horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(if (grid) 16.dp else 8.dp)) {
                                 sections.forEach { section ->
                                     val limit = if (grid) columns else columns * 4
@@ -526,8 +550,8 @@ fun NotebookHome(
                                     // Folded in grid view, a section is one row that scrolls sideways through all its items, so
                                     // nothing needs Unfold to be reached; Unfold still shows the whole section as a grid.
                                     if (grid && !open) item(key = "row-${section.key}", span = { GridItemSpan(maxLineSpan) }) {
-                                        val tileWidth = (maxWidth - pad * 2 - gap * (columns - 1)) / columns
-                                        LazyRow(Modifier.requiredWidth(maxWidth).testTag("section-row-${section.key}"), contentPadding = PaddingValues(horizontal = pad),
+                                        val tileWidth = if (wide) tile else (maxWidth - pad * 2 - gap * (columns - 1)) / columns
+                                        LazyRow(Modifier.requiredWidth(gridWidth).testTag("section-row-${section.key}"), contentPadding = PaddingValues(horizontal = pad),
                                             horizontalArrangement = Arrangement.spacedBy(gap)) {
                                             items(section.entries, key = { it.key }) { entry -> Box(Modifier.width(tileWidth)) { entryTile(entry) } }
                                         }
@@ -575,6 +599,10 @@ fun NotebookHome(
                                     item(stringResource(Res.string.home_import_pdf_notebook), Symbol.ImportAsNotebook, "home-import-pdf-notebook", stringResource(Res.string.home_import_notebook_formats)) { onImportPdfNotebook(currentFolder?.id) }
                                     item(stringResource(Res.string.home_import_book), Symbol.ImportBook, "home-import-book") { onImportBook(currentFolder?.id) }
                                     item(stringResource(Res.string.home_import_backup), Symbol.ImportBackup, "home-import") { onImport() }
+                                    if (onOpenBrowser != null) {
+                                        HorizontalDivider(Modifier.padding(vertical = 4.dp), color = HomeHairline)
+                                        item(FOLIO_DROP, Symbol.FolioDrop, "home-folio-drop", stringResource(Res.string.home_folio_drop_detail)) { onOpenBrowser() }
+                                    }
                                 }
                             }
                             if (newBoard) BoardNameDialog(stringResource(Res.string.boards_new_title), "", stringResource(Res.string.home_create), onDismiss = { newBoard = false }) { newBoard = false; onNewBoard(it) }
@@ -652,8 +680,7 @@ fun NotebookHome(
     if (folderDialog) FolderEditorDialog(existing = editedFolder, folders = folders, onDismiss = { folderDialog = false }, onSave = { name, color, style ->
             val edit = editedFolder
             val updated = if (edit != null) settings.folders.map { if (it.id == edit.id) it.copy(name = name, color = color, style = style) else it } else {
-                val id = generateSequence(1) { it + 1 }.map { "folder-$it" }.first { id -> settings.folders.none { it.id == id } }
-                settings.folders + NoteFolder(id, name, color, style, parentId = currentFolder?.id?.takeIf { screen == "home" })
+                settings.folders + NoteFolder(settings.newFolderId(), name, color, style, parentId = currentFolder?.id?.takeIf { screen == "home" })
             }
             onSettingsChange(settings.copy(folders = updated)); folderDialog = false
     }, contentPreview = { modifier ->

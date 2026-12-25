@@ -198,7 +198,7 @@ In Play Console → Closed testing, add a tester list, share the link, and wait 
 
    fastlane sets the version code to one above the highest code on any track. You never edit it by hand.
 
-   Builds made without fastlane (plain Gradle, `just release`) use the defaults in `androidApp/build.gradle.kts` (currently `1.0.57`, code 57). Raise them when you release by hand.
+   Builds made without fastlane (plain Gradle, `just release`) use the defaults in `androidApp/build.gradle.kts` (currently `1.0.58`, code 58). Raise them when you release by hand.
 3. Test the internal build on a phone and a tablet.
 4. Ship it: `just play-promote`, or `FOLIO_VERSION_NAME=1.1.0 just play-production` for a staged rollout.
 5. If the store text or screenshots changed: `just play-metadata`.
@@ -273,7 +273,7 @@ The APK is left at `apps/mobile/androidApp/build/outputs/apk/release/androidApp-
 
 3. Open the run in the **Actions** tab and approve the `production` deployment. When it ends, the build is in Internal testing; test it and run `just play-promote`.
 
-Manual runs are always dry runs: the workflow refuses a manual run that is not, so a Google Play upload and a GitHub Release only come from a version tag. To try the whole build without publishing, run the workflow by hand (Actions → Release → Run workflow, branch `main`, `dry_run` on). It builds, signs and verifies, prints the APK SHA-256 and the certificate fingerprint, and uploads nothing, creates no Release and no artifact. It still waits for the `production` approval, because it uses the signing secrets.
+Manual runs are always dry runs: the workflow refuses a manual run that is not, so a Google Play upload and a GitHub Release only come from a version tag. To try the whole build without publishing, run the workflow by hand (Actions → Release → Run workflow, branch `main`, `dry_run` on). It builds, signs and verifies, prints the APK SHA-256 and the certificate fingerprint, and uploads nothing to Google Play and creates no Release. It still waits for the `production` approval, because it uses the signing secrets.
 
 ### Signing: Play versus GitHub
 

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Show in a browser": the web app of packages/viewer. -->
+<resources>
+    <string name="share_title">Im Browser zeigen</string>
+    <string name="share_detail">Live auf einem Computer oder Handy in deinem WLAN</string>
+    <string name="share_drop_lead">Sieh deine Notizen und Bücher im Browser, ordne sie und lade von dort Dateien hoch. Alles geht direkt zwischen deinen Geräten hin und her, ohne Kabel und ohne Konto.</string>
+    <string name="share_step_wifi">Verbinde den Computer oder das Handy mit demselben WLAN wie dieses Gerät.</string>
+    <string name="share_step_open">Öffne diese Seite auf dem Computer oder Handy in Chrome oder Edge:</string>
+    <string name="share_step_type">Gib dort dann diese Adresse ein:</string>
+    <string name="share_step_code">Beide zeigen einen Code. Ist er gleich, tippe hier auf „%1$s“.</string>
+    <string name="share_all">Alle meine Notizen zeigen</string>
+    <string name="share_all_detail">Mit deinen Büchern. Der Browser kann auch suchen, herunterladen, sie in Ordner sortieren und Dateien hierher hochladen</string>
+    <string name="share_offline">Kein Internet?</string>
+    <string name="share_offline_detail">Öffnet die Seite von diesem Gerät. Nur in einem vertrauenswürdigen WLAN verwenden: Die Seite selbst ist unterwegs nicht geschützt.</string>
+    <string name="share_ask_title">Gehört %1$s dir?</string>
+    <string name="share_ask_note">Erlaube es nur, wenn dort derselbe Code steht. Diese Notiz ist dort zu sehen, solange du sie teilst.</string>
+    <string name="share_ask_all">Erlaube es nur, wenn dort derselbe Code steht. Solange du teilst, sind dort alle deine Notizen und Bücher zu sehen, lassen sich ordnen, und Dateien können hierher hochgeladen werden. Löschen ist nicht möglich.</string>
+    <string name="share_watching">Zu sehen in %1$s</string>
+    <string name="share_stop">Beenden</string>
+    <string name="share_close">Schließen</string>
+    <string name="share_failed">Folio konnte das Teilen nicht starten. Schließe das Fenster und versuche es erneut.</string>
+    <string name="share_blocked_body">Mehrere Versuche endeten ohne deine Zustimmung, deshalb antwortet Folio nicht mehr. Schließe das Fenster und öffne es erneut, um fortzufahren.</string>
+    <string name="share_permission_body">Android fragt, bevor eine App mit anderen Geräten in deinem WLAN sprechen darf. Folio nutzt das nur, um deine Notizen dort zu zeigen, wo du es möchtest.</string>
+    <string name="share_waiting">Wartet auf einen Browser</string>
+</resources>

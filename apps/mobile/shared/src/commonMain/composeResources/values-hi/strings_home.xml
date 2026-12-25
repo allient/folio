@@ -129,6 +129,7 @@
     <string name="home_new_folder">नया फ़ोल्डर</string>
     <string name="home_import_book">PDF/EPUB किताब इंपोर्ट करें</string>
     <string name="home_import_backup">नोटबुक या बैकअप इंपोर्ट करें</string>
+    <string name="home_folio_drop_detail">आपके नोट और किताबें ब्राउज़र में</string>
 
     <!-- Details dialog -->
     <string name="home_details_title">सामान्य</string>
@@ -383,6 +384,9 @@
     <string name="prefs_pen_pressure_detail">नोट, रीडर और लाइब्रेरी में होवर और हल्के स्पर्श को अनदेखा करें; दबाव कर्व</string>
     <string name="prefs_backup_title">बैकअप</string>
     <string name="prefs_backup_detail">लोकल बैकअप फ़ोल्डर, अभी बैकअप लें, एक्सपोर्ट और रीस्टोर</string>
+    <string name="prefs_browser_detail">अपने नोट अपने Wi-Fi के कंप्यूटर या फ़ोन पर लाइव देखें</string>
+    <string name="prefs_computer_title">कंप्यूटर पर दिखाएँ</string>
+    <string name="prefs_computer_detail">अपने Wi-Fi से Mac या Windows के Folio पर नोट्स भेजें</string>
     <string name="prefs_reset">डिफ़ॉल्ट पर रीसेट करें</string>
     <string name="prefs_reset_title">सेटिंग रीसेट करें?</string>
     <string name="prefs_reset_text">एक्सेंट रंग, कोने, व्यू, क्रम, फ़ुलस्क्रीन और ट्रैश में रखने की अवधि डिफ़ॉल्ट पर लौट आएंगे। आपकी नोटबुक और किताबें नहीं बदलतीं।</string>

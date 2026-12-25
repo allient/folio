@@ -52,14 +52,14 @@ class PageColourTest {
     private val note = Notebook(id = "n", title = "Colours", updatedAt = 1, pages = listOf(NotebookPage(id = "plain"), dark))
 
     @Test fun aWhitePageIsWrittenWithoutTheField() {
-        assertFalse(PageJson.write(NotebookPage()).contains("paperColor"))
+        assertFalse(NotebookJson.page(NotebookPage()).contains("paperColor"))
         assertFalse(NotebookStorage.serializeNotebook(Notebook(title = "t")).contains("paperColor"))
     }
 
     @Test fun bothWritersSpellAColouredPageTheSame() {
         val text = NotebookStorage.serializeNotebook(note.copy(pages = listOf(dark)))
         assertTrue(text.contains("\"paperColor\":\"dark\""))
-        assertTrue(text.contains(PageJson.write(dark)))
+        assertTrue(text.contains(NotebookJson.page(dark)))
     }
 
     @Test fun theColourSurvivesStorageAndBackups() {
@@ -114,13 +114,13 @@ class PageColourTest {
     @Test fun bothWritersSpellACustomColourTheSame() {
         val text = NotebookStorage.serializeNotebook(custom.copy(pages = listOf(teal)))
         assertTrue(text.contains("\"paperColor\":\"#2F7A68\""))
-        assertTrue(text.contains(PageJson.write(teal)))
+        assertTrue(text.contains(NotebookJson.page(teal)))
     }
 
     @Test fun aMalformedColourIsNeverWritten() {
         for (bad in listOf("#2F7", "red", "#GGGGGG", "dark2")) {
             val page = NotebookPage(paperColor = bad)
-            assertFalse(bad, PageJson.write(page).contains("paperColor"))
+            assertFalse(bad, NotebookJson.page(page).contains("paperColor"))
             assertFalse(bad, NotebookStorage.serializeNotebook(note.copy(pages = listOf(page))).contains("paperColor"))
         }
         // Written in lower case, read back as the one spelling.

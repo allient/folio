@@ -47,6 +47,14 @@ internal class ReaderViewModel(application: Application) : AndroidViewModel(appl
             documents = withContext(Dispatchers.IO) { store.documents() }; importedId = document.id
         } finally { busy = false }
     }
+    /** Adds a book sent from a browser to [folderId], without opening it. Not on the main thread; false when it is not a book Folio reads. */
+    fun receive(file: java.io.File, folderId: String? = null): Boolean {
+        val context = getApplication<Application>()
+        val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        val added = runCatching { kotlinx.coroutines.runBlocking { ReaderWrites.ordered { store.importDocument(uri, folderId) } } }.isSuccess
+        viewModelScope.launch { refresh() }
+        return added
+    }
     fun removeDocument(id: String) = task { withContext(Dispatchers.IO) { ReaderWrites.ordered { store.deleteDocument(id) } }; refresh() }
     fun moveDocument(id: String, folderId: String?) = change(id) { it.copy(folderId = folderId) }
     fun setFavorite(id: String, favorite: Boolean) = change(id) { it.copy(favorite = favorite) }
@@ -66,6 +74,11 @@ internal class ReaderViewModel(application: Application) : AndroidViewModel(appl
             }
         } }
         refresh()
+    }
+    /** Changes several books at once; [done] runs once the list shows it. */
+    fun organise(ids: Set<String>, done: () -> Unit, update: (ReaderDocument) -> ReaderDocument) = task {
+        withContext(Dispatchers.IO) { ReaderWrites.ordered { ids.forEach { id -> store.document(id)?.let { store.saveDocument(update(it)) } } } }
+        refresh().join(); done()
     }
     private fun change(id: String, update: (ReaderDocument) -> ReaderDocument) = task {
         withContext(Dispatchers.IO) { ReaderWrites.ordered { store.document(id)?.let { store.saveDocument(update(it)) } } }
@@ -104,14 +117,7 @@ internal class ReaderViewModel(application: Application) : AndroidViewModel(appl
             }
         }
     }
-    fun exportNotes(): String = buildString {
-        append("# ${current?.title.orEmpty()}\n\n")
-        annotations.forEach { a ->
-            append("## ${a.kind.name.lowercase().replaceFirstChar { it.uppercase() }}\n\n")
-            if (a.quote.isNotBlank()) append(a.quote.lineSequence().joinToString("\n") { "> $it" } + "\n\n")
-            if (a.note.isNotBlank()) append(a.note + "\n\n")
-        }
-    }
+    fun exportNotes(): String = com.allient.folio.reader.readingNotes(current?.title.orEmpty(), annotations)
     private fun task(action: suspend () -> Unit) = viewModelScope.launch {
         try { action() } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) { error = failure.userMessage(resources(), R.string.reader_error_operation); loading = false }

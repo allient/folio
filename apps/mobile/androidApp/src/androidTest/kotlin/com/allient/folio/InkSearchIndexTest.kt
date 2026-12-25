@@ -20,7 +20,7 @@ class InkSearchIndexTest {
     private fun run(notes: List<Notebook>, language: String = "en-US", read: suspend (List<InkStroke>) -> String): Pair<Map<String, String>, Int> {
         var reads = 0
         var last = emptyMap<String, String>()
-        runBlocking { index.update(notes, language, { reads++; read(it) }) { last = it } }
+        runBlocking { index.update(notes, language, { reads++; read(it) }) { last = it.mapValues { (_, pages) -> pages.values.joinToString(" ") } } }
         return last to reads
     }
 

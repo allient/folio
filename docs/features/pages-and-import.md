@@ -71,6 +71,8 @@ Whether a paper counts as dark is decided by its luminance, not by its name: und
 
 Open it from the page counter. Cards are small (about four per row on a tablet). **Select** (or a long press on a page) switches to selection mode: tick pages, **Select all**, then **Delete** after a confirmation. A notebook always keeps at least one page.
 
+**Some pages as a PDF** (issue #37): with pages ticked, the share button in the selection bar has **Save PDF** and **Share PDF**, which make one PDF of those pages in the notebook's order. **Share → Choose pages for a PDF…** opens the page manager ready to tick them. The web app (**Download → Some pages**) and the desktop app (**Choose pages for a PDF…**) have the same.
+
 **Reorder:** drag the six dots on a page (top-left of a card in the grid, left of a row in the list); the pages scroll near the top and bottom edges, and the new order is saved when you let go. **Move earlier / Move later** do the same from the page's ⋯ menu, which also has **Insert page before** and **Insert page after** (same paper as that page). Grips are hidden while selecting. PDF books are not affected.
 
 A long notebook has a handle on the right of the grid and the list: it appears while the pages move, dragging it jumps through them and shows "page / total", and it fades when left alone. The same handle is in the continuous scroll layout of notebooks and PDF books.

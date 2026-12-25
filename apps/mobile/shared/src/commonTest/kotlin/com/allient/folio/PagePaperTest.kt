@@ -128,4 +128,12 @@ class PagePaperTest {
         for (id in listOf("", "white", "beige", "dark")) assertTrue(PagePaper.isLegacy(id), id)
         for (id in listOf("#FFFFFF", "#ECECEC", "#4A4A4A")) assertFalse(PagePaper.isLegacy(id), id)
     }
+
+    @Test
+    fun aSampleOfWritingAlwaysShows() {
+        assertEquals(PagePaper.argb("dark"), PagePaper.under(PagePaper.LIGHT_INK, "dark"))
+        assertEquals(PagePaper.argb(""), PagePaper.under(0xFF232927.toInt(), ""))
+        grid { paper -> for (ink in listOf(PagePaper.LIGHT_INK, 0xFF232927.toInt(), 0xFFFFFFFF.toInt(), 0xFFFFE066.toInt(), 0xFF2F7A68.toInt()))
+            assertTrue(PagePaper.contrast(ink, PagePaper.under(ink, paper)) >= 2f, "$ink on $paper") }
+    }
 }

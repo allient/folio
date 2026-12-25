@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Show in a browser": the web app of packages/viewer. -->
+<resources>
+    <string name="share_title">ब्राउज़र में दिखाएँ</string>
+    <string name="share_detail">अपने Wi-Fi के कंप्यूटर या फ़ोन पर इसे लाइव देखें</string>
+    <string name="share_drop_lead">अपने नोट और किताबें ब्राउज़र में देखें, उन्हें व्यवस्थित करें और वहाँ से फ़ाइलें अपलोड करें। सब कुछ सीधे आपके डिवाइसों के बीच जाता है, बिना केबल और बिना अकाउंट के।</string>
+    <string name="share_step_wifi">कंप्यूटर या फ़ोन को इसी डिवाइस वाले Wi-Fi से जोड़ें।</string>
+    <string name="share_step_open">कंप्यूटर या फ़ोन पर Chrome या Edge में यह पेज खोलें:</string>
+    <string name="share_step_type">फिर वहाँ यह पता लिखें:</string>
+    <string name="share_step_code">दोनों पर एक कोड दिखेगा। अगर वह एक जैसा हो, तो यहाँ “%1$s” पर टैप करें।</string>
+    <string name="share_all">मेरे सभी नोट दिखाएँ</string>
+    <string name="share_all_detail">आपकी किताबों के साथ। ब्राउज़र खोज सकेगा, डाउनलोड कर सकेगा, उन्हें फ़ोल्डर में रख सकेगा और यहाँ फ़ाइलें अपलोड कर सकेगा</string>
+    <string name="share_offline">इंटरनेट नहीं है?</string>
+    <string name="share_offline_detail">पेज इस डिवाइस से खुलता है। इसे सिर्फ़ भरोसेमंद Wi-Fi पर इस्तेमाल करें: रास्ते में पेज खुद सुरक्षित नहीं होता।</string>
+    <string name="share_ask_title">क्या %1$s आपका है?</string>
+    <string name="share_ask_note">अनुमति तभी दें जब वहाँ यही कोड दिखे। साझा करने तक वह यह नोट देख सकेगा।</string>
+    <string name="share_ask_all">अनुमति तभी दें जब वहाँ यही कोड दिखे। साझा करने तक वह आपके सभी नोट और किताबें देख सकेगा, उन्हें व्यवस्थित कर सकेगा और यहाँ फ़ाइलें अपलोड कर सकेगा। वह कुछ भी मिटा नहीं सकता।</string>
+    <string name="share_watching">%1$s में दिख रहा है</string>
+    <string name="share_stop">रोकें</string>
+    <string name="share_close">बंद करें</string>
+    <string name="share_failed">Folio साझा करना शुरू नहीं कर सका। इसे बंद करके फिर कोशिश करें।</string>
+    <string name="share_blocked_body">कई कोशिशें आपकी अनुमति के बिना खत्म हुईं, इसलिए Folio ने जवाब देना बंद कर दिया। जारी रखने के लिए इसे बंद करके दोबारा खोलें।</string>
+    <string name="share_permission_body">किसी ऐप को आपके Wi-Fi के दूसरे डिवाइसों से बात करने देने से पहले Android पूछता है। Folio इसका इस्तेमाल सिर्फ़ आपके बताए स्थान पर नोट दिखाने के लिए करता है।</string>
+    <string name="share_waiting">ब्राउज़र का इंतज़ार</string>
+</resources>

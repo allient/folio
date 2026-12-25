@@ -275,6 +275,7 @@
     <string name="block_write_note">Write a note</string>
     <string name="panel_delete_pages_message">The selected pages and their ink are removed from this notebook.</string>
     <string name="panel_cancel_selection">Cancel selection</string>
+    <string name="panel_pages_as_pdf">Selected pages as PDF</string>
     <string name="panel_select_pages">Select pages</string>
     <string name="panel_clear">Clear</string>
     <string name="panel_select_all">Select all</string>

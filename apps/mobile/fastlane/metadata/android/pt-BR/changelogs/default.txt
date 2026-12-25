@@ -1,3 +1,6 @@
-Folio 1.0.57
-- O preenchimento agora pinta as partes fechadas dos carimbos. Antes, a cor escolhida era salva, mas não aparecia.
-- A borracha e o laço funcionam melhor com carimbos e formas 3D preenchidos.
+Folio 1.0.58
+- Novo FolioDrop: abra suas notas e livros no navegador de um computador pelo seu próprio Wi-Fi, organize e envie arquivos. Toque em + e depois em FolioDrop.
+- Salve ou compartilhe em PDF só as páginas que escolher.
+- O laço pega o que está dentro de uma caixa, não a caixa.
+- Converter em texto ficou mais legível no tema escuro.
+- As pastas se recolhem na barra lateral.

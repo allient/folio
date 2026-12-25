@@ -1,0 +1,91 @@
+/** What the tablet lists (Shared.list in BrowserShare.kt). An older Folio leaves out everything with a question mark; it can't be organised from here. */
+export type Library = { all: boolean; live: string | null; edit?: boolean; add?: boolean; pick?: boolean; folders: Folder[]; notes: NoteItem[]; books?: Book[] };
+export type FolderLook = { color: string; style: string };
+export type Folder = { id: string; title: string; depth: number; notes: string[]; parent?: string | null; color?: string; style?: string };
+type Filed = { id: string; title: string; opened?: number; made?: number; favorite?: boolean; folder?: string | null };
+export type NoteItem = Filed & { pages: number; canvas: boolean; at: number; shape: number };
+export type Book = Filed & { author: string; format: string; pages: number; progress: number; cover: boolean; size: number };
+
+export type Kind = 'notebook' | 'canvas' | 'book';
+export const kinds: Kind[] = ['notebook', 'canvas', 'book'];
+/** A note or a book, as the shelves show it. */
+export type Item = { id: string; kind: Kind; title: string; at: number; opened: number; made: number; favorite: boolean; folder: string | null; note?: NoteItem; book?: Book };
+export type Sort = 'edited' | 'created' | 'name';
+/** Where the person is: the library, one of its folders, or everything of one sort. */
+export type Place = { in: 'library' | 'recent' | 'favorites' | Kind } | { in: 'folder'; id: string };
+
+export const RECENT = 24;
+
+export const itemsOf = (list: Library): Item[] => [
+	...list.notes.map((note): Item => ({ id: note.id, kind: note.canvas ? 'canvas' : 'notebook', title: note.title, at: note.at, opened: note.opened ?? 0, made: note.made ?? note.at, favorite: !!note.favorite, folder: note.folder ?? null, note })),
+	...(list.books ?? []).map((book): Item => ({ id: book.id, kind: 'book', title: book.title, at: Math.max(book.opened ?? 0, book.made ?? 0), opened: book.opened ?? 0, made: book.made ?? 0, favorite: !!book.favorite, folder: book.folder ?? null, book })),
+];
+
+/** What is in [place]. As on the tablet, a folder and the library show what lies directly in them; [found], what a search gave, looks everywhere. */
+export function itemsIn(list: Library, place: Place, found?: Set<string>): Item[] {
+	const items = itemsOf(list);
+	if (found) return items.filter((item) => found.has(item.id));
+	if (place.in === 'library') return list.edit ? items.filter((item) => !item.folder) : items;
+	if (place.in === 'folder') {
+		if (list.edit) return items.filter((item) => item.folder === place.id);
+		const inside = new Set(list.folders.find((folder) => folder.id === place.id)?.notes);
+		return items.filter((item) => inside.has(item.id));
+	}
+	if (place.in === 'recent') return items.filter((item) => item.opened > 0).sort((a, b) => b.opened - a.opened).slice(0, RECENT);
+	if (place.in === 'favorites') return items.filter((item) => item.favorite);
+	return items.filter((item) => item.kind === place.in);
+}
+
+export function sorted(items: Item[], sort: Sort, language: string): Item[] {
+	const names = new Intl.Collator(language, { numeric: true, sensitivity: 'base' });
+	return [...items].sort((a, b) => (sort === 'name' ? names.compare(a.title, b.title) : sort === 'created' ? b.made - a.made : b.at - a.at) || names.compare(a.title, b.title));
+}
+
+/** The folders directly in [id], or at the top for null. An older Folio tells no parents, only how deep each lies. */
+export const foldersIn = (list: Library, id: string | null) => (list.edit ? list.folders.filter((folder) => (folder.parent ?? null) === id) : id === null ? list.folders.filter((folder) => !folder.depth) : []);
+
+/** What a sidebar lists while the folders of [folded] are closed, and which of these hold others. Goes by depth: an older Folio tells no parents. */
+export function branches(folders: Folder[], folded: Set<string>) {
+	let closed = Infinity;
+	return folders.flatMap((folder, at) => {
+		if (folder.depth > closed) return [];
+		const holds = (folders[at + 1]?.depth ?? 0) > folder.depth, shut = holds && folded.has(folder.id);
+		closed = shut ? folder.depth : Infinity;
+		return [{ folder, holds, shut }];
+	});
+}
+
+/** The folders that [id] lies in, the nearest first. */
+export function above(folders: Folder[], id: string): string[] {
+	let at = folders.findIndex((folder) => folder.id === id);
+	const all: string[] = [];
+	for (let depth = folders[at]?.depth ?? 0; at >= 0 && depth > 0; at--) if (folders[at].depth < depth) { depth = folders[at].depth; all.push(folders[at].id); }
+	return all;
+}
+
+/** [ids] and every folder inside them: none of these can take them in. */
+export function within(list: Library, ids: Set<string>): Set<string> {
+	const all = new Set(ids);
+	// Listed with each folder after the one it is in.
+	for (const folder of list.folders) if (folder.parent && all.has(folder.parent)) all.add(folder.id);
+	return all;
+}
+
+export const counted = (list: Library, folder: string) => (list.edit ? itemsOf(list).filter((item) => item.folder === folder).length + foldersIn(list, folder).length : list.folders.find((it) => it.id === folder)?.notes.length ?? 0);
+export const fileName = (title: string, kind: string) => `${title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Folio'}.${kind}`;
+
+/** What a file becomes on the tablet. */
+export type AddAs = 'book' | 'notebook' | 'folio';
+export const takes: Record<AddAs, string[]> = { book: ['pdf', 'epub'], notebook: ['pdf', 'epub', 'docx', 'doc', 'pptx', 'ppt'], folio: ['folio', 'knotes'] };
+/** [chosen], when the file can be that; else the one thing it can be, or nothing. */
+export const addAs = (name: string, chosen: AddAs): AddAs | undefined => {
+	const kind = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '';
+	return takes[chosen].includes(kind) ? chosen : (['book', 'notebook', 'folio'] as const).find((it) => takes[it].includes(kind));
+};
+
+/** The pages ticked after a press on [at]: turned over, or, from [last] with Shift held, all in between made like it. */
+export function tick(ticked: ReadonlySet<number>, at: number, last?: number): Set<number> {
+	const next = new Set(ticked), on = !ticked.has(at);
+	for (let page = Math.min(at, last ?? at); page <= Math.max(at, last ?? at); page++) if (on) next.add(page); else next.delete(page);
+	return next;
+}

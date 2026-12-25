@@ -214,6 +214,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     // The New note sheet's last colour, size and orientation, and the custom colours used lately.
     val paperStore = remember(context) { PaperColourStore(context) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showComputer by rememberSaveable { mutableStateOf(false) }
     var showPenSettings by remember { mutableStateOf(false) }
     if (showPenSettings) GlobalPenSettingsDialog { showPenSettings = false }
     var enableAfterFolderChoice by rememberSaveable { mutableStateOf(true) }
@@ -319,6 +320,16 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
         reader.purgeTrash(now, homePreferences.trashRetentionDays, purge.removedFolderIds)
     }
     val current = notebooks.firstOrNull { it.id == openNotebookId && it.deletedAt == 0L }
+    val shareView = androidx.compose.ui.platform.LocalView.current
+    val copyTitle by rememberUpdatedState { title: String -> resources.getString(R.string.main_notebook_copy, title) }
+    val browserShare = remember { BrowserShare(context.applicationContext, { shareView.post(it) }, files, { organise(it, repository, reader, copyTitle, this) }, importNotebook = repository::receive, importBook = reader::receive) }
+    androidx.compose.runtime.DisposableEffect(browserShare) { onDispose { browserShare.stop() } }
+    val computerLink = remember { ComputerLink(context.applicationContext, { shareView.post(it) }, repository::receive, reader::receive) }
+    androidx.compose.runtime.DisposableEffect(computerLink) { onDispose { computerLink.stop() } }
+    // What the handwriting says, by note and page. It stays while a note is open, for a connected computer.
+    var inkText by remember { mutableStateOf(emptyMap<String, Map<String, String>>()) }
+    LaunchedEffect(notebooks, repository.library, reader.documents, current?.id) { browserShare.update(notebooks, repository.library, current?.id, reader.documents) }
+    LaunchedEffect(notebooks, repository.library, current?.id, inkText) { computerLink.update(notebooks, repository.library, current?.id, inkText) }
     BackHandler(enabled = current == null && homeBack != null && !importing) { homeBack?.invoke() }
     BackHandler(enabled = current != null && !importing) { openNotebookId = null }
     BackHandler(enabled = showSettings && !importing) { showSettings = false }
@@ -339,6 +350,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     Text(stringResource(R.string.main_open_failed_message), Modifier.padding(top = 14.dp))
                     Text(repository.loadError.orEmpty(), Modifier.padding(top = 14.dp), color = ChromeMuted, fontSize = 12.sp)
                 }
+                showComputer -> ComputerLinkScreen(computerLink) { showComputer = false }
                 showSettings -> {
                     val settings = backup.state
                     com.allient.folio.home.BackupSettingsScreen(
@@ -394,7 +406,6 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             doc.progress.toFloat(), doc.pageCount, !java.io.File(doc.path).isFile, doc.deletedAt)
                     } }
                     // Handwriting is read only while the library shows, so it never competes with the pen.
-                    var inkText by remember { mutableStateOf(emptyMap<String, String>()) }
                     val inkIndex = remember { InkSearchIndex(java.io.File(context.noBackupFilesDir, "ink-index")) }
                     val searchHandwriting = homePreferences.searchHandwriting
                     LaunchedEffect(searchHandwriting, notebooks, repository.loading) {
@@ -412,7 +423,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             note.id, note.title, note.pages.size, note.folderId, note.favorite, note.openedAt, note.updatedAt,
                             dateFormat.format(java.util.Date(note.updatedAt)),
                             (note.tags + note.pages.flatMap { page -> page.strokes.flatMap { it.tags } }).distinct(),
-                            note.pages.joinToString(" ") { page -> page.outline + " " + page.texts.joinToString(" ") { it.text } } + " " + inkText[note.id].orEmpty(),
+                            note.pages.joinToString(" ") { page -> page.outline + " " + page.texts.joinToString(" ") { it.text } } + " " + inkText[note.id].orEmpty().values.joinToString(" "),
                             currentPage = note.pages.indexOfFirst { it.id == note.lastViewedPageId }.coerceAtLeast(0) + 1,
                             infinite = note.infiniteCanvas, createdAt = note.createdAt, deletedAt = note.deletedAt,
                         ) },
@@ -512,13 +523,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onMove = { id, folder -> repository.saveNotes(repository.notebooks.map { if (it.id == id) it.copy(folderId = folder) else it }) },
                         onRename = { id, title -> repository.saveNotes(repository.notebooks.map { if (it.id == id) it.copy(title = title, updatedAt = System.currentTimeMillis()) else it }) },
                         onCopy = { id -> repository.notebooks.firstOrNull { it.id == id }?.let { original ->
-                            val copied = original.copy(id = java.util.UUID.randomUUID().toString(), title = resources.getString(R.string.main_notebook_copy, original.title),updatedAt = System.currentTimeMillis(), openedAt = 0, lastViewedPageId = null,
-                                pages = original.pages.map { page -> page.copy(id = java.util.UUID.randomUUID().toString(),
-                                    strokes = page.strokes.map { it.copy(id = java.util.UUID.randomUUID().toString()) },
-                                    texts = page.texts.map { it.copy(id = java.util.UUID.randomUUID().toString()) },
-                                    images = page.images.map { it.copy(id = java.util.UUID.randomUUID().toString()) },
-                                ) }, attachments = original.attachments.map { it.copy(id = java.util.UUID.randomUUID().toString()) })
-                            repository.saveNotes(listOf(copied) + repository.notebooks)
+                            repository.saveNotes(listOf(original.duplicate(resources.getString(R.string.main_notebook_copy, original.title))) + repository.notebooks)
                         } },
                         onExport = { id, format -> repository.notebooks.firstOrNull { it.id == id }?.let { note ->
                             scope.launch {
@@ -535,6 +540,10 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         } },
                         onOpenSettings = { showSettings = true },
                         onOpenPenSettings = { showPenSettings = true },
+                        // Hidden until the desktop app is ready: `onOpenComputer = { showComputer = true }` shows it again. Until then
+                        // holding the picture of FolioDrop for 3 seconds opens it.
+                        onOpenComputer = null,
+                        onOpenBrowser = { browserShare.show(null) },
                         onExportLibraryBackup = ::exportFullLibraryBackup,
                         templatePreview = { id, modifier -> NotebookPageThumbnail(NotebookPage(template = id), modifier) },
                         pagePreview = { id, paperColor, pageAspect, modifier ->
@@ -553,7 +562,8 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         } },
                     )
                 } }
-                else -> NotebookEditor(
+                else -> { val shown by androidx.compose.runtime.rememberUpdatedState(current)
+                  androidx.compose.runtime.CompositionLocalProvider(LocalShareNote provides { browserShare.show(current.id) }) { NotebookEditor(
                     notebook = current,
                     repository = repository,
                     onBack = { openNotebookId = null },
@@ -563,10 +573,10 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             openNotebookId = id
                         }
                     },
-                    onNotebookChange = { changed -> repository.saveNotes(repository.notebooks.map { if (it.id == changed.id) changed else it }) },
+                    onNotebookChange = { changed -> repository.saveNotes(repository.notebooks.map { if (it.id == changed.id) (if (shown.id == it.id) changed.keepingChangesSince(shown, it) else changed) else it }) },
                     saveError = repository.saveError,
                     startInFocusMode = homePreferences.startFullscreen,
-                )
+                ) } }
             }
             androidx.compose.animation.AnimatedVisibility(repository.loading || !openingDone, enter = androidx.compose.animation.EnterTransition.None,
                 exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(300))) {
@@ -588,6 +598,8 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
             repository.officeImportPrompt?.let { OfficeImportDialog(it.landscape, repository::answerOfficeImport) }
             repository.fontDownloadPrompt?.let { prompt -> FontDownloadDialog(prompt, repository::answerFontDownload) }
             ownFlow.Dialogs()
+            BrowserShareUi(browserShare, onPictureHeld = { browserShare.stop(); browserShare.dismiss(); showComputer = true })
+            ComputerLinkUi(computerLink) { showComputer = true }
             (importError ?: repository.importError ?: repository.audioError)?.let { message ->
                 AlertDialog(onDismissRequest = { importError = null; repository.clearImportError(); repository.clearAudioError() }, title = { Text(stringResource(R.string.main_operation_failed)) }, text = { Text(message) }, confirmButton = { TextButton(onClick = { importError = null; repository.clearImportError(); repository.clearAudioError() }) { Text(stringResource(R.string.main_ok)) } })
             }

@@ -190,10 +190,10 @@ private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { conti
 
 /**
  * The "Convert to text" sheet: recognizes [strokes], lets the user pick or correct the text, then
- * replaces the handwriting with a text box ([onReplace]) or adds the text next to it ([onAdd]).
+ * replaces the handwriting with a text box ([onReplace]) or adds the text next to it ([onAdd]). [paper] is the page's colour, for the sample.
  */
 @Composable
-internal fun ConvertToTextPanel(strokes: List<InkStroke>, onReplace: (String, FontChoice) -> Unit, onAdd: (String, FontChoice) -> Unit,
+internal fun ConvertToTextPanel(strokes: List<InkStroke>, paper: String, onReplace: (String, FontChoice) -> Unit, onAdd: (String, FontChoice) -> Unit,
                                 /** Replaces the writing with a code block of the text, when the host offers it. */
                                 onCode: ((String) -> Unit)? = null) {
     val context = LocalContext.current
@@ -273,8 +273,8 @@ internal fun ConvertToTextPanel(strokes: List<InkStroke>, onReplace: (String, Fo
         }
         // Beautify: the converted text can take any font, handwritten ones included.
         FontSelector(font, ::pick, sample = text)
-        if (text.isNotBlank()) Text(text.trim(), Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).padding(12.dp),
-            fontFamily = remember(font) { font.family(context) }, fontSize = 26.sp, color = ChromeInk, maxLines = 4)
+        // As it will look on the page: the colour of the writing, which the text takes, on the page's own paper (never the theme's, issue #35).
+        if (text.isNotBlank()) ConvertedSample(text.trim(), font, strokes.firstOrNull()?.color ?: PagePaper.inkOn(paper, 0xFF232927.toInt()), paper)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = { onReplace(text.trim(), font) }, enabled = text.isNotBlank(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.tools_hw_replace), maxLines = 1) }
             OutlinedButton(onClick = { onAdd(text.trim(), font) }, enabled = text.isNotBlank(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.tools_hw_add_as_text), maxLines = 1) }
@@ -285,6 +285,14 @@ internal fun ConvertToTextPanel(strokes: List<InkStroke>, onReplace: (String, Fo
     }
 
     if (choosing) LanguagePickerDialog(language, recent, ::choose, { choosing = false })
+}
+
+@Composable
+internal fun ConvertedSample(text: String, font: FontChoice, ink: Int, paper: String) {
+    val context = LocalContext.current
+    Text(text, Modifier.fillMaxWidth().testTag("convert-sample").background(Color(PagePaper.under(ink, paper)), RoundedCornerShape(12.dp))
+        .border(1.dp, ChromeLine, RoundedCornerShape(12.dp)).padding(12.dp),
+        fontFamily = remember(font) { font.family(context) }, fontSize = 26.sp, color = Color(ink), maxLines = 4)
 }
 
 /** The full language list: search by native name, name in the app language or tag; recent languages first. */

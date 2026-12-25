@@ -144,16 +144,16 @@ class TrashTest {
 
     @Test fun readerDocumentTrashFieldsRoundTrip() {
         val doc = ReaderDocument("book", "Title", format = "pdf", path = "", contentHash = "abc", folderId = "folder-1", favorite = true, createdAt = 42, deletedAt = now)
-        assertEquals(doc, ReaderStore.readDocument(ReaderStore.writeDocument(doc)))
-        val legacy = ReaderStore.writeDocument(doc).apply { remove("favorite"); remove("createdAt"); remove("deletedAt") }
-        val read = ReaderStore.readDocument(legacy)
+        assertEquals(doc, ReaderStore.readDocument(com.allient.folio.reader.ReaderJson.document(doc)))
+        val legacy = LegacyReaderJson.writeDocument(doc).apply { remove("favorite"); remove("createdAt"); remove("deletedAt") }
+        val read = ReaderStore.readDocument(legacy.toString())
         assertEquals(0L, read.deletedAt); assertFalse(read.favorite)
     }
 
     @Test fun homePreferencesPersistAndRejectUnknownValues() {
         val store = HomePreferencesStore(context)
         assertEquals(HomePreferences(), store.read())
-        val custom = HomePreferences(accent = "sea", corners = "soft", viewMode = "list", sort = "name", startFullscreen = true, trashRetentionDays = 7)
+        val custom = HomePreferences(accent = "sea", corners = "soft", viewMode = "list", sort = "name", startFullscreen = true, trashRetentionDays = 7, foldedFolders = setOf("a", "b"))
         store.write(custom)
         assertEquals(custom, HomePreferencesStore(context).read())
         context.getSharedPreferences(HomePreferencesStore.NAME, Context.MODE_PRIVATE).edit()

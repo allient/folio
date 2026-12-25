@@ -54,6 +54,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Numbered label lines, lines and arrows that stay attached to the boxes you move, shapes that snap into line, and a Crazy 8s or focus timer.
 - Swipe the page left or right to turn it, with a smooth slide and a visible page edge. On the last page, swipe left and release to add a page (or tap **+** in the top bar). Page+ shows each paper as a card. Nothing is added by accident.
 - In the page manager, tap **Select** (or long-press a page) to delete several pages at once.
+- Save or share only some pages as a PDF: **Share → Choose pages for a PDF…**, or select them in the page manager.
 - Open a PDF or EPUB as a notebook (**+ → Import as notebook** (PDF, EPUB, Word, PowerPoint)) to write on its pages. A PDF page becomes a picture; an EPUB becomes pages of typed text (images and styling are left out), each chapter starting on a new page.
 - An infinite canvas with pins and a minimap.
 - Layers, lasso, shapes, fill, text, tables, stickers, sticky notes, images, a ruler, a zoom window and voice notes.
@@ -77,6 +78,16 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - A **Live** tab with whiteboards built on [Excalidraw](https://excalidraw.com), written with your pen and Folio's pressure settings.
 - Start a live session and share a link: people in your call watch and draw from any browser.
 - Palm rejection, and export as an image or an Excalidraw file.
+
+**FolioDrop: your notes in a browser**
+- Tap **+ → FolioDrop**, open [folio.allient.io/view](https://folio.allient.io/view) in Chrome or Edge on a computer in the same network, and compare the six digits. No account, no cloud: the two devices talk directly and encrypted.
+- Watch a page while it is being written, search and organise your library, and download notes as PDF or `.folio` files.
+- Upload PDF and EPUB books, or turn PDF, EPUB, Word and PowerPoint files into notebooks.
+- It runs only while you want it to, and a browser can't delete anything. [How it works](docs/features/show-in-a-browser.md).
+
+<p align="center">
+  <img src="apps/docs/src/assets/screenshots/foliodrop.png" width="720" alt="The Folio library in a browser, with folders, notebooks and an Upload button">
+</p>
 
 **Read with a pen in hand**
 - Open PDF and EPUB books, from the library or from other apps.

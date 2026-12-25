@@ -202,6 +202,8 @@ internal fun NotebookEditor(
     var previousPen by remember(notebook.id) { mutableStateOf(brushState.options.first()) }
     var showBrush by remember { mutableStateOf(false) }
     var showPages by remember { mutableStateOf(false) }
+    // The page manager opened from Share, to tick the pages of a PDF.
+    var choosingPages by remember { mutableStateOf(false) }
     var focusMode by remember { mutableStateOf(startInFocusMode) }
     var pageLayout by remember { mutableStateOf(preferences.getString("pageLayout", "Single Page") ?: "Single Page") }
     val effectivePageLayout = if (notebook.infiniteCanvas) "Infinite" else pageLayout
@@ -746,12 +748,14 @@ internal fun NotebookEditor(
             finally { busy = null }
         }
     }
-    fun export(kind: String, share: Boolean = false) {
+    /** [only]: the pages of the PDF, in the notebook's order; null for all of them. */
+    fun export(kind: String, share: Boolean = false, only: Set<String>? = null) {
         sheet = null
         canvas?.flushInput()
         val exportedPage = page
         val current = latestNotebook
-        val snapshot = current.copy(pages = current.pages.map { if (it.id == exportedPage.id) exportedPage else it })
+        val snapshot = current.copy(pages = current.pages.map { if (it.id == exportedPage.id) exportedPage else it }.filter { only == null || it.id in only })
+        if (snapshot.pages.isEmpty()) return
         scope.launch {
             busy = resources.getString(R.string.editor_busy_preparing, kind.uppercase())
             try {
@@ -1351,7 +1355,7 @@ internal fun NotebookEditor(
                     val strokes = page.strokes.filter { it.id in selectedIds && editableLayer(it.layerId) }
                     fun textBox(text: String, below: Boolean, choice: FontChoice) =
                         handwritingTextBox(context, strokes, text, below, choice, notebook.infiniteCanvas, canvas?.pageShape ?: 1.6f)
-                    ConvertToTextPanel(strokes,
+                    ConvertToTextPanel(strokes, page.paperColor,
                         onReplace = { text, choice ->
                             canvas?.flushInput()
                             applyPage(page.copy(strokes = page.strokes.filterNot { stroke -> strokes.any { it.id == stroke.id } }, texts = page.texts + textBox(text, below = false, choice)))
@@ -1703,6 +1707,9 @@ internal fun NotebookEditor(
                     ToolAction(InkIcon.Paper, stringResource(R.string.editor_save_png), stringResource(R.string.editor_current_page)) { export("png") }
                     ToolAction(InkIcon.Save, stringResource(R.string.editor_save_backup), stringResource(R.string.editor_save_backup_detail)) { export("folio") }
                     ToolAction(InkIcon.Share, stringResource(R.string.editor_share_pdf)) { export("pdf", true) }
+                    if (notebook.pages.size > 1 && !notebook.infiniteCanvas) ToolAction(InkIcon.PageGrid, stringResource(R.string.editor_choose_pdf_pages), stringResource(R.string.editor_choose_pdf_pages_detail)) {
+                        canvas?.flushInput(); sheet = null; focusMode = false; choosingPages = true; showPages = true
+                    }
                     ToolAction(InkIcon.Share, stringResource(R.string.editor_share_current_page)) { export("png", true) }
                 }
                 "zoom" -> {
@@ -1832,6 +1839,7 @@ internal fun NotebookEditor(
                         showNoteTabs = it; preferences.edit().putBoolean("showNoteTabs", it).apply()
                     })
                     ToolAction(InkIcon.Rename, stringResource(R.string.editor_rename_notebook)) { draft = notebook.title; sheet = "rename" }
+                    LocalShareNote.current?.let { share -> ToolAction(InkIcon.Share, stringResource(R.string.share_title), stringResource(R.string.share_detail)) { sheet = null; share() } }
                     ToolAction(InkIcon.Search, stringResource(R.string.editor_search)) { draft = ""; sheet = "search" }
                     // Every tool that is not on the bar, one tap away.
                     val hidden = railItems(all = true).filter { it.id !in toolbarTools && it.id !in setOf("Paper", "Pins", "Pan", "Beautify") }
@@ -2513,8 +2521,9 @@ internal fun NotebookEditor(
         }
         if (showPages && !focusMode) {
             NotebookPageManager(notebook, page.id,
-                onSelect = { id -> canvas?.flushInput(); pageIndex = notebook.pages.indexOfFirst { it.id == id }.coerceAtLeast(0); showPages = false },
-                onClose = { showPages = false }, onAdd = ::addPage, onPageAction = ::pageAction, onMovePage = ::movePage,
+                onSelect = { id -> canvas?.flushInput(); pageIndex = notebook.pages.indexOfFirst { it.id == id }.coerceAtLeast(0); showPages = false; choosingPages = false },
+                onClose = { showPages = false; choosingPages = false }, onAdd = ::addPage, onPageAction = ::pageAction, onMovePage = ::movePage,
+                onPdf = { ids, share -> export("pdf", share, ids) }, startSelecting = choosingPages,
                 onPagesColour = { ids, colour ->
                     // Several pages change at once, so (as for every page at once) the undo steps start over.
                     canvas?.flushInput()

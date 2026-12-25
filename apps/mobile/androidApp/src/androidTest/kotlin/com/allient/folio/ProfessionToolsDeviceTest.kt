@@ -188,9 +188,9 @@ class ProfessionToolsDeviceTest {
         val note = Notebook(title = "code", pages = listOf(page))
         val back = deserializeNotebook(serializeNotebook(note)).pages.single().blocks.single()
         assertTrue(back.code); assertEquals(code.text, back.text)
-        assertTrue(PageJson.write(page).contains("\"code\":true"))
+        assertTrue(NotebookJson.page(page).contains("\"code\":true"))
         // A note that is not code writes no code field.
-        assertTrue(!PageJson.write(page.copy(blocks = listOf(code.copy(code = false)))).contains("\"code\""))
+        assertTrue(!NotebookJson.page(page.copy(blocks = listOf(code.copy(code = false)))).contains("\"code\""))
     }
 
     @Test fun aFlashcardScheduleIsStoredOnItsCover() {
@@ -202,6 +202,6 @@ class ProfessionToolsDeviceTest {
         assertEquals(20_001, SpacedRepetition.decode(back.review)!!.due)
         assertEquals(listOf<String>(), dueFlashcards(note, 20_000))
         assertEquals(listOf("c1"), dueFlashcards(note, 20_001))
-        assertNotEquals("", PageJson.write(note.pages.single()).substringAfter("\"review\":\"", ""))
+        assertNotEquals("", NotebookJson.page(note.pages.single()).substringAfter("\"review\":\"", ""))
     }
 }

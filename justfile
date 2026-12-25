@@ -25,6 +25,14 @@ test-affected *args:
 install:
     bun install
 
+# Desktop app (Mac, Windows); optionally opens a .folio file
+desktop file="":
+    cd {{ MOBILE }} && ./gradlew :desktopApp:run {{ if file == "" { "" } else { "--args='" + absolute_path(file) + "'" } }}
+
+# Mac installer of the desktop app (unsigned)
+desktop-dmg:
+    cd {{ MOBILE }} && ./gradlew :desktopApp:packageDmg
+
 # Docs site dev server (http://localhost:4321)
 docs:
     bun run dev:docs

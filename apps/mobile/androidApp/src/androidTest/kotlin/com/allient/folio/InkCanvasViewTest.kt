@@ -637,6 +637,58 @@ class InkCanvasViewTest {
         assertEquals("The loop selected, it didn't write", 1, canvas.strokes.size)
     }
 
+    /** A box over most of the page with three dots in it, as someone wrote to the project (issue #36). */
+    private fun InkCanvasView.dotsInABox(filled: Boolean): List<InkStroke> {
+        val box = InkStroke("Fineliner", android.graphics.Color.BLUE, 3f,
+            listOf(InkPoint(.1f, .1f, 1f), InkPoint(.9f, .1f, 1f), InkPoint(.9f, .7f, 1f), InkPoint(.1f, .7f, 1f), InkPoint(.1f, .1f, 1f)),
+            id = "box", engine = "shape-v1", filled = filled, fillColor = if (filled) android.graphics.Color.YELLOW else null)
+        val dots = listOf(.4f, .5f, .6f).mapIndexed { i, x -> line().copy(id = "dot$i", points = listOf(InkPoint(x, .3f, .5f), InkPoint(x + .002f, .3f, .5f, 20))) }
+        selectedStrokeIds = emptySet(); strokes = listOf(box) + dots; mode = CanvasMode.Lasso; fingerDrawing = true
+        return dots
+    }
+    private fun InkCanvasView.loop(vararg at: Pair<Float, Float>) {
+        at.forEachIndexed { i, (x, y) -> send(if (i == 0) MotionEvent.ACTION_DOWN else MotionEvent.ACTION_MOVE, x, y, 1f, finger = true) }
+        send(MotionEvent.ACTION_UP, at.last().first, at.last().second, 0f, finger = true)
+    }
+
+    @Test fun aLoopAroundDotsInABoxTakesTheDotsAndNotTheBox() = onCanvas { canvas ->
+        for (filled in listOf(false, true)) {
+            canvas.dotsInABox(filled)
+            canvas.loop(420f to 500f, 780f to 500f, 780f to 660f, 420f to 660f, 420f to 500f)
+            assertEquals("filled: $filled", setOf("dot0", "dot1", "dot2"), canvas.selectedStrokeIds)
+            // Nothing else in the loop: the filled box is what was meant, as before.
+            canvas.selectedStrokeIds = emptySet()
+            canvas.loop(420f to 900f, 780f to 900f, 780f to 1060f, 420f to 1060f, 420f to 900f)
+            assertEquals("filled: $filled", if (filled) setOf("box") else emptySet<String>(), canvas.selectedStrokeIds)
+            // A loop over the box's own line takes it with the dots.
+            canvas.selectedStrokeIds = emptySet()
+            canvas.loop(420f to 100f, 780f to 100f, 780f to 660f, 420f to 660f, 420f to 100f)
+            assertEquals("filled: $filled", setOf("box", "dot0", "dot1", "dot2"), canvas.selectedStrokeIds)
+        }
+    }
+
+    @Test fun aTapOrTinyLoopOnADotInABoxTakesTheDot() = onCanvas { canvas ->
+        for (filled in listOf(false, true)) {
+            canvas.dotsInABox(filled)
+            canvas.loop(600f to 576f)
+            assertEquals("tap, filled: $filled", setOf("dot1"), canvas.selectedStrokeIds)
+            canvas.selectedStrokeIds = emptySet()
+            canvas.loop(597f to 573f, 605f to 573f, 605f to 579f, 597f to 579f)
+            assertEquals("tiny loop, filled: $filled", setOf("dot1"), canvas.selectedStrokeIds)
+            // The empty paper of the box still picks the box.
+            canvas.selectedStrokeIds = emptySet()
+            canvas.loop(600f to 1000f)
+            assertEquals("empty, filled: $filled", setOf("box"), canvas.selectedStrokeIds)
+        }
+    }
+
+    @Test fun theLassoEraserLeavesTheFilledBoxAroundTheDots() = onCanvas { canvas ->
+        canvas.dotsInABox(true); canvas.mode = CanvasMode.Write
+        canvas.brush = brushes.last(); canvas.eraserMode = EraserMode.Lasso
+        canvas.loop(420f to 500f, 780f to 500f, 780f to 660f, 420f to 660f, 420f to 500f)
+        assertEquals(listOf("box"), canvas.strokes.map { it.id })
+    }
+
     @Test fun holdingThePenButtonForPanMovesTheCanvasAndWritesNothing() = onCanvas { canvas ->
         canvas.infiniteCanvas = true
         canvas.penButtons = PenButtonSettings(hold = PenHoldAction.Pan)

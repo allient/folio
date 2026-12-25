@@ -20,15 +20,15 @@ internal fun writingStrokes(page: NotebookPage): List<InkStroke> = page.strokes.
  */
 internal class InkSearchIndex(private val directory: File) {
     /**
-     * Reads the pages that changed since last time with [read] and reports each notebook's text ([onText], notebook id
-     * to text), first what is already known. A page that cannot be read is tried again next time ([onFailure]).
+     * Reads the pages that changed since last time with [read] and reports what each notebook says ([onText], notebook id
+     * to the text of each page id), first what is already known. A page that cannot be read is tried again next time ([onFailure]).
      */
     suspend fun update(
         notebooks: List<Notebook>,
         language: String,
         read: suspend (List<InkStroke>) -> String,
         onFailure: (Throwable) -> Unit = {},
-        onText: suspend (Map<String, String>) -> Unit,
+        onText: suspend (Map<String, Map<String, String>>) -> Unit,
     ) = withContext(Dispatchers.Default) {
         directory.mkdirs()
         val ids = notebooks.mapTo(HashSet()) { it.id }
@@ -36,7 +36,7 @@ internal class InkSearchIndex(private val directory: File) {
         val keys = ids.mapTo(HashSet(), ::fileKey)
         directory.listFiles()?.forEach { if (it.name.removeSuffix(".json") !in keys) it.delete() }
         val known = notebooks.associate { it.id to load(it.id) }
-        val texts = known.mapValues { (_, pages) -> join(pages) }.toMutableMap()
+        val texts = known.mapValues { (_, pages) -> texts(pages) }.toMutableMap()
         onText(texts.toMap())
         for (note in notebooks) {
             ensureActive()
@@ -70,7 +70,7 @@ internal class InkSearchIndex(private val directory: File) {
             }
             if (changed || pages.size != before.size) {
                 save(note.id, pages)
-                texts[note.id] = join(pages)
+                texts[note.id] = texts(pages)
                 onText(texts.toMap())
             }
         }
@@ -90,7 +90,7 @@ internal class InkSearchIndex(private val directory: File) {
         return "$language:${strokes.size}:$hash"
     }
 
-    private fun join(pages: Map<String, Pair<String, String>>) = pages.values.joinToString(" ") { it.second }
+    private fun texts(pages: Map<String, Pair<String, String>>) = pages.mapValues { it.value.second }
 
     /** A notebook id as a file name: whatever it holds, it stays inside [directory]. */
     private fun fileKey(id: String) = id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.ifEmpty { "notebook" }

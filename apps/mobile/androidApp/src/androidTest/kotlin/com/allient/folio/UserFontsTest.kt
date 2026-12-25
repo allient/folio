@@ -91,21 +91,21 @@ class UserFontsTest {
 
     @Test fun everyBundledAndGalleryFontHasItsFile() {
         HandFont.entries.forEach { assertTrue(it.name, it.preview(context) != android.graphics.Typeface.DEFAULT) }
-        val names = GoogleFonts.gallery.map { it.name }
+        val names = FontGallery.fonts.map { it.name }
         assertEquals(names.size, names.toSet().size)
         assertTrue("Not offered twice", HandFont.entries.none { it.label in names })
-        GoogleFonts.gallery.forEach { entry ->
+        FontGallery.fonts.forEach { entry ->
             assertTrue(entry.name, context.assets.open(entry.preview).use(android.graphics.BitmapFactory::decodeStream) != null)
         }
-        assertEquals("a b weight 700", GoogleFonts.cleanName("  a  b&weight=700 "))
+        assertEquals("a b weight 700", FontGallery.cleanName("  a  b&weight=700 "))
     }
 
     /** Needs Google Play services and a connection; skipped without them. */
     @Test fun everyGalleryFontCanBeAddedFromGoogleFonts() {
         org.junit.Assume.assumeTrue(GoogleFonts.fetch(context, "Roboto") is GoogleFonts.Answer.Found)
-        val missing = GoogleFonts.gallery.filter { fonts.addFromGoogle(context, it.name) !is UserFonts.Result.Added }.map { it.name }
+        val missing = FontGallery.fonts.filter { fonts.addFromGoogle(context, it.name) !is UserFonts.Result.Added }.map { it.name }
         assertEquals(emptyList<String>(), missing)
-        assertEquals(GoogleFonts.gallery.map { it.name }.toSet(), fonts.list().map(fonts::label).toSet())
+        assertEquals(FontGallery.fonts.map { it.name }.toSet(), fonts.list().map(fonts::label).toSet())
         assertEquals(null, fonts.addFromGoogle(context, "Qwertyzxc Nofont"))
         assertTrue("Typed in lower case", fonts.addFromGoogle(context, "great vibes") is UserFonts.Result.Added)
     }

@@ -1,0 +1,53 @@
+---
+/** A screenshot inside a plain browser window: an address and the page under it. Screens are 1920x1200. */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+	src: ImageMetadata;
+	alt: string;
+	address: string;
+	class?: string;
+	widths?: number[];
+	sizes?: string;
+}
+
+const { src, alt, address, class: className, widths = [480, 768, 1200, 1920], sizes = '(min-width: 1200px) 66rem, 95vw' } = Astro.props;
+---
+
+<figure class:list={['ui-browser', className]}>
+	<div class="ui-browser__bar" aria-hidden="true"><span>{address}</span></div>
+	<Image class="ui-browser__screen" src={src} alt={alt} widths={widths} sizes={sizes} loading="lazy" />
+</figure>
+
+<style is:global>
+	.ui-browser {
+		margin: 0;
+		width: 100%;
+		overflow: hidden;
+		border-radius: clamp(10px, 1.4vw, 16px);
+		background: var(--folio-white);
+		box-shadow:
+			0 0 0 1px rgba(30, 43, 40, 0.12),
+			0 30px 60px -30px rgba(30, 43, 40, 0.45);
+	}
+	.ui-browser__bar {
+		padding: clamp(6px, 0.8vw, 10px);
+		border-bottom: 1px solid var(--folio-hairline);
+		text-align: center;
+		font-size: clamp(0.7rem, 1.4vw, 0.875rem);
+		color: var(--folio-muted);
+	}
+	.ui-browser__bar span {
+		display: inline-block;
+		min-width: 44%;
+		padding: 0.2rem 1rem;
+		border-radius: 999px;
+		background: var(--folio-paper);
+	}
+	.ui-browser__screen {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+</style>

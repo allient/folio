@@ -10,7 +10,7 @@ internal object HandwritingLayout {
     /** The size of a text box when the writing gives nothing to measure, as for a new text box. */
     const val DEFAULT_SIZE = 22f
     /** Writing done with the page zoomed out is many times bigger on the page than at 100 %, and its text as well. */
-    const val LARGEST_SIZE = 20_000f
+    const val LARGEST_SIZE = LARGEST_TEXT_SIZE
 
     private class Box(val stroke: InkStroke, val top: Float, val bottom: Float, val left: Float = 0f, val right: Float = 0f) {
         val center = (top + bottom) / 2f
@@ -203,15 +203,7 @@ internal object HandwritingLayout {
      * its box sized to the widest line. Text is drawn only where it has line breaks, so they are written into it.
      */
     fun fit(block: InkText, maxWidth: Float, widthOf: (String) -> Float = { width(it, block) }): InkText {
-        val wrapped = block.text.lines().flatMap { paragraph ->
-            val out = mutableListOf<String>()
-            var line = ""
-            paragraph.split(' ').forEach { word ->
-                val longer = if (line.isEmpty()) word else "$line $word"
-                if (line.isNotEmpty() && widthOf(longer) > maxWidth) { out += line; line = word } else line = longer
-            }
-            out + line
-        }
+        val wrapped = wrappedLines(block.text, maxWidth, widthOf)
         val widest = wrapped.maxOf(widthOf)
         return block.copy(text = wrapped.joinToString("\n"), boxWidth = (widest + .02f).coerceIn(.08f, 1f))
     }

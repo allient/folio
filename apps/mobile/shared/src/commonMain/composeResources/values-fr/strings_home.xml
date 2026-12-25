@@ -135,6 +135,7 @@
     <string name="home_new_folder">Nouveau dossier</string>
     <string name="home_import_book">Importer un livre PDF/EPUB</string>
     <string name="home_import_backup">Importer un carnet ou une sauvegarde</string>
+    <string name="home_folio_drop_detail">Vos notes et livres dans un navigateur</string>
 
     <!-- Boîte de dialogue Détails -->
     <string name="home_details_title">Général</string>
@@ -400,6 +401,9 @@
     <string name="prefs_pen_pressure_detail">Ignorer le survol et les contacts légers dans les notes, le lecteur et la bibliothèque ; courbes de pression</string>
     <string name="prefs_backup_title">Sauvegarde</string>
     <string name="prefs_backup_detail">Dossier de sauvegarde local, sauvegarder maintenant, exporter et restaurer</string>
+    <string name="prefs_browser_detail">Vos notes en direct sur un ordinateur ou un téléphone de votre Wi-Fi</string>
+    <string name="prefs_computer_title">Afficher sur un ordinateur</string>
+    <string name="prefs_computer_detail">Envoyez vos notes à Folio pour Mac ou Windows par votre Wi-Fi</string>
     <string name="prefs_reset">Rétablir les valeurs par défaut</string>
     <string name="prefs_reset_title">Réinitialiser les préférences ?</string>
     <string name="prefs_reset_text">La couleur d'accent, les coins, l'affichage, le tri, le plein écran et la durée de conservation de la corbeille reviennent à leurs valeurs par défaut. Vos carnets et livres ne sont pas modifiés.</string>

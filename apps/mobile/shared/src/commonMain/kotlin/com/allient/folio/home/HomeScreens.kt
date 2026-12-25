@@ -216,7 +216,7 @@ private fun AccentSwatches(selected: String, onSelect: (String) -> Unit) {
 }
 
 @Composable
-internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreferences) -> Unit, onBack: () -> Unit, onOpenBackup: () -> Unit, onOpenPen: (() -> Unit)? = null) {
+internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreferences) -> Unit, onBack: () -> Unit, onOpenBackup: () -> Unit, onOpenPen: (() -> Unit)? = null, onOpenComputer: (() -> Unit)? = null, onOpenBrowser: (() -> Unit)? = null) {
     val style = LocalHomeStyle.current
     var confirmReset by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(HomeBackground).testTag("preferences-screen")) {
@@ -283,6 +283,16 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
                 PreferenceGroup(stringResource(Res.string.prefs_backup_title)) {
                     PreferenceRow(stringResource(Res.string.backup_settings_title), stringResource(Res.string.prefs_backup_detail),
                         Modifier.clickable(onClick = onOpenBackup).testTag("pref-backup-settings")) { HomeSymbol(Symbol.ChevronRight, Modifier.size(16.dp)) }
+                    if (onOpenBrowser != null) {
+                        PreferenceDivider()
+                        PreferenceRow(FOLIO_DROP, stringResource(Res.string.prefs_browser_detail),
+                            Modifier.clickable(onClick = onOpenBrowser).testTag("pref-browser")) { HomeSymbol(Symbol.ChevronRight, Modifier.size(16.dp)) }
+                    }
+                    if (onOpenComputer != null) {
+                        PreferenceDivider()
+                        PreferenceRow(stringResource(Res.string.prefs_computer_title), stringResource(Res.string.prefs_computer_detail),
+                            Modifier.clickable(onClick = onOpenComputer).testTag("pref-computer")) { HomeSymbol(Symbol.ChevronRight, Modifier.size(16.dp)) }
+                    }
                 }
                 PreferenceGroup(stringResource(Res.string.prefs_privacy_title)) {
                     PreferenceRow(stringResource(Res.string.prefs_usage_title), stringResource(Res.string.prefs_usage_detail),
@@ -297,7 +307,7 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
     }
     if (confirmReset) AlertDialog(onDismissRequest = { confirmReset = false }, title = { Text(stringResource(Res.string.prefs_reset_title)) },
         text = { Text(stringResource(Res.string.prefs_reset_text)) },
-        confirmButton = { TextButton(onClick = { onChange(HomePreferences(shareUsageStats = value.shareUsageStats, language = value.language, profession = value.profession)); confirmReset = false }, modifier = Modifier.testTag("pref-confirm-reset")) { Text(stringResource(Res.string.prefs_reset_confirm)) } },
+        confirmButton = { TextButton(onClick = { onChange(HomePreferences(shareUsageStats = value.shareUsageStats, language = value.language, profession = value.profession, foldedFolders = value.foldedFolders)); confirmReset = false }, modifier = Modifier.testTag("pref-confirm-reset")) { Text(stringResource(Res.string.prefs_reset_confirm)) } },
         dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(stringResource(Res.string.home_cancel)) } })
 }
 

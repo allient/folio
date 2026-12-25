@@ -2,7 +2,7 @@
 import type { ImageMetadata } from 'astro';
 import Landing from '../layouts/Landing.astro';
 import InkMark from '../components/landing/InkMark.astro';
-import { Box, Container, Grid, Stack, Tablet } from '../components/ui';
+import { Box, Browser, Container, Grid, Stack, Tablet } from '../components/ui';
 import { DESCRIPTION, FAQ, GITHUB, NAME, OG_IMAGE, PLAY_STORE, SITE } from '../site';
 
 const github = GITHUB;
@@ -36,6 +36,20 @@ const features = [
 	},
 ];
 
+// How FolioDrop is started: a real order, so it is numbered.
+const dropSteps = [
+	{ title: 'Start it on the tablet', body: 'Tap + and then FolioDrop. To show a single note, use its More menu.' },
+	{ title: 'Open the page', body: 'Go to folio.allient.io/view in Chrome or Edge, on a device in the same network, and type the address your tablet shows.' },
+	{ title: 'Compare the code', body: 'The same six digits appear on both screens. Say yes on the tablet and your library opens.' },
+];
+
+const dropPoints = [
+	{ title: 'Watch a page being written', body: 'What you write shows up in the browser right after, on a big screen or a projector.' },
+	{ title: 'Put files on the tablet', body: 'Drop a PDF or an EPUB to read, or turn a PDF, Word or PowerPoint file into a notebook you can write on.' },
+	{ title: 'Take files with you', body: 'Download a notebook as PDF, or only the pages you tick, or as a .folio file you can edit later.' },
+	{ title: 'Tidy up with a mouse', body: 'Rename, move, copy and mark favorites, and drag notes and books into folders.' },
+];
+
 const details = [
 	{ title: 'Smart backups', body: 'A few minutes after you close a note, Folio saves a verified copy to a folder you choose and keeps daily, weekly and monthly versions.' },
 	{ title: 'Trash you can undo', body: 'Deleted notebooks, folders and books wait in Trash for 7 or 30 days before they go.' },
@@ -43,7 +57,7 @@ const details = [
 	{ title: 'Find anything', body: 'Search notebook names, typed text, tags, outlines, book titles and authors.' },
 	{ title: 'Turn pages with a swipe', body: 'Swipe a notebook page to turn it, and swipe past the last one to add a page. Select and delete several pages at once.' },
 	{ title: 'Books as notebooks', body: 'Import a PDF or an EPUB as a notebook and write over its pages.' },
-	{ title: 'Share what you made', body: 'Export pages as PDF or PNG, or a whole notebook as an editable .folio file.' },
+	{ title: 'Share what you made', body: 'Save or share a notebook as PDF, or only the pages you pick. Export a page as PNG, or everything as an editable .folio file.' },
 	{ title: 'Your layout', body: 'Pick an accent colour, corner style, grid or list, and the toolbox set you use most.' },
 	{ title: 'In your language', body: 'English, Spanish, Portuguese, French, German, Hindi and Chinese, following your device or chosen in Preferences.' },
 	{ title: 'Handwriting to text', body: 'Lasso your handwriting and turn it into typed text, on the device, in more than 300 languages, with handwritten-style fonts if you like.' },
@@ -73,6 +87,8 @@ const jsonLd = [
 			'Write on PDFs with the notebook pens; import a PDF or EPUB as a notebook',
 			'Handwriting to text in 300+ languages',
 			'Live whiteboards for video calls (Excalidraw)',
+			'FolioDrop: see, organise, download and upload notes and books from a browser on the same network, encrypted and without a cloud',
+			'Save or share a whole notebook or only selected pages as PDF',
 			'Smart backups and open .folio file format',
 			'Works offline, no account, no ads',
 			'Available in English, Spanish, Portuguese, French, German, Hindi and Simplified Chinese',
@@ -152,6 +168,38 @@ const gallery = [
 		</Container>
 	</Box>
 
+	<Box as="section" id="foliodrop" surface="soft" py={{ base: 8, md: 14 }} aria-labelledby="foliodrop-title">
+		<Container>
+			<Stack gap={{ base: 5, md: 8 }}>
+				<Stack gap={2} class="drop__copy">
+					<h2 id="foliodrop-title">Your notes on the big screen, with FolioDrop.</h2>
+					<p>Open your tablet's library in a browser on your computer, with nothing to install. The two talk directly over your own network, encrypted, and your notes never pass through a server.</p>
+				</Stack>
+				<div class="drop__scene">
+					<Browser src={shot('foliodrop')} alt="The Folio library in a browser, with folders, notebooks and an Upload button" address="folio.allient.io/view" />
+					<Tablet class="drop__tablet" src={shot('editor')} alt="The same notebook open on the tablet" sizes="(min-width: 900px) 15rem, 28vw" />
+				</div>
+				<Grid as="ol" min="16rem" gap={{ base: 3, md: 5 }} class="drop__steps">
+					{dropSteps.map((step) => (
+						<li>
+							<h3>{step.title}</h3>
+							<p>{step.body}</p>
+						</li>
+					))}
+				</Grid>
+				<Grid as="dl" columns={{ base: 1, sm: 2 }} gap={{ base: 3, md: 4 }} class="drop__points">
+					{dropPoints.map((point) => (
+						<div>
+							<dt>{point.title}</dt>
+							<dd>{point.body}</dd>
+						</div>
+					))}
+				</Grid>
+				<p class="drop__note">Nothing runs until you start it, and it stops when you leave Folio, turn the screen off or tap Stop. A browser can never delete your notes. <a href="/features/show-in-a-browser/">How FolioDrop works and stays private</a></p>
+			</Stack>
+		</Container>
+	</Box>
+
 	<Box as="section" surface="cream" py={{ base: 8, md: 12 }} aria-labelledby="details-title">
 		<Container>
 			<Stack gap={{ base: 4, md: 6 }}>
@@ -189,7 +237,7 @@ const gallery = [
 			<Stack direction={{ base: 'column', md: 'row' }} gap={{ base: 4, md: 10 }} align={{ base: 'stretch', md: 'start' }}>
 				<Stack gap={2} class="privacy__copy">
 					<h2 id="privacy-title">Your notes never leave your tablet.</h2>
-					<p>Folio has no account and no cloud. Your notes and books stay on your device, backups go to a folder you pick, and you can open them anywhere.</p>
+					<p>Folio has no account and no cloud. Your notes and books stay on your device, backups go to a folder you pick, and you can open them anywhere. FolioDrop shows them only to a browser you say yes to, on your own network.</p>
 				</Stack>
 				<Grid as="dl" columns={{ base: 1, sm: 2 }} gap={{ base: 3, md: 4 }} class="privacy__facts">
 					<div><dt>No sign-in</dt><dd>Open the app and write.</dd></div>
@@ -336,6 +384,77 @@ const gallery = [
 		flex: 0 1 26rem;
 		width: min(100%, 26rem);
 		margin-inline: auto;
+	}
+
+	.drop__copy {
+		max-width: 44rem;
+	}
+	.drop__copy h2 {
+		font-size: var(--text-4xl);
+	}
+	.drop__copy p,
+	.drop__points dd,
+	.drop__note {
+		color: var(--folio-muted);
+	}
+	/* The tablet stands in front of the window it feeds. */
+	.drop__scene {
+		position: relative;
+		padding: 0 6% 7% 0;
+	}
+	.drop__scene :global(.drop__tablet) {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		width: 21%;
+	}
+	.drop__scene :global(.drop__tablet .ui-tablet__bezel) {
+		padding: 4.5%;
+		border-radius: clamp(8px, 1.8vw, 20px);
+	}
+	.drop__scene :global(.drop__tablet .ui-tablet__screen) {
+		border-radius: clamp(3px, 0.8vw, 8px);
+	}
+	.drop__scene :global(.drop__tablet .ui-tablet__camera) {
+		display: none;
+	}
+	.drop__steps {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		counter-reset: step;
+	}
+	.drop__steps li {
+		counter-increment: step;
+		padding-top: 1rem;
+		border-top: 2px solid var(--folio-sage);
+	}
+	.drop__steps h3 {
+		margin-bottom: 0.4rem;
+		font-size: var(--text-xl);
+	}
+	.drop__steps h3::before {
+		content: counter(step) '. ';
+		color: var(--folio-sage);
+	}
+	.drop__steps p {
+		font-size: var(--text-base);
+		color: var(--folio-muted);
+	}
+	.drop__points {
+		margin: 0;
+	}
+	.drop__points dt {
+		font-weight: 600;
+	}
+	.drop__points dd {
+		margin: 0.2rem 0 0;
+		max-width: 34rem;
+		font-size: var(--text-base);
+	}
+	.drop__note {
+		max-width: 44rem;
+		font-size: var(--text-base);
 	}
 
 	.section-title {

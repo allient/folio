@@ -44,6 +44,27 @@ class PageManagerScrollTest {
         }
     }
 
+    /** Issue #37: only some pages as a PDF, from the manager opened ready to tick them. */
+    @Test fun theTickedPagesBecomeOnePdf() {
+        val pages = List(4) { NotebookPage() }
+        val asked = mutableListOf<Pair<List<Int>, Boolean>>()
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.setContent {
+                    Box(Modifier.semantics { testTagsAsResourceId = true }) {
+                        NotebookPageManager(Notebook(title = "Some", pages = pages), pages.first().id, onSelect = {}, onClose = {}, onAdd = {}, onPageAction = { _, _ -> },
+                            onPdf = { ids, share -> asked += pages.indices.filter { pages[it].id in ids } to share }, startSelecting = true)
+                    }
+                }
+            }
+            tap("Select all"); tap("Selected pages as PDF"); tap("Share PDF")
+            // Done: the manager shows its pages again, and Select starts anew.
+            tap("pages-select"); tap("Page 2"); tap("Selected pages as PDF"); tap("Save PDF")
+            assertNotNull(await("pages-select"))
+        }
+        assertEquals(listOf(listOf(0, 1, 2, 3) to true, listOf(1) to false), asked)
+    }
+
     private fun jumpToEnd() {
         // The handle shows when the list moves or the edge is touched: touch the right edge, with time to find it.
         FastScrollMetrics.idleMillis = 8_000
@@ -88,7 +109,7 @@ class PageManagerScrollTest {
     }
 
     private fun tap(text: String) {
-        val bounds = Rect().also { requireNotNull(await(text)).getBoundsInScreen(it) }
+        val bounds = Rect().also { requireNotNull(await(text)) { "No $text" }.getBoundsInScreen(it) }
         val down = SystemClock.uptimeMillis()
         listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
             val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, bounds.exactCenterX(), bounds.exactCenterY(), 0)

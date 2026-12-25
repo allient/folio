@@ -15,8 +15,8 @@ const MAX_BLOB = 1024 * 1024 * 1024;
 
 export type Bytes = Uint8Array<ArrayBuffer>;
 /** The numbers of ViewAsk and ViewReply in ViewServer.kt. */
-export const Ask = { page: 1, open: 2, thumb: 3, pdf: 4, search: 5, book: 6 } as const;
-export const Reply = { note: 0, page: 1, none: 2, library: 3, thumb: 4, pdf: 5, found: 6, book: 7 } as const;
+export const Ask = { page: 1, open: 2, thumb: 3, pdf: 4, search: 5, book: 6, change: 7, cover: 8, file: 9, add: 10 } as const;
+export const Reply = { note: 0, page: 1, none: 2, library: 3, thumb: 4, pdf: 5, found: 6, book: 7, file: 8, changed: 9 } as const;
 export type Blob = { kind: number; index: number; revision: number; bytes: Bytes };
 export class Refused extends Error {}
 
@@ -60,6 +60,9 @@ export class Inbox {
 		} else if (this.error) { this.waiting = undefined; next.failed(this.error); }
 	}
 }
+
+/** Half of what a message may hold: a full one, with its encryption, passes 65535 bytes, and a Folio before 1.0.58 hangs up on such a frame. */
+const PIECE = 32768;
 
 export class Link {
 	tablet = '';
@@ -134,19 +137,21 @@ export class Link {
 	ask(kind: number, body: Uint8Array | string = '') { this.send(ASK, join(new Uint8Array([kind]), typeof body === 'string' ? text.encode(body) : body)); }
 
 	/** Sends a book in pieces, no faster than the network takes them. */
-	async sendBook(file: File, onProgress: (fraction: number) => void) {
+	/** Without [about], as a book, which every Folio takes. */
+	async sendFile(file: File, about: { as: string; folder?: string } | undefined, onProgress: (fraction: number) => void) {
 		const size = new Uint8Array(8); view(size).setBigUint64(0, BigInt(file.size));
-		this.ask(Ask.book, join(size, text.encode(file.name.slice(-120))));
-		for (let at = 0; at < file.size; at += 65536) {
-			this.send(DATA, new Uint8Array(await file.slice(at, at + 65536).arrayBuffer()));
+		const name = file.name.slice(-120);
+		this.ask(about ? Ask.add : Ask.book, join(size, text.encode(about ? JSON.stringify({ ...about, name }) : name)));
+		for (let at = 0; at < file.size; at += PIECE) {
+			this.send(DATA, new Uint8Array(await file.slice(at, at + PIECE).arrayBuffer()));
 			while (this.socket.bufferedAmount > 1_000_000) await new Promise((done) => setTimeout(done, 20));
 			if (this.socket.readyState !== WebSocket.OPEN) throw new Error('closed');
-			onProgress(Math.min(1, (at + 65536) / file.size));
+			onProgress(Math.min(1, (at + PIECE) / file.size));
 		}
 	}
 
-	/** The next thing the tablet has to say. */
-	async next(): Promise<Blob> {
+	/** The next thing the tablet has to say. [onPart] hears how much of it is here. */
+	async next(onPart?: (kind: number, fraction: number) => void): Promise<Blob> {
 		const head = await this.receive();
 		if (head.type !== BLOB || head.body.length !== 15) throw this.broken();
 		const fields = view(head.body);
@@ -157,6 +162,7 @@ export class Link {
 			const part = await this.receive();
 			if (part.type !== DATA || !part.body.length || part.body.length > left) throw this.broken();
 			parts.push(part.body); left -= part.body.length;
+			onPart?.(head.body[0], 1 - left / size);
 		}
 		return { kind: head.body[0], index: fields.getUint16(1), revision: fields.getInt32(3), bytes: join(...parts) };
 	}

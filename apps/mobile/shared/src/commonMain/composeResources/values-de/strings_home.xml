@@ -129,6 +129,7 @@
     <string name="home_new_folder">Neuer Ordner</string>
     <string name="home_import_book">PDF/EPUB-Buch importieren</string>
     <string name="home_import_backup">Notizbuch oder Sicherung importieren</string>
+    <string name="home_folio_drop_detail">Notizen und Bücher im Browser</string>
 
     <!-- Details dialog -->
     <string name="home_details_title">Allgemein</string>
@@ -383,6 +384,9 @@
     <string name="prefs_pen_pressure_detail">Schweben und leichte Berührung in Notizen, im Reader und in der Bibliothek ignorieren; Druckkurven</string>
     <string name="prefs_backup_title">Sicherung</string>
     <string name="prefs_backup_detail">Lokaler Sicherungsordner, jetzt sichern, exportieren und wiederherstellen</string>
+    <string name="prefs_browser_detail">Deine Notizen live auf einem Computer oder Handy in deinem WLAN</string>
+    <string name="prefs_computer_title">Auf einem Computer zeigen</string>
+    <string name="prefs_computer_detail">Notizen über dein WLAN an Folio für Mac oder Windows senden</string>
     <string name="prefs_reset">Auf Standard zurücksetzen</string>
     <string name="prefs_reset_title">Einstellungen zurücksetzen?</string>
     <string name="prefs_reset_text">Akzentfarbe, Ecken, Ansicht, Sortierung, Vollbild und Aufbewahrung im Papierkorb werden auf ihre Standardwerte zurückgesetzt. Deine Notizbücher und Bücher werden nicht verändert.</string>
