@@ -5,6 +5,14 @@ description: "Test results for Folio on the Android tablet emulator: builds, ins
 
 Validated on the isolated `Knotes_Tablet` Android API 36 emulator, configured at 1200 × 1920. The XPPen tablet was disconnected during this work.
 
+## Version 1.0.60 (2026-12-25)
+
+The Android app is the same as in 1.0.59, so its device suite was not run again. New is how the desktop installers are made: the Mac one is signed and checked by Apple.
+
+- **The release workflow, installers only** (run 51802749727, publishing nothing): both installers were built, Apple accepted the app and the `.dmg`, and on a second machine macOS accepted both and the app answered.
+- **That `.dmg` on a Mac**, marked as downloaded: `spctl` says "Notarized Developer ID", and the app opens its window with an empty data folder.
+- The Windows installer is not signed and was not tried on a Windows computer.
+
 ## Version 1.0.59 (2026-12-24)
 
 A report from a Galaxy Tab A8 (1.0.57) was repeated on the `Knotes_Tablet` emulator at that tablet's size (1920 × 1200, 240 dpi). All four Fit choices only reset the zoom, so none showed a whole page in landscape; and opening a notebook beside a book in portrait saved the pane's shape as the full page's (1.58 became 3.26), which stretched and cut pages from then on.

@@ -1,3 +1,3 @@
-Folio 1.0.59
+Folio 1.0.60
 - Zoom, then Fit to screen, now shows the whole page in landscape and in split view, and Folio remembers your choice.
 - Pages beside a book in split view keep their shape: they are no longer stretched or cut off.
