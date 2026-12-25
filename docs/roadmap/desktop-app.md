@@ -124,7 +124,7 @@ Built (`Updates.kt`, `UpdateDialog.kt`, `MacMenu.kt`). **Check for Updates…** 
 
 When `apps/mobile/desktopApp` or `apps/mobile/link` changed since the last release with both installers, the job `desktop` tests the desktop app and builds `Folio-Desktop-X.Y.Z-mac-apple-silicon.dmg` and `Folio-Desktop-X.Y.Z-windows.exe`, without any secret. They join the same GitHub Release, `SHA256SUMS.txt` and attestation. If one fails, the Android release goes on without it and the next tag builds both again. A published release can't be changed, so look at the installers before approving `production`.
 
-**The Mac installer is signed** by the job `sign-mac` with `scripts/sign-mac-installer.sh`: every program and library in it, also those inside `.jar` files, then Apple checks it (notarization) and its answer is put into the app and the `.dmg`. An unsigned Mac installer is never published. The job runs no build and no dependency while the certificate is there. Its secrets are in the GitHub environment `desktop-signing`, which needs an approval and takes only `main`, `development` and `v*` tags:
+**The Mac installer is signed** by the job `sign-mac` with `scripts/sign-mac-installer.sh`: every program and library in it, also those inside `.jar` files, then Apple checks it (notarization) and its answer is put into the app and the `.dmg`. The job runs no build and never the app, as both hold code of others; `check-mac` then opens the result on another machine, without secrets, and only what passes there is published. Its secrets are in the GitHub environment `desktop-signing`, which needs an approval and takes only `main`, `development` and `v*` tags:
 
 | Secret | What it is |
 |---|---|
@@ -133,7 +133,7 @@ When `apps/mobile/desktopApp` or `apps/mobile/link` changed since the last relea
 
 A new certificate has to be of the same Apple team: Folio refuses an update of another maker.
 
-**To try the installers without a release:** Actions → Release → Run workflow, `desktop_only` on. It builds them as version 1.0.0, publishes nothing and keeps them as artifacts of the run for a week. On `main` and `development` the Mac one is signed too, after an approval; on other branches it stays unsigned (`unsigned-mac`). To try the script alone: `scripts/sign-mac-installer.sh in.dmg out.dmg -` signs without a certificate.
+**To try the installers without a release:** Actions → Release → Run workflow, `desktop_only` on. It builds them as version 1.0.0, publishes nothing and keeps them as artifacts of the run for a week. On `main` and `development` the Mac one is signed too, after an approval; on other branches it stays unsigned (`unsigned-mac`; the signed one is `signed-mac`). To try the script alone: `scripts/sign-mac-installer.sh in.dmg out.dmg -` signs without a certificate.
 
 **The Windows installer is not signed yet**, so Windows warns before opening it.
 

@@ -212,24 +212,42 @@ jobs:
           mkdir desktop-out
           file=$(basename unsigned/*.dmg)
           NOTARY_KEY="$RUNNER_TEMP/notary.p8" scripts/sign-mac-installer.sh "unsigned/$file" "desktop-out/$file" "$identity"
-      # The certificate is gone by now. Under Apple's rules Java can fail to start in ways an unsigned app does not.
-      - name: Check that the signed app starts
-        run: |
-          set -euo pipefail
-          hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$RUNNER_TEMP/folio" desktop-out/*.dmg
-          echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | "$RUNNER_TEMP/folio/Folio.app/Contents/MacOS/Folio" --mcp > "$RUNNER_TEMP/answer.json"
-          grep -q '"name":"list_notes"' "$RUNNER_TEMP/answer.json"
-          hdiutil detach -quiet "$RUNNER_TEMP/folio" || true
-      - name: Hand the signed installer to the release, or to whoever tries it
+      - name: Hand the signed installer on
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: desktop-mac
+          name: signed-mac
           path: desktop-out/
           if-no-files-found: error
           retention-days: 7
 
+  # On a machine of its own, without secrets: here the code of dependencies runs. Under Apple's rules Java can fail to start in ways
+  # an unsigned app does not. The release takes the signed installer only when this passed.
+  check-mac:
+    needs: sign-mac
+    if: ${{ !cancelled() && needs.sign-mac.result == 'success' }}
+    runs-on: macos-latest
+    timeout-minutes: 15
+    permissions: {}
+    steps:
+      - name: Get the signed installer
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-mac
+          path: signed
+      - name: Check that macOS accepts it and that it starts
+        run: |
+          set -euo pipefail
+          # As downloaded with a browser.
+          xattr -w com.apple.quarantine "0081;00000000;Safari;" signed/*.dmg
+          spctl --assess --verbose=2 --type open --context context:primary-signature signed/*.dmg
+          hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$RUNNER_TEMP/folio" signed/*.dmg
+          spctl --assess --verbose=2 --type execute "$RUNNER_TEMP/folio/Folio.app"
+          cp -R "$RUNNER_TEMP/folio/Folio.app" "$RUNNER_TEMP/Folio.app"
+          echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | "$RUNNER_TEMP/Folio.app/Contents/MacOS/Folio" --mcp > "$RUNNER_TEMP/answer.json"
+          grep -q '"name":"list_notes"' "$RUNNER_TEMP/answer.json"
+
   release:
-    needs: [verify, desktop, sign-mac]
+    needs: [verify, desktop, sign-mac, check-mac]
     # Also when the desktop app was skipped or failed; never when the tag was refused.
     if: ${{ !cancelled() && needs.verify.result == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.desktop_only) }}
     runs-on: ubuntu-latest
@@ -290,11 +308,17 @@ jobs:
           FOLIO_VERSION_NAME: ${{ github.ref_type == 'tag' && github.ref_name || format('0.0.0-dryrun.{0}', github.run_number) }}
           FOLIO_DRY_RUN: ${{ env.DRY_RUN }}
         run: bundle exec fastlane ci_release
-      - name: Get the desktop installers
+      - name: Get the signed Mac installer
+        if: env.DRY_RUN != 'true' && needs.check-mac.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-mac
+          path: desktop-in
+      - name: Get the Windows installer
         if: env.DRY_RUN != 'true' && needs.verify.outputs.desktop == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: desktop-*
+          pattern: desktop-windows
           path: desktop-in
           merge-multiple: true
       - name: Collect the signed APK and the installers

@@ -53,9 +53,11 @@ while IFS= read -r -d '' jar; do
   [ -n "$inside" ] || continue
   rm -rf "$work/jar"; mkdir "$work/jar"
   while IFS= read -r name; do
+    # The names come from libraries of others: one that starts with - would be an option of zip, which can start programs.
+    [[ "/$name/" =~ ^(/[A-Za-z0-9_][A-Za-z0-9_.+-]*)+/$ ]] || { echo "Refused, an unusual name in $(basename "$jar"): $name"; exit 1; }
     unzip -q "$jar" "$name" -d "$work/jar"
     sign "$work/jar/$name"
-    (cd "$work/jar" && zip -q -X "$jar" "$name")
+    (cd "$work/jar" && zip -q -X "$jar" -- "$name")
     echo "$(basename "$jar"): $name"
   done <<< "$inside"
   unzip -tq "$jar" > /dev/null
