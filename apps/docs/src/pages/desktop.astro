@@ -1,0 +1,242 @@
+---
+import Landing from '../layouts/Landing.astro';
+import screen from '../assets/screenshots/desktop.png';
+import page from '../assets/screenshots/editor.png';
+import { Box, Browser, Container, Grid, Stack, Tablet } from '../components/ui';
+import { GITHUB, NAME, PLAY_STORE, SITE } from '../site';
+
+// The links lead to the newest installer of each kind: worker/downloads.ts.
+const downloads = [
+	{ href: '/download/mac-apple-silicon', name: 'Mac with Apple silicon', who: 'M1 or newer, macOS 11 or later' },
+	{ href: '/download/mac-intel', name: 'Mac with Intel', who: 'macOS 11 or later' },
+	{ href: '/download/windows', name: 'Windows (beta)', who: 'Windows 10 or 11, 64-bit' },
+];
+
+const steps = [
+	{ title: 'Join the same Wi-Fi', body: 'The tablet and the computer talk directly, so both have to be on one network.' },
+	{ title: 'Start it on the tablet', body: 'In Folio tap +, FolioDrop, Mac or Windows app, and then Show my notes.' },
+	{ title: 'Choose your tablet', body: 'In Folio on the computer click Get notes from tablet and pick it from the list.' },
+	{ title: 'Compare the code', body: 'If both screens show the same six digits, say yes on both. Next time there is no code.' },
+];
+
+const abilities = [
+	{ title: 'Follow the page you write on', body: 'The note open on the tablet opens here, and each stroke shows when the pen lifts.' },
+	{ title: 'Read without the tablet', body: 'Your notes stay on the computer, encrypted, until you remove them. They catch up the next time you connect.' },
+	{ title: 'Find a note', body: 'Search titles, tags and typed text, and your handwriting once the tablet has read it.' },
+	{ title: 'Send files to the tablet', body: 'Drop a PDF or EPUB to read there, or turn a PDF, Word or PowerPoint file into a notebook.' },
+	{ title: 'Save PDFs', body: 'Save a whole notebook, or only the pages you pick.' },
+	{ title: 'Ask an assistant', body: 'Let Claude or another assistant read your notes through MCP. It is off until you turn it on, and what it reads goes to the company that runs it.' },
+];
+
+const questions = [
+	{ q: 'Which Mac do I have?', a: 'Open the Apple menu and choose About This Mac. If it says Chip, take Apple silicon. If it says Processor and Intel, take Intel.' },
+	{ q: 'Windows says it protected my PC', a: 'The Windows app is a beta and is not signed yet, so Windows does not know who made it. Click More info and then Run anyway. If you would rather wait for the signed version, FolioDrop shows your notes in a browser with nothing to install.' },
+	{ q: 'Why does my Mac ask about the Keychain?', a: 'Folio encrypts the copy of your notes and keeps the key in your Mac’s Keychain. macOS may ask whether Folio may use that key. Choose Always Allow, and it won’t ask again.' },
+	{ q: 'The computer does not find my tablet', a: 'Check that both are on the same Wi-Fi and that Folio still shows the connection screen on the tablet. Guest and school networks often keep devices apart; you can type the address the tablet shows instead, or use another network.' },
+	{ q: 'Can I write or edit on the computer?', a: 'No. The computer reads your notes and can add files to the tablet, but it can’t change or delete a note.' },
+	{ q: 'How do I update it?', a: 'Folio looks for a new version once a day and tells you when there is one. Nothing is downloaded until you ask. You can turn this off.' },
+];
+
+const jsonLd = [
+	{
+		'@context': 'https://schema.org',
+		'@type': 'SoftwareApplication',
+		name: `${NAME} for Mac and Windows`,
+		operatingSystem: 'macOS 11 or later, Windows 10, Windows 11',
+		applicationCategory: 'ProductivityApplication',
+		url: `${SITE}/desktop/`,
+		downloadUrl: `${SITE}/desktop/`,
+		offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+		publisher: { '@type': 'Organization', name: 'Allient', url: 'https://allient.io' },
+	},
+	{
+		'@context': 'https://schema.org',
+		'@type': 'FAQPage',
+		mainEntity: questions.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+	},
+];
+---
+
+<Landing
+	title="Folio for Mac and Windows: Your Tablet Notes on the Computer"
+	description="Download Folio for Mac (Apple silicon and Intel) or Windows. See the notes on your Android tablet live on your computer, search them, save PDFs and send files to the tablet. Free, no account."
+	jsonLd={jsonLd}
+>
+	<Box as="section" py={{ base: 6, md: 10 }}>
+		<Container>
+			<Stack gap={{ base: 5, md: 8 }}>
+				<Stack gap={2.5} class="intro">
+					<h1>Folio for Mac and Windows</h1>
+					<p>See the notes on your tablet on your computer while you write them, and keep them there to read and search. Free, with no account and no cloud.</p>
+				</Stack>
+				<ul class="downloads" id="download">
+					{downloads.map((item) => (
+						<li>
+							<div><strong>{item.name}</strong><span>{item.who}</span></div>
+							<a class="button" href={item.href} aria-label={`Download for ${item.name}`}>Download</a>
+						</li>
+					))}
+				</ul>
+				<p class="hint">You also need Folio 1.0.61 or later on your Android tablet or phone. <a href={PLAY_STORE}>Get it on Google Play</a>, or read <a href={`${GITHUB}/releases`}>all releases</a>.</p>
+				<div class="scene">
+					<Browser src={screen} alt="A handwritten page open in Folio on a computer, connected to the tablet" title="Folio" />
+					<Tablet class="scene__tablet" src={page} alt="The same page on the tablet" sizes="(min-width: 900px) 15rem, 28vw" />
+				</div>
+			</Stack>
+		</Container>
+	</Box>
+
+	<Box as="section" id="connect" surface="soft" py={{ base: 8, md: 12 }} aria-labelledby="connect-title">
+		<Container>
+			<Stack gap={{ base: 4, md: 6 }}>
+				<h2 id="connect-title">Connect your tablet</h2>
+				<Grid as="ol" min="14rem" gap={{ base: 3, md: 4 }} class="steps">
+					{steps.map((step) => (
+						<li>
+							<h3>{step.title}</h3>
+							<p>{step.body}</p>
+						</li>
+					))}
+				</Grid>
+			</Stack>
+		</Container>
+	</Box>
+
+	<Box as="section" py={{ base: 8, md: 12 }} aria-labelledby="abilities-title">
+		<Container>
+			<Stack gap={{ base: 4, md: 6 }}>
+				<h2 id="abilities-title">What you can do with it</h2>
+				<Grid as="dl" columns={{ base: 1, sm: 2 }} gap={{ base: 3, md: 4 }} class="abilities">
+					{abilities.map((item) => (
+						<div>
+							<dt>{item.title}</dt>
+							<dd>{item.body}</dd>
+						</div>
+					))}
+				</Grid>
+			</Stack>
+		</Container>
+	</Box>
+
+	<Box as="section" surface="cream" py={{ base: 8, md: 12 }} aria-labelledby="help-title">
+		<Container size="sm">
+			<Stack gap={{ base: 3, md: 4 }}>
+				<h2 id="help-title">If something is in the way</h2>
+				<dl class="help">
+					{questions.map(({ q, a }) => (
+						<div>
+							<dt>{q}</dt>
+							<dd>{a}</dd>
+						</div>
+					))}
+				</dl>
+				<p class="hint"><a href="/features/desktop-app/">How the app works and stays private</a>, or <a href={`${GITHUB}/issues`}>report a problem</a>.</p>
+			</Stack>
+		</Container>
+	</Box>
+</Landing>
+
+<style>
+	.intro {
+		max-width: 42rem;
+	}
+	h1 {
+		font-size: var(--text-4xl);
+		letter-spacing: -0.035em;
+	}
+	h2 {
+		font-size: var(--text-3xl);
+	}
+	.intro p {
+		font-size: var(--text-xl);
+		line-height: 1.55;
+		color: var(--folio-muted);
+	}
+	.downloads {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		max-width: 42rem;
+		border-top: 1px solid var(--folio-hairline);
+	}
+	.downloads li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		padding: 1rem 0;
+		border-bottom: 1px solid var(--folio-hairline);
+	}
+	.downloads strong,
+	.downloads span {
+		display: block;
+	}
+	.downloads strong {
+		font-size: var(--text-xl);
+		font-weight: 600;
+		line-height: 1.3;
+	}
+	.downloads span,
+	.hint {
+		font-size: var(--text-base);
+		color: var(--folio-muted);
+	}
+	.scene {
+		position: relative;
+		padding: 0 6% 7% 0;
+	}
+	.scene :global(.scene__tablet) {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		width: 21%;
+	}
+	.scene :global(.scene__tablet .ui-tablet__bezel) {
+		padding: 4.5%;
+		border-radius: clamp(8px, 1.8vw, 20px);
+	}
+	.scene :global(.scene__tablet .ui-tablet__screen) {
+		border-radius: clamp(3px, 0.8vw, 8px);
+	}
+	.scene :global(.scene__tablet .ui-tablet__camera) {
+		display: none;
+	}
+	.steps {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		counter-reset: step;
+	}
+	.steps li {
+		counter-increment: step;
+		padding-top: 1rem;
+		border-top: 2px solid var(--folio-sage);
+	}
+	.steps h3 {
+		margin-bottom: 0.4rem;
+		font-size: var(--text-xl);
+	}
+	.steps h3::before {
+		content: counter(step) '. ';
+		color: var(--folio-sage);
+	}
+	.steps p,
+	dd {
+		font-size: var(--text-base);
+		color: var(--folio-muted);
+	}
+	dl {
+		margin: 0;
+	}
+	dt {
+		font-weight: 600;
+	}
+	dd {
+		margin: 0.2rem 0 0;
+		max-width: 60ch;
+	}
+	.help > div {
+		padding: 1rem 0;
+		border-bottom: 1px solid color-mix(in srgb, var(--folio-ink) 14%, transparent);
+	}
+</style>

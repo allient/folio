@@ -34,6 +34,9 @@ jobs:
       - name: Install dependencies
         id: install
         run: bun install --frozen-lockfile
+      - name: Test the download links
+        id: test
+        run: bun run --cwd apps/docs test
       - name: Build docs
         id: build
         env:

@@ -4,6 +4,14 @@
     <string name="share_title">Mostrar em um navegador</string>
     <string name="share_detail">Veja ao vivo em um computador ou celular do seu Wi-Fi</string>
     <string name="share_drop_lead">Veja suas notas e livros em um navegador, organize-os e carregue arquivos de lá. Tudo passa direto entre os seus aparelhos, sem cabo e sem conta.</string>
+    <string name="share_tab_browser">Navegador</string>
+    <string name="share_tab_app">App para Mac ou Windows</string>
+    <string name="share_app_lead">Suas notas em um app no computador: ao vivo enquanto você escreve, guardadas lá criptografadas para ler sem conexão e com busca.</string>
+    <string name="share_app_step_get">No computador, baixe o Folio para Mac ou Windows em:</string>
+    <string name="share_app_step_wifi">Conecte o computador ao mesmo Wi-Fi deste aparelho.</string>
+    <string name="share_app_step_start">Toque em “%1$s” aqui.</string>
+    <string name="share_app_step_connect">No computador, abra o Folio e escolha “Buscar notas do tablet” e depois este dispositivo. Se os dois mostrarem o mesmo código, confirme em ambos.</string>
+    <string name="share_app_start">Mostrar minhas notas</string>
     <string name="share_step_wifi">Conecte o computador ou celular ao mesmo Wi-Fi deste aparelho.</string>
     <string name="share_step_open">No computador ou celular, abra esta página no Chrome ou no Edge:</string>
     <string name="share_step_type">Depois digite lá este endereço:</string>

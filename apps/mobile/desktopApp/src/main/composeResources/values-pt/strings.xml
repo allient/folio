@@ -24,7 +24,7 @@
     <string name="remove_body">A cópia criptografada das suas notas e a chave dela são apagadas deste computador. Seu tablet e seus arquivos não são alterados.</string>
     <string name="remove_failed">O Folio não conseguiu remover as notas deste computador. Tente de novo.</string>
     <string name="link_title">Buscar notas do tablet</string>
-    <string name="link_steps">No tablet, toque em + → FolioDrop e mantenha pressionado o desenho no topo por 3 segundos. Os dois precisam estar no mesmo Wi-Fi. Seu tablet aparecerá aqui.</string>
+    <string name="link_steps">No tablet, toque em + → FolioDrop → App para Mac ou Windows → Mostrar minhas notas. Os dois precisam estar no mesmo Wi-Fi. Seu tablet aparecerá aqui.</string>
     <string name="link_address">Ou digite o endereço que o tablet mostra</string>
     <string name="link_connect">Conectar</string>
     <string name="link_code">Seu tablet deve mostrar este mesmo código. Se mostrar, escolha “Mesmo código” aqui e no tablet.</string>

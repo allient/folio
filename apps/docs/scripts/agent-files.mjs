@@ -66,7 +66,7 @@ await writeFile(
 		'',
 		`> ${home?.description ?? 'Handwritten notes and eReader for Android tablets.'}`,
 		'',
-		'Folio is a free, open source (Apache 2.0) Android app for pen tablets and phones: handwriting with pressure-sensitive brushes, page templates and an infinite canvas, a PDF and EPUB reader with annotations and OCR, handwriting to text, Excalidraw live boards for calls, and FolioDrop to see and organise the library from a browser on the same network. It works offline, with no account and no ads. Source code: https://github.com/allient/folio. Every page is also available as Markdown by sending `Accept: text/markdown`.',
+		'Folio is a free, open source (Apache 2.0) Android app for pen tablets and phones: handwriting with pressure-sensitive brushes, page templates and an infinite canvas, a PDF and EPUB reader with annotations and OCR, handwriting to text, Excalidraw live boards for calls, and FolioDrop to see and organise the library from a browser on the same network. Folio for Mac and Windows shows the notes live on a computer. It works offline, with no account and no ads. Source code: https://github.com/allient/folio. Every page is also available as Markdown by sending `Accept: text/markdown`.',
 		'',
 		...section('Product', [{ ...home, path: '/' }, ...site]),
 		...section('Developer docs', docs),

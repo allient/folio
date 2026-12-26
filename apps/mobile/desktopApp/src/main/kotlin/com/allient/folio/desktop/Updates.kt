@@ -61,6 +61,7 @@ internal class Update(val version: String, val file: String, val size: Long, val
         /** How the name of the installer for this computer ends; null where Folio has none. */
         fun installerEnd(system: String = System.getProperty("os.name"), processor: String = System.getProperty("os.arch")) = when {
             system.startsWith("Mac") && processor == "aarch64" -> "mac-apple-silicon.dmg"
+            system.startsWith("Mac") && processor == "x86_64" -> "mac-intel.dmg"
             system.startsWith("Windows") -> "windows.exe"
             else -> null
         }

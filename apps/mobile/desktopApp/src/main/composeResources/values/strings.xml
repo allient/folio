@@ -24,7 +24,7 @@
     <string name="remove_body">The encrypted copy of your notes and its key are deleted from this computer. Your tablet and your files are not touched.</string>
     <string name="remove_failed">Folio could not remove the notes from this computer. Try again.</string>
     <string name="link_title">Get notes from tablet</string>
-    <string name="link_steps">On your tablet, tap + → FolioDrop, then hold the picture at the top for 3 seconds. Both must be on the same Wi-Fi. Your tablet then appears here.</string>
+    <string name="link_steps">On your tablet, tap + → FolioDrop → Mac or Windows app → Show my notes. Both must be on the same Wi-Fi. Your tablet then appears here.</string>
     <string name="link_address">Or type the address the tablet shows</string>
     <string name="link_connect">Connect</string>
     <string name="link_code">Your tablet must show this same code. If it does, choose “Same code” here and on the tablet.</string>

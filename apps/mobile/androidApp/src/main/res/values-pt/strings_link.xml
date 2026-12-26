@@ -5,7 +5,7 @@
     <string name="link_back">Voltar</string>
     <string name="link_intro">O Folio para Mac e Windows pode mostrar suas notas. Elas vão direto deste dispositivo para o seu computador pela sua própria rede Wi-Fi, criptografadas, até você parar ou sair do Folio.</string>
     <string name="link_waiting">Aguardando seu computador</string>
-    <string name="link_steps">No computador, abra o Folio, escolha Trazer notas do tablet e depois %1$s. Se não aparecer, digite %2$s lá.</string>
+    <string name="link_steps">No computador, abra o Folio, escolha Buscar notas do tablet e depois %1$s. Se não aparecer, digite %2$s lá.</string>
     <string name="link_no_network">Conecte este dispositivo à mesma rede Wi-Fi do computador e abra esta tela novamente.</string>
     <string name="link_ask_title">%1$s é o seu computador?</string>
     <string name="link_ask_body">Permita somente se o computador mostrar este mesmo código. Depois confirme também no computador. Ele receberá uma cópia de todas as suas notas e poderá enviar livros para cá.</string>

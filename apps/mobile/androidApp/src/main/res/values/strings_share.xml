@@ -4,6 +4,14 @@
     <string name="share_title">Show in a browser</string>
     <string name="share_detail">See it live on a computer or phone on your Wi-Fi</string>
     <string name="share_drop_lead">See your notes and books in a browser, organise them, and upload files from there. Everything goes straight between your devices, with no cable and no account.</string>
+    <string name="share_tab_browser">Browser</string>
+    <string name="share_tab_app">Mac or Windows app</string>
+    <string name="share_app_lead">Your notes in an app on your computer: live while you write, kept there encrypted to read offline, and searchable.</string>
+    <string name="share_app_step_get">On the computer, download Folio for Mac or Windows from:</string>
+    <string name="share_app_step_wifi">Connect the computer to the same Wi-Fi as this device.</string>
+    <string name="share_app_step_start">Tap “%1$s” here.</string>
+    <string name="share_app_step_connect">On the computer, open Folio and choose “Get notes from tablet”, then this device. If both show the same code, confirm it on both.</string>
+    <string name="share_app_start">Show my notes</string>
     <string name="share_step_wifi">Connect the computer or phone to the same Wi-Fi as this device.</string>
     <string name="share_step_open">On the computer or phone, open this page in Chrome or Edge:</string>
     <string name="share_step_type">Then type this address there:</string>

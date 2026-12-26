@@ -24,7 +24,7 @@
     <string name="remove_body">La copie chiffrée de vos notes et sa clé sont supprimées de cet ordinateur. Votre tablette et vos fichiers ne sont pas touchés.</string>
     <string name="remove_failed">Folio n’a pas pu retirer les notes de cet ordinateur. Réessayez.</string>
     <string name="link_title">Récupérer les notes de la tablette</string>
-    <string name="link_steps">Sur votre tablette, touchez + → FolioDrop, puis maintenez le doigt sur le dessin du haut pendant 3 secondes. Les deux doivent être sur le même Wi-Fi. Votre tablette apparaît alors ici.</string>
+    <string name="link_steps">Sur votre tablette, touchez + → FolioDrop → App Mac ou Windows → Afficher mes notes. Les deux doivent être sur le même Wi-Fi. Votre tablette apparaît alors ici.</string>
     <string name="link_address">Ou saisissez l’adresse affichée par la tablette</string>
     <string name="link_connect">Connecter</string>
     <string name="link_code">Votre tablette doit afficher ce même code. Si c’est le cas, choisissez « Même code » ici et sur la tablette.</string>

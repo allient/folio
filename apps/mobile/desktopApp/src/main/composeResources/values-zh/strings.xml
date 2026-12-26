@@ -24,7 +24,7 @@
     <string name="remove_body">笔记的加密副本及其密钥会从这台电脑删除。你的平板和文件不受影响。</string>
     <string name="remove_failed">Folio 无法从这台电脑移除笔记。请重试。</string>
     <string name="link_title">从平板获取笔记</string>
-    <string name="link_steps">在平板上点按 + → FolioDrop，然后长按顶部图片 3 秒。两台设备必须连接同一个 Wi-Fi。随后你的平板会出现在这里。</string>
+    <string name="link_steps">在平板上点按 + → FolioDrop → Mac 或 Windows 应用 → 显示我的笔记。两台设备必须连接同一个 Wi-Fi。随后你的平板会出现在这里。</string>
     <string name="link_address">或输入平板上显示的地址</string>
     <string name="link_connect">连接</string>
     <string name="link_code">平板应显示相同的代码。如果相同，请在这里和平板上选择“代码相同”。</string>

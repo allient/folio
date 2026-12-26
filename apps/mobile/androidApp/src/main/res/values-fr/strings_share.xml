@@ -4,6 +4,14 @@
     <string name="share_title">Afficher dans un navigateur</string>
     <string name="share_detail">En direct sur un ordinateur ou un téléphone de votre Wi-Fi</string>
     <string name="share_drop_lead">Retrouvez vos notes et vos livres dans un navigateur, organisez-les et importez des fichiers depuis là. Tout passe directement entre vos appareils, sans câble ni compte.</string>
+    <string name="share_tab_browser">Navigateur</string>
+    <string name="share_tab_app">App Mac ou Windows</string>
+    <string name="share_app_lead">Vos notes dans une app sur votre ordinateur : en direct pendant que vous écrivez, conservées chiffrées pour les lire hors ligne, avec la recherche.</string>
+    <string name="share_app_step_get">Sur l’ordinateur, téléchargez Folio pour Mac ou Windows depuis :</string>
+    <string name="share_app_step_wifi">Connectez l’ordinateur au même Wi-Fi que cet appareil.</string>
+    <string name="share_app_step_start">Touchez « %1$s » ici.</string>
+    <string name="share_app_step_connect">Sur l’ordinateur, ouvrez Folio et choisissez « Récupérer les notes de la tablette », puis cet appareil. Si les deux affichent le même code, confirmez-le sur les deux.</string>
+    <string name="share_app_start">Afficher mes notes</string>
     <string name="share_step_wifi">Connectez l’ordinateur ou le téléphone au même Wi-Fi que cet appareil.</string>
     <string name="share_step_open">Sur l’ordinateur ou le téléphone, ouvrez cette page dans Chrome ou Edge :</string>
     <string name="share_step_type">Puis saisissez-y cette adresse :</string>

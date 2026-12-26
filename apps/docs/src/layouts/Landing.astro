@@ -66,6 +66,7 @@ const beaconToken = import.meta.env.PUBLIC_CF_BEACON_TOKEN?.match(/[0-9a-f]{32}/
 						<Stack as="ul" direction="row" align="center" gap={{ base: 1, md: 3 }} class="site-nav">
 							<li class="site-nav__anchor"><a href="/#features">Features</a></li>
 							<li class="site-nav__anchor"><a href="/#foliodrop">FolioDrop</a></li>
+							<li class="site-nav__anchor"><a href="/desktop/">Mac and Windows</a></li>
 							<li class="site-nav__anchor"><a href="/#screens">Screens</a></li>
 							<li class="site-nav__anchor"><a href="/#privacy">Privacy</a></li>
 							<li><a class="button button--small" href={github}>GitHub</a></li>
@@ -83,6 +84,7 @@ const beaconToken = import.meta.env.PUBLIC_CF_BEACON_TOKEN?.match(/[0-9a-f]{32}/
 						<p>Handwritten notes and eReader for Android tablets. Free and open source under the Apache 2.0 license.</p>
 					</Stack>
 					<Stack as="ul" gap={1} class="site-footer__links">
+						<li><a href="/desktop/">Folio for Mac and Windows</a></li>
 						<li><a href={github}>Source code</a></li>
 						<li><a href={`${github}/issues`}>Report a problem</a></li>
 						<li><a href="/privacy/">Privacy policy</a></li>
@@ -145,7 +147,7 @@ const beaconToken = import.meta.env.PUBLIC_CF_BEACON_TOKEN?.match(/[0-9a-f]{32}/
 			.site-nav__anchor a:hover {
 				color: var(--folio-sage);
 			}
-			@media (max-width: 599px) {
+			@media (max-width: 799px) {
 				.site-nav__anchor {
 					display: none;
 				}

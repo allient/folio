@@ -1,3 +1,3 @@
-Folio 1.0.60
-- Zoom und dann „An Bildschirm anpassen“ zeigt jetzt im Querformat und in der geteilten Ansicht die ganze Seite. Folio merkt sich deine Wahl.
-- Seiten neben einem Buch in der geteilten Ansicht behalten ihre Form: Sie werden nicht mehr verzerrt oder abgeschnitten.
+Folio 1.0.61
+- Neu: Folio für Mac und Windows (Beta). Deine Notizen live am Computer: + > FolioDrop oder folio.allient.io/desktop.
+- Links, Dateien und Aufnahmen auf einer Seite lassen sich bearbeiten: Tippe darauf und dann auf den Stift, um Name, Hintergrund und Textfarbe zu ändern.

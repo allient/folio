@@ -8,6 +8,7 @@ export const GET: APIRoute = async () => {
 	const docs = await getCollection('docs');
 	const pages = [
 		{ path: '/', priority: '1.0', changefreq: 'weekly' },
+		{ path: '/desktop/', priority: '0.8', changefreq: 'monthly' },
 		{ path: '/privacy/', priority: '0.6', changefreq: 'monthly' },
 		...docs
 			.map((entry) => ({ path: `/${entry.id.replace(/\/index$/, '')}/`, priority: '0.5', changefreq: 'monthly' }))

@@ -5,6 +5,17 @@ description: "Test results for Folio on the Android tablet emulator: builds, ins
 
 Validated on the isolated `Knotes_Tablet` Android API 36 emulator, configured at 1200 × 1920. The XPPen tablet was disconnected during this work.
 
+## Version 1.0.61 (2026-12-25)
+
+Links, files and recordings can be edited (#40), and Folio for Mac and Windows is offered to everybody.
+
+- **The whole suite:** 656 device tests on `Knotes_Tablet` (API 36, portrait), 8 failures. All 8 also fail on the code before this version: five need an empty library, two backup tests need a heap of 512 MB or less, and `ReaderReadScrollTest.oneFingerScrollsAfterALongPress`.
+- `BrowserShareTabsTest` (new): the two tabs of FolioDrop. By hand on the emulator: both tabs, tablet and phone size, light and dark, up to the **Show on a computer** screen.
+- Lint has no errors; the shared, desktop, connection and website tests pass.
+- **Website:** built and looked at 1280, 700 and 390 px wide; the download links were tried against the real releases.
+- **R8 build** (debug key, Folio Dev's ID, without Firebase): writing in a note, a link card added, renamed and found after a restart, a PDF with text recognition and annotated export, an EPUB, FolioDrop up to **Show on a computer**.
+- **Not tried yet:** the Intel Mac installer (built only by the release workflow), and the Windows app on a Windows computer.
+
 ## Version 1.0.60 (2026-12-25)
 
 The Android app is the same as in 1.0.59, so its device suite was not run again. New is how the desktop installers are made: the Mac one is signed and checked by Apple.

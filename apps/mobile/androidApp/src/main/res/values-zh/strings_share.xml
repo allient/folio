@@ -4,6 +4,14 @@
     <string name="share_title">在浏览器中显示</string>
     <string name="share_detail">在同一 Wi-Fi 的电脑或手机上实时查看</string>
     <string name="share_drop_lead">在浏览器中查看和整理你的笔记与图书，并从那里上传文件。所有内容都直接在你的设备之间传输，无需数据线，也无需账号。</string>
+    <string name="share_tab_browser">浏览器</string>
+    <string name="share_tab_app">Mac 或 Windows 应用</string>
+    <string name="share_app_lead">在电脑的应用中查看笔记：书写时实时显示，加密保存在电脑上供离线阅读，并可搜索。</string>
+    <string name="share_app_step_get">在电脑上从这里下载 Mac 或 Windows 版 Folio：</string>
+    <string name="share_app_step_wifi">将电脑连接到与此设备相同的 Wi-Fi。</string>
+    <string name="share_app_step_start">在这里点按“%1$s”。</string>
+    <string name="share_app_step_connect">在电脑上打开 Folio，选择“从平板获取笔记”，然后选择这台设备。如果两边显示的代码相同，请在两边确认。</string>
+    <string name="share_app_start">显示我的笔记</string>
     <string name="share_step_wifi">将电脑或手机连接到与此设备相同的 Wi-Fi。</string>
     <string name="share_step_open">在电脑或手机上，用 Chrome 或 Edge 打开此页面：</string>
     <string name="share_step_type">然后在那里输入此地址：</string>

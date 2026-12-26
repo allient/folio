@@ -1,7 +1,10 @@
 // Runs in front of the static site (Workers Static Assets) for page requests only; see run_worker_first in wrangler.jsonc.
 // - "Accept: text/markdown" gets the page's Markdown (written by scripts/agent-files.mjs) instead of HTML.
 // - HTML pages get RFC 8288 Link headers that point agents to the Markdown, llms.txt, sitemap and catalogs.
+// - /download/… leads to the newest installer of the desktop app (downloads.ts).
 // - Agent discovery files are readable cross-origin.
+
+import { download, RELEASES } from './downloads';
 
 interface Env {
 	ASSETS: Fetcher;
@@ -33,6 +36,13 @@ const markdownPath = (pathname: string) => (pathname.endsWith('/') ? `${pathname
 export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const url = new URL(request.url);
+
+		// A redirect kept for ten minutes, so GitHub is not asked for every click.
+		if (url.pathname.startsWith('/download/')) {
+			const target = await download(url.pathname, (address, init) => fetch(address, { ...init, cf: { cacheEverything: true, cacheTtlByStatus: { '200-399': 600, '400-599': 0 } } }));
+			if (target) return new Response(null, { status: 302, headers: { Location: target, 'Cache-Control': target === RELEASES ? 'no-store' : 'public, max-age=600', 'X-Robots-Tag': 'noindex' } });
+		}
+
 		const isPage = !/\.[a-z0-9]+$/i.test(url.pathname);
 
 		if (isPage && wantsMarkdown(request)) {

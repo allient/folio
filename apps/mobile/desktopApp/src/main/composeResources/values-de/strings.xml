@@ -24,7 +24,7 @@
     <string name="remove_body">Die verschlüsselte Kopie deiner Notizen und ihr Schlüssel werden von diesem Computer gelöscht. Dein Tablet und deine Dateien bleiben unberührt.</string>
     <string name="remove_failed">Folio konnte die Notizen nicht von diesem Computer entfernen. Versuche es noch einmal.</string>
     <string name="link_title">Notizen vom Tablet holen</string>
-    <string name="link_steps">Tippe auf dem Tablet auf + → FolioDrop und halte dann das Bild oben 3 Sekunden lang gedrückt. Beide müssen im selben WLAN sein. Dein Tablet erscheint dann hier.</string>
+    <string name="link_steps">Tippe auf dem Tablet auf + → FolioDrop → App für Mac oder Windows → Meine Notizen zeigen. Beide müssen im selben WLAN sein. Dein Tablet erscheint dann hier.</string>
     <string name="link_address">Oder gib die Adresse ein, die das Tablet zeigt</string>
     <string name="link_connect">Verbinden</string>
     <string name="link_code">Dein Tablet muss denselben Code zeigen. Wenn ja, wähle „Gleicher Code“ hier und auf dem Tablet.</string>

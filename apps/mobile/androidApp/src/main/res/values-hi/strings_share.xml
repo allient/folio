@@ -4,6 +4,14 @@
     <string name="share_title">ब्राउज़र में दिखाएँ</string>
     <string name="share_detail">अपने Wi-Fi के कंप्यूटर या फ़ोन पर इसे लाइव देखें</string>
     <string name="share_drop_lead">अपने नोट और किताबें ब्राउज़र में देखें, उन्हें व्यवस्थित करें और वहाँ से फ़ाइलें अपलोड करें। सब कुछ सीधे आपके डिवाइसों के बीच जाता है, बिना केबल और बिना अकाउंट के।</string>
+    <string name="share_tab_browser">ब्राउज़र</string>
+    <string name="share_tab_app">Mac या Windows ऐप</string>
+    <string name="share_app_lead">आपके नोट्स कंप्यूटर के ऐप में: लिखते समय लाइव, ऑफ़लाइन पढ़ने के लिए वहाँ एन्क्रिप्टेड रखे हुए, और खोजने लायक।</string>
+    <string name="share_app_step_get">कंप्यूटर पर Mac या Windows के लिए Folio यहाँ से डाउनलोड करें:</string>
+    <string name="share_app_step_wifi">कंप्यूटर को इसी डिवाइस वाले Wi-Fi से जोड़ें।</string>
+    <string name="share_app_step_start">यहाँ “%1$s” पर टैप करें।</string>
+    <string name="share_app_step_connect">कंप्यूटर पर Folio खोलें, “टैबलेट से नोट लाएँ” चुनें, फिर यह डिवाइस। अगर दोनों पर एक ही कोड दिखे, तो दोनों पर पुष्टि करें।</string>
+    <string name="share_app_start">मेरे नोट्स दिखाएँ</string>
     <string name="share_step_wifi">कंप्यूटर या फ़ोन को इसी डिवाइस वाले Wi-Fi से जोड़ें।</string>
     <string name="share_step_open">कंप्यूटर या फ़ोन पर Chrome या Edge में यह पेज खोलें:</string>
     <string name="share_step_type">फिर वहाँ यह पता लिखें:</string>

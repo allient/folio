@@ -6,6 +6,7 @@
     "dev": "bunx --bun astro dev",
     "build": "bunx --bun astro build && bun scripts/agent-files.mjs && bun scripts/viewer.mjs",
     "preview": "bunx --bun astro preview",
+    "test": "bun test worker",
     "check": "bunx --bun astro check",
     "deploy": "bunx wrangler deploy"
   },

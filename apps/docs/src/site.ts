@@ -23,6 +23,8 @@ export const KEYWORDS = [
 	'offline notes app',
 	'whiteboard app for video calls',
 	'see tablet notes on a computer',
+	'Android tablet notes on Mac',
+	'Android tablet notes on Windows',
 ];
 
 // Answers for the landing page FAQ and its FAQPage structured data (Google and AI assistants read both).
@@ -57,7 +59,11 @@ export const FAQ = [
 	},
 	{
 		q: 'Can I see my notes on a computer?',
-		a: 'Yes, with FolioDrop. Tap + and then FolioDrop on the tablet, open folio.allient.io/view in Chrome or Edge on a computer in the same network, type the address the tablet shows and compare the six-digit code. You can watch notes being written, organise your library, download notes as PDF or .folio files and upload PDF, EPUB, Word and PowerPoint files. The connection is direct and encrypted; nothing is stored on a server.',
+		a: 'Yes, in a browser or in an app. With FolioDrop, tap + and then FolioDrop on the tablet, open folio.allient.io/view in Chrome or Edge on a computer in the same network, type the address the tablet shows and compare the six-digit code. You can watch notes being written, organise your library, download notes as PDF or .folio files and upload PDF, EPUB, Word and PowerPoint files. The connection is direct and encrypted; nothing is stored on a server.',
+	},
+	{
+		q: 'Is there a Folio app for Mac and Windows?',
+		a: 'Yes. Folio for Mac runs on Apple silicon and Intel Macs, and Folio for Windows is in beta. The app shows the notes on your tablet live, keeps an encrypted copy on the computer to read without the tablet, searches it, saves PDFs and sends files to the tablet. It reads notes and does not edit them. Download it at folio.allient.io/desktop; it connects over your own network, with no account.',
 	},
 	{
 		q: 'Can I export only some pages of a notebook?',

@@ -42,7 +42,7 @@ class UpdatesTest {
         assertNull(newest(release("1.0.59", ",\"draft\":true"), release("1.0.60", ",\"prerelease\":true"), release("1.0.61", digest = "none"), release("9.9"), """{"tag_name":"v2.0.0"}"""))
         val update = newest(release("1.0.59"))!!
         assertEquals("https://github.com/allient/folio/releases/download/v1.0.59/Folio-Desktop-1.0.59-mac-apple-silicon.dmg", update.address)
-        assertEquals("mac-apple-silicon.dmg", Update.installerEnd("Mac OS X", "aarch64")); assertNull(Update.installerEnd("Mac OS X", "x86_64")); assertEquals("windows.exe", Update.installerEnd("Windows 11", "amd64"))
+        assertEquals("mac-apple-silicon.dmg", Update.installerEnd("Mac OS X", "aarch64")); assertEquals("mac-intel.dmg", Update.installerEnd("Mac OS X", "x86_64")); assertNull(Update.installerEnd("Linux", "amd64")); assertEquals("windows.exe", Update.installerEnd("Windows 11", "amd64"))
     }
 
     private inner class Source(var all: () -> JArray = { list(release("1.0.59")) }, var file: ByteArray = bytes) : UpdateSource {

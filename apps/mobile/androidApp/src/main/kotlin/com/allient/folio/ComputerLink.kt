@@ -321,6 +321,8 @@ internal fun ComputerLinkContent(allowed: Boolean, state: LinkState, address: St
                             else -> {
                                 Heading(stringResource(R.string.link_waiting))
                                 Body(if (address == null) stringResource(R.string.link_no_network) else stringResource(R.string.link_steps, name, address))
+                                // Someone who comes from Preferences for the first time may not have the app yet.
+                                if (computers.isEmpty()) { Body(stringResource(R.string.share_app_step_get)); LinkSlip(DESKTOP_PAGE, Modifier.padding(top = 8.dp).testTag("computer-link-download")) }
                             }
                         }
                     }

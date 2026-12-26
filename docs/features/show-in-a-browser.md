@@ -7,7 +7,7 @@ description: See your Folio notes and books in a browser on the same network, or
 
 ## Using it
 
-1. In Folio tap **+ → FolioDrop** (also in **Preferences**) for all notes, or a note's **More → Show in a browser** for that note only. There, a switch widens it to all notes. The window lists the steps.
+1. In Folio tap **+ → FolioDrop** (also in **Preferences**) for all notes, or a note's **More → Show in a browser** for that note only. There, a switch widens it to all notes. The window lists the steps. Its second tab is for the app on a computer: see [Folio for Mac and Windows](desktop-app.md).
 2. On the other device open `folio.allient.io/view` and type the address Folio shows. Chrome asks once for access to devices on the local network.
 3. Compare the six digits on both screens and tap **Same code**.
 

@@ -4,6 +4,14 @@
     <string name="share_title">Im Browser zeigen</string>
     <string name="share_detail">Live auf einem Computer oder Handy in deinem WLAN</string>
     <string name="share_drop_lead">Sieh deine Notizen und Bücher im Browser, ordne sie und lade von dort Dateien hoch. Alles geht direkt zwischen deinen Geräten hin und her, ohne Kabel und ohne Konto.</string>
+    <string name="share_tab_browser">Browser</string>
+    <string name="share_tab_app">App für Mac oder Windows</string>
+    <string name="share_app_lead">Deine Notizen in einer App auf dem Computer: live, während du schreibst, dort verschlüsselt gespeichert zum Lesen ohne Verbindung und mit Suche.</string>
+    <string name="share_app_step_get">Lade Folio für Mac oder Windows auf dem Computer hier herunter:</string>
+    <string name="share_app_step_wifi">Verbinde den Computer mit demselben WLAN wie dieses Gerät.</string>
+    <string name="share_app_step_start">Tippe hier auf „%1$s“.</string>
+    <string name="share_app_step_connect">Öffne Folio auf dem Computer, wähle „Notizen vom Tablet holen“ und dann dieses Gerät. Zeigen beide den gleichen Code, bestätige ihn auf beiden.</string>
+    <string name="share_app_start">Meine Notizen zeigen</string>
     <string name="share_step_wifi">Verbinde den Computer oder das Handy mit demselben WLAN wie dieses Gerät.</string>
     <string name="share_step_open">Öffne diese Seite auf dem Computer oder Handy in Chrome oder Edge:</string>
     <string name="share_step_type">Gib dort dann diese Adresse ein:</string>

@@ -89,6 +89,10 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
   <img src="apps/docs/src/assets/screenshots/foliodrop.png" width="720" alt="The Folio library in a browser, with folders, notebooks and an Upload button">
 </p>
 
+**Folio for Mac and Windows**
+- See your notes live on the computer, keep an encrypted copy to read and search without the tablet, save PDFs and send files to the tablet. It reads notes and does not edit them.
+- [Download it](https://folio.allient.io/desktop/) for Macs with Apple silicon or Intel, or for Windows (beta, not signed yet), then tap **+ → FolioDrop → Mac or Windows app** on the tablet. [How it works](docs/features/desktop-app.md).
+
 **Read with a pen in hand**
 - Open PDF and EPUB books, from the library or from other apps.
 - Optional folder mosaics with note, canvas and book previews: folder options → Edit folder → Mosaic.

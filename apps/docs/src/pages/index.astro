@@ -88,6 +88,7 @@ const jsonLd = [
 			'Handwriting to text in 300+ languages',
 			'Live whiteboards for video calls (Excalidraw)',
 			'FolioDrop: see, organise, download and upload notes and books from a browser on the same network, encrypted and without a cloud',
+			'Folio for Mac (Apple silicon and Intel) and Windows (beta): notes live on the computer, kept encrypted, searchable, read-only',
 			'Save or share a whole notebook or only selected pages as PDF',
 			'Smart backups and open .folio file format',
 			'Works offline, no account, no ads',
@@ -200,6 +201,22 @@ const gallery = [
 		</Container>
 	</Box>
 
+	<Box as="section" id="desktop" py={{ base: 8, md: 14 }} aria-labelledby="desktop-title">
+		<Container>
+			<Stack direction={{ base: 'column', md: 'row' }} align={{ base: 'stretch', md: 'center' }} gap={{ base: 4, md: 8 }}>
+				<Stack gap={2.5} class="desk__copy">
+					<h2 id="desktop-title">Or keep them close, on Mac and Windows.</h2>
+					<p>The Folio app for your computer shows each stroke after you write it, and keeps an encrypted copy so you can read and search your notes when the tablet is in your bag.</p>
+					<a class="button desk__button" href="/desktop/">Get Folio for Mac or Windows</a>
+					<p class="desk__note">Free. For Apple silicon and Intel Macs; Windows is in beta.</p>
+				</Stack>
+				<div class="desk__window">
+					<Browser src={shot('desktop')} alt="A handwritten page open in Folio on a computer, connected to the tablet" title="Folio" sizes="(min-width: 1200px) 42rem, 95vw" />
+				</div>
+			</Stack>
+		</Container>
+	</Box>
+
 	<Box as="section" surface="cream" py={{ base: 8, md: 12 }} aria-labelledby="details-title">
 		<Container>
 			<Stack gap={{ base: 4, md: 6 }}>
@@ -237,7 +254,7 @@ const gallery = [
 			<Stack direction={{ base: 'column', md: 'row' }} gap={{ base: 4, md: 10 }} align={{ base: 'stretch', md: 'start' }}>
 				<Stack gap={2} class="privacy__copy">
 					<h2 id="privacy-title">Your notes never leave your tablet.</h2>
-					<p>Folio has no account and no cloud. Your notes and books stay on your device, backups go to a folder you pick, and you can open them anywhere. FolioDrop shows them only to a browser you say yes to, on your own network.</p>
+					<p>Folio has no account and no cloud. Your notes and books stay on your device, backups go to a folder you pick, and you can open them anywhere. Only a browser or a computer you say yes to can see them, on your own network.</p>
 				</Stack>
 				<Grid as="dl" columns={{ base: 1, sm: 2 }} gap={{ base: 3, md: 4 }} class="privacy__facts">
 					<div><dt>No sign-in</dt><dd>Open the app and write.</dd></div>
@@ -455,6 +472,27 @@ const gallery = [
 	.drop__note {
 		max-width: 44rem;
 		font-size: var(--text-base);
+	}
+
+	.desk__copy {
+		flex: 1 1 0;
+		max-width: 30rem;
+	}
+	.desk__copy h2 {
+		font-size: var(--text-4xl);
+	}
+	.desk__copy p {
+		color: var(--folio-muted);
+	}
+	.desk__copy .desk__note {
+		font-size: var(--text-sm);
+	}
+	.desk__button {
+		align-self: flex-start;
+	}
+	.desk__window {
+		flex: 1.4 1 0;
+		min-width: 0;
 	}
 
 	.section-title {

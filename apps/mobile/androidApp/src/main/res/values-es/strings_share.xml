@@ -4,6 +4,14 @@
     <string name="share_title">Mostrar en un navegador</string>
     <string name="share_detail">Mírala en vivo en un ordenador o teléfono de tu wifi</string>
     <string name="share_drop_lead">Ve tus notas y libros en un navegador, organízalos y carga archivos desde allí. Todo pasa directamente entre tus dispositivos, sin cable ni cuenta.</string>
+    <string name="share_tab_browser">Navegador</string>
+    <string name="share_tab_app">App para Mac o Windows</string>
+    <string name="share_app_lead">Tus notas en una app de tu ordenador: en vivo mientras escribes, guardadas allí cifradas para leerlas sin conexión y con búsqueda.</string>
+    <string name="share_app_step_get">En el ordenador, descarga Folio para Mac o Windows desde:</string>
+    <string name="share_app_step_wifi">Conecta el ordenador al mismo wifi que este dispositivo.</string>
+    <string name="share_app_step_start">Toca «%1$s» aquí.</string>
+    <string name="share_app_step_connect">En el ordenador, abre Folio y elige «Traer notas de la tableta» y luego este dispositivo. Si los dos muestran el mismo código, confírmalo en ambos.</string>
+    <string name="share_app_start">Mostrar mis notas</string>
     <string name="share_step_wifi">Conecta el ordenador o teléfono al mismo wifi que este dispositivo.</string>
     <string name="share_step_open">En el ordenador o teléfono, abre esta página en Chrome o Edge:</string>
     <string name="share_step_type">Luego escribe allí esta dirección:</string>

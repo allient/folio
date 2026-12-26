@@ -5,14 +5,14 @@ description: An early first version opens Folio files read-only. Connected to th
 
 # Desktop app
 
-**Status: early first version, not released** (branch `feature/desktop-app`, 2026-12-23). The rest of this page is the plan.
+**Status: released with Folio 1.0.61** for Mac (Apple silicon and Intel) and Windows (beta). For people who use it: [Folio for Mac and Windows](../features/desktop-app.md). This page is how it works, and the plan it came from.
 
 ## What works now
 
 `apps/mobile/desktopApp`, run with `just desktop`:
 
 - Opens a `.folio` or `.knotes` file (a notebook or a whole library backup) with the button, by dropping it on the window or, once installed, with a double click. A damaged or unsafe file shows a message and changes nothing.
-- **Get notes from tablet**: connects to an Android device on the same network whose **Show on a computer** screen is open, and shows its notes, live. That screen is hidden until this app is ready: holding the picture at the top of the **FolioDrop** window for 3 seconds opens it. See [Connected to the tablet](#connected-to-the-tablet).
+- **Get notes from tablet**: connects to an Android device on the same network whose **Show on a computer** screen is open, and shows its notes, live. It opens from the **Mac or Windows app** tab of **FolioDrop** and from Preferences. See [Connected to the tablet](#connected-to-the-tablet).
 - **Follow**: the note open on the tablet opens here and its page is followed, while it is written. Turning a page, scrolling or opening another note stops that; the **Follow** button starts it again. The library marks the open note.
 - **Upload files** (`Upload.kt`), with the green **+** at the bottom right as on the tablet, or Ctrl / Command U: a window asks whether they become a book (PDF, EPUB), a notebook (also Word and PowerPoint, with their exact look or as editable text) or are a Folio file; then the system's dialog chooses them. They go to the folder that is open, one after the other, with progress and a result. Files dropped on the window skip the question: PDF and EPUB become books, Word and PowerPoint notebooks, and a Folio file is opened here. A backup of a whole library is refused with the way to restore it on the tablet. Without a connection it asks for the tablet first.
 - **Save as PDF**: the notebook, the page on the screen or chosen pages (`PagesDialog.kt`; Shift takes a row of them), with the system's dialog, also from the kept copy. Each page is a picture 2400 pixels wide, because Skiko has no PDF support: its text can't be selected. An infinite canvas is one page.
@@ -31,7 +31,7 @@ description: An early first version opens Folio files read-only. Connected to th
 
 The kept copy (`KeptLibrary`, `EncryptedFile`) is in the app's data folder: one file, `library.enc`, for an opened file, or the folder `notes` for a tablet (`KeptNotes`: one file for each page and picture, named with a keyed hash, and an index replaced at once after them, so a broken-off update leaves the old library whole). Both are AES-256-GCM in 64 KB pieces, each tied to its place, so a changed or cut-off file is refused. The key is random, made on this computer, read once while Folio runs (`ReadOnceVault`), and lives in the macOS login keychain or, on Windows, in a file protected by the Windows account (DPAPI). So the person's login opens the notes, and there is no password to forget. A copy whose key is gone cannot be read, by anyone; the original on the tablet is untouched and is opened again. It protects a lost disk, a copied file or another account, not a computer where someone is already logged in as the person.
 
-Installers: `just desktop-dmg` makes the Mac one (80 MB, with its own Java) in `desktopApp/build/compose/binaries/main/dmg`. It is not signed: another Mac refuses it until it is signed with a Developer ID and notarized. Until then macOS also asks, after each new build, whether Folio may read its key in the Keychain (**Always Allow**); the kept notes show once that is answered. The Windows one (`:desktopApp:packageMsi`) has to be built on Windows. A version tag builds both on GitHub and adds them to its Release (`.github/workflows/release.yml`, job `desktop`) when `desktopApp/` or `link/` changed since the tag before. `./gradlew :desktopApp:sampleLibrary` writes a library with one of everything to try. After adding a dependency, run `:desktopApp:suggestRuntimeModules` and update `modules(…)`, or the installed app may lack a part of Java that `just desktop` has.
+Installers: `just desktop-dmg` makes the Mac one (80 MB, with its own Java) in `desktopApp/build/compose/binaries/main/dmg`. It is not signed (only the release workflow signs), so another Mac refuses it, and macOS asks, after each new build, whether Folio may read its key in the Keychain (**Always Allow**); the kept notes show once that is answered. The Windows one (`:desktopApp:packageMsi`) has to be built on Windows. A version tag builds both on GitHub and adds them to its Release (`.github/workflows/release.yml`, job `desktop`) when `desktopApp/` or `link/` changed since the tag before. `./gradlew :desktopApp:sampleLibrary` writes a library with one of everything to try. After adding a dependency, run `:desktopApp:suggestRuntimeModules` and update `modules(…)`, or the installed app may lack a part of Java that `just desktop` has.
 
 How it draws: each page is recorded once on a worker (`PagePictures`) and replayed by the GPU at any zoom; an R-tree in the recording skips what is off the screen. On an Apple silicon Mac (Metal), 10,000 strokes move at 60 frames a second (`./gradlew :desktopApp:measureFrames`). `AndroidLookTest` compares every pen with a picture Android drew: pencil, chalk, spray and paint brush are the same; the pens drawn by Jetpack Ink on Android differ in 2 to 6 % of their ink, mostly at the edges.
 
@@ -83,7 +83,6 @@ Start with the first. DOCX is possible only for typed text: ink and shapes would
 - A picture that was missing, damaged in the kept copy or refused is asked for again when its note changes and at the next connection. When the kept copy can't be written (a full disk) the computer says so, the older copy stays whole, and the notes go on live.
 - Known limits: one new computer is asked about at a time, for up to two minutes, and others wait; the codes must be agreed on within that time; what is written is shown when the pen lifts; a picture missing on the tablet too is asked for again with each change; a computer keeps the pairing of a tablet that forgot it.
 - Android 17 asks for the local network permission on that screen; macOS asks once too.
-- Before a release with this: publish the privacy policy text, and review the store listing and the Data safety form.
 
 ## Connecting the two: the plan
 
@@ -117,14 +116,14 @@ Built (`Updates.kt`, `UpdateDialog.kt`, `MacMenu.kt`). **Check for Updates…** 
 - **Mac:** the new app is unpacked beside the old one. **Restart to update** closes Folio, changes their places and opens the new one; if that fails, the old one is put back. When Folio runs from the disk image or can't write there, it opens the installer and says what to do.
 - **Windows:** **Restart to update** is **Close Folio and install** there: it opens the installer, which replaces the old version; the person opens Folio again. Not tested on Windows yet; if an assistant is using Folio (`Folio --mcp`), the installer may ask to close that too.
 - **Windows** starts the app again for each double-clicked file: that one hands the file to the Folio that is open and ends (`OneFolio`), so two never use the same kept notes.
-- **Until Folio is signed**, the hash comes from the same place as the file, so it finds a damaged download but not a break-in at GitHub. After an update macOS also asks again for the key of the kept notes, as the new app counts as another one. Sign it before the desktop app is announced.
+- **Until Folio is signed**, the hash comes from the same place as the file, so it finds a damaged download but not a break-in at GitHub. After an update macOS also asks again for the key of the kept notes, as the new app counts as another one.
 - A version gets here when a tag is released whose `desktopApp/` or `link/` changed. The first version with this can't be updated to by older ones: they have to be replaced by hand.
 
 ### Building the installers
 
-When `apps/mobile/desktopApp` or `apps/mobile/link` changed since the last release with both installers, the job `desktop` tests the desktop app and builds `Folio-Desktop-X.Y.Z-mac-apple-silicon.dmg` and `Folio-Desktop-X.Y.Z-windows.exe`, without any secret. They join the same GitHub Release, `SHA256SUMS.txt` and attestation. If one fails, the Android release goes on without it and the next tag builds both again. A published release can't be changed, so look at the installers before approving `production`.
+When `apps/mobile/desktopApp` or `apps/mobile/link` changed since the last release with all three installers, the job `desktop` tests the desktop app and builds `Folio-Desktop-X.Y.Z-mac-apple-silicon.dmg`, `…-mac-intel.dmg` and `…-windows.exe`, without any secret. Each is built on a machine of its own kind, because it holds Java and Skia for that machine; GitHub has Intel Macs (`macos-15-intel`) until about August 2027. They join the same GitHub Release, `SHA256SUMS.txt` and attestation. If one fails, the Android release goes on without it and the next tag builds all of them again. A published release can't be changed, so look at the installers before approving `production`.
 
-**The Mac installer is signed** by the job `sign-mac` with `scripts/sign-mac-installer.sh`: every program and library in it, also those inside `.jar` files, then Apple checks it (notarization) and its answer is put into the app and the `.dmg`. The job runs no build and never the app, as both hold code of others; `check-mac` then opens the result on another machine, without secrets, and only what passes there is published. Its secrets are in the GitHub environment `desktop-signing`, which needs an approval and takes only `main`, `development` and `v*` tags:
+**The Mac installers are signed** by the job `sign-mac` with `scripts/sign-mac-installer.sh`: every program and library in it, also those inside `.jar` files, then Apple checks it (notarization) and its answer is put into the app and the `.dmg`. The job runs no build and never the app, as both hold code of others; `check-mac` then opens each result on another machine of its kind, without secrets, and only what passes there is published. Its secrets are in the GitHub environment `desktop-signing`, which needs an approval and takes only `main`, `development` and `v*` tags:
 
 | Secret | What it is |
 |---|---|
@@ -133,7 +132,7 @@ When `apps/mobile/desktopApp` or `apps/mobile/link` changed since the last relea
 
 A new certificate has to be of the same Apple team: Folio refuses an update of another maker.
 
-**To try the installers without a release:** Actions → Release → Run workflow, `desktop_only` on. It builds them as version 1.0.0, publishes nothing and keeps them as artifacts of the run for a week. On `main` and `development` the Mac one is signed too, after an approval; on other branches it stays unsigned (`unsigned-mac`; the signed one is `signed-mac`). To try the script alone: `scripts/sign-mac-installer.sh in.dmg out.dmg -` signs without a certificate.
+**To try the installers without a release:** Actions → Release → Run workflow, `desktop_only` on. It builds them as version 1.0.0, publishes nothing and keeps them as artifacts of the run for a week. On `main` and `development` the Mac ones are signed too, after an approval; on other branches they stay unsigned (`unsigned-mac-…`; the signed ones that passed are `checked-mac-…`). To try the script alone: `scripts/sign-mac-installer.sh in.dmg out.dmg -` signs without a certificate.
 
 **The Windows installer is not signed yet**, so Windows warns before opening it.
 
@@ -177,5 +176,5 @@ Folio says that notes never leave the device. Sending them to the person's own c
 
 ## Open questions
 
-- Installers have to be signed: an Apple developer account for macOS and a certificate for Windows.
+- The Windows installer has to be signed: it needs a certificate.
 - Which name and price, if any, the desktop app has.
