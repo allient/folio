@@ -93,4 +93,22 @@
     <string name="error_handwriting_language">इस भाषा में हैंडराइटिंग समर्थित नहीं है।</string>
     <string name="error_template_page">यहाँ टेम्पलेट नहीं लग सकता: इम्पोर्ट की गई पेज इमेज उसे ढक देगी, या पेज में पहले से 10 लेयर हैं।</string>
     <string name="error_custom_template_limit">आप अपने %1$d तक टेम्पलेट रख सकते हैं। नया जोड़ने के लिए एक हटाएँ।</string>
+    <string name="error_anki_not_anki">यह Anki डेक नहीं है।</string>
+    <string name="error_anki_damaged">Anki डेक पढ़ा नहीं जा सका। इसे Anki से फिर एक्सपोर्ट करके दोबारा कोशिश करें।</string>
+    <string name="error_anki_empty">इस Anki डेक में दिखाने को कोई कार्ड नहीं है।</string>
+    <string name="error_anki_too_many">इस डेक में %1$d कार्ड हैं। Folio एक बार में %2$d तक इंपोर्ट कर सकता है: Anki से छोटा डेक एक्सपोर्ट करें।</string>
+    <string name="error_backup_password">यह पासवर्ड बैकअप नहीं खोलता।</string>
+    <string name="error_backup_newer">यह बैकअप Folio के नए संस्करण से बना है। Folio अपडेट करें और फिर कोशिश करें।</string>
+    <string name="error_backup_password_lost">Folio अब बैकअप पासवर्ड का उपयोग नहीं कर सकता, इसलिए कोई बैकअप नहीं बना। पासवर्ड बंद करें और फिर से सेट करें।</string>
+    <string name="error_backup_password_set">पासवर्ड सेट नहीं हो सका। फिर कोशिश करें।</string>
+    <string name="error_sync_folder">Folio सिंक फ़ोल्डर पढ़ या लिख नहीं सका। यह फिर कोशिश करेगा।</string>
+    <string name="error_sync_access">Folio के पास अब सिंक फ़ोल्डर की पहुँच नहीं है। इसे फिर चुनें।</string>
+    <string name="error_sync_password">फ़ोल्डर की कुछ फ़ाइलें दूसरे पासवर्ड से लॉक हैं। फ़ोल्डर फिर चुनें और वह पासवर्ड डालें।</string>
+    <string name="error_sync_failed">सिंक पूरा नहीं हो सका। फिर कोशिश की जाएगी।</string>
+    <string name="error_sync_newer">यह फ़ोल्डर Folio के नए संस्करण से बनाया गया है। इस डिवाइस पर Folio अपडेट करें।</string>
+    <string name="error_sync_unsaved">Folio अभी आपके नोट सेव कर रहा है। इसके बाद सिंक शुरू होगा।</string>
+    <plurals name="error_sync_some">
+        <item quantity="one">%1$d आइटम अभी सिंक नहीं हो सका। शायद वह अभी आ रहा है। Folio फिर कोशिश करेगा।</item>
+        <item quantity="other">%1$d आइटम अभी सिंक नहीं हो सके। शायद वे अभी आ रहे हैं। Folio फिर कोशिश करेगा।</item>
+    </plurals>
 </resources>

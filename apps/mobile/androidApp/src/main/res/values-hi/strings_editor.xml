@@ -17,7 +17,6 @@
     <string name="editor_error_sticker">यह स्टिकर बनाया नहीं जा सका।</string>
     <string name="editor_error_no_app">यह फ़ाइल खोलने के लिए कोई ऐप उपलब्ध नहीं है।</string>
     <string name="editor_error_play_recording">यह रिकॉर्डिंग चलाई नहीं जा सकी।</string>
-    <string name="editor_notebook_saved">नोटबुक सेव हो गई।</string>
     <string name="editor_sheet_templates">टेम्पलेट</string>
     <string name="editor_sheet_pens">पेन</string>
     <string name="editor_sheet_erase_layer_ink">लेयर की इंक मिटाएं</string>
@@ -52,10 +51,10 @@
     <string name="editor_rail_stickers">स्टिकर</string>
     <string name="editor_rail_sticky">स्टिकी</string>
     <string name="editor_rail_ruler">रूलर</string>
-    <string name="editor_rail_page">पेज</string>
+    <string name="editor_rail_page">लेआउट</string>
     <string name="editor_rail_text">टेक्स्ट</string>
     <string name="editor_rail_insert">जोड़ें</string>
-    <string name="editor_rail_page_add">पेज +</string>
+    <string name="editor_rail_page_add">पेज जोड़ें</string>
     <string name="editor_rail_share">शेयर</string>
     <string name="editor_tool_page_layout">पेज लेआउट</string>
     <string name="editor_more">और</string>
@@ -150,7 +149,6 @@
     <string name="editor_rail_study">अभ्यास</string>
     <string name="editor_study_title">अध्ययन</string>
     <string name="editor_cover">आवरण</string>
-    <string name="editor_cover_detail">ख़ुद को परखने के लिए पेज का कुछ हिस्सा छिपाएँ</string>
     <string name="editor_study_draw">आवरण बनाएँ</string>
     <string name="editor_study_draw_detail">किसी शब्द को छिपाने के लिए उस पर खींचें</string>
     <string name="editor_study_mode">अभ्यास करें</string>
@@ -177,20 +175,12 @@
     <string name="editor_save">सेव करें</string>
     <string name="editor_tags_for_notebook">इस नोटबुक के टैग</string>
     <string name="editor_remove_tag">टैग %1$s हटाएं</string>
-    <string name="editor_insert_table_detail">ऐसी बदली जा सकने वाली टेबल जोड़ें जो उस पर लिखी इंक को साथ रखे</string>
-    <string name="editor_stickers_detail">पेज पर इमोजी स्टिकर लगाएं</string>
     <string name="editor_sticky_note">स्टिकी नोट</string>
-    <string name="editor_sticky_note_detail">ऐसा रंगीन नोट लगाएं जिस पर आप लिख सकें</string>
     <string name="editor_image">इमेज</string>
-    <string name="editor_image_detail">मौजूदा पेज पर इमेज लगाएं</string>
     <string name="editor_link_notes">नोट्स से लिंक करें</string>
-    <string name="editor_link_notes_detail">किसी दूसरी नोटबुक के पेज का लिंक जोड़ें</string>
     <string name="editor_link_file">फ़ाइल से लिंक करें</string>
-    <string name="editor_link_file_detail">किसी लोकल फ़ाइल का रेफ़रेंस जोड़ें</string>
     <string name="editor_link_website">वेबसाइट से लिंक करें</string>
-    <string name="editor_link_website_detail">पेज पर वेबसाइट का URL जोड़ें</string>
     <string name="editor_attachment">अटैचमेंट</string>
-    <string name="editor_attachment_detail">इस नोटबुक के साथ एक लोकल कॉपी रखें</string>
     <string name="editor_stop_recording">रिकॉर्डिंग रोकें</string>
     <string name="editor_record_audio">ऑडियो रिकॉर्ड करें</string>
     <string name="editor_no_attachments">अभी कोई अटैचमेंट नहीं है।</string>
@@ -252,7 +242,6 @@
     <string name="editor_touch_zoom">छूकर ज़ूम करें</string>
     <string name="editor_swipe_pages">पेज बदलने के लिए बाएं/दाएं स्वाइप करें</string>
     <string name="editor_long_press_select">चुनने के लिए देर तक दबाएं</string>
-    <string name="editor_toolbar_show_tools">साइड रेल पर टूल दिखाएं</string>
     <string name="editor_toolbar_on_right">टूलबार दाईं ओर</string>
     <string name="editor_customize_toolbar">टूलबार कस्टमाइज़ करें</string>
     <string name="editor_layout_single_page">एक पेज</string>
@@ -347,7 +336,6 @@
     <string name="editor_finish">समाप्त करें</string>
     <string name="editor_close_player">प्लेयर बंद करें</string>
     <string name="editor_play">चलाएं</string>
-    <string name="editor_stop">बंद करें</string>
     <string name="editor_release_to_add_page">पेज जोड़ने के लिए छोड़ें</string>
     <string name="editor_swipe_to_add_page">पेज जोड़ने के लिए स्वाइप करें</string>
     <plurals name="editor_pin_count">
@@ -398,7 +386,6 @@
     <string name="pen_action_next_page">अगला पेज</string>
     <string name="pen_action_previous_page">पिछला पेज</string>
     <string name="editor_take_photo">फ़ोटो लें</string>
-    <string name="editor_take_photo_detail">कैमरे से फ़ोटो लेकर पेज पर रखें</string>
     <string name="editor_error_camera">फ़ोटो नहीं ली जा सकी</string>
     <string name="editor_reorder_done">हो गया</string>
     <string name="editor_toolbar_reorder_hint">क्रम बदलने के लिए ⠿ खींचें</string>
@@ -528,9 +515,7 @@
     <string name="stamps_music">संगीत</string>
     <string name="editor_rail_stamps">स्टैम्प</string>
     <string name="editor_stamps_title">स्टैम्प</string>
-    <string name="editor_stamps_detail">तैयार चित्र जिन्हें रंग, आकार और मिटाना बदल सकते हैं</string>
     <string name="editor_code_block">कोड ब्लॉक</string>
-    <string name="editor_code_block_detail">लाइन नंबर और रंगीन कीवर्ड के साथ मोनोस्पेस</string>
     <string name="editor_convert_as_code">कोड ब्लॉक के रूप में</string>
     <string name="timer_title">टाइमर</string>
     <string name="timer_detail">Crazy 8s राउंड या फ़ोकस सत्र</string>
@@ -547,4 +532,18 @@
     <string name="editor_drawing_scale">ड्रॉइंग स्केल</string>
     <string name="editor_drawing_scale_detail">%1$s · आयाम रेखाएँ असली लंबाई दिखाती हैं</string>
     <string name="editor_drawing_scale_help">पेज की छोटी भुजा 210 mm (A4) मानी जाती है। आयाम रेखा बनाएँ (आकृतियाँ → माप), वह इस स्केल पर अपनी लंबाई लिखेगी।</string>
+    <string name="lecture_title">रिकॉर्डिंग का पाठ</string>
+    <string name="lecture_intro">Folio इसी डिवाइस पर रिकॉर्डिंग सुनकर बोली गई बातें लिखता है। कुछ भी कहीं नहीं भेजा जाता। पूरा होने तक Folio खुला रखें।</string>
+    <string name="lecture_start">लिखें</string>
+    <string name="lecture_again">फिर से लिखें</string>
+    <string name="lecture_language">बोली गई भाषा: %1$s</string>
+    <string name="lecture_downloading">स्पीच मॉडल डाउनलोड हो रहा है। यह एक ही बार होता है।</string>
+    <string name="lecture_working">सुन रहा है। आप इसे बंद करके लिखना जारी रख सकते हैं।</string>
+    <string name="lecture_add_pages">नए पन्नों पर रखें</string>
+    <string name="lecture_copy">पाठ कॉपी करें</string>
+    <string name="lecture_needs_android">इसके लिए Android 12 या नया चाहिए।</string>
+    <string name="lecture_unavailable">इस डिवाइस पर इस भाषा के लिए बोली को टेक्स्ट में बदलना उपलब्ध नहीं है।</string>
+    <string name="lecture_silent">इस रिकॉर्डिंग में कोई शब्द सुनाई नहीं दिया।</string>
+    <string name="lecture_stopped_early">यह अंत से पहले रुक गया। अब तक लिखा हुआ रखा गया है।</string>
+    <string name="lecture_failed">रिकॉर्डिंग लिखी नहीं जा सकी। स्पीच मॉडल डाउनलोड करने के लिए Folio खुला और कनेक्टेड रखें, फिर कोशिश करें।</string>
 </resources>

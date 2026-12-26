@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_all_tools">Alle Tools</string>
+    <string name="editor_quick_width">Strichstärke %1$d von 3</string>
+    <string name="editor_quick_colour">Farbe %1$d</string>
+    <string name="editor_quick_more">Weitere Stiftoptionen</string>
+    <string name="editor_tools_write">Schreiben und zeichnen</string>
+    <string name="editor_tools_add">Zur Seite hinzufügen</string>
+    <string name="editor_tools_page">Seiten und Ansicht</string>
+    <string name="editor_tools_more">Lernen und Einstellungen</string>
+    <string name="editor_more_notebook">Notizbuch</string>
+    <string name="editor_more_page">Diese Seite</string>
+    <string name="editor_more_canvas">Diese Fläche</string>
+    <string name="editor_more_view">Ansicht und Werkzeuge</string>
+    <string name="editor_insert_media">Bilder, Ton und Dateien</string>
+    <string name="editor_insert_page">Auf der Seite</string>
+    <string name="editor_insert_links">Links</string>
+    <string name="editor_tools_side">Werkzeuge an der Seite zeigen</string>
+</resources>

@@ -3,7 +3,7 @@ title: "Local storage and portable backups"
 description: "Where Folio keeps notebooks and books on the device, how Trash and smart backups work, and the limits on importing files."
 ---
 
-Folio stores notes on the Android device. It has no application account, sync service, network storage, or Internet permission. The manifest sets `android:allowBackup="false"` to disable Android's ordinary automatic app backup; manual `.folio` exports provide the portable backup workflow. Device transfer behavior can also depend on the Android version and manufacturer.
+Folio stores notes on the Android device. It has no account, server or network storage. Notes leave the app's private storage only through an export, or for a backup or [sync](/features/lock-and-sync/) folder the user chose. The manifest sets `android:allowBackup="false"` to disable Android's ordinary automatic app backup; manual `.folio` exports provide the portable backup workflow. Device transfer behavior can also depend on the Android version and manufacturer.
 
 ## Saved data
 
@@ -15,6 +15,9 @@ Folio stores notes on the Android device. It has no application account, sync se
 | App-private preferences `home-preferences` | Library look and behaviour: `accent`, `corners`, `view_mode`, `sort`, `start_fullscreen` and `trash_retention_days` (7, 30, or 0 for never). Unknown values fall back to the defaults. |
 | App-private `cache/exports/` | Temporary PDF, PNG, and `.folio` export files before saving or sharing. Android may clear cache files. |
 | App-private `cache/pdf-import-*.pdf` | Bounded temporary copy of a selected PDF, providing the seekable descriptor required by Android's PDF renderer. Deleted after import, including failure. |
+| App-private preferences `study` | The study summary (when cards are due, what was open last) for the reminder and the widget, and the reminder's time. |
+| App-private preferences `sync`, `noBackupFilesDir/sync/memory.json` | The sync folder, and the version of each notebook and folder that was last in step with it. |
+| App-private preferences `backup-password`, `sync-password` | Keys made from the passwords, wrapped by a key in the Android Keystore. Never the passwords themselves. |
 | Legacy `files/knotes-notebooks.json` | Earlier library imported once into SQLite. Migration is transactional and leaves this original file in place. The database migration marker prevents reimporting it. |
 
 `NotebookViewModel` retains in-memory notebooks across activity recreation. One background executor loads and writes local data. Edits enqueue immutable snapshots; the save queue replaces superseded pending snapshots and commits the newest one. SQLite transactions keep note/page updates together. The editor reports saving while the latest write is pending and exposes write errors.
@@ -99,10 +102,10 @@ Image import copies the selected image and places it proportionally within a pag
 
 ## File access and safeguards
 
-Android's Storage Access Framework lets the user choose files to import and destinations to save. Knotes copies imported content into its own storage and does not require broad filesystem permission or permanent access to the original document. The only runtime permission in this implementation is microphone access for optional audio recording.
+Android's Storage Access Framework lets the user choose files to import and destinations to save. Knotes copies imported content into its own storage and does not require broad filesystem permission or permanent access to the original document. The only runtime permissions are the microphone, for optional audio recording, and notifications (Android 13 and later), for the optional study reminder.
 
 Sharing uses a non-exported FileProvider scoped to `files/media/` and `cache/exports/`. The receiving app gets temporary read access to the chosen file. Selecting a save destination or a share target delegates that user-selected file to Android and the chosen provider or receiving app.
 
 Backup import rejects unexpected ZIP file entries, traversal names, duplicate media entries, and missing referenced assets. It limits entries to 20,000, each asset to 128 MiB, and all uncompressed notebook JSON and assets together to 2 GiB. Notebook JSON is read page by page: one page may take up to 128 MiB, and a notebook's own fields, a manifest, or `library.json` without its reader annotations (folders and book details) up to 32 MiB. `library.json` is also read piece by piece: one annotation may take up to 16 Mi characters and one book's own fields up to 4 Mi, so annotations are bounded only by the 2 GiB total. Export applies the same limits. A library restore merges reader data last, in one database transaction, so a bad entry, lack of memory or a cancellation leaves the reader database unchanged; books are matched by content hash and existing annotations are never overwritten. Asset paths in imported JSON must refer to files supplied by the archive. Failed imports remove their staging directory. Copied attachments are capped at 128 MiB; a PDF or EPUB imported as a notebook may be up to 1 GiB (its temporary copy is deleted after the pages are made); failed image/PDF imports remove partially created media.
 
-Exported files are ordinary unencrypted PDF, PNG, or `.folio` ZIP files. Private Android app storage protects the live library through the app sandbox; the application does not add a separate encryption or password layer. The app-level encryption work is tracked in `docs/portable-format.md` for a later phase.
+Exported files are ordinary unencrypted PDF, PNG, or `.folio` ZIP files, except library backups when **Protect backups with a password** is on. Private Android app storage protects the live library through the app sandbox; the application does not encrypt it again. **Lock Folio** keeps people out of the app but does not change what is stored. See [Folio portable format](/architecture/portable-format/) for protected files.

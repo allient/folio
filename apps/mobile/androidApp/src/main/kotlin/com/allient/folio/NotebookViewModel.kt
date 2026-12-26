@@ -18,6 +18,9 @@ internal enum class RecordingStatus { Idle, Starting, Recording, Pausing, Paused
 /** A Word or PowerPoint import waiting for the user to allow downloading fonts for [systems] (the phone lacks them). */
 internal data class FontDownloadPrompt(val uri: Uri, val kind: OfficeRenderer.Kind, val systems: List<WritingSystem>, val editableText: Boolean = true, val folderId: String? = null, val landscape: Boolean? = null)
 
+/** A protected library backup waits for its password; [wrong] after one that did not open it. */
+internal data class LibraryPasswordPrompt(val uri: Uri, val wrong: Boolean = false)
+
 /**
  * A Word or PowerPoint file waiting for the user to choose editable text or an exact picture. [landscape] is a
  * PowerPoint file's own orientation, offered as a choice; null (Word, or unreadable) offers none.
@@ -76,6 +79,8 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     internal var fontDownloadPrompt: FontDownloadPrompt? by mutableStateOf(null)
     internal var officeImportPrompt: OfficeImportPrompt? by mutableStateOf(null)
         private set
+    internal var libraryPasswordPrompt: LibraryPasswordPrompt? by mutableStateOf(null)
+        private set
     var recordingStatus: RecordingStatus by mutableStateOf(RecordingStatus.Idle)
         private set
     var recordingNotebookId: String? by mutableStateOf(null)
@@ -98,9 +103,10 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
      * Word and PowerPoint files ask first: [editableText] null means the user hasn't chosen editable text or an exact
      * picture yet; [allowFontDownload] null means the file hasn't been checked for fonts to download.
      */
-    private data class DocumentImport(val uri: Uri, val allowFontDownload: Boolean? = null, val editableText: Boolean? = null, val folderId: String? = null, val landscape: Boolean? = null)
+    private data class DocumentImport(val uri: Uri, val allowFontDownload: Boolean? = null, val editableText: Boolean? = null, val folderId: String? = null, val landscape: Boolean? = null, val title: String? = null)
+    private data class LibraryImport(val uri: Uri, val password: String? = null)
     private val waitingImports = java.util.ArrayDeque<DocumentImport>()
-    private val waitingLibraryImports = java.util.ArrayDeque<Uri>()
+    private val waitingLibraryImports = java.util.ArrayDeque<LibraryImport>()
     private val completedImports = linkedMapOf<String, Notebook>()
     private val files = NotebookFiles(application)
     private data class EditorImportRequest(val uri: Uri, val notebookId: String, val kind: String, val pageId: String?, val layerId: String, val drop: ImageDrop? = null,
@@ -113,18 +119,76 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     private val completedRecordings = linkedMapOf<String, CompletedRecording>()
     private var activeRecordingPlacement: RecordingPlacement? = null
     private val recorder = NotebookAudioRecorder(application, ::recordingCompleted)
+    private val lectureScope = kotlinx.coroutines.MainScope()
+    /** Writes recordings out as text; its result is saved with the recording. */
+    internal val lecture = LectureText(application, lectureScope) { recording, text ->
+        saveNotes(notebooks.map { note ->
+            if (note.attachments.none { it.id == recording }) note
+            else note.copy(updatedAt = System.currentTimeMillis(), attachments = note.attachments.map { if (it.id == recording) it.copy(transcript = text) else it })
+        })
+    }
     /** Stroke id to recording time for the recording underway; guarded by [lock]. */
     private val recordingInk = LinkedHashMap<String, Long>()
 
     private val core = LibraryCore(
         AndroidLibraryBackend(application, storage, writer), AndroidLibraryScheduler(main, worker), AndroidLibraryMessages(application),
-        beforeSave = ::noteInkWritten, onLoaded = ::startNextImport,
+        beforeSave = { noteInkWritten(it); notePurged(it) }, onLoaded = ::startNextImport,
+        onRead = { savedFolders = library.folders.mapTo(HashSet()) { it.id } },
     )
 
     init { core.start() }
 
     fun markOpened(id: String, pageId: String? = null) = core.markOpened(id, pageId)
     fun saveNotes(updated: List<Notebook>) = core.saveNotes(updated)
+
+    /** The folders of the last save, to see which were deleted for good since. */
+    private var savedFolders = emptySet<String>()
+    /** What was deleted for good is told to the other devices of a sync folder. */
+    private fun notePurged(updated: List<Notebook>) {
+        val folders = library.folders.mapTo(HashSet()) { it.id }
+        val kept = updated.mapTo(HashSet()) { it.id }
+        SyncStore(getApplication()).addPurged(notebooks.map { it.id }.filter { it !in kept } + savedFolders.filter { it !in folders })
+        savedFolders = folders
+    }
+
+    /** Only while the library is on screen: a notebook that is open, here or in the reader, is never replaced. */
+    var syncMayReplace = false
+    private val reloading get() = core.reloading
+
+    /** The library for [FolderSync], which works on another thread. */
+    internal val syncLibrary: SyncLibrary = object : SyncLibrary {
+        private fun <T> onMainNow(otherwise: T, block: () -> T): T {
+            check(Looper.myLooper() != Looper.getMainLooper())
+            val answer = java.util.concurrent.FutureTask { if (core.cleared) otherwise else block() }
+            main.post(answer)
+            return try { answer.get() } catch (error: java.util.concurrent.ExecutionException) { throw error.cause ?: error }
+        }
+        override fun read() = onMainNow(null) { if (loading || reloading || loadError != null || saveError != null) null else notebooks to library }
+        override fun purged() = SyncStore(getApplication()).purged
+        override fun settle(): Boolean = try {
+            worker.submit(java.util.concurrent.Callable { writer.flush() == null && !writer.hasUnsaved }).get()
+        } catch (_: java.util.concurrent.RejectedExecutionException) { false }
+
+        override fun replace(id: String, expected: Notebook?, replacement: Notebook, copy: Notebook?): Boolean = onMainNow(false) {
+            val current = notebooks.firstOrNull { it.id == id }
+            if (!syncMayReplace || reloading || current?.viewedAs(expected) != expected) return@onMainNow false
+            // The copy may already be here: another run made it.
+            val added = listOfNotNull(copy?.takeIf { made -> notebooks.none { it.id == made.id } })
+            val others = notebooks.filter { it.id != id }
+            val taken = (others + added).flatMapTo(HashSet()) { note -> note.pages.map { it.id } }
+            val next = replacement.copy(pages = replacement.pages.map { if (it.id in taken) it.copy(id = UUID.randomUUID().toString()) else it })
+            saveNotes(if (current == null) added + next + notebooks else added + notebooks.map { if (it.id == id) next else it })
+            true
+        }
+        override fun replace(expected: com.allient.folio.home.NoteFolder?, replacement: com.allient.folio.home.NoteFolder): Boolean = onMainNow(false) {
+            val current = library.folders.firstOrNull { it.id == replacement.id }
+            if (!syncMayReplace || reloading || current != expected) return@onMainNow false
+            updateLibrary(library.copy(folders = if (current == null) library.folders + replacement else library.folders.map { if (it.id == current.id) replacement else it }))
+            true
+        }
+        /** Opening a notebook, or looking at another page, is no change. */
+        private fun Notebook.viewedAs(other: Notebook?) = if (other == null) this else copy(openedAt = other.openedAt, lastViewedPageId = other.lastViewedPageId)
+    }
 
     /** While recording, remembers when each new stroke of that notebook was begun, so playback can follow the writing. */
     private fun noteInkWritten(updated: List<Notebook>) {
@@ -156,17 +220,17 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     fun saveAll(updated: List<Notebook>, settings: com.allient.folio.home.LibrarySettings) = core.saveAll(updated, settings)
 
     /** Results arriving while startup is loading are queued, rather than discarded. */
-    /** [folderId] is the library folder the new notebook goes in (null: the root). */
-    fun importDocument(uri: Uri, folderId: String? = null) {
+    /** [folderId] is the library folder the new notebook goes in (null: the root); [title] names it when the file has no useful name (a scan). */
+    fun importDocument(uri: Uri, folderId: String? = null, title: String? = null) {
         onMain {
-            waitingImports.addLast(DocumentImport(uri, folderId = folderId))
+            waitingImports.addLast(DocumentImport(uri, folderId = folderId, title = title))
             startNextImport()
         }
     }
 
     fun importLibraryDocument(uri: Uri) {
         onMain {
-            waitingLibraryImports.addLast(uri)
+            waitingLibraryImports.addLast(LibraryImport(uri))
             startNextImport()
         }
     }
@@ -319,6 +383,16 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
         }
     }
 
+    /** The password for [libraryPasswordPrompt]'s backup; null leaves it closed. */
+    fun answerLibraryPassword(password: String?) {
+        onMain {
+            val prompt = libraryPasswordPrompt ?: return@onMain
+            libraryPasswordPrompt = null
+            if (password != null) waitingLibraryImports.addFirst(LibraryImport(prompt.uri, password))
+            startNextImport()
+        }
+    }
+
     fun consumeImportedNotebook(id: String) {
         onMain { if (importedNotebookId == id) importedNotebookId = null }
     }
@@ -326,7 +400,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     fun consumeImportedLibraryCount() { onMain { importedLibraryCount = -1 } }
 
     private fun startNextImport() {
-        if (loading || importing || fontDownloadPrompt != null || officeImportPrompt != null || (waitingImports.isEmpty() && waitingEditorImports.isEmpty() && waitingLibraryImports.isEmpty())) return
+        if (loading || importing || fontDownloadPrompt != null || officeImportPrompt != null || libraryPasswordPrompt != null || (waitingImports.isEmpty() && waitingEditorImports.isEmpty() && waitingLibraryImports.isEmpty())) return
         if (loadError != null) {
             waitingImports.clear()
             waitingLibraryImports.clear()
@@ -339,12 +413,12 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
             return
         }
         if (waitingLibraryImports.isNotEmpty()) {
-            val uri = waitingLibraryImports.removeFirst()
+            val request = waitingLibraryImports.removeFirst()
             importing = true
             importError = null
             worker.execute {
                 try {
-                    val imported = files.importLibraryBackup(uri)
+                    val imported = files.importLibraryBackup(request.uri, request.password)
                     postMain {
                         library = library.copy(
                             folders = library.folders + imported.settings.folders,
@@ -355,6 +429,8 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                         importing = false
                         startNextImport()
                     }
+                } catch (_: SealedBackup.WrongPassword) {
+                    postMain { importing = false; libraryPasswordPrompt = LibraryPasswordPrompt(request.uri, wrong = request.password != null) }
                 } catch (error: Exception) {
                     postMain {
                         importError = error.userMessage(resources(), R.string.error_library_restore)
@@ -390,6 +466,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                     }
                 }
                 val imported = readImportedNotebook(request.uri, source, request.allowFontDownload == true, request.editableText != false, request.landscape).copy(folderId = null, openedAt = System.currentTimeMillis())
+                    .let { note -> request.title?.let { note.copy(title = it) } ?: note }
                 addImported(imported, request.folderId) {
                     importedNotebookId = imported.id
                     importing = false
@@ -590,6 +667,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
             mime == "application/pdf" || extension == "pdf" -> files.importPdfPages(uri).let { Notebook(title = title, pages = it.pages, pageAspect = it.pageAspect) }
             mime == "application/epub+zip" || extension == "epub" -> files.importEpubPages(uri).let { (bookTitle, pages) -> Notebook(title = bookTitle ?: title, pages = pages) }
             source.officeKind != null -> files.importOfficePages(uri, source.officeKind, allowFontDownload, editableText, landscape).let { Notebook(title = title, pages = it.pages, pageAspect = it.pageAspect) }
+            mime == AnkiImport.MIME || extension in AnkiImport.extensions -> files.importAnki(uri).let { Notebook(title = title, pages = it.pages, pageAspect = it.pageAspect) }
             mime == LEGACY_WORD_MIME || extension == "doc" -> Notebook(title = title, pages = files.importLegacyOfficePages(uri, powerPoint = false))
             mime == LEGACY_POWERPOINT_MIME || extension == "ppt" -> Notebook(title = title, pages = files.importLegacyOfficePages(uri, powerPoint = true))
             mime.startsWith("image/") || extension in listOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "heif") -> Notebook(title = title, pages = files.importImages(uri))
@@ -603,6 +681,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     private fun postMain(action: () -> Unit) = core.postMain(action)
 
     override fun onCleared() {
+        lectureScope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
         core.clear()
         // A completed import must survive closing the activity before its main callback runs.
         val finalNotes = notebooks

@@ -68,6 +68,8 @@ class LibraryCore(
     private val beforeSave: (List<Notebook>) -> Unit = {},
     /** Called on the main thread once the first load is done. */
     private val onLoaded: () -> Unit = {},
+    /** Sees the folders and notebooks each time they were read from storage, once they show. */
+    private val onRead: () -> Unit = {},
 ) {
     var notebooks: List<Notebook> by mutableStateOf(emptyList())
     var loading: Boolean by mutableStateOf(true)
@@ -80,6 +82,10 @@ class LibraryCore(
 
     /** True once this model has saved any notebook change (the reader reports it to the library). */
     var changedNotes = false
+        private set
+
+    /** A read is underway: what shows may be about to change (syncing waits for it). */
+    var reloading = false
         private set
 
     /** Counts changes, so a read that overlaps one is not shown over it. */
@@ -124,6 +130,7 @@ class LibraryCore(
             saveError = initialSaveError
             firstLaunch = created
             loading = false
+            onRead()
             onLoaded()
         }
     }
@@ -174,6 +181,7 @@ class LibraryCore(
                 return@onMain
             }
             if (showLoading) loading = true
+            reloading = true
             val started = revision
             scheduler.worker {
                 val failure = backend.flush()
@@ -182,7 +190,7 @@ class LibraryCore(
                     postMain {
                         // A change made meanwhile is only waiting for its own save: read once that is done.
                         if (failure == null) reload(showLoading) else {
-                            loading = false
+                            loading = false; reloading = false
                             saveError = messages.save(failure)
                         }
                     }
@@ -202,7 +210,8 @@ class LibraryCore(
                         library = loaded.library
                         saveError = messages.save(others.failure)
                     }
-                    loading = false
+                    loading = false; reloading = false
+                    if (loaded != null) onRead()
                 }
             }
         }

@@ -17,13 +17,14 @@ object ArchiveFormat {
  * `org.json` code they replaced.
  */
 object ArchiveJson {
-    /** `manifest.json`; [pathKey] is "notebookPath" or "libraryPath". */
-    fun manifest(archiveType: String, createdAt: Long, notebookCount: Int, pathKey: String, path: String): String =
+    /** `manifest.json`; [pathKey] is "notebookPath" or "libraryPath". [sync] is the JSON object a synced copy says about its version. */
+    fun manifest(archiveType: String, createdAt: Long, notebookCount: Int, pathKey: String, path: String, sync: String? = null): String =
         JsonWriter(StringBuilder()).beginObject()
             .field("format", ArchiveFormat.ARCHIVE).field("formatVersion", 1).field("archiveType", archiveType)
             .field("createdAt", createdAt).field("compression", "zip+zstd-json")
             .field("notebookSchema", ArchiveFormat.NOTEBOOK_SCHEMA).field("librarySchema", ArchiveFormat.LIBRARY_SCHEMA)
             .field("encrypted", false).field("notebookCount", notebookCount).field(pathKey, path)
+            .apply { sync?.let { name("sync").raw(it) } }
             .endObject().out.toString()
 
     /** `library.json` without its reader data, closed by `}`: the writer drops that brace and carries on with `,"reader":`. */
@@ -66,7 +67,7 @@ object LibrarySettingsJson {
             folders = List(folders.length) { index ->
                 folders.getObject(index).let {
                     NoteFolder(it.getString("id"), it.getString("name"), it.optString("color", "sage"), it.optString("style", "classic"), it.optLong("deletedAt", 0).coerceAtLeast(0),
-                        it.optString("parentId").takeIf { parent -> parent.isNotBlank() })
+                        it.optString("parentId").takeIf { parent -> parent.isNotBlank() }, it.optInt("exam", 0).coerceAtLeast(0))
                 }
             },
             downloaded = List(downloads.length) { downloads.getString(it) }.toSet(),

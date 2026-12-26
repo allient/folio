@@ -69,7 +69,7 @@ Whether a paper counts as dark is decided by its luminance, not by its name: und
 
 ## Page manager
 
-Open it from the page counter. Cards are small (about four per row on a tablet). **Select** (or a long press on a page) switches to selection mode: tick pages, **Select all**, then **Delete** after a confirmation. A notebook always keeps at least one page.
+Open it from the page counter. Cards are small (about four per row on a tablet). **Select** (or a long press on a page) switches to selection mode: tick pages, **Select all**, then share or save just those pages as a PDF (issue #37), change their paper colour, or **Delete** them after a confirmation. **Share & export → Choose pages** opens the same selection. A notebook always keeps at least one page.
 
 **Some pages as a PDF** (issue #37): with pages ticked, the share button in the selection bar has **Save PDF** and **Share PDF**, which make one PDF of those pages in the notebook's order. **Share → Choose pages for a PDF…** opens the page manager ready to tick them. The web app (**Download → Some pages**) and the desktop app (**Choose pages for a PDF…**) have the same.
 

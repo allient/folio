@@ -41,6 +41,18 @@ internal fun overlappingPdfMarks(selection: PdfSelection, marks: List<ReaderAnno
     }
 }
 
+/** One band per printed line from the boxes of its words or letters (some PDFs give one per letter), in page units, where up is more. */
+internal fun joinLineRects(boxes: List<RectF>): List<RectF> {
+    val lines = mutableListOf<RectF>()
+    boxes.forEach { box ->
+        val line = lines.lastOrNull(); val height = box.top - box.bottom
+        val shared = if (line == null) 0f else min(line.top, box.top) - max(line.bottom, box.bottom)
+        if (line != null && shared > min(height, line.top - line.bottom) * .4f && box.left < line.right + max(height, line.top - line.bottom) * 2f && box.right > line.left) {
+            line.left = min(line.left, box.left); line.right = max(line.right, box.right); line.top = max(line.top, box.top); line.bottom = min(line.bottom, box.bottom)
+        } else lines += RectF(box)
+    }
+    return lines
+}
 internal data class ReaderSearchResult(val label: String, val anchor: String, val quote: String = "")
 internal data class PdfTextLine(val selection: PdfSelection, val bounds: RectF)
 
@@ -136,17 +148,43 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
             result
         } }
     }
+    /** The sentences of a page as they are read aloud, each with the anchor that marks it. Empty for a scanned page nobody recognized yet. */
+    @Synchronized fun sentences(page: Int): List<SpokenLine> {
+        if (closed) return emptyList()
+        return document.openPage(page)!!.use { p ->
+            ocrPages[page]?.takeIf { it.isNotEmpty() }?.let { words ->
+                val raw = StringBuilder(); val places = words.map { word -> val from = raw.length; raw.append(word.text).append(' '); from until raw.length - 1 }
+                return@use SpokenText.sentences(raw.toString()).map { sentence ->
+                    val found = words.filterIndexed { index, _ -> places[index].first < sentence.end && places[index].last >= sentence.start }
+                        .map { word -> pageRect(p, word.box).let { RectF(it.getDouble(0).toFloat(), it.getDouble(1).toFloat(), it.getDouble(2).toFloat(), it.getDouble(3).toFloat()) } }
+                    val rects = JSONArray(joinLineRects(found).map { JSONArray(listOf(it.left, it.top, it.right, it.bottom)) })
+                    SpokenLine(sentence.text, page, JSONObject().put("page", page).put("rects", rects).toString())
+                }
+            }
+            p.openTextPage().use { text ->
+                // One character per index of the page's text, so a sentence's place finds its rectangles.
+                val raw = StringBuilder()
+                for (i in 0 until text.textPageCountChars().coerceAtMost(50_000)) raw.append(text.textPageGetUnicode(i))
+                SpokenText.sentences(raw.toString()).map { sentence ->
+                    val found = (0 until text.textPageCountRects(sentence.start, sentence.end - sentence.start)).mapNotNull { text.textPageGetRect(it) }
+                    val rects = JSONArray(joinLineRects(found).map { JSONArray(listOf(it.left, it.top, it.right, it.bottom)) })
+                    SpokenLine(sentence.text, page, JSONObject().put("page", page).put("rects", rects).toString())
+                }
+            }
+        }
+    }
+    private fun pageRect(p: io.legere.pdfiumandroid.PdfPage, r: RectF): JSONArray {
+        val a = p.mapDeviceCoordsToPage(0, 0, 10000, 10000, 0, (r.left * 10000).toInt(), (r.top * 10000).toInt())
+        val b = p.mapDeviceCoordsToPage(0, 0, 10000, 10000, 0, (r.right * 10000).toInt(), (r.bottom * 10000).toInt())
+        return JSONArray(listOf(minOf(a.x, b.x), maxOf(a.y, b.y), maxOf(a.x, b.x), minOf(a.y, b.y)))
+    }
     private fun selectOcr(page: Int, start: PointF, end: PointF): PdfSelection? {
         val words = ocrPages[page]?.takeIf { it.isNotEmpty() } ?: return null
         fun nearest(point: PointF) = words.indices.minByOrNull { i -> val b=words[i].box; val dx=maxOf(b.left-point.x,0f,point.x-b.right);val dy=maxOf(b.top-point.y,0f,point.y-b.bottom);dx*dx+dy*dy }!!
         val from=nearest(start); val to=nearest(end); val selected=words.subList(minOf(from,to),maxOf(from,to)+1)
         return document.openPage(page)!!.use { p ->
             val rects=JSONArray()
-            selected.forEach { word -> val r=word.box
-                val a=p.mapDeviceCoordsToPage(0,0,10000,10000,0,(r.left*10000).toInt(),(r.top*10000).toInt())
-                val b=p.mapDeviceCoordsToPage(0,0,10000,10000,0,(r.right*10000).toInt(),(r.bottom*10000).toInt())
-                rects.put(JSONArray(listOf(minOf(a.x,b.x),maxOf(a.y,b.y),maxOf(a.x,b.x),minOf(a.y,b.y))))
-            }
+            selected.forEach { word -> rects.put(pageRect(p, word.box)) }
             PdfSelection(JSONObject().put("page",page).put("rects",rects).put("ocr",true).toString(),selected.joinToString(" ") { it.text })
         }
     }

@@ -33,7 +33,6 @@
     <string name="reader_next_page">Página siguiente</string>
     <string name="reader_previous">Anterior</string>
     <string name="reader_next">Siguiente</string>
-    <string name="reader_percent_read">%1$s leído</string>
     <string name="reader_go_to_page">Ir a la página</string>
     <string name="reader_go_to_a_page">Ir a una página</string>
     <string name="reader_go">Ir</string>
@@ -103,20 +102,17 @@
     <string name="reader_pick_custom_color">Elegir un color personalizado</string>
 
     <!-- Bottom controls -->
-    <string name="reader_tab_progress">Progreso</string>
-    <string name="reader_tab_format">Formato</string>
-    <string name="reader_tab_contrast">Contraste</string>
-    <string name="reader_tab_navigation">Navegación</string>
+    <string name="reader_tab_format">Página</string>
+    <string name="reader_tab_contrast">Colores</string>
     <string name="reader_tab_split_view">Vista dividida</string>
     <string name="reader_search">Buscar</string>
     <string name="reader_select">Seleccionar</string>
     <string name="reader_handwriting">A mano</string>
-    <string name="reader_export_notes">Exportar notas</string>
-    <string name="reader_page_display">Vista de página</string>
+    <string name="reader_page_display">Páginas</string>
     <string name="reader_single_page">Una página</string>
     <string name="reader_scrolling_view">Desplazamiento</string>
-    <string name="reader_ltr">LTR</string>
-    <string name="reader_rtl">RTL</string>
+    <string name="reader_ltr">Dos páginas</string>
+    <string name="reader_rtl">Derecha a izq.</string>
     <string name="reader_zoom">Zoom</string>
     <string name="reader_zoom_in">Acercar</string>
     <string name="reader_zoom_out">Alejar</string>
@@ -131,7 +127,7 @@
     <string name="reader_apply_crop">Aplicar recorte</string>
     <string name="reader_reset">Restablecer</string>
     <string name="reader_margin">Margen</string>
-    <string name="reader_text_enhancement">Mejora del texto</string>
+    <string name="reader_text_enhancement">Texto más marcado</string>
     <string name="reader_text_size">Tamaño del texto</string>
     <string name="reader_text_size_value">Tamaño del texto · %1$s</string>
     <string name="reader_line_spacing">Interlineado</string>
@@ -141,12 +137,11 @@
     <string name="reader_theme_light">Claro</string>
     <string name="reader_theme_sepia">Sepia</string>
     <string name="reader_theme_dark">Oscuro</string>
-    <string name="reader_reading_theme">Tema de lectura</string>
-    <string name="reader_embolden">Engrosar</string>
+    <string name="reader_embolden">Texto más grueso</string>
     <string name="reader_brightness">Brillo</string>
-    <string name="reader_sharpen">Nitidez</string>
+    <string name="reader_sharpen">Nitidez de imágenes</string>
     <string name="reader_watermark_bleaching">Aclarar marcas de agua</string>
-    <string name="reader_dark_color_enhancement">Realce de colores oscuros</string>
+    <string name="reader_dark_color_enhancement">Oscurecer lo oscuro</string>
     <string name="reader_page_theme">Tema de la página</string>
     <string name="reader_page_theme_auto">Igual que la app</string>
     <string name="reader_image_smoothing">Suavizado de imagen</string>
@@ -328,4 +323,13 @@
     <string name="reader_customize_toolbar_hint">Elige qué se ve en la barra superior. Lo que desactives queda en Más.</string>
     <string name="reader_undo_redo">Deshacer y rehacer</string>
     <string name="reader_remove_bookmark">Quitar marcador</string>
+    <string name="read_aloud">Leer en voz alta</string>
+    <string name="read_aloud_back">Frase anterior</string>
+    <string name="read_aloud_next">Frase siguiente</string>
+    <string name="read_aloud_close">Dejar de leer</string>
+    <string name="read_aloud_no_text">Aquí no hay texto para leer.</string>
+    <string name="read_aloud_no_voice">Este dispositivo no tiene una voz sin conexión para %1$s.</string>
+    <string name="read_aloud_voices">Añadir una voz</string>
+    <string name="playback_speed">Velocidad: %1$s</string>
+    <string name="reader_percent_read">%1$s leído</string>
 </resources>

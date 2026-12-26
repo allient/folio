@@ -259,7 +259,7 @@ class NotebookJsonReader(private val fontFileUsable: (String) -> Boolean = { tru
             NoteAttachment(it.id(), it.optString("name", "Attachment"), it.optString("path", ""), it.optString("mimeType", "application/octet-stream"),
                 inkTimes = it.optObject("inkTimes")?.let { times ->
                     times.keys().associateWith { id -> times.optLong(id).coerceAtLeast(0) }
-                }.orEmpty())
+                }.orEmpty(), transcript = it.optString("transcript", ""))
         },
     ).let { if (it.infiniteCanvas && it.canvasVersion == 0) migrateInfiniteCanvas(it) else it }
 

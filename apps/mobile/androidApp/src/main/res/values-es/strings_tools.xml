@@ -325,16 +325,14 @@
     <string name="main_opening">Abriendo cuadernos…</string>
     <string name="main_open_failed_title">No se pudieron abrir tus cuadernos</string>
     <string name="main_open_failed_message">Tus datos locales se conservaron. Cierra y vuelve a abrir Folio para intentarlo de nuevo.</string>
-    <string name="main_reminder_enabled">Los cambios recientes llevan 3 días sin copia de seguridad. Revisa Copias inteligentes en Configuración o exporta una copia ahora.</string>
-    <string name="main_reminder_disabled">Los cambios recientes llevan 3 días sin copia de seguridad. Activa Copias inteligentes para que Folio guarde copias por ti, o exporta una ahora.</string>
+    <string name="main_reminder_enabled">Sin copia desde hace 3 días.</string>
+    <string name="main_reminder_disabled">Tus notas no tienen copia de seguridad.</string>
     <string name="main_export_backup">Exportar copia</string>
     <string name="main_settings">Configuración</string>
     <string name="main_turn_on">Activar</string>
     <string name="main_save_failed">No se pudieron guardar los cambios: %1$s</string>
     <string name="main_retry">Reintentar</string>
     <string name="main_importing_book">Importando libro…</string>
-    <string name="main_book_read">Leído %1$s</string>
-    <string name="main_book_added">Agregado %1$s</string>
     <string name="main_book_new">Nuevo</string>
     <string name="main_notebook_copy">%1$s (copia)</string>
     <string name="main_export_failed">No se pudo exportar este cuaderno.</string>
@@ -498,8 +496,6 @@
         <item quantity="many">Última copia %1$s · %2$d versiones · %3$s</item>
         <item quantity="other">Última copia %1$s · %2$d versiones · %3$s</item>
     </plurals>
-    <string name="tools_scroll_pens_back">Más bolígrafos a la izquierda</string>
-    <string name="tools_scroll_pens_forward">Más bolígrafos a la derecha</string>
     <string name="block_text_title">Texto</string>
     <string name="block_text_color">Color del texto</string>
     <string name="block_text_color_named">Color del texto %1$s</string>

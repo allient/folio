@@ -51,6 +51,10 @@ data class BackupSettingsUi(
     val keepOptions: List<Int> = listOf(3),
     /** When backups run, for a platform that differs from Android; null shows the Android text. */
     val schedule: String? = null,
+    /** Backups open only with a password; [protecting] while it is being set. */
+    val protected: Boolean = false,
+    val protecting: Boolean = false,
+    val shortestPassword: Int = 8,
 ) {
     /** The folder card shows once a folder was chosen, or while smart backups are on (to choose one). */
     val showsFolder: Boolean get() = enabled || folder != null
@@ -58,16 +62,23 @@ data class BackupSettingsUi(
 
 /** Status dot colours: backing up normally, needs attention, off. */
 private val BackupOk: Color get() = com.allient.folio.FolioColors.Sage
-private val BackupWarn = Color(0xFFC9803A)
+internal val BackupWarn = Color(0xFFC9803A)
 private val BackupOff = Color(0xFFB5B8B4)
 
 @Composable
 fun BackupSettingsScreen(state: BackupSettingsUi, onBack: () -> Unit, onEnabled: (Boolean) -> Unit,
                          onChooseFolder: () -> Unit, onBackUpNow: () -> Unit, onRestore: () -> Unit,
                          onExportBackup: () -> Unit = {}, onRestoreVersion: (String) -> Unit = {}, onKeep: (Int) -> Unit = {},
-                         onDeleteVersion: (String) -> Unit = {}) {
+                         onDeleteVersion: (String) -> Unit = {}, onPassword: (String?) -> Unit = {}) {
     val style = LocalHomeStyle.current
     val busy = state.running || state.choosingFolder
+    var settingPassword by remember { mutableStateOf(false) }
+    var removingPassword by remember { mutableStateOf(false) }
+    if (settingPassword) BackupPasswordDialog(state.shortestPassword, onDismiss = { settingPassword = false }) { settingPassword = false; onPassword(it) }
+    if (removingPassword) AlertDialog(onDismissRequest = { removingPassword = false }, title = { Text(stringResource(Res.string.backup_password_remove_title)) },
+        text = { Text(stringResource(Res.string.backup_password_remove_text)) },
+        confirmButton = { TextButton(onClick = { removingPassword = false; onPassword(null) }, modifier = Modifier.testTag("backup-password-remove")) { Text(stringResource(Res.string.backup_password_remove)) } },
+        dismissButton = { TextButton(onClick = { removingPassword = false }) { Text(stringResource(Res.string.home_cancel)) } })
     var confirmRestore by remember { mutableStateOf<BackupVersionUi?>(null) }
     var confirmDelete by remember { mutableStateOf<BackupVersionUi?>(null) }
     // Deleting asks twice: the backup file is gone for good.
@@ -147,6 +158,15 @@ fun BackupSettingsScreen(state: BackupSettingsUi, onBack: () -> Unit, onEnabled:
                     }
                 }
 
+                PreferenceGroup(stringResource(Res.string.backup_group_protection)) {
+                    val turn: (Boolean) -> Unit = { if (it) settingPassword = true else removingPassword = true }
+                    PreferenceRow(stringResource(Res.string.backup_password_title),
+                        stringResource(when { state.protecting -> Res.string.backup_password_setting; state.protected -> Res.string.backup_password_on; else -> Res.string.backup_password_off }),
+                        Modifier.toggleable(state.protected, enabled = !state.protecting && !busy, role = Role.Switch, onValueChange = turn).testTag("backup-password")) {
+                        PreferenceSwitch(state.protected, turn)
+                    }
+                }
+
                 PreferenceGroup(stringResource(Res.string.backup_group_file)) {
                     PreferenceRow(stringResource(Res.string.home_export_library), null,
                         Modifier.clickable(enabled = !busy && !state.savingNotes, onClick = onExportBackup).testTag("backup-export-library")) {
@@ -162,6 +182,35 @@ fun BackupSettingsScreen(state: BackupSettingsUi, onBack: () -> Unit, onEnabled:
         }
     }
 }
+
+/** Asks for the password twice and says what forgetting it means before it is set. */
+@Composable
+private fun BackupPasswordDialog(shortest: Int, onDismiss: () -> Unit, onSet: (String) -> Unit) {
+    var first by remember { mutableStateOf("") }
+    var second by remember { mutableStateOf("") }
+    var show by remember { mutableStateOf(false) }
+    val short = first.isNotEmpty() && first.length < shortest
+    val different = second.isNotEmpty() && second != first
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(Res.string.backup_password_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(Res.string.backup_password_warning), fontSize = 14.sp, lineHeight = 20.sp)
+                PasswordField(first, { first = it }, stringResource(Res.string.backup_password_new), show, "backup-password-new", if (short) stringResource(Res.string.backup_password_short, shortest) else null)
+                PasswordField(second, { second = it }, stringResource(Res.string.backup_password_again), show, "backup-password-again", if (different) stringResource(Res.string.backup_password_different) else null)
+                Row(Modifier.toggleable(show, role = Role.Checkbox) { show = it }.heightIn(min = 48.dp).testTag("backup-password-show"), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(show, null); Text(stringResource(Res.string.backup_password_show), Modifier.padding(start = 12.dp), fontSize = 14.sp)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSet(first) }, enabled = first.length >= shortest && first == second, modifier = Modifier.testTag("backup-password-set")) { Text(stringResource(Res.string.backup_password_set)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.home_cancel)) } })
+}
+
+@Composable
+fun PasswordField(value: String, onValue: (String) -> Unit, label: String, show: Boolean, tag: String, error: String? = null) =
+    OutlinedTextField(value, onValue, Modifier.fillMaxWidth().testTag(tag), label = { Text(label) }, singleLine = true, isError = error != null, supportingText = error?.let { { Text(it) } },
+        visualTransformation = if (show) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password, autoCorrectEnabled = false))
 
 /**
  * The top of the screen answers "are my notes backed up?": a status dot and the state in large type, the last backup

@@ -34,7 +34,6 @@
     <string name="reader_next_page">Page suivante</string>
     <string name="reader_previous">Précédent</string>
     <string name="reader_next">Suivant</string>
-    <string name="reader_percent_read">%1$s lu</string>
     <string name="reader_go_to_page">Aller à la page</string>
     <string name="reader_go_to_a_page">Aller à une page</string>
     <string name="reader_go">OK</string>
@@ -104,24 +103,21 @@
     <string name="reader_pick_custom_color">Choisir une couleur personnalisée</string>
 
     <!-- Commandes inférieures -->
-    <string name="reader_tab_progress">Progression</string>
-    <string name="reader_tab_format">Format</string>
-    <string name="reader_tab_contrast">Contraste</string>
-    <string name="reader_tab_navigation">Navigation</string>
+    <string name="reader_tab_format">Page</string>
+    <string name="reader_tab_contrast">Couleurs</string>
     <string name="reader_tab_split_view">Écran partagé</string>
     <string name="reader_search">Rechercher</string>
     <string name="reader_select">Sélection</string>
     <string name="reader_handwriting">Manuscrit</string>
-    <string name="reader_export_notes">Exporter les notes</string>
-    <string name="reader_page_display">Affichage des pages</string>
-    <string name="reader_single_page">Page unique</string>
+    <string name="reader_page_display">Pages</string>
+    <string name="reader_single_page">Une page</string>
     <string name="reader_scrolling_view">Défilement</string>
-    <string name="reader_ltr">GàD</string>
-    <string name="reader_rtl">DàG</string>
+    <string name="reader_ltr">Deux pages</string>
+    <string name="reader_rtl">Droite à gauche</string>
     <string name="reader_zoom">Zoom</string>
     <string name="reader_zoom_in">Zoom avant</string>
     <string name="reader_zoom_out">Zoom arrière</string>
-    <string name="reader_marquee_zoom">Zoom zone</string>
+    <string name="reader_marquee_zoom">Zoom sur zone</string>
     <string name="reader_marquee_zoom_hint">Tracez un rectangle pour zoomer sur cette zone.</string>
     <string name="reader_reset_zoom">Réinit. zoom</string>
     <string name="reader_crop">Recadrer</string>
@@ -132,7 +128,7 @@
     <string name="reader_apply_crop">Appliquer le recadrage</string>
     <string name="reader_reset">Réinitialiser</string>
     <string name="reader_margin">Marge</string>
-    <string name="reader_text_enhancement">Amélioration du texte</string>
+    <string name="reader_text_enhancement">Texte renforcé</string>
     <string name="reader_text_size">Taille du texte</string>
     <string name="reader_text_size_value">Taille du texte · %1$s</string>
     <string name="reader_line_spacing">Interligne</string>
@@ -142,12 +138,11 @@
     <string name="reader_theme_light">Clair</string>
     <string name="reader_theme_sepia">Sépia</string>
     <string name="reader_theme_dark">Sombre</string>
-    <string name="reader_reading_theme">Thème de lecture</string>
-    <string name="reader_embolden">Gras</string>
+    <string name="reader_embolden">Texte plus gras</string>
     <string name="reader_brightness">Luminosité</string>
-    <string name="reader_sharpen">Netteté img</string>
-    <string name="reader_watermark_bleaching">Effacer filigrane</string>
-    <string name="reader_dark_color_enhancement">Renforcer couleurs sombres</string>
+    <string name="reader_sharpen">Images plus nettes</string>
+    <string name="reader_watermark_bleaching">Atténuer les filigranes</string>
+    <string name="reader_dark_color_enhancement">Assombrir les tons foncés</string>
     <string name="reader_page_theme">Thème de la page</string>
     <string name="reader_page_theme_auto">Comme l’app</string>
     <string name="reader_image_smoothing">Lissage d\'image</string>
@@ -329,4 +324,13 @@
     <string name="reader_customize_toolbar_hint">Choisissez ce qui s\'affiche dans la barre du haut. Ce que vous désactivez se trouve dans Plus.</string>
     <string name="reader_undo_redo">Annuler et rétablir</string>
     <string name="reader_remove_bookmark">Retirer le signet</string>
+    <string name="read_aloud">Lire à voix haute</string>
+    <string name="read_aloud_back">Phrase précédente</string>
+    <string name="read_aloud_next">Phrase suivante</string>
+    <string name="read_aloud_close">Arrêter la lecture</string>
+    <string name="read_aloud_no_text">Il n\'y a pas de texte à lire ici.</string>
+    <string name="read_aloud_no_voice">Cet appareil n\'a pas de voix hors ligne pour cette langue : %1$s.</string>
+    <string name="read_aloud_voices">Ajouter une voix</string>
+    <string name="playback_speed">Vitesse : %1$s</string>
+    <string name="reader_percent_read">%1$s lu</string>
 </resources>

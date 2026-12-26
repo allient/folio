@@ -340,7 +340,14 @@ internal interface BackupFolder {
                 digest.digest()
             }
             val digest = MessageDigest.getInstance("SHA-256")
-            val read = DigestInputStream(CheckedInput(copy, checkActive), digest).use { BackupArchiveVerifier.verify(it, expectedNotebookCount) }
+            // A protected archive was opened and compared when it was sealed; its copy only has to be the same bytes.
+            val sealed = archive.inputStream().use(SealedBackup::isSealed)
+            val read = DigestInputStream(CheckedInput(copy, checkActive), digest).use { input ->
+                if (!sealed) return@use BackupArchiveVerifier.verify(input, expectedNotebookCount)
+                val buffer = ByteArray(64 * 1024); var total = 0L
+                while (true) { val n = input.read(buffer); if (n < 0) break; total += n }
+                total
+            }
             if (read != archive.length() || !MessageDigest.isEqual(expected, digest.digest())) throw UserIoException(R.string.error_backup_verify, "The backup copy does not match the archive. The previous backups were kept.")
         }
     }
@@ -483,6 +490,8 @@ internal class LocalBackupRunner(
                 return Outcome.Unchanged
             }
             checkActive()
+            // Asked for first: with a password that cannot be used, nothing is written, protected or not.
+            val password = BackupPassword(context).key()
             val files = files()
             val estimate = files.estimateLibraryBackupBytes(snapshot.notebooks, checkActive) + readerChars
             val needed = maxOf(2 * estimate, MIN_FREE_BYTES)
@@ -490,6 +499,7 @@ internal class LocalBackupRunner(
             val free = minOf(localFree - databaseBytes, folder.freeBytes() ?: Long.MAX_VALUE)
             if (free < needed) return lowSpace(settings, needed, free)
             archive = files.exportLibraryBackup(snapshot.notebooks, snapshot.settings, checkActive, marks)
+            if (password != null) archive = SealedBackup.sealFile(archive, password, checkActive)
             val name = BackupNames.create(now())
             val saved = folder.write(archive, name, snapshot.notebooks.size, checkActive)
             store.success(settings, name, signature, startedAt)
@@ -706,25 +716,11 @@ internal class LocalBackupViewModel(application: Application) : AndroidViewModel
                     val context = getApplication<Application>()
                     val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                     val previous = store.read()
-                    context.contentResolver.takePersistableUriPermission(uri, flags)
-                    var name: String? = null
-                    try {
-                        val parent = DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
-                        context.contentResolver.query(parent, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE,
-                            DocumentsContract.Document.COLUMN_FLAGS), null, null, null)?.use { cursor ->
-                            requireUser(cursor.moveToFirst() && cursor.getString(1) == DocumentsContract.Document.MIME_TYPE_DIR, R.string.error_backup_folder_not_local) { "Choose a folder on this device." }
-                            requireUser(cursor.getInt(2) and DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE != 0, R.string.error_backup_folder_read_only) { "Folio cannot write to this folder. Choose another folder." }
-                            name = cursor.getString(0)
-                        } ?: throw UserStateException(R.string.error_backup_folder_open, "Could not open this folder. Choose another folder.")
-                    } catch (error: Exception) {
-                        // Do not keep a grant for a folder that was rejected (apps have a limited number of grants).
-                        if (previous.folderUri != uri.toString()) runCatching { context.contentResolver.releasePersistableUriPermission(uri, flags) }
-                        throw error
-                    }
+                    val name = takeFolder(context, uri, keep = previous.folderUri == uri.toString() || SyncStore(context).read().folderUri == uri.toString())
                     val existing = runCatching { SafBackupFolder(context, uri).list().count { !it.partial } }.getOrNull()
                     store.configure(uri, name, enable, existing)
                     LocalBackupScheduler.disable(context)
-                    if (previous.folderUri != null && previous.folderUri != uri.toString()) runCatching {
+                    if (previous.folderUri != null && previous.folderUri != uri.toString() && previous.folderUri != SyncStore(context).read().folderUri) runCatching {
                         context.contentResolver.releasePersistableUriPermission(Uri.parse(previous.folderUri), flags)
                     }
                     if (enable) { LocalBackupScheduler.enable(context); LocalBackupScheduler.now(context) }
@@ -746,6 +742,23 @@ internal class LocalBackupViewModel(application: Application) : AndroidViewModel
                 folderError = error.userMessage(AppLocales.resources(getApplication()), R.string.error_backup_folder_unusable)
             }
             finally { state = store.read(); refreshVersions() }
+        }
+    }
+    /** Whether backups are protected with a password. */
+    var protected by mutableStateOf(BackupPassword(application).isSet)
+        private set
+    var protecting by mutableStateOf(false)
+        private set
+    /** Sets the password of the backups made from now on, or takes it off with null, and makes one at once. */
+    fun setPassword(password: String?) {
+        if (protecting) return
+        protecting = true; folderError = null
+        viewModelScope.launch {
+            val store = BackupPassword(getApplication())
+            try { withContext(Dispatchers.IO) { if (password == null) store.clear() else store.set(password) }; backUpNow() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (error: Exception) { AppAnalytics.recordFailure(error, "backup-password"); folderError = error.userMessage(AppLocales.resources(getApplication()), R.string.error_backup_password_set) }
+            finally { protected = store.isSet; protecting = false }
         }
     }
     /** Takes effect at the next backup, which is when older files are deleted. */
@@ -789,6 +802,7 @@ internal object BackupProblems {
         "too-large" to R.string.error_backup_too_large,
         "data-too-large" to R.string.error_backup_data_too_large,
         "too-many-files" to R.string.error_backup_too_many_files,
+        "password-lost" to R.string.error_backup_password_lost,
         "attachment-missing" to R.string.error_attachment_missing,
         "attachment-too-large" to R.string.error_backup_attachment_too_large,
     )

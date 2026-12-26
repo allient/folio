@@ -132,6 +132,8 @@ data class NoteAttachment(
     val mimeType: String,
     /** A recording's ink: stroke id to the milliseconds into the recording at which it was begun. Written only when set. */
     val inkTimes: Map<String, Long> = emptyMap(),
+    /** What is said in a recording, a line for each stretch of speech. Written only when set. */
+    val transcript: String = "",
 )
 
 /** The stroke the pen just added: [after] is [before] with one stroke on the end. Erasing, moving and pasting are not writing. */

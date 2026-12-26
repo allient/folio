@@ -64,4 +64,14 @@ internal object ThumbnailCache {
             bitmap
         }
     }
+
+    /** The part of [page] a study card shows ([view]), drawn off the main thread. Not kept: a card is asked once. */
+    suspend fun renderCard(page: NotebookPage, view: CardView, width: Int, height: Int, filesDir: File?, images: Map<String, Bitmap>): Bitmap = withContext(renderer) {
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        canvas.drawColor(PagePaper.argb(if (page.template.startsWith("inf-")) InfinitePaper.parse(page.template)?.color.orEmpty() else page.paperColor))
+        canvas.translate(-view.left, -view.top)
+        NotebookRenderer.drawPage(canvas, page, view.pageWidth.toInt(), view.pageHeight.toInt(), filesDir, allowImageDecode = false, imageBitmaps = images, covers = false)
+        bitmap
+    }
 }

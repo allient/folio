@@ -286,7 +286,7 @@ object LegacyNotebookReader {
             NoteAttachment(it.id(), it.optString("name", "Attachment"), it.optString("path", ""), it.optString("mimeType", "application/octet-stream"),
                 inkTimes = it.optJSONObject("inkTimes")?.let { times ->
                     times.keys().asSequence().associateWith { id -> times.optLong(id).coerceAtLeast(0) }
-                }.orEmpty())
+                }.orEmpty(), transcript = it.optString("transcript", ""))
         },
     ).let { if (it.infiniteCanvas && it.canvasVersion == 0) migrateInfiniteCanvas(it) else it }
 

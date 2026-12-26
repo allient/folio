@@ -15,7 +15,7 @@ fun epubParagraphs(html: String): List<String> {
     return text.split(PARAGRAPH_BREAK).map { decodeEntities(it).replace(Regex("\\s+"), " ").trim() }.filter { it.isNotEmpty() }
 }
 
-private fun decodeEntities(value: String): String = value
+internal fun decodeEntities(value: String): String = value
     .replace(numericEntity) { match ->
         val code = match.groupValues[2].toIntOrNull(if (match.groupValues[1].isEmpty()) 10 else 16)
         if (code == null || code !in 1..0x10FFFF) "" else if (code < 0x10000) code.toChar().toString()

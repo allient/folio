@@ -29,6 +29,7 @@ object LegacyNotebookJson {
         .put("tags", array(note.tags)).put("attachments", array(note.attachments.map {
             JSONObject().put("id", it.id).put("name", it.name).put("path", it.path).put("mimeType", it.mimeType)
                 .apply { if (it.inkTimes.isNotEmpty()) put("inkTimes", JSONObject().also { times -> it.inkTimes.forEach { (id, at) -> times.put(id, at) } }) }
+                .apply { if (it.transcript.isNotEmpty()) put("transcript", it.transcript) }
         })).put("pages", array(note.pages.map { page ->
             JSONObject().put("id", page.id).put("template", page.template).put("outline", page.outline)
                 .put("layers", array(page.layers.map { layer ->

@@ -43,14 +43,14 @@ class RulerTest {
 
     @Test fun itStaysWhenThePageChanges() = notebook("Single Page") {
         assertTrue("Nothing yet", !seen())
-        tap("rail-ruler"); await("the ruler") { seen() }
+        ruler(); await("the ruler") { seen() }
         tap("action-next-page"); Thread.sleep(1200); assertTrue("On the next page", seen())
-        tap("rail-ruler"); await("no ruler") { !seen() }
+        ruler(); await("no ruler") { !seen() }
     }
 
     @Test fun itShowsInTheScrollLayoutWhereverTheDocumentIs() = notebook("Scroll") {
         assertTrue("Nothing yet", !seen())
-        tap("rail-ruler"); await("the ruler") { seen() }
+        ruler(); await("the ruler") { seen() }
         // It stays in its place on the screen while the pages move under it.
         val shared = shared(); val y = shared.ruler.cy
         val x = shared.origin.x + shared.ruler.cx
@@ -58,12 +58,12 @@ class RulerTest {
         swipe(x, 1700f, 1200f); Thread.sleep(1500)
         assertTrue("The pages moved", where(pages().first()).top != top)
         assertEquals(y, shared.ruler.cy, 1f); assertTrue(seen())
-        tap("rail-ruler"); await("no ruler") { !seen() }
-        tap("rail-ruler"); await("the ruler again") { seen() }
+        ruler(); await("no ruler") { !seen() }
+        ruler(); await("the ruler again") { seen() }
     }
 
     @Test fun aFingerMovesItAndNotThePagesInTheScrollLayout() = notebook("Scroll") {
-        tap("rail-ruler"); await("the ruler") { seen() }
+        ruler(); await("the ruler") { seen() }
         val shared = shared(); val y = shared.ruler.cy; val top = where(pages().first()).top
         val x = shared.origin.x + shared.ruler.cx + shared.ruler.thickness * 1.2f
         swipe(x, shared.origin.y + y, shared.origin.y + y + 200f); Thread.sleep(800)
@@ -75,7 +75,7 @@ class RulerTest {
     @Test fun thePenFollowsItsEdgeInTheScrollLayout() = notebook("Scroll") {
         // Off the top of the document, so a page's own coordinates are not the ruler's.
         swipe(context.resources.displayMetrics.widthPixels * .6f, 1700f, 1300f); Thread.sleep(1500)
-        tap("rail-ruler"); await("the ruler") { seen() }
+        ruler(); await("the ruler") { seen() }
         val shared = shared(); val edge = shared.origin.y + shared.ruler.cy + shared.ruler.thickness / 2f
         val left = shared.origin.x + 200f
         val down = SystemClock.uptimeMillis()
@@ -138,6 +138,11 @@ class RulerTest {
     private fun await(what: String, ready: () -> Boolean) {
         val deadline = SystemClock.uptimeMillis() + 15_000
         while (!ready()) { if (SystemClock.uptimeMillis() > deadline) error("No $what"); Thread.sleep(200) }
+    }
+    /** The ruler's button: in the bar while it is on, else among All tools ("rail-add"). */
+    private fun ruler() {
+        if (node("rail-ruler") == null) { tap("rail-add"); await("all tools") { node("rail-ruler") != null }; Thread.sleep(500) }
+        tap("rail-ruler"); Thread.sleep(500)
     }
     private fun tap(tag: String) {
         await(tag) { node(tag) != null }

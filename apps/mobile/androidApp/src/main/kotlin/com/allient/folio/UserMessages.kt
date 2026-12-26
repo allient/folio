@@ -16,7 +16,7 @@ internal interface UserMessage {
 }
 
 /** Rejected input (a file that can't be imported, a limit exceeded): what `require` throws. */
-internal class UserInputException(@StringRes override val messageRes: Int, logMessage: String, override val messageArgs: List<Any> = emptyList(), cause: Throwable? = null) :
+internal open class UserInputException(@StringRes override val messageRes: Int, logMessage: String, override val messageArgs: List<Any> = emptyList(), cause: Throwable? = null) :
     IllegalArgumentException(logMessage, cause), UserMessage
 
 /** An operation that can't run in the current state: what `check` throws. */

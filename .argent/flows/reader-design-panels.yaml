@@ -1,16 +1,18 @@
 steps:
-  - echo: Open Format and verify PDF display controls; then check Contrast and Split
-      View.
+  - echo: Open Display and verify the Page controls; then check Colors, Split view and
+      More.
   - tap: { id: reader-format }
-  - await: { visible: { text: Page display } }
+  - await: { visible: { text: One page } }
   - await: { idle: true }
-  - tap: { id: reader-contrast }
+  - tap: { id: reader-panel-contrast }
   - await: { visible: { text: Brightness } }
   - await: { idle: true }
-  - tap: { id: reader-split-view }
+  - tap: { id: reader-panel-split-view }
   - await: { visible: { text: Split screen style } }
   - await: { idle: true }
-  - tap: { id: reader-progress }
-  - await: { visible: { id: reader-export-notes } }
+  - tap: { id: reader-close-display }
   - await: { idle: true }
-executionPrerequisite: Android PDF reader open with reader controls visible on the Progress tab.
+  - tap: { id: reader-more }
+  - await: { visible: { text: "Export reading notes (.md)" } }
+  - await: { idle: true }
+executionPrerequisite: Android PDF reader open with reader controls visible.

@@ -2,6 +2,7 @@ package com.allient.folio.desktop
 
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.ComposeUiTest
@@ -529,7 +530,7 @@ class DesktopAppTest {
         for (title in listOf("Slides", "Square")) assertEquals(frame, frame("frame-$title"), title)
         // The wide page lies whole inside it, with the tile above and below.
         fun colour(y: Float) = onNodeWithTag("frame-Slides", useUnmergedTree = true).captureToImage().asSkiaBitmap().let { it.getColor(it.width * 3 / 4, (it.height * y).toInt()) }
-        val tile = 0xFFFAFAFA.toInt()
+        val tile = com.allient.folio.FolioColors.Tile.toArgb()
         waitFor("its page") { colour(.5f) == -1 }
         assertEquals(listOf(tile, tile), listOf(colour(.08f), colour(.92f)))
     }

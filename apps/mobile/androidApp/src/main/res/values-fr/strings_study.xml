@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_place">%1$s, page %2$d</string>
+    <string name="review_place_of">%1$d sur %2$d</string>
+    <string name="review_open_page">Ouvrir la page</string>
+    <string name="review_undo">Annuler</string>
+    <string name="review_close">Fermer la révision</string>
+    <string name="review_card_hidden">Carte dont la réponse est cachée. Touchez pour la voir.</string>
+    <string name="review_card_shown">Réponse affichée</string>
+    <string name="reminder_channel">Rappel d\'étude</string>
+    <string name="reminder_text">Touchez pour commencer. Vous pouvez arrêter à tout moment.</string>
+    <string name="widget_name">Étude et notes</string>
+    <string name="widget_description">Cartes à revoir, la note en cours et une nouvelle note.</string>
+    <string name="widget_nothing_due">Rien à revoir</string>
+    <string name="widget_continue">Continuer %1$s</string>
+    <string name="widget_open_folio">Ouvrir Folio</string>
+    <string name="widget_new_note">Nouvelle note</string>
+    <string name="quick_note_title">Note, %1$s</string>
+    <plurals name="cards_to_review">
+        <item quantity="one">%1$d carte à revoir</item>
+        <item quantity="many">%1$d cartes à revoir</item>
+        <item quantity="other">%1$d cartes à revoir</item>
+    </plurals>
+    <string name="scan_title">Numérisation, %1$s</string>
+    <string name="scan_paper">Numériser du papier</string>
+    <string name="scan_unavailable">Le scanner n\'est pas disponible sur cet appareil. Il a besoin des services Google Play. Vous pouvez ajouter une photo de la page.</string>
+    <string name="scan_failed">La numérisation n\'a pas pu être lue. Réessayez.</string>
+    <string name="app_lock_title">Folio est verrouillé</string>
+    <string name="app_lock_text">Déverrouillez pour voir vos notes et vos livres.</string>
+    <string name="app_lock_open">Déverrouiller</string>
+    <string name="app_lock_needs_title">Configurez d\'abord un verrouillage d\'écran</string>
+    <string name="app_lock_needs_text">Folio s\'ouvre avec l\'empreinte, le visage, le code, le schéma ou le mot de passe de cet appareil, et il n\'en a pas encore.</string>
+    <string name="restore_password_title">Cette sauvegarde a un mot de passe</string>
+    <string name="restore_password_label">Mot de passe de la sauvegarde</string>
+    <string name="restore_password_open">Restaurer</string>
+    <string name="sync_last">Dernière vérification : %1$s</string>
+</resources>

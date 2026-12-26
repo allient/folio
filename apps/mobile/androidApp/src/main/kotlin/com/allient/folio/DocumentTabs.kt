@@ -41,7 +41,7 @@ internal fun DocumentTabs(
     val colors = MaterialTheme.colorScheme
     val tabShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
     // Unfocused tabs: a clear grey between the bar and the white active tab, in any theme.
-    val inactiveTab = androidx.compose.ui.graphics.lerp(colors.surface, colors.onSurface, 0.16f)
+    val inactiveTab = androidx.compose.ui.graphics.lerp(colors.surface, colors.onSurface, 0.09f)
     Row(Modifier.fillMaxWidth().height(height).background(colors.surfaceVariant).padding(start = 6.dp, end = 6.dp, top = 3.dp), verticalAlignment = Alignment.Bottom) {
         androidx.compose.foundation.lazy.LazyRow(Modifier.weight(1f).fillMaxHeight().testTag("$tagPrefix-tabs"), state = listState,
             horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
@@ -64,9 +64,10 @@ internal fun DocumentTabs(
             }
         }
         Spacer(Modifier.width(3.dp))
-        Box(Modifier.fillMaxHeight()) {
+        // One open document needs no list of them.
+        if (tabs.size > 1) Box(Modifier.fillMaxHeight()) {
         val listDescription = pluralStringResource(R.plurals.tools_tab_list, tabs.size, listTitle, tabs.size)
-        Row(Modifier.fillMaxHeight().clip(tabShape).background(inactiveTab).clickable { showList = true }
+        Row(Modifier.fillMaxHeight().clip(tabShape).clickable { showList = true }
             .testTag(listButtonTag).semantics { contentDescription = listDescription }.padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("${tabs.size}", fontSize = 12.sp, color = colors.onSurfaceVariant)

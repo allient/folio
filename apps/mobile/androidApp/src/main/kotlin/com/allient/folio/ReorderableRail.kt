@@ -37,15 +37,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 
-/** One button of the side rail; [id] stays English because the saved order uses it. */
-internal class RailItem(val id: String, val content: @Composable () -> Unit)
+/** One tool of the bar; [id] stays English because the saved order uses it. [active] while the tool is on. */
+internal class RailItem(val id: String, val active: Boolean = false, val content: @Composable () -> Unit)
 
 private val RailItemHeight = 51.dp // InkRailButton's height
 private const val OrderKey = "railOrder"
 
 /** Every rail button in default order, including those a notebook or the user's settings hide. */
-private val RailIds = listOf("Template", "Paper", "Pins", "Pan", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Beautify", "Pressure", "Gestures",
-    "Table", "Stickers", "Stamps", "Sticky", "Study", "Timer", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Pages", "Page +", "Share")
+private val RailIds = listOf("Lasso", "Shapes", "Text", "Insert", "Sticky", "Study", "Stamps", "Stickers", "Table", "Ruler", "Laser", "Beautify", "Fill", "Timer",
+    "Template", "Paper", "Pins", "Pan", "Layers", "Zoom", "Page layout", "Pages", "Page +", "Share", "Gestures", "Pressure")
 
 /**
  * The tools the bar shows. A new bar is short and follows the person's field ([Professions.toolbar]); a bar saved before a

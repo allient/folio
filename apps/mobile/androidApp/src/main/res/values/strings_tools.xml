@@ -325,16 +325,14 @@
     <string name="main_opening">Opening notebooks…</string>
     <string name="main_open_failed_title">Could not open your notebooks</string>
     <string name="main_open_failed_message">Your existing local data has been preserved. Close and reopen Folio to try again.</string>
-    <string name="main_reminder_enabled">Recent changes haven’t been backed up for 3 days. Check Smart backups in Settings, or export a copy now.</string>
-    <string name="main_reminder_disabled">Recent changes haven’t been backed up for 3 days. Turn on Smart backups so Folio saves copies for you, or export one now.</string>
+    <string name="main_reminder_enabled">Not backed up for 3 days.</string>
+    <string name="main_reminder_disabled">Your notes aren\'t backed up.</string>
     <string name="main_export_backup">Export backup</string>
     <string name="main_settings">Settings</string>
     <string name="main_turn_on">Turn on</string>
     <string name="main_save_failed">Changes could not be saved: %1$s</string>
     <string name="main_retry">Retry</string>
     <string name="main_importing_book">Importing book…</string>
-    <string name="main_book_read">Read %1$s</string>
-    <string name="main_book_added">Added %1$s</string>
     <string name="main_book_new">New</string>
     <string name="main_notebook_copy">%1$s copy</string>
     <string name="main_export_failed">Could not export this notebook.</string>
@@ -488,8 +486,6 @@
         <item quantity="one">Last backup %1$s · %2$d version · %3$s</item>
         <item quantity="other">Last backup %1$s · %2$d versions · %3$s</item>
     </plurals>
-    <string name="tools_scroll_pens_back">More pens to the left</string>
-    <string name="tools_scroll_pens_forward">More pens to the right</string>
     <string name="block_text_title">Text</string>
     <string name="block_text_color">Text color</string>
     <string name="block_text_color_named">Text color %1$s</string>

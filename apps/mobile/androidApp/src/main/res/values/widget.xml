@@ -1,0 +1,9 @@
+<!-- Colours of the home screen widget, the same as FolioColors (widgets are drawn by the launcher, outside Compose). -->
+<resources>
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_ink">#1E2B28</color>
+    <color name="widget_muted">#505A5C</color>
+    <color name="widget_marker">#FFD43B</color>
+    <color name="widget_accent">#287463</color>
+    <dimen name="widget_radius">22dp</dimen>
+</resources>

@@ -17,7 +17,6 @@
     <string name="editor_error_sticker">Could not create this sticker.</string>
     <string name="editor_error_no_app">No app is available to open this file.</string>
     <string name="editor_error_play_recording">Could not play this recording.</string>
-    <string name="editor_notebook_saved">Notebook saved.</string>
     <string name="editor_sheet_templates">Templates</string>
     <string name="editor_sheet_pens">Pens</string>
     <string name="editor_sheet_erase_layer_ink">Erase layer ink</string>
@@ -52,10 +51,10 @@
     <string name="editor_rail_stickers">Stickers</string>
     <string name="editor_rail_sticky">Sticky</string>
     <string name="editor_rail_ruler">Ruler</string>
-    <string name="editor_rail_page">Page</string>
+    <string name="editor_rail_page">Layout</string>
     <string name="editor_rail_text">Text</string>
     <string name="editor_rail_insert">Insert</string>
-    <string name="editor_rail_page_add">Page +</string>
+    <string name="editor_rail_page_add">Add page</string>
     <string name="editor_rail_share">Share</string>
     <string name="editor_tool_page_layout">Page layout</string>
     <string name="editor_more">More</string>
@@ -150,7 +149,6 @@
     <string name="editor_rail_study">Study</string>
     <string name="editor_study_title">Study</string>
     <string name="editor_cover">Cover</string>
-    <string name="editor_cover_detail">Hide part of the page to test yourself</string>
     <string name="editor_study_draw">Draw covers</string>
     <string name="editor_study_draw_detail">Drag over a word to hide it</string>
     <string name="editor_study_mode">Practice</string>
@@ -177,20 +175,12 @@
     <string name="editor_save">Save</string>
     <string name="editor_tags_for_notebook">Tags for this notebook</string>
     <string name="editor_remove_tag">Remove tag %1$s</string>
-    <string name="editor_insert_table_detail">Insert an editable table that carries the ink written on it</string>
-    <string name="editor_stickers_detail">Place an emoji sticker on the page</string>
     <string name="editor_sticky_note">Sticky note</string>
-    <string name="editor_sticky_note_detail">Place a coloured note you can write on</string>
     <string name="editor_image">Image</string>
-    <string name="editor_image_detail">Place an image on the current page</string>
     <string name="editor_link_notes">Link to Notes</string>
-    <string name="editor_link_notes_detail">Add a page link to another notebook</string>
     <string name="editor_link_file">Link to File</string>
-    <string name="editor_link_file_detail">Add a local file reference</string>
     <string name="editor_link_website">Link to Website</string>
-    <string name="editor_link_website_detail">Add a website URL to the page</string>
     <string name="editor_attachment">Attachment</string>
-    <string name="editor_attachment_detail">Keep a local copy with this notebook</string>
     <string name="editor_stop_recording">Stop recording</string>
     <string name="editor_record_audio">Record audio</string>
     <string name="editor_no_attachments">No attachments yet.</string>
@@ -252,7 +242,6 @@
     <string name="editor_touch_zoom">Touch to zoom</string>
     <string name="editor_swipe_pages">Swipe left/right to change page</string>
     <string name="editor_long_press_select">Long press to select</string>
-    <string name="editor_toolbar_show_tools">Show tools on the side rail</string>
     <string name="editor_toolbar_on_right">Toolbar on the right</string>
     <string name="editor_customize_toolbar">Customize Toolbar</string>
     <string name="editor_layout_single_page">Single Page</string>
@@ -347,7 +336,6 @@
     <string name="editor_finish">Finish</string>
     <string name="editor_close_player">Close player</string>
     <string name="editor_play">Play</string>
-    <string name="editor_stop">Stop</string>
     <string name="editor_release_to_add_page">Release to add page</string>
     <string name="editor_swipe_to_add_page">Swipe to add page</string>
     <plurals name="editor_pin_count">
@@ -398,7 +386,6 @@
     <string name="pen_action_next_page">Next page</string>
     <string name="pen_action_previous_page">Previous page</string>
     <string name="editor_take_photo">Take photo</string>
-    <string name="editor_take_photo_detail">Use the camera and place the photo on the page</string>
     <string name="editor_error_camera">The photo couldn’t be taken</string>
     <string name="editor_reorder_done">Done</string>
     <string name="editor_toolbar_reorder_hint">Drag ⠿ to change the order</string>
@@ -528,9 +515,7 @@
     <string name="stamps_music">Music</string>
     <string name="editor_rail_stamps">Stamps</string>
     <string name="editor_stamps_title">Stamps</string>
-    <string name="editor_stamps_detail">Ready-made drawings you can recolour, resize and erase</string>
     <string name="editor_code_block">Code block</string>
-    <string name="editor_code_block_detail">Monospace with line numbers and coloured keywords</string>
     <string name="editor_convert_as_code">As a code block</string>
     <string name="timer_title">Timer</string>
     <string name="timer_detail">Crazy 8s rounds or a focus session</string>
@@ -547,4 +532,18 @@
     <string name="editor_drawing_scale">Drawing scale</string>
     <string name="editor_drawing_scale_detail">%1$s · dimension lines show real lengths</string>
     <string name="editor_drawing_scale_help">The page\'s short side counts as 210 mm (A4). Draw a Dimension line (Shapes → Measure) and it writes its length at this scale.</string>
+    <string name="lecture_title">Recording as text</string>
+    <string name="lecture_intro">Folio listens to the recording on this device and writes down what is said. Nothing is sent anywhere. Keep Folio open until it is done.</string>
+    <string name="lecture_start">Write it out</string>
+    <string name="lecture_again">Write it out again</string>
+    <string name="lecture_language">Spoken language: %1$s</string>
+    <string name="lecture_downloading">Getting the speech model. This happens once.</string>
+    <string name="lecture_working">Listening. You can close this and keep writing.</string>
+    <string name="lecture_add_pages">Put it on new pages</string>
+    <string name="lecture_copy">Copy the text</string>
+    <string name="lecture_needs_android">This needs Android 12 or later.</string>
+    <string name="lecture_unavailable">Speech to text is not available on this device for this language.</string>
+    <string name="lecture_silent">No words were heard in this recording.</string>
+    <string name="lecture_stopped_early">It stopped before the end. What was written so far is kept.</string>
+    <string name="lecture_failed">The recording could not be written out. Keep Folio open and connected to download the speech model, then try again.</string>
 </resources>

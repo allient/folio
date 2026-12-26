@@ -73,9 +73,11 @@ Source: `packages/brand/svg/folio-store-primary-full-bleed.svg`. Re-export with 
 |---|---|
 | Launcher | Primary icon (sage F on cream with the fold) and an Android 13 themed (monochrome) layer |
 | Launch screen (Android 12+) | Primary icon on cream |
-| Library | Cream paper background, white cards, sage accent (default), Geist type |
+| Library | Neutral grey desk, white paper, cloth-coloured spines and covers, sage accent (default), Geist type |
 | Sidebar | Sage «F.» symbol and the «Folio» wordmark in Geist SemiBold |
 | About | Primary icon, name and «Handwritten Notes & eReader» |
-| Editor and reader | Ink `#1E2B28` chrome on white paper |
+| Editor and reader | White bars on the grey desk, ink `#1E2B28` icons, pens drawn as objects |
+| Icons | Folio's own pack, one line and one dot (`packages/brand/icons`, `FolioIcons` in the app) |
+| Marker yellow `#FFD43B` | Only for "you are here": a page, a minute in a study session |
 
 Code: `FolioBrand` (colours), `folioTypography()` (Geist), `FolioSymbol` and `FolioIcon` in `apps/mobile/shared/src/commonMain/kotlin/com/allient/folio/FolioBrand.kt`.

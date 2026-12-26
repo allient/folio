@@ -80,7 +80,7 @@ class PageJsonTest {
 
     private fun richNotebook() = Notebook(
         id = "n1", title = "Title \"q\" / \\", updatedAt = 1_700_000_000_123, pages = listOf(richPage(), NotebookPage()), tags = listOf("a", "b/c"),
-        attachments = listOf(NoteAttachment("a1", "rec", "media/a.m4a", "audio/mp4", inkTimes = mapOf("s1" to 1200L, "s/2" to 0L)), NoteAttachment("a2", "x", "p", "m")),
+        attachments = listOf(NoteAttachment("a1", "rec", "media/a.m4a", "audio/mp4", inkTimes = mapOf("s1" to 1200L, "s/2" to 0L)), NoteAttachment("a2", "x", "p", "m", transcript = "said \"so\"\nthen")),
         folderId = "f1", favorite = true, openedAt = 55, lastViewedPageId = "p9", createdAt = 7, deletedAt = 9, pageAspect = .5625f,
         pins = listOf(CanvasPin("c1", "Pin", .1f, -0f, 1.5f), CanvasPin("c2", "P\u0002", 3f, 123456.79f, .1f)),
     )

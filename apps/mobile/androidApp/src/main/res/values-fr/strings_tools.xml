@@ -325,16 +325,14 @@
     <string name="main_opening">Ouverture des carnets…</string>
     <string name="main_open_failed_title">Impossible d\'ouvrir vos carnets</string>
     <string name="main_open_failed_message">Vos données locales existantes ont été préservées. Fermez et rouvrez Folio pour réessayer.</string>
-    <string name="main_reminder_enabled">Les modifications récentes n\'ont pas été sauvegardées depuis 3 jours. Vérifiez les sauvegardes intelligentes dans les paramètres ou exportez une copie maintenant.</string>
-    <string name="main_reminder_disabled">Les modifications récentes n\'ont pas été sauvegardées depuis 3 jours. Activez les sauvegardes intelligentes pour que Folio enregistre des copies pour vous, ou exportez-en une maintenant.</string>
+    <string name="main_reminder_enabled">Pas de sauvegarde depuis 3 jours.</string>
+    <string name="main_reminder_disabled">Vos notes ne sont pas sauvegardées.</string>
     <string name="main_export_backup">Exporter une sauvegarde</string>
     <string name="main_settings">Paramètres</string>
     <string name="main_turn_on">Activer</string>
     <string name="main_save_failed">Impossible d\'enregistrer les modifications : %1$s</string>
     <string name="main_retry">Réessayer</string>
     <string name="main_importing_book">Importation du livre…</string>
-    <string name="main_book_read">Lu %1$s</string>
-    <string name="main_book_added">Ajouté %1$s</string>
     <string name="main_book_new">Nouveau</string>
     <string name="main_notebook_copy">%1$s (copie)</string>
     <string name="main_export_failed">Impossible d\'exporter ce carnet.</string>
@@ -498,8 +496,6 @@
         <item quantity="many">Dernière sauvegarde %1$s · %2$d versions · %3$s</item>
         <item quantity="other">Dernière sauvegarde %1$s · %2$d versions · %3$s</item>
     </plurals>
-    <string name="tools_scroll_pens_back">Plus de stylos à gauche</string>
-    <string name="tools_scroll_pens_forward">Plus de stylos à droite</string>
     <string name="block_text_title">Texte</string>
     <string name="block_text_color">Couleur du texte</string>
     <string name="block_text_color_named">Couleur du texte %1$s</string>

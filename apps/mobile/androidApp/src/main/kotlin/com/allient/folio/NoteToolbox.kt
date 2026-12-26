@@ -128,10 +128,11 @@ internal fun NoteToolbox(
     var newName by remember { mutableStateOf("") }
     var scale by remember { mutableFloatStateOf(prefs.getFloat("scale", 1f).coerceIn(.8f, 1.2f)) }
     fun persist() { prefs.edit().putString("tools-$scenario", tools.joinToString("|")).putString("brushes-$scenario", brushNames.joinToString("|")).putString("scenario", scenario).putFloat("scale", scale).apply() }
-    var position by remember { mutableStateOf(Offset(prefs.getFloat("x", 12f), prefs.getFloat("y", 12f))) }
+    // Until it is moved the bar stands at the bottom edge, in the middle (x below 0), where it covers the least.
+    var position by remember { mutableStateOf(Offset(prefs.getFloat("x", -1f), prefs.getFloat("y", 0f))) }
     var floatingVertical by remember { mutableStateOf(prefs.getBoolean("vertical", false)) }
     // Dropped at an edge, the bar sticks there: upright on the left and right, flat at the top and bottom.
-    var dock by remember { mutableStateOf(ToolbarDock.entries.firstOrNull { it.name == prefs.getString("dock", null) }) }
+    var dock by remember { mutableStateOf(ToolbarDock.entries.firstOrNull { it.name == prefs.getString("dock", if (prefs.contains("x")) null else ToolbarDock.Bottom.name) }) }
     var dropTarget by remember { mutableStateOf<ToolbarDock?>(null) }
     val vertical = dock?.vertical ?: floatingVertical
     var moving by remember { mutableStateOf(false) }
@@ -148,7 +149,7 @@ internal fun NoteToolbox(
         val areaHeight = with(density) { maxHeight.toPx() }
         val snapZone = with(density) { 56.dp.toPx() }
         fun placed(): Offset {
-            val x = position.x.coerceIn(0f, limitX)
+            val x = if (position.x < 0f) limitX / 2 else position.x.coerceIn(0f, limitX)
             val y = position.y.coerceIn(0f, limitY)
             return when (dock) {
                 ToolbarDock.Left -> Offset(0f, y)
@@ -286,9 +287,9 @@ internal fun NoteToolbox(
                         DropdownMenuItem(text = { Text(stringResource(R.string.tools_customize_toolbar)) }, onClick = { panel = "customize" })
                         DropdownMenuItem(text = { Text(stringResource(if (vertical) R.string.tools_horizontal_toolbar else R.string.tools_vertical_toolbar)) }, onClick = {
                             position = placed(); floatingVertical = !vertical; dock = null
-                            prefs.edit().putBoolean("vertical", floatingVertical).remove("dock").apply(); panel = null
+                            prefs.edit().putFloat("x", position.x).putFloat("y", position.y).putBoolean("vertical", floatingVertical).remove("dock").apply(); panel = null
                         })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.tools_reset_toolbar_position)) }, onClick = { position = Offset(12f, 12f); floatingVertical = vertical; dock = null; prefs.edit().putFloat("x", 12f).putFloat("y", 12f).putBoolean("vertical", floatingVertical).remove("dock").apply(); panel = null })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.tools_reset_toolbar_position)) }, onClick = { position = Offset(-1f, 0f); floatingVertical = false; dock = ToolbarDock.Bottom; prefs.edit().remove("x").remove("y").remove("vertical").remove("dock").apply(); panel = null })
                     }
                 }
                 Box {

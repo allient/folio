@@ -2429,11 +2429,17 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (polygon.size >= 3) {
             val found = strokeIndex.near(strokes, polygon.minOf { it.x }, polygon.minOf { it.y }, polygon.maxOf { it.x }, polygon.maxOf { it.y }, .00001f)
                 .filter { (if (erase) canErase(it) else editable(it.layerId)) && InkGeometry.intersects(it, polygon) }
-            // What the loop was drawn inside of (a filled box, a picture) is taken only when nothing else is in the loop.
-            val within = found.filterNot { InkGeometry.surrounds(it, polygon) }
+            // What the loop was drawn inside of (a filled box, a picture) is taken only when nothing else is in the loop, and
+            // of the rest what lies mostly inside it.
+            val within = InkGeometry.lassoed(found.filterNot { InkGeometry.surrounds(it, polygon) }, polygon)
             // Several items of any kind are one selection; a single object or only ink keeps its own selection.
             val objects = if (!erase && gestureMode == CanvasMode.Lasso) objectsInLasso(polygon, besides = within.isNotEmpty()) else null
-            val ids = (if (within.isEmpty() && (objects == null || objects.count == 0)) found else within).map { it.id }.toSet()
+            val ids = when {
+                // Around an object, a stroke that only passes through the loop (the box it stands in) is not meant either.
+                objects != null && objects.count > 0 -> within.filter { InkGeometry.mostlyInside(it, polygon) }
+                within.isEmpty() -> found
+                else -> within
+            }.map { it.id }.toSet()
             if (objects != null && objects.count > 0 && ids.size + objects.count >= 2) { selectGroup(objects.copy(strokes = ids)); lasso.clear(); return }
             if (erase && ids.isNotEmpty()) {
                 if (editBaseline == null) editBaseline = strokes

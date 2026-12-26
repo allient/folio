@@ -246,7 +246,7 @@ class NotebookSync(
             else if (seen != null) {
                 fun <T> field(get: (NoteFolder) -> T): T = if (get(now) == get(seen)) get(folder) else get(now)
                 folders[folder.id] = now.copy(name = field { it.name }, color = field { it.color }, style = field { it.style },
-                    deletedAt = field { it.deletedAt }, parentId = field { it.parentId })
+                    deletedAt = field { it.deletedAt }, parentId = field { it.parentId }, exam = field { it.exam })
             }
         }
         val listed = mine.folders.mapTo(HashSet()) { it.id }

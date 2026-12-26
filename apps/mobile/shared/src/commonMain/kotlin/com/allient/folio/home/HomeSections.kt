@@ -22,45 +22,44 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.Dp
+import com.allient.folio.FolioColors
+import com.allient.folio.MarkerChip
+import com.allient.folio.PressIndication
 import knotes.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-/** Centered segmented control; the selected segment is filled with the accent colour. */
+/** The library's filter: plain words, the chosen one on the same soft ground as the open place in the sidebar. */
 @Composable
 internal fun SegmentPill(options: List<Pair<String, String>>, selected: String, compact: Boolean, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
-    val style = LocalHomeStyle.current
-    Surface(modifier, shape = RoundedCornerShape(style.pill), color = com.allient.folio.FolioColors.Surface, shadowElevation = 3.dp, border = BorderStroke(1.dp, HomeHairline)) {
-        Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            options.forEach { (id, label) ->
-                val on = id == selected
-                Box(Modifier.clip(RoundedCornerShape((style.pill - 4.dp).coerceAtLeast(2.dp))).background(if (on) style.accent else Color.Transparent)
-                    // A minimum width keeps short labels ("All", "Live") from becoming tiny pills.
-                    .clickable { onSelect(id) }.heightIn(min = 40.dp).widthIn(min = if (compact) 60.dp else 72.dp).padding(horizontal = if (compact) 13.dp else 22.dp)
-                    .testTag("segment-$id").semantics { contentDescription = label; this.selected = on }, contentAlignment = Alignment.Center) {
-                    Text(label, color = if (on) Color.White else HomeInk, fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
-                }
+    Row(modifier.then(if (compact) Modifier.horizontalScroll(rememberScrollState()) else Modifier), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+        options.forEach { (id, label) ->
+            val on = id == selected
+            val ground by animateColorAsState(if (on) FolioColors.Well else FolioColors.Well.copy(alpha = 0f), label = "filter")
+            Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable { onSelect(id) }.heightIn(min = 48.dp).testTag("segment-$id").semantics { contentDescription = label; this.selected = on; role = Role.Tab }, contentAlignment = Alignment.Center) {
+                Text(label, Modifier.background(ground, RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 15.sp, lineHeight = 20.sp, maxLines = 1,
+                    color = if (on) HomeInk else HomeMuted, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
             }
         }
     }
 }
 
 @Composable
-internal fun SectionHeader(key: String, title: String, count: Int, foldable: Boolean, open: Boolean, onToggle: () -> Unit) {
-    val style = LocalHomeStyle.current
-    Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp).testTag("section-$key"), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = HomeInk)
-        Spacer(Modifier.weight(1f))
-        if (foldable) Row(Modifier.clip(RoundedCornerShape(style.item)).clickable(onClick = onToggle).padding(horizontal = 8.dp, vertical = 6.dp).testTag("fold-$key"),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(if (open) stringResource(Res.string.home_fold) else stringResource(Res.string.home_unfold, count), color = style.accent, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            if (!open) HomeSymbol(Symbol.ChevronRight, Modifier.padding(start = 2.dp).size(14.dp), tint = style.accent)
-        }
-    }
-}
+internal fun SectionHeader(key: String, title: String) = Text(title, Modifier.padding(top = 12.dp, bottom = 2.dp).testTag("section-$key"), fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-.2).sp, fontWeight = FontWeight.SemiBold, color = HomeInk)
 
 @Composable
 internal fun MenuCaret(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClick).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+    Box(modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClick).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
         HomeSymbol(Symbol.ChevronDown, Modifier.size(15.dp))
     }
 }
@@ -72,38 +71,52 @@ internal fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center) { if (selected) HomeSymbol(Symbol.Check, Modifier.size(14.dp), tint = Color.White) }
 }
 
-/** One library item as a grid card or a list row. [selected] is null outside selection mode. */
+/**
+ * One library item as a thing on the desk (grid) or a row (list). [shape] draws it as what it is, in its [cloth]; without one
+ * (folders, boards) [preview] is shown as it comes. Grid items stand on a common line, so a square canvas and a tall
+ * notebook share a shelf. [selected] is null outside selection mode.
+ */
 @Composable
 internal fun LibraryTile(
     grid: Boolean, title: String, subtitle: String, menuLabel: String, onMenu: () -> Unit, modifier: Modifier,
-    selected: Boolean?, highlighted: Boolean = false, subtitleColor: Color = HomeMuted, previewBackground: Color = com.allient.folio.FolioColors.Surface,
+    selected: Boolean?, highlighted: Boolean = false, subtitleColor: Color = HomeMuted,
+    shape: DeskShape? = null, cloth: Color = BookCloth.Green, pageAspect: Float = 0f, read: Float = 0f, star: Boolean = false,
     preview: @Composable BoxScope.() -> Unit,
 ) {
     val style = LocalHomeStyle.current
     val marked = highlighted || selected == true
-    if (grid) Column(modifier.fillMaxWidth()) {
-        val shape = RoundedCornerShape(style.card)
-        Box(Modifier.fillMaxWidth().aspectRatio(.75f).clip(shape).border(if (marked) 2.dp else 1.dp, if (marked) style.accent else HomeLine, shape)
-            .background(if (highlighted) style.soft else previewBackground), contentAlignment = Alignment.Center) {
-            preview()
-            if (selected != null) SelectionMark(selected, Modifier.align(Alignment.TopEnd).padding(7.dp))
+    val thing: @Composable (Modifier, Boolean) -> Unit = { box, small ->
+        Box(box, contentAlignment = if (small) Alignment.Center else Alignment.BottomCenter) {
+            if (shape == null) preview()
+            else DeskObject(shape, cloth, Modifier.aspectRatio(deskAspect(shape, pageAspect)), read = if (small) 0f else read, frame = style.accent.takeIf { marked }, content = preview)
         }
-        Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = HomeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (selected == null) MenuCaret(menuLabel, onMenu, Modifier.offset(x = 10.dp))
-        }
-        Text(subtitle, fontSize = 11.sp, lineHeight = 14.sp, color = subtitleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    } else {
-        val shape = RoundedCornerShape(style.item)
-        Row(Modifier.fillMaxWidth().clip(shape).background(if (marked) style.soft else com.allient.folio.FolioColors.SurfaceRaised).then(modifier).padding(horizontal = 10.dp, vertical = 8.dp),
+    }
+    CompositionLocalProvider(LocalIndication provides PressIndication) {
+        if (grid) Column(modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().aspectRatio(if (shape == null) 1.35f else .675f)) {
+                thing(Modifier.fillMaxSize(), false)
+                if (marked && shape == null) Box(Modifier.fillMaxSize().border(3.dp, style.accent, RoundedCornerShape(style.card)))
+                if (selected != null) SelectionMark(selected, Modifier.align(Alignment.TopEnd).padding(7.dp))
+                else if (star) Box(Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 6.dp).size(26.dp).background(Color.White.copy(alpha = .92f), CircleShape), contentAlignment = Alignment.Center) {
+                    HomeSymbol(Symbol.Star, Modifier.size(17.dp), folderFill = true, tint = FolioColors.OnMarker)
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f).padding(top = 2.dp)) {
+                    Text(title, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = HomeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, Modifier.padding(top = 1.dp), fontSize = 13.sp, lineHeight = 17.sp, color = subtitleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (selected == null) MenuCaret(menuLabel, onMenu, Modifier.offset(x = 10.dp, y = (-6).dp))
+            }
+        } else Row(modifier.fillMaxWidth().clip(RoundedCornerShape(style.item)).background(if (marked) style.soft else Color.Transparent).padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             if (selected != null) SelectionMark(selected, Modifier.padding(end = 10.dp))
-            Box(Modifier.width(44.dp).aspectRatio(.75f).clip(RoundedCornerShape(style.item / 2)).border(1.dp, HomeLine, RoundedCornerShape(style.item / 2)).background(previewBackground),
-                contentAlignment = Alignment.Center) { preview() }
-            Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                Text(title, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = HomeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, Modifier.padding(top = 2.dp), fontSize = 11.sp, lineHeight = 14.sp, color = subtitleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            thing(Modifier.size(width = 46.dp, height = 62.dp), true)
+            Column(Modifier.weight(1f).padding(start = 18.dp)) {
+                Text(title, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = HomeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, Modifier.padding(top = 2.dp), fontSize = 13.sp, lineHeight = 17.sp, color = subtitleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            if (star && selected == null) HomeSymbol(Symbol.Star, Modifier.size(17.dp), folderFill = true)
             if (selected == null) MenuCaret(menuLabel, onMenu)
         }
     }
@@ -122,15 +135,5 @@ internal fun <T> FolderMosaic(items: List<T>, preview: @Composable (T, Modifier)
                 }
             }
         }
-    }
-}
-
-/** Small rounded label drawn over a card thumbnail. */
-@Composable
-internal fun TileBadge(text: String, modifier: Modifier, filled: Boolean = false, tag: String? = null) {
-    val style = LocalHomeStyle.current
-    Box(modifier.padding(6.dp).clip(RoundedCornerShape(10.dp)).background(if (filled) style.accent else com.allient.folio.FolioColors.Surface).border(1.dp, if (filled) style.accent else HomeHairline, RoundedCornerShape(10.dp))
-        .padding(horizontal = 7.dp, vertical = 2.dp).then(if (tag != null) Modifier.testTag(tag) else Modifier)) {
-        Text(text, fontSize = 9.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium, color = if (filled) Color.White else HomeInk)
     }
 }

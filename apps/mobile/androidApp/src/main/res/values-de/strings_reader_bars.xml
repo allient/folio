@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_display">Anzeige</string>
+    <string name="reader_close_display">Anzeigeoptionen schließen</string>
+    <string name="reader_more_book">Dieses Buch</string>
+    <string name="reader_more_export">Exportieren</string>
+    <string name="reader_more_tools">Werkzeuge und Gesten</string>
+    <string name="reader_doc_info">Buchdetails</string>
+    <string name="reader_look_up">Nachschlagen</string>
+</resources>

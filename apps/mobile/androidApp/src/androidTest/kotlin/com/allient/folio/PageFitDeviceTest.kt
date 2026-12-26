@@ -51,6 +51,8 @@ class PageFitDeviceTest {
 
     @Test fun everyFitWorksInLandscape() = notebook("Single Page") {
         val full = pages().single().pageAspect
+        // The whole page, which may be narrower than the view: its shape is kept when the bars change.
+        val portrait = pages().single().zoom
         landscape()
         val usual = pages().single()
         assertTrue("The page scrolls by default", drawnHeight(usual) > usual.height + 1f)
@@ -67,7 +69,7 @@ class PageFitDeviceTest {
         closeZoom()
 
         // Turning the tablet follows the choice both ways.
-        portrait(); assertEquals(1f, pages().single().zoom, .001f)
+        portrait(); assertEquals(portrait, pages().single().zoom, .001f)
         landscape(); assertWhole(pages().single())
     }
 
@@ -81,7 +83,12 @@ class PageFitDeviceTest {
         pick("width"); assertEquals(1f, pages().first().zoom, .001f)
         pick("height"); assertTrue(pages().first().height <= area.height())
         closeZoom()
-        portrait(); assertEquals(1f, pages().first().zoom, .02f)
+        portrait()
+        pages().first().let { view ->
+            val shown = Rect().also { rect -> instrumentation.runOnMainSync { view.getGlobalVisibleRect(rect) } }
+            assertEquals("The whole page in portrait too", view.height.toFloat(), shown.height().toFloat(), 2f)
+            assertTrue("Not smaller than needed: ${view.zoom}", view.zoom > .85f)
+        }
         landscape(); assertTrue(pages().first().height <= area.height())
     }
 
@@ -164,9 +171,10 @@ class PageFitDeviceTest {
     }
 
     private fun openZoom() {
-        // The rail may have to scroll to show Zoom.
-        repeat(6) { if (node("rail-zoom")?.let { bounds(it).height() > 30 } != true) { node("rail-more")?.let { more ->
-            val rail = bounds(more); swipe(rail.exactCenterX(), rail.top - 40f, rail.top - 340f) }; Thread.sleep(600) } }
+        // Zoom is among All tools ("rail-add"), which may have to scroll to show it.
+        tap("rail-add"); await("all tools") { node("rail-lasso") != null }; Thread.sleep(500)
+        repeat(6) { if (node("rail-zoom")?.let { bounds(it).height() > 30 } != true) { node("more-tools")?.let { all ->
+            val list = bounds(all); swipe(list.exactCenterX(), list.bottom - 40f, list.top + 20f) }; Thread.sleep(600) } }
         tap("rail-zoom"); await("zoom panel") { node("page-fit-screen") != null }
         Thread.sleep(500)
     }

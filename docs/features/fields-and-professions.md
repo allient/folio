@@ -22,9 +22,9 @@ The sticker picker lists five general emoji categories, then one emoji category 
 
 Both dialogs start with a search field. A query hides the category chips and shows matches from every category, without duplicates. Each word of the query must start a word of the name (accent- and case-insensitive; Chinese matches any part). Sticker emoji are found by their Unicode CLDR keywords in the app language plus English (`assets/emoji-keywords/<lang>.tsv`, made by `scripts/emoji-keywords.py`, licence in `NOTICE.txt`); body outlines by their translated names. Stamps are found by their translated name, group name and English id words, and also by **tags**: `StampTags.kt` gives every stamp 3 to 10 English words for what it shows or is used for (a fracture has bone, break, broken, orthopedic, x-ray; a bed has bedroom, furniture, sleep), and some stamps link to an emoji (`StampTags.emoji`) whose CLDR keywords, in the app language and English, count too ("hueso" finds the fractures through the bone emoji). Every query word must start a word of one of these texts. Matches by name come first, tag and emoji matches after them, each in list order (`rankStampMatches`). A test fails when a stamp has no tags or a tag names a missing stamp. Limitation: the tags are English and shared by every language; other languages find a stamp through its translated name and, where a stamp links to an emoji, its keywords, so a stamp with no fitting emoji is not found by a synonym that is not in its translated name. Matching is shared code in `SearchMatch.kt` and `StampTags.kt`.
 
-## The side bar
+## The tools on the bar
 
-A new install starts with a short bar: Template, Shapes, Lasso, Text, Insert, Zoom, Pages and Share, plus two or three tools for the field (`Professions.toolbar`). A bar someone already has is not changed, and picking a field later does not change it. Every other tool is a button under **More**, and **More → Customize Toolbar** puts any of them back.
+A new install starts with a short bar: Template, Shapes, Lasso, Text, Insert, Zoom, Pages and Share, plus two or three tools for the field (`Professions.toolbar`). A bar someone already has is not changed, and picking a field later does not change it. As many of these tools as fit stand in the bar above the page; **All tools** shows every tool, grouped by what it is for, and **All tools → Customize Toolbar** puts any of them on the bar or moves the tools to the side.
 
 ## Template shelves
 
@@ -75,7 +75,7 @@ The editor (`addStamp`) inserts it as **one `shape-v1` stroke**, so it can be mo
 - It is selected in Lasso mode when placed.
 - **Fill** (Selection style or the Fill tool) paints every line of the stamp that ends where it began, under its lines (`SolidPen.fills`). Open lines, such as the vessels of the heart, stay unpainted, and a stamp with no closed line has **Fill** turned off (issue #34).
 
-**The picker.** The panel is `StampPicker.kt`: the **Stamps** rail button (added once with `toolbarStampsAdded`), or Insert or More when the button is off the rail.
+**The picker.** The panel is `StampPicker.kt`: the **Stamps** tool (added once with `toolbarStampsAdded`), also under Insert and All tools.
 - It has group chips, ordered by field, and a Recent group.
 - Saved state: `stampGroup` and `recentStamps` (8 at most) in `editor`.
 - Names: `strings_stamps_study.xml` and `strings_stamps_work.xml` through `studyStampLabels` and `workStampLabels`.
@@ -93,7 +93,7 @@ Every study cover is a card. The question is the page with that part hidden, and
 - draw covers with **Study → Draw covers**;
 - lasso some ink and choose **More → Make a flashcard** (`InkCanvasView.coverSelection`).
 
-**Reviewing.** Study → **Review flashcards** shows how many cards are due today.
+**Reviewing.** The library's **Study** screen lists what to do now and asks the due cards of every notebook (`ReviewScreen.kt`): one card at a time, shown as its own page zoomed to the covered part, with "1 of 11" and one way out. In a notebook, Study → **Review flashcards** shows how many cards are due there today.
 - It asks each due card in page order, overdue cards first and new ones after.
 - It turns to the card's page and marks the asked cover in the warm accent (`CoverAsked`).
 - After **Show answer** (or a tap on the cover), the reader rates the card Again, Hard, Good or Easy. Each button shows the days until the card comes back.
@@ -130,7 +130,7 @@ Two ways to make one:
 
 ## Timer
 
-**Timer** is a rail tool, off by default; it is also in More. It offers Crazy 8s (eight one-minute rounds), Focus (25 minutes), and 5, 10 or 15 minutes (`FocusTimer`, shared).
+**Timer** is under All tools, not on the bar by default. It offers Crazy 8s (eight one-minute rounds), Focus (25 minutes), and 5, 10 or 15 minutes (`FocusTimer`, shared).
 - The chip at the top right shows the round and the time left, with Pause, Resume and Stop.
 - A new round gives two beeps and the end three, on the alarm stream (`ToneGenerator`, no permission; heard in silent mode), a buzz where the device has a vibration motor (many tablets do not), and the chip flashes in the accent colour for about a second.
 - State is three saved longs (plan, start, pause, from `elapsedRealtime`), so rotation keeps it.

@@ -423,7 +423,11 @@ internal class NotebookStorage(context: Context) {
 }
 }
 
-/** Shared by SQLite, library backups and the backup signature. deletedAt is written only for folders in Trash, parentId only for folders inside another folder. */
+/** One folder for the sync folder, in the bytes the library uses. */
+internal fun folderJson(folder: com.allient.folio.home.NoteFolder): JSONObject = JSONObject(NotebookJson.folder(folder))
+
+internal fun readFolder(json: JSONObject) = com.allient.folio.home.NoteFolder(json.getString("id"), json.getString("name"), json.optString("color", "sage"), json.optString("style", "classic"),
+    json.optLong("deletedAt", 0).coerceAtLeast(0), json.optString("parentId", "").ifBlank { null }, json.optInt("exam", 0).coerceAtLeast(0))
 
 internal fun serializeNotebook(note: Notebook): String = NotebookStorage.serializeNotebook(note)
 internal fun deserializeNotebook(json: String): Notebook = NotebookStorage.deserializeNotebook(json)

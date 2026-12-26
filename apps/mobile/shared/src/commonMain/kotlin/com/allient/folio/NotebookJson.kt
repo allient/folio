@@ -44,12 +44,13 @@ object NotebookJson {
         return json.out.toString()
     }
 
-    /** A library folder. `deletedAt` is written only for folders in Trash, `parentId` only for folders inside another folder. */
+    /** A library folder. `deletedAt` is written only for folders in Trash, `parentId` only for folders inside another folder, `exam` only for folders with an exam day. */
     fun folder(folder: NoteFolder): String {
         val json = JsonWriter(StringBuilder())
         json.beginObject().field("id", folder.id).field("name", folder.name).field("color", folder.color).field("style", folder.style)
         if (folder.deletedAt > 0) json.field("deletedAt", folder.deletedAt)
         folder.parentId?.let { json.field("parentId", it) }
+        if (folder.exam > 0) json.field("exam", folder.exam)
         return json.endObject().out.toString()
     }
 
@@ -75,6 +76,7 @@ object NotebookJson {
                 item.inkTimes.forEach { (id, at) -> json.field(id, at) }
                 json.endObject()
             }
+            if (item.transcript.isNotEmpty()) json.field("transcript", item.transcript)
             json.endObject()
         }
         json.endArray()

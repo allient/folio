@@ -17,7 +17,6 @@
     <string name="editor_error_sticker">Impossible de créer cet autocollant.</string>
     <string name="editor_error_no_app">Aucune application disponible pour ouvrir ce fichier.</string>
     <string name="editor_error_play_recording">Impossible de lire cet enregistrement.</string>
-    <string name="editor_notebook_saved">Carnet enregistré.</string>
     <string name="editor_sheet_templates">Modèles</string>
     <string name="editor_sheet_pens">Stylos</string>
     <string name="editor_sheet_erase_layer_ink">Effacer l\'encre du calque</string>
@@ -52,10 +51,10 @@
     <string name="editor_rail_stickers">Stickers</string>
     <string name="editor_rail_sticky">Mémo</string>
     <string name="editor_rail_ruler">Règle</string>
-    <string name="editor_rail_page">Page</string>
+    <string name="editor_rail_page">Affichage</string>
     <string name="editor_rail_text">Texte</string>
     <string name="editor_rail_insert">Insérer</string>
-    <string name="editor_rail_page_add">Page +</string>
+    <string name="editor_rail_page_add">Ajouter</string>
     <string name="editor_rail_share">Partager</string>
     <string name="editor_tool_page_layout">Mise en page</string>
     <string name="editor_more">Plus</string>
@@ -150,7 +149,6 @@
     <string name="editor_rail_study">Réviser</string>
     <string name="editor_study_title">Réviser</string>
     <string name="editor_cover">Cache</string>
-    <string name="editor_cover_detail">Masquez une partie de la page pour vous tester</string>
     <string name="editor_study_draw">Dessiner des caches</string>
     <string name="editor_study_draw_detail">Faites glisser sur un mot pour le masquer</string>
     <string name="editor_study_mode">S’entraîner</string>
@@ -178,20 +176,12 @@
     <string name="editor_save">Enregistrer</string>
     <string name="editor_tags_for_notebook">Étiquettes de ce carnet</string>
     <string name="editor_remove_tag">Retirer l\'étiquette %1$s</string>
-    <string name="editor_insert_table_detail">Insérer un tableau modifiable qui garde l\'encre écrite dessus</string>
-    <string name="editor_stickers_detail">Placer un autocollant emoji sur la page</string>
     <string name="editor_sticky_note">Note adhésive</string>
-    <string name="editor_sticky_note_detail">Placer une note colorée sur laquelle écrire</string>
     <string name="editor_image">Image</string>
-    <string name="editor_image_detail">Placer une image sur la page actuelle</string>
     <string name="editor_link_notes">Lien vers des notes</string>
-    <string name="editor_link_notes_detail">Ajouter un lien vers une page d\'un autre carnet</string>
     <string name="editor_link_file">Lien vers un fichier</string>
-    <string name="editor_link_file_detail">Ajouter une référence à un fichier local</string>
     <string name="editor_link_website">Lien vers un site web</string>
-    <string name="editor_link_website_detail">Ajouter l\'URL d\'un site web à la page</string>
     <string name="editor_attachment">Pièce jointe</string>
-    <string name="editor_attachment_detail">Garder une copie locale avec ce carnet</string>
     <string name="editor_stop_recording">Arrêter l\'enregistrement</string>
     <string name="editor_record_audio">Enregistrer de l\'audio</string>
     <string name="editor_no_attachments">Aucune pièce jointe pour l\'instant.</string>
@@ -253,7 +243,6 @@
     <string name="editor_touch_zoom">Toucher pour zoomer</string>
     <string name="editor_swipe_pages">Balayer à gauche/droite pour changer de page</string>
     <string name="editor_long_press_select">Appui long pour sélectionner</string>
-    <string name="editor_toolbar_show_tools">Afficher les outils sur la barre latérale</string>
     <string name="editor_toolbar_on_right">Barre d\'outils à droite</string>
     <string name="editor_customize_toolbar">Personnaliser la barre d\'outils</string>
     <string name="editor_layout_single_page">Page unique</string>
@@ -348,7 +337,6 @@
     <string name="editor_finish">Terminer</string>
     <string name="editor_close_player">Fermer le lecteur audio</string>
     <string name="editor_play">Lire</string>
-    <string name="editor_stop">Arrêter</string>
     <string name="editor_release_to_add_page">Relâchez pour ajouter une page</string>
     <string name="editor_swipe_to_add_page">Balayez pour ajouter une page</string>
     <plurals name="editor_pin_count">
@@ -404,7 +392,6 @@
     <string name="pen_action_next_page">Page suivante</string>
     <string name="pen_action_previous_page">Page précédente</string>
     <string name="editor_take_photo">Prendre une photo</string>
-    <string name="editor_take_photo_detail">Utilisez l’appareil photo et placez la photo sur la page</string>
     <string name="editor_error_camera">Impossible de prendre la photo</string>
     <string name="editor_reorder_done">OK</string>
     <string name="editor_toolbar_reorder_hint">Faites glisser ⠿ pour changer l’ordre</string>
@@ -537,9 +524,7 @@
     <string name="stamps_music">Musique</string>
     <string name="editor_rail_stamps">Tampons</string>
     <string name="editor_stamps_title">Tampons</string>
-    <string name="editor_stamps_detail">Dessins prêts à l\'emploi à recolorer, redimensionner et gommer</string>
     <string name="editor_code_block">Bloc de code</string>
-    <string name="editor_code_block_detail">Chasse fixe avec numéros de ligne et mots-clés colorés</string>
     <string name="editor_convert_as_code">En bloc de code</string>
     <string name="timer_title">Minuteur</string>
     <string name="timer_detail">Tours Crazy 8s ou une session de concentration</string>
@@ -556,4 +541,18 @@
     <string name="editor_drawing_scale">Échelle du dessin</string>
     <string name="editor_drawing_scale_detail">%1$s · les cotes affichent les longueurs réelles</string>
     <string name="editor_drawing_scale_help">Le petit côté de la page compte pour 210 mm (A4). Tracez une cote (Formes → Mesure) : elle écrit sa longueur à cette échelle.</string>
+    <string name="lecture_title">Enregistrement en texte</string>
+    <string name="lecture_intro">Folio écoute l\'enregistrement sur cet appareil et écrit ce qui est dit. Rien n\'est envoyé. Gardez Folio ouvert jusqu\'à la fin.</string>
+    <string name="lecture_start">Transcrire</string>
+    <string name="lecture_again">Transcrire à nouveau</string>
+    <string name="lecture_language">Langue parlée : %1$s</string>
+    <string name="lecture_downloading">Téléchargement du modèle vocal. Une seule fois.</string>
+    <string name="lecture_working">Écoute en cours. Vous pouvez fermer ceci et continuer à écrire.</string>
+    <string name="lecture_add_pages">Mettre sur de nouvelles pages</string>
+    <string name="lecture_copy">Copier le texte</string>
+    <string name="lecture_needs_android">Cela nécessite Android 12 ou une version ultérieure.</string>
+    <string name="lecture_unavailable">La transcription de la parole n\'est pas disponible sur cet appareil pour cette langue.</string>
+    <string name="lecture_silent">Aucun mot n\'a été entendu dans cet enregistrement.</string>
+    <string name="lecture_stopped_early">L\'écoute s\'est arrêtée avant la fin. Ce qui a été écrit est conservé.</string>
+    <string name="lecture_failed">L\'enregistrement n\'a pas pu être transcrit. Gardez Folio ouvert et connecté pour télécharger le modèle vocal, puis réessayez.</string>
 </resources>

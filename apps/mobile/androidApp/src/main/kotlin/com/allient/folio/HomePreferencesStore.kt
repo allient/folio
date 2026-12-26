@@ -26,6 +26,7 @@ internal class HomePreferencesStore(private val context: Context) {
             profession = Professions.stored(preferences.getString(PROFESSION, null)),
             theme = preferences.getString(THEME, null)?.takeIf { it in ThemeModes } ?: defaults.theme,
             foldedFolders = preferences.getStringSet(FOLDED, null)?.toSet().orEmpty(),
+            appLock = AppLock.enabled(context),
         )
     }
 

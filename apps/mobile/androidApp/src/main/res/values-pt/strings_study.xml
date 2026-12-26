@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_place">%1$s, página %2$d</string>
+    <string name="review_place_of">%1$d de %2$d</string>
+    <string name="review_open_page">Abrir a página</string>
+    <string name="review_undo">Desfazer</string>
+    <string name="review_close">Fechar revisão</string>
+    <string name="review_card_hidden">Cartão com a resposta coberta. Toque para ver.</string>
+    <string name="review_card_shown">Resposta visível</string>
+    <string name="reminder_channel">Lembrete de estudo</string>
+    <string name="reminder_text">Toque para começar. Você pode parar quando quiser.</string>
+    <string name="widget_name">Estudo e notas</string>
+    <string name="widget_description">Cartões para revisar, a nota em que você estava e uma nota nova.</string>
+    <string name="widget_nothing_due">Nada para revisar</string>
+    <string name="widget_continue">Continuar %1$s</string>
+    <string name="widget_open_folio">Abrir o Folio</string>
+    <string name="widget_new_note">Nova nota</string>
+    <string name="quick_note_title">Nota, %1$s</string>
+    <plurals name="cards_to_review">
+        <item quantity="one">%1$d cartão para revisar</item>
+        <item quantity="many">%1$d cartões para revisar</item>
+        <item quantity="other">%1$d cartões para revisar</item>
+    </plurals>
+    <string name="scan_title">Digitalização, %1$s</string>
+    <string name="scan_paper">Digitalizar papel</string>
+    <string name="scan_unavailable">O scanner não está disponível neste aparelho. Ele precisa do Google Play Services. Você pode adicionar uma foto da página.</string>
+    <string name="scan_failed">Não foi possível ler a digitalização. Tente de novo.</string>
+    <string name="app_lock_title">O Folio está bloqueado</string>
+    <string name="app_lock_text">Desbloqueie para ver suas notas e livros.</string>
+    <string name="app_lock_open">Desbloquear</string>
+    <string name="app_lock_needs_title">Primeiro, configure um bloqueio de tela</string>
+    <string name="app_lock_needs_text">O Folio abre com a digital, o rosto, o PIN, o padrão ou a senha deste dispositivo, e ele ainda não tem nenhum.</string>
+    <string name="restore_password_title">Este backup tem senha</string>
+    <string name="restore_password_label">Senha do backup</string>
+    <string name="restore_password_open">Restaurar</string>
+    <string name="sync_last">Última verificação: %1$s</string>
+</resources>

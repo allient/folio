@@ -288,6 +288,41 @@ class LocalBackupTest {
         assertTrue(files.list().isEmpty())
     }
 
+    @Test
+    fun aProtectedBackupIsEncryptedInTheFolderAndRestoresWithItsPassword() {
+        val password = BackupPassword(context)
+        try {
+            configure()
+            saveLibrary(listOf(Notebook(title = "Secret plan", attachments = listOf(attachment("file.txt")))))
+            password.set("correct horse")
+            assertTrue(runner().run(force = true) is LocalBackupRunner.Outcome.Saved)
+            val file = ownedBackups().single()
+            assertTrue(file.inputStream().use(SealedBackup::isSealed))
+            assertFalse("nothing readable is left in the file", String(file.readBytes(), Charsets.ISO_8859_1).contains("manifest.json"))
+            assertEquals("no readable copy stays behind", emptyList<String>(), File(context.cacheDir, "exports").walk().filter { it.isFile }.map { it.name }.toList())
+            val files = NotebookFiles(context); val uri = Uri.fromFile(file)
+            assertEquals("library", files.backupArchiveType(uri))
+            assertEquals("this device opens its own backups", "Secret plan", files.importLibraryBackup(uri).notebooks.single().title)
+            password.clear()
+            try { files.importLibraryBackup(uri); fail("Opened without a password") } catch (_: SealedBackup.WrongPassword) {}
+            try { files.importLibraryBackup(uri, "wrong horse"); fail("Opened with a wrong password") } catch (_: SealedBackup.WrongPassword) {}
+            val restored = files.importLibraryBackup(uri, "correct horse").notebooks.single()
+            assertEquals("Secret plan", restored.title); assertTrue(File(restored.attachments.single().path).readText().startsWith("Notebook media"))
+        } finally { password.clear() }
+    }
+
+    @Test
+    fun aPasswordThatCannotBeUsedStopsTheBackupInsteadOfWritingItOpen() {
+        configure()
+        saveLibrary(listOf(Notebook(title = "Secret plan")))
+        BackupPassword(context).set("correct horse")
+        val stored = context.getSharedPreferences("backup-password", Context.MODE_PRIVATE)
+        stored.edit().putString("key", android.util.Base64.encodeToString(ByteArray(48), android.util.Base64.NO_WRAP)).commit()
+        try { runner().run(force = true); fail("Wrote a backup") } catch (error: UserStateException) { assertEquals("password-lost", BackupProblems.code(error)) }
+        finally { BackupPassword(context).clear() }
+        assertTrue(folder.listFiles()!!.isEmpty())
+    }
+
     private fun runner() = LocalBackupRunner(context, LocalBackupStore(context), { DirectoryBackupFolder(folder) })
     private fun ownedBackups() = folder.listFiles()!!.filter { BackupNames.isOwned(it.name) && !BackupNames.isPartial(it.name) }
     private fun saveLibrary(notes: List<Notebook>) {

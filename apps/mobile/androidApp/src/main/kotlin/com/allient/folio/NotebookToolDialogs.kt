@@ -1,5 +1,6 @@
 package com.allient.folio
 
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
@@ -63,16 +64,21 @@ internal fun ToolDialog(title: String, onDismiss: () -> Unit, expanded: Boolean 
 }
 
 @Composable
-internal fun ToolAction(icon: InkIcon, label: String, description: String? = null, onClick: () -> Unit) {
+internal fun ToolAction(icon: InkIcon, label: String, description: String? = null, more: Boolean = true, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         InkSymbol(icon)
         Column(Modifier.padding(start = 14.dp).weight(1f)) {
             Text(label, fontSize = 14.sp, color = ChromeInk)
             description?.let { Text(it, fontSize = 11.sp, color = ChromeMuted, modifier = Modifier.padding(top = 3.dp)) }
         }
-        InkSymbol(InkIcon.Next, Modifier.size(16.dp), ChromeMuted)
+        if (more) InkSymbol(InkIcon.Next, Modifier.size(16.dp), ChromeMuted)
     }
 }
+
+/** The name over a group of rows or tiles in a panel. */
+@Composable
+internal fun ToolGroup(title: Int, first: Boolean = false) =
+    Text(stringResource(title), Modifier.padding(top = if (first) 0.dp else 10.dp).semantics { heading() }, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = ChromeMuted)
 
 /** A square-ish action: icon over its name, for panels where several short actions sit side by side. */
 @Composable

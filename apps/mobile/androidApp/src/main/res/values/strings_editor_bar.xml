@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_all_tools">All tools</string>
+    <string name="editor_quick_width">Line width %1$d of 3</string>
+    <string name="editor_quick_colour">Colour %1$d</string>
+    <string name="editor_quick_more">More pen options</string>
+    <string name="editor_tools_write">Write and draw</string>
+    <string name="editor_tools_add">Add to the page</string>
+    <string name="editor_tools_page">Pages and view</string>
+    <string name="editor_tools_more">Study and settings</string>
+    <string name="editor_more_notebook">Notebook</string>
+    <string name="editor_more_page">This page</string>
+    <string name="editor_more_canvas">This canvas</string>
+    <string name="editor_more_view">View and tools</string>
+    <string name="editor_insert_media">Pictures, sound and files</string>
+    <string name="editor_insert_page">On the page</string>
+    <string name="editor_insert_links">Links</string>
+    <string name="editor_tools_side">Show the tools at the side</string>
+</resources>

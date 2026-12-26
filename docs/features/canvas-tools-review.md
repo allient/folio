@@ -13,7 +13,7 @@ Reference: [BOOX Handwritten Notes](https://help.boox.com/hc/en-us/articles/8569
 | Partial eraser | Exact swept segment/capsule cuts between input samples; pressure, timing, tags and style survive fragment creation. Size is consistent in document space when zooming. | Sparse-vector splitting, metadata, zoom-size and threshold interruption tests. |
 | Filled-shape erasing | Vector subtraction retains the un-erased solid region, including holes. Geometry stays editable and portable. | Pixel checks before/after backup/import, PNG and PDF export; JSON round trip. |
 | Stroke eraser | Removes entire touched ink strokes. Each gesture is one change, including fast motion between samples. | Swept erasing and one-commit tests. |
-| Lasso eraser | Draw a freeform enclosure to delete intersecting strokes. | Sparse crossing stroke, outside-stroke retention and one-commit test. |
+| Lasso eraser | Draw a freeform enclosure to delete the strokes mostly inside it. | Sparse crossing stroke, outside-stroke retention and one-commit test. |
 | Eraser controls | Size, active-layer/all-editable-layer scope, return to previous pen, clear active/all editable ink with confirmation. Text, images and paper are retained. | Scope/locked/hidden-layer tests; all three modes inspected and replayed. Automatic return callback tested at pressure cutoff. |
 | Hardware eraser | A reported `TOOL_TYPE_ERASER` overrides the current input tool for that contact, including Shape, Lasso, Objects and Pan. | Synthetic hardware-eraser test in all four modes. This does not establish which features the XPPen pencil physically exposes. |
 | Selection | Freeform/rectangle selection, drag, copy, paste, duplicate, cut, recolor, tags, delete, rotate left/right, flip both axes, grow/shrink. | Rectangle selection of a sparse crossing stroke and drag; rotation, scaling, flip, metadata and page-boundary tests; selector UI inspected/replayed. Transforms use 90-degree/10-percent steps. |
@@ -53,7 +53,7 @@ The final debug APK was installed in place on the connected XPPen tablet with `a
 
 Handwriting recognition, hold-to-perfect shapes, automatic lasso and scribble-to-erase remain candidates for separate implementations. No inactive placeholder is presented as a functioning tool. Handwriting recognition needs an offline recognition engine/language and privacy design; automatic recognition gestures need pressure-fault and accidental-deletion validation. Configurable stylus buttons depend on actual button events from the hardware.
 
-The lasso works on handwriting/vector shapes; arrange typed text and images through Text → Arrange text & images. The app still uses a bounded page and does not reproduce BOOX firmware functions, proprietary services or its `.note` format. Physical XPPen pressure response, hover compensation and front-buffer latency still need user handwriting checks.
+The lasso takes the strokes that lie mostly inside the loop (`InkGeometry.lassoed`), so dots circled inside a box leave the box alone; when nothing lies mostly inside, it takes what the loop touched, so circling a piece of one long line picks the line. The lasso eraser follows the same rule. The lasso works on handwriting/vector shapes; arrange typed text and images through Text → Arrange text & images. The app still uses a bounded page and does not reproduce BOOX firmware functions, proprietary services or its `.note` format. Physical XPPen pressure response, hover compensation and front-buffer latency still need user handwriting checks.
 
 ## Selection drag/resize and autosave controls update
 

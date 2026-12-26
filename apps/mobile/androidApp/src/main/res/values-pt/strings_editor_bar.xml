@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_all_tools">Todas</string>
+    <string name="editor_quick_width">Espessura %1$d de 3</string>
+    <string name="editor_quick_colour">Cor %1$d</string>
+    <string name="editor_quick_more">Mais opções da caneta</string>
+    <string name="editor_tools_write">Escrever e desenhar</string>
+    <string name="editor_tools_add">Adicionar à página</string>
+    <string name="editor_tools_page">Páginas e exibição</string>
+    <string name="editor_tools_more">Estudo e ajustes</string>
+    <string name="editor_more_notebook">Caderno</string>
+    <string name="editor_more_page">Esta página</string>
+    <string name="editor_more_canvas">Esta tela</string>
+    <string name="editor_more_view">Exibição e ferramentas</string>
+    <string name="editor_insert_media">Imagens, som e arquivos</string>
+    <string name="editor_insert_page">Na página</string>
+    <string name="editor_insert_links">Links</string>
+    <string name="editor_tools_side">Mostrar as ferramentas na lateral</string>
+</resources>

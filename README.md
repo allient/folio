@@ -51,6 +51,9 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Search stickers and stamps by name or meaning, in your language (for example "happy" or "bone").
 - About 200 stamps: ready-made drawings (anatomy, flowcharts, UI parts, floor-plan symbols, circuits, lab glassware, notation) placed in one tap as ink you can recolour, resize and erase.
 - Study with flashcards: hide part of a page under a cover, or lasso it and make a flashcard, then review what is due with spaced repetition.
+- **Study** puts what is next in one list (cards that are due, the book you are reading, your last canvas) and starts a timed session through it. Give a folder an exam day to see how its cards are coming along.
+- A daily reminder when cards are due, and a home screen widget with your cards, your last note and a new note.
+- Import Anki decks (`.apkg`, `.colpkg`) as notebooks of flashcards.
 - Numbered label lines, lines and arrows that stay attached to the boxes you move, shapes that snap into line, and a Crazy 8s or focus timer.
 - Swipe the page left or right to turn it, with a smooth slide and a visible page edge. On the last page, swipe left and release to add a page (or tap **+** in the top bar). Page+ shows each paper as a card. Nothing is added by accident.
 - In the page manager, tap **Select** (or long-press a page) to delete several pages at once.
@@ -60,7 +63,9 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Layers, lasso, shapes, fill, text, tables, stickers, sticky notes, images, a ruler, a zoom window and voice notes.
 - Hold the pen still at the end of a line or shape to make it neat, and, if you turn it on, scribble over writing to erase it. **Straight highlighter** turns highlighter marks into straight lines with round ends.
 - Light and dark themes (Preferences → Appearance → Theme), following the device by default.
-- Play a voice note and watch your writing appear in step with it.
+- Scan paper straight into a note, with edges found and pages straightened.
+- Play a voice note at the speed you like and watch your writing appear in step with it.
+- Turn a recording into text on your device (beta; Android 12 or later, on devices that support it).
 - Search your handwriting from the library (turn it on in Preferences; read on the device).
 - Drag images straight from another app in split screen (for example Chrome) onto a page, then move, resize or rotate them. Pages keep their shape in split screen and scroll instead of shrinking.
 
@@ -100,9 +105,11 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Highlight, underline, add notes and bookmarks. Long-press a word (finger or stylus) to select it and drag the large handles to extend; the selection toolbar is one small row you can drag out of the way.
 - 11 highlight colours plus a custom colour picker. Long-press a word inside a saved mark, then tap the palette button to change its type or colour (with a live preview) or delete it.
 - Adjust PDF text weight, sharpness, pale backgrounds and dark tones; keep time, battery and reading position in view.
-- Dark PDF pages that keep photos and figures in their own colours (Contrast → Page theme → Keep picture colours).
+- Dark PDF pages that keep photos and figures in their own colours (Display → Colors → Page theme → Keep picture colours).
+- Select a word and look it up with the dictionary, translator or web search app you choose.
 - Search, browse expandable chapters and subchapters, jump to any page and recognize text in scanned pages, all on the device.
 - Browser-style open-book tabs that keep their order; the tab menu switches, closes other tabs or hides the bar (bring it back from **More → Show book tabs**). Customize reading gestures.
+- Read aloud: listen to a PDF or EPUB with your device's offline voices, at your speed.
 - Study view: a book and a notebook side by side.
 - Export the annotated PDF, or your reading notes as Markdown.
 
@@ -111,14 +118,16 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Recent-note tabs for quick switching that keep their order, with the same tab menu and a show/hide option in the editor’s More menu.
 - A Trash that keeps deleted items for 7 or 30 days.
 - Smart backups to a folder you choose, keeping 3, 10 or 22 versions; delete the ones you no longer need.
-- Export pages as PDF or PNG, or a notebook as an editable `.folio` file.
+- Protect backups with a password, and lock Folio with your fingerprint, face or screen lock.
+- Sync notebooks and canvases between devices through a folder of your own (with Syncthing or Nextcloud, for example), with a password if you like. No account and no Folio server. Books and live boards do not sync yet.
+- Export a notebook or only the pages you choose as PDF, a page as PNG, or a notebook as an editable `.folio` file.
 
 **In your language**
 - English, Spanish, Brazilian Portuguese, French, German, Hindi and Simplified Chinese. Folio follows your device language (English if it isn't one of these), or pick one in **Preferences → Language**. See [Languages](docs/features/languages.md).
 
 ## Privacy
 
-Folio works offline and your notes and books never leave your device. There is no account and no advertising. Folio shares anonymous usage statistics (which screens and features are used, never your content) through Google Analytics; you can turn this off in Preferences, and users in the EU, UK and Switzerland are asked first. The microphone is used only when you record a voice note. Read the full [privacy policy](apps/docs/src/pages/privacy.astro).
+Folio works offline and your notes and books leave your device only if you export them or choose a backup or sync folder. There is no account and no advertising. Folio shares anonymous usage statistics (which screens and features are used, never your content) through Google Analytics; you can turn this off in Preferences, and users in the EU, UK and Switzerland are asked first. The microphone is used only when you record a voice note, and notifications only for the study reminder, if you turn it on. Read the full [privacy policy](apps/docs/src/pages/privacy.astro).
 
 ## Get Folio
 
@@ -156,7 +165,7 @@ Bug reports and ideas are welcome in [Issues](https://github.com/allient/folio/i
 ## Roadmap
 
 - Dark theme and more appearance options
-- Encrypted backups and optional sync
+- Books in sync
 - An iPad version
 
 ## Credits
@@ -169,15 +178,15 @@ Built with [Jetpack Ink](https://developer.android.com/jetpack/androidx/releases
 
 Apache License 2.0. See [LICENSE](LICENSE).
 
-PDF reader Format controls include scrolling or single pages, LTR/RTL navigation, zoom,
+PDF reader **Display** controls include scrolling or single pages, LTR/RTL navigation, zoom,
 fit modes, adjustable marquee crop with Apply/Cancel, margins and text enhancement.
 Reader display settings persist when you close and reopen the reader. While cropped, only
 Marquee Crop and Reset appear in the Crop row; Reset restores the fit controls.
 
-Reader Split View supports the current document, another PDF/EPUB, handwritten study notes
+Reader split view (Display → Split view) supports the current document, another PDF/EPUB, handwritten study notes
 or text notes, with side-by-side or stacked panes and saved landscape orientation controls.
 
-In the PDF reader your saved pens (several highlighters in different colours, pens, pencils) sit in the top bar: tap one to write with it (the bar stays with undo and redo, or hides if you turn on Gestures → Hide the bar while writing, and then a finger tap in the middle shows it), and tap the selected pen again for its settings (type, size, colour, pressure). The eye button (Read mode, or Back) returns to reading. Pens are shared with the notebook editor. The bar also has the eraser (single strokes or the whole page), undo/redo, Bookmark and More. Nothing is drawn unless a pen is picked.
+In the PDF reader your saved pens (several highlighters in different colours, pens, pencils) stand in the bar above the page: tap one to write with it (the bar stays with undo and redo, or hides if you turn on Gestures → Hide the bar while writing, and then a finger tap in the middle shows it), and tap the pen in use again for its settings (type, size, colour, pressure). **Read** (or Back) returns to reading. Pens are shared with the notebook editor. The bar also has the eraser (single strokes or the whole page), undo and redo. Nothing is drawn unless a pen is picked.
 
 In the PDF reader, hold a word and drag to select text, then drag either selection handle to adjust the passage. The selection toolbar offers highlight colors, solid/dashed/wavy underlines, notes, copy, share and Remove marks. Long-press an existing mark to edit its color or delete it. Scanned pages need OCR first.
 

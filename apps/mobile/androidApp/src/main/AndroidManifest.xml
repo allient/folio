@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Both ask for Android 8; LectureText never touches them before Android 12. -->
+    <uses-sdk tools:overrideLibrary="com.google.mlkit.genai.speechrecognition, com.google.mlkit.genai.common" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Google Analytics (Firebase) sends anonymous usage statistics. Folio itself works offline. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -13,10 +15,16 @@
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove" />
     <!-- WorkManager declares it, but backups never run as a foreground service. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <!-- The daily study reminder. Asked for only when it is turned on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Voice notes are optional: don't hide Folio on Play from tablets without a microphone. -->
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
+    <!-- The device's own voices, for Read aloud. -->
+    <queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>
+
     <application
+        android:name=".FolioApplication"
         android:allowBackup="false"
         android:largeHeap="true"
         android:icon="@mipmap/ic_launcher"
@@ -43,6 +51,24 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths" />
         </provider>
+        <receiver
+            android:name=".StudyWidget"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_study" />
+        </receiver>
+        <!-- Stands over Folio while the app lock is on and nobody has unlocked it. -->
+        <activity
+            android:name=".LockActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density"
+            android:launchMode="singleTop"
+            android:theme="@style/FolioTheme" />
         <!-- Hidden pen diagnostic: About → long press on the version. -->
         <activity
             android:name=".PenButtonTestActivity"
@@ -116,6 +142,10 @@
                 <data android:pathPattern=".*\\..*\\.doc" />
                 <data android:pathPattern=".*\\..*\\..*\\.doc" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.doc" />
+                <data android:pathPattern=".*\\.apkg" />
+                <data android:pathPattern=".*\\..*\\.apkg" />
+                <data android:pathPattern=".*\\..*\\..*\\.apkg" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.apkg" />
                 <data android:pathPattern=".*\\.ppt" />
                 <data android:pathPattern=".*\\..*\\.ppt" />
                 <data android:pathPattern=".*\\..*\\..*\\.ppt" />

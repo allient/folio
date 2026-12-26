@@ -90,7 +90,7 @@ internal fun ReaderStatusLine(position: String, chapter: String, modifier: Modif
 internal fun ReaderBrightnessRow(label: String, value: Float, onChange: (Float) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.width(112.dp), fontSize = 14.sp)
-        Slider(value, onChange, Modifier.weight(1f).testTag("reader-brightness").semantics { contentDescription = label }, valueRange = -PDF_BRIGHTNESS_RANGE..PDF_BRIGHTNESS_RANGE)
+        ThinSlider(value, -PDF_BRIGHTNESS_RANGE..PDF_BRIGHTNESS_RANGE, onChange, Modifier.weight(1f).testTag("reader-brightness").semantics { contentDescription = label })
     }
 }
 
@@ -121,7 +121,7 @@ internal fun ReaderContrastRow(label: String, value: Int, maximum: Int, kind: St
     val controls: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             endpoint(false)
-            Slider(value.toFloat(), { onChange(it.toInt()) }, valueRange = 0f..maximum.toFloat(), steps = maximum - 1,
+            ThinSlider(value.toFloat(), 0f..maximum.toFloat(), { onChange(it.toInt()) }, steps = maximum - 1,
                 modifier = Modifier.weight(1f).testTag("reader-contrast-${stableControlSlug(tag)}").semantics { contentDescription = label })
             endpoint(true)
             Text("$value", Modifier.width(32.dp), fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End)
@@ -136,7 +136,6 @@ internal fun ReaderContrastRow(label: String, value: Int, maximum: Int, kind: St
             Box(Modifier.weight(.7f)) { controls() }
         }
     }
-    HorizontalDivider(Modifier.padding(horizontal = 20.dp))
 }
 
 /** Deliberately quiet, high-contrast chrome, matching the paper-first reader. Compact: 50 dp tall with a 22 dp icon over a short label. */
@@ -145,18 +144,17 @@ internal fun ReaderContrastRow(label: String, value: Int, maximum: Int, kind: St
     icon: @Composable (tint: Color) -> Unit,
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
-    // The selected tool is the brand's sage: a soft pill behind the icon and a sage label, not a solid block of ink.
-    val accent = MaterialTheme.colorScheme.primary
+    // What is chosen stands on the same soft ground as in the notebook's bar.
     Column(modifier.testTag("reader-${stableControlSlug(tag)}").heightIn(min = 50.dp).clickable(enabled, role = Role.Button, onClick = onClick)
         .semantics(mergeDescendants = true) { contentDescription = label; selected = active },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(Modifier.padding(bottom = 1.dp).size(width = 44.dp, height = 28.dp).clip(RoundedCornerShape(14.dp))
-            .background(if (active) accent.copy(alpha = .18f) else Color.Transparent), contentAlignment = Alignment.Center) {
-            icon(if (!enabled) ink.copy(alpha = .3f) else if (active) accent else ink.copy(alpha = .78f))
+            .background(if (active) FolioColors.Well else Color.Transparent), contentAlignment = Alignment.Center) {
+            icon(if (!enabled) ink.copy(alpha = .3f) else ink)
         }
         Text(label, fontSize = 10.5.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (!enabled) ink.copy(alpha = .3f) else if (active) accent else ink)
+            color = if (!enabled) ink.copy(alpha = .3f) else ink)
     }
 }
 
@@ -171,29 +169,14 @@ internal fun ReaderContrastRow(label: String, value: Int, maximum: Int, kind: St
     active: Boolean = false, enabled: Boolean = true, tag: String = label, onClick: () -> Unit,
 ) = ReaderActionLayout(label, tag, modifier, active, enabled, onClick) { tint -> LucideGlyph(icon, Modifier.size(22.dp), tint) }
 
-/** The bottom tabs. [tab] values ("Contents", "Progress", …) are state keys and test tags, shown translated. */
-@Composable internal fun ReaderTabBar(tab: String, onTab: (String) -> Unit) {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-        listOf("Contents" to Lucide.TableOfContents, "Progress" to Lucide.Gauge, "Format" to Lucide.ALargeSmall,
-            "Contrast" to Lucide.Contrast, "Navigation" to Lucide.Compass, "Split View" to Lucide.Columns2).forEach { (name, icon) ->
-            Box(Modifier.weight(1f)) {
-                if (tab == name) Box(Modifier.align(Alignment.TopCenter).width(28.dp).height(2.dp).background(MaterialTheme.colorScheme.onSurface))
-                ReaderAction(icon, readerTabLabel(name), Modifier.fillMaxWidth().padding(vertical = 2.dp), active = tab == name, tag = name) { onTab(name) }
-            }
-        }
-    }
-}
-
 @Composable internal fun ReaderSettingRow(label: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.widthIn(min = 100.dp).weight(.35f), fontSize = 14.sp)
-        InkToolButton(InkIcon.ZoomOut, stringResource(R.string.reader_decrease, label), { onChange((value - 1f).coerceAtLeast(range.start)) }, buttonSize = 48.dp, tint = MaterialTheme.colorScheme.onSurface)
-        Slider(value = value.coerceIn(range.start, range.endInclusive), onValueChange = onChange, valueRange = range, modifier = Modifier.weight(.65f))
-        InkToolButton(InkIcon.ZoomIn, stringResource(R.string.reader_increase, label), { onChange((value + 1f).coerceAtMost(range.endInclusive)) }, buttonSize = 48.dp, tint = MaterialTheme.colorScheme.onSurface)
+        InkToolButton(InkIcon.Minus, stringResource(R.string.reader_decrease, label), { onChange((value - 1f).coerceAtLeast(range.start)) }, buttonSize = 48.dp, tint = MaterialTheme.colorScheme.onSurface)
+        ThinSlider(value.coerceIn(range.start, range.endInclusive), range, onChange, Modifier.weight(.65f))
+        InkToolButton(InkIcon.PlusSmall, stringResource(R.string.reader_increase, label), { onChange((value + 1f).coerceAtMost(range.endInclusive)) }, buttonSize = 48.dp, tint = MaterialTheme.colorScheme.onSurface)
         Text("${value.toInt()}", Modifier.width(30.dp), fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
-    HorizontalDivider(Modifier.padding(horizontal = 20.dp))
 }
 
 
@@ -215,38 +198,17 @@ internal fun readerBrushes(presets: List<BrushStyle>, selected: BrushStyle): Lis
     return (saved + listOfNotNull(extra)).map { ReaderBrushSlot(readerPenLabel(it), it) }
 }
 
-/** [ReaderAction]'s compact layout for drawing tools: the selected tool gets a sage pill and a sage label. */
-@Composable private fun ReaderToolAction(
-    label: String, tag: String, description: String, modifier: Modifier, active: Boolean,
-    onClick: () -> Unit, onLongClick: (() -> Unit)? = null, icon: @Composable (tint: Color) -> Unit,
-) {
-    val ink = MaterialTheme.colorScheme.onSurface
-    Column(modifier.testTag(tag).heightIn(min = 50.dp).combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick)
-        .semantics(mergeDescendants = true) { contentDescription = description; selected = active },
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Box(Modifier.padding(bottom = 1.dp).size(width = 38.dp, height = 28.dp).clip(RoundedCornerShape(14.dp))
-            .background(if (active) FolioBrand.Sage.copy(alpha = .16f) else Color.Transparent)
-            .then(if (active) Modifier.border(1.5.dp, FolioBrand.Sage, RoundedCornerShape(14.dp)) else Modifier),
-            contentAlignment = Alignment.Center) { icon(if (active) FolioBrand.Sage else ink) }
-        Text(label, fontSize = 10.5.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            color = if (active) FolioBrand.Sage else ink, fontWeight = if (active) FontWeight.SemiBold else null)
-    }
-}
-
 /**
  * The reader pens in the top bar. Tap picks a pen and starts drawing; tapping the pen in use again (or long-pressing
  * any pen) opens its settings (width, colour, type, add or delete a preset) from the shared [brushes]. Back returns to reading.
  */
 @Composable internal fun ReaderBrushButtons(
     slots: List<ReaderBrushSlot>, brushes: BrushPresetsState, drawing: Boolean,
-    onBrush: (BrushStyle) -> Unit, onBrushChange: (BrushStyle) -> Unit,
+    visible: Int, onBrush: (BrushStyle) -> Unit, onBrushChange: (BrushStyle) -> Unit, settings: Boolean, onSettings: (Boolean) -> Unit,
 ) {
-    var settingsFor by remember { mutableStateOf<String?>(null) }
     // The pens scroll in their own strip, so every saved pen is one tap away while the eraser, undo and the other
-    // actions stay in place (three pens visible, on a phone and a tablet alike).
-    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
-    val slotWidth = 52.dp
-    val slotPx = with(androidx.compose.ui.platform.LocalDensity.current) { slotWidth.toPx() }
+    // actions stay in place. Half a pen at the edge says there are more.
+    val slotPx = with(androidx.compose.ui.platform.LocalDensity.current) { PenSlot.toPx() }
     fun target() = slots.indexOfFirst { it.brush.presetId == brushes.selected.presetId }.let { if (it >= 0) (it * slotPx - slotPx).toInt().coerceAtLeast(0) else 0 }
     // The bar leaves the composition when the controls hide: the strip must start where the chosen pen is, never at 0 and then
     // slide there (it looked like the pens shook each time the toolbar opened).
@@ -256,55 +218,37 @@ internal fun readerBrushes(presets: List<BrushStyle>, selected: BrushStyle): Lis
         if (!placed) { placed = true; return@LaunchedEffect }
         if (target() >= 0 && slots.any { it.brush.presetId == brushes.selected.presetId }) scroll.animateScrollTo(target())
     }
-    Row(Modifier.widthIn(max = slotWidth * 3).horizontalScroll(scroll)) {
-    slots.forEach { slot ->
-        val active = drawing && slot.brush.presetId == brushes.selected.presetId
-        Box {
-            ReaderToolAction(slot.label, "reader-brush-${stableControlSlug(slot.label)}",
-                stringResource(R.string.reader_brush_description, slot.label, slot.brush.label), Modifier.width(slotWidth), active,
-                onClick = { if (active) settingsFor = slot.brush.presetId else onBrush(slot.brush) },
-                onLongClick = { onBrush(slot.brush); settingsFor = slot.brush.presetId }) {
-                BrushGlyph(slot.brush.name, slot.brush.color, Modifier.size(width = 19.dp, height = 22.dp))
-            }
-            DropdownMenu(settingsFor == slot.brush.presetId, onDismissRequest = { settingsFor = null },
-                modifier = Modifier.penPressureFilter().width(400.dp).heightIn(max = 900.dp)) {
-                BrushSettings(brushes.selected, brushes.options, onBrushChange,
-                    onAdd = { val added = brushes.add(brushes.selected); onBrush(added); settingsFor = added.presetId },
-                    onDelete = { if (brushes.delete()) { onBrush(brushes.selected); settingsFor = null } }, editHint = stringResource(R.string.reader_pen_edit_hint))
+    Row(Modifier.widthIn(max = if (slots.size > visible) PenSlot * visible + PenSlot / 2 else PenSlot * visible).horizontalScroll(scroll)) {
+        slots.forEach { slot ->
+            val active = drawing && slot.brush.presetId == brushes.selected.presetId
+            val description = stringResource(R.string.reader_brush_description, slot.label, slot.brush.label)
+            Box {
+                StandingPen(slot.brush.name, Color(slot.brush.color), active, modifier = Modifier.testTag("reader-brush-${stableControlSlug(slot.label)}")
+                    .combinedClickable(interactionSource = null, indication = null, role = Role.Button, onClick = { if (active) onSettings(true) else onBrush(slot.brush) },
+                        onLongClick = { onBrush(slot.brush); onSettings(true) })
+                    .semantics { contentDescription = description; selected = active })
+                DropdownMenu(settings && slot.brush.presetId == brushes.selected.presetId, onDismissRequest = { onSettings(false) },
+                    modifier = Modifier.penPressureFilter().width(400.dp).heightIn(max = 900.dp)) {
+                    BrushSettings(brushes.selected, brushes.options, onBrushChange,
+                        onAdd = { val added = brushes.add(brushes.selected); onBrush(added); onSettings(true) },
+                        onDelete = { if (brushes.delete()) { onBrush(brushes.selected); onSettings(false) } }, editHint = stringResource(R.string.reader_pen_edit_hint))
+                }
             }
         }
     }
-    }
 }
 
-/** The reading-mode switch before the pens: the eye is marked while no pen or eraser is active; tapping it while writing returns to reading. */
+/** The reading-mode switch before the pens: marked while no pen or eraser is active; tapping it while writing returns to reading. */
 @Composable internal fun ReaderReadAction(active: Boolean, onClick: () -> Unit) =
-    ReaderToolAction(stringResource(R.string.reader_read), "reader-read", stringResource(R.string.reader_read_mode_description), Modifier.width(48.dp), active, onClick) { tint ->
-        InkSymbol(InkIcon.Visibility, Modifier.size(22.dp), tint)
-    }
+    InkRailButton(InkIcon.Visibility, stringResource(R.string.reader_read), onClick, active, tag = "reader-read")
 
 /** A thin vertical line that sets the pens section apart from the other buttons of the bar. */
-@Composable internal fun ReaderBarDivider() {
-    Box(Modifier.height(50.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.width(1.dp).height(30.dp).background(ChromeLine))
-    }
-}
-
-/** The eraser in the same compact style as the reader pens; tapping it while erasing returns to reading. */
-@Composable internal fun ReaderEraserAction(active: Boolean, onClick: () -> Unit) =
-    ReaderToolAction(stringResource(R.string.reader_eraser), "reader-eraser", stringResource(R.string.reader_eraser), Modifier.width(48.dp), active, onClick) { tint ->
-        InkSymbol(InkIcon.Eraser, Modifier.size(22.dp), tint)
-    }
+@Composable internal fun ReaderBarDivider() = ChromeDivider()
 
 @Composable internal fun ReaderFormatRow(label: String, content: @Composable RowScope.() -> Unit) {
-    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-        if (compact) Text(label, Modifier.padding(top = 12.dp), style = MaterialTheme.typography.labelLarge)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (!compact) Text(label, Modifier.width(150.dp), style = MaterialTheme.typography.bodyMedium)
-            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.SpaceEvenly, content = content)
-        }
-        HorizontalDivider()
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        Text(label, Modifier.padding(start = 8.dp, top = 12.dp, bottom = 4.dp), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = ChromeMuted)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), content = content)
     }
 }
 
@@ -321,10 +265,8 @@ internal fun readerPercent(fraction: Double): String = java.text.NumberFormat.ge
 /** The translated name of a bottom tab; the English [name] stays the state key and test tag. */
 @Composable internal fun readerTabLabel(name: String): String = when (name) {
     "Contents" -> stringResource(R.string.reader_contents)
-    "Progress" -> stringResource(R.string.reader_tab_progress)
     "Format" -> stringResource(R.string.reader_tab_format)
     "Contrast" -> stringResource(R.string.reader_tab_contrast)
-    "Navigation" -> stringResource(R.string.reader_tab_navigation)
     "Split View" -> stringResource(R.string.reader_tab_split_view)
     else -> name
 }

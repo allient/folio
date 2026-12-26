@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="review_place">%1$s, página %2$d</string>
+    <string name="review_place_of">%1$d de %2$d</string>
+    <string name="review_open_page">Abrir la página</string>
+    <string name="review_undo">Deshacer</string>
+    <string name="review_close">Cerrar repaso</string>
+    <string name="review_card_hidden">Tarjeta con la respuesta cubierta. Toca para verla.</string>
+    <string name="review_card_shown">Respuesta visible</string>
+    <string name="reminder_channel">Recordatorio de estudio</string>
+    <string name="reminder_text">Toca para empezar. Puedes parar cuando quieras.</string>
+    <string name="widget_name">Estudio y notas</string>
+    <string name="widget_description">Tarjetas para repasar, la nota en la que estabas y una nota nueva.</string>
+    <string name="widget_nothing_due">Nada que repasar</string>
+    <string name="widget_continue">Seguir con %1$s</string>
+    <string name="widget_open_folio">Abrir Folio</string>
+    <string name="widget_new_note">Nota nueva</string>
+    <string name="quick_note_title">Nota, %1$s</string>
+    <plurals name="cards_to_review">
+        <item quantity="one">%1$d tarjeta para repasar</item>
+        <item quantity="many">%1$d tarjetas para repasar</item>
+        <item quantity="other">%1$d tarjetas para repasar</item>
+    </plurals>
+    <string name="scan_title">Escaneo, %1$s</string>
+    <string name="scan_paper">Escanear papel</string>
+    <string name="scan_unavailable">El escáner no está disponible en este dispositivo. Necesita los servicios de Google Play. Puedes añadir una foto de la página.</string>
+    <string name="scan_failed">No se pudo leer el escaneo. Inténtalo de nuevo.</string>
+    <string name="app_lock_title">Folio está bloqueado</string>
+    <string name="app_lock_text">Desbloquea para ver tus notas y libros.</string>
+    <string name="app_lock_open">Desbloquear</string>
+    <string name="app_lock_needs_title">Primero configura un bloqueo de pantalla</string>
+    <string name="app_lock_needs_text">Folio se abre con la huella, la cara, el PIN, el patrón o la contraseña de este dispositivo, y todavía no tiene ninguno.</string>
+    <string name="restore_password_title">Esta copia tiene contraseña</string>
+    <string name="restore_password_label">Contraseña de la copia</string>
+    <string name="restore_password_open">Restaurar</string>
+    <string name="sync_last">Última comprobación: %1$s</string>
+</resources>

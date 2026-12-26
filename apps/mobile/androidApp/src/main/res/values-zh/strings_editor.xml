@@ -17,7 +17,6 @@
     <string name="editor_error_sticker">无法创建此贴纸。</string>
     <string name="editor_error_no_app">没有可打开此文件的应用。</string>
     <string name="editor_error_play_recording">无法播放此录音。</string>
-    <string name="editor_notebook_saved">笔记本已保存。</string>
     <string name="editor_sheet_templates">模板</string>
     <string name="editor_sheet_pens">笔</string>
     <string name="editor_sheet_erase_layer_ink">擦除图层笔迹</string>
@@ -52,7 +51,7 @@
     <string name="editor_rail_stickers">贴纸</string>
     <string name="editor_rail_sticky">便签</string>
     <string name="editor_rail_ruler">直尺</string>
-    <string name="editor_rail_page">页面</string>
+    <string name="editor_rail_page">布局</string>
     <string name="editor_rail_text">文本</string>
     <string name="editor_rail_insert">插入</string>
     <string name="editor_rail_page_add">加页</string>
@@ -150,7 +149,6 @@
     <string name="editor_rail_study">学习</string>
     <string name="editor_study_title">学习</string>
     <string name="editor_cover">遮挡块</string>
-    <string name="editor_cover_detail">遮住页面的一部分来自测</string>
     <string name="editor_study_draw">绘制遮挡块</string>
     <string name="editor_study_draw_detail">在文字上拖动即可遮住</string>
     <string name="editor_study_mode">练习</string>
@@ -176,20 +174,12 @@
     <string name="editor_save">保存</string>
     <string name="editor_tags_for_notebook">此笔记本的标签</string>
     <string name="editor_remove_tag">移除标签 %1$s</string>
-    <string name="editor_insert_table_detail">插入一个可编辑的表格，表格会带着写在上面的笔迹一起移动</string>
-    <string name="editor_stickers_detail">在页面上放置表情贴纸</string>
     <string name="editor_sticky_note">便签</string>
-    <string name="editor_sticky_note_detail">放置一张可以书写的彩色便签</string>
     <string name="editor_image">图片</string>
-    <string name="editor_image_detail">在当前页面上放置图片</string>
     <string name="editor_link_notes">链接到笔记</string>
-    <string name="editor_link_notes_detail">添加指向其他笔记本的页面链接</string>
     <string name="editor_link_file">链接到文件</string>
-    <string name="editor_link_file_detail">添加本地文件引用</string>
     <string name="editor_link_website">链接到网站</string>
-    <string name="editor_link_website_detail">在页面上添加网站网址</string>
     <string name="editor_attachment">附件</string>
-    <string name="editor_attachment_detail">在此笔记本中保留一份本地副本</string>
     <string name="editor_stop_recording">停止录音</string>
     <string name="editor_record_audio">录音</string>
     <string name="editor_no_attachments">暂无附件。</string>
@@ -251,7 +241,6 @@
     <string name="editor_touch_zoom">触摸缩放</string>
     <string name="editor_swipe_pages">左右滑动翻页</string>
     <string name="editor_long_press_select">长按选择</string>
-    <string name="editor_toolbar_show_tools">在侧边栏显示工具</string>
     <string name="editor_toolbar_on_right">工具栏位于右侧</string>
     <string name="editor_customize_toolbar">自定义工具栏</string>
     <string name="editor_layout_single_page">单页</string>
@@ -346,7 +335,6 @@
     <string name="editor_finish">完成</string>
     <string name="editor_close_player">关闭播放器</string>
     <string name="editor_play">播放</string>
-    <string name="editor_stop">停止</string>
     <string name="editor_release_to_add_page">松开以添加页面</string>
     <string name="editor_swipe_to_add_page">滑动以添加页面</string>
     <plurals name="editor_pin_count">
@@ -392,7 +380,6 @@
     <string name="pen_action_next_page">下一页</string>
     <string name="pen_action_previous_page">上一页</string>
     <string name="editor_take_photo">拍照</string>
-    <string name="editor_take_photo_detail">用相机拍照并放到页面上</string>
     <string name="editor_error_camera">无法拍摄照片</string>
     <string name="editor_reorder_done">完成</string>
     <string name="editor_toolbar_reorder_hint">拖动 ⠿ 更改顺序</string>
@@ -519,9 +506,7 @@
     <string name="stamps_music">音乐</string>
     <string name="editor_rail_stamps">图章</string>
     <string name="editor_stamps_title">图章</string>
-    <string name="editor_stamps_detail">现成的图画，可改色、缩放和擦除</string>
     <string name="editor_code_block">代码块</string>
-    <string name="editor_code_block_detail">等宽字体，带行号和彩色关键字</string>
     <string name="editor_convert_as_code">作为代码块</string>
     <string name="timer_title">计时器</string>
     <string name="timer_detail">Crazy 8s 轮次或专注时段</string>
@@ -538,4 +523,18 @@
     <string name="editor_drawing_scale">绘图比例</string>
     <string name="editor_drawing_scale_detail">%1$s · 尺寸线显示实际长度</string>
     <string name="editor_drawing_scale_help">页面短边按 210 mm（A4）计算。画一条尺寸线（形状 → 测量），它会按此比例写出长度。</string>
+    <string name="lecture_title">录音转文字</string>
+    <string name="lecture_intro">Folio 在此设备上收听录音并写下内容，不会发送任何数据。完成前请保持 Folio 打开。</string>
+    <string name="lecture_start">开始转写</string>
+    <string name="lecture_again">重新转写</string>
+    <string name="lecture_language">语言：%1$s</string>
+    <string name="lecture_downloading">正在下载语音模型，仅需一次。</string>
+    <string name="lecture_working">正在收听。你可以关闭此窗口继续书写。</string>
+    <string name="lecture_add_pages">放到新页面</string>
+    <string name="lecture_copy">复制文字</string>
+    <string name="lecture_needs_android">需要 Android 12 或更高版本。</string>
+    <string name="lecture_unavailable">此设备不支持将该语言的语音转为文字。</string>
+    <string name="lecture_silent">此录音中没有听到话语。</string>
+    <string name="lecture_stopped_early">在结束前停止了。已写下的内容会保留。</string>
+    <string name="lecture_failed">无法转写录音。请保持 Folio 打开并联网以下载语音模型，然后重试。</string>
 </resources>
