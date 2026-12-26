@@ -23,6 +23,9 @@ dependencies {
     testImplementation(compose.desktop.uiTestJUnit4)
 }
 
+// The release's log is all that is left of a test that fails there: it needs the whole trace.
+tasks.withType<Test>().configureEach { testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+
 compose.resources { packageOfResClass = "com.allient.folio.desktop.resources" }
 
 compose.desktop {
