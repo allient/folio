@@ -141,8 +141,8 @@ jobs:
           NAME: ${{ matrix.name }}
         run: |
           set -euo pipefail
-          # Tests that hang say where, and end.
-          (sleep 600; for pid in $(jps -l | grep 'worker.org.gradle.process' | cut -d' ' -f1); do echo "Stuck: $pid"; jstack -l "$pid"; taskkill //F //PID "$pid" 2>/dev/null || kill -9 "$pid"; done) &
+          # Tests that hang say where, and end. The Intel Mac needs 8 minutes only to compile, so not sooner; the job itself ends after 45.
+          (sleep 1500; for pid in $(jps -l | grep 'worker.org.gradle.process' | cut -d' ' -f1); do echo "Stuck: $pid"; jstack -l "$pid"; taskkill //F //PID "$pid" 2>/dev/null || kill -9 "$pid"; done) &
           watch=$!
           trap 'kill $watch 2>/dev/null || true' EXIT
           ./gradlew --continue :link:test :desktopApp:test :desktopApp:createDistributable ":desktopApp:$TASK" "-PdesktopVersion=${TAG#v}"
