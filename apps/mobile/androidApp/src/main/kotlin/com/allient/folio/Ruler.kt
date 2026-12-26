@@ -45,6 +45,13 @@ internal class Ruler {
         cx = width / 2f; cy = height * .45f; thickness = 96f * density; angle = 0f; initialized = true
     }
 
+    /** Places it the first time; later only brings it back when the area became smaller (the tablet turned). */
+    fun fit(width: Int, height: Int, density: Float) {
+        if (width <= 0 || height <= 0) return
+        if (!initialized) placeDefault(width, height, density)
+        cx = cx.coerceIn(0f, width.toFloat()); cy = cy.coerceIn(0f, height.toFloat())
+    }
+
     private fun span(width: Int, height: Int) = minOf(width, height).toFloat()
     fun buttonRadius() = thickness * .17f
     fun handleRadius() = thickness * .2f
@@ -72,6 +79,55 @@ internal class Ruler {
             return if (abs(raw - nearest) <= Math.toRadians(AXIS_SNAP_DEGREES)) nearest else raw
         }
     }
+}
+
+/** What the fingers do with a [Ruler]: one moves it, two move and turn it, a handle turns it, its buttons lock it. */
+internal class RulerTouch(private val ruler: Ruler) {
+    private enum class Mode { None, Move, Turn, Both }
+    private var mode = Mode.None
+    private var grab = PointF()
+    private var sign = 1f
+    private var startAngle = 0f; private var startFinger = 0f; private var startCenter = PointF(); private var startCentroid = PointF()
+    val active get() = mode != Mode.None
+
+    /** Whether the ruler takes this touch. A pen only takes its handles and buttons, so it can write along the edge. */
+    fun down(x: Float, y: Float, pen: Boolean, width: Int, height: Int, tolerance: Float): Boolean {
+        mode = Mode.None
+        val handle = ruler.hitHandle(x, y, ruler.handleDistance(width, height), tolerance)
+        val button = ruler.hitButton(x, y, tolerance)
+        when {
+            handle != null -> if (!ruler.lockAngle) { mode = Mode.Turn; sign = if (handle == 0) 1f else -1f }
+            button == RulerButton.LockPosition -> ruler.lockPosition = !ruler.lockPosition
+            button == RulerButton.LockAngle -> ruler.lockAngle = !ruler.lockAngle
+            !pen && ruler.bodyContains(x, y) -> if (!ruler.lockPosition) move(x, y)
+            else -> return false
+        }
+        return true
+    }
+    private fun move(x: Float, y: Float) { mode = Mode.Move; grab = PointF(ruler.cx - x, ruler.cy - y) }
+
+    /** A second finger landed: from now on both move and turn it. */
+    fun second(ax: Float, ay: Float, bx: Float, by: Float) {
+        if (mode != Mode.Move) return
+        mode = Mode.Both
+        startAngle = ruler.angle; startCenter = PointF(ruler.cx, ruler.cy)
+        startFinger = RulerRenderer.angleBetween(ax, ay, bx, by); startCentroid = PointF((ax + bx) / 2f, (ay + by) / 2f)
+    }
+
+    fun moved(x: Float, y: Float) = when (mode) {
+        Mode.Move -> { ruler.cx = x + grab.x; ruler.cy = y + grab.y }
+        Mode.Turn -> ruler.angle = Ruler.snapToAxes(RulerRenderer.angleBetween(ruler.cx, ruler.cy, x, y) + if (sign < 0) PI.toFloat() else 0f)
+        else -> Unit
+    }
+    fun moved(ax: Float, ay: Float, bx: Float, by: Float) {
+        if (mode != Mode.Both) return moved(ax, ay)
+        if (!ruler.lockAngle) ruler.angle = Ruler.snapToAxes(startAngle + RulerRenderer.angleBetween(ax, ay, bx, by) - startFinger)
+        if (!ruler.lockPosition) { ruler.cx = startCenter.x + (ax + bx) / 2f - startCentroid.x; ruler.cy = startCenter.y + (ay + by) / 2f - startCentroid.y }
+    }
+
+    /** One of two fingers lifted; the other, at [x], [y], goes on moving it. */
+    fun liftedOne(x: Float, y: Float) { if (mode == Mode.Both) move(x, y) }
+    fun end() { mode = Mode.None }
 }
 
 internal object RulerRenderer {

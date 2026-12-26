@@ -319,7 +319,10 @@
     <string name="editor_card_date">Marcador de data</string>
     <string name="editor_card_recording">Gravação</string>
     <string name="editor_card_link">Link</string>
-    <string name="editor_sheet_card">Nome e cores</string>
+    <string name="editor_sheet_card">Editar</string>
+    <string name="editor_card_opens">Abre</string>
+    <string name="editor_card_target_gone">Não está mais aqui</string>
+    <string name="editor_card_address_wrong">Digite um endereço da web, como example.com</string>
     <string name="editor_card_background">Cor de fundo</string>
     <string name="editor_card_background_named">Cor de fundo %1$s</string>
     <string name="editor_card_custom_background">Cor de fundo personalizada</string>

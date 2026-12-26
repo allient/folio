@@ -1,3 +1,4 @@
-Folio 1.0.61
-- New: Folio for Mac and Windows (beta). See your notes live on your computer: + > FolioDrop, or folio.allient.io/desktop.
-- Links, files and recordings on a page can be edited: tap one, then the pencil, to change its name, background and text color.
+Folio 1.0.62
+- The ruler now also shows when pages scroll (Page > Scroll).
+- Edit what a link opens: the web address, the notebook or the attached file, along with its name and colors.
+- A link pasted after https:// opens again.

@@ -1093,79 +1093,50 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private fun position(x: Float, y: Float) = Offset((x - panX) / zoomValue / width.coerceAtLeast(1), (y - panY) / zoomValue / documentHeight.coerceAtLeast(1))
     private fun gesturePosition(x: Float, y: Float): Offset {
         if (gestureMode == CanvasMode.Pan) return Offset(x, y)
-        if (rulerSnapSide != 0 && ruler.visible) { val snapped = ruler.projectToEdge(x, y, rulerSnapSide); return position(snapped.x, snapped.y) }
+        if (rulerSnapSide != 0 && edgeRuler.visible) { val snapped = edgeRuler.projectToEdge(x + rulerShift.x, y + rulerShift.y, rulerSnapSide); return position(snapped.x - rulerShift.x, snapped.y - rulerShift.y) }
         return position(x, y)
     }
 
     // --- Ruler: screen-space straightedge. Fingers move/rotate it; the pen snaps to its edge. ---
     internal val ruler = Ruler()
     private var rulerSnapSide = 0
-    private var rulerMode = 0 // 0 none, 1 move, 2 rotate, 3 two-finger transform
-    private var rulerGrab = Offset.Zero
-    private var rulerRotateSign = 1f
-    private var rulerStartAngle = 0f; private var rulerStartFinger = 0f; private var rulerStartCenter = Offset.Zero; private var rulerStartCentroid = Offset.Zero
+    private val rulerTouch = RulerTouch(ruler)
+    /** The Scroll layout's one ruler, fixed on the screen above all its pages; it is drawn and dragged by [documentRuler], and here only guides the pen. */
+    internal var documentRuler: DocumentRulerState? = null
+    private val edgeRuler get() = documentRuler?.ruler ?: ruler
+    /** From this view's coordinates to those of [edgeRuler], read when a stroke starts. */
+    private var rulerShift = Offset.Zero
     var rulerVisible: Boolean
         get() = ruler.visible
         set(value) {
             if (ruler.visible == value) return
             ruler.visible = value
-            if (value && !ruler.initialized && width > 0) ruler.placeDefault(width, height, resources.displayMetrics.density)
-            if (!value) { rulerMode = 0; rulerSnapSide = 0 }
+            if (!value) { rulerTouch.end(); rulerSnapSide = 0 }
             postInvalidateOnAnimation()
         }
     private fun rulerTolerance() = dp(22f)
     private fun engageRuler(x: Float, y: Float) {
         rulerSnapSide = 0
+        val ruler = edgeRuler
         if (!ruler.visible || !(gestureMode == CanvasMode.Shape || (gestureMode == CanvasMode.Write && !activeBrush.eraser))) return
-        val a = ruler.across(x, y); val half = ruler.thickness / 2f
+        rulerShift = documentRuler?.let { shared -> IntArray(2).let { at -> getLocationInWindow(at); Offset(at[0] - shared.origin.x, at[1] - shared.origin.y) } } ?: Offset.Zero
+        val a = ruler.across(x + rulerShift.x, y + rulerShift.y); val half = ruler.thickness / 2f
         val toTop = abs(a - half); val toBottom = abs(a + half)
         if (minOf(toTop, toBottom) <= dp(24f)) rulerSnapSide = if (toTop <= toBottom) 1 else -1
     }
     private fun handleRulerTouch(event: MotionEvent): Boolean {
-        val tool = event.getToolType(event.actionIndex.coerceIn(0, event.pointerCount - 1))
-        val pen = isStylus(tool)
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                val x = event.x; val y = event.y
-                val handle = ruler.hitHandle(x, y, ruler.handleDistance(width, height), rulerTolerance())
-                val button = ruler.hitButton(x, y, rulerTolerance())
-                when {
-                    handle != null -> { if (!ruler.lockAngle) { rulerMode = 2; rulerRotateSign = if (handle == 0) 1f else -1f }; return true }
-                    button != null -> { if (button == RulerButton.LockPosition) ruler.lockPosition = !ruler.lockPosition else ruler.lockAngle = !ruler.lockAngle; postInvalidateOnAnimation(); return true }
-                    !pen && ruler.bodyContains(x, y) -> { if (!ruler.lockPosition) { rulerMode = 1; rulerGrab = Offset(ruler.cx - x, ruler.cy - y) }; return true }
-                }
-                return false
+        val taken = when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> rulerTouch.down(event.x, event.y, isStylus(event.getToolType(0)), width, height, rulerTolerance())
+            MotionEvent.ACTION_POINTER_DOWN -> rulerTouch.active.also { if (event.pointerCount == 2) rulerTouch.second(event.getX(0), event.getY(0), event.getX(1), event.getY(1)) }
+            MotionEvent.ACTION_MOVE -> rulerTouch.active.also {
+                if (event.pointerCount >= 2) rulerTouch.moved(event.getX(0), event.getY(0), event.getX(1), event.getY(1)) else rulerTouch.moved(event.x, event.y)
             }
-            MotionEvent.ACTION_POINTER_DOWN -> if (rulerMode == 1 && event.pointerCount == 2) {
-                rulerMode = 3
-                rulerStartAngle = ruler.angle; rulerStartCenter = Offset(ruler.cx, ruler.cy)
-                rulerStartFinger = RulerRenderer.angleBetween(event.getX(0), event.getY(0), event.getX(1), event.getY(1))
-                rulerStartCentroid = Offset((event.getX(0) + event.getX(1)) / 2f, (event.getY(0) + event.getY(1)) / 2f)
-                return true
-            } else return rulerMode != 0
-            MotionEvent.ACTION_MOVE -> when (rulerMode) {
-                1 -> { ruler.cx = event.x + rulerGrab.x; ruler.cy = event.y + rulerGrab.y; postInvalidateOnAnimation(); return true }
-                2 -> {
-                    var raw = RulerRenderer.angleBetween(ruler.cx, ruler.cy, event.x, event.y)
-                    if (rulerRotateSign < 0) raw += PI.toFloat()
-                    ruler.angle = Ruler.snapToAxes(raw); postInvalidateOnAnimation(); return true
-                }
-                3 -> if (event.pointerCount >= 2) {
-                    if (!ruler.lockAngle) ruler.angle = Ruler.snapToAxes(rulerStartAngle + RulerRenderer.angleBetween(event.getX(0), event.getY(0), event.getX(1), event.getY(1)) - rulerStartFinger)
-                    if (!ruler.lockPosition) {
-                        ruler.cx = rulerStartCenter.x + (event.getX(0) + event.getX(1)) / 2f - rulerStartCentroid.x
-                        ruler.cy = rulerStartCenter.y + (event.getY(0) + event.getY(1)) / 2f - rulerStartCentroid.y
-                    }
-                    postInvalidateOnAnimation(); return true
-                }
-            }
-            MotionEvent.ACTION_POINTER_UP -> if (rulerMode == 3) {
-                val remaining = if (event.actionIndex == 0) 1 else 0
-                rulerMode = 1; rulerGrab = Offset(ruler.cx - event.getX(remaining), ruler.cy - event.getY(remaining)); return true
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (rulerMode != 0) { rulerMode = 0; postInvalidateOnAnimation(); return true }
+            MotionEvent.ACTION_POINTER_UP -> rulerTouch.active.also { val left = if (event.actionIndex == 0) 1 else 0; rulerTouch.liftedOne(event.getX(left), event.getY(left)) }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> rulerTouch.active.also { rulerTouch.end() }
+            else -> rulerTouch.active
         }
-        return rulerMode != 0
+        if (taken) postInvalidateOnAnimation()
+        return taken
     }
 
     private fun resetFrontInk() { if (Build.VERSION.SDK_INT >= 29) frontInk?.reset() }
@@ -1337,6 +1308,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             canvas.drawCircle(it.x * width, it.y * documentHeight, eraserWidth * width / 1200f, selectionPaint)
         }
         canvas.restore()
+        if (ruler.visible) ruler.fit(width, height, resources.displayMetrics.density)
         if (ruler.visible) RulerRenderer.draw(canvas, ruler, width, height, resources.displayMetrics.density, resources.displayMetrics.xdpi / 2.54f * zoomValue)
         // A sticky note dragged past the edge: a bar on that edge says letting go moves it to the next page.
         if (draggingBlock && blockPastEdge != 0) {

@@ -318,7 +318,10 @@
     <string name="editor_card_date">तारीख मार्कर</string>
     <string name="editor_card_recording">रिकॉर्डिंग</string>
     <string name="editor_card_link">लिंक</string>
-    <string name="editor_sheet_card">नाम और रंग</string>
+    <string name="editor_sheet_card">संपादित करें</string>
+    <string name="editor_card_opens">यह खोलता है</string>
+    <string name="editor_card_target_gone">अब मौजूद नहीं है</string>
+    <string name="editor_card_address_wrong">वेब पता लिखें, जैसे example.com</string>
     <string name="editor_card_background">बैकग्राउंड का रंग</string>
     <string name="editor_card_background_named">बैकग्राउंड का रंग %1$s</string>
     <string name="editor_card_custom_background">अपना बैकग्राउंड रंग</string>

@@ -176,7 +176,7 @@ internal fun NotebookPageManager(
                 TextButton(onClick = { gridMode = false }) { Text(stringResource(R.string.panel_list), color = if (!gridMode) Color(0xFF245B50) else ChromeMuted) }
                 if (notebook.pages.size > 1) TextButton(onClick = { startSelecting() }, Modifier.testTag("pages-select")) { Text(stringResource(R.string.panel_select), color = ChromeMuted) }
                 Button(onClick = onAdd, shape = RoundedCornerShape(14.dp), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
-                    InkSymbol(InkIcon.Add, Modifier.size(17.dp)); Text(stringResource(R.string.panel_add_page), Modifier.padding(start = 6.dp))
+                    InkSymbol(InkIcon.Add, Modifier.size(17.dp), androidx.compose.material3.LocalContentColor.current); Text(stringResource(R.string.panel_add_page), Modifier.padding(start = 6.dp))
                 }
             }
         }

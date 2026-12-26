@@ -41,4 +41,15 @@ class CardEditorTest {
         assertEquals("report.pdf", cardDefaultName(card.copy(kind = "link-file", target = file.id), emptyList(), listOf(file)))
         assertEquals("what it opened is gone: the name stays", "afetbilinci1", cardDefaultName(card.copy(kind = "link-note", target = "gone"), emptyList(), emptyList()))
     }
+
+    @Test fun aCardCanOpenAnotherNotebookOrFile() {
+        val here = Notebook(title = "Here"); val biology = Notebook(title = "Biology"); val chemistry = Notebook(title = "Chemistry")
+        val gone = Notebook(title = "Gone", deletedAt = 5L)
+        val note = card.copy(kind = "link-note", target = chemistry.id)
+        assertEquals(listOf(chemistry.id to "Chemistry", biology.id to "Biology"), cardTargets(note, here, listOf(here, biology, gone, chemistry)))
+        val pdf = NoteAttachment(name = "report.pdf", path = "x", mimeType = "application/pdf")
+        val sound = NoteAttachment(name = "talk.m4a", path = "y", mimeType = "audio/mp4")
+        assertEquals(listOf(pdf.id to "report.pdf"), cardTargets(card.copy(kind = "link-file", target = pdf.id), here.copy(attachments = listOf(sound, pdf)), emptyList()))
+        assertEquals("a website has an address, not a list", emptyList<Pair<String, String>>(), cardTargets(card, here, listOf(biology)))
+    }
 }

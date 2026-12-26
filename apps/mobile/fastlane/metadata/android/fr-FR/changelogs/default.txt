@@ -1,3 +1,4 @@
-Folio 1.0.61
-- Nouveau : Folio pour Mac et Windows (bêta). Vos notes en direct sur l'ordinateur : + > FolioDrop, ou folio.allient.io/desktop.
-- Les liens, fichiers et enregistrements d’une page sont modifiables : touchez-en un, puis le crayon, pour changer son nom, son fond et la couleur du texte.
+Folio 1.0.62
+- La règle s'affiche maintenant aussi quand les pages défilent (mise en page à défilement).
+- Modifiez ce qu'un lien ouvre : l'adresse web, le carnet ou le fichier joint, en plus de son nom et de ses couleurs.
+- Un lien collé après https:// s'ouvre à nouveau.

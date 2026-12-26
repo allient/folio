@@ -31,6 +31,8 @@ internal fun Modifier.documentPinch(
     take: (() -> Unit)? = null,
     /** A pen landing called off a pinch: its first position was mapped through the preview, so it is not to be trusted. */
     onPenCalledOff: () -> Unit = {},
+    /** The fingers are on something above the pages (the ruler), so they never pinch. */
+    held: () -> Boolean = { false },
     onZoom: (factor: Float, from: Offset, to: Offset) -> Unit,
 ): Modifier = composed {
     val currentBlocked by rememberUpdatedState(blocked)
@@ -39,6 +41,7 @@ internal fun Modifier.documentPinch(
     var factor by remember { mutableFloatStateOf(1f) }
     var shift by remember { mutableStateOf(Offset.Zero) }
     val currentLimit by rememberUpdatedState(limit)
+    val currentHeld by rememberUpdatedState(held)
     val currentZoom by rememberUpdatedState(onZoom)
     // The gesture is read outside the scaled layer, so its coordinates don't move with the preview.
     val gesture = if (!enabled) Modifier else Modifier.pointerInput(Unit) {
@@ -51,6 +54,7 @@ internal fun Modifier.documentPinch(
             try {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
+                    if (currentHeld()) break
                     val fingers = event.changes.filter { it.pressed }
                     // A pen on the page means writing, never zooming; a palm beside it must not scale the document.
                     val pen = event.changes.any { it.type == PointerType.Stylus || it.type == PointerType.Eraser }

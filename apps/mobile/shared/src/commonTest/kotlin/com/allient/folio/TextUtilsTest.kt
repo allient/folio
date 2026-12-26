@@ -51,4 +51,16 @@ class TextUtilsTest {
         val safe = name.toSafeFileName("Book")
         assertEquals("x".repeat(99), safe)
     }
+
+    @Test fun webAddressesAreCompletedOrRefused() {
+        assertEquals("https://example.com/a?u=http://b.c", webAddress(" example.com/a?u=http://b.c "))
+        assertEquals("http://192.168.1.5:8080/x", webAddress("http://192.168.1.5:8080/x"))
+        assertEquals("https://localhost:3000", webAddress("localhost:3000"))
+        assertEquals("https://intranet/wiki", webAddress("https://intranet/wiki"))
+        assertEquals("HTTPS://Example.com", webAddress("HTTPS://Example.com"))
+        assertEquals("http://example.com/a", webAddress("https://https://http://example.com/a"))
+        assertEquals("https://a.com/https://b.com", webAddress("https://a.com/https://b.com"))
+        listOf("", "https://", "https://https://", "https:///path", "example", "two words.com", "javascript:alert(1)", "ftp://example.com", "file:///sdcard/a", "name@example.com", ".", "example.com:port")
+            .forEach { assertEquals(null, webAddress(it), it) }
+    }
 }

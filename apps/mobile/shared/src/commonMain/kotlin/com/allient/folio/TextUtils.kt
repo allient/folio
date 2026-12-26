@@ -52,3 +52,29 @@ fun wrappedLines(text: String, maxWidth: Float, widthOf: (String) -> Float): Lis
     }
     out + line
 }
+
+private val DoubledScheme = Regex("^(https?://)+(?=https?://)", RegexOption.IGNORE_CASE)
+
+/**
+ * The web address a person typed, ready to open, or null when it is not one. "https://" is added when no scheme was typed;
+ * only http and https are addresses, because a card opens nothing else.
+ */
+fun webAddress(typed: String): String? {
+    // A link pasted after a scheme that was already there: "https://https://example.com".
+    val text = typed.trim().replace(DoubledScheme, "")
+    if (text.any { it.isWhitespace() }) return null
+    val schemed = "://" in text.substringBefore('?').substringBefore('#')
+    val address = if (schemed) text else "https://$text"
+    val scheme = address.substringBefore("://").lowercase()
+    if (scheme != "http" && scheme != "https") return null
+    val authority = address.substringAfter("://").takeWhile { it != '/' && it != '?' && it != '#' }
+    // name@example.com is a mail address, not a site.
+    if (!schemed && '@' in authority) return null
+    val host = authority.substringAfterLast('@')
+    val name = if (host.startsWith("[")) host.substringBefore(']') else host.substringBefore(':')
+    val port = host.removePrefix(name).removePrefix("]").removePrefix(":")
+    if (port.any { !it.isDigit() } || name.trim('.', '[').isEmpty()) return null
+    // Without a scheme a single word is more likely a slip than a site.
+    if (!schemed && '.' !in name.trim('.') && name != "localhost") return null
+    return address
+}

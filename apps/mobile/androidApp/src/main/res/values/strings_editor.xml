@@ -318,7 +318,10 @@
     <string name="editor_card_date">Date marker</string>
     <string name="editor_card_recording">Recording</string>
     <string name="editor_card_link">Link</string>
-    <string name="editor_sheet_card">Name and colors</string>
+    <string name="editor_sheet_card">Edit</string>
+    <string name="editor_card_opens">Opens</string>
+    <string name="editor_card_target_gone">No longer there</string>
+    <string name="editor_card_address_wrong">Type a web address, like example.com</string>
     <string name="editor_card_background">Background color</string>
     <string name="editor_card_background_named">Background color %1$s</string>
     <string name="editor_card_custom_background">Custom background color</string>

@@ -317,7 +317,10 @@
     <string name="editor_card_date">日期标记</string>
     <string name="editor_card_recording">录音</string>
     <string name="editor_card_link">链接</string>
-    <string name="editor_sheet_card">名称和颜色</string>
+    <string name="editor_sheet_card">编辑</string>
+    <string name="editor_card_opens">打开</string>
+    <string name="editor_card_target_gone">已不存在</string>
+    <string name="editor_card_address_wrong">请输入网址，例如 example.com</string>
     <string name="editor_card_background">背景颜色</string>
     <string name="editor_card_background_named">背景颜色 %1$s</string>
     <string name="editor_card_custom_background">自定义背景颜色</string>

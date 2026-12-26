@@ -742,7 +742,7 @@ internal fun NotebookEditor(
         when (text.kind) {
             "link-note" -> { canvas?.flushInput(); onNavigateNotebook(text.target, null) }
             "link-web" -> runCatching {
-                val uri = Uri.parse(text.target)
+                val uri = Uri.parse(webAddress(text.target) ?: text.target)
                 require(uri.scheme == "http" || uri.scheme == "https")
                 context.startActivity(Intent(Intent.ACTION_VIEW, uri))
             }.onFailure { message = resources.getString(R.string.editor_error_open_website) }
@@ -1487,9 +1487,9 @@ internal fun NotebookEditor(
                     Text(stringResource(R.string.editor_text_boxes_hint), fontSize = 11.sp, color = ChromeMuted)
                 }
                 "card" -> editingText?.let { card ->
-                    CardEditor(card, cardDefaultName(card, repository.notebooks, notebook.attachments)) { edited ->
+                    CardEditor(card, notebook, repository.notebooks) { edited ->
                         canvas?.flushInput()
-                        applyPage(page.copy(texts = page.texts.map { if (it.id == edited.id) it.copy(text = edited.text, fill = edited.fill, color = edited.color) else it }))
+                        applyPage(page.copy(texts = page.texts.map { if (it.id == edited.id) it.copy(text = edited.text, target = edited.target, fill = edited.fill, color = edited.color) else it }))
                         sheet = null
                     }
                 }
@@ -1681,10 +1681,11 @@ internal fun NotebookEditor(
                 }
                 "website link" -> {
                     OutlinedTextField(draft, { draft = it }, label = { Text(stringResource(R.string.editor_website_url)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    TextButton(enabled = draft.startsWith("http"), onClick = {
-                        if (requireEditableLayer()) {
+                    val address = webAddress(draft)
+                    TextButton(enabled = address != null, onClick = {
+                        if (address != null && requireEditableLayer()) {
                             val (x, y) = nextMarkerPosition()
-                            applyPage(page.copy(texts = page.texts + InkText(text = Uri.parse(draft).host ?: draft, x = x, y = y, layerId = activeLayer, kind = "link-web", target = draft)))
+                            applyPage(page.copy(texts = page.texts + InkText(text = Uri.parse(address).host ?: address, x = x, y = y, layerId = activeLayer, kind = "link-web", target = address)))
                         }
                         sheet = null
                     }) { Text(stringResource(R.string.editor_add_link)) }
@@ -1999,7 +2000,8 @@ internal fun NotebookEditor(
                     val takeFingers = { penState.pinched = true; penState.takeFingers() }
                     Box(Modifier.fillMaxSize().fastScrollDrag(fastScroll, stylusDrags = mode == CanvasMode.Pan && !laser.on,
                         take = if (sharesPen && !laser.on) takeFingers else null)) {
-                    Box(Modifier.fillMaxSize().laserPointer(laser, fingerDrawing)) {
+                    val documentRuler = remember { DocumentRulerState() }
+                    Box(Modifier.fillMaxSize().laserPointer(laser, fingerDrawing).documentRuler(documentRuler, rulerOn && effectivePageLayout == "Scroll", { documentZoom }, penState::blocks)) {
                         if (effectivePageLayout == "Scroll") {
                             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                                 // Pages (not the infinite canvas) share one zoom: each page is drawn pageHeight × zoom tall and the
@@ -2020,7 +2022,7 @@ internal fun NotebookEditor(
                                 fun zoomLimit(factor: Float) = (documentZoom * factor).coerceIn(.25f, 5f) / documentZoom
                                 LazyColumn(state = pageListState, modifier = Modifier.fillMaxSize().then(if (sharedZoom) Modifier.background(Color(PAGE_DESK_COLOR)) else Modifier)
                                     .documentPinch(sharedZoom && pinchToZoom, ::zoomLimit, blocked = if (sharesPen) penState::blocks else null,
-                                        take = if (sharesPen) takeFingers else null, onPenCalledOff = { penState.displacedDown = true }) { factor, from, to ->
+                                        take = if (sharesPen) takeFingers else null, onPenCalledOff = { penState.displacedDown = true }, held = documentRuler::held) { factor, from, to ->
                                         // One relayout, with the point that was between the fingers left where they ended.
                                         val next = documentZoom * factor
                                         fun bounded(x: Float, at: Float) = if (at <= 1f) pageWidthPx * (1f - at) / 2f else x.coerceIn(pageWidthPx * (1f - at), 0f)
@@ -2054,7 +2056,7 @@ internal fun NotebookEditor(
                                             model = model, isActive = model.id == page.id,
                                             pageHeight = if (sharedZoom) pageHeight * documentZoom else pageHeight,
                                             documentViewport = if (sharedZoom) Triple(pageShape, documentZoom, documentPanX) else null,
-                                            penState = if (sharesPen) penState else null,
+                                            penState = if (sharesPen) penState else null, documentRuler = documentRuler,
                                             swipeEnabled = if (notebook.infiniteCanvas) !fingerDrawing else singleFingerSwipe && !fingerDrawing,
                                             stackedCanvas = true, brush = selectedBrush, threshold = threshold,
                                             pressureCurve = pressureCurve, pressureCurveEnabled = pressureCurveEnabled,
@@ -2583,6 +2585,7 @@ private fun NotebookPageCanvas(
     /** Scroll layout's shared zoom: (page height / width, zoom, horizontal offset), or null for a page with its own zoom. */
     documentViewport: Triple<Float, Float, Float>? = null,
     penState: DocumentPenState? = null,
+    documentRuler: DocumentRulerState? = null,
     onBlockSelection: (String?) -> Unit,
     onBlockPastEdge: ((List<InkBlock>, List<InkStroke>, List<InkText>, List<InkImage>, String, Int, Set<String>, Set<String>) -> Unit)? = null,
     onCanvasAction: (CanvasAction) -> Unit,
@@ -2603,7 +2606,7 @@ private fun NotebookPageCanvas(
             update = { view ->
                 // First, so a page scrolled into view lays out at the document's zoom and never reports its own default.
                 view.documentZoom = documentViewport != null
-                view.penState = penState
+                view.penState = penState; view.documentRuler = documentRuler
                 documentViewport?.let { (shape, zoom, x) -> view.documentAspect = shape; view.applyDocumentViewport(zoom, x) }
                 onCanvas(view)
                 view.onStrokesChanged = { updated -> onPageChange(model.copy(strokes = updated.filter { s -> model.layers.any { it.id == s.layerId } })) }

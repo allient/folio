@@ -1,3 +1,4 @@
-Folio 1.0.61
-- Neu: Folio für Mac und Windows (Beta). Deine Notizen live am Computer: + > FolioDrop oder folio.allient.io/desktop.
-- Links, Dateien und Aufnahmen auf einer Seite lassen sich bearbeiten: Tippe darauf und dann auf den Stift, um Name, Hintergrund und Textfarbe zu ändern.
+Folio 1.0.62
+- Das Lineal erscheint jetzt auch, wenn die Seiten scrollen (Scroll-Layout).
+- Ändere, was ein Link öffnet: die Webadresse, das Notizbuch oder die angehängte Datei, dazu Name und Farben.
+- Ein nach https:// eingefügter Link öffnet sich wieder.

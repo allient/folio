@@ -24,6 +24,10 @@ Files: `apps/mobile/androidApp/.../Ruler.kt` (geometry and drawing), `InkCanvasV
 
 Behaviour
 - Rail button **Ruler** (selected = visible, unselected = hidden). Visibility is not persisted.
+- In the Scroll layout one ruler lies over all the pages and stays put while they move (`DocumentRuler.kt`, issue #41). It
+  consumes only the touches it takes, so a finger on it neither scrolls nor pinches the pages, and each page view reads it
+  (`InkCanvasView.documentRuler`) to keep the pen on its edge. Dragging is shared by both layouts (`RulerTouch`).
+- If the tablet turns and the ruler would be outside the screen, it is brought back.
 - An infinite band fixed in screen space. It does not scroll or scale with the page, so only the
   perpendicular offset from the centre line matters for hit-testing and snapping.
 - Graduations are millimetres, half-centimetres and centimetres, measured from the band centre. Spacing is

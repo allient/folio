@@ -1,3 +1,4 @@
-Folio 1.0.61
-- Nuevo: Folio para Mac y Windows (beta). Ve tus notas en vivo en tu computadora: + > FolioDrop, o folio.allient.io/desktop.
-- Ahora puedes editar los enlaces, archivos y grabaciones de una página: toca uno y luego el lápiz para cambiar su nombre, el fondo y el color del texto.
+Folio 1.0.62
+- La regla ahora también aparece cuando las páginas se desplazan (diseño en desplazamiento).
+- Edita lo que abre un enlace: la dirección web, el cuaderno o el archivo adjunto, además de su nombre y sus colores.
+- Un enlace pegado después de https:// vuelve a abrirse.
