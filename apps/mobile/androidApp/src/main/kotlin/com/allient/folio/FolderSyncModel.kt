@@ -80,7 +80,7 @@ internal class FolderSyncModel(application: Application) : AndroidViewModel(appl
     fun attach(repository: NotebookViewModel, openNote: () -> String?) { this.repository = repository; this.openNote = openNote }
 
     private fun host(repository: NotebookViewModel) = SyncHost(
-        notes = { if (repository.loading || repository.loadError != null) null else repository.notebooks to repository.library },
+        notes = repository::storedForSync,
         change = repository::changeForSync,
         free = { id -> started && openNote() != id && repository.recordingNotebookId != id },
         post = { main.post(it) },
@@ -118,7 +118,7 @@ internal class FolderSyncModel(application: Application) : AndroidViewModel(appl
                 lastSync = System.currentTimeMillis().also { store.lastSync = it }
                 if (result.again) later = viewModelScope.launch { delay(FolderSync.MISSING_WAIT + 1000); later = null; sync() }
             } catch (stopped: CancellationException) { throw stopped }
-            catch (_: SyncNotebooks.NotReady) { }
+            catch (_: SyncNotebooks.NotReady) { if (repository.loadError == null) later = viewModelScope.launch { delay(NOT_STORED_WAIT); later = null; sync() } }
             catch (failure: Throwable) {
                 if (failure is Error && failure !is OutOfMemoryError) throw failure
                 if (failure !is IOException && failure !is SecurityException) AppAnalytics.recordFailure(failure, "folder-sync")
@@ -206,6 +206,8 @@ internal class FolderSyncModel(application: Application) : AndroidViewModel(appl
 
     companion object {
         const val SETTLE = 20_000L
+        /** After a pass that found something the library could not save yet. */
+        const val NOT_STORED_WAIT = 30_000L
         const val LONGEST_WAIT = 3 * 60_000L
         /** One pass in the whole process, whoever asked. */
         private val oneAtATime = Mutex()

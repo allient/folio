@@ -10,12 +10,15 @@ import kotlin.test.assertTrue
 
 /** The rules of the sync folder, on devices and a Syncthing made of maps. */
 class FolderSyncTest {
+    private companion object { const val WORLDS = 5000 }
+
     /** A note: each thing written in it is a word of its own, so a lost one shows. */
-    private data class Note(val words: List<String>, val title: String, val folders: List<String> = emptyList(), val trashed: Boolean = false, val openedAt: Int = 0)
+    private data class Note(val words: List<String>, val title: String, val folders: List<String> = emptyList(), val trashed: Boolean = false, val openedAt: Int = 0, val changedAt: Long = 0)
     private data class Content(val header: SyncHeader, val words: List<String>, val damaged: Boolean = false)
     /** A file as Syncthing knows it on one device; [content] is null once deleted. */
     private data class Replica(val content: Content?, val versions: Map<String, Int>, val modified: Long)
     private class Stopped : Exception()
+    private class NotStored : Exception()
 
     private class World(val random: Random = Random(1), val syncthing: Boolean = true) {
         var time = 1_000L
@@ -61,6 +64,11 @@ class FolderSyncTest {
 
     private class Device(val world: World, val name: String, val digest: String) : SyncLibrary, SyncFolder, SyncMemory {
         val notes = linkedMapOf<String, Note>()
+        /** What is on the disk; [notes] is what the app shows. */
+        var disk = mapOf<String, Note>()
+        var older = mapOf<String, Note>()
+        /** Saves fail: changes stay in memory. */
+        var failing = false
         val files = linkedMapOf<String, Replica>()
         val records = hashMapOf<String, SyncRecord>()
         var count = 0L
@@ -70,17 +78,27 @@ class FolderSyncTest {
         /** Runs right before a file is replaced. */
         var beforeWrite: () -> Unit = {}
 
-        fun sync(force: Boolean = false) = FolderSync(this, this, this, now = { world.time }).run(force)
-        fun create(id: String, title: String = "Note"): String { notes[id] = Note(listOf(word()), title); return id }
+        fun sync(force: Boolean = false): SyncReport { save(); world.time++; return FolderSync(this, this, this, now = { world.time }).run(force) }
+        fun save() { if (!failing && disk != notes) { older = disk; disk = notes.toMap() } }
+        /** The process dies: what was only in memory is gone. */
+        fun kill() { notes.clear(); notes.putAll(disk) }
+        /** The disk loses its last save, as a power cut can do. */
+        fun goBack(newNotes: Boolean = true) { disk = if (newNotes) older else disk + older.filterKeys { it in disk }; kill() }
+        fun create(id: String, title: String = "Note"): String { notes[id] = Note(listOf(word()), title, changedAt = ++world.time); return id }
         fun word() = "$name${world.words++}"
-        fun write(id: String) = word().also { new -> notes[id] = notes.getValue(id).let { it.copy(words = it.words + new) } }
+        fun write(id: String) = word().also { new -> notes[id] = notes.getValue(id).let { it.copy(words = it.words + new, changedAt = ++world.time) } }
         fun edit(id: String, change: (Note) -> Note) { notes[id] = change(notes.getValue(id)) }
         fun live() = notes.filterValues { !it.trashed }
         fun allWords() = live().values.flatMapTo(hashSetOf()) { it.words }
+        /** The notes without their dates, to compare devices. */
+        fun plain() = notes.mapValues { it.value.copy(changedAt = 0) }
         private fun stopPoint() { if (stopAfter-- <= 0) throw Stopped() }
         private fun stateOf(note: Note) = SyncState(digest + note.words.joinToString(","), digest + "${note.title}/${note.folders}")
 
-        override fun notes() = notes.mapValues { it.value.trashed }
+        override fun notes(): Map<String, Boolean> { save(); if (disk != notes) throw NotStored(); return notes.mapValues { it.value.trashed } }
+        override fun isEdited(id: String, before: SyncState, time: Long) = notes.getValue(id).changedAt >= time
+        /** A change of the library: in memory first, then on the disk, or not. */
+        private fun stored(change: () -> Unit) { change(); if (failing) throw SyncBusy(); stopPoint(); save(); stopPoint() }
         override fun state(id: String) = stateOf(notes.getValue(id))
         override fun title(id: String) = notes.getValue(id).title
         private fun changing(id: String, expected: SyncState?) {
@@ -90,27 +108,24 @@ class FolderSyncTest {
         override fun take(id: String, file: SyncFile, header: SyncHeader, expected: SyncState?, keepPlace: Boolean, keepOldAs: String?, before: (SyncState) -> Unit): SyncLibrary.Taken {
             val old = notes[id]
             changing(id, expected)
-            val new = Note(read(file).words, if (keepPlace) old!!.title else header.place.title, if (keepPlace) old!!.folders else header.place.folders, openedAt = old?.openedAt ?: 0)
+            val new = Note(read(file).words, if (keepPlace) old!!.title else header.place.title, if (keepPlace) old!!.folders else header.place.folders, openedAt = old?.openedAt ?: 0, changedAt = world.time)
             before(stateOf(new))
             stopPoint()
-            notes[id] = new
-            val kept = keepOldAs?.let { copy -> old!!.copy(title = "${old.title} ($name)").also { notes[copy] = it } }
-            stopPoint()
+            val kept = keepOldAs?.let { old!!.copy(title = "${old.title} ($name)", changedAt = world.time) }
+            stored { notes[id] = new; kept?.let { notes[keepOldAs] = it } }
             return SyncLibrary.Taken(stateOf(new), kept?.let(::stateOf))
         }
         override fun takePlace(id: String, header: SyncHeader, expected: SyncState, before: (SyncState) -> Unit): SyncState {
             changing(id, expected)
             val new = notes.getValue(id).copy(title = header.place.title, folders = header.place.folders)
             before(stateOf(new)); stopPoint()
-            notes[id] = new
-            stopPoint()
+            stored { notes[id] = new }
             return stateOf(new)
         }
         override fun addCopy(copyId: String, file: SyncFile, header: SyncHeader): SyncState {
-            val new = Note(read(file).words, "${header.place.title} ($name)", header.place.folders)
-            stopPoint();
-            notes[copyId] = new
+            val new = Note(read(file).words, "${header.place.title} ($name)", header.place.folders, changedAt = world.time)
             stopPoint()
+            stored { notes[copyId] = new }
             return stateOf(new)
         }
 
@@ -127,23 +142,25 @@ class FolderSyncTest {
         }
         fun put(name: String, content: Content?) { files[name] = Replica(content, files[name]?.versions.orEmpty().let { it + (this.name to (it[this.name] ?: 0) + 1) }, world.time++) }
 
-        override val device = name
-        override fun nextCount() = ++count
+        var deviceId = name
+        override val device get() = deviceId
+        override fun nextCount() = SyncClock.after(count).also { count = it }
+        override fun renew() { deviceId = "$name-${world.time++}" }
         override fun record(id: String) = records[id]
         // Through text, as the app keeps them.
-        override fun put(id: String, record: SyncRecord) { records[id] = SyncJson.readRecord(SyncJson.record(record)).also { assertEquals(record, it) } }
+        override fun put(id: String, record: SyncRecord) { stopPoint(); records[id] = SyncJson.readRecord(SyncJson.record(record)).also { assertEquals(record, it) } }
     }
 
     @Test fun aNoteTravelsAndItsChangesReplaceIt() {
         val world = World(); val a = world.device("a"); val b = world.device("b")
         a.create("n1", "Física: 1/2")
         world.assertSettled()
-        assertEquals(a.notes, b.notes)
+        assertEquals(a.plain(), b.plain())
         assertEquals(listOf("Física_ 1_2 [n1].folio"), a.files.keys.toList())
         b.write("n1"); b.edit("n1") { it.copy(title = "Other", folders = listOf("School", "Maths")) }
         world.assertSettled()
         assertEquals(1, a.notes.size)
-        assertEquals(b.notes, a.notes)
+        assertEquals(b.plain(), a.plain())
         // The file keeps its first name.
         assertEquals(1, a.files.size)
     }
@@ -162,7 +179,7 @@ class FolderSyncTest {
             a.write("n1"); b.write("n1")
             world.assertSettled()
             assertEquals(2, a.notes.size, "syncthing=$syncthing")
-            assertEquals(a.notes, b.notes)
+            assertEquals(a.plain(), b.plain())
             assertEquals(3, a.allWords().size)
         }
     }
@@ -297,7 +314,7 @@ class FolderSyncTest {
         world.assertSettled()
         val c = world.device("c")
         world.assertSettled()
-        assertEquals(a.notes, c.notes)
+        assertEquals(a.plain(), c.plain())
     }
 
     @Test fun forgettingEverythingLosesNothing() {
@@ -308,10 +325,31 @@ class FolderSyncTest {
         world.devices += again
         val word = again.write("n2"); val other = b.write("n2")
         world.assertSettled()
-        assertEquals(b.notes, again.notes)
+        assertEquals(b.plain(), again.plain())
         assertTrue(b.allWords().containsAll(listOf(word, other)))
         // The version in the folder is kept too: without its records this device cannot know that its note came from it.
         assertEquals(4, b.notes.size)
+    }
+
+    /** A second device with everything the first has, its sync id too: some programs that move a phone copy private files. */
+    private fun World.clone(a: Device, name: String): Device = device(name, a.digest).also { b ->
+        b.deviceId = a.deviceId; b.count = a.count
+        a.save(); b.notes.putAll(a.notes); b.save(); b.records.putAll(a.records); b.files.putAll(a.files)
+    }
+
+    @Test fun twoDevicesWithOneIdKeepWhatBothWrote() {
+        for (syncthing in listOf(true, false)) for (more in 0..2) {
+            val world = World(syncthing = syncthing); val a = world.device("a")
+            a.create("n1"); a.create("n2"); world.settle()
+            val b = world.clone(a, "b")
+            // The numbers of their versions meet, or one is ahead.
+            repeat(more) { a.write("n2"); a.sync() }
+            val mine = a.write("n1"); val theirs = b.write("n1")
+            world.assertSettled()
+            val later = a.write("n1"); val after = b.write("n1")
+            world.assertSettled()
+            for (device in listOf(a, b)) assertTrue(device.allWords().containsAll(listOf(mine, theirs, later, after)), "syncthing=$syncthing more=$more: ${device.notes}")
+        }
     }
 
     /** Random writing, renaming, moving, Trash, slow copies, open notes, stopped passes, lost files, two to four devices. */
@@ -361,6 +399,90 @@ class FolderSyncTest {
             } catch (error: Throwable) { throw AssertionError("seed $seed: ${error.message}", error) }
         }
         assertTrue(conflicts > 500, "too few conflicts to mean anything: $conflicts")
+    }
+
+    /**
+     * Everything that goes wrong at once: devices sharing one id, saves that fail until the process dies, passes killed at
+     * every step, a disk that loses its last save, conflict files. Whatever once was on a disk stays in a live note somewhere.
+     */
+    @Test fun whatWasStoredOnceSurvivesSharedIdsFailedSavesAndKills() {
+        var clones = 0; var kills = 0; var lostSaves = 0; var backs = 0
+        repeat(WORLDS) { seed ->
+            val random = Random(seed + 1_000_000)
+            val world = World(random, syncthing = seed % 4 != 0)
+            repeat(1 + seed % 3) { world.device("dev$it") }
+            repeat(2) { world.devices[0].create("note${world.words}", "S$it") }
+            if (seed % 3 != 0) world.settle(4)
+            var stored = setOf<String>()
+            // A whole note missing after the disk went back looks as deleted there, so these worlds only have to settle.
+            val vanish = seed % 5 == 0
+            fun note() { world.devices.forEach { it.save() }; stored = stored + world.devices.flatMap { device -> device.disk.values.flatMap { it.words } } }
+            note()
+            repeat(10 + random.nextInt(50)) {
+                world.time += random.nextLong(FolderSync.MISSING_WAIT / 2)
+                val device = world.devices.random(random)
+                val id = device.live().keys.randomOrNull(random)
+                when (random.nextInt(18)) {
+                    0 -> device.create("note${world.words}", "T${random.nextInt(3)}")
+                    1, 2, 3, 4 -> if (id != null) device.write(id)
+                    5 -> if (id != null) device.edit(id) { it.copy(title = "T${random.nextInt(9)}", changedAt = ++world.time) }
+                    6 -> if (world.devices.size < 5) { world.clone(device, "dev${world.devices.size}"); clones++ }
+                    7 -> device.failing = true
+                    8 -> { if (device.disk != device.notes) lostSaves++; device.kill(); device.failing = false }
+                    9 -> if (random.nextInt(3) == 0 && !device.failing) {
+                        device.save(); device.goBack(newNotes = vanish); backs++
+                        // What the disk itself lost can come back only from another library or from this device's folder.
+                        stored = stored intersect (world.devices.flatMap { it.allWords() } + device.files.values.flatMap { it.content?.words.orEmpty() }).toSet()
+                        // The app looks at the folder when it starts. An edit made before that look, on the older note, could not be told apart.
+                        device.sync()
+                    }
+                    10, 11 -> { device.stopAfter = random.nextInt(16); try { device.sync() } catch (_: Stopped) { kills++; device.kill() } catch (_: NotStored) {}; device.stopAfter = Int.MAX_VALUE }
+                    12, 13, 14 -> try { device.sync(force = random.nextInt(5) == 0) } catch (_: NotStored) {}
+                    else -> world.copy(device, world.devices.random(random).takeIf { it !== device } ?: return@repeat)
+                }
+                note()
+            }
+            world.devices.forEach { if (it.failing) { it.kill(); it.failing = false } }
+            note()
+            try {
+                world.assertSettled()
+                if (vanish) return@repeat
+                world.devices.forEach { device -> assertEquals(emptySet(), stored - device.allWords(), "${device.name} lost something") }
+                val all = world.devices.map { device -> device.plain().mapValues { (_, note) -> Triple(note.words, note.title, note.folders) } }
+                all.forEach { assertEquals(all[0], it) }
+            } catch (error: Throwable) { throw AssertionError("seed $seed: ${error.message}", error) }
+        }
+        println("worlds=$WORLDS clones=$clones kills=$kills lostSaves=$lostSaves backs=$backs")
+        assertTrue(listOf(clones, kills, lostSaves, backs).all { it > WORLDS / 10 })
+    }
+
+    /** Two devices with one id go on from the same high number: "one more" would be the same number for both. */
+    @Test fun aNumberIsNeverGivenTwice() {
+        val clock = SyncClock(mapOf("a" to SyncClock.after(1L shl 40)))
+        val given = List(20) { clock.ticked("a", 5).counts.getValue("a") }
+        assertTrue(given.all { it > clock.counts.getValue("a") })
+        assertTrue(given.toSet().size > 15)
+    }
+
+    @Test fun aLibraryThatWentBackTakesTheNewerVersionAgain() {
+        val world = World(); val a = world.device("a"); val b = world.device("b")
+        a.create("n1"); world.settle()
+        val word = a.write("n1"); a.sync(); world.copy(a, b)
+        assertEquals(1, b.sync().taken)
+        b.goBack()
+        assertFalse(word in b.allWords())
+        world.assertSettled()
+        assertTrue(word in a.allWords() && word in b.allWords())
+        assertEquals(1, a.notes.size)
+    }
+
+    @Test fun aChangeNothingVouchesForIsKeptBesideTheOther() {
+        val world = World(); val a = world.device("a"); val b = world.device("b")
+        a.create("n1"); world.settle()
+        val word = a.write("n1"); world.settle()
+        b.edit("n1") { it.copy(words = listOf("unknown"), changedAt = 1) }
+        world.assertSettled()
+        for (device in listOf(a, b)) { assertTrue(device.allWords().containsAll(listOf(word, "unknown"))); assertEquals(2, device.notes.size) }
     }
 
     @Test fun fileNames() {

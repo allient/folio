@@ -1,5 +1,6 @@
 package com.allient.folio
 
+import kotlin.random.Random
 import okio.ByteString.Companion.encodeUtf8
 
 /**
@@ -14,12 +15,21 @@ import okio.ByteString.Companion.encodeUtf8
 /**
  * What a version was made from: for each device, the number of the last change of that device in it (a version vector).
  * It tells a newer version of a note from one written without knowing this one, which file times cannot.
+ *
+ * A number is a count and, below it, [RANDOM_BITS] random bits ([after]), so two devices that came to share one id (a copy
+ * of a device's private files) never give the same number to different versions, and each knows its own numbers.
  */
 data class SyncClock(val counts: Map<String, Long> = emptyMap()) {
     /** Whether whoever wrote this had already seen [other]. */
     fun covers(other: SyncClock) = other.counts.all { (device, count) -> (counts[device] ?: 0) >= count }
     operator fun plus(other: SyncClock) = SyncClock((counts.keys + other.counts.keys).associateWith { maxOf(counts[it] ?: 0, other.counts[it] ?: 0) })
-    fun ticked(device: String, count: Long) = SyncClock(counts + (device to maxOf(count, (counts[device] ?: 0) + 1)))
+    fun ticked(device: String, count: Long) = SyncClock(counts + (device to (counts[device] ?: 0).let { if (count > it) count else after(it) }))
+
+    companion object {
+        private const val RANDOM_BITS = 20
+        /** The number that follows [number]. */
+        fun after(number: Long) = (((number shr RANDOM_BITS) + 1) shl RANDOM_BITS) + Random.nextLong(1L shl RANDOM_BITS)
+    }
 }
 
 /** Digests of a note: [body] is what is written in it, [meta] its title, folder and favourite. Neither says when it was opened. */
@@ -52,7 +62,16 @@ data class SyncRecord(
     val missingSince: Long = 0,
     /** Seen in Trash before it was ever in step: once deleted for good, its file does not bring it back either. */
     val trashed: Boolean = false,
+    /** When [local] was looked at, by this device's clock. */
+    val at: Long = 0,
+    /** What was in step before [local] took its place: a library that goes back to it was not written in. */
+    val older: SyncVersions? = null,
+    /** The last numbers this device gave its versions of the note, in a [SyncClock]. */
+    val issued: List<Long> = emptyList(),
 )
+
+/** A note here and the version of its file that went with it. */
+data class SyncVersions(val local: SyncState, val file: SyncVersion)
 
 /**
  * [published]: [file] was being written from [local]. Otherwise [local] was being put in the library from [file].
@@ -68,12 +87,17 @@ class SyncFileProblem(val problem: SyncProblem, cause: Throwable? = null) : Exce
 /** The note is open, or it or its file changed meanwhile: a later pass looks again. */
 class SyncBusy : Exception("Folder sync: busy")
 
-/** The notes here. Every change is saved before it returns. */
+/**
+ * The notes here, as they are stored: what is only in memory is not shown, because it may never reach the disk. Every
+ * change is stored before it returns; one that could not be throws [SyncBusy].
+ */
 interface SyncLibrary {
     /** Every note and whether it is in Trash. */
     fun notes(): Map<String, Boolean>
     fun state(id: String): SyncState
     fun title(id: String): String
+    /** Whether the note was surely written in since it was [before], at [time]: its own date says so, or this process saw it. */
+    fun isEdited(id: String, before: SyncState, time: Long): Boolean
     /**
      * Puts the note of [file] in the library under [id], in place of the one there if it still is [expected] (null: there is
      * none). [keepPlace] keeps the title and folder it has here. With [keepOldAs] the replaced one stays as a note with
@@ -102,8 +126,10 @@ interface SyncFolder {
 /** What this device remembers about the folder. Losing it is safe: [device] must then be a new one. */
 interface SyncMemory {
     val device: String
-    /** A number higher than every one before. */
+    /** A number higher than every one before: [SyncClock.after] the last. */
     fun nextCount(): Long
+    /** Gives this device a new [device]: another one writes with the same, or the library is not the one remembered. */
+    fun renew()
     fun record(id: String): SyncRecord?
     fun put(id: String, record: SyncRecord)
 }
@@ -168,6 +194,7 @@ class FolderSync(
     private var report = SyncReport()
     private var files = emptyMap<String, Files>()
     private var notes = emptyMap<String, Boolean>()
+    private var started = 0L
 
     /** [force] writes a missing file again at once instead of waiting [MISSING_WAIT]. */
     fun run(force: Boolean = false): SyncReport {
@@ -179,6 +206,7 @@ class FolderSync(
             if (name.exact && group.main == null) group.main = file else group.others += file
         }
         files = found
+        started = now()
         notes = library.notes()
         (notes.keys + found.keys).sorted().forEach { id ->
             checkActive()
@@ -218,7 +246,9 @@ class FolderSync(
         if (trashed == null) {
             if (source == null || header == null) return false
             val state = library.take(id, source, header, null, keepPlace = false, keepOldAs = null) { pending(id, main!!.name, it, header.version, false) }.state
-            memory.put(id, SyncRecord(main!!.name, state, header.version))
+            // Written by whoever has this device's id too: the note is not known here.
+            if (memory.device in header.version.clock.counts) memory.renew()
+            memory.put(id, inStep(record, main!!.name, state, header.version))
             notes = notes + (id to false)
             report.taken++
             return true
@@ -227,7 +257,16 @@ class FolderSync(
         val local = library.state(id)
         record?.pending?.let { pending ->
             val done = if (pending.published) header?.version == pending.file else local == pending.local
-            record = if (done) SyncRecord(record!!.fileName, pending.known, pending.file, record!!.seen) else record!!.copy(pending = null)
+            record = if (done) inStep(record, record!!.fileName, pending.known, pending.file) else record!!.copy(pending = null)
+            memory.put(id, record!!)
+        }
+        record?.let { known ->
+            val was = known.local ?: return@let
+            if (local.body == was.body || was.body == CHANGED || library.isEdited(id, was, known.at)) return@let
+            // Not what was in step, and no sign that anybody wrote in it: the library may have gone back to an older state.
+            record = if (known.older?.local?.body == local.body) known.copy(local = known.older.local, file = known.older.file, older = null)
+            // Which state is newer cannot be told, so nothing is replaced: as a device that knows nothing yet, under a new id.
+            else SyncRecord(known.fileName, issued = known.issued).also { memory.renew() }
             memory.put(id, record!!)
         }
         val known = record
@@ -252,12 +291,16 @@ class FolderSync(
         if (known == null || before == null || base == null) {
             if (file.state.body == local.body) return sameBody(id, main!!.name, local, header, takePlace = true, SyncClock())
             keepAsCopy(id, source, header)
+            if (memory.device in file.clock.counts) memory.renew()
             publish(id, known, main, local, tick(file.clock))
             return false
         }
+        // Another device writes with this one's id: its versions say nothing about whether they know what was written here.
+        val foreign = isForeign(known, base, file)
+        if (foreign) memory.renew()
 
         val writtenHere = local.body != before.body
-        if (file == base || (base.clock.covers(file.clock) && (base.clock != file.clock || writtenHere))) {
+        if (file == base || !foreign && (base.clock.covers(file.clock) && (base.clock != file.clock || writtenHere))) {
             // Nothing new there. A file older than what this device knows was put back, or won a conflict it should not have.
             when {
                 local != before -> publish(id, known, main, local, tick(base.clock + known.seen))
@@ -271,24 +314,24 @@ class FolderSync(
         val placeThere = file.state.meta != base.state.meta
         if (file.state.body == local.body) return sameBody(id, main!!.name, local, header, placeThere || !placeHere, known.seen)
         // The same version in other words: two devices made the same copy.
-        if (file.clock == base.clock) return sameBody(id, main!!.name, local, header, !placeHere, known.seen)
+        if (file.clock == base.clock && !foreign) return sameBody(id, main!!.name, local, header, !placeHere, known.seen)
         if (file.state.body == base.state.body) {
             // Only its place changed there.
             fun remembered(state: SyncState) = SyncState(if (writtenHere) CHANGED else state.body, if (placeHere) CHANGED else state.meta)
             val state = if (placeThere && !placeHere && file.state.meta != local.meta) library.takePlace(id, header, local) { pending(id, main!!.name, it, file, false, remembered(it)) } else local
-            memory.put(id, SyncRecord(main!!.name, remembered(state), file, known.seen))
+            memory.put(id, inStep(known, main!!.name, remembered(state), file))
             return writtenHere || placeHere
         }
-        if (!writtenHere) {
+        if (!writtenHere && !(foreign && base.clock.covers(file.clock))) {
             // Without this device's version in it, it was written by someone who had not seen that one: both stay.
-            val diverged = !(file.clock.covers(base.clock) && file.clock != base.clock)
+            val diverged = foreign || !(file.clock.covers(base.clock) && file.clock != base.clock)
             val copyId = if (diverged) SyncNames.copyId(id, base.state.body).takeUnless(::exists) else null
             val keepPlace = placeHere && !placeThere && !diverged
             val title = library.title(id)
             fun remembered(state: SyncState) = if (keepPlace) state.copy(meta = CHANGED) else state
             val taken = library.take(id, source, header, local, keepPlace, copyId) { pending(id, main!!.name, it, file, false, remembered(it)) }
             taken.old?.let { copied(copyId!!, title, it) }
-            memory.put(id, SyncRecord(main!!.name, remembered(taken.state), file, if (diverged) known.seen + base.clock else known.seen))
+            memory.put(id, inStep(known, main!!.name, remembered(taken.state), file, if (diverged) known.seen + base.clock else known.seen))
             report.taken++
             return keepPlace
         }
@@ -298,22 +341,42 @@ class FolderSync(
         return false
     }
 
+    /**
+     * Whether another device wrote under this one's id, so that neither of [base] and [file] tells whether it knows the other:
+     * for one id, one has a number given here and the other a number never given here. The other device sees the same from
+     * its side, so each keeps its own.
+     */
+    private fun isForeign(known: SyncRecord, base: SyncVersion, file: SyncVersion) =
+        (file.clock == base.clock && file.state.body != base.state.body && file.clock != COPY) || isForeign(known.issued, base.clock, file.clock)
+
+    private fun isForeign(issued: List<Long>, base: SyncClock, file: SyncClock) =
+        file.counts.any { (device, number) -> base.counts[device].let { it != null && it != number && (it in issued) != (number in issued) } }
+
+    /** The record once [local] and [file] go together. */
+    private fun inStep(known: SyncRecord?, name: String, local: SyncState, file: SyncVersion, seen: SyncClock = known?.seen ?: SyncClock()): SyncRecord {
+        val was = known?.local
+        val base = known?.file
+        val older = if (was != null && base != null && was.body != CHANGED && was.body != local.body) SyncVersions(was, base) else known?.older
+        return SyncRecord(name, local, file, seen, at = started, older = older, issued = known?.issued.orEmpty())
+    }
+
     private fun sameBody(id: String, name: String, local: SyncState, header: SyncHeader, takePlace: Boolean, seen: SyncClock): Boolean {
         val file = header.version
         val state = if (takePlace && local.meta != file.state.meta) library.takePlace(id, header, local) { pending(id, name, it, file, false) } else local
         val publishes = !takePlace && local.meta != file.state.meta
-        memory.put(id, SyncRecord(name, if (publishes) state.copy(meta = CHANGED) else state, file, seen))
+        memory.put(id, inStep(memory.record(id), name, if (publishes) state.copy(meta = CHANGED) else state, file, seen))
         return publishes
     }
 
     /** The note's own file, or a conflict copy of it that was written later, knowing it. */
     private fun newest(id: String): Pair<SyncFile, SyncHeader>? {
         val group = files[id] ?: return null
+        val issued = memory.record(id)?.issued.orEmpty()
         var best = (group.main ?: return null).let { it to header(id, it) }
         group.others.forEach { file ->
             val other = try { header(id, file) } catch (_: SyncFileProblem) { return@forEach }
             val clock = best.second.version.clock
-            if (other.version.clock != clock && other.version.clock.covers(clock)) best = file to other
+            if (other.version.clock != clock && other.version.clock.covers(clock) && !isForeign(issued, clock, other.version.clock)) best = file to other
         }
         return best
     }
@@ -329,7 +392,7 @@ class FolderSync(
         group.others.forEach { file ->
             val header = try { header(id, file) } catch (error: SyncFileProblem) { report.problems[file.name] = error.problem; return@forEach }
             val version = header.version
-            if (known.covers(version.clock)) return@forEach
+            if (known.covers(version.clock) && !isForeign(record?.issued.orEmpty(), known, version.clock)) return@forEach
             if (version.state.body != local?.body && version.state.body != main?.state?.body) keepAsCopy(id, file, header)
             known += version.clock
             memory.record(id)?.let { memory.put(id, it.copy(seen = it.seen + version.clock)) }
@@ -356,14 +419,18 @@ class FolderSync(
 
     private fun tick(clock: SyncClock) = clock.ticked(memory.device, memory.nextCount())
 
-    private fun pending(id: String, name: String, local: SyncState, file: SyncVersion, published: Boolean, known: SyncState = local) =
-        memory.put(id, (memory.record(id) ?: SyncRecord(name)).copy(pending = SyncPending(local, file, published, known)))
+    private fun pending(id: String, name: String, local: SyncState, file: SyncVersion, published: Boolean, known: SyncState = local) {
+        val record = memory.record(id) ?: SyncRecord(name)
+        val number = if (published) file.clock.counts[memory.device] else null
+        val issued = if (number == null || number in record.issued) record.issued else (record.issued + number).takeLast(MAX_ISSUED)
+        memory.put(id, record.copy(pending = SyncPending(local, file, published, known), issued = issued))
+    }
 
     private fun publish(id: String, record: SyncRecord?, main: SyncFile?, local: SyncState, clock: SyncClock, version: SyncVersion = SyncVersion(local, clock)) {
         val name = main?.name ?: record?.fileName ?: SyncNames.file(library.title(id), id)
         pending(id, name, local, version, true)
         folder.write(id, name, version, main)
-        memory.put(id, SyncRecord(name, local, version, record?.seen ?: SyncClock()))
+        memory.put(id, inStep(memory.record(id), name, local, version))
         report.written++
     }
 
@@ -371,6 +438,7 @@ class FolderSync(
         /** How long a file must be gone before it is written again. */
         const val MISSING_WAIT = 10 * 60_000L
         private const val MAX_STEPS = 4
+        private const val MAX_ISSUED = 64
         /** A digest no note has: what changed here since is still to be written. */
         private const val CHANGED = ""
         /** The first version of a copy, the same whichever device makes it. */
@@ -383,7 +451,7 @@ object SyncJson {
     const val VERSION = 1
     private const val MAX_DEVICES = 1000
     private const val MAX_FOLDERS = 200
-    private const val MAX_COUNT = 1L shl 50
+    private const val MAX_COUNT = 1L shl 61
 
     /** The `sync` object of a synced file's manifest. */
     fun header(header: SyncHeader): String = JsonWriter(StringBuilder()).beginObject().field("version", VERSION).field("id", header.noteId)
@@ -405,7 +473,10 @@ object SyncJson {
 
     fun record(record: SyncRecord): String {
         val json = JsonWriter(StringBuilder()).beginObject().field("file", record.fileName).field("missing", record.missingSince).field("trashed", record.trashed)
+            .field("at", record.at)
         record.copyBody?.let { json.field("copy", it) }
+        json.name("issued").beginArray().also { list -> record.issued.forEach { list.string(it.toString()) } }.endArray()
+        record.older?.let { json.name("older").beginObject().name("local").state(it.local).version(it.file).endObject() }
         json.name("seen").clock(record.seen)
         record.local?.let { json.name("local").state(it) }
         record.file?.let { json.name("version").beginObject().version(it).endObject() }
@@ -416,7 +487,8 @@ object SyncJson {
     fun readRecord(text: String): SyncRecord = NotebookJsonReader().metadata(text).let { json ->
         SyncRecord(json.getString("file"), json.optObject("local")?.let(::readState), json.optObject("version")?.let(::readVersion), readClock(json.getObject("seen")),
             if (json.has("copy")) json.getString("copy") else null,
-            json.optObject("pending")?.let { SyncPending(readState(it.getObject("local")), readVersion(it), it.optBoolean("published"), readState(it.getObject("known"))) }, json.optLong("missing"), json.optBoolean("trashed"))
+            json.optObject("pending")?.let { SyncPending(readState(it.getObject("local")), readVersion(it), it.optBoolean("published"), readState(it.getObject("known"))) }, json.optLong("missing"), json.optBoolean("trashed"), json.optLong("at"),
+            json.optObject("older")?.let { SyncVersions(readState(it.getObject("local")), readVersion(it)) }, json.getArray("issued").let { list -> List(list.length) { list.getString(it).toLong() } })
     }
 
     private fun JsonWriter.state(state: SyncState) = beginObject().field("body", state.body).field("meta", state.meta).endObject()

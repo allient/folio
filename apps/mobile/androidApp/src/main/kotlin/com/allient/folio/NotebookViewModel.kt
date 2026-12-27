@@ -155,12 +155,18 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     /** Notebook and folder changes that belong together, such as purging Trash, share one write. */
     fun saveAll(updated: List<Notebook>, settings: com.allient.folio.home.LibrarySettings) = core.saveAll(updated, settings)
 
-    /** Folder sync, from any thread: saves what [change] makes of the library as it is now (null: nothing). [done] says whether all is stored. */
+    /** Folder sync, from any thread: saves what [change] makes of the library as it is now (null: nothing). [done] says whether all of it is stored as it is shown. */
     fun changeForSync(change: (List<Notebook>, com.allient.folio.home.LibrarySettings) -> Pair<List<Notebook>, com.allient.folio.home.LibrarySettings>?, done: (Boolean) -> Unit) = onMain {
         val next = if (loading || loadError != null) null else change(notebooks, library)
         if (next == null) { done(false); return@onMain }
         saveAll(next.first, next.second)
-        afterPendingWrites { done(!writer.hasUnsaved) }
+        afterPendingWrites { done(!writer.hasUnsaved && !writer.stale) }
+    }
+
+    /** Folder sync, from any thread: the library once it is stored as it is shown, or null when it is not (a save failed, or it is being read). */
+    fun storedForSync(done: (Pair<List<Notebook>, com.allient.folio.home.LibrarySettings>?) -> Unit) = onMain {
+        fun stored() = if (loading || loadError != null || writer.hasUnsaved || writer.stale) null else notebooks to library
+        stored()?.let(done) ?: afterPendingWrites { done(stored()) }
     }
 
     /** Results arriving while startup is loading are queued, rather than discarded. */

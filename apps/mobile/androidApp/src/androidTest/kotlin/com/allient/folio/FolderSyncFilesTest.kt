@@ -60,7 +60,7 @@ class FolderSyncFilesTest {
         override fun getCacheDir() = File(root, "cache").apply { mkdirs() }
         override fun getNoBackupFilesDir() = File(root, "no-backup").apply { mkdirs() }
         override fun getSharedPreferences(name: String, mode: Int) = instrumentation.targetContext.getSharedPreferences("test-${sandbox.name}-$name", mode)
-        override fun getDatabasePath(name: String) = File(root, "db/$name").apply { parentFile!!.mkdirs() }
+        override fun getDatabasePath(name: String) = (if (name.startsWith("/")) File(name) else File(root, "db/$name")).apply { parentFile!!.mkdirs() }
         override fun openOrCreateDatabase(name: String, mode: Int, factory: SQLiteDatabase.CursorFactory?): SQLiteDatabase =
             SQLiteDatabase.openDatabase(getDatabasePath(name).path, factory, SQLiteDatabase.CREATE_IF_NECESSARY)
         override fun openOrCreateDatabase(name: String, mode: Int, factory: SQLiteDatabase.CursorFactory?, errorHandler: DatabaseErrorHandler?): SQLiteDatabase =
@@ -78,7 +78,7 @@ class FolderSyncFilesTest {
         var open: String? = null
         var directory: SyncDirectory = FileSyncDirectory(shared)
         private val main = Handler(Looper.getMainLooper())
-        val host = SyncHost({ notes to settings }, { change, done -> main.post {
+        var host = SyncHost({ done -> main.post { done(notes to settings) } }, { change, done -> main.post {
             val next = change(notes, settings)
             if (next != null) { notes = next.first; settings = next.second }
             done(next != null)
@@ -90,7 +90,7 @@ class FolderSyncFilesTest {
         fun restart() { memory.close(); memory = SyncDatabase(context); digests = SyncDigests() }
         fun media(name: String, bytes: ByteArray) = File(context.filesDir, "media/$name").apply { parentFile!!.mkdirs(); writeBytes(bytes) }.path
         fun edit(id: String, change: (Notebook) -> Notebook) { notes = notes.map { if (it.id == id) change(it) else it } }
-        fun write(id: String, x: Float) = edit(id) { note -> note.copy(updatedAt = note.updatedAt + 1, pages = note.pages.mapIndexed { i, page -> if (i == 0) page.copy(strokes = page.strokes + stroke(x)) else page }) }
+        fun write(id: String, x: Float) = edit(id) { note -> note.copy(updatedAt = System.currentTimeMillis(), pages = note.pages.mapIndexed { i, page -> if (i == 0) page.copy(strokes = page.strokes + stroke(x)) else page }) }
         fun xs(id: String) = notes.first { it.id == id }.pages[0].strokes.map { it.points[0].x }
     }
 
@@ -298,21 +298,10 @@ class FolderSyncFilesTest {
         val context = isolated("app")
         val application = object : Application() { init { attachBaseContext(context) } }
         NotebookStorage(application).apply { load(); save(listOf(note("mine")), LibrarySettings()); close() }
-        fun model(): NotebookViewModel {
-            lateinit var model: NotebookViewModel
-            instrumentation.runOnMainSync {
-                model = ViewModelProvider(ViewModelStore().also(stores::add), object : ViewModelProvider.Factory {
-                    @Suppress("UNCHECKED_CAST") override fun <T : ViewModel> create(modelClass: Class<T>): T = NotebookViewModel(application) as T
-                })[NotebookViewModel::class.java]
-            }
-            val deadline = System.currentTimeMillis() + 10_000
-            while (model.loading) { assertTrue(System.currentTimeMillis() < deadline); Thread.sleep(20) }
-            return model
-        }
-        val model = model()
+        val model = model(application)
         val memory = SyncDatabase(context)
         val main = Handler(Looper.getMainLooper())
-        val host = SyncHost({ model.notebooks to model.library }, model::changeForSync, { true }, { main.post(it) })
+        val host = SyncHost(model::storedForSync, model::changeForSync, { true }, { main.post(it) })
         fun sync() = FolderSyncModel.run(context, host, FileSyncDirectory(shared), memory, NotebookFiles(context), SyncDigests(), false) {}
         try {
             val report = sync()
@@ -331,5 +320,92 @@ class FolderSyncFilesTest {
         assertEquals(listOf(.25f, .9f), xs("n2"))
         assertEquals(listOf(.25f, .6f), xs(stored.first { it.id !in setOf("n1", "n2", "mine") }.id))
         assertEquals(stored.map { it.id }.toSet(), a.notes.map { it.id }.toSet())
+    }
+
+    private fun model(application: Application): NotebookViewModel {
+        lateinit var model: NotebookViewModel
+        instrumentation.runOnMainSync {
+            model = ViewModelProvider(ViewModelStore().also(stores::add), object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST") override fun <T : ViewModel> create(modelClass: Class<T>): T = NotebookViewModel(application) as T
+            })[NotebookViewModel::class.java]
+        }
+        val deadline = System.currentTimeMillis() + 10_000
+        while (model.loading) { assertTrue(System.currentTimeMillis() < deadline); Thread.sleep(20) }
+        return model
+    }
+
+    /** A version comes in, or a note is written, while the disk refuses; passes go on; then the process dies. */
+    @Test fun whatNeverReachedTheDiskIsNotTakenForInStep() {
+        for ((case, passes) in listOf("incoming" to 1, "incoming" to 2, "written" to 2)) {
+            shared.listFiles()!!.forEach { it.delete() }
+            val a = Device("a-$case$passes"); a.notes = listOf(note("n1")); a.sync()
+            val context = isolated("app-$case$passes")
+            val application = object : Application() { init { attachBaseContext(context) } }
+            NotebookStorage(application).apply { load(); save(listOf(note("mine")), LibrarySettings()); close() }
+            val main = Handler(Looper.getMainLooper())
+            var memory = SyncDatabase(context)
+            fun sync(model: NotebookViewModel) = runCatching { FolderSyncModel.run(context, host(model, main), FileSyncDirectory(shared), memory, NotebookFiles(context), SyncDigests(), false) {} }
+            fun sql(text: String) = SQLiteDatabase.openDatabase(context.getDatabasePath("knotes.db").path, null, SQLiteDatabase.OPEN_READWRITE).use { it.execSQL(text) }
+            val model = model(application)
+            assertEquals(1, sync(model).getOrThrow().taken)
+            if (case == "incoming") { a.write("n1", .5f); a.sync() }
+            sql("CREATE TRIGGER fail_save BEFORE INSERT ON notebooks BEGIN SELECT RAISE(ABORT, 'disk full'); END")
+            if (case == "written") instrumentation.runOnMainSync { model.saveNotes(model.notebooks.map { if (it.id == "n1") it.copy(updatedAt = System.currentTimeMillis(), pages = it.pages.map { page -> page.copy(strokes = page.strokes + stroke(.9f)) }) else it }) }
+            val before = states()
+            repeat(passes) { sync(model) }
+            assertEquals("$case: nothing unsaved is published", before, states())
+            NotebookWriters::class.java.declaredFields.first { it.name == "unsaved" }.apply { isAccessible = true }.let { (it.get(NotebookWriters) as MutableCollection<*>).clear() }
+            memory.close(); sql("DROP TRIGGER fail_save"); memory = SyncDatabase(context)
+            val again = model(application)
+            repeat(3) { sync(again).getOrThrow(); a.sync() }
+            memory.close()
+            val expected = if (case == "incoming") listOf(.25f, .5f) else listOf(.25f)
+            assertEquals("$case $passes", expected, a.xs("n1"))
+            assertEquals("$case $passes", expected, again.notebooks.first { it.id == "n1" }.pages[0].strokes.map { it.points[0].x })
+            assertEquals("$case $passes", 2, again.notebooks.size)
+        }
+    }
+
+    private fun host(model: NotebookViewModel, main: Handler) = SyncHost(model::storedForSync, model::changeForSync, { true }, { main.post(it) })
+
+    /** A move to a new device that copies private files as well: the copy does not go on under the first one's name. */
+    @Test fun aCopyOfTheAppsFilesIsAnotherDevice() {
+        val a = Device("a"); a.notes = listOf(note("n1")); a.sync()
+        assertTrue(SyncDatabase.file(a.context).path.startsWith(a.context.noBackupFilesDir.path))
+        val id = a.memory.device; val record = a.memory.record("n1")
+        a.restart()
+        assertEquals("a restart changes nothing", id, a.memory.device); assertEquals(record, a.memory.record("n1"))
+        a.memory.close()
+        val copied = isolated("copied")
+        SyncDatabase.file(a.context).copyTo(SyncDatabase.file(copied))
+        SyncDatabase(copied).run { assertNotEquals(id, device); assertNull(record("n1")); close() }
+        a.restart()
+        // Two devices with everything the same, writing the same number of times.
+        val b = Device("b"); b.notes = a.notes; b.memory.close()
+        SyncDatabase.file(a.context).copyTo(SyncDatabase.file(b.context), overwrite = true)
+        b.memory = SyncDatabase(b.context)
+        a.write("n1", .5f); b.write("n1", .75f)
+        repeat(3) { a.sync(); b.sync() }
+        for (device in listOf(a, b)) assertEquals(setOf(listOf(.25f, .5f), listOf(.25f, .75f)), device.notes.map { device.xs(it.id) }.toSet())
+    }
+
+    /** The pass is stopped while its change waits for the main thread: the note comes with its files, or not at all. */
+    @Test fun aPassStoppedWhileItsChangeWaitsLeavesNoNoteWithoutItsFiles() {
+        val a = Device("a")
+        a.notes = listOf(note("n1").let { it.copy(pages = listOf(it.pages[0].copy(images = listOf(InkImage("i1", a.media("p.png", ByteArray(3000))))))) }); a.sync()
+        for (late in listOf(true, false)) {
+            val b = Device("b$late"); var stop = false; var made = false
+            val main = Handler(Looper.getMainLooper())
+            b.host = SyncHost(b.host.notes, { change, done ->
+                fun make() = change(b.notes, b.settings)?.let { b.notes = it.first; b.settings = it.second; made = true }
+                // Made after the pass was told to stop and had cleaned up, or right before, with no answer yet.
+                if (late) { stop = true; main.postDelayed({ make(); done(false) }, 1500) } else main.post { make(); stop = true }
+            }, { true }, b.host.post)
+            assertTrue(runCatching { b.sync { if (stop) throw kotlin.coroutines.cancellation.CancellationException("stopped") } }.isFailure)
+            Thread.sleep(2000)
+            assertEquals(!late, made)
+            b.notes.forEach { note -> assertTrue(File(note.pages[0].images[0].path).isFile) }
+            if (late) assertEquals(0, File(b.context.filesDir, "media").walk().count { it.isFile })
+        }
     }
 }

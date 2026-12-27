@@ -3,7 +3,7 @@ title: "Local storage and portable backups"
 description: "Where Folio keeps notebooks and books on the device, how Trash and smart backups work, and the limits on importing files."
 ---
 
-Folio stores notes on the Android device. It has no application account and no storage of its own on a server. **Sync folder** (off by default) writes notes to a folder the person chooses, which another program may copy to other devices: see [Sync folder](../features/folder-sync.md). What it remembers is in `folder-sync.db`, apart from the notes and never in backups; it can be deleted without losing a note. The manifest sets `android:allowBackup="false"` to disable Android's ordinary automatic app backup; manual `.folio` exports provide the portable backup workflow. Device transfer behavior can also depend on the Android version and manufacturer.
+Folio stores notes on the Android device. It has no application account and no storage of its own on a server. **Sync folder** (off by default) writes notes to a folder the person chooses, which another program may copy to other devices: see [Sync folder](../features/folder-sync.md). What it remembers is in `folder-sync.db` in `noBackupFilesDir`, apart from the notes, never in backups and tied to this install (a copy on another device starts afresh); it can be deleted without losing a note. The manifest sets `android:allowBackup="false"` to disable Android's ordinary automatic app backup; manual `.folio` exports provide the portable backup workflow. Device transfer behavior can also depend on the Android version and manufacturer.
 
 ## Saved data
 
