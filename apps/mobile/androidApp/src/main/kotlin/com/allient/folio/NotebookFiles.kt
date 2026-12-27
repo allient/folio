@@ -177,6 +177,32 @@ internal class NotebookFiles(
     }
 
     /**
+     * [note] as a file of a synced folder: a notebook archive any version imports, whose manifest also holds [sync]. The same
+     * note always makes the same bytes, so files are named by their content ([media]) and no time of writing is kept.
+     */
+    fun exportSynced(note: Notebook, sync: String, media: (File) -> String, checkActive: () -> Unit): File = backingUp {
+        val assets = AssetEntries(single = true) { file -> media(file) + file.extension.lowercase().filter { it in 'a'..'z' || it in '0'..'9' }.take(8).let { if (it.isEmpty()) "" else ".$it" } }
+        writeArchive(note.title, checkActive = checkActive, entryTime = java.util.GregorianCalendar(2000, 0, 1).timeInMillis) { archive ->
+            archive.stored("manifest.json", ArchiveJson.manifest("notebook", note.updatedAt, 1, "notebookPath", "notebook.json.zst", sync).toByteArray(Charsets.UTF_8))
+            archive.notebook("notebook.json.zst", SyncNotes.forFile(note), assets)
+            requireUser(assets.files.size + 2 <= MAX_BACKUP_ENTRIES, R.string.error_backup_too_many_files) { "Backup contains too many files to restore." }
+            archive.assets(assets.files)
+        }
+    }
+
+    /**
+     * Reads a file of a synced folder with the checks of [importBackup] and keeps the ids in it. New media are written to
+     * [staging], a folder inside the app's media that the caller deletes if it does not use the note; [known] names a file
+     * already here by the hash of its content.
+     */
+    fun importSynced(file: File, staging: File, known: (hash: String) -> File?, checkActive: () -> Unit): Notebook = restoring {
+        readNotebookArchive({ CheckedInput(file.inputStream(), checkActive) }, staging) { name -> known(name.removePrefix("assets/").substringBefore('.')) }
+    }
+
+    /** A new folder for the media of one imported note. */
+    fun newMediaFolder() = File(mediaDir, UUID.randomUUID().toString())
+
+    /**
      * One portable archive contains the whole local library, its folders, and all referenced assets. The returned file
      * has been read back and checked against [notebooks] ([verifyLibraryBackup]).
      */
@@ -350,6 +376,11 @@ internal class NotebookFiles(
 
     private fun zstdText(compressed: InputStream, limit: Long): java.io.Reader =
         java.io.InputStreamReader(BoundedInput(ZstdInputStream(compressed), limit), Charsets.UTF_8)
+
+    private object NoOutput : OutputStream() {
+        override fun write(b: Int) = Unit
+        override fun write(b: ByteArray, off: Int, len: Int) = Unit
+    }
 
     /** Fails once more than [limit] bytes have been read; [total] counts them. */
     private class BoundedInput(source: InputStream, private val limit: Long) : java.io.FilterInputStream(source) {
@@ -535,14 +566,14 @@ internal class NotebookFiles(
      * Writes an archive to a temporary file, checks it with [verify] and only then gives it its name.
      * A failure leaves no file behind.
      */
-    private fun writeArchive(title: String, verify: (File) -> Unit = {}, checkActive: () -> Unit = {}, content: (ArchiveWriter) -> Unit): File {
+    private fun writeArchive(title: String, verify: (File) -> Unit = {}, checkActive: () -> Unit = {}, entryTime: Long? = null, content: (ArchiveWriter) -> Unit): File {
         val output = exportFile(title, FolioFormat.EXTENSION)
         // A short name of its own: a long title already uses most of the 255 bytes a file name may have, with no room for a suffix.
         val partial = ScratchFiles.claim(File(output.parentFile, "${UUID.randomUUID()}.partial"))
         try {
             ZipOutputStream(partial.outputStream().buffered()).use { zip ->
                 zip.setLevel(Deflater.DEFAULT_COMPRESSION)
-                content(ArchiveWriter(zip, checkActive))
+                content(ArchiveWriter(zip, checkActive, entryTime))
             }
             verify(partial)
             if (!partial.renameTo(output)) throw UserIoException(R.string.error_backup_failed, "Could not finish the backup.")
@@ -552,7 +583,7 @@ internal class NotebookFiles(
     }
 
     /** Archive names of the files notebooks refer to; a file used several times is stored once. */
-    private inner class AssetEntries(private val single: Boolean) {
+    private inner class AssetEntries(private val single: Boolean, private val name: (File) -> String = { "${UUID.randomUUID()}_${safeName(it.name).replace("..", "_")}" }) {
         val files = linkedMapOf<String, File>()
         private val bySource = hashMapOf<String, String>()
         private val mediaRoot = mediaDir.canonicalPath + File.separator
@@ -567,13 +598,14 @@ internal class NotebookFiles(
             return bySource.getOrPut(canonical) {
                 if (single) requireUser(source.length() <= MAX_ASSET_BYTES, R.string.error_backup_attachment_too_large_named, source.name) { "An attachment exceeds the 128 MiB backup limit: ${source.name}" }
                 else requireUser(source.length() <= MAX_ASSET_BYTES, R.string.error_backup_attachment_too_large) { "An attachment exceeds the 128 MiB backup limit." }
-                "assets/${UUID.randomUUID()}_${safeName(source.name).replace("..", "_")}".also { files[it] = source }
+                "assets/${name(source)}".also { files[it] = source }
             }
         }
     }
 
-    private inner class ArchiveWriter(private val zip: ZipOutputStream, private val checkActive: () -> Unit) {
+    private inner class ArchiveWriter(private val zip: ZipOutputStream, private val checkActive: () -> Unit, private val entryTime: Long?) {
         private var total = 0L
+        private fun entryNamed(path: String) = ZipEntry(path).also { entry -> entryTime?.let { entry.time = it } }
 
         fun count(bytes: Long) {
             checkActive()
@@ -584,7 +616,7 @@ internal class NotebookFiles(
         /** The manifest: small, and already in memory. */
         fun stored(path: String, bytes: ByteArray) {
             count(bytes.size.toLong())
-            zip.putNextEntry(ZipEntry(path)); zip.write(bytes); zip.closeEntry()
+            zip.putNextEntry(entryNamed(path)); zip.write(bytes); zip.closeEntry()
         }
 
         /**
@@ -607,7 +639,7 @@ internal class NotebookFiles(
                     writer.flush()
                 }
                 val (size, crc) = CheckedInput(packed.inputStream(), checkActive).use(::fingerprint)
-                zip.putNextEntry(ZipEntry(path).apply { method = ZipEntry.STORED; this.size = size; compressedSize = size; this.crc = crc })
+                zip.putNextEntry(entryNamed(path).apply { method = ZipEntry.STORED; this.size = size; compressedSize = size; this.crc = crc })
                 CheckedInput(packed.inputStream(), checkActive).use { it.copyTo(zip) }
                 zip.closeEntry()
             } finally { packed.delete(); ScratchFiles.release(packed) }
@@ -664,7 +696,7 @@ internal class NotebookFiles(
 
         fun assets(files: Map<String, File>) {
             files.forEach { (path, file) ->
-                val entry = ZipEntry(path)
+                val entry = entryNamed(path)
                 if (isAlreadyCompressed(file)) {
                     val crc = CheckedInput(file.inputStream(), checkActive).use(::fingerprint).second
                     entry.method = ZipEntry.STORED; entry.size = file.length(); entry.compressedSize = file.length(); entry.crc = crc
@@ -681,7 +713,29 @@ internal class NotebookFiles(
     )
 
     fun importBackup(uri: Uri): Notebook = restoring {
-        val staging = File(mediaDir, UUID.randomUUID().toString()).apply { mkdirs() }
+        val staging = newMediaFolder()
+        try {
+            val note = readNotebookArchive({ input(uri) }, staging)
+            val pageIds = note.pages.map { UUID.randomUUID().toString() }
+            val lastViewedIndex = note.pages.indexOfFirst { it.id == note.lastViewedPageId }
+            note.copy(
+                id = UUID.randomUUID().toString(),
+                updatedAt = System.currentTimeMillis(), deletedAt = 0,
+                lastViewedPageId = pageIds.getOrNull(lastViewedIndex),
+                pages = note.pages.mapIndexed { index, page -> page.copy(
+                    id = pageIds[index],
+                    strokes = page.strokes.map { it.copy(id = UUID.randomUUID().toString()) },
+                    texts = page.texts.map { it.copy(id = UUID.randomUUID().toString()) },
+                    images = page.images.map { it.copy(id = UUID.randomUUID().toString()) },
+                ) },
+                attachments = note.attachments.map { it.copy(id = UUID.randomUUID().toString()) },
+            )
+        } catch (error: Throwable) { staging.deleteRecursively(); throw error }
+    }
+
+    /** The one notebook of an archive, checked and as it is in there, with its files in [staging] or, when [present] has them, where those are. */
+    private fun readNotebookArchive(open: () -> InputStream, staging: File, present: (entry: String) -> File? = { null }): Notebook {
+        staging.mkdirs()
         // The notebook JSON is copied here (as it is in the archive) and then read page by page.
         val scratch = ScratchFiles.claim(File(context.cacheDir, "restore-${UUID.randomUUID()}")).apply { mkdirs() }
         try {
@@ -693,7 +747,7 @@ internal class NotebookFiles(
             var total = 0L
             var assetBytes = 0L
             var entries = 0
-            input(uri).use { source ->
+            open().use { source ->
                 val buffered = source.buffered()
                 buffered.mark(4)
                 val first = buffered.read(); val second = buffered.read(); buffered.reset()
@@ -726,8 +780,9 @@ internal class NotebookFiles(
                                 }
                             } else {
                                 requireUser(!assets.containsKey(entry.name), R.string.error_backup_damaged) { "Duplicate backup asset." }
-                                val output = File(staging, UUID.randomUUID().toString() + "_" + safeName(entry.name.substringAfterLast('/')))
-                                val size = output.outputStream().use { boundedCopy(zip, it, MAX_ASSET_BYTES) }
+                                val here = present(entry.name)
+                                val output = here ?: File(staging, UUID.randomUUID().toString() + "_" + safeName(entry.name.substringAfterLast('/')))
+                                val size = (if (here != null) NoOutput else output.outputStream()).use { boundedCopy(zip, it, MAX_ASSET_BYTES) }
                                 total += size; assetBytes += size
                                 assets[entry.name] = output.absolutePath
                             }
@@ -742,21 +797,8 @@ internal class NotebookFiles(
             }
             require(jsonFound) { "Notebook data is missing." }
             val note = readNotebookFile(jsonFile, jsonCompressed, assets, limits.totalBytes - assetBytes, "Backup is missing a referenced asset.").first
-            val pageIds = note.pages.map { UUID.randomUUID().toString() }
-            val lastViewedIndex = note.pages.indexOfFirst { it.id == note.lastViewedPageId }
             staging.delete() // Only removes the folder when the backup had no assets.
-            note.copy(
-                id = UUID.randomUUID().toString(),
-                updatedAt = System.currentTimeMillis(), deletedAt = 0,
-                lastViewedPageId = pageIds.getOrNull(lastViewedIndex),
-                pages = note.pages.mapIndexed { index, page -> page.copy(
-                    id = pageIds[index],
-                    strokes = page.strokes.map { it.copy(id = UUID.randomUUID().toString()) },
-                    texts = page.texts.map { it.copy(id = UUID.randomUUID().toString()) },
-                    images = page.images.map { it.copy(id = UUID.randomUUID().toString()) },
-                ) },
-                attachments = note.attachments.map { it.copy(id = UUID.randomUUID().toString()) },
-            )
+            return note
         } catch (error: Throwable) { staging.deleteRecursively(); throw error }
         finally { scratch.deleteRecursively(); ScratchFiles.release(scratch) }
     }

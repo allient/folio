@@ -12,10 +12,12 @@ Objective: finish what issues #39 and #36 ask for. Branch: `development` (units 
 - S8 All text in the eight languages; docs, AGENTS.md and the privacy policy say what is new.
 
 ## Tasks
-- T1 S1-S4, S8: delegated (parallel unit), `feat/assistant-edits`. Risk: items 2, 3.
-- T2 S5, S6, S8: delegated (parallel unit), `feat/browser-spelling`. Risk: item 2 (web content).
-- T3 S7, S8: delegated (parallel unit), `feat/folder-sync`. Risk: item 1 (stored notes).
-- T4 Merge, privacy policy, seam check, independent check of T1 and T3, tablet check, release: parent.
+- [x] T1 S1-S4, S8: delegated (parallel unit), `feat/assistant-edits`. Risk: items 2, 3.
+- [x] T2 S5, S6, S8: delegated (parallel unit), `feat/browser-spelling`. Risk: item 2 (web content).
+- [x] T3 S7, S8: delegated (parallel unit), `feat/folder-sync`. Risk: item 1 (stored notes).
+- [ ] T4 Merge, privacy policy, seam check, independent check of T1 and T3, tablet check, release: parent.
 
 ## Log
 - L1 2026-12-27, the maintainer: "can you cmomplete 39 and also complete 36.." and "after all is xompleted do some testign on my tabet using argetn and when you are ready all features requested and bug fixed d commit ush and merge dev to main and create a nw tag".
+- L2 2026-12-27, independent checks and what they changed. T1: a suggestion could hide text (invisible characters, text below the fold, piled marks): 6504f4f7, d6f5cb06. T2: a website could show another site's address, crash Folio through its saved state, and Back stayed on the error screen: a40ac6b1; the last case (a page that opens on the next try) and web text landing off the screen: 62ace9e0. T3: two devices with one sync id, and a failed save followed by the app's end, lost text: 3250ef39, checked again without losses.
+- L3 2026-12-27, known limits of T3 left as they are: a pass waits while someone writes without a pause on a page of thousands of strokes; removing only a tag or an attachment may be undone if the app ends before the next pass.

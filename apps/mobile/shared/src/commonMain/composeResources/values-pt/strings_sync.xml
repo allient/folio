@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preferences > Sync folder: notes kept in step through a folder another program copies. -->
+<resources>
+    <string name="sync_title">Pasta sincronizada</string>
+    <string name="sync_detail">Mantenha as notas em dia entre dispositivos com uma pasta copiada pelo Syncthing</string>
+    <string name="sync_state_on">Ativada</string>
+    <string name="sync_state_off">Desativada</string>
+    <string name="sync_state_running">Sincronizando…</string>
+    <string name="sync_state_attention">Requer atenção</string>
+    <string name="sync_last">Última sincronização: %1$s</string>
+    <string name="sync_never">Ainda não sincronizado</string>
+    <string name="sync_now">Sincronizar agora</string>
+    <string name="sync_switch">Sincronizar as notas com uma pasta</string>
+    <string name="sync_switch_detail">Cada nota é um arquivo .folio na pasta. As notas dos seus outros dispositivos são adicionadas aqui.</string>
+    <string name="sync_folder">Pasta</string>
+    <string name="sync_change_folder">Alterar pasta</string>
+    <string name="sync_problems">Não sincronizado</string>
+    <string name="sync_how_title">Como usar com o Syncthing</string>
+    <string name="sync_how_1">Em cada dispositivo, instale o Syncthing ou outro programa que copie uma pasta entre dispositivos e compartilhe uma pasta com ele.</string>
+    <string name="sync_how_2">Escolha essa pasta aqui, em cada dispositivo.</string>
+    <string name="sync_how_3">O Folio grava na pasta alguns segundos depois que você para de escrever e procura versões novas quando você o abre, volta a ele ou toca em Sincronizar agora.</string>
+    <string name="sync_rules_title">Bom saber</string>
+    <string name="sync_rule_both">Uma nota alterada em dois dispositivos vira duas notas. Nada se perde.</string>
+    <string name="sync_rule_delete">Exclusões não são copiadas: uma nota excluída aqui continua nos seus outros dispositivos, e o arquivo dela continua na pasta.</string>
+    <string name="sync_rule_books">Só os cadernos e as telas infinitas são sincronizados. Livros (PDF e EPUB), quadros ao vivo e ajustes não.</string>
+    <string name="sync_rule_private">Os arquivos não são criptografados: quem puder abrir a pasta pode ler suas notas.</string>
+    <plurals name="sync_waiting">
+        <item quantity="one">%1$d nota espera até você fechá-la.</item>
+        <item quantity="many">%1$d de notas esperam para ser atualizadas.</item>
+        <item quantity="other">%1$d notas esperam para ser atualizadas.</item>
+    </plurals>
+</resources>

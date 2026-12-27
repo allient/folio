@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Folder sync: the title of a second version of a note, and what can go wrong. -->
+<resources>
+    <string name="sync_copy_title">%1$s (diğer sürüm)</string>
+    <string name="sync_error_access">Folio bu klasörü artık açamıyor. Klasörü yeniden seçin.</string>
+    <string name="sync_error_folder">Klasör okunamadı. Folio daha sonra yeniden deneyecek.</string>
+    <string name="sync_error_memory">Eşitlemek için bellek yetersiz. Diğer uygulamaları kapatıp yeniden deneyin.</string>
+    <string name="sync_problem_damaged">Dosya bozuk. Olduğu gibi bırakıldı.</string>
+    <string name="sync_problem_newer">Folio’nun daha yeni bir sürümüyle yazılmış. Bu cihazda Folio’yu güncelleyin.</string>
+    <string name="sync_problem_unreadable">Okunamadı veya yazılamadı. Folio daha sonra yeniden deneyecek.</string>
+    <string name="sync_problem_memory">Bu not için bellek yetersiz. Diğer uygulamaları kapatıp Şimdi eşitle’ye basın.</string>
+    <string name="sync_problem_space">Bu cihazda yeterli boş alan yok.</string>
+    <string name="sync_problem_media">Bu notun bir resmi, kaydı veya dosyası bu cihazda eksik.</string>
+    <string name="sync_problem_too_large">Not veya dosyalarından biri eşitlenemeyecek kadar büyük.</string>
+</resources>

@@ -79,6 +79,9 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Start a live session and share a link: people in your call watch and draw from any browser.
 - Palm rejection, and export as an image or an Excalidraw file.
 
+**Sync folder: the same notes on several devices**
+- **Preferences → Sync folder** keeps notebooks and canvases in step through a folder that [Syncthing](https://syncthing.net) or another program copies between your devices. Off by default; a note changed on two devices becomes two, and nothing is ever deleted for you. [How it works](docs/features/folder-sync.md).
+
 **FolioDrop: your notes in a browser**
 - Tap **+ → FolioDrop**, open [folio.allient.io/view](https://folio.allient.io/view) in Chrome or Edge on a computer in the same network, and compare the six digits. No account, no cloud: the two devices talk directly and encrypted.
 - Watch a page while it is being written, search and organise your library, and download notes as PDF or `.folio` files.
@@ -156,7 +159,7 @@ Bug reports and ideas are welcome in [Issues](https://github.com/allient/folio/i
 ## Roadmap
 
 - Dark theme and more appearance options
-- Encrypted backups and optional sync
+- Encrypted backups and sync files
 - An iPad version
 
 ## Credits

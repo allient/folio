@@ -7,7 +7,7 @@ description: "The open .folio notebook format: a ZIP archive with Zstandard-comp
 
 ## Version 1 archive
 
-Every new archive contains `manifest.json` validated by `apps/docs/public/schemas/folio-archive-manifest-v1.schema.json`.
+Every new archive contains `manifest.json` validated by `apps/docs/public/schemas/folio-archive-manifest-v1.schema.json`. The files of a [synced folder](../features/folder-sync.md) are ordinary notebook archives, whose manifest comes first and has one more object, `sync` (`version`, the note's `id`, the digests in `state`, the version vector in `clock`, `title`, `folders`, `favorite`, `updatedAt`); an import ignores it.
 
 - Notebook archive: `notebook.json.zst` plus `assets/`.
 - Library archive: `library.json.zst`, `notebooks/<notebook-id>/notebook.json.zst`, and `assets/`.

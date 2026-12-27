@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Folder sync: the title of a second version of a note, and what can go wrong. -->
+<resources>
+    <string name="sync_copy_title">%1$s (autre version)</string>
+    <string name="sync_error_access">Folio ne peut plus ouvrir ce dossier. Choisissez-le à nouveau.</string>
+    <string name="sync_error_folder">Impossible de lire le dossier. Folio réessaiera plus tard.</string>
+    <string name="sync_error_memory">Mémoire insuffisante pour synchroniser. Fermez d’autres applications et réessayez.</string>
+    <string name="sync_problem_damaged">Le fichier est endommagé. Il a été laissé tel quel.</string>
+    <string name="sync_problem_newer">Il a été écrit par une version plus récente de Folio. Mettez Folio à jour sur cet appareil.</string>
+    <string name="sync_problem_unreadable">Lecture ou écriture impossible. Folio réessaiera plus tard.</string>
+    <string name="sync_problem_memory">Mémoire insuffisante pour cette note. Fermez d’autres applications et touchez Synchroniser.</string>
+    <string name="sync_problem_space">Espace libre insuffisant sur cet appareil.</string>
+    <string name="sync_problem_media">Une image, un enregistrement ou un fichier de cette note manque sur cet appareil.</string>
+    <string name="sync_problem_too_large">La note ou l’un de ses fichiers est trop volumineux pour être synchronisé.</string>
+</resources>

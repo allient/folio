@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preferences > Sync folder: notes kept in step through a folder another program copies. -->
+<resources>
+    <string name="sync_title">Eşitleme klasörü</string>
+    <string name="sync_detail">Syncthing’in kopyaladığı bir klasörle notları cihazlar arasında güncel tutun</string>
+    <string name="sync_state_on">Açık</string>
+    <string name="sync_state_off">Kapalı</string>
+    <string name="sync_state_running">Eşitleniyor…</string>
+    <string name="sync_state_attention">İlgi gerekiyor</string>
+    <string name="sync_last">Son eşitleme: %1$s</string>
+    <string name="sync_never">Henüz eşitlenmedi</string>
+    <string name="sync_now">Şimdi eşitle</string>
+    <string name="sync_switch">Notları bir klasörle eşitle</string>
+    <string name="sync_switch_detail">Her not, klasörde bir .folio dosyasıdır. Diğer cihazlarınızdaki notlar buraya eklenir.</string>
+    <string name="sync_folder">Klasör</string>
+    <string name="sync_change_folder">Klasörü değiştir</string>
+    <string name="sync_problems">Eşitlenmeyenler</string>
+    <string name="sync_how_title">Syncthing ile nasıl kullanılır</string>
+    <string name="sync_how_1">Her cihaza Syncthing’i ya da bir klasörü cihazlar arasında kopyalayan başka bir programı kurun ve onunla bir klasör paylaşın.</string>
+    <string name="sync_how_2">Her cihazda burada o klasörü seçin.</string>
+    <string name="sync_how_3">Folio, yazmayı bıraktıktan birkaç saniye sonra klasöre yazar; uygulamayı açtığınızda, geri döndüğünüzde veya Şimdi eşitle’ye bastığınızda yeni sürümleri arar.</string>
+    <string name="sync_rules_title">Bilmekte fayda var</string>
+    <string name="sync_rule_both">İki cihazda değiştirilen bir not iki nota dönüşür. Hiçbir şey kaybolmaz.</string>
+    <string name="sync_rule_delete">Silme işlemi aktarılmaz: Burada sildiğiniz not diğer cihazlarınızda, dosyası da klasörde kalır.</string>
+    <string name="sync_rule_books">Yalnızca defterler ve sonsuz tuvaller eşitlenir. Kitaplar (PDF ve EPUB), canlı panolar ve ayarlar eşitlenmez.</string>
+    <string name="sync_rule_private">Dosyalar şifrelenmez: Klasörü açabilen herkes notlarınızı okuyabilir.</string>
+    <plurals name="sync_waiting">
+        <item quantity="one">%1$d not, kapatmanızı bekliyor.</item>
+        <item quantity="other">%1$d not güncellenmeyi bekliyor.</item>
+    </plurals>
+</resources>

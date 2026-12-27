@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preferences > Sync folder: notes kept in step through a folder another program copies. -->
+<resources>
+    <string name="sync_title">同步文件夹</string>
+    <string name="sync_detail">通过由 Syncthing 复制的文件夹，让各设备上的笔记保持一致</string>
+    <string name="sync_state_on">已开启</string>
+    <string name="sync_state_off">已关闭</string>
+    <string name="sync_state_running">正在同步…</string>
+    <string name="sync_state_attention">需要处理</string>
+    <string name="sync_last">上次同步：%1$s</string>
+    <string name="sync_never">尚未同步</string>
+    <string name="sync_now">立即同步</string>
+    <string name="sync_switch">将笔记与文件夹同步</string>
+    <string name="sync_switch_detail">每条笔记在文件夹中是一个 .folio 文件。其他设备上的笔记会添加到这里。</string>
+    <string name="sync_folder">文件夹</string>
+    <string name="sync_change_folder">更改文件夹</string>
+    <string name="sync_problems">未同步</string>
+    <string name="sync_how_title">如何与 Syncthing 配合使用</string>
+    <string name="sync_how_1">在每台设备上安装 Syncthing 或其他能在设备间复制文件夹的程序，并用它共享一个文件夹。</string>
+    <string name="sync_how_2">在每台设备上，在这里选择该文件夹。</string>
+    <string name="sync_how_3">停止书写几秒后，Folio 会写入文件夹；打开应用、返回应用或点按“立即同步”时，会查找新版本。</string>
+    <string name="sync_rules_title">须知</string>
+    <string name="sync_rule_both">在两台设备上都修改过的笔记会变成两条笔记，不会丢失任何内容。</string>
+    <string name="sync_rule_delete">删除不会同步：在此处删除的笔记仍保留在其他设备上，其文件也保留在文件夹中。</string>
+    <string name="sync_rule_books">仅同步笔记本和无限画布，不同步书籍（PDF 和 EPUB）、实时白板和设置。</string>
+    <string name="sync_rule_private">文件未加密：任何能打开该文件夹的人都能阅读你的笔记。</string>
+    <plurals name="sync_waiting">
+        <item quantity="other">%1$d 条笔记正在等待更新。</item>
+    </plurals>
+</resources>

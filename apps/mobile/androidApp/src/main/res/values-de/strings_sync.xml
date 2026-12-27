@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Folder sync: the title of a second version of a note, and what can go wrong. -->
+<resources>
+    <string name="sync_copy_title">%1$s (andere Version)</string>
+    <string name="sync_error_access">Folio kann diesen Ordner nicht mehr öffnen. Wähle ihn erneut aus.</string>
+    <string name="sync_error_folder">Der Ordner konnte nicht gelesen werden. Folio versucht es später erneut.</string>
+    <string name="sync_error_memory">Zu wenig Arbeitsspeicher zum Synchronisieren. Schließe andere Apps und versuche es erneut.</string>
+    <string name="sync_problem_damaged">Die Datei ist beschädigt. Sie wurde nicht verändert.</string>
+    <string name="sync_problem_newer">Sie stammt von einer neueren Folio-Version. Aktualisiere Folio auf diesem Gerät.</string>
+    <string name="sync_problem_unreadable">Lesen oder Schreiben war nicht möglich. Folio versucht es später erneut.</string>
+    <string name="sync_problem_memory">Zu wenig Arbeitsspeicher für diese Notiz. Schließe andere Apps und tippe auf „Jetzt synchronisieren“.</string>
+    <string name="sync_problem_space">Zu wenig freier Speicherplatz auf diesem Gerät.</string>
+    <string name="sync_problem_media">Ein Bild, eine Aufnahme oder eine Datei dieser Notiz fehlt auf diesem Gerät.</string>
+    <string name="sync_problem_too_large">Die Notiz oder eine ihrer Dateien ist zu groß zum Synchronisieren.</string>
+</resources>

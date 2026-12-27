@@ -57,9 +57,9 @@ data class BackupSettingsUi(
 }
 
 /** Status dot colours: backing up normally, needs attention, off. */
-private val BackupOk: Color get() = com.allient.folio.FolioColors.Sage
-private val BackupWarn = Color(0xFFC9803A)
-private val BackupOff = Color(0xFFB5B8B4)
+internal val BackupOk: Color get() = com.allient.folio.FolioColors.Sage
+internal val BackupWarn = Color(0xFFC9803A)
+internal val BackupOff = Color(0xFFB5B8B4)
 
 @Composable
 fun BackupSettingsScreen(state: BackupSettingsUi, onBack: () -> Unit, onEnabled: (Boolean) -> Unit,
