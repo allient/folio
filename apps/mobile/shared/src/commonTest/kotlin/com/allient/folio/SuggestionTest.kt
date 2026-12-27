@@ -37,6 +37,14 @@ class SuggestionTest {
         assertNull(suggestion("\u0915\u200D\u200D\u0916"), "two joiners"); assertNull(suggestion("\uD83D\uDE00\uFE0F\uFE0F"), "two selectors")
     }
 
+    /** Marks piled on one letter are one smudge, and some of them are small letters that spell words. */
+    @Test fun aPileOfMarksIsRefused() {
+        for (code in listOf(0x301, 0x64B, 0x5B0, 0x93C, 0xE34, 0x20DD)) assertNull(suggestion("Buy milk" + code.toChar().toString().repeat(5)), "five of U+${code.toString(16)}")
+        assertNull(suggestion("Buy milk" + "\u0301\u200D".repeat(6)), "joiners between"); assertNull(suggestion("Buy milk" + "\uD834\uDD65".repeat(5)), "stems of notes")
+        for (code in listOf(0x363, 0x36D, 0x36F, 0x1DDA, 0x1DE4, 0x2DE0, 0x2DFF, 0xA674, 0xA69E)) assertNull(suggestion("Buy milk${code.toChar()}"), "small letter U+${code.toString(16)}")
+        for (text in listOf("e\u0302\u0301", "\u05E9\u05C1\u05BC\u05B8\u0591", "\u0915\u093C\u094D\u0937\u093F\u0902", "\u0E1B\u0E35\u0E48", "\u0628\u0651\u064E\u0670")) assertNotNull(suggestion(text), text)
+    }
+
     @Test fun everyLanguageAndEmojiStillGo() {
         for (text in listOf("¿Qué tal? Ça va, größer, İstanbul, naïve e\u0301", "心脏有四个腔室。　（二尖瓣）", "हृदय में चार कक्ष होते हैं।", "क्\u200Dष क्\u200Cष र्\u200Dय", "শ্বাস র\u200D্যাব", "ക്\u200D ന്\u200D", "می\u200Cخواهم", "שלום עולם", "أهلاً وسهلاً",
             "\uD83D\uDE00 \u2764\uFE0F \u2764 1\uFE0F\u20E3 \uD83D\uDC4D\uD83C\uDFFD \uD83C\uDDE8\uD83C\uDDF4", "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67 \uD83C\uDFF3\uFE0F\u200D\uD83C\uDF08 \uD83D\uDC69\uD83C\uDFFD\u200D\u2695\uFE0F", "∑ x² ≤ √2 → \uD835\uDC65 “ok” – 5\u00A0km", "\uD840\uDC00\uD840\uDC01", "if (a) {\n\tfor (b) {\n\t\tc()\n\t}\n}", "One\n\nTwo"))
