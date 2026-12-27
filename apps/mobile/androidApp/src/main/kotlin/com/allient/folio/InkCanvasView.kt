@@ -26,10 +26,10 @@ private const val ROTATE_HANDLE_DP = 40f
 /** Buttons of the bar shown next to a selection. Copy, Edit and More are handled by the editor. */
 internal enum class CanvasAction(val icon: InkIcon) {
     ToText(InkIcon.ToText), Cut(InkIcon.Cut), Copy(InkIcon.Copy), Paste(InkIcon.Paste), Edit(InkIcon.Rename), MirrorX(InkIcon.FlipHorizontal), MirrorY(InkIcon.FlipVertical),
-    RotateLeft(InkIcon.Rotate), Rotate(InkIcon.RotateRight), Fill(InkIcon.Fill), Arrange(InkIcon.BringFront), Connector(InkIcon.Connector), Words(InkIcon.Text), Delete(InkIcon.Trash), More(InkIcon.More);
+    RotateLeft(InkIcon.Rotate), Rotate(InkIcon.RotateRight), Fill(InkIcon.Fill), SearchWeb(InkIcon.Web), Arrange(InkIcon.BringFront), Connector(InkIcon.Connector), Words(InkIcon.Text), Delete(InkIcon.Trash), More(InkIcon.More);
 
     /** Clipboard, styling and the full menu live in the editor; the canvas only reports them. */
-    val handledByEditor get() = this in setOf(ToText, Cut, Copy, Paste, Edit, Fill, Arrange, Connector, Words, More)
+    val handledByEditor get() = this in setOf(ToText, Cut, Copy, Paste, Edit, Fill, SearchWeb, Arrange, Connector, Words, More)
 }
 
 internal enum class CanvasMode { Write, Lasso, MoveSelection, Shape, Pan, FreeZoom, Fill, Objects, ColorPicker, ZoomWindow, Cover }
@@ -354,7 +354,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         CanvasAction.MirrorX, CanvasAction.MirrorY, CanvasAction.RotateLeft, CanvasAction.Rotate, CanvasAction.Fill, CanvasAction.Delete, CanvasAction.More)
     private fun blockActions(block: InkBlock) = if (block.kind == InkBlock.Cover) listOf(CanvasAction.Delete) else if (block.kind == InkBlock.Sticky) listOf(CanvasAction.Edit, CanvasAction.Arrange, CanvasAction.Delete) else listOf(CanvasAction.Edit, CanvasAction.Fill, CanvasAction.Arrange, CanvasAction.Delete)
     private fun objectActions() = listOfNotNull(CanvasAction.Edit.takeIf { selectedObjectIsText }, CanvasAction.Copy, CanvasAction.Cut,
-        CanvasAction.MirrorX, CanvasAction.MirrorY, CanvasAction.RotateLeft, CanvasAction.Rotate, CanvasAction.Arrange, CanvasAction.Delete)
+        CanvasAction.MirrorX, CanvasAction.MirrorY, CanvasAction.RotateLeft, CanvasAction.Rotate, CanvasAction.SearchWeb.takeIf { selectedObjectIsText }, CanvasAction.Arrange, CanvasAction.Delete)
     private val rotateGlyph by lazy { androidx.core.graphics.PathParser.createPathFromPathData(InkIcon.RotateRight.path) }
     private val scaler = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
         override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
@@ -592,6 +592,15 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     var scribbleErases = false
     /** A scribble erased something (after the change was reported). */
     var onScribbleErased: () -> Unit = {}
+    /** The wavy lines under misspelled words: over the page, never part of it. */
+    val spelling = SpellingMarks(this)
+    /** Where [box], in parts of the page, is in the window. */
+    fun onScreen(box: RectF): RectF {
+        val at = IntArray(2).also(::getLocationInWindow)
+        fun x(value: Float) = value * width * zoomValue + panX + at[0]
+        fun y(value: Float) = value * documentHeight * zoomValue + panY + at[1]
+        return RectF(x(box.left), y(box.top), x(box.right), y(box.bottom))
+    }
     /** During playback of a recording, the strokes not written yet at that moment: drawn faded, never changed. */
     var unwritten: Set<String> = emptySet()
         set(value) { if (field != value) { field = value; invalidate() } }
@@ -1257,6 +1266,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             snapGuidesY.forEach { canvas.drawLine(0f, it, width.toFloat(), it, guide) }
         }
         if (unwritten.isNotEmpty()) fadeUnwritten(canvas)
+        spelling.draw(canvas, width, documentHeight, zoomValue)
         selectionBounds()?.let { drawTransformBox(canvas, it) }
         blockContent.firstOrNull { it.id == selectedBlockId }?.let { block ->
             val bounds = blockBounds(block)
@@ -1410,6 +1420,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             return true
         }
         if (studying && handleCoverTap(event)) return true
+        if (spelling.touch(event) { if (selectedStrokeIds.isEmpty() && selectedObjectId == null) position(event.x, event.y).let { spelling.at(it.x, it.y, width, documentHeight, zoomValue) } else null }) return true
         if (ruler.visible && handleRulerTouch(event)) { penState?.grabbed = true; return true }
         when (event.actionMasked) {
             MotionEvent.ACTION_UP -> if (releaseTap != null) { releaseTap = null; selectedStrokeIds = emptySet(); onSelectionChanged(emptySet()) }

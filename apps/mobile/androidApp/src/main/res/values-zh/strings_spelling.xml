@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spelling_check">检查拼写</string>
+    <string name="spelling_check_detail">在此页可能有误的单词下画线</string>
+    <string name="spelling_checking">正在检查拼写…</string>
+    <string name="spelling_none">没有发现可能有误的单词</string>
+    <string name="spelling_next">下一个</string>
+    <string name="spelling_nothing">这里没有可检查的手写内容或文字。</string>
+    <string name="spelling_no_checker">此设备没有拼写检查器，或已关闭。请在 Android 设置中查找“拼写检查工具”；许多键盘自带此功能。</string>
+    <string name="spelling_unknown_language">此设备的拼写检查器不支持%1$s。请在键盘中添加该语言后重试。</string>
+    <string name="spelling_no_answer">此设备的拼写检查器没有响应，请重试。</string>
+    <string name="spelling_no_suggestions">没有建议</string>
+    <string name="spelling_ignore">忽略</string>
+    <plurals name="spelling_found">
+        <item quantity="other">%1$d 个单词可能有误</item>
+    </plurals>
+</resources>

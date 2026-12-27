@@ -376,7 +376,10 @@ internal fun NotebookEditor(
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val reducedWindow = remember(configuration) { context.isReducedWindow() }
     val landscapeDisplay = remember(configuration) { context.displayIsLandscape() }
-    val fillsPortraitScreen = !reducedWindow && !landscapeDisplay && !inSplitView
+    // The mini browser beside the note takes a part of the screen too.
+    val web = rememberWebPanel(preferences)
+    val sharesScreen = inSplitView || web.split
+    val fillsPortraitScreen = !reducedWindow && !landscapeDisplay && !sharesScreen
     LaunchedEffect(fillsPortraitScreen, drawingViewportWidthPx, drawingViewportHeightPx) {
         if (fillsPortraitScreen && drawingViewportWidthPx > 0 && drawingViewportHeightPx > 0)
             FullPageShape.save(preferences, drawingViewportWidthPx, drawingViewportHeightPx)
@@ -385,7 +388,7 @@ internal fun NotebookEditor(
     // A notebook imported from a landscape document has wide pages of its own shape (Notebook.pageAspect).
     val widePageAspect = notebook.widePageAspect
     val pageAspect = widePageAspect ?: if (notebook.infiniteCanvas || fillsPortraitScreen) 0f
-        else fullPage?.first ?: if (landscapeDisplay || (inSplitView && !reducedWindow)) context.displayPortraitAspect() else context.estimatedFullPageAspect(drawingViewportWidthPx, drawingViewportHeightPx)
+        else fullPage?.first ?: if (landscapeDisplay || (sharesScreen && !reducedWindow)) context.displayPortraitAspect() else context.estimatedFullPageAspect(drawingViewportWidthPx, drawingViewportHeightPx)
     // Landscape: the page keeps its portrait width on screen, centred, and scrolls down for the rest. A wide page is
     // as wide as the screen, or narrower when that is what it takes to show it whole.
     val usualPageWidthPx = if (widePageAspect != null) {
@@ -474,7 +477,7 @@ internal fun NotebookEditor(
                 (minOf(item.offset + item.size, viewport.viewportEndOffset) - maxOf(item.offset, viewport.viewportStartOffset)).coerceAtLeast(0)
             }?.index
         }.collect { visibleIndex ->
-            if (effectivePageLayout == "Scroll" && visibleIndex != null && visibleIndex in notebook.pages.indices && pageIndex != visibleIndex) {
+            if (effectivePageLayout == "Scroll" && visibleIndex != null && visibleIndex in notebook.pages.indices && pageIndex != visibleIndex && !web.settling) {
                 pageIndex = visibleIndex
             }
         }
@@ -1088,6 +1091,13 @@ internal fun NotebookEditor(
         val copies = clipboard.map { it.copy(id = UUID.randomUUID().toString(), layerId = activeLayer, points = it.points.map { p -> p.copy(x = p.x + dx, y = p.y + dy) }) }
         applyPage(page.copy(strokes = page.strokes + copies)); selectedIds = copies.map { it.id }.toSet(); mode = CanvasMode.Lasso
     }
+    val assist = rememberNoteAssist(web, files, NoteHost(note = { latestNotebook }, page = { page }, canvas = { canvas }, editable = ::editableLayer,
+        layer = { if (requireEditableLayer()) activeLayer else null }, apply = ::applyPage,
+        importPicture = { uri ->
+            // As a photo that was just taken: half the page wide, in the middle of what's on screen.
+            val pageShape = if (notebook.infiniteCanvas) 1.6f else canvas?.pageAspect?.takeIf { it > 0f } ?: pageAspect.takeIf { it > 0f } ?: 1.6f
+            repository.importIntoNotebook(uri, notebook.id, "image", page.id, activeLayer, ImageDrop(viewportCenterX, viewportCenterY, 1f / pageShape))
+        }, say = { message = it }, busy = { busy = it }, written = { beautifyHandled += it }))
     /** Actions from the bar next to a selection that need the editor (clipboard, text editing, the full menu). */
     fun handleCanvasAction(action: CanvasAction) {
         when (action) {
@@ -1118,6 +1128,7 @@ internal fun NotebookEditor(
                 InkBlock.Sticky -> "note"; InkBlock.Table -> "table style"; else -> "selection style" }
             CanvasAction.Arrange -> sheet = "arrange"
             CanvasAction.More -> sheet = "selection"
+            CanvasAction.SearchWeb -> page.texts.firstOrNull { it.id == selectedObjectId }?.let { assist.searchText(it.text) }
             CanvasAction.Connector, CanvasAction.Words -> openConnectSheet(connectSheet, action, selectedIds)
             CanvasAction.ToText -> { canvas?.flushInput(); sheet = "to text" }
             CanvasAction.Edit -> if (page.blocks.any { it.id == selectedBlockId && it.kind == InkBlock.Table }) sheet = "table"
@@ -1167,6 +1178,7 @@ internal fun NotebookEditor(
             if (has("Page layout") && !notebook.infiniteCanvas) add(RailItem("Page layout") { InkRailButton(InkIcon.Pages, stringResource(R.string.editor_rail_page), { openToolPanel("page layout") }) })
             if (has("Text")) add(RailItem("Text") { InkRailButton(InkIcon.Text, stringResource(R.string.editor_rail_text), { openToolPanel("text") }) })
             if (has("Insert")) add(RailItem("Insert") { InkRailButton(InkIcon.Insert, stringResource(R.string.editor_rail_insert), { openToolPanel("insert") }) })
+            if (has("Web")) add(RailItem("Web") { InkRailButton(InkIcon.Web, stringResource(R.string.web_tool), { canvas?.flushInput(); sheet = null; if (web.open) web.close() else web.show() }, web.open) })
             if (has("Pages") && !notebook.infiniteCanvas) add(RailItem("Pages") { InkRailButton(InkIcon.PageGrid, stringResource(R.string.tools_tool_pages), { canvas?.flushInput(); showPages = true }) })
             if (has("Page +") && !notebook.infiniteCanvas) add(RailItem("Page +") { InkRailButton(InkIcon.AddPage, stringResource(R.string.editor_rail_page_add), { openToolPanel("page+") }) })
             if (has("Share")) add(RailItem("Share") { InkRailButton(InkIcon.Share, stringResource(R.string.editor_rail_share), { openToolPanel("share & export") }) })
@@ -1329,6 +1341,8 @@ internal fun NotebookEditor(
                     }
                     Column {
                         ToolAction(InkIcon.Layers, stringResource(R.string.editor_move_to_layer)) { sheet = "selection layer" }
+                        ToolAction(InkIcon.Web, stringResource(R.string.web_search_web)) { canvas?.flushInput(); assist.searchInk(page.strokes.filter { it.id in selectedIds }); sheet = null }
+                        ToolAction(InkIcon.Spelling, stringResource(R.string.spelling_check)) { val ids = selectedIds; canvas?.flushInput(); selectedIds = emptySet(); assist.checkSpelling(ids); sheet = null }
                         ToolAction(InkIcon.Tag, stringResource(R.string.editor_tag_selection)) { draft = ""; sheet = "tags" }
                         ToolAction(InkIcon.Cards, stringResource(R.string.editor_make_flashcard), stringResource(R.string.editor_make_flashcard_detail)) {
                             canvas?.flushInput(); if (canvas?.coverSelection() == true) selectedIds = emptySet(); sheet = null
@@ -1783,7 +1797,7 @@ internal fun NotebookEditor(
                     }
                     // Listed in the bar's own order: drag a grip here, or long-press the bar, to rearrange both.
                     Text(stringResource(R.string.editor_toolbar_reorder_hint), fontSize = 12.sp, color = ChromeMuted)
-                    val tools = listOf("Template", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Beautify", "Pressure", "Gestures", "Table", "Stickers", "Stamps", "Sticky", "Study", "Timer", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Pages", "Page +", "Share")
+                    val tools = listOf("Template", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Beautify", "Pressure", "Gestures", "Table", "Stickers", "Stamps", "Sticky", "Study", "Timer", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Web", "Pages", "Page +", "Share")
                         .sortedBy { railOrder.indexOf(it) }
                     ReorderableToolList(railOrder, tools, { railOrder = it }, { saveRailOrder(preferences, railOrder) }) { tool ->
                         Text(toolbarToolLabel(tool), Modifier.weight(1f), fontSize = 14.sp)
@@ -1818,6 +1832,7 @@ internal fun NotebookEditor(
                     ToolAction(InkIcon.Rename, stringResource(R.string.editor_rename_notebook)) { draft = notebook.title; sheet = "rename" }
                     LocalShareNote.current?.let { share -> ToolAction(InkIcon.Share, stringResource(R.string.share_title), stringResource(R.string.share_detail)) { sheet = null; share() } }
                     ToolAction(InkIcon.Search, stringResource(R.string.editor_search)) { draft = ""; sheet = "search" }
+                    ToolAction(InkIcon.Spelling, stringResource(R.string.spelling_check), stringResource(R.string.spelling_check_detail)) { sheet = null; assist.checkSpelling() }
                     // Every tool that is not on the bar, one tap away.
                     val hidden = railItems(all = true).filter { it.id !in toolbarTools && it.id !in setOf("Paper", "Pins", "Pan", "Beautify") }
                     if (hidden.isNotEmpty()) androidx.compose.runtime.CompositionLocalProvider(LocalAfterRailTool provides { if (sheet == "more") sheet = null }, LocalRailAsRow provides true) {
@@ -1992,8 +2007,9 @@ internal fun NotebookEditor(
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(ChromeLine))
             }
-            Row(Modifier.weight(1f).fillMaxWidth()) {
+            WebSplit(web, Modifier.weight(1f).fillMaxWidth(), assist::sendPage, assist::addPicture) { Row(Modifier.fillMaxSize()) {
                 if (!focusMode && !railOnRight) { Rail(); Box(Modifier.width(1.dp).fillMaxHeight().background(ChromeLine)) }
+                val spellingMarks = assist.marks(page)
                 Box(Modifier.weight(1f).fillMaxHeight().clipToBounds().onSizeChanged { drawingViewportWidthPx = it.width; drawingViewportHeightPx = it.height }) {
                     val fastScroll = remember { FastScrollState() }
                     // Scroll layout with a writing tool: the list scrolls and pinches for the pages without consuming the
@@ -2070,6 +2086,7 @@ internal fun NotebookEditor(
                                             eraseActiveLayerOnly = eraseActiveLayerOnly, lassoKind = lassoKind, fingerDrawing = fingerDrawing, pinchToZoom = pinchToZoom,
                                             penButtons = penButtons, onPenButton = { penButton(it) },
                                             holdForShapes = holdForShapes, holds = holds, scribble = scribble, straightHighlighter = straightHighlighter, unwritten = unwritten,
+                                            spelling = if (model.id == page.id) spellingMarks else emptyList(), onSpellingTapped = assist::pick,
                                             activeLayerId = if (model.id == page.id) activeLayer else model.layers.takeIf { it.isNotEmpty() }?.let(::startLayer) ?: "ink",
                                             selectedIds = if (model.id == page.id) selectedIds else emptySet(),
                                             onVerticalFingerScroll = ::scrollPages, onVerticalFingerScrollEnd = ::releaseScrollPull,
@@ -2185,7 +2202,7 @@ internal fun NotebookEditor(
                                         view.fingerDrawing = fingerDrawing; view.pinchToZoomEnabled = pinchToZoom
                                         view.penButtons = penButtons; view.onPenButton = { penButton(it) }
                                         view.holdForShapes = holdForShapes; view.holdErases = holds.erases; view.holdMillis = holds.millis; view.scribbleErases = scribble.on; view.onScribbleErased = scribble::erased; view.straightHighlighter = straightHighlighter
-                                        view.unwritten = unwritten
+                                        view.unwritten = unwritten; view.spelling.marks = spellingMarks; view.spelling.onTap = assist::pick
                                         view.onPenDown = { if (FingerDrawing.penUsed(preferences)) { fingerDrawing = false; android.widget.Toast.makeText(context, R.string.pen_detected_finger_writing_off, android.widget.Toast.LENGTH_LONG).show() } }
                                         view.singlePageFingerSwipeEnabled = effectivePageLayout == "Single Page" && !notebook.infiniteCanvas && horizontalPageSwipe
                                         view.longPressSelectEnabled = longPressSelectEnabled && fingerDrawing
@@ -2474,6 +2491,7 @@ internal fun NotebookEditor(
                         RecordingMiniPlayer(attachment, onClose = { activeAudio = null }, Modifier.align(Alignment.BottomCenter).padding(12.dp),
                             onUnwritten = { unwritten = it })
                     }
+                    SpellingLayer(assist, page)
                     if (timerPlan.isNotEmpty()) TimerChip(TimerRun(timerPlan, timerStart, timerPaused), { timerStart = it.startedAt; timerPaused = it.pausedAt },
                         onStop = { timerPlan = "" }, modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp))
                     if (reviewing) {
@@ -2501,7 +2519,7 @@ internal fun NotebookEditor(
                     }
                 }
                 if (!focusMode && railOnRight) { Box(Modifier.width(1.dp).fillMaxHeight().background(ChromeLine)); Rail() }
-            }
+            } }
         }
         if (showPages && !focusMode) {
             NotebookPageManager(notebook, page.id,
@@ -2572,6 +2590,8 @@ private fun NotebookPageCanvas(
     scribble: ScribbleErase,
     straightHighlighter: Boolean,
     unwritten: Set<String>,
+    spelling: List<SpellingMark>,
+    onSpellingTapped: (String) -> Unit,
     pinchToZoom: Boolean,
     pageSwipeEnabled: Boolean,
     longPressSelectEnabled: Boolean,
@@ -2635,6 +2655,7 @@ private fun NotebookPageCanvas(
                 view.fingerDrawing = fingerDrawing; view.pinchToZoomEnabled = pinchToZoom; view.singleFingerVerticalSwipe = swipeEnabled
                 view.penButtons = penButtons; view.onPenButton = onPenButton
                 view.holdForShapes = holdForShapes; view.holdErases = holds.erases; view.holdMillis = holds.millis; view.scribbleErases = scribble.on; view.onScribbleErased = scribble::erased; view.straightHighlighter = straightHighlighter; view.unwritten = unwritten
+                view.spelling.marks = spelling; view.spelling.onTap = onSpellingTapped
                 view.twoFingerVerticalScroll = stackedCanvas
                 view.singlePageFingerSwipeEnabled = pageSwipeEnabled; view.onHorizontalFingerSwipe = onHorizontalFingerSwipe
                 view.longPressSelectEnabled = longPressSelectEnabled
@@ -2908,6 +2929,7 @@ private fun toolbarToolLabel(tool: String): String = when (tool) {
     "Page layout" -> stringResource(R.string.editor_tool_page_layout)
     "Text" -> stringResource(R.string.editor_rail_text)
     "Insert" -> stringResource(R.string.editor_rail_insert)
+    "Web" -> stringResource(R.string.web_tool)
     "Page +" -> stringResource(R.string.editor_rail_page_add)
     "Share" -> stringResource(R.string.editor_rail_share)
     else -> tool
