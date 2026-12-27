@@ -8,7 +8,7 @@
     <string name="link_steps">Bilgisayarda Folio\'yu açın, “Tabletten notları al” seçeneğini ve ardından %1$s adlı cihazı seçin. Listede yoksa oraya %2$s yazın.</string>
     <string name="link_no_network">Bu cihazı bilgisayarınızla aynı Wi-Fi ağına bağlayın, ardından bu ekranı yeniden açın.</string>
     <string name="link_ask_title">%1$s sizin bilgisayarınız mı?</string>
-    <string name="link_ask_body">Yalnızca bilgisayar aynı kodu gösteriyorsa izin verin. Ardından bilgisayarda da onaylayın. Tüm notlarınızın bir kopyasını alacak ve buraya kitap gönderebilecek.</string>
+    <string name="link_ask_body">Yalnızca bilgisayar aynı kodu gösteriyorsa izin verin. Ardından bilgisayarda da onaylayın. Tüm notlarınızın ve kitaplarınızda işaretlediklerinizin bir kopyasını alacak, buraya kitap gönderebilecek ve yalnızca sizin kabul edebileceğiniz eklemeler önerebilecek.</string>
     <string name="link_yes">Aynı kod</string>
     <string name="link_no">İzin verme</string>
     <string name="link_connected">Bağlı: %1$s</string>

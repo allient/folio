@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What an assistant on a connected computer suggests for a note. -->
+<resources>
+    <string name="suggestion_title">将此内容添加到笔记？</string>
+    <string name="suggestion_text">%1$s 上的助手建议在“%3$s”第 %2$d 页添加以下文字：</string>
+    <string name="suggestion_sticky">%1$s 上的助手建议在“%3$s”第 %2$d 页添加以下便签：</string>
+    <string name="suggestion_note_undo">内容会放在页面的空白处。之后可以撤销或删除。</string>
+    <string name="suggestion_note">内容会放在页面的空白处。之后可以在页面上删除。</string>
+    <string name="suggestion_more">行数：%1$d。滚动到末尾后才能添加。</string>
+    <string name="suggestion_no">不添加</string>
+    <string name="suggestion_yes">添加</string>
+</resources>

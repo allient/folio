@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What an assistant on a connected computer suggests for a note. -->
+<resources>
+    <string name="suggestion_title">Zu deiner Notiz hinzufügen?</string>
+    <string name="suggestion_text">Ein Assistent auf %1$s schlägt diesen Text für Seite %2$d von „%3$s“ vor:</string>
+    <string name="suggestion_sticky">Ein Assistent auf %1$s schlägt diese Haftnotiz für Seite %2$d von „%3$s“ vor:</string>
+    <string name="suggestion_note_undo">Der Vorschlag kommt an eine freie Stelle der Seite. Du kannst das später rückgängig machen oder löschen.</string>
+    <string name="suggestion_note">Der Vorschlag kommt an eine freie Stelle der Seite. Du kannst ihn später auf der Seite löschen.</string>
+    <string name="suggestion_more">Zeilen: %1$d. Scrolle bis zum Ende, um ihn hinzuzufügen.</string>
+    <string name="suggestion_no">Nicht hinzufügen</string>
+    <string name="suggestion_yes">Hinzufügen</string>
+</resources>

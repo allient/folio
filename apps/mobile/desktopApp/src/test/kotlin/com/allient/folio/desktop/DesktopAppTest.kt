@@ -330,6 +330,7 @@ class DesktopAppTest {
                 runOnIdle { state.assistants.allow(false); state.assisting = true }; waitForIdle()
                 onNodeWithTag("assistant-act").assertIsNotEnabled()
                 onNodeWithTag("assistant-read").performClick(); onNodeWithTag("assistant-act").performClick(); waitForIdle()
+                assertFalse(state.assistants.suggesting); onNodeWithTag("assistant-suggest").performClick(); waitForIdle(); assertTrue(state.assistants.suggesting && state.assistants.acting)
                 assertTrue(state.assistants.reading && state.assistants.acting && !state.assistants.failed)
                 shot("assistant-$language")
                 for ((way, start) in listOf("any" to "Set up the MCP server of Folio", "claude-code" to "claude mcp add", "codex" to "codex mcp add", "claude-desktop" to "{", "other" to "{")) {
@@ -338,7 +339,7 @@ class DesktopAppTest {
                 }
                 shot("assistant-file-$language")
                 onNodeWithTag("assistant-read").performScrollTo().performClick(); waitForIdle()
-                assertTrue(!state.assistants.reading && !state.assistants.acting, "without reading there is nothing to do either")
+                assertTrue(!state.assistants.reading && !state.assistants.acting && !state.assistants.suggesting, "without reading there is nothing to do either")
                 onNodeWithTag("assistant-close").performClick(); waitForIdle(); assertFalse(shows("assistant-dialog"))
             }
         }

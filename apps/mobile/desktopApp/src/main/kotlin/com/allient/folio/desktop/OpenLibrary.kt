@@ -22,6 +22,9 @@ internal class OpenLibrary(val name: String, notebooks: List<Notebook>, val fold
     /** Whether any handwriting was read: only when the person turned that on, on the tablet. */
     val readsHandwriting = written.values.any { it.isNotEmpty() }
 
+    /** Where the pictures of earlier versions go: apart from [media], which another thread fills. */
+    val versionMedia get() = File(directory, "versions")
+
     private class Words(val note: Notebook, val handwriting: Map<String, String>, val all: List<String>)
     private val searched: Map<String, Words> = this.notebooks.associate { note ->
         note.id to (before?.searched?.get(note.id)?.takeIf { it.note === note && it.handwriting == handwriting(note) } ?: Words(note, handwriting(note), listOf(note.title) + note.tags + note.pages.flatMap { words(note, it) }))

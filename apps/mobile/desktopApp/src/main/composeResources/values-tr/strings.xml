@@ -112,9 +112,11 @@
     <string name="assistant_on">Açık</string>
     <string name="assistant_body">Claude, Codex ve MCP destekleyen diğer uygulamalar, Folio açıkken burada gösterilen notlarla çalışabilir. Asistanın okuduğu içerik, onu işleten şirkete gönderilir.</string>
     <string name="assistant_read">Notları okuma</string>
-    <string name="assistant_read_what">Notları listeleme, arama, okuma ve sayfalarına bakma</string>
+    <string name="assistant_read_what">Notları, önceki sürümlerini ve kitaplarınızda işaretlediklerinizi listeleme, arama ve okuma, sayfalara bakma</string>
     <string name="assistant_act">Folio’yu kullanma</string>
-    <string name="assistant_act_what">Burada not açma, PDF’leri İndirilenler klasörüne kaydetme ve bağlı tablete dosya ekleme. Notlar asla değiştirilmez veya silinmez.</string>
+    <string name="assistant_act_what">Burada not açma, PDF’leri İndirilenler klasörüne kaydetme ve bağlı tablete dosya ekleme. Notlarınızdaki içerik asla değiştirilmez veya silinmez.</string>
+    <string name="assistant_suggest">Ekleme önerme</string>
+    <string name="assistant_suggest_what">Bir nota metin veya yapışkan not eklemek için sorma. Tabletiniz metnin tamamını gösterir ve orada kabul etmezseniz hiçbir şey eklenmez.</string>
     <string name="assistant_failed">Folio bunu kullanıma açamadı. Folio’nun açık olan diğer kopyalarını kapatın, ardından bunu kapatıp yeniden açın.</string>
     <string name="assistant_last">Son okunan: %1$s, %2$s</string>
     <string name="assistant_set_up">Folio’yu asistanınıza ekleyin</string>

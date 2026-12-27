@@ -68,7 +68,8 @@ class McpTest {
         assertEquals(AssistantTool.entries.size, tools.length)
         for (i in 0 until tools.length) tools.getObject(i).run {
             assertTrue(getString("description").length > 20); assertEquals("object", getObject("inputSchema").getString("type"))
-            assertEquals(getString("name") in setOf("open_note", "save_pdf", "add_to_tablet"), !getObject("annotations").optBoolean("readOnlyHint", true))
+            assertFalse(getObject("annotations").optBoolean("destructiveHint", true))
+            assertEquals(getString("name") in setOf("open_note", "save_pdf", "add_to_tablet", "suggest_addition"), !getObject("annotations").optBoolean("readOnlyHint", true))
         }
     }
 
@@ -114,12 +115,91 @@ class McpTest {
         for (bad in listOf(""""page":0""", """"page":9""", """"left":2""", """"left":0.5,"right":0.5""")) refused("view_page", """{"note_id":"${id("Heart")}",$bad}""")
     }
 
-    @Test fun handwritingIsFoundOnceTheTabletReadIt() = SampleTablet(directory).use { tablet ->
-        fun until(what: String, done: () -> Boolean) { val end = System.nanoTime() + 15_000_000_000; while (!done()) { if (System.nanoTime() > end) error(what); Thread.sleep(10) } }
-        assistants.allow(true); tablet.compared.countDown()
+    private fun until(what: String, done: () -> Boolean) { val end = System.nanoTime() + 15_000_000_000; while (!done()) { if (System.nanoTime() > end) error(what); Thread.sleep(10) } }
+    private fun connect(tablet: SampleTablet) {
+        tablet.compared.countDown()
         state.get(FoundTablet("t", "127.0.0.1", tablet.server.port))
         until("asked") { val question = state.getting as? Getting.Comparing; if (question?.readable == true) state.sameCode(question); question?.agreed == true }
         until("the notes") { state.connection?.fraction == 1f }
+    }
+
+    @Test fun whatIsMarkedInBooksIsRead() = SampleTablet(directory).use { tablet ->
+        open(); assistants.allow(true); assertTrue("from a tablet" in refused("list_books"))
+        val marks = List(150) { """{"kind":"${if (it % 2 == 0) "highlight" else "note"}","quote":"words $it","note":"mine","page":${it + 1},"at":1000}""" }
+        tablet.marks = mapOf("b" to """{"id":"b","title":"Anatomy","author":"Vesalius","format":"pdf","pages":200,"marks":[${marks.joinToString(",")}],"ink":[2,3,4,9]}"""); tablet.share()
+        connect(tablet)
+        read("list_books").let { assertEquals(1, it.getInt("total")); it.getArray("books").getObject(0).run { assertEquals(75, getInt("highlights")); assertEquals(4, getInt("pages_written_on")) } }
+        assertEquals(1, read("list_books", """{"query":"vesal"}""").getInt("total")); assertEquals(0, read("list_books", """{"query":"other"}""").getInt("total"))
+        read("read_book_marks", """{"book_id":"b"}""").let { assertEquals("2-4, 9", it.getString("written_on_pages")); assertEquals(100, it.getInt("next_offset")); assertEquals("words 0", it.getArray("marks").getObject(0).getString("quote")) }
+        read("read_book_marks", """{"book_id":"b","kind":"note","offset":70}""").let { assertEquals(5, it.getArray("marks").length); assertFalse(it.has("next_offset")) }
+        refused("read_book_marks", """{"book_id":"none"}""")
+        tablet.marks = mapOf("b" to """{"id":"b","title":"Anatomy","marks":[]}"""); tablet.share()
+        until("the change") { state.library!!.mirrored!!.books!!.singleOrNull()?.marks?.isEmpty() == true }
+        // Kept, for when the tablet is away.
+        runBlocking { state.disconnect().join() }
+        val next = DesktopState(workspace, state.kept, scope); runBlocking { next.reopen().join() }
+        assertEquals("Anatomy", next.library!!.mirrored!!.books!!.single().title)
+    }
+
+    @Test fun anOlderTabletIsAskedNothingItDoesNotKnow() = SampleTablet(directory).use { tablet ->
+        val asked = java.util.concurrent.CopyOnWriteArrayList<Int>(); tablet.onAsk = { asked += it }
+        assistants.allow(true, suggesting = true); connect(tablet)
+        assertTrue("newer version" in refused("list_books")); assertTrue("too old" in refused("suggest_addition", """{"note_id":"heart","page":1,"text":"Hello"}"""))
+        assertTrue(asked.isNotEmpty() && asked.all { it == com.allient.folio.link.LinkAsk.PAGE || it == com.allient.folio.link.LinkAsk.FILE }, "$asked")
+    }
+
+    @Test fun earlierVersionsOfANoteAreRead() = SampleTablet(directory).use { tablet ->
+        assistants.allow(true); connect(tablet)
+        fun write(text: String) {
+            tablet.edit("wide") { note -> note.copy(pages = listOf(note.pages[0].copy(texts = listOf(com.allient.folio.InkText(text = text))))) }
+            until(text) { state.library!!.note("wide")!!.pages[0].texts.single().text == text }
+        }
+        assertEquals(0, read("list_versions", """{"note_id":"wide"}""").getArray("versions").length)
+        write("Second"); write("Third")
+        until("it is written") { read("list_versions", """{"note_id":"wide"}""").getArray("versions").length > 0 }
+        val versions = read("list_versions", """{"note_id":"wide"}""").getArray("versions")
+        assertEquals(1, versions.length, "at most one in ten minutes")
+        val id = versions.getObject(0).getString("id")
+        assertEquals("Électrocardiogramme", read("read_version", """{"note_id":"wide","version_id":"$id"}""").getArray("pages").getObject(0).getArray("text").getString(0))
+        assertEquals("Third", read("read_note", """{"note_id":"wide"}""").getArray("pages").getObject(0).getArray("text").getString(0))
+        assertFalse(use("view_page", """{"note_id":"wide","version_id":"$id"}""").optBoolean("isError"))
+        refused("read_version", """{"note_id":"wide","version_id":"1"}"""); refused("read_version", """{"note_id":"heart","version_id":"$id"}""")
+        tablet.share(tablet.notes.filter { it.id != "wide" })
+        until("the note is gone") { state.library!!.note("wide") == null }
+        until("its versions too") { state.kept.keptNotes()!!.versions().isEmpty() }
+    }
+
+    @Test fun anAdditionIsOnlySuggestedAndThePersonDecides() = SampleTablet(directory).use { tablet ->
+        tablet.suggestions = true; tablet.share()
+        val hello = """{"note_id":"heart","page":2,"text":"Hello","as":"sticky_note"}"""
+        // Of its own: neither reading nor doing things allows it.
+        assistants.allow(true, true); assertTrue("No tablet" !in refused("suggest_addition", hello)); assertTrue("Suggest additions" in refused("suggest_addition", hello))
+        assistants.allow(true, suggesting = true); assertFalse(assistants.acting); assertTrue(Assistants(state, ViewSettings(settings), null, scope).suggesting)
+        open(); assertTrue("No tablet" in refused("suggest_addition", """{"note_id":"${id("Heart")}","page":1,"text":"Hello"}"""))
+        connect(tablet)
+        for (bad in listOf(""""page":9,"text":"x"""", """"text":"x"""", """"page":1,"text":" """", """"page":1,"text":"${"x".repeat(3000)}"""", """"page":1,"text":"a\u202eb"""")) refused("suggest_addition", """{"note_id":"heart",$bad}""")
+        assertTrue(tablet.suggested.isEmpty())
+        for ((at, end) in listOf(com.allient.folio.SuggestionEnd.Added to "accepted", com.allient.folio.SuggestionEnd.Declined to "declined", com.allient.folio.SuggestionEnd.Unanswered to "did not answer").withIndex()) {
+            val answer = java.util.concurrent.CompletableFuture.supplyAsync { use("suggest_addition", hello) }
+            until("the question") { tablet.suggested.size == at + 1 }
+            assertTrue("another suggestion" in refused("suggest_addition", hello), "one at a time"); assertFalse(answer.isDone)
+            val sent = tablet.suggested.last(); assertEquals(listOf("heart", tablet.notes.first { it.id == "heart" }.pages[1].id, "Hello", "true"), listOf(sent.note, sent.page, sent.text, "${sent.sticky}"))
+            tablet.end(sent, end.first)
+            assertTrue(end.second in answer.get(10, java.util.concurrent.TimeUnit.SECONDS).words())
+        }
+        assertEquals(3, tablet.suggested.size)
+        // The switch turned off takes back a question that shows on the tablet.
+        val turnedOff = java.util.concurrent.CompletableFuture.supplyAsync { use("suggest_addition", hello) }
+        until("the question") { tablet.suggested.size == 4 }; assistants.allow(true); until("it is taken back") { tablet.withdrawn == listOf(tablet.suggested.last().id) }
+        assertTrue("turned this off" in turnedOff.get(10, java.util.concurrent.TimeUnit.SECONDS).words()); assistants.allow(true, suggesting = true)
+        assertTrue("can't see" in refused("suggest_addition", """{"note_id":"heart","page":1,"text":"a\u200bb"}"""), "it says why"); assertTrue("blank" in refused("suggest_addition", """{"note_id":"heart","page":1,"text":"a\n\n\n\n\n\n\nb"}"""))
+        val answer = java.util.concurrent.CompletableFuture.supplyAsync { use("suggest_addition", hello) }
+        until("the question") { tablet.suggested.size == 5 }; tablet.close()
+        assertTrue("did not answer" in answer.get(10, java.util.concurrent.TimeUnit.SECONDS).words())
+    }
+
+    @Test fun handwritingIsFoundOnceTheTabletReadIt() = SampleTablet(directory).use { tablet ->
+        assistants.allow(true); connect(tablet)
         read("list_notes", """{"query":"milk"}""").let { assertEquals(0, it.getInt("total")); assertTrue("Search handwriting" in it.getString("handwriting")) }
         val page = tablet.notes.first { it.id == "heart" }.pages[1].id
         tablet.handwriting = mapOf("heart" to mapOf(page to "buy milk")); tablet.share()

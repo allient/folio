@@ -107,12 +107,14 @@ internal fun localAddress(): String? = runCatching {
 /**
  * **Show on a computer**: Folio for Mac and Windows shows all notes, live. New computers are let in only while the screen for it
  * is [open]; with one connected the sharing goes on without it, until the person stops it or leaves Folio. The computer gets
- * only what it does not have yet ([LibraryFeed]), can send books, and can change nothing here.
+ * only what it does not have yet ([LibraryFeed]), can send books, and can change nothing here. What it suggests for one of the
+ * [notes] is added only by the person's yes on this device ([SuggestionDesk]). [books] starts telling what is marked in the books.
  *
  * State and the public functions belong to the main thread; [Sharing] is called by the server.
  */
 internal class ComputerLink(private val context: Context, private val post: (() -> Unit) -> Unit,
-                            private val importNotebook: (File, Boolean, String?) -> ReceivedFile = { _, _, _ -> ReceivedFile.Refused }, private val importBook: (File, String?) -> Boolean) {
+                            private val importNotebook: (File, Boolean, String?) -> ReceivedFile = { _, _, _ -> ReceivedFile.Refused },
+                            private val books: (((List<SharedBook>) -> Unit) -> AutoCloseable)? = null, notes: SuggestedNotes? = null, private val importBook: (File, String?) -> Boolean) {
     var state by mutableStateOf<LinkState>(LinkState.Waiting); private set
     var address by mutableStateOf<String?>(null); private set
     var computers by mutableStateOf<List<PairedDevice>>(emptyList()); private set
@@ -131,6 +133,13 @@ internal class ComputerLink(private val context: Context, private val post: (() 
 
     /** What the server's threads read: replaced as a whole, never changed. */
     @Volatile private var shared = SharedLibrary(emptyList(), LibrarySettings(), null)
+    /** Makes [shared] with what is known of the books. */
+    private var withBooks: (List<SharedBook>?) -> SharedLibrary = { SharedLibrary(emptyList(), LibrarySettings(), null, books = it, suggestions = desk != null) }
+    private var marked: List<SharedBook>? = null
+    private var reading: AutoCloseable? = null
+    /** Asks the person about what the computer suggests; null where nothing can be suggested. */
+    val desk: SuggestionDesk? = notes?.let(::SuggestionDesk)
+    private fun share() { shared = withBooks(marked); server?.changed() }
 
     val name: String = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() } ?: Build.MODEL
 
@@ -140,6 +149,8 @@ internal class ComputerLink(private val context: Context, private val post: (() 
         val next = try { Sharing() } catch (_: java.io.IOException) { state = LinkState.Failed; return }
         ReceivedBooks.clean(context)
         sharing = next; next.server.start(); running = true; current = this; idle.begin()
+        reading = books?.invoke { now -> next.tell { marked = now; share() } }
+        share()
         leaving = LeavingFolio(::stop).also(application::registerActivityLifecycleCallbacks)
         refreshAddress()
         val listener = object : NsdManager.RegistrationListener {
@@ -165,6 +176,7 @@ internal class ComputerLink(private val context: Context, private val post: (() 
         announced = null
         leaving?.let(application::unregisterActivityLifecycleCallbacks); leaving = null
         val ended = server; sharing = null; ended?.close()
+        reading?.close(); reading = null; marked = null; desk?.forget()
         (state as? LinkState.Asking)?.reply?.complete(false)
         if (current === this) current = null
         running = false; connected = null; state = LinkState.Waiting
@@ -180,7 +192,9 @@ internal class ComputerLink(private val context: Context, private val post: (() 
     private var connected: PairedDevice? = null
 
     /** Called on every change of the library or of the note on the screen ([live]). */
-    fun update(notes: List<Notebook>, library: LibrarySettings, live: String?, handwriting: Map<String, Map<String, String>> = emptyMap()) { shared = SharedLibrary(notes, library, live, handwriting); server?.changed() }
+    fun update(notes: List<Notebook>, library: LibrarySettings, live: String?, handwriting: Map<String, Map<String, String>> = emptyMap()) {
+        withBooks = { SharedLibrary(notes, library, live, handwriting, it, suggestions = desk != null) }; share()
+    }
 
     /** The person's answer to [LinkState.Asking]. A yes counts only once the question was there long enough to read, as in [BrowserShare.answer]. */
     fun answer(question: LinkState.Asking, yes: Boolean) {
@@ -198,7 +212,10 @@ internal class ComputerLink(private val context: Context, private val post: (() 
     private inner class Sharing : TabletSide {
         val server = LinkServer(this)
         private val feed = LibraryFeed { path -> File(path).takeIf { it.isFile }?.run { "${length()} ${lastModified()}" } }
-        private fun tell(what: () -> Unit) = post { if (sharing === this) what() }
+        /** How suggestions ended, with the call each came in: only the computer that asked may be told. */
+        private val ends = java.util.concurrent.ConcurrentLinkedQueue<Pair<Int, SuggestionAnswer>>()
+        @Volatile private var call = 0
+        fun tell(what: () -> Unit) = post { if (sharing === this) what() }
         override val name get() = this@ComputerLink.name
         override fun paired() = paired.all()
         override fun remember(device: PairedDevice) { paired.add(device); tell { computers = paired.all() } }
@@ -210,10 +227,20 @@ internal class ComputerLink(private val context: Context, private val post: (() 
             return yes
         }
         override fun blocked() = tell { if (connected == null) state = LinkState.Blocked }
-        override fun connected(computer: PairedDevice) { feed.begin(); tell { idle.end(); connected = computer; if (state !is LinkState.Asking) state = resting() } }
-        override fun left(computer: PairedDevice) = tell { connected = null; idle.begin(); if (state is LinkState.Connected) state = resting() }
+        override fun connected(computer: PairedDevice) { feed.begin(); call++; tell { desk?.withdraw(); idle.end(); connected = computer; if (state !is LinkState.Asking) state = resting() } }
+        override fun left(computer: PairedDevice) = tell { desk?.withdraw(); connected = null; idle.begin(); if (state is LinkState.Connected) state = resting() }
+
+        /** Only asks: whatever comes, the notes change by the person's yes alone. */
+        private fun suggested(body: String): SuggestionEnd {
+            val desk = desk ?: return SuggestionEnd.Refused
+            val suggestion = Suggestion.read(body) ?: return SuggestionEnd.Refused
+            val asked = call
+            tell { desk.ask(connected?.name ?: return@tell, suggestion) { end -> ends += asked to SuggestionAnswer(suggestion.id, end); server.changed() } }
+            return SuggestionEnd.Asked
+        }
 
         override fun news(): ViewReply? {
+            while (true) { val (asked, end) = ends.poll() ?: break; if (asked == call) return ViewReply(FeedNews.SUGGESTION, end.json().toByteArray()) }
             // A note too big for the memory of the moment is left out until it changes; the next one follows.
             repeat(MAX_SKIPPED) { try { return feed.next(shared)?.let { ViewReply(it.kind, it.text.toByteArray()) } } catch (error: OutOfMemoryError) { AppAnalytics.recordFailure(error, "computer_link") } }
             return null
@@ -225,6 +252,10 @@ internal class ComputerLink(private val context: Context, private val post: (() 
                 when (ask) {
                     LinkAsk.PAGE -> feed.page(now, what.substringBefore('\n'), what.substringAfter('\n'))?.let { ViewReply(LinkReply.PAGE, it) }
                     LinkAsk.FILE -> feed.file(now, what)?.let(::File)?.takeIf { it.isFile && it.length() <= BackupSizes.MAX_ASSET_BYTES }?.let { file -> ViewReply(LinkReply.FILE, file.length()) { file.inputStream().buffered() } }
+                    LinkAsk.BOOK -> feed.book(now, what)?.let { ViewReply(LinkReply.BOOK, it) }
+                    LinkAsk.SUGGEST -> ViewReply(LinkReply.SUGGESTED, index = suggested(what).ordinal)
+                    // The switch was turned off on the computer. How the question ended is told as always.
+                    LinkAsk.WITHDRAW -> { tell { desk?.withdraw(what) }; null }
                     else -> null
                 }
             } catch (error: OutOfMemoryError) { AppAnalytics.recordFailure(error, "computer_link"); null } ?: ViewReply(LinkReply.NONE)

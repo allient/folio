@@ -1,6 +1,6 @@
 ---
 title: Desktop app
-description: An early first version opens Folio files read-only. Connected to the tablet it shows notes live, stays up to date, uploads files and saves PDFs. Assistants such as Claude can read the notes through MCP.
+description: An early first version opens Folio files read-only. Connected to the tablet it shows notes live, stays up to date, uploads files and saves PDFs. Assistants such as Claude can read the notes and the marks in books, and suggest additions, through MCP.
 ---
 
 # Desktop app
@@ -76,8 +76,10 @@ Start with the first. DOCX is possible only for typed text: ink and shapes would
 - New computers are let in only while **Show on a computer** is open. With one connected the person can leave that screen and write: a sign with **Stop** shows on every screen (above a live board, not on it), and leaving Folio ends it. The device is announced with mDNS (`_folio._tcp`); where a network blocks that, the address on the tablet's screen is typed on the computer. `./gradlew :desktopApp:findTablets` lists what a computer finds.
 - The first time, both show the same six digits and the person agrees on both, because any device can announce a tablet's name: before the yes on the computer nothing is asked for, sent or kept. On either side a yes counts only a second after the question came up. The two then share a secret, so later calls need no code. **Forget** on the tablet ends that, and a connection that is on, whatever the computer is called by then. When a tablet with the name of a paired one does not know the computer, the dialog warns that it may be another device and asks for the code; two tablets that announce the same name are listed with their addresses.
 - Everything after the greeting is encrypted (P-256 key agreement, AES-256-GCM, new keys for every call). Each side commits to its key before the digits are known, so somebody in the middle has one guess in a million per call, and after five calls without a yes the tablet answers no new computer until sharing starts again. The greeting itself shows the two device names to the network.
-- **What travels** (`LibraryFeed`, `LinkSession`, `TabletMirror`): the tablet names every page after its content and tells the folders, the notes, their pages' names, and what is open. The computer asks for the pages, pictures and fonts it lacks, the open note first. A stroke sends one page; a note in Trash or deleted goes away. Recordings, attached files and books stay on the tablet.
-- The computer can send files to add and nothing else: it cannot change or delete a note. What a file becomes travels with it, as from the browser, and both go through the same checks and imports (`AddedFile`). The tablet checks every request against the notes that are not in Trash; a peer never names a file by its path.
+- **What travels** (`LibraryFeed`, `LinkSession`, `TabletMirror`): the tablet names every page after its content and tells the folders, the notes, their pages' names, and what is open. The computer asks for the pages, pictures and fonts it lacks, the open note first. A stroke sends one page; a note in Trash or deleted goes away. Recordings, attached files and books stay on the tablet; of the books only what is marked in them travels (`BookMarks`), named after its content like a page.
+- The computer can send files to add, and suggest a text or sticky note for a page (`Suggestion`), and nothing else: it cannot change or delete a note. A suggestion is added only by a yes in the tablet's own dialog, which shows all of it (`SuggestionDesk`); **Add** works once its end has been on the screen. Text that hides something (invisible characters, more than 16 spaces or 2 blank lines in a row) is refused on both sides. `LinkAsk.WITHDRAW` takes a waiting question back when the switch is turned off.
+- **Older versions:** a 1.0.62 computer ignores unknown fields but hangs up on an unknown kind of news, and a 1.0.62 tablet answers an unknown ask with `NONE`. So `MAGIC` stayed: the tablet says in optional fields that it has books and takes suggestions, the computer asks only then, and the outcome of a suggestion goes only to the computer that made it.
+- What a file becomes travels with it, as from the browser, and both go through the same checks and imports (`AddedFile`). The tablet checks every request against the notes that are not in Trash; a peer never names a file by its path.
 - One computer at a time: the one that was allowed last.
 - A side that says nothing for a minute is gone; while something big is on its way, each piece that leaves counts.
 - A picture that was missing, damaged in the kept copy or refused is asked for again when its note changes and at the next connection. When the kept copy can't be written (a full disk) the computer says so, the older copy stays whole, and the notes go on live.
@@ -138,14 +140,17 @@ A new certificate has to be of the same Apple team: Folio refuses an update of a
 
 ## MCP
 
-Built (`Mcp.kt`, `AssistantTools.kt`, `Assistants.kt`, `AssistantDialog.kt`). **Connect an assistant** (sidebar and File menu) has two switches, both off at first:
+Built (`Mcp.kt`, `AssistantTools.kt`, `Assistants.kt`, `AssistantDialog.kt`). **Connect an assistant** (sidebar and File menu) has three switches, all off at first:
 
 | Switch | Tools |
 |---|---|
-| **Read notes** | `list_notes` (also finds by words, folder and favorites), `list_folders`, `read_note` (typed text, sticky notes, code), `view_page` (a picture of a page or of a part of it), `get_open_note` |
+| **Read notes** | `list_notes` (also finds by words, folder and favorites), `list_folders`, `read_note` (typed text, sticky notes, code), `view_page` (a picture of a page or of a part of it), `get_open_note`, `list_versions` and `read_version` (earlier versions of a note), `list_books` and `read_book_marks` (what is marked in the tablet's books) |
 | **Use Folio** | `open_note`, `save_pdf` (always a new file in Downloads), `add_to_tablet` (a book, notebook or Folio file, to the connected tablet) |
+| **Suggest additions** | `suggest_addition` (a text of at most 2,000 characters or a sticky note of at most 600, 40 lines, for one page; it waits for the person's answer on the tablet and says whether it was added) |
 
-Nothing changes, moves or deletes a note: the computer cannot do that either. Opening another Folio file is not offered, because it replaces the kept copy.
+Nothing changes, moves or deletes what is in a note: the computer cannot do that either.
+
+**Versions** (`KeptNotes`): when a note changes, the list of its pages before the change is kept, at most one per 10 minutes and 20 per note, 500 and 200 MB in all, the oldest going first. Pages are files named after their content, so a version costs only the pages that changed since. They go with the note, and with **Remove from this computer**. Opening another Folio file is not offered, because it replaces the kept copy.
 
 **Setting it up:** the dialog has instructions to paste into any assistant, which then adds Folio itself, the commands for Claude Code and Codex, and the JSON for Claude Desktop and other apps. By hand, with the installed Mac app:
 
@@ -160,7 +165,7 @@ codex mcp add folio -- /Applications/Folio.app/Contents/MacOS/Folio --mcp
 - **Privacy:** what an assistant reads leaves the computer for the company that runs it, and the dialog says so. It shows what was read last. Any program run by the same person can use the socket while the switch is on.
 - **Untrusted text:** a note can hold text written to steer an assistant. The server tells assistants to treat notes as content, and the tools limit what such text could do: no deleting, no replacing of files.
 - `.folio` files get new note ids each time they are opened; notes from a tablet keep theirs.
-- Not there: a choice of folders, a full list of what was read, books and their highlights.
+- Not there: a choice of folders, a full list of what was read, putting an earlier version back.
 
 ## Privacy
 

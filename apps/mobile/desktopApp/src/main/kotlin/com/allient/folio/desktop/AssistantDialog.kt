@@ -60,6 +60,8 @@ import com.allient.folio.desktop.resources.assistant_other_how
 import com.allient.folio.desktop.resources.assistant_read
 import com.allient.folio.desktop.resources.assistant_read_what
 import com.allient.folio.desktop.resources.assistant_set_up
+import com.allient.folio.desktop.resources.assistant_suggest
+import com.allient.folio.desktop.resources.assistant_suggest_what
 import com.allient.folio.desktop.resources.assistant_terminal_how
 import com.allient.folio.desktop.resources.assistant_title
 import com.allient.folio.desktop.resources.close
@@ -82,7 +84,9 @@ internal fun AssistantDialog(assistants: Assistants, command: AssistantCommand, 
                 Text(stringResource(Res.string.assistant_body), Modifier.padding(top = 4.dp, bottom = 12.dp), style = type(14), color = FolioColors.Muted)
                 Allowed(stringResource(Res.string.assistant_read), stringResource(Res.string.assistant_read_what), assistants.reading, true, "assistant-read") { assistants.allow(it) }
                 HorizontalDivider(color = FolioColors.Hairline)
-                Allowed(stringResource(Res.string.assistant_act), stringResource(Res.string.assistant_act_what), assistants.acting, assistants.reading, "assistant-act") { assistants.allow(true, it) }
+                Allowed(stringResource(Res.string.assistant_act), stringResource(Res.string.assistant_act_what), assistants.acting, assistants.reading, "assistant-act") { assistants.allow(true, it, assistants.suggesting) }
+                HorizontalDivider(color = FolioColors.Hairline)
+                Allowed(stringResource(Res.string.assistant_suggest), stringResource(Res.string.assistant_suggest_what), assistants.suggesting, assistants.reading, "assistant-suggest") { assistants.allow(true, assistants.acting, it) }
                 if (assistants.failed) Text(stringResource(Res.string.assistant_failed), Modifier.padding(vertical = 4.dp).testTag("assistant-failed"), style = type(14), color = FolioColors.Danger)
                 assistants.last?.let { (what, at) -> Text(stringResource(Res.string.assistant_last, what, at.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))), Modifier.padding(vertical = 4.dp).testTag("assistant-last"), style = type(13), color = FolioColors.Muted) }
                 SetUp(command, copy)

@@ -112,9 +112,11 @@
     <string name="assistant_on">Activado</string>
     <string name="assistant_body">Claude, Codex y otras apps compatibles con MCP pueden trabajar con las notas que se muestran aquí mientras Folio está abierto. Lo que un asistente lee llega a la empresa que lo ofrece.</string>
     <string name="assistant_read">Leer notas</string>
-    <string name="assistant_read_what">Listar, buscar y leer notas, y ver sus páginas</string>
+    <string name="assistant_read_what">Listar, buscar y leer notas, sus versiones anteriores y lo que marcaste en tus libros, y ver páginas</string>
     <string name="assistant_act">Usar Folio</string>
-    <string name="assistant_act_what">Abrir una nota aquí, guardar PDF en Descargas y añadir archivos a la tableta conectada. Las notas nunca se cambian ni se borran.</string>
+    <string name="assistant_act_what">Abrir una nota aquí, guardar PDF en Descargas y añadir archivos a la tableta conectada. Lo que hay en tus notas nunca se cambia ni se borra.</string>
+    <string name="assistant_suggest">Sugerir añadidos</string>
+    <string name="assistant_suggest_what">Pedir que se añada un texto o una nota adhesiva a una nota. Tu tableta muestra el texto completo y no se añade nada si no lo aceptas allí.</string>
     <string name="assistant_failed">Folio no pudo activar esta opción. Cierra otras copias abiertas de Folio, desactívala y vuelve a activarla.</string>
     <string name="assistant_last">Última lectura: %1$s, %2$s</string>
     <string name="assistant_set_up">Añadir Folio a tu asistente</string>

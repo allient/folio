@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What an assistant on a connected computer suggests for a note. -->
+<resources>
+    <string name="suggestion_title">Add this to your note?</string>
+    <string name="suggestion_text">An assistant on %1$s suggests this text for page %2$d of “%3$s”:</string>
+    <string name="suggestion_sticky">An assistant on %1$s suggests this sticky note for page %2$d of “%3$s”:</string>
+    <string name="suggestion_note_undo">It goes into free space on the page. You can undo or delete it later.</string>
+    <string name="suggestion_note">It goes into free space on the page. You can delete it from the page later.</string>
+    <string name="suggestion_more">Lines: %1$d. Scroll to the end to add it.</string>
+    <string name="suggestion_no">Don’t add</string>
+    <string name="suggestion_yes">Add</string>
+</resources>

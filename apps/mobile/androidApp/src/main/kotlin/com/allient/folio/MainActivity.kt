@@ -324,7 +324,9 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     val copyTitle by rememberUpdatedState { title: String -> resources.getString(R.string.main_notebook_copy, title) }
     val browserShare = remember { BrowserShare(context.applicationContext, { shareView.post(it) }, files, { organise(it, repository, reader, copyTitle, this) }, importNotebook = repository::receive, importBook = reader::receive) }
     androidx.compose.runtime.DisposableEffect(browserShare) { onDispose { browserShare.stop() } }
-    val computerLink = remember { ComputerLink(context.applicationContext, { shareView.post(it) }, repository::receive, reader::receive) }
+    val openNote by rememberUpdatedState(current?.id); val inFront = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val suggestions = remember { LibrarySuggestions(context.applicationContext, repository, { inFront.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) }) { openNote } }
+    val computerLink = remember { ComputerLink(context.applicationContext, { shareView.post(it) }, repository::receive, { SharedBooks(context.applicationContext, it) }, suggestions, reader::receive) }
     androidx.compose.runtime.DisposableEffect(computerLink) { onDispose { computerLink.stop() } }
     // What the handwriting says, by note and page. It stays while a note is open, for a connected computer.
     var inkText by remember { mutableStateOf(emptyMap<String, Map<String, String>>()) }
@@ -598,6 +600,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
             ownFlow.Dialogs()
             BrowserShareUi(browserShare, onComputer = { browserShare.stop(); browserShare.dismiss(); showComputer = true })
             ComputerLinkUi(computerLink) { showComputer = true }
+            SuggestionDialog(computerLink.desk)
             (importError ?: repository.importError ?: repository.audioError)?.let { message ->
                 AlertDialog(onDismissRequest = { importError = null; repository.clearImportError(); repository.clearAudioError() }, title = { Text(stringResource(R.string.main_operation_failed)) }, text = { Text(message) }, confirmButton = { TextButton(onClick = { importError = null; repository.clearImportError(); repository.clearAudioError() }) { Text(stringResource(R.string.main_ok)) } })
             }

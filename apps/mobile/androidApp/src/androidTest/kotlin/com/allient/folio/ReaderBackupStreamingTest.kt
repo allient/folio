@@ -125,6 +125,28 @@ class ReaderBackupStreamingTest {
         assertTrue(context.cacheDir.listFiles().orEmpty().none { it.name.startsWith("backup-snapshot-") })
     }
 
+    /** What a connected computer is told of the books: read again only when it changed, and never the points of the ink. */
+    @Test
+    fun marksForAComputerFollowTheReader() {
+        fill(context, books = 2, perBook = 20, points = 2_000)
+        val told = java.util.concurrent.LinkedBlockingQueue<List<SharedBook>>()
+        fun next() = requireNotNull(told.poll(20, java.util.concurrent.TimeUnit.SECONDS)) { "nothing was told" }
+        ReaderStore(context).use { store -> SharedBooks(context) { told += it }.use {
+            val first = next(); assertEquals(2, first.size)
+            BookMarks(first[0].text()!!).let { assertEquals(listOf(2), it.ink); assertTrue(it.marks.isEmpty()) }
+            assertTrue(first[0].text()!!.length < 1_000); assertEquals(first[0].name, LibraryFeed.pageName(first[0].text()!!.toByteArray()))
+            // More ink on a page that has some, and turning pages, change nothing a computer sees.
+            store.saveAnnotation(annotation("more", "hash-0")); assertNull(told.poll(3, java.util.concurrent.TimeUnit.SECONDS))
+            store.saveAnnotation(ReaderAnnotation("h", "hash-0", AnnotationKind.HIGHLIGHT, """{"page":3,"rects":[[0,0,1,1]]}""", "marked words", "mine", -1, 5, 5))
+            val second = next().associateBy { it.id }; val before = first.associateBy { it.id }
+            assertEquals(before.getValue("hash-1").name, second.getValue("hash-1").name); assertNotEquals(before.getValue("hash-0").name, second.getValue("hash-0").name)
+            BookMarks(second.getValue("hash-0").text()!!).marks.single().run { assertEquals(listOf("highlight", "marked words", "mine", 4), listOf(kind, quote, note, page)) }
+            store.deleteAnnotation("h"); assertEquals(before.getValue("hash-0").name, next().first { it.id == "hash-0" }.name)
+            store.saveDocument(store.document("hash-1")!!.copy(deletedAt = 9)); assertEquals(listOf("hash-0"), next().map { it.id })
+        } }
+        assertTrue(ReaderStore.watchers.none { it is SharedBooks })
+    }
+
     @Test
     fun readerLimitsApplyToExportAndRestoreAndCancellingARestoreChangesNothing() {
         fill(context, books = 1, perBook = 5, points = 500)
