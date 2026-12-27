@@ -116,7 +116,7 @@
     <string name="assistant_act">Utiliser Folio</string>
     <string name="assistant_act_what">Ouvrir une note ici, enregistrer des PDF dans Téléchargements et ajouter des fichiers à la tablette connectée. Le contenu de vos notes n’est jamais modifié ni supprimé.</string>
     <string name="assistant_suggest">Suggérer des ajouts</string>
-    <string name="assistant_suggest_what">Demander d’ajouter un texte ou une note autocollante à une note. Votre tablette affiche le texte entier, et rien n’est ajouté sans votre accord sur celle-ci.</string>
+    <string name="assistant_suggest_what">Demander d’ajouter un texte ou une note adhésive à une note. Votre tablette affiche le texte entier, et rien n’est ajouté sans votre accord sur celle-ci.</string>
     <string name="assistant_failed">Folio n’a pas pu activer cette option. Fermez les autres copies ouvertes de Folio, puis désactivez-la et réactivez-la.</string>
     <string name="assistant_last">Dernière lecture : %1$s, %2$s</string>
     <string name="assistant_set_up">Ajouter Folio à votre assistant</string>

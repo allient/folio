@@ -34,7 +34,18 @@ class ComputerLinkTest {
     private val before = PairedComputers(context).all().map { it.id }
     private val books = mutableListOf<String>()
     private val notebooks = java.util.concurrent.CopyOnWriteArrayList<String>()
-    private val link = ComputerLink(context, { main.post(it) }, { file, editable, _ -> notebooks += "${file.name} $editable"; ReceivedFile.Added }) { file, _ -> books += file.name; true }
+    /** The notes suggestions are for, instead of the person's library. */
+    private val library = object : SuggestedNotes {
+        @Volatile var ready = true
+        var notes = listOf(Notebook(id = "n", title = "Heart", pages = listOf(NotebookPage(id = "p"), NotebookPage(id = "locked", layers = listOf(InkLayer("ink", "Layer 1", locked = true))))))
+        var puts = 0
+        override fun ready() = ready
+        override fun note(id: String) = notes.firstOrNull { it.id == id }
+        override fun with(note: Notebook, page: NotebookPage, suggestion: Suggestion) = page.withSuggestion(suggestion, 1.6f, note.infiniteCanvas) { line, like -> HandwritingLayout.width(line, like) }
+        override fun put(note: Notebook, page: NotebookPage) { puts++; notes = notes.map { if (it.id == note.id) it.copy(pages = it.pages.map { old -> if (old.id == page.id) page else old }) else it } }
+    }
+    private lateinit var marked: (List<SharedBook>) -> Unit
+    private val link = ComputerLink(context, { main.post(it) }, books = { marked = it; AutoCloseable { } }, notes = library, importNotebook = { file, editable, _ -> notebooks += "${file.name} $editable"; ReceivedFile.Added }) { file, _ -> books += file.name; true }
     private val worker = Executors.newSingleThreadExecutor()
     private val calls = mutableListOf<LinkCall>()
     private val codes = mutableListOf<String>(); private val pairings = mutableListOf<PairedDevice>()
@@ -106,6 +117,54 @@ class ComputerLinkTest {
         computer.sendFile(uploadAbout("Plan \"A\".docx", "editable", "gone"), 3, byteArrayOf(1, 2, 3).inputStream()) { }
         assertEquals(LinkReply.ADDED to 1, computer.reply().let { it.kind to it.index }); assertTrue(notebooks.single().endsWith(".docx true"))
         assertTrue(File(context.cacheDir, "exports/received").list().orEmpty().isEmpty())
+    }
+
+    private fun connected(): LinkCall { onMain { link.update(listOf(shown), LibrarySettings(), null); link.show() }; val first = call(); yes(); return first.get(20, TimeUnit.SECONDS).also { it.news(); waitFor("connected") { link.state is LinkState.Connected } } }
+    private fun LinkCall.suggest(text: String, note: String = "n", page: String = "p", id: String = "s"): SuggestionEnd {
+        ask(LinkAsk.SUGGEST, Suggestion.of(id, note, page, false, text)!!.json())
+        return reply().let { assertEquals(LinkReply.SUGGESTED, it.kind); SuggestionEnd.at(it.index) }
+    }
+    private fun LinkCall.end(): SuggestionEnd = reply().let { assertEquals(FeedNews.SUGGESTION, it.kind); SuggestionAnswer.read(String(it.bytes(1000))).end }
+    private fun question(): SuggestionQuestion { waitFor("the question") { link.desk!!.question != null }; return link.desk!!.question!! }
+
+    @Test fun nothingIsAddedWithoutAYesOnThisDevice() {
+        val computer = connected(); val before = library.notes
+        assertEquals(SuggestionEnd.Asked, computer.suggest("Hello"))
+        val asked = question(); assertEquals(listOf("Test computer", "Heart", 1, "Hello"), listOf(asked.computer, asked.title, asked.number, asked.suggestion.text))
+        onMain { link.desk!!.answer(asked, true) }; assertTrue("a tap before it can be read is no answer", link.desk!!.question === asked && library.puts == 0)
+        // Another one neither waits in a queue nor takes the place of the first.
+        assertEquals(SuggestionEnd.Asked, computer.suggest("Other", id = "t")); assertEquals(SuggestionEnd.NotNow, computer.end()); assertTrue(link.desk!!.question === asked)
+        assertEquals(0, library.puts); assertEquals(before, library.notes)
+        Thread.sleep(BrowserShare.READING_MS); onMain { link.desk!!.answer(asked, true) }
+        assertEquals(SuggestionEnd.Added, computer.end()); assertEquals(1, library.puts)
+        assertEquals("Hello", library.notes[0].pages[0].texts.single().text); assertEquals(before[0].pages[1], library.notes[0].pages[1])
+        onMain { link.desk!!.answer(asked, true) }; assertEquals("one yes is one addition", 1, library.puts)
+        // What can't be asked about.
+        for ((bad, end) in listOf(("none" to "p") to SuggestionEnd.Gone, ("n" to "none") to SuggestionEnd.Gone, ("n" to "locked") to SuggestionEnd.NoRoom)) { computer.suggest("x", bad.first, bad.second); assertEquals(end, computer.end()) }
+        library.ready = false; computer.suggest("x"); assertEquals(SuggestionEnd.NotNow, computer.end()); library.ready = true
+        for (bad in listOf("", "{}", "[1]", """{"id":"s","note":"n","page":"p","text":"${"x".repeat(5000)}"}""", """{"id":"s","note":"n","page":"p","text":"a\u202eb"}""")) { computer.ask(LinkAsk.SUGGEST, bad); assertEquals(SuggestionEnd.Refused.ordinal, computer.reply().index) }
+        assertEquals(1, library.puts); assertNull(link.desk!!.question)
+    }
+
+    @Test fun aComputerCannotNagAndItsQuestionGoesWithIt() {
+        val computer = connected()
+        repeat(SuggestionDesk.MAX_REFUSED) { computer.suggest("Hello"); val asked = question(); onMain { link.desk!!.answer(asked, false) }; assertEquals(SuggestionEnd.Declined, computer.end()) }
+        computer.suggest("Hello"); assertEquals(SuggestionEnd.NoMore, computer.end()); assertNull(link.desk!!.question)
+        onMain { link.stop(); link.show() }
+        val again = call(pairings.toList()).get(20, TimeUnit.SECONDS); again.news(); waitFor("connected") { link.state is LinkState.Connected }
+        again.suggest("Hello"); val asked = question()
+        again.close(); waitFor("the question is gone") { link.desk!!.question == null }
+        Thread.sleep(BrowserShare.READING_MS); onMain { link.desk!!.answer(asked, true) }; assertEquals(0, library.puts)
+        // The next computer hears nothing of it.
+        val next = call(pairings.toList()).get(20, TimeUnit.SECONDS); assertFalse(FeedNews.SUGGESTION in next.news())
+    }
+
+    @Test fun booksAreToldWithWhatIsMarkedInThem() {
+        val computer = connected(); val text = """{"id":"b","title":"Anatomy","marks":[]}"""; val name = LibraryFeed.pageName(text.toByteArray())
+        onMain { marked(listOf(SharedBook("b", name) { text })) }
+        assertEquals(listOf("b" to name), FeedHead(computer.news().getValue(FeedNews.HEAD)).books)
+        computer.ask(LinkAsk.BOOK, "b"); assertEquals("Anatomy", computer.reply().let { assertEquals(LinkReply.BOOK, it.kind); BookMarks(String(it.bytes(1000))).title })
+        computer.ask(LinkAsk.BOOK, "other"); assertEquals(LinkReply.NONE, computer.reply().kind)
     }
 
     @Test fun refusingAndClosingTheScreenSendNothing() {

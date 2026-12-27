@@ -17,6 +17,7 @@ class BookMark(val kind: String, val quote: String, val note: String, val page: 
 /** What [write] wrote, as it was received. */
 class BookMarks(text: String) {
     val id: String; val title: String; val author: String; val format: String; val pages: Int
+    /** In the order of the book. */
     val marks: List<BookMark>
     /** The pages the person wrote on, from 1. */
     val ink: List<Int>
@@ -28,7 +29,7 @@ class BookMarks(text: String) {
         id = json.getString("id"); title = json.optString("title"); author = json.optString("author"); format = json.optString("format"); pages = json.optInt("pages")
         marks = json.optArray("marks")?.let { all -> List(all.length) { at -> all.getObject(at).run {
             BookMark(getString("kind"), optString("quote"), optString("note"), optInt("page"), optString("chapter"), optInt("position"), optLong("at"), optBoolean("cut"))
-        } } }.orEmpty()
+        } } }.orEmpty().sortedWith(compareBy({ it.page }, { it.position }))
         ink = json.optArray("ink")?.let { all -> List(all.length) { all.optInt(it) } }.orEmpty()
         more = json.optBoolean("more")
     }

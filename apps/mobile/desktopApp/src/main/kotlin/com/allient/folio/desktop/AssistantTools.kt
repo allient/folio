@@ -211,7 +211,7 @@ internal class AssistantTools(private val state: DesktopState, private val windo
             SuggestionEnd.Declined -> toolText("The person declined. Nothing was added. Do not suggest it again.")
             SuggestionEnd.Unanswered, SuggestionEnd.Asked -> toolText("The person did not answer on the tablet, or it disconnected. Read the page to see whether it was added before you suggest it again.")
             SuggestionEnd.NotNow -> throw ToolProblem("The person can't be asked now: another suggestion waits for an answer, or they are in a book or a board on the tablet, or Folio is not in front there. Nothing was added.")
-            SuggestionEnd.NoMore -> throw ToolProblem("The person declined the last suggestions, so the tablet takes no more until it is connected again. Nothing was added.")
+            SuggestionEnd.NoMore -> throw ToolProblem("The person did not accept the last suggestions, so the tablet takes no more until it is connected again. Nothing was added.")
             SuggestionEnd.Gone -> throw ToolProblem("This note or page is not on the tablet any more. Nothing was added.")
             SuggestionEnd.NoRoom -> throw ToolProblem("The page has no room for this text, or its layers are locked or hidden. Nothing was added. A shorter text may fit.")
             SuggestionEnd.Refused -> throw ToolProblem("The tablet did not take this suggestion. Nothing was added.")

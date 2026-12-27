@@ -22,8 +22,8 @@ class BookMarksTest {
         assertFalse("0.75" in text || "0.125" in text || "/data/" in text)
         val read = BookMarks(text)
         assertEquals(listOf("b", "Anatomy", "Vesalius", "pdf", 9), listOf(read.id, read.title, read.author, read.format, read.pages))
-        assertEquals(listOf("highlight", "bookmark", "note"), read.marks.map { it.kind })
-        read.marks[0].run { assertEquals(listOf("the \"heart\"", "why?", 3, 7L), listOf(quote, note, page, at)) }
+        assertEquals(listOf("note", "bookmark", "highlight"), read.marks.map { it.kind })
+        read.marks[2].run { assertEquals(listOf("the \"heart\"", "why?", 3, 7L), listOf(quote, note, page, at)) }
         read.marks[1].run { assertEquals(listOf<Any>("Chapter 1", 12, 0), listOf(chapter, position, page)) }
         assertEquals(listOf(2, 5), read.ink); assertFalse(read.more)
     }

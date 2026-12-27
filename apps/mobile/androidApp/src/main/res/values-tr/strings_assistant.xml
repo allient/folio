@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What an assistant on a connected computer suggests for a note. -->
+<resources>
+    <string name="suggestion_title">Bu, notunuza eklensin mi?</string>
+    <string name="suggestion_text">%1$s üzerindeki bir asistan “%3$s” notunun %2$d. sayfası için şu metni öneriyor:</string>
+    <string name="suggestion_sticky">%1$s üzerindeki bir asistan “%3$s” notunun %2$d. sayfası için şu yapışkan notu öneriyor:</string>
+    <string name="suggestion_note">Sayfadaki boş bir yere eklenir. Daha sonra geri alabilir veya silebilirsiniz.</string>
+    <string name="suggestion_no">Eklenmesin</string>
+    <string name="suggestion_yes">Ekle</string>
+</resources>

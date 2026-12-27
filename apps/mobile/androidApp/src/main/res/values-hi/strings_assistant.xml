@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What an assistant on a connected computer suggests for a note. -->
+<resources>
+    <string name="suggestion_title">इसे अपने नोट में जोड़ें?</string>
+    <string name="suggestion_text">%1$s पर एक असिस्टेंट “%3$s” के पेज %2$d के लिए यह टेक्स्ट सुझाता है:</string>
+    <string name="suggestion_sticky">%1$s पर एक असिस्टेंट “%3$s” के पेज %2$d के लिए यह स्टिकी नोट सुझाता है:</string>
+    <string name="suggestion_note">यह पेज की खाली जगह में जाएगा। आप इसे बाद में पहले जैसा कर सकते हैं या हटा सकते हैं।</string>
+    <string name="suggestion_no">न जोड़ें</string>
+    <string name="suggestion_yes">जोड़ें</string>
+</resources>

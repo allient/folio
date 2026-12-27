@@ -126,6 +126,13 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     fun markOpened(id: String, pageId: String? = null) = core.markOpened(id, pageId)
     fun saveNotes(updated: List<Notebook>) = core.saveNotes(updated)
 
+    /** Puts [page] in the place of the one with its id. [undoable]: the note is open, and its editor makes this a step to undo. */
+    internal fun replacePage(notebookId: String, page: NotebookPage, undoable: Boolean) = onMain {
+        val before = notebooks.firstOrNull { it.id == notebookId }?.pages?.firstOrNull { it.id == page.id } ?: return@onMain
+        saveNotes(notebooks.map { note -> if (note.id == notebookId) note.copy(pages = note.pages.map { if (it.id == page.id) page else it }, updatedAt = System.currentTimeMillis()) else note })
+        if (undoable) editorImportNotice = EditorImportNotice(notebookId, page.id, "template", before)
+    }
+
     /** While recording, remembers when each new stroke of that notebook was begun, so playback can follow the writing. */
     private fun noteInkWritten(updated: List<Notebook>) {
         val id = recordingNotebookId ?: return

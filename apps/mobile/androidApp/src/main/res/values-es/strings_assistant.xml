@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What an assistant on a connected computer suggests for a note. -->
+<resources>
+    <string name="suggestion_title">¿Añadir esto a tu nota?</string>
+    <string name="suggestion_text">Un asistente en %1$s sugiere este texto para la página %2$d de “%3$s”:</string>
+    <string name="suggestion_sticky">Un asistente en %1$s sugiere esta nota adhesiva para la página %2$d de “%3$s”:</string>
+    <string name="suggestion_note">Se coloca en un espacio libre de la página. Después puedes deshacerlo o borrarlo.</string>
+    <string name="suggestion_no">No añadir</string>
+    <string name="suggestion_yes">Añadir</string>
+</resources>

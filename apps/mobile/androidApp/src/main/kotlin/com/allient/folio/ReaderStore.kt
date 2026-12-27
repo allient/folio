@@ -20,6 +20,9 @@ import java.io.Closeable
 import java.security.MessageDigest
 import java.util.UUID
 
+/** Hears of every write to the reader's books, on the thread that made it. [marks]: also what is marked in [book] changed; [inkPage] is the page of ink that was saved, else -1. */
+internal fun interface ReaderWatcher { fun changed(book: String, marks: Boolean, inkPage: Int) }
+
 /** All methods run on a storage dispatcher. Each annotation is committed independently in WAL. */
 internal class ReaderStore(private val context: Context) : Closeable {
     private val helper = object : SQLiteOpenHelper(context, DATABASE, null, 1) {
@@ -40,11 +43,27 @@ internal class ReaderStore(private val context: Context) : Closeable {
     fun annotations(id: String): List<ReaderAnnotation> = buildList {
         helper.readableDatabase.forEachPayload("annotations", "document_id = ? ORDER BY created_at", arrayOf(id)) { add(readAnnotation(it)) }
     }
+    /**
+     * The marks of a book one at a time, and in [ink] the pages that have ink. Ink is known by how its JSON starts, so the
+     * thousands of numbers of its points are never read here.
+     */
+    fun marks(id: String, ink: MutableSet<Int>, action: (ReaderAnnotation) -> Unit) {
+        val db = helper.readableDatabase
+        db.rawQuery("SELECT rowid, substr(payload, 1, 400) FROM annotations WHERE document_id = ? ORDER BY created_at", arrayOf(id)).use { rows ->
+            while (rows.moveToNext()) {
+                val page = InkStart.find(rows.getString(1))?.groupValues?.get(1)?.toIntOrNull()
+                if (page != null) ink += page
+                else db.forEachPayload("annotations", "rowid = ?", arrayOf(rows.getLong(0).toString())) { payload -> readAnnotation(payload).let { if (it.kind == AnnotationKind.INK) ink += it.page else action(it) } }
+            }
+        }
+    }
+    private fun changed(book: String, marks: Boolean, inkPage: Int = -1) { LocalBackupScheduler.changed(context); watchers.forEach { it.changed(book, marks, inkPage) } }
+
     fun saveDocument(doc: ReaderDocument) {
         val values = ContentValues().apply { put("id", doc.id); put("hash", doc.contentHash); put("payload", ReaderJson.document(doc)); put("opened_at", doc.openedAt) }
         // UPDATE, rather than REPLACE, preserves foreign-key children.
         if (helper.writableDatabase.update("documents", values, "id = ?", arrayOf(doc.id)) == 0) helper.writableDatabase.insertOrThrow("documents", null, values)
-        LocalBackupScheduler.changed(context)
+        changed(doc.id, marks = false)
     }
     fun saveAnnotation(annotation: ReaderAnnotation) {
         requireUser(annotation.anchor.length <= 2_000_000 && annotation.note.length <= 100_000 && annotation.quote.length <= 100_000, R.string.error_annotation_too_large) { "Annotation is too large." }
@@ -69,13 +88,17 @@ internal class ReaderStore(private val context: Context) : Closeable {
         helper.writableDatabase.insertWithOnConflict("annotations", null, ContentValues().apply {
             put("id", annotation.id); put("document_id", annotation.documentId); put("payload", ReaderJson.annotation(annotation)); put("created_at", annotation.createdAt)
         }, SQLiteDatabase.CONFLICT_REPLACE).also { check(it != -1L) { "Could not save annotation" } }
-        LocalBackupScheduler.changed(context)
+        changed(annotation.documentId, marks = true, if (annotation.kind == AnnotationKind.INK) annotation.page else -1)
     }
-    fun deleteAnnotation(id: String) { helper.writableDatabase.delete("annotations", "id = ?", arrayOf(id)); LocalBackupScheduler.changed(context) }
+    fun deleteAnnotation(id: String) {
+        val book = helper.readableDatabase.rawQuery("SELECT document_id FROM annotations WHERE id = ?", arrayOf(id)).use { if (it.moveToFirst()) it.getString(0) else null }
+        helper.writableDatabase.delete("annotations", "id = ?", arrayOf(id))
+        if (book != null) changed(book, marks = true) else LocalBackupScheduler.changed(context)
+    }
     fun deleteDocument(id: String) {
         // Keep content-addressed originals for now: an in-flight export or backup may still use them.
         helper.writableDatabase.delete("documents", "id = ?", arrayOf(id))
-        LocalBackupScheduler.changed(context)
+        changed(id, marks = true)
     }
     fun updatePosition(id: String, locator: String, progress: Double) {
         val doc = document(id) ?: return
@@ -199,6 +222,7 @@ internal class ReaderStore(private val context: Context) : Closeable {
     fun restore(version: Int, books: List<JObject>, annotations: ((Int, JObject) -> Unit) -> Unit) {
         require(version in 1..2) { "Unsupported reader backup" }
         val db = helper.writableDatabase
+        var restored = emptyList<String>()
         db.beginTransaction()
         try {
             val existing = documents().associateBy { it.contentHash }
@@ -219,6 +243,7 @@ internal class ReaderStore(private val context: Context) : Closeable {
                 else saveDocument(found.copy(folderId = incoming.folderId))
                 id
             }
+            restored = ids
             var book = -1
             var known = emptySet<String>()
             annotations { index, json ->
@@ -233,11 +258,16 @@ internal class ReaderStore(private val context: Context) : Closeable {
             }
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
+        // What was told while it ran could not be seen by others yet.
+        restored.forEach { changed(it, marks = true) }
     }
     override fun close() { helper.close() }
 
     companion object {
         const val DATABASE = "knotes-reader.db"
+        val watchers = java.util.concurrent.CopyOnWriteArraySet<ReaderWatcher>()
+        /** The start of an ink mark as [ReaderJson.annotation] writes it, up to its page. */
+        private val InkStart = Regex("""^\{"id":"[^"]*","documentId":"[^"]*","kind":"INK","anchor":"\{\\"page\\":(\d+)[,}]""")
         fun readDocument(payload: String) = ReaderJson.readDocument(notebookReader.metadata(payload))
         fun readAnnotation(payload: String) = ReaderJson.readAnnotation(notebookReader.metadata(payload))
         /** Books are streamed to disk and Pdfium renders one page at a time, so size costs storage, not memory. */
