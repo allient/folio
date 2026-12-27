@@ -31,7 +31,13 @@ class RulerTest {
     @Before fun setUp() {
         // Ruler first in the rail, so it shows without scrolling on every device.
         editor.edit().putBoolean("penSeen", true).putBoolean("liveBeautify", false).putBoolean("fingerDrawing", false).putString("railOrder", "Ruler").commit()
-        instrumentation.uiAutomation.setRotation(UiAutomation.ROTATION_FREEZE_0); Thread.sleep(1000)
+        // Portrait, whichever way the device's own screen lies.
+        for (rotation in listOf(UiAutomation.ROTATION_FREEZE_0, UiAutomation.ROTATION_FREEZE_90)) {
+            instrumentation.uiAutomation.setRotation(rotation); Thread.sleep(1500)
+            val picture = instrumentation.uiAutomation.takeScreenshot()
+            val portrait = picture.height > picture.width; picture.recycle()
+            if (portrait) break
+        }
     }
 
     @After fun tearDown() {
@@ -89,6 +95,44 @@ class RulerTest {
         assertTrue("Straight: ${heights.min()} to ${heights.max()}", heights.max() - heights.min() < 3f)
     }
 
+    // Issue #47: the zero is marked, and what lies under the ruler shows while it is moved.
+    @Test fun itsZeroIsMarkedAndItIsSeeThroughWhileHeldInTheScrollLayout() = notebook("Scroll", paper = "dark") {
+        zeroAndHolding { shared().let { Triple(it.ruler, it.origin.x, it.origin.y) } }
+    }
+
+    @Test fun itsZeroIsMarkedAndItIsSeeThroughWhileHeldOnASinglePage() = notebook("Single Page", paper = "dark") {
+        zeroAndHolding { pages().first().let { view -> where(view).let { Triple(view.ruler, it.left.toFloat(), it.top.toFloat()) } } }
+    }
+
+    private fun zeroAndHolding(place: () -> Triple<Ruler, Float, Float>) {
+        tap("rail-ruler"); Thread.sleep(1200)
+        val (ruler, left, top) = place()
+        val x = left + ruler.cx + ruler.thickness * .7f; val y = top + ruler.cy
+        // On dark paper: the lightest pixel of a stretch of the band between the buttons and a handle is its own fill.
+        fun fill(): Int = picture { p -> (0..40).maxOf { android.graphics.Color.red(p.getPixel((x - 40 + it * 2).toInt(), (top + ruler.cy).toInt())) } }
+        fun marked(): Boolean = picture { p ->
+            listOf(0f, -.4f, .4f).all { across ->
+                val c = p.getPixel((left + ruler.cx).toInt(), (top + ruler.cy + across * ruler.thickness).toInt())
+                android.graphics.Color.green(c) - android.graphics.Color.red(c) > 40
+            }
+        }
+        assertTrue("Zero is marked at both edges and in the middle", marked())
+        val resting = fill()
+        assertTrue("Solid at rest: $resting", resting > 200)
+        val down = SystemClock.uptimeMillis()
+        touch(down, MotionEvent.ACTION_DOWN, x, y); touch(down, MotionEvent.ACTION_MOVE, x, y + 40f); Thread.sleep(500)
+        val held = fill(); val markedHeld = marked()
+        touch(down, MotionEvent.ACTION_UP, x, y + 40f); Thread.sleep(500)
+        assertTrue("See-through while held: $held, at rest $resting", held < resting - 60)
+        assertTrue("Zero stays marked while held", markedHeld)
+        assertEquals("Solid again when let go", resting.toFloat(), fill().toFloat(), 6f)
+    }
+
+    private fun <T> picture(read: (android.graphics.Bitmap) -> T): T {
+        val picture = instrumentation.uiAutomation.takeScreenshot()
+        return try { read(picture) } finally { picture.recycle() }
+    }
+
     private fun shared() = requireNotNull(pages().first().documentRuler)
     /** Whether the ruler is really on the screen: a wide band of its own colour, whatever the page is showing. */
     private fun seen(): Boolean {
@@ -103,10 +147,10 @@ class RulerTest {
     }
     private fun where(view: View) = IntArray(2).let { at -> instrumentation.runOnMainSync { view.getLocationOnScreen(at) }; Rect(at[0], at[1], at[0] + view.width, at[1] + view.height) }
 
-    private fun notebook(layout: String, block: () -> Unit) {
+    private fun notebook(layout: String, paper: String = "", block: () -> Unit) {
         val storage = NotebookStorage(context)
         storage.save(storage.load().filterNot { it.id == id } + Notebook(id = id, title = "Ruler probe", updatedAt = System.currentTimeMillis() + 100_000,
-            pages = List(3) { NotebookPage(texts = listOf(InkText(text = "$it", x = .05f, y = .02f, size = 12f))) }))
+            pages = List(3) { NotebookPage(paperColor = paper, texts = listOf(InkText(text = "$it", x = .05f, y = .02f, size = 12f))) }))
         editor.edit().putString("pageLayout", layout).commit()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             screen = scenario

@@ -16,6 +16,10 @@ Lasso handwriting and tap **Convert to text**, the first button of the selection
 
 `HandwritingLayout` groups strokes into written lines and reads them one at a time, keeping the breaks. The text size follows the height of a line. Page text only breaks where it has a newline, so conversion and the **Text box** editor write breaks into long lines to keep them inside the page.
 
+## Search your handwriting
+
+Turn on **Preferences → Search handwriting**. The library search then finds notebooks by what you wrote in them, and **More → Search** inside a notebook lists the pages, with the words around the match. Pages are read on the device, in the last handwriting language chosen; the first time, its model is downloaded. A page is read again only when its writing changes.
+
 ## Fonts
 
 **Font** (the same row in Convert to text and in the Text box editor, with a name search) offers Sans, Serif, Mono and eighteen handwritten faces: Excalifont, Caveat, Patrick Hand, Kalam, Architects Daughter, Indie Flower, Shadows Into Light, Gochi Hand, Handlee, Dancing Script, Great Vibes, Sacramento, Courgette, Pacifico, Delius, Neucha, Nothing You Could Do and Covered By Your Grace. All are under the SIL Open Font License; the licence texts are in `androidApp/src/main/assets/fonts/hand`. Excalifont is Excalidraw's web font unpacked to TTF.
@@ -30,6 +34,10 @@ Open **Font** in Convert to text, Beautify or the text box editor and tap **Add 
 - **A font file:** tap **Use a font file** for the steps: open Google Fonts (or another font site), tap **Get font** and **Download all**, then come back and tap **Choose the file**. The downloaded ZIP works as it is, up to 100 MB: Folio adds the regular style of each font in it. A TrueType (`.ttf`) or OpenType (`.otf`) file also works, up to 20 MB. Use only fonts you have the right to use.
 
 The font stays on your device. Removing it from the list does not change notes already written with it. Backups include the fonts your notes use; keep your original files, because fonts you have not used are not backed up.
+
+## Keep letters as ink
+
+In Convert to text, turn on **Keep letters as ink** before **Replace**: the words take the chosen font, but each letter is ink you can select, move and erase on its own. The words can't be edited as text afterwards.
 
 ## Beautify while writing
 

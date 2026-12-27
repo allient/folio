@@ -63,4 +63,25 @@ class InkSearchIndexTest {
         val edited = note.copy(pages = listOf(page.copy(strokes = listOf(stroke().copy(id = "same", points = listOf(InkPoint(.1f, .1f, .5f), InkPoint(.4f, .3f, .5f)))))))
         assertEquals("after", run(listOf(edited)) { "after" }.first[note.id])
     }
+
+    @Test fun anOpenNotebookShowsWhatIsKnownThenEachPageAndLeavesTheOthersAlone() {
+        val known = NotebookPage(strokes = listOf(stroke()))
+        val fresh = NotebookPage(strokes = listOf(stroke()))
+        val other = Notebook(title = "Other", pages = listOf(NotebookPage(strokes = listOf(stroke()))))
+        val note = Notebook(title = "A", pages = listOf(known))
+        run(listOf(note, other)) { "cell" }
+        val shown = mutableListOf<Map<String, String>>()
+        val grown = note.copy(pages = listOf(known, fresh))
+        runBlocking { index.updateNotebook(grown, "en-US", { "atom" }) { shown += it } }
+        assertEquals(mapOf(known.id to "cell"), shown.first())
+        assertEquals(mapOf(known.id to "cell", fresh.id to "atom"), shown.last())
+        assertEquals("The library reads nothing again", 0, run(listOf(grown, other)) { "x" }.second)
+    }
+
+    @Test fun theExcerptIsTheWordsAroundTheMatch() {
+        assertEquals("…b hello c…", matchExcerpt("aaa b Hello c ddd".replace("Hello", "hello"), " HELLO ", around = 2))
+        assertEquals("hello", matchExcerpt("hello", "hello"))
+        assertEquals(null, matchExcerpt("hello", "bye"))
+        assertEquals(null, matchExcerpt("hello", " "))
+    }
 }

@@ -146,6 +146,9 @@ visible PDF content on a worker and trim blank margins (including scanned pages)
 fits that content within the viewport; Fit Width fills its width. Reset clears fitting and
 manual crop and returns to Normal. Reset Zoom clears zoom while retaining crop/fit settings.
 
+Scrolling View opens with the whole page on screen, also in landscape, and remembers the last zoom you used there,
+apart from the zoom of single pages. Pinch or **Zoom In** for bigger text; **Fit Width** fills the width.
+
 ## PDF ink with notebook pens
 
 The drawing bar uses the notebook's shared brush presets (`editor` preferences, `BrushPresetBar`,

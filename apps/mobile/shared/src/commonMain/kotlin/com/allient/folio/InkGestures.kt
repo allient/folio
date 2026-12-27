@@ -42,6 +42,33 @@ fun recognizeShape(points: FloatArray, minSize: Float): FloatArray? {
     return if (gap > path.diagonal * .25f) straightLine(path) else closedShape(path)
 }
 
+/**
+ * The arrow a stroke drawn without lifting stands for (its tail and tip: x, y, x, y), or null: a nearly straight shaft and,
+ * from its tip, a head that falls back on both sides of it (issue #45). Level or upright when nearly so, like a line.
+ */
+fun recognizeArrow(points: FloatArray, minSize: Float): FloatArray? {
+    if (points.size < 8) return null
+    val path = Path(points)
+    val ax = path.x(0); val ay = path.y(0)
+    val tip = (0 until path.count).maxBy { hypot(path.x(it) - ax, path.y(it) - ay) }
+    val tx = path.x(tip); val ty = path.y(tip)
+    val shaft = hypot(tx - ax, ty - ay)
+    if (tip == 0 || shaft < minSize || !shaft.isFinite()) return null
+    val line = straightLine(Path(points.copyOfRange(0, (tip + 1) * 2))) ?: return null
+    val ux = (tx - ax) / shaft; val uy = (ty - ay) / shaft
+    var left = 0f; var right = 0f
+    for (i in tip + 1 until path.count) {
+        val dx = path.x(i) - tx; val dy = path.y(i) - ty
+        val back = -(dx * ux + dy * uy)
+        val side = dy * ux - dx * uy
+        // A head is short and lies behind the tip; anything else after the shaft is more drawing.
+        if (hypot(dx, dy) > shaft * .5f || back < -shaft * .05f) return null
+        if (back > abs(side) * .2f) { left = max(left, -side); right = max(right, side) }
+    }
+    val least = max(shaft * .05f, minSize * .12f)
+    return if (left >= least && right >= least) line else null
+}
+
 private fun straightLine(path: Path): FloatArray? {
     val ax = path.x(0); val ay = path.y(0)
     var bx = path.x(path.count - 1); var by = path.y(path.count - 1)

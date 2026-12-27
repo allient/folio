@@ -141,6 +141,7 @@
     <string name="tools_hw_select_first">Primeiro selecione a escrita com o laço.</string>
     <string name="tools_hw_text">Texto</string>
     <string name="tools_hw_replace">Substituir escrita</string>
+    <string name="tools_hw_ink_detail">Selecione, mova e apague cada letra separadamente</string>
     <string name="tools_hw_add_as_text">Adicionar como texto</string>
     <string name="tools_hw_language_title">Idioma da escrita</string>
     <string name="tools_hw_all_languages">Todos os idiomas</string>

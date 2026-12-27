@@ -193,12 +193,14 @@ private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { conti
  * replaces the handwriting with a text box ([onReplace]) or adds the text next to it ([onAdd]). [paper] is the page's colour, for the sample.
  */
 @Composable
-internal fun ConvertToTextPanel(strokes: List<InkStroke>, paper: String, onReplace: (String, FontChoice) -> Unit, onAdd: (String, FontChoice) -> Unit,
+internal fun ConvertToTextPanel(strokes: List<InkStroke>, paper: String, onReplace: (String, FontChoice, Boolean) -> Unit, onAdd: (String, FontChoice) -> Unit,
                                 /** Replaces the writing with a code block of the text, when the host offers it. */
                                 onCode: ((String) -> Unit)? = null) {
     val context = LocalContext.current
     var font by remember { mutableStateOf(HandFont.saved(context)) }
     fun pick(choice: FontChoice) { font = choice; HandFont.save(context, choice) }
+    val editor = remember { context.getSharedPreferences("editor", android.content.Context.MODE_PRIVATE) }
+    var asInk by remember { mutableStateOf(editor.getBoolean("convertInk", false)) }
     val resources = LocalResources.current
     var language by remember { mutableStateOf(HandwritingRecognizer.language(context)) }
     // Detection runs once per selection and never after the user picked a language here.
@@ -273,10 +275,12 @@ internal fun ConvertToTextPanel(strokes: List<InkStroke>, paper: String, onRepla
         }
         // Beautify: the converted text can take any font, handwritten ones included.
         FontSelector(font, ::pick, sample = text)
+        // As in Beautify while writing: each letter a shape of ink, to select, move and erase on its own (issue #45).
+        ToolToggle(stringResource(R.string.editor_beautify_ink), stringResource(R.string.tools_hw_ink_detail), asInk) { asInk = it; editor.edit().putBoolean("convertInk", it).apply() }
         // As it will look on the page: the colour of the writing, which the text takes, on the page's own paper (never the theme's, issue #35).
         if (text.isNotBlank()) ConvertedSample(text.trim(), font, strokes.firstOrNull()?.color ?: PagePaper.inkOn(paper, 0xFF232927.toInt()), paper)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = { onReplace(text.trim(), font) }, enabled = text.isNotBlank(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.tools_hw_replace), maxLines = 1) }
+            Button(onClick = { onReplace(text.trim(), font, asInk) }, enabled = text.isNotBlank(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.tools_hw_replace), maxLines = 1) }
             OutlinedButton(onClick = { onAdd(text.trim(), font) }, enabled = text.isNotBlank(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.tools_hw_add_as_text), maxLines = 1) }
         }
         if (onCode != null) TextButton(onClick = { onCode(text.trimEnd()) }, enabled = text.isNotBlank(), modifier = Modifier.heightIn(min = 48.dp).testTag("convert-code")) {
@@ -285,6 +289,16 @@ internal fun ConvertToTextPanel(strokes: List<InkStroke>, paper: String, onRepla
     }
 
     if (choosing) LanguagePickerDialog(language, recent, ::choose, { choosing = false })
+}
+
+/** [page] with [strokes] replaced by [box], or by its letters as ink ([asInk]), and the ids of those letters. */
+internal fun replaceHandwriting(page: NotebookPage, strokes: List<InkStroke>, box: InkText, asInk: Boolean, shape: Float): Pair<NotebookPage, Set<String>> {
+    val replaced = strokes.map { it.id }.toSet()
+    val rest = page.strokes.filterNot { it.id in replaced }
+    val letters = if (asInk && strokes.isNotEmpty()) HandwritingLayout.glyphs(box, strokes.first(), shape) else emptyList()
+    // A face with no outlines (emoji) has no letters to cut: the text box keeps the words.
+    if (letters.isEmpty()) return page.copy(strokes = rest, texts = page.texts + box) to emptySet()
+    return page.copy(strokes = rest + letters) to letters.map { it.id }.toSet()
 }
 
 @Composable

@@ -141,6 +141,7 @@
     <string name="tools_hw_select_first">Wähle zuerst Handschrift mit dem Lasso aus.</string>
     <string name="tools_hw_text">Text</string>
     <string name="tools_hw_replace">Handschrift ersetzen</string>
+    <string name="tools_hw_ink_detail">Jeden Buchstaben einzeln auswählen, bewegen und radieren</string>
     <string name="tools_hw_add_as_text">Als Text hinzufügen</string>
     <string name="tools_hw_language_title">Sprache der Handschrift</string>
     <string name="tools_hw_all_languages">Alle Sprachen</string>

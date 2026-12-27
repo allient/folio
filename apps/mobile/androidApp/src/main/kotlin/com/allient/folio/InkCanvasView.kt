@@ -36,10 +36,12 @@ internal enum class CanvasMode { Write, Lasso, MoveSelection, Shape, Pan, FreeZo
 internal enum class LassoKind { Smart, Freeform, Rectangle }
 internal enum class EraserMode(val label: String) { Pixel("Pixel Eraser"), Stroke("Stroke Eraser"), Lasso("Lasso Eraser") }
 
-private const val SHAPE_HOLD_MS = 600L
 /** A second finger this soon after the first makes the gesture a pinch or a scroll, whatever the first one did. */
 private const val PINCH_JOIN_MS = 200L
 private const val SHAPE_MIN_DP = 48f
+/** A light touch in a stroke this short, and above this part of the pressure threshold, does not end it. */
+private const val LIGHT_MS = 120L
+private const val LIGHT_PART = .25f
 private const val SCRIBBLE_MIN_DP = 24f
 /** Shortest highlighter mark Straight highlighter straightens (a dab stays a dab). */
 private const val STRAIGHT_MIN_DP = 16f
@@ -128,7 +130,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     }
     /** Drops whatever the current gesture was doing, unsaved. */
     private fun abortGesture() {
-        cancelLongPressPicker()
+        cancelLongPressPicker(); removeCallbacks(shapeHold); removeCallbacks(eraseHold)
         pinPending = false; removeCallbacks(addPinRunnable)
         activePoints.clear(); ink.clearLive(); if (Build.VERSION.SDK_INT >= 29) frontInk?.cancelActive(); shapeStart = null; shapeEnd = null; lasso.clear(); movingSelection = false
         connect.cancel()
@@ -579,10 +581,17 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     var penButtons = PenButtonSettings()
     /** The pen held still at the end of a stroke draws the line or shape neatly ([recognizeShape]). */
     var holdForShapes = false
+    /** The pen held still where it lands, before it draws, erases until it lifts; the pen comes back for the next stroke (issue #45). */
+    var holdErases = false
+    /** How long "held still" is, for both gestures. */
+    var holdMillis = HoldGestures.DEFAULT_MILLIS
+    private val eraseHold = Runnable { eraseHeldTouch() }
     /** Highlighter marks that are nearly straight become straight lines with round ends when the pen lifts. */
     var straightHighlighter = false
     /** A back-and-forth stroke of a writing pen over ink erases it ([crossesOut]). */
     var scribbleErases = false
+    /** A scribble erased something (after the change was reported). */
+    var onScribbleErased: () -> Unit = {}
     /** During playback of a recording, the strokes not written yet at that moment: drawn faded, never changed. */
     var unwritten: Set<String> = emptySet()
         set(value) { if (field != value) { field = value; invalidate() } }
@@ -1804,7 +1813,32 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         return Offset(x / event.pointerCount, y / event.pointerCount)
     }
 
-    private fun sample(point: Offset, raw: Float, eventTime: Long, rawTilt: Float = 0f) {
+    private class LightSample(val point: Offset, val raw: Float, val time: Long, val tilt: Float)
+    /** Samples under the [threshold] in the middle of a stroke, kept until it is clear whether the pen presses on (see [holdLight]). */
+    private val lightSamples = ArrayList<LightSample>()
+
+    /**
+     * The pen is often light for a moment on the curves of a small "8" or "S", and ending the stroke there left gaps
+     * (issue #28). Such samples wait: when the pen presses again soon they join the stroke, and when it lifts they are
+     * dropped, so a stroke gets no tail. True: the sample waits.
+     */
+    private fun holdLight(point: Offset, raw: Float, eventTime: Long, rawTilt: Float): Boolean {
+        if (activePoints.isEmpty() || gestureMode != CanvasMode.Write || activeBrush.eraser) { lightSamples.clear(); return false }
+        val onPage = point.x.isFinite() && point.y.isFinite() && (infiniteCanvas || (point.x in 0f..1f && point.y in 0f..1f))
+        val soon = lightSamples.isEmpty() || eventTime - lightSamples.first().time <= LIGHT_MS
+        if (onPage && soon && raw > threshold) {
+            val waiting = lightSamples.toList(); lightSamples.clear()
+            waiting.forEach { sample(it.point, it.raw, it.time, it.tilt, light = true) }
+            return false
+        }
+        if (onPage && soon && raw > threshold * LIGHT_PART) { lightSamples += LightSample(point, raw, eventTime, rawTilt); return true }
+        // Too long or too light: that was the end of the stroke, and a firm sample begins the next one.
+        if (lightSamples.isNotEmpty()) { lightSamples.clear(); commitSegment() }
+        return false
+    }
+
+    /** [light]: a sample under the threshold that belongs to the stroke all the same. */
+    private fun sample(point: Offset, raw: Float, eventTime: Long, rawTilt: Float = 0f, light: Boolean = false) {
         if (gestureMode == CanvasMode.Pan) {
             panX += point.x - lastPosition.x
             if (penState == null) panY += point.y - lastPosition.y
@@ -1813,6 +1847,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             lastPosition = point
             return
         }
+        if (!light && holdLight(point, raw, eventTime, rawTilt)) return
         val drawingContact = gestureMode == CanvasMode.Write || gestureMode == CanvasMode.Shape
         if (!drawingContact && (raw <= threshold || !raw.isFinite())) {
             // The pressure filter covers every pen action. A hovering or too-light pen must not move,
@@ -1823,7 +1858,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             if (point.x.isFinite() && point.y.isFinite()) lastPosition = point
             return
         }
-        if ((drawingContact && (raw <= threshold || !raw.isFinite())) || !point.x.isFinite() || !point.y.isFinite() ||
+        if ((drawingContact && !light && (raw <= threshold || !raw.isFinite())) || !point.x.isFinite() || !point.y.isFinite() ||
             (!infiniteCanvas && !movingSelection && (point.x !in 0f..1f || point.y !in 0f..1f))) {
             // A faulty stylus can keep emitting MOVE after lift. Finish this drag once
             // and wait for a new contact instead of turning the remaining MOVE into a lasso.
@@ -1860,6 +1895,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                     val elapsed = maxOf((eventTime - segmentStartedAt).coerceAtLeast(0), (activePoints.lastOrNull()?.elapsedMillis ?: -1L) + 1)
                     val accepted = InkPoint(point.x, point.y, pressure, elapsed)
                     activePoints += accepted
+                    if (holdErases) watchEraseHold(point)
                     if (holdForShapes) watchHold(point)
                     if (Build.VERSION.SDK_INT >= 29 && (frontInk?.hasActive == true || (activePoints.size == 1 && canUseFrontInk()))) {
                         frontInk?.append(accepted, activeBrush, width, documentHeight, zoomValue, drawnPan(panX), drawnPan(panY))
@@ -2221,7 +2257,26 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         val moved = hypot((point.x - holdAnchor.x) * width, (point.y - holdAnchor.y) * documentHeight) * zoomValue
         if (activePoints.size > 1 && moved <= ViewConfiguration.get(context).scaledTouchSlop) return
         holdAnchor = point
-        removeCallbacks(shapeHold); postDelayed(shapeHold, SHAPE_HOLD_MS)
+        removeCallbacks(shapeHold); postDelayed(shapeHold, holdMillis)
+    }
+    /** Waits for the hold from the moment the pen lands; the first move past the touch slop makes the touch a stroke. */
+    private fun watchEraseHold(point: Offset) {
+        if (activePoints.size == 1) { removeCallbacks(eraseHold); postDelayed(eraseHold, holdMillis); return }
+        val start = activePoints.first()
+        val moved = hypot((point.x - start.x) * width, (point.y - start.y) * documentHeight) * zoomValue
+        if (moved > ViewConfiguration.get(context).scaledTouchSlop) removeCallbacks(eraseHold)
+    }
+    /** Internal for tests: a detached view runs no delayed work. */
+    internal fun eraseHeldTouch() {
+        if (!holdErases || activePointerId == MotionEvent.INVALID_POINTER_ID || gestureMode != CanvasMode.Write || activeBrush.eraser || activePoints.isEmpty()) return
+        val start = activePoints.first(); val slop = ViewConfiguration.get(context).scaledTouchSlop
+        if (activePoints.any { hypot((it.x - start.x) * width, (it.y - start.y) * documentHeight) * zoomValue > slop }) return
+        removeCallbacks(shapeHold); cancelLongPressPicker()
+        discardLiveStroke()
+        activeBrush = brushes.first { it.eraser }; rulerSnapSide = 0
+        lastEraserPoint = null; eraserCursor = lastPosition
+        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        postInvalidateOnAnimation()
     }
     /** How far from a stroke's box the Fill tool can still be over it (`InkGeometry.nearBounds` pads by the width). */
     private fun fillReach() = strokeIndex.widest(strokes) / 600f
@@ -2232,18 +2287,29 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     /** Internal for tests: a detached view runs no delayed work. */
     internal fun snapHeldShape() {
         if (activePointerId == MotionEvent.INVALID_POINTER_ID || gestureMode != CanvasMode.Write || activeBrush.eraser || activePoints.isEmpty()) return
-        val outline = recognizeShape(pagePixels(activePoints), dp(SHAPE_MIN_DP) / zoomValue) ?: return
+        val drawn = pagePixels(activePoints)
+        val arrow = if (activeBrush.name == "Highlighter") null else recognizeArrow(drawn, dp(SHAPE_MIN_DP) / zoomValue)
+        val outline = arrow ?: recognizeShape(drawn, dp(SHAPE_MIN_DP) / zoomValue) ?: return
         // A highlighter stays a highlighter: a line keeps its colour and width, made straight; other shapes stay ink.
         if (activeBrush.name == "Highlighter" && outline.size != 4) return
         val pressures = activePoints.map { it.pressure }
         discardLiveStroke()
         val points = List(outline.size / 2) { InkPoint(outline[it * 2] / width, outline[it * 2 + 1] / documentHeight, SolidPen.EDGE) }
         val shape = if (activeBrush.name == "Highlighter") highlighterLine(outline, pressures.average().toFloat())
-            else makeStroke(points).copy(engine = "shape-v1", brush = "Fineliner")
+            else if (arrow != null) heldArrow(arrow) else makeStroke(points).copy(engine = "shape-v1", brush = "Fineliner")
         strokes = strokes + shape; onStrokesChanged(strokes)
         if (fingerStroke) rememberFingerStroke(shape)
         // The gesture is over: further movement before the pen lifts draws nothing.
         finishGesture()
+    }
+    /** The Shapes tool's own arrow along [line] (page pixels), holding the shapes it starts or ends at, as if drawn with that tool. */
+    private fun heldArrow(line: FloatArray): InkStroke {
+        val from = Offset(line[0], line[1]); val to = Offset(line[2], line[3])
+        val plain = makeStroke(emptyList()).copy(variant = "")
+        connect.joined(ShapeKind.Arrow, from, to) { plain }?.let { return it }
+        val outline = ShapeGeometry.coded(ShapeKind.Arrow, Offset(from.x / width, from.y / documentHeight), Offset(to.x / width, to.y / documentHeight),
+            width.toFloat(), documentHeight.toFloat(), unbounded = infiniteCanvas)
+        return plain.copy(points = outline.map { (at, code) -> InkPoint(at.x, at.y, code) }, engine = "shape-v1", brush = "Fineliner")
     }
     /** With Straight highlighter on, a nearly straight highlighter mark as a straight one (null when it is not one). */
     private fun straightHighlight(stroke: InkStroke): InkStroke? {
@@ -2287,6 +2353,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             textContent = textContent.filterNot { it.id in crossedTexts }; contentChanged()
             onGroupChanged(strokes, textContent, imageContent, blockContent)
         }
+        onScribbleErased()
         return true
     }
     private fun commitSegment() {
@@ -2329,7 +2396,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     /** The tools in which a selection shows its handles. */
     private val connectMode get() = mode == CanvasMode.Lasso || mode == CanvasMode.MoveSelection || mode == CanvasMode.Shape || (mode == CanvasMode.Write && !brush.eraser)
     private fun finishGesture() {
-        connect.cancel()
+        connect.cancel(); removeCallbacks(shapeHold); removeCallbacks(eraseHold)
         commitSegment(); commitShape(); finishLasso(); publishDrag(); publishObjects(); movingSelection = false
         activePointerId = MotionEvent.INVALID_POINTER_ID; lastEraserPoint = null; eraserCursor = null
         publishEdits(); resizingSelection = false; rotatingSelection = false; stretchAxis = 0; rulerSnapSide = 0; postInvalidateOnAnimation()

@@ -296,10 +296,11 @@ internal fun NotebookEditor(
     var eraseActiveLayerOnly by remember { mutableStateOf(preferences.getBoolean("eraseActiveLayerOnly", true)) }
     var unwritten by remember { mutableStateOf(emptySet<String>()) }
     var holdForShapes by remember { mutableStateOf(preferences.getBoolean("holdForShapes", false)) }
-    var scribbleErases by remember { mutableStateOf(preferences.getBoolean("scribbleErases", false)) }
+    var holds by rememberHoldGestures(preferences)
+    val scribble = remember { ScribbleErase(preferences) }
     var straightHighlighter by remember { mutableStateOf(preferences.getBoolean("straightHighlighter", false)) }
-    LaunchedEffect(holdForShapes, scribbleErases, straightHighlighter) {
-        preferences.edit().putBoolean("holdForShapes", holdForShapes).putBoolean("scribbleErases", scribbleErases).putBoolean("straightHighlighter", straightHighlighter).apply()
+    LaunchedEffect(holdForShapes, straightHighlighter) {
+        preferences.edit().putBoolean("holdForShapes", holdForShapes).putBoolean("straightHighlighter", straightHighlighter).apply()
     }
     var autoReturnToPen by remember { mutableStateOf(preferences.getBoolean("autoReturnToPen", false)) }
     var lassoKind by remember { mutableStateOf(LassoKind.Freeform) }
@@ -1373,10 +1374,11 @@ internal fun NotebookEditor(
                     fun textBox(text: String, below: Boolean, choice: FontChoice) =
                         handwritingTextBox(context, strokes, text, below, choice, notebook.infiniteCanvas, canvas?.pageShape ?: 1.6f)
                     ConvertToTextPanel(strokes, page.paperColor,
-                        onReplace = { text, choice ->
+                        onReplace = { text, choice, asInk ->
                             canvas?.flushInput()
-                            applyPage(page.copy(strokes = page.strokes.filterNot { stroke -> strokes.any { it.id == stroke.id } }, texts = page.texts + textBox(text, below = false, choice)))
-                            selectedIds = emptySet(); sheet = null
+                            val (changed, letters) = replaceHandwriting(page, strokes, textBox(text, below = false, choice), asInk, canvas?.pageShape ?: 1.6f)
+                            beautifyHandled += letters
+                            applyPage(changed); selectedIds = letters; sheet = null
                         },
                         onAdd = { text, choice -> canvas?.flushInput(); applyPage(page.copy(texts = page.texts + textBox(text, below = true, choice))); sheet = null },
                         onCode = { text ->
@@ -1768,8 +1770,9 @@ internal fun NotebookEditor(
                     ToolToggle(stringResource(R.string.editor_swipe_pages), "", horizontalPageSwipe, { horizontalPageSwipe = it })
                     ToolToggle(stringResource(R.string.editor_long_press_select), "", longPressSelectEnabled, { longPressSelectEnabled = it })
                     ToolToggle(stringResource(R.string.editor_hold_for_shapes), stringResource(R.string.editor_hold_for_shapes_detail), holdForShapes, { holdForShapes = it })
+                    HoldGestureSettings(holds, holdForShapes) { holds = it }
                     ToolToggle(stringResource(R.string.editor_straight_highlighter), stringResource(R.string.editor_straight_highlighter_detail), straightHighlighter, { straightHighlighter = it })
-                    ToolToggle(stringResource(R.string.editor_scribble_erase), stringResource(R.string.editor_scribble_erase_detail), scribbleErases, { scribbleErases = it })
+                    ToolToggle(stringResource(R.string.editor_scribble_erase), stringResource(R.string.editor_scribble_erase_detail), scribble.on, { scribble.turn(it) })
                     PenButtonsSettings(penButtons, { penButtons = it }, Modifier.padding(vertical = 8.dp))
                 }
                 "customize toolbar" -> {
@@ -1807,12 +1810,7 @@ internal fun NotebookEditor(
                         ToolToggle(stringResource(R.string.editor_single_finger_scroll), stringResource(R.string.editor_single_finger_scroll_detail), singleFingerSwipe, { singleFingerSwipe = it })
                     }
                 }
-                "search" -> {
-                    OutlinedTextField(draft, { draft = it }, label = { Text(stringResource(R.string.editor_search_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    val results = notebook.pages.filter { item -> draft.isNotBlank() && (item.outline + " " + item.texts.joinToString(" ") { it.text } + " " + item.strokes.flatMap { it.tags }.joinToString(" ")).contains(draft, ignoreCase = true) }
-                    results.forEach { item -> ToolAction(InkIcon.Pages, stringResource(R.string.editor_page_number, notebook.pages.indexOf(item) + 1), item.outline.ifBlank { null }) { pageIndex = notebook.pages.indexOf(item); sheet = null } }
-                    Text(if (draft.isNotBlank() && results.isEmpty()) stringResource(R.string.editor_search_no_matches) else stringResource(R.string.editor_search_help), fontSize = 11.sp, color = ChromeMuted)
-                }
+                "search" -> NotebookSearchPanel(notebook, draft, { draft = it }) { pageIndex = it; sheet = null }
                 "more" -> {
                     ToolToggle(stringResource(R.string.editor_show_note_tabs), stringResource(R.string.editor_show_note_tabs_detail), showNoteTabs, {
                         showNoteTabs = it; preferences.edit().putBoolean("showNoteTabs", it).apply()
@@ -1947,6 +1945,9 @@ internal fun NotebookEditor(
                         if (selectedBrush.eraser && mode == CanvasMode.Write) sheet = "eraser" else selectEraser()
                     }, selected = selectedBrush.eraser && mode == CanvasMode.Write && sheet == null, tag = english.getString(R.string.editor_eraser), buttonSize = 48.dp)
                 }
+                val scribbleSign: @Composable () -> Unit = {
+                    ScribbleSign(scribble, undoStack.lastOrNull(), ::undo, tag = english.getString(R.string.editor_scribble_erase))
+                }
                 val historyAndPages: @Composable () -> Unit = {
                     InkToolButton(InkIcon.Undo, stringResource(R.string.editor_undo), ::undo, enabled = undoStack.isNotEmpty(), tag = english.getString(R.string.editor_undo), buttonSize = 48.dp)
                     InkToolButton(InkIcon.Redo, stringResource(R.string.editor_redo), ::redo, enabled = redoStack.isNotEmpty(), tag = english.getString(R.string.editor_redo), buttonSize = 48.dp)
@@ -1973,6 +1974,7 @@ internal fun NotebookEditor(
                         penStrip(Modifier.weight(1f))
                         ChromeDivider()
                         eraserButton()
+                        scribbleSign()
                         saveRetry()
                     }
                 } else Row(Modifier.fillMaxWidth().height(54.dp).background(FolioColors.Surface), verticalAlignment = Alignment.CenterVertically) {
@@ -1983,6 +1985,7 @@ internal fun NotebookEditor(
                     penStrip(Modifier.weight(1f))
                     ChromeDivider()
                     eraserButton()
+                    scribbleSign()
                     historyAndPages()
                     saveRetry()
                     Spacer(Modifier.width(3.dp))
@@ -2066,7 +2069,7 @@ internal fun NotebookEditor(
                                             shapeLineStyle = shapeLineStyle, fillColor = fillColor, eraserMode = eraserMode, eraserWidth = eraserWidth,
                                             eraseActiveLayerOnly = eraseActiveLayerOnly, lassoKind = lassoKind, fingerDrawing = fingerDrawing, pinchToZoom = pinchToZoom,
                                             penButtons = penButtons, onPenButton = { penButton(it) },
-                                            holdForShapes = holdForShapes, scribbleErases = scribbleErases, straightHighlighter = straightHighlighter, unwritten = unwritten,
+                                            holdForShapes = holdForShapes, holds = holds, scribble = scribble, straightHighlighter = straightHighlighter, unwritten = unwritten,
                                             activeLayerId = if (model.id == page.id) activeLayer else model.layers.takeIf { it.isNotEmpty() }?.let(::startLayer) ?: "ink",
                                             selectedIds = if (model.id == page.id) selectedIds else emptySet(),
                                             onVerticalFingerScroll = ::scrollPages, onVerticalFingerScrollEnd = ::releaseScrollPull,
@@ -2181,7 +2184,7 @@ internal fun NotebookEditor(
                                         view.layers = page.layers; view.activeLayerId = activeLayer; view.template = page.template; view.paperColor = page.paperColor
                                         view.fingerDrawing = fingerDrawing; view.pinchToZoomEnabled = pinchToZoom
                                         view.penButtons = penButtons; view.onPenButton = { penButton(it) }
-                                        view.holdForShapes = holdForShapes; view.scribbleErases = scribbleErases; view.straightHighlighter = straightHighlighter
+                                        view.holdForShapes = holdForShapes; view.holdErases = holds.erases; view.holdMillis = holds.millis; view.scribbleErases = scribble.on; view.onScribbleErased = scribble::erased; view.straightHighlighter = straightHighlighter
                                         view.unwritten = unwritten
                                         view.onPenDown = { if (FingerDrawing.penUsed(preferences)) { fingerDrawing = false; android.widget.Toast.makeText(context, R.string.pen_detected_finger_writing_off, android.widget.Toast.LENGTH_LONG).show() } }
                                         view.singlePageFingerSwipeEnabled = effectivePageLayout == "Single Page" && !notebook.infiniteCanvas && horizontalPageSwipe
@@ -2565,7 +2568,8 @@ private fun NotebookPageCanvas(
     penButtons: PenButtonSettings,
     onPenButton: (PenClickAction) -> Unit,
     holdForShapes: Boolean,
-    scribbleErases: Boolean,
+    holds: HoldGestures,
+    scribble: ScribbleErase,
     straightHighlighter: Boolean,
     unwritten: Set<String>,
     pinchToZoom: Boolean,
@@ -2630,7 +2634,7 @@ private fun NotebookPageCanvas(
                 view.layers = model.layers; view.activeLayerId = activeLayerId; view.template = model.template; view.paperColor = model.paperColor
                 view.fingerDrawing = fingerDrawing; view.pinchToZoomEnabled = pinchToZoom; view.singleFingerVerticalSwipe = swipeEnabled
                 view.penButtons = penButtons; view.onPenButton = onPenButton
-                view.holdForShapes = holdForShapes; view.scribbleErases = scribbleErases; view.straightHighlighter = straightHighlighter; view.unwritten = unwritten
+                view.holdForShapes = holdForShapes; view.holdErases = holds.erases; view.holdMillis = holds.millis; view.scribbleErases = scribble.on; view.onScribbleErased = scribble::erased; view.straightHighlighter = straightHighlighter; view.unwritten = unwritten
                 view.twoFingerVerticalScroll = stackedCanvas
                 view.singlePageFingerSwipeEnabled = pageSwipeEnabled; view.onHorizontalFingerSwipe = onHorizontalFingerSwipe
                 view.longPressSelectEnabled = longPressSelectEnabled

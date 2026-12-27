@@ -406,7 +406,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             doc.progress.toFloat(), doc.pageCount, !java.io.File(doc.path).isFile, doc.deletedAt)
                     } }
                     // Handwriting is read only while the library shows, so it never competes with the pen.
-                    val inkIndex = remember { InkSearchIndex(java.io.File(context.noBackupFilesDir, "ink-index")) }
+                    val inkIndex = remember { InkSearchIndex.of(context) }
                     val searchHandwriting = homePreferences.searchHandwriting
                     LaunchedEffect(searchHandwriting, notebooks, repository.loading) {
                         if (!searchHandwriting) { inkText = emptyMap(); withContext(Dispatchers.IO) { inkIndex.clear() } }

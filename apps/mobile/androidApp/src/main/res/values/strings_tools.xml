@@ -141,6 +141,7 @@
     <string name="tools_hw_select_first">Select handwriting with the lasso first.</string>
     <string name="tools_hw_text">Text</string>
     <string name="tools_hw_replace">Replace handwriting</string>
+    <string name="tools_hw_ink_detail">Select, move and erase each letter on its own</string>
     <string name="tools_hw_add_as_text">Add as text</string>
     <string name="tools_hw_language_title">Handwriting language</string>
     <string name="tools_hw_all_languages">All languages</string>

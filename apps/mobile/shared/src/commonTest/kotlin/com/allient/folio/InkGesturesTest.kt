@@ -97,4 +97,23 @@ class InkGesturesTest {
         assertFalse(scribbleCoversBox(zigzag(10f, 190f, 90f, 130f), 12f, 22f, 188f, 58f, slack = 6f), "Below, on another line")
         assertFalse(scribbleCoversBox(zigzag(10f, 190f, 40f, 42f), 12f, 22f, 188f, 58f, slack = 2f), "Too thin to strike it out")
     }
+
+    // Issue #45: an arrow drawn without lifting the pen.
+    @Test fun aShaftWithAHeadIsAnArrow() {
+        val arrow = assertNotNull(recognizeArrow(drawn(100f to 100f, 500f to 106f, 440f to 60f, 500f to 106f, 440f to 150f), 40f))
+        assertEquals(4, arrow.size)
+        assertEquals(arrow[1], arrow[3], "Levelled")
+        assertTrue(arrow[2] > arrow[0], "It points where it was drawn to")
+        assertNotNull(recognizeArrow(drawn(500f to 500f, 200f to 200f, 215f to 260f, 200f to 200f, 260f to 215f), 40f), "Slanted, to the upper left")
+        assertNotNull(recognizeArrow(drawn(100f to 100f, 500f to 100f, 440f to 60f, 440f to 140f, 500f to 100f), 40f), "A closed head")
+    }
+
+    @Test fun otherDrawingIsNoArrow() {
+        assertNull(recognizeArrow(drawn(100f to 100f, 500f to 104f), 40f), "A line")
+        assertNull(recognizeArrow(drawn(100f to 100f, 500f to 100f, 440f to 60f), 40f), "A head on one side only")
+        assertNull(recognizeArrow(drawn(100f to 100f, 500f to 100f, 500f to 400f, 100f to 400f, 100f to 100f), 40f), "A box")
+        assertNull(recognizeArrow(drawn(100f to 100f, 300f to 100f, 100f to 110f, 300f to 120f, 100f to 130f), 40f), "A scribble")
+        assertNull(recognizeArrow(drawn(100f to 100f, 120f to 100f, 114f to 95f, 120f to 100f, 114f to 105f), 40f), "A small letter")
+        assertNull(recognizeArrow(oval(150f, 90f), 40f))
+    }
 }
