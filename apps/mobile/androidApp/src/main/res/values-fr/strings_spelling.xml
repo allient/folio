@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spelling_check">Vérifier l’orthographe</string>
+    <string name="spelling_check_detail">Souligne les mots de cette page qui semblent faux</string>
+    <string name="spelling_checking">Vérification de l’orthographe…</string>
+    <string name="spelling_none">Aucun mot ne semble faux</string>
+    <string name="spelling_next">Suivant</string>
+    <string name="spelling_nothing">Il n’y a ni écriture ni texte à vérifier ici.</string>
+    <string name="spelling_no_checker">Cet appareil n’a pas de correcteur orthographique, ou il est désactivé. Cherchez « Correcteur orthographique » dans les Paramètres d’Android ; beaucoup de claviers en ont un.</string>
+    <string name="spelling_unknown_language">Le correcteur de cet appareil ne connaît pas : %1$s. Ajoutez la langue à votre clavier et réessayez.</string>
+    <string name="spelling_no_answer">Le correcteur de cet appareil n’a pas répondu. Réessayez.</string>
+    <string name="spelling_no_suggestions">Aucune suggestion</string>
+    <string name="spelling_ignore">Ignorer</string>
+    <plurals name="spelling_found">
+        <item quantity="one">%1$d mot semble faux</item>
+        <item quantity="many">%1$d de mots semblent faux</item>
+        <item quantity="other">%1$d mots semblent faux</item>
+    </plurals>
+</resources>

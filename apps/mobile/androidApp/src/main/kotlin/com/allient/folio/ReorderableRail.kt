@@ -45,7 +45,7 @@ private const val OrderKey = "railOrder"
 
 /** Every rail button in default order, including those a notebook or the user's settings hide. */
 private val RailIds = listOf("Template", "Paper", "Pins", "Pan", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Beautify", "Pressure", "Gestures",
-    "Table", "Stickers", "Stamps", "Sticky", "Study", "Timer", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Pages", "Page +", "Share")
+    "Table", "Stickers", "Stamps", "Sticky", "Study", "Timer", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Web", "Pages", "Page +", "Share")
 
 /**
  * The tools the bar shows. A new bar is short and follows the person's field ([Professions.toolbar]); a bar saved before a

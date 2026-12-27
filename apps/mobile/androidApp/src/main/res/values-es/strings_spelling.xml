@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spelling_check">Revisar ortografía</string>
+    <string name="spelling_check_detail">Subraya las palabras de esta página que parecen mal escritas</string>
+    <string name="spelling_checking">Revisando la ortografía…</string>
+    <string name="spelling_none">Ninguna palabra parece mal escrita</string>
+    <string name="spelling_next">Siguiente</string>
+    <string name="spelling_nothing">Aquí no hay escritura ni texto que revisar.</string>
+    <string name="spelling_no_checker">Este dispositivo no tiene corrector ortográfico, o está desactivado. Busca “Corrector ortográfico” en los Ajustes de Android; muchos teclados incluyen uno.</string>
+    <string name="spelling_unknown_language">El corrector de este dispositivo no conoce %1$s. Añade el idioma a tu teclado e inténtalo de nuevo.</string>
+    <string name="spelling_no_answer">El corrector de este dispositivo no respondió. Inténtalo de nuevo.</string>
+    <string name="spelling_no_suggestions">Sin sugerencias</string>
+    <string name="spelling_ignore">Ignorar</string>
+    <plurals name="spelling_found">
+        <item quantity="one">%1$d palabra parece mal escrita</item>
+        <item quantity="many">%1$d de palabras parecen mal escritas</item>
+        <item quantity="other">%1$d palabras parecen mal escritas</item>
+    </plurals>
+</resources>

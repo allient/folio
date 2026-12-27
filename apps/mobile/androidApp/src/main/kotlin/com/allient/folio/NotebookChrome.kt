@@ -117,6 +117,15 @@ internal enum class InkIcon(val path: String) {
     Minus("M5 12 H19"),
     ToText("M3 7 V5 A2 2 0 0 1 5 3 H7 M17 3 H19 A2 2 0 0 1 21 5 V7 M21 17 V19 A2 2 0 0 1 19 21 H17 M7 21 H5 A2 2 0 0 1 3 19 V17 M8 8 H16 M12 8 V17"),
     Search("M16 10 A6 6 0 1 1 4 10 A6 6 0 1 1 16 10 M15 15 L21 21"),
+    /** The mini browser: a globe; its page beside the note, as a small window, and the window's corner. */
+    Web("M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2 M2 12 H22 M12 2 C7 7 7 17 12 22 C17 17 17 7 12 2"),
+    WebSplit("M3 4 H21 V20 H3 Z M12 4 V20"),
+    WebWindow("M3 4 H21 V20 H3 Z M12 12 H18 V17 H12 Z"),
+    WebStop("M6 6 H18 V18 H6 Z"),
+    ResizeCorner("M20 8 L8 20 M20 15 L15 20"),
+    Forward("M5 12 H19 M12 5 L19 12 L12 19"),
+    /** Letters over a wavy line. */
+    Spelling("M4 14 L8 4 L12 14 M5.5 10.5 H10.5 M15 14 V4 H18 A2.5 2.5 0 0 1 18 9 H15 M18 9 A2.5 2.5 0 0 1 18 14 H15 M3 19 Q5 17 7 19 T11 19 T15 19 T19 19 L21 18"),
     Trash("M4 6 H20 M9 6 V3 H15 V6 M6 6 L7 21 H17 L18 6 M10 10 V17 M14 10 V17"),
     Rename("M4 20 L5 15 L17 3 L21 7 L9 19 Z M14 6 L18 10 M13 21 H22"),
     Tools("M4 5 H20 M4 12 H20 M4 19 H20 M8 2 V8 M16 9 V15 M10 16 V22"),
@@ -174,6 +183,10 @@ internal val InkIcon.lucide: ImageVector?
         InkIcon.Camera -> Lucide.Camera
         InkIcon.Search -> Lucide.Search
         InkIcon.Trash -> Lucide.Trash2
+        InkIcon.Web -> Lucide.Globe
+        InkIcon.WebSplit -> Lucide.Columns2
+        InkIcon.WebWindow -> Lucide.PictureInPicture2
+        InkIcon.Forward -> Lucide.ArrowRight
         InkIcon.Rename -> Lucide.PencilLine
         InkIcon.Copy -> Lucide.Copy
         InkIcon.Cut -> Lucide.Scissors

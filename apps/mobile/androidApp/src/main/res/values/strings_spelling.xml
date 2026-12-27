@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spelling_check">Check spelling</string>
+    <string name="spelling_check_detail">Underlines words on this page that look wrong</string>
+    <string name="spelling_checking">Checking the spelling…</string>
+    <string name="spelling_none">No words look wrong</string>
+    <string name="spelling_next">Next</string>
+    <string name="spelling_nothing">There is no handwriting or text to check here.</string>
+    <string name="spelling_no_checker">This device has no spell checker, or it is turned off. Look for “Spell checker” in Android’s Settings; many keyboards bring one.</string>
+    <string name="spelling_unknown_language">The spell checker of this device doesn’t know %1$s. Add the language to your keyboard and try again.</string>
+    <string name="spelling_no_answer">The spell checker of this device didn’t answer. Try again.</string>
+    <string name="spelling_no_suggestions">No suggestions</string>
+    <string name="spelling_ignore">Ignore</string>
+    <plurals name="spelling_found">
+        <item quantity="one">%1$d word looks wrong</item>
+        <item quantity="other">%1$d words look wrong</item>
+    </plurals>
+</resources>
