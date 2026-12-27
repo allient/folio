@@ -211,6 +211,17 @@ class FolderSyncTest {
         assertEquals(1, b.live().size)
     }
 
+    @Test fun aNoteInTrashBeforeItsFileCameStaysDeleted() {
+        val world = World(); val a = world.device("a"); val b = world.device("b")
+        a.create("n1"); a.sync()
+        b.notes["n1"] = a.notes.getValue("n1").copy(trashed = true)
+        world.assertSettled()
+        b.notes.remove("n1")
+        world.assertSettled()
+        assertTrue(b.notes.isEmpty())
+        assertEquals(1, a.notes.size)
+    }
+
     @Test fun aRemovedFileNeverRemovesANoteAndIsWrittenAgainAfterAWhile() {
         val world = World(); val a = world.device("a"); val b = world.device("b")
         a.create("n1"); world.settle()

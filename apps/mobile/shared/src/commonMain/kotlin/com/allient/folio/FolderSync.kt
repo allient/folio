@@ -50,6 +50,8 @@ data class SyncRecord(
     /** What a pass was about to do; it settles where the note is if the pass was stopped half way. */
     val pending: SyncPending? = null,
     val missingSince: Long = 0,
+    /** Seen in Trash before it was ever in step: once deleted for good, its file does not bring it back either. */
+    val trashed: Boolean = false,
 )
 
 /**
@@ -203,10 +205,13 @@ class FolderSync(
     private fun step(id: String, force: Boolean): Boolean {
         val trashed = notes[id]
         // In Trash here: neither written nor taken, whatever the others do with it.
-        if (trashed == true) return false
         var record = memory.record(id)
+        if (trashed == true) {
+            if (record?.local == null && record?.trashed != true) memory.put(id, (record ?: SyncRecord(SyncNames.file(library.title(id), id))).copy(trashed = true))
+            return false
+        }
         // Deleted here for good: its file never brings it back.
-        if (trashed == null && record?.local != null) return false
+        if (trashed == null && record.wasHere) return false
         val main = files[id]?.main
         val (source, header) = newest(id) ?: (null to null)
 
@@ -317,7 +322,7 @@ class FolderSync(
     private fun keepOthers(id: String) {
         val group = files[id] ?: return
         val record = memory.record(id)
-        if (group.others.isEmpty() || notes[id] == true || (notes[id] == null && record?.local != null)) return
+        if (group.others.isEmpty() || notes[id] == true || (notes[id] == null && record.wasHere)) return
         val main = group.main?.let { header(id, it).version }
         val local = if (notes[id] == false) library.state(id) else null
         var known = (record?.file?.clock ?: SyncClock()) + (record?.seen ?: SyncClock()) + (main?.clock ?: SyncClock())
@@ -345,7 +350,9 @@ class FolderSync(
     }
 
     /** Here, in Trash, deleted here before, or on its way in a file of its own. */
-    private fun exists(id: String) = id in library.notes() || memory.record(id)?.local != null || files[id]?.main != null
+    private fun exists(id: String) = id in library.notes() || memory.record(id).wasHere || files[id]?.main != null
+
+    private val SyncRecord?.wasHere get() = this != null && (local != null || trashed)
 
     private fun tick(clock: SyncClock) = clock.ticked(memory.device, memory.nextCount())
 
@@ -375,7 +382,7 @@ class FolderSync(
 object SyncJson {
     const val VERSION = 1
     private const val MAX_DEVICES = 1000
-    private const val MAX_FOLDERS = 32
+    private const val MAX_FOLDERS = 200
     private const val MAX_COUNT = 1L shl 50
 
     /** The `sync` object of a synced file's manifest. */
@@ -397,7 +404,7 @@ object SyncJson {
     private fun cleanName(text: String) = text.map { if (it.isISOControl()) ' ' else it }.joinToString("").take(1000)
 
     fun record(record: SyncRecord): String {
-        val json = JsonWriter(StringBuilder()).beginObject().field("file", record.fileName).field("missing", record.missingSince)
+        val json = JsonWriter(StringBuilder()).beginObject().field("file", record.fileName).field("missing", record.missingSince).field("trashed", record.trashed)
         record.copyBody?.let { json.field("copy", it) }
         json.name("seen").clock(record.seen)
         record.local?.let { json.name("local").state(it) }
@@ -409,7 +416,7 @@ object SyncJson {
     fun readRecord(text: String): SyncRecord = NotebookJsonReader().metadata(text).let { json ->
         SyncRecord(json.getString("file"), json.optObject("local")?.let(::readState), json.optObject("version")?.let(::readVersion), readClock(json.getObject("seen")),
             if (json.has("copy")) json.getString("copy") else null,
-            json.optObject("pending")?.let { SyncPending(readState(it.getObject("local")), readVersion(it), it.optBoolean("published"), readState(it.getObject("known"))) }, json.optLong("missing"))
+            json.optObject("pending")?.let { SyncPending(readState(it.getObject("local")), readVersion(it), it.optBoolean("published"), readState(it.getObject("known"))) }, json.optLong("missing"), json.optBoolean("trashed"))
     }
 
     private fun JsonWriter.state(state: SyncState) = beginObject().field("body", state.body).field("meta", state.meta).endObject()
