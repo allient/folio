@@ -113,7 +113,7 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                         dates.stringFromDate(NSDate.dateWithTimeIntervalSince1970(item.updatedAt / 1000.0)),
                         item.tags,
                         // Typed words, sticky notes and, when asked for, handwriting.
-                        searchable(item, if (inkVersion >= 0 && preferences.searchHandwriting) ink.text(item.id) else ""), infinite = item.infiniteCanvas, createdAt = item.createdAt, deletedAt = item.deletedAt,
+                        searchable(item, if (inkVersion >= 0 && preferences.searchHandwriting) ink.text(item.id) else ""), infinite = item.infiniteCanvas, createdAt = item.createdAt, deletedAt = item.deletedAt, cover = item.cover,
                     ) },
                     settings = core.library, isSaving = core.isSaving,
                     onSettingsChange = core::updateLibrary,
@@ -154,6 +154,7 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                     },
                     onFavorite = { id -> change(id) { it.copy(favorite = !it.favorite, updatedAt = nowMillis()) } },
                     onMove = { id, folder -> change(id) { it.copy(folderId = folder, updatedAt = nowMillis()) } },
+                    onCover = { id, cover -> change(id) { it.copy(cover = cover, updatedAt = nowMillis()) } },
                     onRename = { id, title -> change(id) { it.copy(title = title, updatedAt = nowMillis()) } },
                     onCopy = { id ->
                         core.notebooks.firstOrNull { it.id == id }?.let { source ->

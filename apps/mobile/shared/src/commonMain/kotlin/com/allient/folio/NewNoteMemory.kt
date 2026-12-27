@@ -15,6 +15,20 @@ data class NewNoteMemory(
     /** Every saved colour as the menus list it: the named ones first, then the recents, each in its own newest-first order. */
     val saved: List<String> get() = recents.filter { it in names } + recents.filter { it !in names }
 
+    /** The paper a new notebook starts with. In the dark theme an untouched choice is Folio's ink-green paper, in the light one white. */
+    fun startColour(dark: Boolean): String = when {
+        dark && colour == "white" -> THEME_DARK
+        // Versions up to 1.0.62 kept the dark theme's own start as if it had been picked, and every later notebook was dark.
+        !dark && colour == THEME_DARK -> "white"
+        else -> colour
+    }
+
+    /** After a notebook on [chosen] paper was made. The dark theme's own start is not a choice, so it is not kept. */
+    fun afterNew(chosen: String, sizeId: String, landscape: Boolean, dark: Boolean): NewNoteMemory {
+        val next = copy(sizeId = sizeId, landscape = landscape)
+        return if (dark && chosen.equals(THEME_DARK, ignoreCase = true)) next.copy(colour = "white") else next.copy(colour = chosen).withRecent(chosen)
+    }
+
     /** What [hex] is called: its name, else the hex itself. */
     fun nameOf(hex: String): String = names[PagePaper.stored(hex)] ?: hex
 
@@ -43,6 +57,8 @@ data class NewNoteMemory(
     }
 
     companion object {
+        /** The paper of a new notebook in the dark theme when nothing was picked: a custom colour, so no format change. */
+        const val THEME_DARK = "#1E2B28"
         const val MAX_RECENTS = 8
         const val MAX_SAVED = 12
         const val MAX_NAME = 24

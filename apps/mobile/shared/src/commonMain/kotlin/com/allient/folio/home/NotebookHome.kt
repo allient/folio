@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -126,6 +127,8 @@ fun NotebookHome(
     thumbnail: @Composable (String, Modifier) -> Unit,
     onBackAction: ((() -> Unit)?) -> Unit = {},
     onRename: (String, String) -> Unit,
+    /** A notebook's cover colour: one of the folder colours, "" to follow its folder. */
+    onCover: (String, String) -> Unit = { _, _ -> },
     onCopy: (String) -> Unit,
     onExport: (String, String) -> Unit,
     onOpenSettings: () -> Unit = {},
@@ -246,8 +249,7 @@ fun NotebookHome(
     val nextCanvasName = stringResource(Res.string.home_default_canvas_name, liveNotes.size + 1)
     val newNote = { infinite: Boolean ->
         draftName = if (infinite) nextCanvasName else nextNotebookName; selection = "blank"; infiniteCanvas = infinite; infinitePattern = InfinitePaper().template
-        // In the dark theme a first-time notebook starts on Folio's ink-green paper (#1E2B28, a custom colour, so no format change); any colour picked before is kept.
-        paperColor = if (com.allient.folio.FolioColors.dark && newNoteMemory.colour == "white") "#1E2B28" else newNoteMemory.colour; pageSize = newNoteMemory.sizeId; landscape = newNoteMemory.landscape; sheetTab = "General"; screen = "create"
+        paperColor = newNoteMemory.startColour(com.allient.folio.FolioColors.dark); pageSize = newNoteMemory.sizeId; landscape = newNoteMemory.landscape; sheetTab = "General"; screen = "create"
     }
     val bounds = remember { mutableStateMapOf<String, Rect>() }
     var dragId by remember { mutableStateOf<String?>(null) }
@@ -399,7 +401,7 @@ fun NotebookHome(
                         onCreate = { if (draftName.isNotBlank() && !creating) { creating = true; onCreate(draftName.trim(), selection, currentFolder?.id, false, PagePaper.stored(paperColor), NewNotePage.pageAspect(pageSize, landscape)) { ok ->
                             creating = false
                             // The choices are kept once the note exists, with a custom colour among the recent ones.
-                            if (ok) { screen = "home"; onNewNoteMemory { it.copy(colour = paperMenuId(paperColor), sizeId = pageSize, landscape = landscape).withRecent(PagePaper.stored(paperColor)) } } } } },
+                            if (ok) { screen = "home"; onNewNoteMemory { it.afterNew(paperMenuId(paperColor), pageSize, landscape, com.allient.folio.FolioColors.dark) } } } } },
                         colourBook = PaperColourBook(newNoteMemory, onNewNoteMemory), colourPicker = colourPicker, profession = preferences.profession)
                     "trash" -> TrashScreen(trashItems, preferences.trashRetentionDays, now(), formatDate, preview = { item, modifier ->
                         when (item.kind) {
@@ -556,7 +558,7 @@ fun NotebookHome(
                                                         } else Modifier.combinedClickable(onClick = { if (selecting) toggle(entry.key) else onOpen(note.id) }, onLongClickLabel = stringResource(Res.string.home_notebook_options),
                                                             onLongClick = { if (selecting) toggle(entry.key) else detailsNoteId = note.id }))
                                                         .testTag("notebook-${note.id}").semantics { contentDescription = openLabel },
-                                                    mark, highlighted = dragArmedId == note.id, shape = deskShape(note), cloth = clothOf(note.id, note.folderId), pageAspect = note.pageAspect, star = note.favorite) {
+                                                    mark, highlighted = dragArmedId == note.id, shape = deskShape(note), cloth = coverCloth(note, folders), star = note.favorite) {
                                                     thumbnail(note.id, Modifier.fillMaxSize())
                                                 }
                                             }
@@ -623,7 +625,11 @@ fun NotebookHome(
     detailsNoteId?.let { id -> liveNotes.firstOrNull { it.id == id }?.let { note ->
         LibraryDetailsDialog(note.title, if (note.infinite) stringResource(Res.string.home_details_infinite) else pluralStringResource(Res.plurals.home_details_pages, note.pageCount, note.pageCount, note.currentPage),
             stringResource(if (note.infinite) Res.string.home_type_infinite_notebook else Res.string.home_type_notebook), note.dateLabel,
-            preview = { modifier -> thumbnail(note.id, modifier) }, onDismiss = { detailsNoteId = null },
+            preview = { modifier ->
+                if (note.infinite) thumbnail(note.id, modifier)
+                else DeskObject(DeskShape.Notebook, coverCloth(note, folders), modifier.aspectRatio(DESK_ASPECT)) { thumbnail(note.id, Modifier.fillMaxSize()) }
+            }, onDismiss = { detailsNoteId = null }, framed = note.infinite,
+            settings = if (note.infinite) null else ({ CoverColours(note.cover, coverCloth(note.copy(cover = ""), folders)) { onCover(id, it) } }),
             actions = listOf(
                 DetailAction(Symbol.Open, stringResource(Res.string.home_open), "open") { detailsNoteId = null; onOpen(id) },
                 DetailAction(Symbol.Trash, stringResource(Res.string.home_delete), "delete") { detailsNoteId = null; deleteId = id },
@@ -873,6 +879,7 @@ private data class DetailAction(val icon: Symbol, val label: String, val tag: St
 private fun LibraryDetailsDialog(
     title: String, information: String, type: String, updated: String,
     preview: @Composable (Modifier) -> Unit, onDismiss: () -> Unit, actions: List<DetailAction>, isFolder: Boolean = false,
+    framed: Boolean = true, settings: (@Composable () -> Unit)? = null,
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         FolioDialogSurface(Modifier.fillMaxWidth(.94f).widthIn(max = 760.dp).heightIn(max = 740.dp)) {
@@ -884,13 +891,14 @@ private fun LibraryDetailsDialog(
                 HorizontalDivider(color = Line.copy(alpha = .5f))
                 Text(title, Modifier.padding(horizontal = 24.dp, vertical = 18.dp), fontSize = 20.sp, fontWeight = FontWeight.Medium)
                 Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.width(100.dp).aspectRatio(.72f).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(8.dp)) { preview(Modifier.fillMaxSize()) }
+                    Box(Modifier.width(100.dp).then(if (framed) Modifier.aspectRatio(.72f).border(1.dp, Line, RoundedCornerShape(16.dp)).padding(8.dp) else Modifier.aspectRatio(DESK_ASPECT))) { preview(Modifier.fillMaxSize()) }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text(stringResource(Res.string.home_details_information, information), fontSize = 13.sp)
                         Text(stringResource(Res.string.home_details_type, type), fontSize = 13.sp)
                         Text(stringResource(if (isFolder) Res.string.home_details_folder_updated else Res.string.home_details_updated, updated), fontSize = 12.sp, color = Muted)
                     }
                 }
+                settings?.invoke()
                 HorizontalDivider(Modifier.padding(top = 20.dp), color = Line.copy(alpha = .5f))
                 BoxWithConstraints(Modifier.fillMaxWidth().padding(16.dp)) {
                     val columns = minOf(actions.size.coerceAtLeast(1), if (maxWidth < 380.dp) 3 else 4)
@@ -912,6 +920,34 @@ private fun LibraryDetailsDialog(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** The cloth of a notebook's spine: the colour chosen for it, else its folder's, else one of its own. */
+private fun coverCloth(note: HomeNotebook, folders: List<NoteFolder>): Color = when {
+    note.cover.isNotEmpty() -> BookCloth.folderCloth(note.cover)
+    else -> folders.firstOrNull { it.id == note.folderId }?.let { BookCloth.folderCloth(it.color) } ?: BookCloth.clothFor(note.id)
+}
+
+/** The colours a notebook's cover can have, shown as the bindings themselves; the first follows the folder ([automatic]). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CoverColours(chosen: String, automatic: Color, onChosen: (String) -> Unit) = Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 18.dp)) {
+    Text(stringResource(Res.string.home_cover_color), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    FlowRow(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.Center) {
+        (listOf("") + FolderColorIds).forEach { id ->
+            val label = if (id.isEmpty()) stringResource(Res.string.home_cover_automatic) else folderColorName(id)
+            val on = chosen == id
+            val pick = Modifier.testTag("cover-${id.ifEmpty { "automatic" }}").clip(RoundedCornerShape(12.dp))
+                .selectable(on, role = androidx.compose.ui.semantics.Role.RadioButton) { onChosen(id) }.semantics { contentDescription = label }
+            Row(pick.height(48.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(36.dp).border(if (on) 2.dp else 0.dp, if (on) Ink else Color.Transparent, androidx.compose.foundation.shape.CircleShape).padding(4.dp)
+                    .background(if (id.isEmpty()) automatic else BookCloth.folderCloth(id), androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                    if (on) HomeSymbol(Symbol.Check, Modifier.size(16.dp), tint = Color.White)
+                }
+                if (id.isEmpty()) Text(label, Modifier.padding(start = 8.dp, end = 6.dp), fontSize = 13.sp)
             }
         }
     }

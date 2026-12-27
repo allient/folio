@@ -654,4 +654,6 @@
     <string name="sync_password_none">Kein Passwort</string>
     <string name="sync_folder">Abgleichordner</string>
     <string name="sync_stop">Abgleich beenden</string>
+    <string name="home_cover_color">Einbandfarbe</string>
+    <string name="home_cover_automatic">Automatisch</string>
 </resources>

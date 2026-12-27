@@ -10,6 +10,21 @@ class NewNoteMemoryTest {
         assertEquals("white", first.colour); assertEquals(NewNotePage.DEFAULT_SIZE, first.sizeId); assertEquals(false, first.landscape); assertEquals(emptyList(), first.recents)
     }
 
+    /** One notebook made in the dark theme once made every later one dark, in the light theme too. */
+    @Test fun theDarkThemesOwnPaperIsNotKeptAsAChoice() {
+        val fresh = NewNoteMemory()
+        assertEquals(NewNoteMemory.THEME_DARK, fresh.startColour(dark = true)); assertEquals("white", fresh.startColour(dark = false))
+        val after = fresh.afterNew(fresh.startColour(dark = true), "B5", true, dark = true)
+        assertEquals(NewNoteMemory(sizeId = "B5", landscape = true), after)
+        assertEquals("white", after.startColour(dark = false)); assertEquals(NewNoteMemory.THEME_DARK, after.startColour(dark = true))
+        // What an older version kept.
+        assertEquals("white", NewNoteMemory(colour = NewNoteMemory.THEME_DARK).startColour(dark = false))
+        // A colour somebody picked stays, in both themes.
+        val picked = fresh.afterNew("#123456", "A4", false, dark = true)
+        assertEquals("#123456", picked.startColour(dark = false)); assertEquals("#123456", picked.startColour(dark = true)); assertEquals(listOf("#123456"), picked.recents)
+        assertEquals("beige", fresh.afterNew("beige", "A4", false, dark = false).startColour(dark = false))
+    }
+
     @Test fun recentColoursAreNewestFirstWithoutDuplicatesAndCappedAtEight() {
         var recents = emptyList<String>()
         for (n in 1..10) recents = NewNoteMemory.pushRecent(recents, "#00000$n".let { if (n == 10) "#0000AA" else it })

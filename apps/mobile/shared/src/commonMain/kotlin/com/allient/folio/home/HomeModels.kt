@@ -83,6 +83,8 @@ data class HomeNotebook(
     val infinite: Boolean = false, val createdAt: Long = updatedAt, val deletedAt: Long = 0,
     /** Page height / width of a notebook of wide pages; 0 for the usual portrait page. */
     val pageAspect: Float = 0f,
+    /** The chosen colour of its spine ([com.allient.folio.Notebook.cover]); "" follows the folder. */
+    val cover: String = "",
 )
 data class HomeBook(
     val id: String, val title: String, val author: String, val format: String, val folderId: String?,

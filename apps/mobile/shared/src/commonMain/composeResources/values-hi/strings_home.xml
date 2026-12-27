@@ -654,4 +654,6 @@
     <string name="sync_password_none">पासवर्ड नहीं</string>
     <string name="sync_folder">सिंक फ़ोल्डर</string>
     <string name="sync_stop">सिंक करना बंद करें</string>
+    <string name="home_cover_color">कवर का रंग</string>
+    <string name="home_cover_automatic">अपने-आप</string>
 </resources>

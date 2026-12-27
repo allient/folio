@@ -517,7 +517,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             (note.tags + note.pages.flatMap { page -> page.strokes.flatMap { it.tags } }).distinct(),
                             note.pages.joinToString(" ") { page -> page.outline + " " + page.texts.joinToString(" ") { it.text } } + note.attachments.joinToString("") { " " + it.transcript } + " " + inkText[note.id].orEmpty().values.joinToString(" "),
                             currentPage = note.pages.indexOfFirst { it.id == note.lastViewedPageId }.coerceAtLeast(0) + 1,
-                            infinite = note.infiniteCanvas, createdAt = note.createdAt, deletedAt = note.deletedAt, pageAspect = note.widePageAspect ?: 0f,
+                            infinite = note.infiniteCanvas, createdAt = note.createdAt, deletedAt = note.deletedAt, pageAspect = note.widePageAspect ?: 0f, cover = note.cover,
                         ) } }
                     com.allient.folio.home.NotebookHome(
                         today = today, banner = banner,
@@ -621,6 +621,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         },
                         onFavorite = { id -> repository.saveNotes(repository.notebooks.map { if (it.id == id) it.copy(favorite = !it.favorite) else it }) },
                         onMove = { id, folder -> repository.saveNotes(repository.notebooks.map { if (it.id == id) it.copy(folderId = folder) else it }) },
+                        onCover = { id, cover -> repository.saveNotes(repository.notebooks.map { if (it.id == id) it.copy(cover = cover, updatedAt = System.currentTimeMillis()) else it }) },
                         onRename = { id, title -> repository.saveNotes(repository.notebooks.map { if (it.id == id) it.copy(title = title, updatedAt = System.currentTimeMillis()) else it }) },
                         onCopy = { id -> repository.notebooks.firstOrNull { it.id == id }?.let { original ->
                             repository.saveNotes(listOf(original.duplicate(resources.getString(R.string.main_notebook_copy, original.title))) + repository.notebooks)

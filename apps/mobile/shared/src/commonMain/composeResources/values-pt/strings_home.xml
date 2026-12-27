@@ -646,4 +646,6 @@
     <string name="sync_password_none">Sem senha</string>
     <string name="sync_folder">Pasta de sincronização</string>
     <string name="sync_stop">Parar de sincronizar</string>
+    <string name="home_cover_color">Cor da capa</string>
+    <string name="home_cover_automatic">Automático</string>
 </resources>

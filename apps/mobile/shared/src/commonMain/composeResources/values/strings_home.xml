@@ -654,4 +654,6 @@
     <string name="sync_password_none">No password</string>
     <string name="sync_folder">Sync folder</string>
     <string name="sync_stop">Stop syncing</string>
+    <string name="home_cover_color">Cover color</string>
+    <string name="home_cover_automatic">Automatic</string>
 </resources>

@@ -73,14 +73,13 @@ internal fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
 
 /**
  * One library item as a thing on the desk (grid) or a row (list). [shape] draws it as what it is, in its [cloth]; without one
- * (folders, boards) [preview] is shown as it comes. Grid items stand on a common line, so a square canvas and a tall
- * notebook share a shelf. [selected] is null outside selection mode.
+ * (folders) [preview] is shown as it comes. Every item has the same size ([DESK_ASPECT]). [selected] is null outside selection mode.
  */
 @Composable
 internal fun LibraryTile(
     grid: Boolean, title: String, subtitle: String, menuLabel: String, onMenu: () -> Unit, modifier: Modifier,
     selected: Boolean?, highlighted: Boolean = false, subtitleColor: Color = HomeMuted,
-    shape: DeskShape? = null, cloth: Color = BookCloth.Green, pageAspect: Float = 0f, read: Float = 0f, star: Boolean = false,
+    shape: DeskShape? = null, cloth: Color = BookCloth.Green, read: Float = 0f, star: Boolean = false,
     preview: @Composable BoxScope.() -> Unit,
 ) {
     val style = LocalHomeStyle.current
@@ -88,12 +87,12 @@ internal fun LibraryTile(
     val thing: @Composable (Modifier, Boolean) -> Unit = { box, small ->
         Box(box, contentAlignment = if (small) Alignment.Center else Alignment.BottomCenter) {
             if (shape == null) preview()
-            else DeskObject(shape, cloth, Modifier.aspectRatio(deskAspect(shape, pageAspect)), read = if (small) 0f else read, frame = style.accent.takeIf { marked }, content = preview)
+            else DeskObject(shape, cloth, Modifier.aspectRatio(DESK_ASPECT), read = if (small) 0f else read, frame = style.accent.takeIf { marked }, content = preview)
         }
     }
     CompositionLocalProvider(LocalIndication provides PressIndication) {
         if (grid) Column(modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().aspectRatio(if (shape == null) 1.35f else .675f)) {
+            Box(Modifier.fillMaxWidth().aspectRatio(if (shape == null) 1.35f else DESK_ASPECT)) {
                 thing(Modifier.fillMaxSize(), false)
                 if (marked && shape == null) Box(Modifier.fillMaxSize().border(3.dp, style.accent, RoundedCornerShape(style.card)))
                 if (selected != null) SelectionMark(selected, Modifier.align(Alignment.TopEnd).padding(7.dp))

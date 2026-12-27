@@ -239,9 +239,9 @@ private fun StepObject(step: StudyStep, host: TodayHost, books: List<HomeBook>, 
     StudyStepKind.Review -> CardStack(modifier.width(76.dp).aspectRatio(1.25f)) { host.cardPreview(step.target, Modifier.fillMaxSize()) }
     StudyStepKind.Read -> {
         val shape = if (books.firstOrNull { it.id == step.target }?.format == "epub") DeskShape.Book else DeskShape.Sheets
-        DeskObject(shape, BookCloth.clothFor(step.target), modifier.fillMaxHeight().aspectRatio(deskAspect(shape), matchHeightConstraintsFirst = true)) { bookCover(step.target, Modifier.fillMaxSize()) }
+        DeskObject(shape, BookCloth.clothFor(step.target), modifier.fillMaxHeight().aspectRatio(DESK_ASPECT, matchHeightConstraintsFirst = true)) { bookCover(step.target, Modifier.fillMaxSize()) }
     }
-    StudyStepKind.Map -> DeskObject(DeskShape.Canvas, Color.White, modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)) { thumbnail(step.target, Modifier.fillMaxSize()) }
+    StudyStepKind.Map -> DeskObject(DeskShape.Canvas, Color.White, modifier.fillMaxHeight().aspectRatio(DESK_ASPECT, matchHeightConstraintsFirst = true)) { thumbnail(step.target, Modifier.fillMaxSize()) }
 }
 
 /** A few cards on top of each other; the top one shows a real card. */

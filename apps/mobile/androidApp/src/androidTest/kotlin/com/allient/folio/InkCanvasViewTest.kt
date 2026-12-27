@@ -660,9 +660,13 @@ class InkCanvasViewTest {
             canvas.selectedStrokeIds = emptySet()
             canvas.loop(420f to 900f, 780f to 900f, 780f to 1060f, 420f to 1060f, 420f to 900f)
             assertEquals("filled: $filled", if (filled) setOf("box") else emptySet<String>(), canvas.selectedStrokeIds)
-            // A loop over the box's own line takes it with the dots.
+            // A loop that only crosses the box's line still leaves the box: it lies mostly outside.
             canvas.selectedStrokeIds = emptySet()
             canvas.loop(420f to 100f, 780f to 100f, 780f to 660f, 420f to 660f, 420f to 100f)
+            assertEquals("filled: $filled", setOf("dot0", "dot1", "dot2"), canvas.selectedStrokeIds)
+            // A loop around the whole box takes it with the dots.
+            canvas.selectedStrokeIds = emptySet()
+            canvas.loop(60f to 100f, 1140f to 100f, 1140f to 1440f, 60f to 1440f, 60f to 100f)
             assertEquals("filled: $filled", setOf("box", "dot0", "dot1", "dot2"), canvas.selectedStrokeIds)
         }
     }

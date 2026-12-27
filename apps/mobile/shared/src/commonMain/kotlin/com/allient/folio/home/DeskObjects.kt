@@ -50,11 +50,11 @@ object BookCloth {
     fun clothFor(id: String): Color = all[id.fold(7) { hash, c -> (hash * 31 + c.code) and 0x7fffffff } % all.size]
 }
 
-/** The height of [shape] for its width: a page is 1.6 times as tall as wide, and a notebook adds its spine beside it. */
-internal fun deskAspect(shape: DeskShape, pageAspect: Float = 0f): Float {
-    val page = if (pageAspect > 0f) pageAspect else 1.6f
-    return when (shape) { DeskShape.Notebook -> (1f + SPINE) / page; DeskShape.Canvas -> 1f; DeskShape.Book -> .68f; DeskShape.Sheets -> .74f }
-}
+/**
+ * Width over height of everything on the desk: a portrait page with its spine. One size for all, so a shelf reads as even
+ * rows; what an item is shows in its binding, not in its size. A wide page lies whole inside it.
+ */
+internal const val DESK_ASPECT = .675f
 
 /** Width of a notebook's spine as a part of its page's width. */
 private const val SPINE = .085f

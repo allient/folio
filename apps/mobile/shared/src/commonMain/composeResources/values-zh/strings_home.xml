@@ -637,4 +637,6 @@
     <string name="sync_password_none">不设密码</string>
     <string name="sync_folder">同步文件夹</string>
     <string name="sync_stop">停止同步</string>
+    <string name="home_cover_color">封面颜色</string>
+    <string name="home_cover_automatic">自动</string>
 </resources>

@@ -75,6 +75,7 @@ fun Notebook.keepingChangesSince(shown: Notebook, now: Notebook): Notebook = cop
     title = if (title == shown.title) now.title else title,
     folderId = if (folderId == shown.folderId) now.folderId else folderId,
     favorite = if (favorite == shown.favorite) now.favorite else favorite,
+    cover = if (cover == shown.cover) now.cover else cover,
 )
 
 /** A copy of the note called [title], with ids of its own. */

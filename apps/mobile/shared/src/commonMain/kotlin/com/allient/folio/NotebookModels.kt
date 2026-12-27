@@ -176,6 +176,8 @@ data class Notebook(
      * 0 means the device's own portrait page. Written only when set, so older versions read a normal notebook.
      */
     val pageAspect: Float = 0f,
+    /** The colour of the cover's spine in the library, one of the folder colours; "" = its folder's, or one of its own. Written only when set. */
+    val cover: String = "",
 )
 
 /** Page shapes a notebook may have besides the default portrait one: wide pages, from 1:4 to square. */
