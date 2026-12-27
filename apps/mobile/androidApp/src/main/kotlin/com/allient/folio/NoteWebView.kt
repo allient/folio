@@ -29,6 +29,8 @@ import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.Navigation
+import androidx.webkit.NavigationListener
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewCompat
@@ -94,6 +96,8 @@ internal class NoteWebView(context: Context, private val events: WebPageEvents) 
         cookies().setAcceptThirdPartyCookies(this, false)
         webViewClient = Client()
         webChromeClient = Chrome()
+        // An address that brings no page can end without a word to the two above.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.NAVIGATION_LISTENER)) WebViewCompat.addNavigationListener(this, Endings())
         setDownloadListener { _, _, _, _, _ -> events.onSettled(); events.onNotice(R.string.web_no_downloads) }
         setOnLongClickListener { pictureUnderFinger() }
         isFocusableInTouchMode = true
@@ -252,6 +256,13 @@ internal class NoteWebView(context: Context, private val events: WebPageEvents) 
             if (siteName(address).isNotEmpty() && siteName(address) == siteName(wanted)) events.onProblem(WebProblem.Certificate, address, false)
         }
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean { events.onGone(); return true }
+    }
+
+    /** Says when the page asked for last turns out to bring none. */
+    private inner class Endings : NavigationListener {
+        private var last: Navigation? = null
+        override fun onNavigationStarted(navigation: Navigation) { last = navigation }
+        override fun onNavigationCompleted(navigation: Navigation) { if (navigation == last && !navigation.didCommit()) events.onSettled() }
     }
 
     private inner class Chrome : WebChromeClient() {
