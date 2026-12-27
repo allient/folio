@@ -1,4 +1,7 @@
-Folio 1.0.62
-- La regla ahora también aparece cuando las páginas se desplazan (diseño en desplazamiento).
-- Edita lo que abre un enlace: la dirección web, el cuaderno o el archivo adjunto, además de su nombre y sus colores.
-- Un enlace pegado después de https:// vuelve a abrirse.
+Folio 1.0.63
+- Acercar mucho en una tablet grande ya no cierra Folio.
+- Las letras pequeñas ya no pierden trozos con trazo suave.
+- Nuevo: panel web junto a tu nota, ortografía para lo escrito a mano y carpeta de sincronización para Syncthing.
+- Nuevo: Folio en turco. Buscar en un cuaderno encuentra lo escrito a mano.
+- Los asistentes de tu computadora pueden leer subrayados y sugerir texto, si lo permites.
+- El PDF continuo recuerda su zoom.

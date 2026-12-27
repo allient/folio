@@ -1,4 +1,7 @@
-Folio 1.0.62
-- Das Lineal erscheint jetzt auch, wenn die Seiten scrollen (Scroll-Layout).
-- Ändere, was ein Link öffnet: die Webadresse, das Notizbuch oder die angehängte Datei, dazu Name und Farben.
-- Ein nach https:// eingefügter Link öffnet sich wieder.
+Folio 1.0.63
+- Starkes Zoomen auf großen Tablets beendet Folio nicht mehr.
+- Kleine Buchstaben verlieren bei leichtem Stift keine Teile mehr.
+- Neu: Webbereich neben der Notiz, Rechtschreibprüfung für Handschrift und Sync-Ordner für Syncthing.
+- Neu: Folio auf Türkisch. Die Suche im Notizbuch findet Handschrift.
+- Assistenten am Computer lesen Markierungen und schlagen Ergänzungen vor, wenn du es erlaubst.
+- PDF-Scrollen merkt sich den Zoom.
