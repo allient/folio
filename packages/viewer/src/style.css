@@ -23,8 +23,10 @@ small { font-size: 13px }
 progress { appearance: none; display: block; width: 100%; height: 4px; border: 0; border-radius: 2px; background: var(--line); overflow: hidden }
 progress::-webkit-progress-bar { background: var(--line) } progress::-webkit-progress-value { background: var(--sage) } progress::-moz-progress-bar { background: var(--sage) }
 .tint-sage { --tint: #adcdbd } .tint-blue { --tint: #aecff4 } .tint-lavender { --tint: #c5bcec } .tint-rose { --tint: #edb7c7 } .tint-peach { --tint: #f1c3a5 } .tint-sand { --tint: #e9d48e }
+/* What a folder is painted in: BookCloth on the tablet. */
+.tint-sage { --cloth: #2f7a68 } .tint-blue { --cloth: #2c4a7c } .tint-lavender { --cloth: #6b3f69 } .tint-rose { --cloth: #b5443a } .tint-peach { --cloth: #b0602e } .tint-sand { --cloth: #c0831b }
 .folder-art { display: block; flex: none; width: 100% }
-.folder-art .back { fill: color-mix(in srgb, var(--tint) 85%, #1e2b28) } .folder-art .front { fill: var(--tint); stroke: #ffffff73 } .folder-art .under { fill: #eaf0e8 } .folder-art .paper { fill: #fff } .folder-art .under { fill: #eaf0e8 } .folder-art .label { fill: #ffffffbf }
+.folder-art .back { fill: color-mix(in srgb, var(--cloth) 85%, #1e2b28) } .folder-art .front { fill: var(--cloth); stroke: #ffffff73 } .folder-art .under { fill: #eaf0e8 } .folder-art .paper { fill: #fff } .folder-art .under { fill: #eaf0e8 } .folder-art .label { fill: #ffffffbf }
 
 /* Before the connection */
 .start { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 24px 16px }
@@ -141,7 +143,7 @@ dialog { width: min(480px, calc(100vw - 24px)); max-width: none; max-height: cal
 .inside label:not(.swatch) { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600 } .inside form > input { width: 100%; height: 50px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 12px; background: var(--back) }
 .inside footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px } .problem { margin-top: 8px; color: var(--bad); font-size: 14px }
 fieldset { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 18px; padding: 0; border: 0 } legend { margin-bottom: 6px; padding: 0; font-size: 14px; font-weight: 600 }
-.swatch { position: relative; display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer } .swatch input { appearance: none; width: 34px; height: 34px; margin: 0; border: 1px solid #0002; border-radius: 50%; background: var(--tint); cursor: pointer } .swatch input:checked { box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--sage) }
+.swatch { position: relative; display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer } .swatch input { appearance: none; width: 34px; height: 34px; margin: 0; border: 1px solid #0002; border-radius: 50%; background: var(--cloth); cursor: pointer } .swatch input:checked { box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--sage) }
 .preview { width: 120px; margin: 16px auto 0 }
 .places { display: grid; gap: 2px; margin: 0 -10px; max-height: 55dvh; overflow: auto; padding: 3px } .places button { justify-content: flex-start; gap: 12px; min-height: 48px; padding: 0 12px 0 calc(12px + var(--depth) * 20px); border: 0; text-align: left } .places span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .places .folder-art { width: 30px } .places .icon { width: 24px; margin: 0 3px }
 .offers { display: grid; gap: 10px } .offer { width: 100%; justify-content: flex-start; gap: 14px; padding: 14px 16px; text-align: left } .offer > span { flex: 1; min-width: 0 } .offer strong, .offer small { display: block } .offer strong { font-weight: 600 } .offer small { color: var(--muted) } .offer .icon { color: var(--sage) }

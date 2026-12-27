@@ -203,7 +203,7 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                         newNote = change(newNote)
                         NSUserDefaults.standardUserDefaults.setObject(NewNoteMemory.encode(newNote), "new_note")
                     },
-                    colourPicker = IosColourPicker,
+                    colourPicker = IosColourPicker, coverPicker = IosCoverPicker,
                     appVersion = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "",
                 )
             }

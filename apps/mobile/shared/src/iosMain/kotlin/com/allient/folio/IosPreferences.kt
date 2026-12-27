@@ -23,6 +23,7 @@ internal class IosPreferences(private val store: NSUserDefaults = NSUserDefaults
             theme = text("theme", defaults.theme) { it in ThemeModes },
             searchHandwriting = store.boolForKey("search_handwriting"),
             foldedFolders = store.stringArrayForKey("folded_folders").orEmpty().filterIsInstance<String>().toSet(),
+            ownColours = InkColours.decode(store.stringForKey("own_colours").orEmpty()),
         )
     }
 
@@ -31,5 +32,6 @@ internal class IosPreferences(private val store: NSUserDefaults = NSUserDefaults
         store.setObject(value.sort, "sort"); store.setInteger(value.trashRetentionDays.toLong(), "trash_retention_days")
         store.setObject(value.profession, "profession"); store.setObject(value.theme, "theme")
         store.setBool(value.searchHandwriting, "search_handwriting"); store.setObject(value.foldedFolders.toList(), "folded_folders")
+        store.setObject(InkColours.encode(value.ownColours), "own_colours")
     }
 }

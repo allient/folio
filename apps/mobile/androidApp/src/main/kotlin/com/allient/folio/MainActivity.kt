@@ -524,7 +524,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         notebooks = homeNotebooks,
                         books = homeBooks,
                         bookCover = { id, modifier -> reader.documents.firstOrNull { it.id == id }?.let { doc ->
-                            BookCover(doc, modifier, repository.library.folders.firstOrNull { it.id == doc.folderId && it.deletedAt == 0L }?.let { com.allient.folio.home.BookCloth.folderCloth(it.color) } ?: com.allient.folio.home.BookCloth.clothFor(doc.id)) } },
+                            BookCover(doc, modifier, repository.library.folders.firstOrNull { it.id == doc.folderId && it.deletedAt == 0L }?.let { com.allient.folio.home.BookCloth.of(it.color) } ?: com.allient.folio.home.BookCloth.clothFor(doc.id)) } },
                         onOpenBook = ::openReader,
                         boards = homeBoards,
                         boardPreview = { id, modifier -> LiveBoardPreview(boardStore, id, homeBoards.firstOrNull { it.id == id }?.updatedAt ?: 0L, modifier) },
@@ -658,6 +658,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         ownTemplates = ownFlow.api,
                         newNoteMemory = paperStore.read(), onNewNoteMemory = { change -> paperStore.update(change) },
                         colourPicker = { initial, onDismiss, onApply -> BrushColorPicker(initial, onDismiss, {}, paper = true, onNamedApply = onApply) },
+                        coverPicker = { initial, onDismiss, onApply -> BrushColorPicker(initial, onDismiss, { onApply(it, "") }, opacityKept = false) },
                         thumbnail = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { note ->
                             (note.pages.firstOrNull { it.id == note.lastViewedPageId } ?: note.pages.firstOrNull())?.let { NotebookPageThumbnail(it, modifier, bordered = false, pageAspect = note.widePageAspect) }
                         } },

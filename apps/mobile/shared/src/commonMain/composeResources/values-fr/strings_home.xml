@@ -673,4 +673,9 @@
     <string name="sync_stop">Arrêter la synchronisation</string>
     <string name="home_cover_color">Couleur de la couverture</string>
     <string name="home_cover_automatic">Automatique</string>
+    <string name="home_my_colors">Mes couleurs</string>
+    <string name="home_my_colors_edit">Modifier</string>
+    <string name="home_my_colors_done">OK</string>
+    <string name="home_my_colors_remove">Retirer la couleur %1$s</string>
+    <string name="home_new_color">Nouvelle couleur</string>
 </resources>

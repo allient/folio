@@ -23,6 +23,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.testTag
@@ -41,15 +42,14 @@ import org.jetbrains.compose.resources.stringResource
 
 private val FolderInk: Color get() = com.allient.folio.FolioColors.Ink
 private val FolderMuted: Color get() = com.allient.folio.FolioColors.Muted
-private val FolderColors = listOf(
-    "sage" to Color(0xFFADCDBD), "blue" to Color(0xFFAECFF4),
-    "lavender" to Color(0xFFC5BCEC), "rose" to Color(0xFFEDB7C7),
-    "peach" to Color(0xFFF1C3A5), "sand" to Color(0xFFE9D48E),
-)
-/** Saved folder colour IDs; labels come from [folderColorName]. */
-internal val FolderColorIds = FolderColors.map { it.first }
+/** Saved folder colour IDs, each drawn as [BookCloth.of]; labels come from [folderColorName]. A colour can also be "#RRGGBB". */
+internal val FolderColorIds = listOf("sage", "blue", "lavender", "rose", "peach", "sand")
 /** Saved folder style IDs; labels come from [folderStyleName]. */
 internal val FolderStyleIds = listOf("classic", "papers", "tabbed", "open", "mosaic")
+
+/** Whether another folder has [name]. Two can share one already (synced or restored): [existing] may keep its own, or its colour could not be changed. */
+internal fun folderNameTaken(name: String, existing: NoteFolder?, folders: List<NoteFolder>): Boolean =
+    !name.trim().equals(existing?.name?.trim(), ignoreCase = true) && folders.any { it.id != existing?.id && it.name.trim().equals(name.trim(), ignoreCase = true) }
 
 /** Shared by notebook and reader libraries; appearance is part of the saved folder. */
 @Composable
@@ -59,12 +59,13 @@ fun FolderEditorDialog(
     onDismiss: () -> Unit,
     onSave: (String, String, String) -> Unit,
     contentPreview: (@Composable (Modifier) -> Unit)? = null,
+    colours: CoverColourBook = CoverColourBook(),
 ) {
     var name by rememberSaveable(existing?.id) { mutableStateOf(existing?.name.orEmpty()) }
     var color by rememberSaveable(existing?.id) { mutableStateOf(existing?.color ?: "sage") }
     var style by rememberSaveable(existing?.id) { mutableStateOf(existing?.style ?: "classic") }
     var attempted by rememberSaveable { mutableStateOf(false) }
-    val duplicate = folders.any { it.id != existing?.id && it.name.equals(name.trim(), ignoreCase = true) }
+    val duplicate = folderNameTaken(name, existing, folders)
     val valid = name.isNotBlank() && !duplicate
     val submit = { attempted = true; if (valid) onSave(name.trim(), color, style) }
     val styles = FolderStyleIds
@@ -98,7 +99,7 @@ fun FolderEditorDialog(
                                     artwork(style, if (style == "mosaic") Modifier.size(87.dp, 116.dp) else Modifier.fillMaxSize())
                                 }
                                 Text(name.trim().ifBlank { stringResource(Res.string.folder_placeholder_name) }, color = FolderInk, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(stringResource(Res.string.folder_preview_summary, folderStyleName(style), folderColorName(color)), color = FolderMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                                Text(if (color in FolderColorIds) stringResource(Res.string.folder_preview_summary, folderStyleName(style), folderColorName(color)) else folderStyleName(style), color = FolderMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
                             }
                         }
                         val fields: @Composable (Modifier) -> Unit = { modifier ->
@@ -119,17 +120,7 @@ fun FolderEditorDialog(
                                     color = if (duplicate || (attempted && name.isBlank())) MaterialTheme.colorScheme.error else FolderMuted,
                                     fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 8.dp))
                                 Text(stringResource(Res.string.folder_color_title), color = FolderInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 22.dp, bottom = 8.dp))
-                                Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    FolderColors.forEach { (id, tint) ->
-                                        val colorLabel = stringResource(Res.string.folder_color_description, folderColorName(id))
-                                        Box(Modifier.weight(1f).height(48.dp).clip(CircleShape).selectable(color == id, role = Role.RadioButton, onClick = { color = id })
-                                            .testTag("folder-color-$id").semantics { contentDescription = colorLabel }, contentAlignment = Alignment.Center) {
-                                            Box(Modifier.size(34.dp).border(if (color == id) 2.dp else 0.dp, if (color == id) FolderInk else Color.Transparent, CircleShape).padding(4.dp).background(tint, CircleShape), contentAlignment = Alignment.Center) {
-                                                if (color == id) SelectionCheck(Modifier.size(14.dp))
-                                            }
-                                        }
-                                    }
-                                }
+                                CoverColours("folder-color", BookCloth.stored(color).ifEmpty { "sage" }, colours) { color = it }
                             }
                         }
                         if (wide) Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -152,8 +143,8 @@ fun FolderEditorDialog(
                                         val styleLabel = stringResource(Res.string.folder_style_description, label)
                                         val chosen = style == id
                                         Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
-                                            .background(if (chosen) com.allient.folio.FolioColors.AccentSoft else com.allient.folio.FolioColors.SurfaceRaised)
-                                            .border(if (chosen) 1.5.dp else 1.dp, if (chosen) Color(0xFF628873) else Color(0xFFE3E8E0), RoundedCornerShape(14.dp))
+                                            .background(if (chosen) BookCloth.of(color).copy(alpha = .16f).compositeOver(com.allient.folio.FolioColors.Surface) else com.allient.folio.FolioColors.SurfaceRaised)
+                                            .border(if (chosen) 2.dp else 1.dp, if (chosen) FolderInk else com.allient.folio.FolioColors.Line, RoundedCornerShape(14.dp))
                                             .selectable(chosen, role = Role.RadioButton, onClick = { style = id }).testTag("folder-style-$id")
                                             .semantics { contentDescription = styleLabel }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                             artwork(id, if (id == "mosaic") Modifier.size(44.dp, 58.dp) else Modifier.size(76.dp, 58.dp))
@@ -195,7 +186,7 @@ private fun SelectionCheck(modifier: Modifier) {
 @Composable
 fun FolderArtwork(color: String, style: String, modifier: Modifier = Modifier) {
     // The same cloth as the spines of the notebooks inside it.
-    val tint = BookCloth.folderCloth(color)
+    val tint = BookCloth.of(color)
     Canvas(modifier) {
         // The drawing has air at its sides; stretched out to them, a folder lines up with its name and its neighbours.
         val w = size.width / .9f; val h = size.height

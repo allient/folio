@@ -87,7 +87,7 @@ private fun SidebarItem(symbol: Symbol?, label: String, selected: Boolean, onCli
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(22.dp), contentAlignment = Alignment.Center) {
             when {
-                folder != null -> ClothSwatch(BookCloth.folderCloth(folder.color))
+                folder != null -> ClothSwatch(BookCloth.of(folder.color))
                 symbol != null -> HomeSymbol(symbol, Modifier.size(22.dp))
             }
         }

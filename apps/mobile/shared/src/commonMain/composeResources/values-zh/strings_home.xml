@@ -639,4 +639,9 @@
     <string name="sync_stop">停止同步</string>
     <string name="home_cover_color">封面颜色</string>
     <string name="home_cover_automatic">自动</string>
+    <string name="home_my_colors">我的颜色</string>
+    <string name="home_my_colors_edit">编辑</string>
+    <string name="home_my_colors_done">完成</string>
+    <string name="home_my_colors_remove">移除颜色 %1$s</string>
+    <string name="home_new_color">新颜色</string>
 </resources>

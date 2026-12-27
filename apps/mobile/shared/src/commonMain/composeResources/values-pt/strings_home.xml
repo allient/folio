@@ -648,4 +648,9 @@
     <string name="sync_stop">Parar de sincronizar</string>
     <string name="home_cover_color">Cor da capa</string>
     <string name="home_cover_automatic">Automático</string>
+    <string name="home_my_colors">Minhas cores</string>
+    <string name="home_my_colors_edit">Editar</string>
+    <string name="home_my_colors_done">Concluído</string>
+    <string name="home_my_colors_remove">Remover a cor %1$s</string>
+    <string name="home_new_color">Nova cor</string>
 </resources>

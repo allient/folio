@@ -1,6 +1,6 @@
 package com.allient.folio
 
-import com.allient.folio.home.FolderColorIds
+import com.allient.folio.home.BookCloth
 import com.allient.folio.home.LibrarySettings
 import com.allient.folio.home.NoteFolder
 import com.allient.folio.home.moveFolders
@@ -60,7 +60,7 @@ class LibraryChange private constructor(private val what: String, val notes: Set
             fun ids(key: String) = if (!json.has(key)) emptySet() else json.getArray(key).let { list -> require(list.length <= MAX_ITEMS); (0 until list.length).mapTo(LinkedHashSet()) { list.getString(it) } }
             LibraryChange(json.getString("do"), ids("notes"), ids("books"), ids("folders"),
                 json.optString("title").map { if (it.isISOControl()) ' ' else it }.joinToString("").trim().replace(Regex(" {2,}"), " ").take(MAX_NAME).trimEnd { it.isHighSurrogate() }.trim(),
-                if (json.isNull("to")) null else json.getString("to"), json.optString("color").takeIf { it in FolderColorIds } ?: "sage", json.optBoolean("on"))
+                if (json.isNull("to")) null else json.getString("to"), BookCloth.stored(json.optString("color")).ifEmpty { "sage" }, json.optBoolean("on"))
         } catch (_: Exception) { null }
     }
 }

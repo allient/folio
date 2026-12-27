@@ -656,4 +656,9 @@
     <string name="sync_stop">सिंक करना बंद करें</string>
     <string name="home_cover_color">कवर का रंग</string>
     <string name="home_cover_automatic">अपने-आप</string>
+    <string name="home_my_colors">मेरे रंग</string>
+    <string name="home_my_colors_edit">बदलें</string>
+    <string name="home_my_colors_done">हो गया</string>
+    <string name="home_my_colors_remove">रंग %1$s हटाएँ</string>
+    <string name="home_new_color">नया रंग</string>
 </resources>

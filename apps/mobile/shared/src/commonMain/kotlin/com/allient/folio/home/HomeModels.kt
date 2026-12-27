@@ -128,6 +128,8 @@ data class HomePreferences(
     val theme: String = "system",
     /** Folders whose subfolders the sidebar hides. */
     val foldedFolders: Set<String> = emptySet(),
+    /** The colours the person made for folders and covers, as [com.allient.folio.InkColours] keeps them. */
+    val ownColours: List<Int> = emptyList(),
     /** Ask for the device's fingerprint, face or PIN to open Folio. Stored by the platform, which also does the asking. */
     val appLock: Boolean = false,
 )

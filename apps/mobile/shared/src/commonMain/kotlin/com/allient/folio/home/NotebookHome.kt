@@ -127,7 +127,7 @@ fun NotebookHome(
     thumbnail: @Composable (String, Modifier) -> Unit,
     onBackAction: ((() -> Unit)?) -> Unit = {},
     onRename: (String, String) -> Unit,
-    /** A notebook's cover colour: one of the folder colours, "" to follow its folder. */
+    /** A notebook's cover colour: a folder colour id or "#RRGGBB", "" to follow its folder. */
     onCover: (String, String) -> Unit = { _, _ -> },
     onCopy: (String) -> Unit,
     onExport: (String, String) -> Unit,
@@ -149,6 +149,8 @@ fun NotebookHome(
     ownTemplates: OwnTemplates? = null,
     /** What the New note sheet starts with (the last colour, size and orientation, recent custom colours) and where changes are kept; [colourPicker] opens the host's picker for "Custom…". */
     newNoteMemory: NewNoteMemory = NewNoteMemory(), onNewNoteMemory: ((NewNoteMemory) -> NewNoteMemory) -> Unit = {}, colourPicker: ColourPicker? = null,
+    /** The host's picker for a folder's or cover's own colour; the name it may give is not used. */
+    coverPicker: ColourPicker? = null,
     books: List<HomeBook> = emptyList(),
     bookCover: @Composable (String, Modifier) -> Unit = { _, _ -> },
     onOpenBook: (String) -> Unit = {}, onImportBook: (String?) -> Unit = {}, onImportPdfNotebook: (String?) -> Unit = {},
@@ -238,6 +240,7 @@ fun NotebookHome(
     val liveNotes = notebooks.filter { it.deletedAt == 0L }
     val liveBooks = books.filter { it.deletedAt == 0L }
     val folders = settings.activeFolders
+    val coverColours = CoverColourBook(preferences.ownColours, coverPicker) { onPreferencesChange(preferences.copy(ownColours = it)) }
     val folderIds = folders.map { it.id }.toSet()
     fun placed(id: String?) = id?.takeIf { it in folderIds }
     val currentFolder = folders.firstOrNull { it.id == folderId }
@@ -351,7 +354,7 @@ fun NotebookHome(
                     onPreferencesChange(preferences.copy(foldedFolders = if (id in kept) kept - id else kept + id))
                 })
         }
-        val clothOf: (String, String?) -> Color = { id, folder -> folders.firstOrNull { it.id == folder }?.let { BookCloth.folderCloth(it.color) } ?: BookCloth.clothFor(id) }
+        val clothOf: (String, String?) -> Color = { id, folder -> folders.firstOrNull { it.id == folder }?.let { BookCloth.of(it.color) } ?: BookCloth.clothFor(id) }
         val createButton: @Composable (Boolean) -> Unit = { wide_ ->
             CreateButton(wide_, fabMenu, { fabMenu = it }, onClick = { if (screen == "home" && segment == "boards" && onOpenBoard != null) newBoard = true else fabMenu = true }) { item ->
                 item.Entry(stringResource(Res.string.home_new_notebook), Symbol.NewNotebook, "home-new-notebook") { newNote(false) }
@@ -629,7 +632,12 @@ fun NotebookHome(
                 if (note.infinite) thumbnail(note.id, modifier)
                 else DeskObject(DeskShape.Notebook, coverCloth(note, folders), modifier.aspectRatio(DESK_ASPECT)) { thumbnail(note.id, Modifier.fillMaxSize()) }
             }, onDismiss = { detailsNoteId = null }, framed = note.infinite,
-            settings = if (note.infinite) null else ({ CoverColours(note.cover, coverCloth(note.copy(cover = ""), folders)) { onCover(id, it) } }),
+            settings = if (note.infinite) null else ({
+                Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 18.dp)) {
+                    Text(stringResource(Res.string.home_cover_color), Modifier.padding(bottom = 6.dp), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    CoverColours("cover", note.cover, coverColours, automatic = coverCloth(note.copy(cover = ""), folders)) { onCover(id, it) }
+                }
+            }),
             actions = listOf(
                 DetailAction(Symbol.Open, stringResource(Res.string.home_open), "open") { detailsNoteId = null; onOpen(id) },
                 DetailAction(Symbol.Trash, stringResource(Res.string.home_delete), "delete") { detailsNoteId = null; deleteId = id },
@@ -688,7 +696,7 @@ fun NotebookHome(
                 settings.folders + NoteFolder(settings.newFolderId(), name, color, style, parentId = currentFolder?.id?.takeIf { screen == "home" })
             }
             onSettingsChange(settings.copy(folders = updated)); folderDialog = false
-    }, contentPreview = { modifier ->
+    }, colours = coverColours, contentPreview = { modifier ->
         val covers = editedFolder?.let { folderPreviews[it.id] }.orEmpty()
         if (covers.isNotEmpty()) FolderMosaic(covers, itemPreview, modifier)
         else FolderMosaic(listOf(stringResource(Res.string.home_badge_note), "PDF", stringResource(Res.string.home_badge_canvas), "EPUB"), { format, cell ->
@@ -927,30 +935,8 @@ private fun LibraryDetailsDialog(
 
 /** The cloth of a notebook's spine: the colour chosen for it, else its folder's, else one of its own. */
 private fun coverCloth(note: HomeNotebook, folders: List<NoteFolder>): Color = when {
-    note.cover.isNotEmpty() -> BookCloth.folderCloth(note.cover)
-    else -> folders.firstOrNull { it.id == note.folderId }?.let { BookCloth.folderCloth(it.color) } ?: BookCloth.clothFor(note.id)
-}
-
-/** The colours a notebook's cover can have, shown as the bindings themselves; the first follows the folder ([automatic]). */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun CoverColours(chosen: String, automatic: Color, onChosen: (String) -> Unit) = Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 18.dp)) {
-    Text(stringResource(Res.string.home_cover_color), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-    FlowRow(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.Center) {
-        (listOf("") + FolderColorIds).forEach { id ->
-            val label = if (id.isEmpty()) stringResource(Res.string.home_cover_automatic) else folderColorName(id)
-            val on = chosen == id
-            val pick = Modifier.testTag("cover-${id.ifEmpty { "automatic" }}").clip(RoundedCornerShape(12.dp))
-                .selectable(on, role = androidx.compose.ui.semantics.Role.RadioButton) { onChosen(id) }.semantics { contentDescription = label }
-            Row(pick.height(48.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(36.dp).border(if (on) 2.dp else 0.dp, if (on) Ink else Color.Transparent, androidx.compose.foundation.shape.CircleShape).padding(4.dp)
-                    .background(if (id.isEmpty()) automatic else BookCloth.folderCloth(id), androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
-                    if (on) HomeSymbol(Symbol.Check, Modifier.size(16.dp), tint = Color.White)
-                }
-                if (id.isEmpty()) Text(label, Modifier.padding(start = 8.dp, end = 6.dp), fontSize = 13.sp)
-            }
-        }
-    }
+    note.cover.isNotEmpty() -> BookCloth.of(note.cover)
+    else -> folders.firstOrNull { it.id == note.folderId }?.let { BookCloth.of(it.color) } ?: BookCloth.clothFor(note.id)
 }
 
 /** Adds one line to the create menu. */

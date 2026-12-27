@@ -656,4 +656,9 @@
     <string name="sync_stop">Abgleich beenden</string>
     <string name="home_cover_color">Einbandfarbe</string>
     <string name="home_cover_automatic">Automatisch</string>
+    <string name="home_my_colors">Meine Farben</string>
+    <string name="home_my_colors_edit">Bearbeiten</string>
+    <string name="home_my_colors_done">Fertig</string>
+    <string name="home_my_colors_remove">Farbe %1$s entfernen</string>
+    <string name="home_new_color">Neue Farbe</string>
 </resources>

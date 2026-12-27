@@ -656,4 +656,9 @@
     <string name="sync_stop">Stop syncing</string>
     <string name="home_cover_color">Cover color</string>
     <string name="home_cover_automatic">Automatic</string>
+    <string name="home_my_colors">My colors</string>
+    <string name="home_my_colors_edit">Edit</string>
+    <string name="home_my_colors_done">Done</string>
+    <string name="home_my_colors_remove">Remove color %1$s</string>
+    <string name="home_new_color">New color</string>
 </resources>

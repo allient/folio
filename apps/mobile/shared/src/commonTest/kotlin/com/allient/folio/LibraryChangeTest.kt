@@ -69,6 +69,7 @@ class LibraryChangeTest {
         val changed = apply("""{"do":"folder","title":"Ideas","to":"a","color":"rose"}""")!!.library
         assertEquals(library.folders, changed.folders.dropLast(1)); assertEquals(library.downloaded, changed.downloaded)
         changed.folders.last().let { assertEquals("Ideas", it.name); assertEquals("a", it.parentId); assertEquals("rose", it.color) }
+        assertEquals("#12AB34", apply("""{"do":"folder","title":"Ideas","color":"#12ab34"}""")!!.library.folders.last().color)
         assertEquals("sage", apply("""{"do":"folder","title":"Ideas","color":"<b>"}""")!!.library.folders.last().color)
     }
 

@@ -18,6 +18,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import com.allient.folio.PagePaper
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.allient.folio.FolioColors
@@ -30,7 +33,7 @@ enum class DeskShape { Notebook, Canvas, Book, Sheets }
 
 /**
  * Bookcloth, the colours of spines and covers. Like paper they belong to the object, not to the interface, so they are the
- * same in both themes. A folder's items share its cloth ([folderCloth]); the rest take one from their id ([clothFor]).
+ * same in both themes. A folder's items share its cloth ([of]); the rest take one from their id ([clothFor]).
  */
 object BookCloth {
     val Red = Color(0xFFB5443A)
@@ -41,10 +44,26 @@ object BookCloth {
     val Rust = Color(0xFFB0602E)
     private val all = listOf(Blue, Red, Green, Ochre, Plum)
 
-    /** The cloth for a folder's saved colour id: the deep version of its pastel. */
-    fun folderCloth(color: String): Color = when (color) {
-        "blue" -> Blue; "lavender" -> Plum; "rose" -> Red; "peach" -> Rust; "sand" -> Ochre; else -> Green
+    /** What folders and covers offer, as stored: the folder colour ids, then more deep and light colours as "#RRGGBB". */
+    val palette: List<String> = FolderColorIds + listOf("#1F7F8C", "#3E7CC9", "#6B5BB5", "#C2487E", "#6B4A35", "#3E4347",
+        "#ADCDBD", "#AECFF4", "#C5BCEC", "#EDB7C7", "#F1C3A5", "#E9D48E")
+
+    /** The cloth of a stored colour, a folder colour id or "#RRGGBB"; anything else is the first folder colour. */
+    fun of(color: String): Color = when (color) {
+        "blue" -> Blue; "lavender" -> Plum; "rose" -> Red; "peach" -> Rust; "sand" -> Ochre
+        else -> if (PagePaper.isHex(color)) Color(0xFF000000 or color.drop(1).toLong(16)) else Green
     }
+
+    /** [color] as it is stored; "" when it is no colour. */
+    fun stored(color: String): String = when { color in FolderColorIds -> color; PagePaper.isHex(color) -> color.uppercase(); else -> "" }
+
+    fun hex(rgb: Int): String = "#" + (rgb and 0xFFFFFF).toString(16).padStart(6, '0').uppercase()
+
+    /** The stored value of an [argb] colour (its alpha is ignored): the palette's own where it has that very colour. */
+    fun fromArgb(argb: Int): String = palette.firstOrNull { of(it).toArgb() and 0xFFFFFF == argb and 0xFFFFFF } ?: hex(argb)
+
+    /** A check mark that shows on [cloth]: white, or ink on a light one. */
+    fun markOn(cloth: Color): Color = if (cloth.luminance() > .4f) Color(0xFF1E2B28) else Color.White
 
     /** Always the same cloth for the same [id], on every device. */
     fun clothFor(id: String): Color = all[id.fold(7) { hash, c -> (hash * 31 + c.code) and 0x7fffffff } % all.size]

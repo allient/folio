@@ -271,7 +271,7 @@ private fun EmptyPlan() = Column(Modifier.fillMaxWidth().widthIn(max = 520.dp).p
 
 @Composable
 private fun ExamRow(exam: Exam, onEdit: () -> Unit) {
-    val cloth = BookCloth.folderCloth(exam.folder.color)
+    val cloth = BookCloth.of(exam.folder.color)
     val label = stringResource(Res.string.study_exam_edit, exam.folder.name)
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = label, role = Role.Button, onClick = onEdit).padding(vertical = 10.dp).testTag("exam-${exam.folder.id}")) {
         ClothSwatch(cloth, Modifier.padding(top = 2.dp))
@@ -308,7 +308,7 @@ private fun ExamDialog(folders: List<NoteFolder>, folderId: String?, today: Int,
                 Text(stringResource(Res.string.study_exam_folder_hint), Modifier.padding(bottom = 10.dp), color = FolioColors.Muted, fontSize = 14.sp, lineHeight = 20.sp)
                 folders.folderTree().forEach { (item, depth) ->
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { chosen = item.id }.heightIn(min = 48.dp).padding(start = (depth * 16).dp).testTag("exam-folder-${item.id}"), verticalAlignment = Alignment.CenterVertically) {
-                        ClothSwatch(BookCloth.folderCloth(item.color))
+                        ClothSwatch(BookCloth.of(item.color))
                         Text(item.name, Modifier.padding(start = 14.dp), fontSize = 16.sp, color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }

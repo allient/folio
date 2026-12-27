@@ -62,5 +62,7 @@ export function folderArt({ color, style }: FolderLook) {
 	const papers = open || style === 'papers' ? [{ tag: 'rect', x: '16', y: '21.5', width: '68', height: '40', rx: '3', class: 'paper under' }, { tag: 'rect', x: '20', y: '25', width: '66', height: '37', rx: '3', class: 'paper' }] : [];
 	const label = style === 'tabbed' ? [{ tag: 'rect', x: '23', y: '41', width: '42', height: '12', rx: '2', class: 'label' }] : [];
 	const known = (folderColors as readonly string[]).includes(color) ? color : 'sage';
-	return svg('0 0 100 74', `folder-art tint-${known}`, [{ d: back, class: 'back' }, ...papers, { d: front, class: 'front' }, ...label]);
+	const art = svg('0 0 100 74', `folder-art tint-${known}`, [{ d: back, class: 'back' }, ...papers, { d: front, class: 'front' }, ...label]);
+	if (/^#[0-9a-f]{6}$/i.test(color)) art.style.setProperty('--cloth', color);
+	return art;
 }
