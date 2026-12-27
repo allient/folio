@@ -1096,7 +1096,8 @@ internal fun NotebookEditor(
         importPicture = { uri ->
             // As a photo that was just taken: half the page wide, in the middle of what's on screen.
             val pageShape = if (notebook.infiniteCanvas) 1.6f else canvas?.pageAspect?.takeIf { it > 0f } ?: pageAspect.takeIf { it > 0f } ?: 1.6f
-            repository.importIntoNotebook(uri, notebook.id, "image", page.id, activeLayer, ImageDrop(viewportCenterX, viewportCenterY, 1f / pageShape))
+            val center = canvas?.shownCenter()
+            repository.importIntoNotebook(uri, notebook.id, "image", page.id, activeLayer, ImageDrop(center?.x ?: viewportCenterX, center?.y ?: viewportCenterY, 1f / pageShape))
         }, say = { message = it }, busy = { busy = it }, written = { beautifyHandled += it }))
     /** Actions from the bar next to a selection that need the editor (clipboard, text editing, the full menu). */
     fun handleCanvasAction(action: CanvasAction) {

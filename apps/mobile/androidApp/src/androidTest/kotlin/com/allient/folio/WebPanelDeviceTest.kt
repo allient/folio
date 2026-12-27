@@ -85,4 +85,17 @@ class WebPanelDeviceTest : WebPanelScreen() {
         addSelection()
         await("the text on the page") { pages().single().texts.any { it.text == "Mitochondria make energy" } }
     }
+
+    /** In the Scroll layout a page view is taller than the room beside the web: its own middle can be off the screen. */
+    @Test fun selectedWordsLandWhereTheyShow() = notebook("Scroll") {
+        openWeb()
+        show("<p id=a style='font-size:40px'>energy</p>")
+        instrumentation.runOnMainSync { web()!!.evaluateJavascript("getSelection().selectAllChildren(document.getElementById('a'))", null) }
+        addSelection()
+        await("the text on the page") { pages().any { v -> v.texts.any { it.text == "energy" } } }
+        val view = pages().first { v -> v.texts.any { it.text == "energy" } }; val text = view.texts.single { it.text == "energy" }; val shown = Rect()
+        instrumentation.runOnMainSync { view.getLocalVisibleRect(shown) }
+        assertTrue("part of the page is off the screen", shown.height() < view.height)
+        assertTrue("${text.y * view.height} is in $shown", text.y * view.height > shown.top && text.y * view.height < shown.bottom - 40)
+    }
 }

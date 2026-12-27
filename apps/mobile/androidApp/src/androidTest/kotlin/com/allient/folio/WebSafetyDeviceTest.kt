@@ -92,6 +92,25 @@ class WebSafetyDeviceTest : WebPanelScreen() {
         back(); assertNull(web())
     }
 
+    /** The page that failed opens after all: it is named, not the one before it, and nothing stays on top of it. */
+    @Test fun aPageThatOpensOnTheNextTryIsNamed() = notebook("Single Page") {
+        openWeb()
+        val late = "https://evil.invalid/x"; var up = false
+        serve(mapOf("https://bank.test/" to html("<p>bank</p>"), late to { if (up) html("<p>evil</p>")() else null }))
+        open(late); await("the error") { node("web-retry") != null }
+        up = true; tap("web-retry"); Thread.sleep(1500)
+        assertNull("the first page of all", node("web-retry")); assertEquals("evil.invalid", shown())
+        up = false; open("https://bank.test/"); assertEquals("bank.test", shown())
+        script("location.href='$late'"); await("the error after a page") { node("web-retry") != null }
+        up = true; tap("web-retry"); Thread.sleep(1500)
+        assertNull(node("web-retry")); assertEquals("not the site before", "evil.invalid", shown())
+        // By the page's own way too, without the button.
+        up = false; open("https://bank.test/"); script("location.href='$late'"); await("the error once more") { node("web-retry") != null }
+        back(); assertEquals("bank.test", shown())
+        up = true; script("location.href='$late'"); Thread.sleep(1500)
+        assertEquals("evil.invalid", shown())
+    }
+
     @Test fun messagesOfAPageCanBeStopped() = notebook("Single Page") {
         openWeb()
         serve(mapOf(home to html("<p>evil</p>")))

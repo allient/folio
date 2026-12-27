@@ -126,6 +126,8 @@ abstract class WebPanelScreen {
         }
         // A scrolled list can stay in the cache as it was.
         if (android.os.Build.VERSION.SDK_INT >= 34) instrumentation.uiAutomation.clearCache()
+        // Before Android 14 the cache is emptied when the service's settings are set.
+        else instrumentation.uiAutomation.run { serviceInfo = serviceInfo }
         return find(instrumentation.uiAutomation.rootInActiveWindow)
     }
     internal fun bounds(node: AccessibilityNodeInfo) = Rect().also(node::getBoundsInScreen)
@@ -175,7 +177,7 @@ abstract class WebPanelScreen {
     internal fun back() { instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); Thread.sleep(900) }
 
     /** Answers the addresses of [answers] here, so that no test uses the internet; everything else goes to the page's own client. */
-    internal fun serve(answers: Map<String, () -> WebResourceResponse>) = instrumentation.runOnMainSync {
+    internal fun serve(answers: Map<String, () -> WebResourceResponse?>) = instrumentation.runOnMainSync {
         val view = web()!!; val own = view.webViewClient
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = own.shouldOverrideUrlLoading(view, request)

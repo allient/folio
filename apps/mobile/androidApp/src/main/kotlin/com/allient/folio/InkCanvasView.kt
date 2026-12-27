@@ -8,6 +8,8 @@ import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PointF
+import android.graphics.Rect
 import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
@@ -1053,6 +1055,12 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private fun drawnPan(pan: Float) = if (zoomValue <= 1.01f && pinchZoom == null) kotlin.math.round(pan) else pan
     val viewportCenterX: Float get() = if (width > 0) ((width / 2f - panX) / width / zoomValue).let { if (infiniteCanvas) it else it.coerceIn(0f, 1f) } else .5f
     val viewportCenterY: Float get() = if (documentHeight > 0) ((height / 2f - panY) / documentHeight / zoomValue).let { if (infiniteCanvas) it else it.coerceIn(0f, 1f) } else .5f
+    /** The middle of the part of the page on the screen, in parts of the page: in the Scroll layout the view is as tall as the page, and its own middle can be off the screen. */
+    fun shownCenter(): PointF {
+        val shown = Rect()
+        if (infiniteCanvas || width <= 0 || documentHeight <= 0 || !getLocalVisibleRect(shown)) return PointF(viewportCenterX, viewportCenterY)
+        return PointF(((shown.exactCenterX() - panX) / width / zoomValue).coerceIn(0f, 1f), ((shown.exactCenterY() - panY) / documentHeight / zoomValue).coerceIn(0f, 1f))
+    }
     val viewportSpanY: Float get() = height.toFloat() / documentHeight / zoomValue
     fun jumpTo(x: Float, y: Float, scale: Float = zoomValue) {
         finishGesture(); resetFrontInk(); zoomValue = scale.coerceIn(minOf(.1f, minZoom), 5f)

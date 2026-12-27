@@ -83,7 +83,7 @@ internal class NoteAssist(private val context: Context, private val resources: R
     fun addText(text: String, complete: Boolean) {
         val layer = host.layer() ?: return
         val canvas = host.canvas(); val infinite = host.note().infiniteCanvas; val page = host.page()
-        val shape = canvas?.pageShape ?: 1.6f; val x = canvas?.viewportCenterX ?: .5f; val y = canvas?.viewportCenterY ?: .5f
+        val shape = canvas?.pageShape ?: 1.6f; val (x, y) = canvas?.shownCenter()?.let { it.x to it.y } ?: (.5f to .5f)
         scope.launch {
             val (box, fits) = withContext(Dispatchers.Default) { webTextBox(text, page, layer, infinite, shape, x, y) }
             // Another page or a layer locked meanwhile: the text has no place any more.

@@ -81,8 +81,8 @@ internal class NoteWebView(context: Context, private val events: WebPageEvents) 
     private var upgraded: String? = null
     /** The page asked for last, by the person or by the page. Set on the browser's own threads too. */
     @Volatile private var wanted = ""
-    /** The page whose place the browser's error page takes: that is not a page that opened. */
-    private var failed: String? = null
+    /** The page whose place the browser's error page takes: that is not a page that opened. Only until the next page is asked for, which can be the same one. */
+    @Volatile private var failed: String? = null
 
     init {
         // Before anything else touches the view, or it stays in the shared profile.
@@ -206,7 +206,7 @@ internal class NoteWebView(context: Context, private val events: WebPageEvents) 
 
     private inner class Client : WebViewClient() {
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-            if (request.isForMainFrame) wanted = request.url.toString()
+            if (request.isForMainFrame) { wanted = request.url.toString(); failed = null }
             return null
         }
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -228,8 +228,9 @@ internal class NoteWebView(context: Context, private val events: WebPageEvents) 
         }
         /** Called when a page takes the screen, and only then: the one place the address may come from. */
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
-            if (url != null && url == failed) return
+            val error = url != null && url == failed
             failed = null
+            if (error) return
             events.onShown(url.orEmpty())
         }
         // Also called for pages that never opened, so [url] says nothing about what is on the screen.
