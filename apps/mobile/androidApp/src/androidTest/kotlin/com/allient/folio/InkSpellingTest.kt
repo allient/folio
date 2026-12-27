@@ -100,17 +100,42 @@ class InkSpellingTest {
         canvas.layers = listOf(InkLayer("ink", "Layer 1")); canvas.activeLayerId = "ink"
         val tapped = mutableListOf<String>()
         canvas.spelling.marks = listOf(SpellingMark("w", RectF(.2f, .2f, .5f, .25f))); canvas.spelling.onTap = { tapped += it }
+        var tool = MotionEvent.TOOL_TYPE_STYLUS
         fun send(action: Int, x: Float, y: Float) {
             val now = SystemClock.uptimeMillis()
-            val event = MotionEvent.obtain(now, now, action, 1, arrayOf(MotionEvent.PointerProperties().apply { toolType = MotionEvent.TOOL_TYPE_STYLUS }),
-                arrayOf(MotionEvent.PointerCoords().apply { this.x = x; this.y = y; pressure = .6f; size = 1f }), 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_STYLUS, 0)
+            val event = MotionEvent.obtain(now, now, action, 1, arrayOf(MotionEvent.PointerProperties().apply { toolType = tool }),
+                arrayOf(MotionEvent.PointerCoords().apply { this.x = x; this.y = y; pressure = .6f; size = 1f }), 0, 0, 1f, 1f, 0, 0, if (tool == MotionEvent.TOOL_TYPE_FINGER) InputDevice.SOURCE_TOUCHSCREEN else InputDevice.SOURCE_STYLUS, 0)
             canvas.onTouchEvent(event); event.recycle()
         }
+        // A dot of the pen is writing, as on an i. The finger, or the pen with a tool that doesn't write, opens the word.
+        send(MotionEvent.ACTION_DOWN, 400f, 430f); send(MotionEvent.ACTION_UP, 401f, 431f)
+        assertTrue("$tapped", tapped.isEmpty()); assertEquals("the dot stays", 1, canvas.strokes.size)
+        canvas.mode = CanvasMode.Lasso; send(MotionEvent.ACTION_DOWN, 400f, 430f); send(MotionEvent.ACTION_UP, 401f, 431f); canvas.mode = CanvasMode.Write
+        assertEquals(listOf("w"), tapped); tapped.clear(); canvas.strokes = emptyList()
+        tool = MotionEvent.TOOL_TYPE_FINGER
+        SystemClock.sleep(800) // a finger right after the pen is a palm
         send(MotionEvent.ACTION_DOWN, 400f, 430f); send(MotionEvent.ACTION_UP, 401f, 431f)
         assertEquals(listOf("w"), tapped); assertTrue(canvas.strokes.isEmpty())
+        tool = MotionEvent.TOOL_TYPE_STYLUS
         send(MotionEvent.ACTION_DOWN, 300f, 430f); for (i in 1..8) send(MotionEvent.ACTION_MOVE, 300f + i * 40f, 430f); send(MotionEvent.ACTION_UP, 640f, 430f)
         assertEquals(1, tapped.size); assertEquals(1, canvas.strokes.size)
         assertEquals("from where it began", .25f, canvas.strokes.single().points.first().x, .01f)
         assertNotNull(canvas.onScreen(RectF(.2f, .2f, .5f, .25f)))
+    }
+
+    @Test fun aWordPartlyOnALockedOrHiddenLayerIsLeftAlone() = instrumentation.runOnMainSync {
+        val word = WrittenInk.write("goverment", 130f, 300f)
+        for (closed in listOf(InkLayer("b", "B", locked = true), InkLayer("b", "B", visible = false), InkLayer("b", "B"))) {
+            val ink = word.mapIndexed { i, stroke -> stroke.copy(layerId = if (i == word.lastIndex) "b" else "a") }
+            var page = NotebookPage(strokes = ink, layers = listOf(InkLayer("a", "A"), closed)); val said = mutableListOf<String>(); var changes = 0
+            val assist = NoteAssist(context, context.resources, kotlinx.coroutines.MainScope(), NotebookFiles(context), WebPanelState(context.getSharedPreferences("web-test", 0)))
+            assist.host = NoteHost(note = { Notebook(title = "n", pages = listOf(page)) }, page = { page }, canvas = { null }, editable = { id -> page.layers.any { it.id == id && it.visible && !it.locked } },
+                layer = { "a" }, apply = { page = it; changes++ }, importPicture = {}, say = { said += it }, busy = {}, written = {})
+            val box = RectF(ink.minOf { it.bounds.left }, ink.minOf { it.bounds.top }, ink.maxOf { it.bounds.right }, ink.maxOf { it.bounds.bottom })
+            assist.replace(FoundWord("goverment", listOf("government"), box, ink), "government")
+            val open = closed.visible && !closed.locked
+            assertEquals("$closed", if (open) 1 else 0, changes); assertEquals("$closed", if (open) 0 else 1, said.size)
+            assertEquals("$closed", !open, page.strokes == ink)
+        }
     }
 }

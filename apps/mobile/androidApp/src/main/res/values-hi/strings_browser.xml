@@ -49,4 +49,9 @@
     <string name="web_file_choose_detail">इस डिवाइस से</string>
     <string name="web_page_picture_failed">पेज का चित्र नहीं बन सका</string>
     <string name="web_nothing_read">चयन में कोई शब्द नहीं पढ़ा जा सका</string>
+    <string name="web_loading">%1$s लोड हो रहा है…</string>
+    <string name="web_says">%1$s का संदेश</string>
+    <string name="web_says_stop">संदेश रोकें</string>
+    <string name="web_problem_certificate">यह साइट अपनी पहचान साबित नहीं कर सकती: इसका सुरक्षा प्रमाणपत्र मान्य नहीं है। कोई और इसके नाम से धोखा दे सकता है, इसलिए Folio इसे नहीं खोलता।</string>
+    <string name="web_problem_stopped">पेज बार-बार बंद हो रहा था या स्क्रीन को रोके हुए था, इसलिए Folio ने उसे बंद कर दिया।</string>
 </resources>

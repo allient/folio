@@ -49,4 +49,9 @@
     <string name="web_file_choose_detail">从此设备选择</string>
     <string name="web_page_picture_failed">无法生成页面图片</string>
     <string name="web_nothing_read">未能在所选内容中识别出文字</string>
+    <string name="web_loading">正在加载 %1$s…</string>
+    <string name="web_says">%1$s 显示</string>
+    <string name="web_says_stop">停止显示消息</string>
+    <string name="web_problem_certificate">此网站无法证明其身份：安全证书无效。可能有人冒充该网站，因此 Folio 不会打开它。</string>
+    <string name="web_problem_stopped">该网页反复停止工作或占住屏幕，因此 Folio 已将其关闭。</string>
 </resources>

@@ -34,15 +34,17 @@ class NoteWebViewTest {
         val notices = mutableListOf<Int>(); val outside = mutableListOf<String>(); val texts = mutableListOf<String>(); val searches = mutableListOf<String>()
         val problems = mutableListOf<WebProblem>(); val accepted = mutableListOf<List<String>>(); val pictures = mutableListOf<String>()
         @Volatile var progress = 0
-        override fun onAddress(address: String) = Unit
+        override fun onShown(address: String) = Unit
+        override fun onSettled() = Unit
+        override fun onMessage(message: WebMessageBox) = message.answer(false)
         override fun onProgress(percent: Int) { progress = percent }
-        override fun onProblem(problem: WebProblem) { problems += problem }
+        override fun onProblem(problem: WebProblem, address: String, replaced: Boolean) { problems += problem }
         override fun onGone() = Unit
         override fun onOutside(address: String) { outside += address }
         override fun onNotice(message: Int) { notices += message }
         override fun onPicture(address: String) { pictures += address }
         override fun onFileAsked(accept: List<String>, params: WebChromeClient.FileChooserParams, answer: ValueCallback<Array<Uri>>) { accepted += accept; answer.onReceiveValue(null) }
-        override fun onAddText(text: String) { texts += text }
+        override fun onAddText(text: String, whole: Boolean) { texts += text }
         override fun onSearchText(text: String) { searches += text }
     }
 
@@ -158,6 +160,18 @@ class NoteWebViewTest {
             assertThrows(bad, UserInputException::class.java) { WebPictures.fetch(context, bad, null) }
         assertThrows(UserInputException::class.java) { WebPictures.limited(ByteArrayInputStream(ByteArray(2000)), 1000) }
         assertEquals(1000, WebPictures.limited(ByteArrayInputStream(ByteArray(1000)), 1000).size)
+    }
+
+    @Test fun aPictureTakenSidewaysStandsUpright() {
+        val file = java.io.File.createTempFile("sideways", ".jpg", context.cacheDir)
+        val uri = try {
+            file.outputStream().use { Bitmap.createBitmap(400, 200, Bitmap.Config.RGB_565).compress(Bitmap.CompressFormat.JPEG, 80, it) }
+            androidx.exifinterface.media.ExifInterface(file.path).run { setAttribute(androidx.exifinterface.media.ExifInterface.TAG_ORIENTATION, "6"); saveAttributes() }
+            WebPictures.save(context, file.readBytes())
+        } finally { file.delete() }
+        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, size) }
+        assertEquals(200 to 400, size.outWidth to size.outHeight)
     }
 
     @Test fun textOfAWebsiteFitsThePage() {

@@ -15,6 +15,8 @@ import android.view.MenuItem
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
@@ -22,6 +24,7 @@ import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
@@ -34,20 +37,37 @@ import org.json.JSONTokener
 
 /** What the page shown in the mini browser tells its panel. */
 internal interface WebPageEvents {
-    fun onAddress(address: String)
+    /** The page of [address] is the one on the screen now. Nothing else says so: a page asked for may never come. */
+    fun onShown(address: String)
+    /** Nothing is loading any more, whether or not a page came. */
+    fun onSettled()
     fun onProgress(percent: Int)
-    fun onProblem(problem: WebProblem)
+    /** [address] didn't open. With [replaced] the page before it is gone too. */
+    fun onProblem(problem: WebProblem, address: String, replaced: Boolean)
     /** The page's process died: the view can't be used any more. */
     fun onGone()
     fun onOutside(address: String)
     fun onNotice(message: Int)
     fun onPicture(address: String)
     fun onFileAsked(accept: List<String>, params: WebChromeClient.FileChooserParams, answer: ValueCallback<Array<Uri>>)
-    fun onAddText(text: String)
+    /** Text for the note; [whole] is false when it was cut. */
+    fun onAddText(text: String, whole: Boolean)
     fun onSearchText(text: String)
+    fun onMessage(message: WebMessageBox)
 }
 
-internal enum class WebProblem { NotFound, NotSecure }
+internal enum class WebProblem { NotFound, NotSecure, Certificate, Stopped }
+
+/** A message a page shows (alert, confirm, prompt) from [site]. The page waits until it is answered, once. */
+internal class WebMessageBox(val kind: Kind, val site: String, text: String?, default: String?, private var reply: JsResult?) {
+    enum class Kind { Alert, Confirm, Prompt }
+    val text = text.orEmpty().take(1000); val default = default.orEmpty().take(1000)
+    fun answer(yes: Boolean, words: String = "") {
+        val waiting = reply ?: return
+        reply = null
+        if (!yes) waiting.cancel() else if (waiting is JsPromptResult) waiting.confirm(words) else waiting.confirm()
+    }
+}
 
 /**
  * The page of the mini browser. A website is not trusted: only https, no files or content of the app, no bridge from its
@@ -59,6 +79,10 @@ internal class NoteWebView(context: Context, private val events: WebPageEvents) 
     private var emptyHistory = false
     /** The last http address opened over https while a page was loading. */
     private var upgraded: String? = null
+    /** The page asked for last, by the person or by the page. Set on the browser's own threads too. */
+    @Volatile private var wanted = ""
+    /** The page whose place the browser's error page takes: that is not a page that opened. */
+    private var failed: String? = null
 
     init {
         // Before anything else touches the view, or it stays in the shared profile.
@@ -70,7 +94,7 @@ internal class NoteWebView(context: Context, private val events: WebPageEvents) 
         cookies().setAcceptThirdPartyCookies(this, false)
         webViewClient = Client()
         webChromeClient = Chrome()
-        setDownloadListener { _, _, _, _, _ -> events.onNotice(R.string.web_no_downloads) }
+        setDownloadListener { _, _, _, _, _ -> events.onSettled(); events.onNotice(R.string.web_no_downloads) }
         setOnLongClickListener { pictureUnderFinger() }
         isFocusableInTouchMode = true
     }
@@ -103,9 +127,10 @@ internal class NoteWebView(context: Context, private val events: WebPageEvents) 
     /** Opens [address] when it may be opened here. */
     fun open(address: String) {
         when (val link = webLink(address)) {
-            WebLink.Open -> loadUrl(address)
-            is WebLink.Upgrade -> loadUrl(link.address)
-            WebLink.Outside -> events.onOutside(address)
+            WebLink.Open -> { wanted = address; loadUrl(address) }
+            is WebLink.Upgrade -> { wanted = link.address; loadUrl(link.address) }
+            // One too long to be read, or handed to another app, is no use to anybody.
+            WebLink.Outside -> if (address == keptAddress(address)) events.onOutside(address) else events.onNotice(R.string.web_link_refused)
             WebLink.Refused -> events.onNotice(R.string.web_link_refused)
         }
     }
@@ -122,10 +147,12 @@ internal class NoteWebView(context: Context, private val events: WebPageEvents) 
         return true
     }
 
-    /** The words selected on the page, given to [use]. */
-    private fun selection(use: (String) -> Unit) = evaluateJavascript("window.getSelection().toString()") { json ->
-        val text = runCatching { JSONTokener(json).nextValue() as? String }.getOrNull()?.trim().orEmpty()
-        if (text.isEmpty()) events.onNotice(R.string.web_text_none) else use(text)
+    /** The words selected on the page, given to [use], and whether they are all there: a page can hold a book. */
+    private fun selection(use: (String, Boolean) -> Unit) = evaluateJavascript("window.getSelection().toString().slice(0,${LONGEST_TEXT + 1})") { json ->
+        // The page can change what its own functions answer: the limit counts here.
+        val read = if (json == null || json.length > LONGEST_TEXT * 8) null else runCatching { JSONTokener(json).nextValue() as? String }.getOrNull()
+        val text = read.orEmpty().take(LONGEST_TEXT).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }.trim()
+        if (text.isEmpty()) events.onNotice(R.string.web_text_none) else use(text, read.orEmpty().length <= LONGEST_TEXT)
     }
 
     override fun startActionMode(callback: ActionMode.Callback?, type: Int): ActionMode? =
@@ -141,9 +168,9 @@ internal class NoteWebView(context: Context, private val events: WebPageEvents) 
         override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean = inner.onCreateActionMode(mode, menu).also { if (it) addItems(menu) }
         override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean { val changed = inner.onPrepareActionMode(mode, menu); addItems(menu); return changed }
         override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
-            val use: (String) -> Unit = when (item.itemId) { ADD_TO_NOTE -> events::onAddText; SEARCH_WEB -> events::onSearchText; else -> return inner.onActionItemClicked(mode, item) }
+            val use: (String, Boolean) -> Unit = when (item.itemId) { ADD_TO_NOTE -> events::onAddText; SEARCH_WEB -> { text, _ -> events.onSearchText(text) }; else -> return inner.onActionItemClicked(mode, item) }
             // Closing the bar clears the selection, so it is read first.
-            selection { text -> mode.finish(); use(text) }
+            selection { text, whole -> mode.finish(); use(text, whole) }
             return true
         }
         override fun onDestroyActionMode(mode: ActionMode) = inner.onDestroyActionMode(mode)
@@ -171,14 +198,24 @@ internal class NoteWebView(context: Context, private val events: WebPageEvents) 
         }
     }
 
+    /** Lets the page go, for good. */
+    fun end() {
+        stopLoading(); (parent as? android.view.ViewGroup)?.removeView(this)
+        destroy()
+    }
+
     private inner class Client : WebViewClient() {
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            if (request.isForMainFrame) wanted = request.url.toString()
+            return null
+        }
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val address = request.url.toString()
             if (!request.isForMainFrame) return webLink(address) != WebLink.Open && request.url.scheme !in FrameSchemes
-            if (webLink(address) == WebLink.Open) return false
+            if (webLink(address) == WebLink.Open) { wanted = address; return false }
             (webLink(address) as? WebLink.Upgrade)?.let {
                 // The secure page sends back to the plain one: there is no secure one to show.
-                if (it.address == upgraded) events.onProblem(WebProblem.NotSecure) else { upgraded = it.address; loadUrl(it.address) }
+                if (it.address == upgraded) events.onProblem(WebProblem.NotSecure, address, false) else { upgraded = it.address; wanted = it.address; loadUrl(it.address) }
                 return true
             }
             // A script can't throw the person out to another app or fill the panel with notices.
@@ -187,23 +224,31 @@ internal class NoteWebView(context: Context, private val events: WebPageEvents) 
         }
         override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
             // Links are checked above; a form or a redirect that slips through is stopped here.
-            if (url != null && webLink(url) is WebLink.Upgrade) { stopLoading(); events.onProblem(WebProblem.NotSecure) }
-            else events.onAddress(url.orEmpty())
+            if (url != null && webLink(url) is WebLink.Upgrade) { stopLoading(); events.onProblem(WebProblem.NotSecure, url, false) }
         }
-        override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = events.onAddress(url.orEmpty())
+        /** Called when a page takes the screen, and only then: the one place the address may come from. */
+        override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+            if (url != null && url == failed) return
+            failed = null
+            events.onShown(url.orEmpty())
+        }
+        // Also called for pages that never opened, so [url] says nothing about what is on the screen.
         override fun onPageFinished(view: WebView, url: String?) {
             if (emptyHistory && url == BLANK) { emptyHistory = false; clearHistory() }
             upgraded = null
-            events.onAddress(url.orEmpty())
-            events.onProgress(100)
+            events.onSettled()
         }
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-            if (request.isForMainFrame) events.onProblem(if (webLink(request.url.toString()) is WebLink.Upgrade) WebProblem.NotSecure else WebProblem.NotFound)
+            if (!request.isForMainFrame) return
+            val address = request.url.toString()
+            failed = address
+            events.onProblem(if (webLink(address) is WebLink.Upgrade) WebProblem.NotSecure else WebProblem.NotFound, address, true)
         }
         override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
             handler.cancel()
-            // A picture or script with a bad certificate is only left out; the page itself says why it stays empty.
-            if (siteName(error.url.orEmpty()) == siteName(view.url ?: view.originalUrl ?: error.url.orEmpty())) events.onProblem(WebProblem.NotSecure)
+            // A picture or script with a bad certificate is only left out; the page asked for is said.
+            val address = error.url.orEmpty()
+            if (siteName(address).isNotEmpty() && siteName(address) == siteName(wanted)) events.onProblem(WebProblem.Certificate, address, false)
         }
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean { events.onGone(); return true }
     }
@@ -216,6 +261,12 @@ internal class NoteWebView(context: Context, private val events: WebPageEvents) 
             events.onFileAsked(params.acceptTypes?.toList().orEmpty(), params, answer)
             return true
         }
+        private fun ask(kind: WebMessageBox.Kind, url: String?, text: String?, default: String?, reply: JsResult): Boolean { events.onMessage(WebMessageBox(kind, siteName(url.orEmpty()), text, default, reply)); return true }
+        override fun onJsAlert(view: WebView, url: String?, message: String?, result: JsResult) = ask(WebMessageBox.Kind.Alert, url, message, null, result)
+        override fun onJsConfirm(view: WebView, url: String?, message: String?, result: JsResult) = ask(WebMessageBox.Kind.Confirm, url, message, null, result)
+        override fun onJsPrompt(view: WebView, url: String?, message: String?, default: String?, result: JsPromptResult) = ask(WebMessageBox.Kind.Prompt, url, message, default, result)
+        /** A page can't keep the person from leaving it. */
+        override fun onJsBeforeUnload(view: WebView, url: String?, message: String?, result: JsResult): Boolean { result.confirm(); return true }
         // What a page writes to its console may hold what the person reads: it never reaches the system log.
         override fun onConsoleMessage(message: android.webkit.ConsoleMessage) = true
     }
@@ -224,6 +275,8 @@ internal class NoteWebView(context: Context, private val events: WebPageEvents) 
         const val BLANK = "about:blank"
         /** The mini browser's own cookies and storage. */
         const val PROFILE = "web"
+        /** More words than any page of a note holds. */
+        const val LONGEST_TEXT = 20_000
         private const val ADD_TO_NOTE = 0x0F0110
         private const val SEARCH_WEB = 0x0F0111
         private val FrameSchemes = setOf("about", "data", "blob")

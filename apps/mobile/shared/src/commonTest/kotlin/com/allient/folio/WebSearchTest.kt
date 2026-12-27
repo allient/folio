@@ -65,6 +65,25 @@ class WebSearchTest {
         assertEquals("evil.test", siteName("https://google.com@evil.test/login"))
         assertEquals("a.test:8443", siteName("https://a.test:8443/"))
         assertEquals("", siteName("about:blank"))
+        for (none in listOf("about:blank?https://bank.com/", "about:blank#https://bank.com/", "data:text/html,https://bank.com/", "blob:https://bank.com/x", "http://bank.com/", "https:bank.com", "javascript:'https://bank.com/'"))
+            assertEquals("", siteName(none), none)
+        assertEquals("evil.test", siteName("https://evil.test\\@bank.com/"))
+    }
+
+    @Test fun theEndOfALongSiteIsWhatStays() {
+        val site = "bank.com.account.login.evil.test"
+        assertEquals(site, shownSite(site) { true })
+        assertEquals("…evil.test", shownSite(site) { it.length <= 10 })
+        assertEquals("…login.evil.test", shownSite(site) { it.length <= 16 })
+        assertEquals("…t", shownSite(site) { false })
+        assertEquals("", shownSite("") { true })
+    }
+
+    @Test fun aHugeAddressIsKeptAsItsSite() {
+        assertEquals("https://a.test/b?c", keptAddress("https://a.test/b?c"))
+        assertEquals("https://a.test/", keptAddress("https://a.test/" + "b".repeat(100_000)))
+        assertEquals("", keptAddress("https://" + "b".repeat(100_000)))
+        assertEquals("", keptAddress("data:text/html," + "b".repeat(100_000)))
     }
 
     @Test fun aPageThatWantsPicturesCanGetThePageOfTheNote() {

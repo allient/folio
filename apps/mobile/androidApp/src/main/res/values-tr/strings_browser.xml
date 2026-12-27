@@ -49,4 +49,9 @@
     <string name="web_file_choose_detail">Bu cihazdan</string>
     <string name="web_page_picture_failed">Sayfanın resmi oluşturulamadı</string>
     <string name="web_nothing_read">Seçimde okunabilen sözcük yok</string>
+    <string name="web_loading">%1$s yükleniyor…</string>
+    <string name="web_says">%1$s diyor ki</string>
+    <string name="web_says_stop">Mesajları durdur</string>
+    <string name="web_problem_certificate">Bu site kimliğini kanıtlayamıyor: güvenlik sertifikası geçerli değil. Birisi onun yerine geçiyor olabilir, bu yüzden Folio siteyi açmıyor.</string>
+    <string name="web_problem_stopped">Sayfa sürekli duruyor ya da ekranı bırakmıyordu, bu yüzden Folio onu kapattı.</string>
 </resources>

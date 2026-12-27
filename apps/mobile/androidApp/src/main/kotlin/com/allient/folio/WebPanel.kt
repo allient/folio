@@ -67,7 +67,7 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /** A file a website asked for: answered once, with files or with nothing. */
-internal class WebFileRequest(val pictures: Boolean, val params: WebChromeClient.FileChooserParams, private var reply: ValueCallback<Array<Uri>>?) {
+internal class WebFileRequest(val site: String, val pictures: Boolean, val params: WebChromeClient.FileChooserParams, private var reply: ValueCallback<Array<Uri>>?) {
     fun answer(files: Array<Uri>?) { reply?.onReceiveValue(files); reply = null }
 }
 
@@ -79,9 +79,16 @@ internal class WebFileRequest(val pictures: Boolean, val params: WebChromeClient
 internal class WebPanelState(private val preferences: SharedPreferences, open: Boolean = false, address: String = "") : WebPageEvents {
     var open by mutableStateOf(open)
         private set
-    /** What is shown, "" for the start screen. */
-    var address by mutableStateOf(address)
+    /** The page that is on the screen, "" for the start screen. Never one that was only asked for. */
+    var address by mutableStateOf("")
         private set
+    /** What the person asked for and has not come yet; shown as loading. */
+    var pending by mutableStateOf(address.ifEmpty { null })
+        private set
+    /** The address [problem] is about. */
+    private var failed = ""
+    /** Whether the browser's own error page took the place of the page before. */
+    private var replaced = false
     var progress by mutableIntStateOf(100)
         private set
     var problem by mutableStateOf<WebProblem?>(null)
@@ -108,13 +115,22 @@ internal class WebPanelState(private val preferences: SharedPreferences, open: B
     var picture by mutableStateOf<String?>(null)
     var fileRequest by mutableStateOf<WebFileRequest?>(null)
         private set
-    /** Text chosen on a page, for the note. */
-    var onText: (String) -> Unit = {}
+    var message by mutableStateOf<WebMessageBox?>(null)
+        private set
+    /** Messages since the person last went somewhere; [silenced] counts those refused after they stopped them. */
+    private var messages = 0
+    private var silenced = -1
+    val tooManyMessages: Boolean get() = messages > 2
+    private val crashes = ArrayDeque<Long>()
+    /** Text chosen on a page, for the note, and whether it is all of it. */
+    var onText: (String, Boolean) -> Unit = { _, _ -> }
     var view: NoteWebView? = null
 
     /** The note shares the room with the panel, so its page is not the shape of a full page. */
     val split: Boolean get() = open && !floating
     val blank: Boolean get() = address.isEmpty() && problem == null
+    /** What is saved with the screen, to open it again. */
+    val kept: String get() = pending ?: failed.takeIf { problem != null } ?: address
 
     private var roomChangedAt = 0L
     private fun roomChanged() { roomChangedAt = android.os.SystemClock.uptimeMillis() }
@@ -128,9 +144,9 @@ internal class WebPanelState(private val preferences: SharedPreferences, open: B
 
     fun close() {
         roomChanged()
-        open = false; address = ""; problem = null; progress = 100; canGoBack = false; canGoForward = false
+        open = false; address = ""; pending = null; problem = null; progress = 100; canGoBack = false; canGoForward = false
         outside = null; picture = null; notice = null
-        answerFile(null)
+        answerFile(null); quiet()
     }
 
     /** Opens the panel with a search for [text]. */
@@ -138,9 +154,32 @@ internal class WebPanelState(private val preferences: SharedPreferences, open: B
 
     fun go(target: String) {
         if (!open) roomChanged()
-        open = true; problem = null; address = target; progress = 0
+        quiet()
+        open = true; problem = null; pending = keptAddress(target).ifEmpty { null }; progress = 0
         view?.open(target)
     }
+
+    /** Gives the new [made] page its first address. */
+    fun begin(made: NoteWebView) {
+        view = made
+        if (problem == null) pending?.let { progress = 0; made.open(it) }
+    }
+
+    /** The page before; from an error, whatever was there before it. */
+    fun back() {
+        quiet()
+        if (problem != null) {
+            problem = null
+            if (!replaced) return
+            if (view?.canGoBack() != true) { address = ""; return }
+        }
+        view?.goBack()
+    }
+    fun forward() { quiet(); problem = null; view?.goForward() }
+    fun stop() { view?.stopLoading(); onSettled() }
+
+    /** The person went somewhere: what the page asked is refused, and messages are heard again. */
+    private fun quiet() { message?.answer(false); message = null; messages = 0; silenced = -1 }
 
     fun float(value: Boolean) { roomChanged(); floating = value; preferences.edit().putBoolean("webFloating", value).apply() }
     fun searchWith(value: SearchEngine) { engine = value; preferences.edit().putString("webEngine", value.id).apply() }
@@ -149,26 +188,68 @@ internal class WebPanelState(private val preferences: SharedPreferences, open: B
         window = value
         preferences.edit().putFloat("webX", value.x).putFloat("webY", value.y).putFloat("webWidth", value.width).putFloat("webHeight", value.height).apply()
     }
-    fun answerFile(files: Array<Uri>?) { fileRequest?.answer(files); fileRequest = null }
-    fun clear() { view?.clearBrowsingData(); address = ""; problem = null; notice = R.string.web_cleared }
-    fun reload() { problem = null; progress = 0; view?.let { if (it.url.isNullOrEmpty() || it.url == NoteWebView.BLANK) it.open(address) else it.reload() } }
-
-    override fun onAddress(address: String) {
-        // The browser's own empty page is the start screen; a failed page keeps the address that failed.
-        if (address != NoteWebView.BLANK && address.isNotEmpty() && problem == null) this.address = address
-        canGoBack = view?.canGoBack() == true; canGoForward = view?.canGoForward() == true
+    /** Answers [request] and no other: what was chosen for one website never goes to the next that asks. */
+    fun answerFile(files: Array<Uri>?, request: WebFileRequest? = fileRequest) { request?.answer(files); if (request === fileRequest) fileRequest = null }
+    fun clear() { quiet(); view?.clearBrowsingData(); address = ""; pending = null; problem = null; notice = R.string.web_cleared }
+    fun reload() {
+        if (problem != null) go(failed)
+        else if (address.isNotEmpty()) { quiet(); progress = 0; view?.reload() }
     }
-    override fun onProgress(percent: Int) { progress = percent }
-    override fun onProblem(problem: WebProblem) { this.problem = problem; progress = 100 }
-    override fun onGone() { view = null; generation++; notice = R.string.web_gone }
+
+    override fun onShown(address: String) {
+        // Only https pages open here; the browser's own empty page, whatever it is called, is the start screen.
+        val site = siteName(this.address)
+        this.address = if (siteName(address).isEmpty()) "" else keptAddress(address)
+        if (siteName(this.address) != site) { answerFile(null); outside = null; picture = null }
+        pending = null; problem = null
+        moves()
+    }
+    override fun onSettled() { pending = null; progress = 100; moves() }
+    private fun moves() { canGoBack = view?.canGoBack() == true; canGoForward = view?.canGoForward() == true }
+    // An address that brings no page (a file, an empty answer) ends with this alone.
+    override fun onProgress(percent: Int) { if (percent >= 100) onSettled() else progress = percent }
+    override fun onProblem(problem: WebProblem, address: String, replaced: Boolean) {
+        // The browser gives up a page whose certificate was refused as "not found" right after.
+        if (this.problem == WebProblem.Certificate && problem == WebProblem.NotFound) { this.replaced = replaced; return }
+        quiet(); answerFile(null)
+        this.problem = problem; this.replaced = replaced; failed = keptAddress(address); pending = null; progress = 100
+        moves()
+    }
+    override fun onGone() {
+        quiet(); answerFile(null)
+        val now = android.os.SystemClock.uptimeMillis()
+        crashes.addLast(now); while (now - crashes.first() > CRASH_MILLIS) crashes.removeFirst()
+        view = null; canGoBack = false; canGoForward = false
+        val last = kept; address = ""
+        // A page that brings its process down each time is not opened for ever.
+        if (crashes.size > CRASHES) leave(last) else { pending = last.ifEmpty { null }; notice = R.string.web_gone; generation++ }
+    }
+    /** Ends the page: a new, empty view takes its place, and [last] is opened again only when the person says so. */
+    private fun leave(last: String) {
+        view = null; address = ""; canGoBack = false; canGoForward = false
+        problem = WebProblem.Stopped; failed = last; replaced = true; pending = null; progress = 100
+        generation++
+    }
+    override fun onMessage(message: WebMessageBox) {
+        if (silenced >= 0) {
+            message.answer(false)
+            // It goes on asking: the page itself is ended, or its loop would keep the screen busy.
+            if (++silenced == STUBBORN) leave(address)
+            return
+        }
+        this.message?.answer(false)
+        messages++; this.message = message
+    }
+    fun answerMessage(yes: Boolean, words: String = "") { message?.answer(yes, words); message = null }
+    fun stopMessages() { silenced = 0; answerMessage(false) }
     override fun onOutside(address: String) { outside = address }
     override fun onNotice(message: Int) { notice = message }
     override fun onPicture(address: String) { picture = address }
     override fun onFileAsked(accept: List<String>, params: WebChromeClient.FileChooserParams, answer: ValueCallback<Array<Uri>>) {
         answerFile(null)
-        fileRequest = WebFileRequest(takesPictures(accept), params, answer)
+        fileRequest = WebFileRequest(siteName(address), takesPictures(accept), params, answer)
     }
-    override fun onAddText(text: String) = onText(text)
+    override fun onAddText(text: String, whole: Boolean) = onText(text, whole)
     override fun onSearchText(text: String) = search(text)
 
     /** Where the small window is ([x] and [y]: 0 at the start and top, 1 at the end and bottom of the free room) and its size. */
@@ -176,12 +257,17 @@ internal class WebPanelState(private val preferences: SharedPreferences, open: B
 
     companion object {
         val PORTIONS = .25f.. .75f
+        /** A page may crash this often within [CRASH_MILLIS] and be opened again. */
+        private const val CRASHES = 2
+        private const val CRASH_MILLIS = 60_000L
+        /** Messages refused after the person stopped them before the page is ended. */
+        private const val STUBBORN = 20
     }
 }
 
 @Composable
 internal fun rememberWebPanel(preferences: SharedPreferences): WebPanelState =
-    rememberSaveable(saver = listSaver({ listOf(it.open, it.address) }, { WebPanelState(preferences, it[0] as Boolean, it[1] as String) })) { WebPanelState(preferences) }
+    rememberSaveable(saver = listSaver({ listOf(it.open, it.kept) }, { WebPanelState(preferences, it[0] as Boolean, it[1] as String) })) { WebPanelState(preferences) }
 
 private val DividerSize = 24.dp
 private val SmallestWindow = 280.dp
@@ -250,7 +336,7 @@ internal fun WebSplit(web: WebPanelState, modifier: Modifier, onPagePicture: () 
         if (web.split) SplitDivider(beside, along, share, divider, web)
         WebDialogs(web, onPagePicture, onAddPicture)
         WebNotice(web, Modifier.align(Alignment.BottomCenter))
-        BackHandler { if (web.view?.hasFocus() == true && web.canGoBack) web.view?.goBack() else web.close() }
+        BackHandler { if (web.problem != null || (web.view?.hasFocus() == true && web.canGoBack)) web.back() else web.close() }
     }
 }
 
@@ -278,9 +364,9 @@ private fun BoxScope.SplitDivider(beside: Boolean, along: Int, share: Int, thick
 @Composable
 private fun WebBar(web: WebPanelState, moving: Modifier, narrow: Boolean) {
     @Composable fun pages() {
-        InkToolButton(InkIcon.Back, stringResource(R.string.web_back), { web.view?.goBack() }, enabled = web.canGoBack, buttonSize = 48.dp, tag = "Web back")
-        InkToolButton(InkIcon.Forward, stringResource(R.string.web_forward), { web.view?.goForward() }, enabled = web.canGoForward, buttonSize = 48.dp, tag = "Web forward")
-        if (web.progress < 100) InkToolButton(InkIcon.WebStop, stringResource(R.string.web_stop), { web.view?.stopLoading(); web.onProgress(100) }, buttonSize = 48.dp, tag = "Web stop")
+        InkToolButton(InkIcon.Back, stringResource(R.string.web_back), { web.back() }, enabled = web.canGoBack || web.problem != null, buttonSize = 48.dp, tag = "Web back")
+        InkToolButton(InkIcon.Forward, stringResource(R.string.web_forward), { web.forward() }, enabled = web.canGoForward, buttonSize = 48.dp, tag = "Web forward")
+        if (web.progress < 100) InkToolButton(InkIcon.WebStop, stringResource(R.string.web_stop), { web.stop() }, buttonSize = 48.dp, tag = "Web stop")
         else InkToolButton(InkIcon.RotateRight, stringResource(R.string.web_reload), { web.reload() }, enabled = !web.blank, buttonSize = 48.dp, tag = "Web reload")
     }
     @Composable fun panel() {
@@ -303,26 +389,38 @@ private fun WebBar(web: WebPanelState, moving: Modifier, narrow: Boolean) {
     }
 }
 
-/** One field for addresses and searches. At rest it names the site the page is really on. */
+/**
+ * One field for addresses and searches. At rest it names the site whose page is on the screen; one that is still on its way
+ * says so. A name too long for the field loses its beginning, never its end, which says whose site it is.
+ */
 @Composable
 private fun AddressField(web: WebPanelState, modifier: Modifier) {
     val focus = LocalFocusManager.current
     var editing by remember { mutableStateOf(false) }
     var field by remember { mutableStateOf(TextFieldValue()) }
     val hint = stringResource(R.string.web_field)
-    val site = siteName(web.address)
-    BasicTextField(if (editing) field else TextFieldValue(site), { if (editing) field = it },
+    val waiting = web.pending
+    // The browser gives names in other alphabets in their plain form (xn--…), which can't be mistaken; a typed one is made alike.
+    val site = remember(web.address, waiting) { siteName(waiting ?: web.address).let { name -> if (waiting == null) name else runCatching { java.net.IDN.toASCII(name, java.net.IDN.ALLOW_UNASSIGNED) }.getOrDefault(name) } }
+    val loading = stringResource(R.string.web_loading)
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val written = TextStyle(color = ChromeInk, fontSize = 15.sp)
+    BasicTextField(if (editing) field else TextFieldValue(""), { if (editing) field = it },
         modifier.height(48.dp).padding(vertical = 3.dp).background(FolioColors.SurfaceRaised, RoundedCornerShape(21.dp)).testTag("web-address").semantics { contentDescription = hint }
             .onFocusChanged {
-                if (it.isFocused && !editing) field = TextFieldValue(web.address, TextRange(0, web.address.length))
+                if (it.isFocused && !editing) web.kept.let { whole -> field = TextFieldValue(whole, TextRange(0, whole.length)) }
                 editing = it.isFocused
             },
-        singleLine = true, textStyle = TextStyle(color = ChromeInk, fontSize = 15.sp), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        singleLine = true, textStyle = written, cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
         keyboardActions = KeyboardActions(onGo = { webTarget(field.text, web.engine)?.let(web::go); focus.clearFocus() }),
         decorationBox = { inner ->
             Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) {
+                BoxWithConstraints(Modifier.weight(1f)) {
+                    val room = constraints.maxWidth
+                    fun line(name: String) = if (waiting == null) name else loading.format(name)
+                    if (!editing && site.isNotEmpty()) Text(remember(site, waiting, room, loading) { line(shownSite(site) { measurer.measure(line(it), written, softWrap = false, maxLines = 1).size.width <= room }) },
+                        Modifier.testTag("web-site"), style = written, color = if (waiting == null) ChromeInk else ChromeMuted, maxLines = 1, softWrap = false)
                     if (if (editing) field.text.isEmpty() else site.isEmpty()) Text(hint, color = ChromeMuted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     inner()
                 }
@@ -339,8 +437,8 @@ private fun WebMenu(web: WebPanelState) {
         InkToolButton(InkIcon.More, stringResource(R.string.web_more), { menu = true }, buttonSize = 48.dp, tag = "Web more")
         // No penPressureFilter: it swallows the pen lifting, so a pen tap would never click (see LaserButton).
         DropdownMenu(menu, { menu = false }, Modifier.semantics { testTagsAsResourceId = true }) {
-            DropdownMenuItem({ Text(stringResource(R.string.web_open_in_browser)) }, { menu = false; web.view?.url?.let { openOutside(context, web, it) } },
-                Modifier.testTag("web-open-in-browser"), enabled = !web.blank)
+            DropdownMenuItem({ Text(stringResource(R.string.web_open_in_browser)) }, { menu = false; web.address.takeIf(String::isNotEmpty)?.let { openOutside(context, web, it) } },
+                Modifier.testTag("web-open-in-browser"), enabled = web.address.isNotEmpty())
             HorizontalDivider(color = ChromeLine)
             Text(stringResource(R.string.web_search_with), Modifier.padding(start = 12.dp, top = 10.dp, bottom = 2.dp), fontSize = 12.sp, color = ChromeMuted)
             SearchEngine.entries.forEach { engine ->
@@ -368,16 +466,16 @@ private fun WebPage(web: WebPanelState, modifier: Modifier) = Box(modifier.clipT
     val context = LocalContext.current
     key(web.generation) {
         // A device can have no WebView, or be updating it.
-        val view = remember { runCatching { NoteWebView(context, web) }.getOrNull()?.also { made -> web.view = made; web.address.takeIf(String::isNotEmpty)?.let(made::open) } }
+        val view = remember { runCatching { NoteWebView(context, web) }.getOrNull()?.also(web::begin) }
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         DisposableEffect(view, lifecycle) {
             val observer = LifecycleEventObserver { _, event -> when (event) { Lifecycle.Event.ON_PAUSE -> view?.onPause(); Lifecycle.Event.ON_RESUME -> view?.onResume(); else -> Unit } }
             lifecycle.addObserver(observer)
             onDispose {
                 lifecycle.removeObserver(observer)
-                web.answerFile(null)
+                web.answerFile(null); web.answerMessage(false)
                 if (web.view === view) web.view = null
-                view?.run { stopLoading(); (parent as? android.view.ViewGroup)?.removeView(this); destroy() }
+                view?.end()
                 val app = context.applicationContext
                 Thread { WebPictures.clean(app, pages = true) }.start()
             }
@@ -388,10 +486,13 @@ private fun WebPage(web: WebPanelState, modifier: Modifier) = Box(modifier.clipT
                 AndroidView({ view }, Modifier.fillMaxSize().testTag("web-page"))
                 val problem = web.problem
                 if (problem != null) Column(Modifier.fillMaxSize().background(FolioColors.Surface)) {
-                    WebMessage(stringResource(R.string.web_problem), stringResource(if (problem == WebProblem.NotSecure) R.string.web_problem_secure else R.string.web_problem_detail)) {
+                    WebMessage(stringResource(R.string.web_problem), stringResource(when (problem) {
+                        WebProblem.NotSecure -> R.string.web_problem_secure; WebProblem.Certificate -> R.string.web_problem_certificate
+                        WebProblem.Stopped -> R.string.web_problem_stopped; WebProblem.NotFound -> R.string.web_problem_detail
+                    })) {
                         Button({ web.reload() }, Modifier.testTag("web-retry")) { Text(stringResource(R.string.main_try_again)) }
                     }
-                } else if (web.blank) Box(Modifier.fillMaxSize().background(FolioColors.Surface)) { WebMessage(stringResource(R.string.web_start), stringResource(R.string.web_start_detail)) }
+                } else if (web.blank) Box(Modifier.fillMaxSize().background(FolioColors.Surface)) { if (web.pending == null) WebMessage(stringResource(R.string.web_start), stringResource(R.string.web_start_detail)) }
             }
         }
     }
@@ -410,26 +511,40 @@ private fun WebMessage(title: String, detail: String?, action: @Composable () ->
 @Composable
 private fun WebDialogs(web: WebPanelState, onPagePicture: () -> Unit, onAddPicture: (String) -> Unit) {
     val context = LocalContext.current
+    // The request the system picker is open for; another website may ask meanwhile.
+    var picking by remember { mutableStateOf<WebFileRequest?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        web.answerFile(if (result.resultCode == Activity.RESULT_OK) WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data) else null)
+        web.answerFile(if (result.resultCode == Activity.RESULT_OK) WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data) else null, picking)
+        picking = null
     }
     // Once the picker or the picture of the page is on its way, the question must not come back.
     var answering by remember(web.fileRequest) { mutableStateOf(false) }
     fun pick(request: WebFileRequest) {
-        answering = true
+        answering = true; picking = request
         try { picker.launch(request.params.createIntent()) } catch (_: ActivityNotFoundException) { web.answerFile(null); web.notice = R.string.web_no_app }
     }
     web.fileRequest?.takeIf { !answering }?.let { request ->
         if (!request.pictures) LaunchedEffect(request) { pick(request) }
         else {
-            val site = siteName(web.address)
             AlertDialog({ web.answerFile(null) }, modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("web-file"), title = { Text(stringResource(R.string.web_file_title)) }, text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    WebChoice(InkIcon.Paper, stringResource(R.string.web_file_page), stringResource(R.string.web_file_page_detail, site), "web-file-page") { answering = true; onPagePicture() }
+                    WebChoice(InkIcon.Paper, stringResource(R.string.web_file_page), stringResource(R.string.web_file_page_detail, request.site), "web-file-page") { answering = true; onPagePicture() }
                     WebChoice(InkIcon.Insert, stringResource(R.string.web_file_choose), stringResource(R.string.web_file_choose_detail), "web-file-choose") { pick(request) }
                 }
             }, confirmButton = { TextButton({ web.answerFile(null) }) { Text(stringResource(R.string.editor_cancel)) } })
         }
+    }
+    web.message?.let { message ->
+        var words by remember(message) { mutableStateOf(message.default) }
+        AlertDialog({ web.answerMessage(false) }, modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("web-message"),
+            title = { Text(stringResource(R.string.web_says, message.site.ifEmpty { stringResource(R.string.web_tool) }.takeLast(60)), maxLines = 3, overflow = TextOverflow.StartEllipsis) },
+            text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(message.text)
+                if (message.kind == WebMessageBox.Kind.Prompt) OutlinedTextField(words, { words = it.take(1000) }, singleLine = true)
+                if (web.tooManyMessages) TextButton({ web.stopMessages() }, Modifier.testTag("web-message-stop")) { Text(stringResource(R.string.web_says_stop)) }
+            } },
+            confirmButton = { TextButton({ web.answerMessage(true, words) }, Modifier.testTag("web-message-ok")) { Text(stringResource(android.R.string.ok)) } },
+            dismissButton = if (message.kind == WebMessageBox.Kind.Alert) null else { { TextButton({ web.answerMessage(false) }) { Text(stringResource(R.string.editor_cancel)) } } })
     }
     web.picture?.let { picture ->
         AlertDialog({ web.picture = null }, modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("web-picture"), title = { Text(stringResource(R.string.web_picture_title)) },

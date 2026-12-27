@@ -15,6 +15,7 @@ internal class SpellingMark(val id: String, val box: RectF)
 /**
  * The wavy lines under misspelled words. They are drawn by the canvas over the page, so nothing that saves, exports or
  * pictures a page has them. A tap on one is reported; anything longer is writing, and goes to the page from where it began.
+ * The canvas asks for no mark under a pen that writes: its dots are ink.
  */
 internal class SpellingMarks(private val view: View) {
     var marks: List<SpellingMark> = emptyList()

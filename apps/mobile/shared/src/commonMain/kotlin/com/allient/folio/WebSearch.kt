@@ -73,8 +73,31 @@ fun webLink(address: String): WebLink = when (address.substringBefore(':', "").l
     else -> WebLink.Refused
 }
 
-/** The site an address is really on, for the address field: no path, and no name placed before an @ to look like another site. */
-fun siteName(address: String): String = hostOf(address).lowercase().removePrefix("www.")
+/**
+ * The site an address is really on, for the address field: no path, and no name placed before an @ to look like another
+ * site. Empty for anything but https: "about:blank?https://bank.com/" is no page of the bank.
+ */
+fun siteName(address: String): String =
+    if (address.substringBefore(':', "").lowercase() != "https" || !address.substring(5).startsWith("://")) "" else hostOf(address).lowercase().removePrefix("www.")
+
+/** The longest address that is kept, shown or saved. A script can make one of megabytes, which Android can't save. */
+private const val LONGEST_ADDRESS = 2000
+/** A name on the internet has at most 253 letters; with a port. */
+private const val LONGEST_SITE = 260
+
+/** [address], or only its site when it is too long to keep; empty when even that is. */
+fun keptAddress(address: String): String = if (address.length <= LONGEST_ADDRESS) address else siteName(address).let { if (it.isEmpty() || it.length > LONGEST_SITE) "" else "https://$it/" }
+
+/**
+ * [site] as it is shown where only some of it [fits]: its end stays, which says whose it is ("bank.com.account.evil.test"
+ * is of evil.test), and its beginning is cut.
+ */
+fun shownSite(site: String, fits: (String) -> Boolean): String {
+    if (site.length < 2 || fits(site)) return site
+    var low = 1; var high = site.length - 1
+    while (low < high) { val middle = (low + high) / 2; if (fits("…" + site.substring(middle))) high = middle else low = middle + 1 }
+    return "…" + site.substring(low)
+}
 
 private val PictureTypes = setOf("*/*", "image/*", "image/png", ".png", "image/jpeg", "image/jpg", ".jpg", ".jpeg")
 

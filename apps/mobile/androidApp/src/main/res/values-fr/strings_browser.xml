@@ -49,4 +49,9 @@
     <string name="web_file_choose_detail">Depuis cet appareil</string>
     <string name="web_page_picture_failed">L’image de la page n’a pas pu être créée</string>
     <string name="web_nothing_read">Aucun mot n’a pu être lu dans la sélection</string>
+    <string name="web_loading">Chargement de %1$s…</string>
+    <string name="web_says">%1$s indique</string>
+    <string name="web_says_stop">Arrêter les messages</string>
+    <string name="web_problem_certificate">Ce site ne peut pas prouver son identité : son certificat de sécurité n’est pas valide. Quelqu’un pourrait se faire passer pour lui, donc Folio ne l’ouvre pas.</string>
+    <string name="web_problem_stopped">La page s’arrêtait sans cesse ou bloquait l’écran, donc Folio l’a fermée.</string>
 </resources>

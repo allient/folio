@@ -49,4 +49,9 @@
     <string name="web_file_choose_detail">Von diesem Gerät</string>
     <string name="web_page_picture_failed">Das Bild der Seite konnte nicht erstellt werden</string>
     <string name="web_nothing_read">In der Auswahl konnten keine Wörter gelesen werden</string>
+    <string name="web_loading">%1$s wird geladen…</string>
+    <string name="web_says">%1$s meldet</string>
+    <string name="web_says_stop">Meldungen stoppen</string>
+    <string name="web_problem_certificate">Diese Website kann ihre Identität nicht belegen: Ihr Sicherheitszertifikat ist ungültig. Jemand könnte sich für sie ausgeben, daher öffnet Folio sie nicht.</string>
+    <string name="web_problem_stopped">Die Seite ist wiederholt abgestürzt oder hat den Bildschirm blockiert, daher hat Folio sie geschlossen.</string>
 </resources>

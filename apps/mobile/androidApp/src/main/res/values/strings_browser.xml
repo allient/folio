@@ -49,4 +49,9 @@
     <string name="web_file_choose_detail">From this device</string>
     <string name="web_page_picture_failed">The picture of the page couldn’t be made</string>
     <string name="web_nothing_read">No words could be read in the selection</string>
+    <string name="web_loading">Loading %1$s…</string>
+    <string name="web_says">%1$s says</string>
+    <string name="web_says_stop">Stop messages</string>
+    <string name="web_problem_certificate">This site can’t prove who it is: its security certificate isn’t valid. Someone could be pretending to be it, so Folio doesn’t open it.</string>
+    <string name="web_problem_stopped">The page kept stopping or wouldn’t let go of the screen, so Folio closed it.</string>
 </resources>

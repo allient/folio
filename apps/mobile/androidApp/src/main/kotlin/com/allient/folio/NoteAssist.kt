@@ -79,15 +79,19 @@ internal class NoteAssist(private val context: Context, private val resources: R
 
     fun searchText(text: String) = web.search(text)
 
-    /** Text chosen on a website becomes a text box in the middle of what is on the screen. */
-    fun addText(text: String) {
+    /** Text chosen on a website becomes a text box in the middle of what is on the screen. A long one takes time to lay out. */
+    fun addText(text: String, complete: Boolean) {
         val layer = host.layer() ?: return
-        val canvas = host.canvas(); val infinite = host.note().infiniteCanvas
-        canvas?.flushInput()
-        val page = host.page()
-        val (box, whole) = webTextBox(text, page, layer, infinite, canvas?.pageShape ?: 1.6f, canvas?.viewportCenterX ?: .5f, canvas?.viewportCenterY ?: .5f)
-        host.apply(page.copy(texts = page.texts + box))
-        web.notice = if (whole) R.string.web_text_added else R.string.web_text_cut
+        val canvas = host.canvas(); val infinite = host.note().infiniteCanvas; val page = host.page()
+        val shape = canvas?.pageShape ?: 1.6f; val x = canvas?.viewportCenterX ?: .5f; val y = canvas?.viewportCenterY ?: .5f
+        scope.launch {
+            val (box, fits) = withContext(Dispatchers.Default) { webTextBox(text, page, layer, infinite, shape, x, y) }
+            // Another page or a layer locked meanwhile: the text has no place any more.
+            if (host.page().id != page.id || !host.editable(layer)) return@launch
+            host.canvas()?.flushInput()
+            host.page().let { now -> host.apply(now.copy(texts = now.texts + box)) }
+            web.notice = if (fits && complete) R.string.web_text_added else R.string.web_text_cut
+        }
     }
 
     fun addPicture(address: String) {
@@ -109,12 +113,13 @@ internal class NoteAssist(private val context: Context, private val resources: R
     fun sendPage() {
         host.canvas()?.flushInput()
         val note = host.note(); val page = host.page()
+        val request = web.fileRequest ?: return
         scope.launch {
             val picture = try { withContext(Dispatchers.IO) { WebPictures.ofPage(context, files, note, page) } }
-                catch (error: CancellationException) { web.answerFile(null); throw error }
+                catch (error: CancellationException) { web.answerFile(null, request); throw error }
                 catch (_: Exception) { null } catch (_: OutOfMemoryError) { null }
             if (picture == null) web.notice = R.string.web_page_picture_failed
-            web.answerFile(picture?.let { arrayOf(it) })
+            web.answerFile(picture?.let { arrayOf(it) }, request)
         }
     }
 
@@ -169,8 +174,10 @@ internal class NoteAssist(private val context: Context, private val resources: R
         host.canvas()?.flushInput()
         picked = null
         val page = host.page()
-        if (!word.isOn(page, page.strokes.associateBy { it.id })) return
-        if (!host.editable(word.typed?.layerId ?: word.strokes.first().layerId)) { host.say(resources.getString(R.string.editor_error_choose_layer)); return }
+        val ink = page.strokes.associateBy { it.id }
+        if (!word.isOn(page, ink)) return
+        // A word can be written over several layers: with one of them locked or hidden, it stays whole.
+        if (!(word.typed?.let { listOf(it.layerId) } ?: word.strokes.mapNotNull { ink[it.id]?.layerId }.distinct()).all(host.editable)) { host.say(resources.getString(R.string.editor_error_choose_layer)); return }
         val others = found.orEmpty().filterNot { it === word }
         val (changed, letters, rest) = InkSpelling.replace(context, page, word, suggestion, others, host.note().infiniteCanvas, host.canvas()?.pageShape ?: 1.6f)
         host.written(letters)

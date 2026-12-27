@@ -80,6 +80,7 @@ internal object WebPictures {
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_SIDE) sample *= 2
         val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+            ?.let { NotebookImageStore.upright(it) { androidx.exifinterface.media.ExifInterface(bytes.inputStream()) } }
             ?: throw UserInputException(R.string.web_picture_failed, "Not a picture.")
         val scale = minOf(1f, MAX_SIDE.toFloat() / maxOf(decoded.width, decoded.height))
         val fitted = if (scale == 1f) decoded else Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt().coerceAtLeast(1), (decoded.height * scale).toInt().coerceAtLeast(1), true)

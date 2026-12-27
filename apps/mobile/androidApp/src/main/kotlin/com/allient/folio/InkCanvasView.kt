@@ -1420,7 +1420,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             return true
         }
         if (studying && handleCoverTap(event)) return true
-        if (spelling.touch(event) { if (selectedStrokeIds.isEmpty() && selectedObjectId == null) position(event.x, event.y).let { spelling.at(it.x, it.y, width, documentHeight, zoomValue) } else null }) return true
+        if (spelling.touch(event) { if (selectedStrokeIds.isEmpty() && selectedObjectId == null && !(mode == CanvasMode.Write && isStylus(event.getToolType(0)))) position(event.x, event.y).let { spelling.at(it.x, it.y, width, documentHeight, zoomValue) } else null }) return true
         if (ruler.visible && handleRulerTouch(event)) { penState?.grabbed = true; return true }
         when (event.actionMasked) {
             MotionEvent.ACTION_UP -> if (releaseTap != null) { releaseTap = null; selectedStrokeIds = emptySet(); onSelectionChanged(emptySet()) }
