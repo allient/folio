@@ -7,9 +7,10 @@ import okio.ByteString.Companion.toByteString
 
 /**
  * What a device shares at one moment: only notes and folders that are not in Trash. [live] is the note open on its screen.
- * [handwriting] is what the device read in the ink of each note, by page, where the person has that searched.
+ * [handwriting] is what the device read in the ink of each note, by page, where the person has that searched. [books] are those
+ * that are not in Trash, the last opened first; null while they are not known. [suggestions]: whether it asks the person about a [Suggestion].
  */
-class SharedLibrary(notes: List<Notebook>, settings: LibrarySettings, live: String?, private val handwriting: Map<String, Map<String, String>> = emptyMap()) {
+class SharedLibrary(notes: List<Notebook>, settings: LibrarySettings, live: String?, private val handwriting: Map<String, Map<String, String>> = emptyMap(), val books: List<SharedBook>? = null, val suggestions: Boolean = false) {
     val notes = notes.filter { it.deletedAt == 0L }
     val folders = settings.activeFolders
     val live: Notebook? = live?.let(::note)
@@ -30,6 +31,11 @@ class FeedNews(val kind: Int, val text: String) {
         const val LIVE = 3
         /** Everything was told. */
         const val DONE = 4
+        /**
+         * How a [Suggestion] of this computer ended ([SuggestionAnswer]). Folio up to 1.0.62 hangs up on news it does not know, so
+         * nothing new may be told unasked: this one only goes to a computer that sent a suggestion, and other additions are fields.
+         */
+        const val SUGGESTION = 5
     }
 }
 
@@ -75,8 +81,15 @@ class LibraryFeed(private val stamp: (path: String) -> String?) {
         now.folders.forEach { json.raw(NotebookJson.folder(it)) }
         json.endArray().name("notes").beginArray()
         now.notes.forEach { json.string(it.id) }
-        return json.endArray().endObject().out.toString()
+        json.endArray()
+        // Fields an older computer passes over.
+        now.books?.let { books -> json.name("books").beginArray(); books.forEach { json.beginArray().string(it.id).string(it.name).endArray() }; json.endArray() }
+        if (now.suggestions) json.field("suggestions", true)
+        return json.endObject().out.toString()
     }
+
+    /** What is marked in the book [id], or null when it is not shared. */
+    fun book(now: SharedLibrary, id: String): ByteArray? = now.books?.firstOrNull { it.id == id }?.text?.invoke()?.encodeToByteArray()
 
     private fun outline(note: Notebook, handwriting: Map<String, String>): String {
         val before = named[note.id].orEmpty()
@@ -129,7 +142,16 @@ class LibraryFeed(private val stamp: (path: String) -> String?) {
 /** [FeedNews.HEAD] as it was received. */
 class FeedHead(val text: String) {
     val folders: List<NoteFolder> = LibrarySettingsJson.read(text).folders
-    val notes: List<String> = NotebookJsonReader().metadata(text).optArray("notes")?.let { ids -> List(ids.length) { ids.getString(it) } }.orEmpty()
+    private val fields = NotebookJsonReader().metadata(text)
+    val notes: List<String> = fields.optArray("notes")?.let { ids -> List(ids.length) { ids.getString(it) } }.orEmpty()
+    /** The books and the names of what is marked in them; null when the tablet does not tell (Folio up to 1.0.62). */
+    val books: List<Pair<String, String>>? = fields.optArray("books")?.let { all -> List(all.length) { at ->
+        val pair = all.get(at) as JArray
+        require(LibraryFeed.isName(pair.getString(1))) { "Bad book name" }
+        pair.getString(0) to pair.getString(1)
+    } }
+    /** Whether the tablet asks its person about a [Suggestion]. An older one must not be sent any. */
+    val suggestions: Boolean = fields.optBoolean("suggestions")
 }
 
 /** [FeedNews.NOTE] as it was received: [note] has no pages yet, [pages] has their ids and names. Throws when it is not one. */
