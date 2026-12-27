@@ -86,6 +86,7 @@ class MainActivity : ComponentActivity() {
         val repository = ViewModelProvider(this)[NotebookViewModel::class.java]
         val backup = ViewModelProvider(this)[LocalBackupViewModel::class.java]
         val reader = ViewModelProvider(this)[ReaderViewModel::class.java]
+        val folderSync = ViewModelProvider(this)[FolderSyncModel::class.java]
         LocalBackupScheduler.observeProcess(this)
         updates = PlayUpdates(this)
         if (savedInstanceState == null) updates.check()
@@ -93,7 +94,7 @@ class MainActivity : ComponentActivity() {
             androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue, LocalInAppBrowser provides { url -> openInAppBrowser(url) },
                 LocalPenButtonTest provides { startActivity(android.content.Intent(this, PenButtonTestActivity::class.java)) }) {
                 Box(Modifier.fillMaxSize()) {
-                    FolioApp(repository, backup, reader)
+                    FolioApp(repository, backup, reader, folderSync)
                     UpdateReadyBar(updates)
                     UsageStatsPrompt()
                 }
@@ -168,7 +169,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel, reader: ReaderViewModel) {
+private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel, reader: ReaderViewModel, folderSync: FolderSyncModel) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val files = remember(context) { NotebookFiles(context.applicationContext) }
@@ -215,6 +216,8 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     val paperStore = remember(context) { PaperColourStore(context) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showComputer by rememberSaveable { mutableStateOf(false) }
+    var showFolderSync by rememberSaveable { mutableStateOf(false) }
+    FolderSyncEffects(folderSync, repository) { openNotebookId }
     var showPenSettings by remember { mutableStateOf(false) }
     if (showPenSettings) GlobalPenSettingsDialog { showPenSettings = false }
     var enableAfterFolderChoice by rememberSaveable { mutableStateOf(true) }
@@ -246,10 +249,8 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
             if (archiveType == "library") repository.importLibraryDocument(uri) else repository.importDocument(uri)
         }
     }
-    val chooseBackupFolder = rememberLauncherForActivityResult(object : ActivityResultContracts.OpenDocumentTree() {
-        override fun createIntent(context: android.content.Context, input: Uri?): android.content.Intent =
-            super.createIntent(context, input).putExtra(android.content.Intent.EXTRA_LOCAL_ONLY, true)
-    }) { uri ->
+    val chooseSyncFolder = rememberLauncherForActivityResult(LocalFolder) { uri -> if (uri != null) folderSync.chooseFolder(uri) }
+    val chooseBackupFolder = rememberLauncherForActivityResult(LocalFolder) { uri ->
         if (uri != null) backup.chooseFolder(uri, enableAfterFolderChoice)
     }
     val saveLibraryBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
@@ -333,6 +334,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     BackHandler(enabled = current == null && homeBack != null && !importing) { homeBack?.invoke() }
     BackHandler(enabled = current != null && !importing) { openNotebookId = null }
     BackHandler(enabled = showSettings && !importing) { showSettings = false }
+    BackHandler(enabled = showFolderSync && !importing) { showFolderSync = false }
 
     // The opening animation plays only on a fresh start: when Android brings the app back (the activity is restored, or a new one is
     // made in a process that already showed it) the screen is the finished mark with no sequence.
@@ -350,6 +352,10 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     Text(stringResource(R.string.main_open_failed_message), Modifier.padding(top = 14.dp))
                     Text(repository.loadError.orEmpty(), Modifier.padding(top = 14.dp), color = ChromeMuted, fontSize = 12.sp)
                 }
+                showFolderSync -> com.allient.folio.home.FolderSyncScreen(folderSync.ui(resources) { backupDate(resources, it) }, onBack = { showFolderSync = false },
+                    onEnabled = { on -> folderSync.enable(on) { chooseSyncFolder.launch(LocalBackupStore.initialFolder(null)) } },
+                    onChooseFolder = { chooseSyncFolder.launch(LocalBackupStore.initialFolder(FolderSyncStore(context).folder?.toString())) },
+                    onSyncNow = { folderSync.sync(asked = true) })
                 showComputer -> ComputerLinkScreen(computerLink) { showComputer = false }
                 showSettings -> {
                     val settings = backup.state
@@ -542,6 +548,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onOpenPenSettings = { showPenSettings = true },
                         onOpenComputer = { showComputer = true },
                         onOpenBrowser = { browserShare.show(null) },
+                        onOpenFolderSync = { showFolderSync = true },
                         onExportLibraryBackup = ::exportFullLibraryBackup,
                         templatePreview = { id, modifier -> NotebookPageThumbnail(NotebookPage(template = id), modifier) },
                         pagePreview = { id, paperColor, pageAspect, modifier ->
@@ -664,6 +671,12 @@ private fun backupStatus(resources: Resources, lastBackup: Long, versions: List<
     val time = if (isToday(lastBackup)) clock else resources.getString(R.string.main_day_time, localDate("MMMd", lastBackup), clock)
     return if (versions.isEmpty()) resources.getString(R.string.main_last_backup, time)
     else resources.getQuantityString(R.plurals.main_last_backup_versions, versions.size, time, versions.size, formatBackupSize(resources, versions.sumOf { it.size }))
+}
+
+/** The system's folder picker, for folders on this device. */
+private object LocalFolder : ActivityResultContracts.OpenDocumentTree() {
+    override fun createIntent(context: android.content.Context, input: Uri?): android.content.Intent =
+        super.createIntent(context, input).putExtra(android.content.Intent.EXTRA_LOCAL_ONLY, true)
 }
 
 /** True once this process has shown the opening animation. */

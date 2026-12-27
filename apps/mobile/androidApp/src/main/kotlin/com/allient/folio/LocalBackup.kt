@@ -718,13 +718,13 @@ internal class LocalBackupViewModel(application: Application) : AndroidViewModel
                         } ?: throw UserStateException(R.string.error_backup_folder_open, "Could not open this folder. Choose another folder.")
                     } catch (error: Exception) {
                         // Do not keep a grant for a folder that was rejected (apps have a limited number of grants).
-                        if (previous.folderUri != uri.toString()) runCatching { context.contentResolver.releasePersistableUriPermission(uri, flags) }
+                        if (previous.folderUri != uri.toString() && !FolderSyncStore.uses(context, uri)) runCatching { context.contentResolver.releasePersistableUriPermission(uri, flags) }
                         throw error
                     }
                     val existing = runCatching { SafBackupFolder(context, uri).list().count { !it.partial } }.getOrNull()
                     store.configure(uri, name, enable, existing)
                     LocalBackupScheduler.disable(context)
-                    if (previous.folderUri != null && previous.folderUri != uri.toString()) runCatching {
+                    if (previous.folderUri != null && previous.folderUri != uri.toString() && !FolderSyncStore.uses(context, Uri.parse(previous.folderUri))) runCatching {
                         context.contentResolver.releasePersistableUriPermission(Uri.parse(previous.folderUri), flags)
                     }
                     if (enable) { LocalBackupScheduler.enable(context); LocalBackupScheduler.now(context) }

@@ -155,6 +155,14 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     /** Notebook and folder changes that belong together, such as purging Trash, share one write. */
     fun saveAll(updated: List<Notebook>, settings: com.allient.folio.home.LibrarySettings) = core.saveAll(updated, settings)
 
+    /** Folder sync, from any thread: saves what [change] makes of the library as it is now (null: nothing). [done] says whether all is stored. */
+    fun changeForSync(change: (List<Notebook>, com.allient.folio.home.LibrarySettings) -> Pair<List<Notebook>, com.allient.folio.home.LibrarySettings>?, done: (Boolean) -> Unit) = onMain {
+        val next = if (loading || loadError != null) null else change(notebooks, library)
+        if (next == null) { done(false); return@onMain }
+        saveAll(next.first, next.second)
+        afterPendingWrites { done(!writer.hasUnsaved) }
+    }
+
     /** Results arriving while startup is loading are queued, rather than discarded. */
     /** [folderId] is the library folder the new notebook goes in (null: the root). */
     fun importDocument(uri: Uri, folderId: String? = null) {

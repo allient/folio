@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preferences > Sync folder: notes kept in step through a folder another program copies. -->
+<resources>
+    <string name="sync_title">Dossier synchronisé</string>
+    <string name="sync_detail">Gardez vos notes à jour entre appareils grâce à un dossier copié par Syncthing</string>
+    <string name="sync_state_on">Activé</string>
+    <string name="sync_state_off">Désactivé</string>
+    <string name="sync_state_running">Synchronisation…</string>
+    <string name="sync_state_attention">Attention requise</string>
+    <string name="sync_last">Dernière synchronisation : %1$s</string>
+    <string name="sync_never">Pas encore synchronisé</string>
+    <string name="sync_now">Synchroniser</string>
+    <string name="sync_switch">Synchroniser les notes avec un dossier</string>
+    <string name="sync_switch_detail">Chaque note est un fichier .folio dans le dossier. Les notes de vos autres appareils sont ajoutées ici.</string>
+    <string name="sync_folder">Dossier</string>
+    <string name="sync_change_folder">Changer de dossier</string>
+    <string name="sync_problems">Non synchronisé</string>
+    <string name="sync_how_title">Utilisation avec Syncthing</string>
+    <string name="sync_how_1">Sur chaque appareil, installez Syncthing ou un autre programme qui copie un dossier entre appareils, et partagez-y un dossier.</string>
+    <string name="sync_how_2">Choisissez ce dossier ici, sur chaque appareil.</string>
+    <string name="sync_how_3">Folio écrit dans le dossier quelques secondes après votre dernière modification et cherche les nouvelles versions à l’ouverture, au retour dans l’application ou quand vous touchez Synchroniser.</string>
+    <string name="sync_rules_title">Bon à savoir</string>
+    <string name="sync_rule_both">Une note modifiée sur deux appareils devient deux notes. Rien n’est perdu.</string>
+    <string name="sync_rule_delete">Les suppressions ne sont pas transmises : une note supprimée ici reste sur vos autres appareils et son fichier reste dans le dossier.</string>
+    <string name="sync_rule_books">Seuls les carnets et les canevas infinis sont synchronisés. Les livres (PDF et EPUB), les tableaux en direct et les réglages ne le sont pas.</string>
+    <string name="sync_rule_private">Les fichiers ne sont pas chiffrés : toute personne ayant accès au dossier peut lire vos notes.</string>
+    <plurals name="sync_waiting">
+        <item quantity="one">%1$d note attend que vous la fermiez.</item>
+        <item quantity="many">%1$d de notes attendent de pouvoir être mises à jour.</item>
+        <item quantity="other">%1$d notes attendent de pouvoir être mises à jour.</item>
+    </plurals>
+</resources>

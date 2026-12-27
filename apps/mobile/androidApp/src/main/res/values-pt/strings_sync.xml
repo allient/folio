@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Folder sync: the title of a second version of a note, and what can go wrong. -->
+<resources>
+    <string name="sync_copy_title">%1$s (outra versão)</string>
+    <string name="sync_error_access">O Folio não consegue mais abrir esta pasta. Escolha-a de novo.</string>
+    <string name="sync_error_folder">Não foi possível ler a pasta. O Folio tentará de novo mais tarde.</string>
+    <string name="sync_error_memory">Memória insuficiente para sincronizar. Feche outros apps e tente de novo.</string>
+    <string name="sync_problem_damaged">O arquivo está danificado. Ele foi deixado como está.</string>
+    <string name="sync_problem_newer">Foi gravado por uma versão mais nova do Folio. Atualize o Folio neste dispositivo.</string>
+    <string name="sync_problem_unreadable">Não foi possível ler ou gravar. O Folio tentará de novo mais tarde.</string>
+    <string name="sync_problem_memory">Memória insuficiente para esta nota. Feche outros apps e toque em Sincronizar agora.</string>
+    <string name="sync_problem_space">Não há espaço livre suficiente neste dispositivo.</string>
+    <string name="sync_problem_media">Falta uma imagem, gravação ou arquivo desta nota neste dispositivo.</string>
+    <string name="sync_problem_too_large">A nota ou um de seus arquivos é grande demais para sincronizar.</string>
+</resources>
