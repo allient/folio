@@ -5,6 +5,7 @@ private val FOLDS: Map<Char, String> = buildMap {
     listOf("a" to "àáâãäåāăą", "c" to "çćč", "d" to "ďđ", "e" to "èéêëēėęě", "g" to "ğ", "i" to "ìíîïīįı", "l" to "ł",
         "n" to "ñńň", "o" to "òóôõöøōő", "r" to "ř", "s" to "śšşș", "t" to "ťţ", "u" to "ùúûüūůűų", "y" to "ýÿ",
         "z" to "źżž", "ae" to "æ", "oe" to "œ", "ss" to "ß").forEach { (plain, accented) -> accented.forEach { put(it, plain) } }
+    put('\u0307', "") // The dot left over when Turkish İ is lowercased.
 }
 
 /**

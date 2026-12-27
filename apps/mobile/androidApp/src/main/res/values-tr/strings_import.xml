@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Asked before a Word or PowerPoint import downloads fonts the phone lacks. %1$s: list of writing systems. -->
+    <string name="font_download_title">Yazı tipleri indirilsin mi?</string>
+    <string name="font_download_message">Bu belgede kullanılan yazı sistemleri: %1$s. Metnin doğru görünmesi için Folio, bunlara uygun ücretsiz Noto yazı tiplerini Google Fonts\'tan indirebilir. Yalnızca yazı tiplerinin adları gönderilir, belgeniz asla gönderilmez.</string>
+    <string name="font_download_accept">İndir</string>
+    <string name="font_download_decline">İndirmeden aktar</string>
+    <!-- Writing system names, listed in font_download_message. -->
+    <string name="script_hebrew">İbrani</string>
+    <string name="script_devanagari">Devanagari</string>
+    <string name="script_bengali">Bengal</string>
+    <string name="script_gurmukhi">Gurmukhi</string>
+    <string name="script_gujarati">Gucerat</string>
+    <string name="script_oriya">Odia</string>
+    <string name="script_tamil">Tamil</string>
+    <string name="script_telugu">Telugu</string>
+    <string name="script_kannada">Kannada</string>
+    <string name="script_malayalam">Malayalam</string>
+    <string name="script_sinhala">Seylan</string>
+    <string name="script_thai">Tay</string>
+    <string name="script_lao">Lao</string>
+    <string name="script_tibetan">Tibet</string>
+    <string name="script_myanmar">Birman</string>
+    <string name="script_georgian">Gürcü</string>
+    <string name="script_ethiopic">Etiyopya</string>
+    <string name="script_khmer">Kmer</string>
+    <string name="script_armenian">Ermeni</string>
+    <string name="office_import_title">İçe aktarma biçimi</string>
+    <string name="office_import_editable">Düzenlenebilir metin</string>
+    <string name="office_import_editable_detail">Kelimeleri düzenleyin</string>
+    <string name="office_import_static">Resim</string>
+    <string name="office_import_static_detail">Birebir kopya</string>
+    <string name="office_import_cancel">İptal</string>
+    <string name="office_import_confirm">İçe aktar</string>
+    <string name="office_import_portrait">Dikey</string>
+    <string name="office_import_landscape">Yatay</string>
+</resources>

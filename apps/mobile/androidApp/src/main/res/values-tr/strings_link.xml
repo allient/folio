@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Show on a computer": the screen that sends the notes to Folio for Mac and Windows. -->
+<resources>
+    <string name="link_title">Bilgisayarda göster</string>
+    <string name="link_back">Geri</string>
+    <string name="link_intro">Mac ve Windows için Folio, notlarınızı gösterebilir. Notlar, siz durdurana veya Folio\'dan çıkana kadar bu cihazdan bilgisayarınıza kendi Wi-Fi ağınız üzerinden doğrudan ve şifreli olarak gider.</string>
+    <string name="link_waiting">Bilgisayarınız bekleniyor</string>
+    <string name="link_steps">Bilgisayarda Folio\'yu açın, “Tabletten notları al” seçeneğini ve ardından %1$s adlı cihazı seçin. Listede yoksa oraya %2$s yazın.</string>
+    <string name="link_no_network">Bu cihazı bilgisayarınızla aynı Wi-Fi ağına bağlayın, ardından bu ekranı yeniden açın.</string>
+    <string name="link_ask_title">%1$s sizin bilgisayarınız mı?</string>
+    <string name="link_ask_body">Yalnızca bilgisayar aynı kodu gösteriyorsa izin verin. Ardından bilgisayarda da onaylayın. Tüm notlarınızın bir kopyasını alacak ve buraya kitap gönderebilecek.</string>
+    <string name="link_yes">Aynı kod</string>
+    <string name="link_no">İzin verme</string>
+    <string name="link_connected">Bağlı: %1$s</string>
+    <string name="link_connected_body">Notlarınızı siz yazarken gösterir. Bu ekranı kapatabilirsiniz: Durdur\'a dokunana veya Folio\'dan çıkana kadar paylaşım sürer.</string>
+    <string name="link_permission_title">Folio\'nun yerel ağınıza erişmesi gerekiyor</string>
+    <string name="link_permission_body">Android, bir uygulama Wi-Fi ağınızdaki diğer cihazlarla iletişim kurmadan önce izin ister. Folio bunu yalnızca notlarınızı istediğiniz yerde göstermek için kullanır.</string>
+    <string name="link_allow">İzin ver</string>
+    <string name="link_known">Kod olmadan bağlanan bilgisayarlar</string>
+    <string name="link_forget">Unut</string>
+    <string name="link_blocked_title">Çok fazla deneme</string>
+    <string name="link_blocked_body">Bilgisayarlar onayınız olmadan birkaç kez bağlanmaya çalıştığı için Folio yenilerine yanıt vermeyi durdurdu. Devam etmek için geri dönüp bu ekranı yeniden açın.</string>
+</resources>

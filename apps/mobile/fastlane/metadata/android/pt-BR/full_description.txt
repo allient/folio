@@ -27,7 +27,7 @@ O Folio é um caderno calmo e focado para a sua caneta stylus. Escreva à mão, 
 • Exporte páginas como PDF ou PNG, ou um caderno como arquivo .folio editável
 
 <b>No seu idioma</b>
-• Inglês, espanhol, português, francês, alemão, hindi e chinês
+• Inglês, espanhol, português, francês, alemão, hindi, chinês e turco
 
 <b>Privado por design</b>
 O Folio funciona totalmente offline. Suas notas e livros nunca saem do seu dispositivo, a menos que você mesmo os exporte ou compartilhe. O Folio envia estatísticas de uso anônimas (quais telas e recursos são usados) para melhorar o app; você pode desativar isso em Preferências. O microfone é usado só quando você grava uma nota de voz.

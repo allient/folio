@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerates apps/mobile/androidApp/src/main/assets/emoji-keywords/<lang>.tsv from Unicode CLDR annotations.
 
-Only the emoji Folio offers as stickers (the string literals in BlockUi.kt) are kept. Each line is
+Only the emoji Folio offers as stickers (the string literals in StickerSets.kt) are kept. Each line is
 `emoji TAB keyword|keyword|...` (the CLDR short name first). Run with:
 
     python3 -I scripts/emoji-keywords.py <dir holding cldr-annotations-full/<lang>/annotations.json
@@ -14,15 +14,15 @@ Fetch the data from jsdelivr, e.g. (pinned release 48.2.0):
 import json, re, sys
 from pathlib import Path
 
-LANGS = ["en", "es", "pt", "fr", "de", "hi", "zh"]
+LANGS = ["en", "es", "pt", "fr", "de", "hi", "zh", "tr"]
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "apps/mobile/androidApp/src/main/kotlin/com/allient/folio/BlockUi.kt"
+SOURCE = ROOT / "apps/mobile/shared/src/commonMain/kotlin/com/allient/folio/StickerSets.kt"
 OUT = ROOT / "apps/mobile/androidApp/src/main/assets/emoji-keywords"
 FE0F = "️"
 
 
 def folio_emoji():
-    """Every emoji in a quoted literal of BlockUi.kt, in order of appearance, without duplicates."""
+    """Every emoji in a quoted literal of StickerSets.kt, in order of appearance, without duplicates."""
     found = []
     for literal in re.findall(r'"([^"\n]*)"', SOURCE.read_text(encoding="utf-8")):
         i = 0

@@ -61,7 +61,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Hold the pen still at the end of a line or shape to make it neat, and, if you turn it on, scribble over writing to erase it. **Straight highlighter** turns highlighter marks into straight lines with round ends.
 - Light and dark themes (Preferences → Appearance → Theme), following the device by default.
 - Play a voice note and watch your writing appear in step with it.
-- Search your handwriting from the library (turn it on in Preferences; read on the device).
+- Search your handwriting from the library and inside a notebook (turn it on in Preferences; read on the device).
 - Drag images straight from another app in split screen (for example Chrome) onto a page, then move, resize or rotate them. Pages keep their shape in split screen and scroll instead of shrinking.
 
 <p align="center">
@@ -114,7 +114,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Export pages as PDF or PNG, or a notebook as an editable `.folio` file.
 
 **In your language**
-- English, Spanish, Brazilian Portuguese, French, German, Hindi and Simplified Chinese. Folio follows your device language (English if it isn't one of these), or pick one in **Preferences → Language**. See [Languages](docs/features/languages.md).
+- English, Spanish, Brazilian Portuguese, French, German, Hindi, Simplified Chinese and Turkish. Folio follows your device language (English if it isn't one of these), or pick one in **Preferences → Language**. See [Languages](docs/features/languages.md).
 
 ## Privacy
 

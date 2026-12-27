@@ -27,7 +27,7 @@ Folio ist ein ruhiges, fokussiertes Notizbuch für deinen Stift. Schreib von Han
 • Exportiere Seiten als PDF oder PNG oder ein Notizbuch als bearbeitbare .folio-Datei
 
 <b>In deiner Sprache</b>
-• Englisch, Spanisch, Portugiesisch, Französisch, Deutsch, Hindi und Chinesisch
+• Englisch, Spanisch, Portugiesisch, Französisch, Deutsch, Hindi, Chinesisch und Türkisch
 
 <b>Privat von Grund auf</b>
 Folio funktioniert komplett offline. Deine Notizen und Bücher verlassen dein Gerät nie, außer du exportierst oder teilst sie selbst. Folio sendet anonyme Nutzungsstatistiken (welche Bildschirme und Funktionen genutzt werden), um die App zu verbessern; du kannst das in den Einstellungen ausschalten. Das Mikrofon wird nur verwendet, wenn du eine Sprachnotiz aufnimmst.

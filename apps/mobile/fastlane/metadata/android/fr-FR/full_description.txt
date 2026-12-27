@@ -27,7 +27,7 @@ Folio est un carnet calme et concentré pour votre stylet. Écrivez à la main, 
 • Exportez des pages en PDF ou PNG, ou un carnet en fichier .folio modifiable
 
 <b>Dans votre langue</b>
-• Anglais, espagnol, portugais, français, allemand, hindi et chinois
+• Anglais, espagnol, portugais, français, allemand, hindi, chinois et turc
 
 <b>Confidentiel par conception</b>
 Folio fonctionne entièrement hors ligne. Vos notes et vos livres ne quittent jamais votre appareil, sauf si vous les exportez ou les partagez vous-même. Folio envoie des statistiques d'utilisation anonymes (écrans et fonctions utilisés) pour améliorer l'appli ; vous pouvez les désactiver dans Préférences. Le micro n'est utilisé que lorsque vous enregistrez une note vocale.

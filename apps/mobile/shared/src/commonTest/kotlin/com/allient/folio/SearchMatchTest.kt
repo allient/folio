@@ -9,6 +9,8 @@ class SearchMatchTest {
     @Test fun foldsCaseAndAccents() {
         assertEquals("cafe nino", normalizeForSearch("CAFÉ Niño"))
         assertEquals("strasse", normalizeForSearch("Straße"))
+        assertEquals("istanbul isik", normalizeForSearch("İstanbul IŞIK"))
+        assertEquals("isik", normalizeForSearch("ışık"))
     }
 
     @Test fun prefixOfAnyWord() {

@@ -384,7 +384,7 @@ class DesktopAppTest {
     }
 
     @Test fun everyLanguageShows() {
-        for (language in listOf("es", "pt", "fr", "de", "hi", "zh")) {
+        for (language in listOf("es", "pt", "fr", "de", "hi", "zh", "tr")) {
             Locale.setDefault(Locale.forLanguageTag(language))
             app { shot("welcome-$language"); open(SampleLibrary.write(directory)); assertTrue(shows("notebook-Heart")); shot("library-$language"); runOnIdle { state.removeKept() }; waitFor("removed") { state.library == null } }
         }

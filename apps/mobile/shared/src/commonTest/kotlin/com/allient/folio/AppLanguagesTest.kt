@@ -15,6 +15,7 @@ class AppLanguagesTest {
         assertEquals("de", AppLanguages.resolve(listOf("de-AT")))
         assertEquals("hi", AppLanguages.resolve(listOf("hi-IN")))
         assertEquals("zh", AppLanguages.resolve(listOf("zh-Hans-CN")))
+        assertEquals("tr", AppLanguages.resolve(listOf("tr-TR")))
     }
 
     @Test fun unsupportedSystemLanguageFallsBackToEnglish() {
@@ -38,11 +39,11 @@ class AppLanguagesTest {
     }
 
     @Test fun everyLanguageHasAFlag() {
-        assertEquals(listOf("🇺🇸", "🇪🇸", "🇧🇷", "🇫🇷", "🇩🇪", "🇮🇳", "🇨🇳"), AppLanguages.supported.map { it.flag })
+        assertEquals(listOf("🇺🇸", "🇪🇸", "🇧🇷", "🇫🇷", "🇩🇪", "🇮🇳", "🇨🇳", "🇹🇷"), AppLanguages.supported.map { it.flag })
     }
 
     @Test fun everyLanguageHasItsOwnName() {
-        assertEquals(listOf("en", "es", "pt", "fr", "de", "hi", "zh"), AppLanguages.supported.map { it.tag })
-        assertEquals(listOf("English", "Español", "Português (Brasil)", "Français", "Deutsch", "हिन्दी", "简体中文"), AppLanguages.supported.map { it.nativeName })
+        assertEquals(listOf("en", "es", "pt", "fr", "de", "hi", "zh", "tr"), AppLanguages.supported.map { it.tag })
+        assertEquals(listOf("English", "Español", "Português (Brasil)", "Français", "Deutsch", "हिन्दी", "简体中文", "Türkçe"), AppLanguages.supported.map { it.nativeName })
     }
 }

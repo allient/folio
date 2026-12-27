@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a person uses Folio for (Professions): the library question and Preferences. Stored ids stay English. -->
+<resources>
+    <string name="profession_title">Folio’yu ne için kullanıyorsunuz?</string>
+    <string name="profession_detail">Folio önce alanınıza uygun şablonları, damgaları ve sembolleri gösterir. Hiçbir şey gizlenmez veya kilitlenmez; bunu daha sonra Tercihler’den değiştirebilirsiniz.</string>
+    <string name="profession_skip">Atla</string>
+    <string name="profession_pref_title">Alanınız</string>
+    <string name="profession_pref_detail">Şablonlarınızı, şekillerinizi ve sembollerinizi öne alır</string>
+    <string name="profession_not_set">Seçilmedi</string>
+    <string name="profession_student">Öğrenci</string>
+    <string name="profession_medical">Tıp ve hemşirelik</string>
+    <string name="profession_design">UI/UX ve ürün tasarımı</string>
+    <string name="profession_software">Yazılım mühendisliği</string>
+    <string name="profession_architecture">Mimarlık</string>
+    <string name="profession_engineering">Mühendislik</string>
+    <string name="profession_science">Matematik ve fen bilimleri</string>
+    <string name="profession_teaching">Öğretmenlik</string>
+    <string name="profession_business">İşletme ve hukuk</string>
+    <string name="profession_music">Müzik</string>
+    <string name="profession_general">Başka bir şey</string>
+</resources>
