@@ -33,6 +33,8 @@ internal class Assistants(state: DesktopState, private val settings: ViewSetting
     var reading by mutableStateOf(settings[SETTING] in setOf(READ, ACT)); private set
     /** They may also do things with Folio. */
     var acting by mutableStateOf(settings[SETTING] == ACT); private set
+    /** They may also suggest text for a note. Nothing is added before the person says yes on the tablet. */
+    var suggesting by mutableStateOf(reading && settings[SUGGESTING] == "on"); private set
     /** The way in could not be opened. */
     var failed by mutableStateOf(false); private set
     /** What was read last, and when. */
@@ -45,8 +47,9 @@ internal class Assistants(state: DesktopState, private val settings: ViewSetting
 
     init { if (reading) open() }
 
-    fun allow(reading: Boolean, acting: Boolean = false) {
-        this.reading = reading; this.acting = reading && acting
+    fun allow(reading: Boolean, acting: Boolean = false, suggesting: Boolean = false) {
+        this.reading = reading; this.acting = reading && acting; this.suggesting = reading && suggesting
+        settings[SUGGESTING] = if (this.suggesting) "on" else "off"
         settings[SETTING] = if (this.acting) ACT else if (reading) READ else "off"
         if (reading) open() else close()
     }
@@ -91,7 +94,8 @@ internal class Assistants(state: DesktopState, private val settings: ViewSetting
 
     private fun answer(request: JObject): JObject {
         val tool = AssistantTool.entries.firstOrNull { it.id == request.opt("name") } ?: return toolText("Unknown tool", error = true)
-        if (tool.acts && !acting) return toolText("The person has not allowed this. They can turn on “Use Folio” in File → Connect an assistant.", error = true)
+        val missing = when (tool.needs) { Permission.Read -> null; Permission.Act -> "Use Folio".takeIf { !acting }; Permission.Suggest -> "Suggest additions".takeIf { !suggesting } }
+        if (missing != null) return toolText("The person has not allowed this. They can turn on “$missing” in File → Connect an assistant.", error = true)
         val done = try { runBlocking { tools.run(tool, request.optObject("arguments") ?: JObject()) } } catch (problem: ToolProblem) { return toolText(problem.message!!, error = true) }
         // Turned off while it was being read.
         return if (reading) done else toolText("The person turned this off.", error = true)
@@ -99,6 +103,7 @@ internal class Assistants(state: DesktopState, private val settings: ViewSetting
 
     companion object {
         private const val SETTING = "assistants"
+        private const val SUGGESTING = "assistants-suggest"
         private const val READ = "read"
         private const val ACT = "act"
         fun socket(data: File): Path = File(data, "assistants/folio.sock").toPath()

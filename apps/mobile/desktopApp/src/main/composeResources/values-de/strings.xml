@@ -112,9 +112,11 @@
     <string name="assistant_on">Ein</string>
     <string name="assistant_body">Claude, Codex und andere Apps mit MCP können mit den hier gezeigten Notizen arbeiten, solange Folio geöffnet ist. Was ein Assistent liest, geht an das Unternehmen, das ihn betreibt.</string>
     <string name="assistant_read">Notizen lesen</string>
-    <string name="assistant_read_what">Notizen auflisten, suchen und lesen und ihre Seiten ansehen</string>
+    <string name="assistant_read_what">Notizen, ihre früheren Versionen und deine Markierungen in Büchern auflisten, suchen und lesen und Seiten ansehen</string>
     <string name="assistant_act">Folio bedienen</string>
-    <string name="assistant_act_what">Eine Notiz hier öffnen, PDFs in Downloads sichern und Dateien zum verbundenen Tablet hinzufügen. Notizen werden nie geändert oder gelöscht.</string>
+    <string name="assistant_act_what">Eine Notiz hier öffnen, PDFs in Downloads sichern und Dateien zum verbundenen Tablet hinzufügen. Was in deinen Notizen steht, wird nie geändert oder gelöscht.</string>
+    <string name="assistant_suggest">Ergänzungen vorschlagen</string>
+    <string name="assistant_suggest_what">Fragen, ob ein Text oder eine Haftnotiz in eine Notiz eingefügt werden soll. Dein Tablet zeigt den ganzen Text, und ohne deine Zustimmung dort wird nichts eingefügt.</string>
     <string name="assistant_failed">Folio konnte dies nicht einschalten. Schließe andere geöffnete Kopien von Folio und schalte es aus und wieder ein.</string>
     <string name="assistant_last">Zuletzt gelesen: %1$s, %2$s</string>
     <string name="assistant_set_up">Folio zum Assistenten hinzufügen</string>

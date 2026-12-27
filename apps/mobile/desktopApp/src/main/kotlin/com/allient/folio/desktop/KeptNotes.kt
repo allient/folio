@@ -1,5 +1,6 @@
 package com.allient.folio.desktop
 
+import com.allient.folio.BookMarks
 import com.allient.folio.FeedHead
 import com.allient.folio.FeedOutline
 import com.allient.folio.LibraryFeed
@@ -25,9 +26,19 @@ internal class MirroredNote(val outline: FeedOutline, val pages: Map<String, Mir
     val names get() = outline.pages.map { it.second } + pages.values.flatMap { it.files }
 }
 
-/** A tablet's notes as this computer has them. Replaced as a whole, never changed. */
-internal class Mirrored(val name: String, val head: FeedHead? = null, val notes: List<MirroredNote> = emptyList()) {
+/** A tablet's notes as this computer has them, and what is marked in its [books], by the name of that content. Replaced as a whole, never changed. */
+internal class Mirrored(val name: String, val head: FeedHead? = null, val notes: List<MirroredNote> = emptyList(), books: Map<String, BookMarks> = emptyMap()) {
+    /** In the tablet's order; one that is still on its way is left out. Null when the tablet does not tell about books. */
+    val books: List<BookMarks>? = head?.books?.mapNotNull { books[it.second] }
     val folders: List<NoteFolder> get() = head?.folders.orEmpty()
+}
+
+/** How a note was before it changed. [outline] is the name of its outline and [names] are its pages, pictures and fonts, kept like those of now. */
+internal class KeptVersion(val note: String, val at: Long, val edited: Long, val title: String, val pages: Int, val outline: String, val names: List<String>) {
+    fun line() = json("note" to note, "at" to at, "edited" to edited, "title" to title, "pages" to pages, "outline" to outline, "names" to jsonList(names)).toString()
+    companion object {
+        fun of(line: String) = readJson(line).run { KeptVersion(getString("note"), optLong("at"), optLong("edited"), getString("title"), getInt("pages"), getString("outline"), getArray("names").let { all -> List(all.length) { all.getString(it) } }) }
+    }
 }
 
 /**
@@ -37,6 +48,7 @@ internal class Mirrored(val name: String, val head: FeedHead? = null, val notes:
  */
 internal class KeptNotes(private val directory: File, private val key: ByteArray) {
     private val index = File(directory, INDEX)
+    private val history = File(directory, VERSIONS)
 
     /** Named after the key too: the name of a page says nothing about the page to somebody who only has the disk. */
     private fun file(name: String) = File(directory, Mac.getInstance("HmacSHA256").run { init(SecretKeySpec(key, algorithm)); doFinal(name.toByteArray()) }.copyOf(16).joinToString("") { "%02x".format(it) })
@@ -62,13 +74,58 @@ internal class KeptNotes(private val directory: File, private val key: ByteArray
         return try { part.outputStream().buffered().use { EncryptedFile.read(file(name), key, it) }; part.renameTo(to) } catch (_: IOException) { false } finally { part.delete() }
     }
 
-    /** Makes [library], whose pages and files were all put here, the one that is kept. [also] stays too, for notes on their way. */
-    fun save(library: Mirrored, also: Collection<String> = emptyList()) {
+    /** Earlier versions of the notes, the oldest first. A damaged list is an empty one. */
+    fun versions(): List<KeptVersion> = if (!history.exists()) emptyList() else runCatching {
+        ByteArrayOutputStream().also { EncryptedFile.read(history, key, it) }.toString(Charsets.UTF_8).lines().filter { it.isNotEmpty() }.map(KeptVersion::of)
+    }.getOrDefault(emptyList())
+
+    /** The note as it was in [version], with its pictures and fonts in [media], or null when it is not here any more. */
+    fun read(version: KeptVersion, media: File): MirroredNote? = try {
+        media.mkdirs()
+        val outline = FeedOutline(page(version.outline)!!.decodeToString())
+        MirroredNote(outline, outline.pages.associate { (_, name) -> name to read(outline, name, media) })
+    } catch (_: Exception) { null }
+
+    /** Those of [versions], the oldest first, that stay beside a library that needs the files [current]: at most [MAX_VERSIONS] in [MAX_VERSION_BYTES] of their own. */
+    private fun within(versions: List<KeptVersion>, current: Set<String>): List<KeptVersion> {
+        val counted = hashSetOf<String>(); var bytes = 0L
+        return versions.takeLast(MAX_VERSIONS).asReversed().takeWhile { version ->
+            (version.names + version.outline).forEach { if (counted.add(it)) file(it).let { file -> if (file.name !in current) bytes += file.length() } }
+            bytes <= MAX_VERSION_BYTES
+        }.asReversed()
+    }
+
+    /**
+     * Makes [library], whose pages and files were all put here, the one that is kept. [also] stays too, for notes on their way,
+     * and as many of [versions] as there is room for, which are returned.
+     */
+    fun save(library: Mirrored, also: Collection<String> = emptyList(), versions: List<KeptVersion> = emptyList()): List<KeptVersion> {
         directory.mkdirs()
         val lines = listOf(library.name, library.head!!.text) + library.notes.map { it.outline.text }
         EncryptedFile.write(index, key, lines.joinToString("\n").byteInputStream())
-        val used = library.notes.flatMapTo(also.toHashSet()) { it.names }.mapTo(hashSetOf(INDEX)) { file(it).name }
+        val names = library.notes.flatMapTo(also.toHashSet()) { it.names }
+        library.head.books?.mapTo(names) { it.second }
+        val used = names.mapTo(hashSetOf(INDEX)) { file(it).name }
+        val stay = within(versions, used)
+        // Before anything is deleted, so that the list never names what is gone.
+        if (stay.isEmpty()) history.delete() else {
+            val text = stay.joinToString("\n") { it.line() }
+            if (text != written) { EncryptedFile.write(history, key, text.byteInputStream()); written = text }
+            used += VERSIONS
+            stay.flatMapTo(hashSetOf()) { it.names + it.outline }.mapTo(used) { file(it).name }
+        }
         directory.listFiles()?.forEach { if (it.name !in used) it.delete() }
+        return stay
+    }
+    /** The list of versions as it was written last. */
+    private var written = ""
+
+    private fun read(outline: FeedOutline, name: String, media: File): MirroredPage {
+        val files = hashSetOf<String>()
+        val page = outline.page(page(name) ?: throw IOException("A page is missing"), media.path) { files += it }
+        // A missing one is asked for when the tablet is there again.
+        files.forEach { if (!File(media, it).exists()) restoreFile(it, File(media, it)) }
+        return MirroredPage(page, files)
     }
 
     /** Reads the library, with its pictures and fonts in [media]. Throws when a piece is missing or damaged. */
@@ -76,19 +133,20 @@ internal class KeptNotes(private val directory: File, private val key: ByteArray
         val lines = ByteArrayOutputStream().also { EncryptedFile.read(index, key, it) }.toString(Charsets.UTF_8).split('\n')
         val notes = lines.drop(2).map { line ->
             val outline = FeedOutline(line)
-            MirroredNote(outline, outline.pages.associate { (_, name) ->
-                val files = hashSetOf<String>()
-                val page = outline.page(page(name) ?: throw IOException("A page is missing"), media.path) { files += it }
-                // A missing one is asked for when the tablet is there again.
-                files.forEach { if (!File(media, it).exists()) restoreFile(it, File(media, it)) }
-                name to MirroredPage(page, files)
-            })
+            MirroredNote(outline, outline.pages.associate { (_, name) -> name to read(outline, name, media) })
         }
-        return Mirrored(lines[0], FeedHead(lines[1]), notes)
+        val head = FeedHead(lines[1])
+        return Mirrored(lines[0], head, notes, head.books.orEmpty().mapNotNull { (_, name) -> book(name)?.let { name to it } }.toMap())
     }
+
+    /** What is marked in a book; without it the library is whole, and the tablet sends it again. */
+    fun book(name: String): BookMarks? = page(name)?.let { runCatching { BookMarks(it.decodeToString()) }.getOrNull() }
 
     companion object {
         private const val INDEX = "index"
+        private const val VERSIONS = "versions"
+        const val MAX_VERSIONS = 500
+        const val MAX_VERSION_BYTES = 200L * 1024 * 1024
         fun complete(directory: File) = File(directory, INDEX).exists()
         fun age(directory: File) = File(directory, INDEX).lastModified()
     }

@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import com.allient.folio.Notebook
+import com.allient.folio.Suggestion
+import com.allient.folio.SuggestionEnd
 import com.allient.folio.uploadAbout
 import com.allient.folio.home.above
 import com.allient.folio.desktop.resources.Res
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.StringResource
 import java.io.File
 import java.io.IOException
@@ -46,6 +49,9 @@ internal class Connection(val tablet: String, val call: LinkCall) {
     internal var job: Job? = null
     /** Waits for the tablet's word on the file sent last. */
     internal var taken: CompletableDeferred<Uploaded>? = null
+    internal var mirror: TabletMirror? = null
+    /** The suggestion the person is being asked about on the tablet, and how it ends. */
+    internal var suggested: Pair<String, CompletableDeferred<SuggestionEnd>>? = null
 }
 
 /** How a file sent to the tablet ended. The first three are the tablet's answers, in its order. */
@@ -62,7 +68,7 @@ internal class SentFile(val file: File, val to: AddAs?, private val editable: Bo
 internal class PdfWork(val pages: Int) { var done by mutableStateOf(0); internal var job: Job? = null }
 
 /** What the window shows. */
-internal class DesktopState(private val workspace: Workspace, private val kept: KeptLibrary, private val scope: CoroutineScope, private val settings: ViewSettings = ViewSettings(), assistantSocket: Path? = null, updates: (CoroutineScope) -> Updates = { Updates(settings, null, it, current = null, installer = null) }) {
+internal class DesktopState(private val workspace: Workspace, internal val kept: KeptLibrary, private val scope: CoroutineScope, private val settings: ViewSettings = ViewSettings(), assistantSocket: Path? = null, updates: (CoroutineScope) -> Updates = { Updates(settings, null, it, current = null, installer = null) }) {
     var library by mutableStateOf<OpenLibrary?>(null); private set
     var pictures by mutableStateOf(PagePictures()); private set
     var opening by mutableStateOf(false); private set
@@ -177,13 +183,16 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
             override fun current() = tell { synced() }
             override fun live(note: String?, page: String?) = tell { mine.live = note?.let { it to page }; goLive() }
             override fun uploaded(result: Int) = tell { mine.taken?.complete(Uploaded.entries.getOrElse(result) { Uploaded.Refused }) }
+            override fun suggested(id: String, end: SuggestionEnd) = tell { mine.suggested?.let { (asked, ended) -> if (asked == id && end != SuggestionEnd.Asked) ended.complete(end) } }
             override fun completed() = tell { pictures = PagePictures() }
             override fun notKept() = tell { problem = Res.string.not_kept }
             override fun saved() { kept.dropFile(); tell { isKept = true } }
         }
+        val mirror = withContext(Dispatchers.IO) { TabletMirror(call, name, start, notes, listener) }
+        mine.mirror = mirror
         mine.job = scope.launch {
-            withContext(Dispatchers.IO) { try { TabletMirror(call, name, start, notes, listener).run() } catch (_: Exception) { } catch (_: OutOfMemoryError) { } finally { call.close() } }
-            mine.taken?.complete(Uploaded.Refused)
+            withContext(Dispatchers.IO) { try { mirror.run() } catch (_: Exception) { } catch (_: OutOfMemoryError) { } finally { call.close() } }
+            mine.taken?.complete(Uploaded.Refused); mine.suggested?.second?.complete(SuggestionEnd.Unanswered)
             isKept = kept.exists
             if (connection === mine) { connection = null; following = false; ended = true }
         }
@@ -223,6 +232,24 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
         // One that is no longer waiting was given up when the connection ended.
         return snapshotFlow { sent.result ?: Uploaded.Refused.takeIf { sent !in uploads } }.filterNotNull().first()
     }
+    /** Asks the person on the tablet about [suggestion] and waits for how that ends. One at a time. */
+    suspend fun suggest(suggestion: Suggestion): SuggestionEnd {
+        val to = connection ?: return SuggestionEnd.Unanswered
+        val mirror = to.mirror ?: return SuggestionEnd.NotNow
+        if (to.suggested != null) return SuggestionEnd.NotNow
+        val end = CompletableDeferred<SuggestionEnd>(); to.suggested = suggestion.id to end
+        return try {
+            withContext(Dispatchers.IO) { mirror.suggest(suggestion) }
+            // The tablet stops asking before that.
+            if (connection === to) withTimeoutOrNull(SUGGESTING_MS) { end.await() } ?: SuggestionEnd.Unanswered else SuggestionEnd.Unanswered
+        } catch (_: IOException) { SuggestionEnd.Unanswered } finally { to.suggested = null }
+    }
+
+    /** Earlier versions of a note the tablet sent, the newest first; reads the disk. */
+    fun versions(note: Notebook): List<KeptVersion> = kept.versions(note.id)
+    /** [version] as it was, or null when it is gone; reads the disk. */
+    @Synchronized fun read(version: KeptVersion): MirroredNote? = library?.versionMedia?.let { kept.keptNotes()?.read(version, it) }
+
     /** Files let go over the window: a Folio file is opened here, the others go to the tablet. */
     fun dropped(files: List<File>): Boolean {
         val ours = files.firstOrNull { it.extension.lowercase() in AddAs.Folio.kinds }
@@ -317,6 +344,7 @@ internal class DesktopState(private val workspace: Workspace, private val kept: 
     companion object {
         /** What the tablet's library takes. */
         private const val MAX_FILE_BYTES = 1024L * 1024 * 1024
+        private const val SUGGESTING_MS = 150_000L
     }
 }
 

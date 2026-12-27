@@ -15,7 +15,7 @@ class SharedBook(val id: String, val name: String, val text: () -> String?)
 class BookMark(val kind: String, val quote: String, val note: String, val page: Int, val chapter: String, val position: Int, val at: Long, val cut: Boolean)
 
 /** What [write] wrote, as it was received. */
-class BookMarks(val text: String) {
+class BookMarks(text: String) {
     val id: String; val title: String; val author: String; val format: String; val pages: Int
     val marks: List<BookMark>
     /** The pages the person wrote on, from 1. */
