@@ -254,6 +254,8 @@ internal class ComputerLink(private val context: Context, private val post: (() 
                     LinkAsk.FILE -> feed.file(now, what)?.let(::File)?.takeIf { it.isFile && it.length() <= BackupSizes.MAX_ASSET_BYTES }?.let { file -> ViewReply(LinkReply.FILE, file.length()) { file.inputStream().buffered() } }
                     LinkAsk.BOOK -> feed.book(now, what)?.let { ViewReply(LinkReply.BOOK, it) }
                     LinkAsk.SUGGEST -> ViewReply(LinkReply.SUGGESTED, index = suggested(what).ordinal)
+                    // The switch was turned off on the computer. How the question ended is told as always.
+                    LinkAsk.WITHDRAW -> { tell { desk?.withdraw(what) }; null }
                     else -> null
                 }
             } catch (error: OutOfMemoryError) { AppAnalytics.recordFailure(error, "computer_link"); null } ?: ViewReply(LinkReply.NONE)

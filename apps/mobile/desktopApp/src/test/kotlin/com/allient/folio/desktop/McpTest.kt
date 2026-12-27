@@ -188,8 +188,13 @@ class McpTest {
             assertTrue(end.second in answer.get(10, java.util.concurrent.TimeUnit.SECONDS).words())
         }
         assertEquals(3, tablet.suggested.size)
+        // The switch turned off takes back a question that shows on the tablet.
+        val turnedOff = java.util.concurrent.CompletableFuture.supplyAsync { use("suggest_addition", hello) }
+        until("the question") { tablet.suggested.size == 4 }; assistants.allow(true); until("it is taken back") { tablet.withdrawn == listOf(tablet.suggested.last().id) }
+        assertTrue("turned this off" in turnedOff.get(10, java.util.concurrent.TimeUnit.SECONDS).words()); assistants.allow(true, suggesting = true)
+        assertTrue("can't see" in refused("suggest_addition", """{"note_id":"heart","page":1,"text":"a\u200bb"}"""), "it says why"); assertTrue("blank" in refused("suggest_addition", """{"note_id":"heart","page":1,"text":"a\n\n\n\n\n\n\nb"}"""))
         val answer = java.util.concurrent.CompletableFuture.supplyAsync { use("suggest_addition", hello) }
-        until("the question") { tablet.suggested.size == 4 }; tablet.close()
+        until("the question") { tablet.suggested.size == 5 }; tablet.close()
         assertTrue("did not answer" in answer.get(10, java.util.concurrent.TimeUnit.SECONDS).words())
     }
 

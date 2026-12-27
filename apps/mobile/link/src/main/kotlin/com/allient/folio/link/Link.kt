@@ -42,7 +42,7 @@ internal const val SILENCE_MS = 60_000
 class LinkRefusedException : IOException("The person refused")
 
 /** What a computer asks for. A tablet answers [LinkReply.NONE] to what it does not know, as Folio up to 1.0.62 does to [BOOK] and [SUGGEST]. */
-object LinkAsk { const val PAGE = 1; const val FILE = 2; const val BOOK = 3; const val SUGGEST = 4; const val ADD = 6 }
+object LinkAsk { const val PAGE = 1; const val FILE = 2; const val BOOK = 3; const val SUGGEST = 4; const val WITHDRAW = 5; const val ADD = 6 }
 
 /**
  * The answers. Smaller numbers are news, which nobody asked for: a computer up to 1.0.62 hangs up on a kind it does not know,

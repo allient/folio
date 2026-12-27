@@ -4,7 +4,9 @@
     <string name="suggestion_title">Bu, notunuza eklensin mi?</string>
     <string name="suggestion_text">%1$s üzerindeki bir asistan “%3$s” notunun %2$d. sayfası için şu metni öneriyor:</string>
     <string name="suggestion_sticky">%1$s üzerindeki bir asistan “%3$s” notunun %2$d. sayfası için şu yapışkan notu öneriyor:</string>
-    <string name="suggestion_note">Sayfadaki boş bir yere eklenir. Daha sonra geri alabilir veya silebilirsiniz.</string>
+    <string name="suggestion_note_undo">Sayfadaki boş bir yere eklenir. Daha sonra geri alabilir veya silebilirsiniz.</string>
+    <string name="suggestion_note">Sayfadaki boş bir yere eklenir. Daha sonra sayfadan silebilirsiniz.</string>
+    <string name="suggestion_more">Satır sayısı: %1$d. Eklemek için sona kadar kaydırın.</string>
     <string name="suggestion_no">Eklenmesin</string>
     <string name="suggestion_yes">Ekle</string>
 </resources>

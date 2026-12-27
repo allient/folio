@@ -2,6 +2,7 @@ package com.allient.folio
 
 import android.content.Context
 import android.os.SystemClock
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,19 +11,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -35,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /** The notes a [Suggestion] may be added to. For the main thread. */
 internal interface SuggestedNotes {
@@ -44,6 +55,8 @@ internal interface SuggestedNotes {
     fun note(id: String): Notebook?
     /** [page] with [suggestion] on it, or null when it can't go there. */
     fun with(note: Notebook, page: NotebookPage, suggestion: Suggestion): NotebookPage?
+    /** Whether the editor can undo what is added to [page] now. */
+    fun undoable(note: Notebook, page: NotebookPage): Boolean = false
     /** Puts [page] in the place of the one it was made from. */
     fun put(note: Notebook, page: NotebookPage)
 }
@@ -61,11 +74,12 @@ internal class LibrarySuggestions(private val context: Context, private val repo
         }
         return page.withSuggestion(suggestion, shape, note.infiniteCanvas) { line, like -> HandwritingLayout.width(line, like) }
     }
+    override fun undoable(note: Notebook, page: NotebookPage) = open() == note.id && (note.lastViewedPageId?.takeIf { id -> note.pages.any { it.id == id } } ?: note.pages.first().id) == page.id
     override fun put(note: Notebook, page: NotebookPage) = repository.replacePage(note.id, page, undoable = open() == note.id)
 }
 
-/** What the person is asked: whether [computer] may add [suggestion] to page [number] of the note [title]. */
-internal class SuggestionQuestion(val computer: String, val title: String, val number: Int, val suggestion: Suggestion, val end: (SuggestionEnd) -> Unit) {
+/** What the person is asked: whether [computer] may add [suggestion] to page [number] of the note [title]. [undoable]: Undo takes it away again. */
+internal class SuggestionQuestion(val computer: String, val title: String, val number: Int, val suggestion: Suggestion, val undoable: Boolean, val end: (SuggestionEnd) -> Unit) {
     val since = SystemClock.elapsedRealtime()
 }
 
@@ -84,7 +98,7 @@ internal class SuggestionDesk(private val notes: SuggestedNotes) {
             question != null || !notes.ready() -> end(SuggestionEnd.NotNow)
             note == null || at < 0 -> end(SuggestionEnd.Gone)
             notes.with(note, note.pages[at], suggestion) == null -> end(SuggestionEnd.NoRoom)
-            else -> question = SuggestionQuestion(computer, note.title, at + 1, suggestion, end)
+            else -> question = SuggestionQuestion(computer, note.title, at + 1, suggestion, notes.undoable(note, note.pages[at]), end)
         }
     }
 
@@ -95,8 +109,10 @@ internal class SuggestionDesk(private val notes: SuggestedNotes) {
     }
     fun unanswered(asked: SuggestionQuestion) { if (question === asked) finish(SuggestionEnd.Unanswered) }
 
-    /** The computer is gone: there is nobody to tell. */
-    fun withdraw() { question = null }
+    /** The computer is gone: there is nobody to tell. It counts, or hanging up each time would let it ask for ever. */
+    fun withdraw() { if (question != null) { question = null; refused++ } }
+    /** The computer took back the one with this [id]. */
+    fun withdraw(id: String) { if (question?.suggestion?.id == id) finish(SuggestionEnd.Unanswered) }
     fun forget() { question = null; refused = 0 }
 
     private fun finish(how: SuggestionEnd) {
@@ -120,25 +136,42 @@ internal class SuggestionDesk(private val notes: SuggestedNotes) {
     }
 }
 
-/** Asks about the suggestion that waits, if any, over the library or an open note. */
+/**
+ * Asks about the suggestion that waits, if any, over the library or an open note. Add works only once the end of the text was
+ * on the screen: on a small screen or with big letters it says how much there is and has to be scrolled.
+ */
 @Composable
 internal fun SuggestionDialog(desk: SuggestionDesk?) {
     val asked = desk?.question ?: return
-    var ready by remember(asked) { mutableStateOf(false) }
+    var ready by remember(asked) { mutableStateOf(false) }; var seen by remember(asked) { mutableStateOf(false) }; var lines by remember(asked) { mutableIntStateOf(0) }
+    val scroll = remember(asked) { ScrollState(0) }
     LaunchedEffect(asked) { delay(BrowserShare.READING_MS); ready = true; delay(SuggestionDesk.PATIENCE_MS); desk.unanswered(asked) }
+    // Before it was laid out its length counts as endless.
+    LaunchedEffect(asked) { snapshotFlow { scroll.viewportSize > 0 && scroll.value >= scroll.maxValue - 1 }.first { it }; seen = true }
     Dialog({ desk.answer(asked, false) }, DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false)) {
+        // A touch that comes through another app's window is no answer.
+        val window = LocalView.current.rootView; SideEffect { window.filterTouchesWhenObscured = true }
         FolioDialogSurface(Modifier.semantics { testTagsAsResourceId = true }.padding(16.dp).widthIn(max = 520.dp).fillMaxWidth().testTag("suggestion")) {
             Column(Modifier.padding(24.dp)) {
-                Text(stringResource(R.string.suggestion_title), Modifier.semantics { heading() }, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
-                Text(stringResource(if (asked.suggestion.sticky) R.string.suggestion_sticky else R.string.suggestion_text, asked.computer, asked.number, asked.title), Modifier.padding(top = 6.dp), fontSize = 14.sp, lineHeight = 21.sp, color = FolioColors.Muted)
-                Text(asked.suggestion.text, Modifier.padding(vertical = 16.dp).weight(1f, fill = false).fillMaxWidth().border(1.dp, FolioColors.Line, RoundedCornerShape(12.dp)).verticalScroll(rememberScrollState()).padding(14.dp).testTag("suggestion-text"),
-                    fontSize = 15.sp, lineHeight = 22.sp, color = FolioColors.Ink)
-                Text(stringResource(R.string.suggestion_note), Modifier.padding(bottom = 16.dp), fontSize = 13.sp, lineHeight = 19.sp, color = FolioColors.Muted)
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f, fill = false).moreBelow(scroll, MaterialTheme.colorScheme.surfaceContainerHigh).verticalScroll(scroll).testTag("suggestion-scroll")) {
+                    Text(stringResource(R.string.suggestion_title), Modifier.semantics { heading() }, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
+                    Text(stringResource(if (asked.suggestion.sticky) R.string.suggestion_sticky else R.string.suggestion_text, asked.computer, asked.number, asked.title), Modifier.padding(top = 6.dp), fontSize = 14.sp, lineHeight = 21.sp, color = FolioColors.Muted)
+                    Text(asked.suggestion.text, Modifier.padding(vertical = 16.dp).fillMaxWidth().border(1.dp, FolioColors.Line, RoundedCornerShape(12.dp)).padding(14.dp).testTag("suggestion-text"),
+                        fontSize = 15.sp, lineHeight = 22.sp, color = FolioColors.Ink, onTextLayout = { lines = it.lineCount })
+                    Text(stringResource(if (asked.undoable) R.string.suggestion_note_undo else R.string.suggestion_note), Modifier.testTag("suggestion-note"), fontSize = 13.sp, lineHeight = 19.sp, color = FolioColors.Muted)
+                }
+                if (!seen && scroll.viewportSize > 0 && scroll.canScrollForward) Text(stringResource(R.string.suggestion_more, lines), Modifier.padding(top = 8.dp).testTag("suggestion-more"), fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
+                Row(Modifier.padding(top = 16.dp).fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
                     OutlinedButton({ desk.answer(asked, false) }, Modifier.weight(1f).heightIn(min = 52.dp).testTag("suggestion-no")) { Text(stringResource(R.string.suggestion_no), textAlign = TextAlign.Center) }
-                    Button({ desk.answer(asked, true) }, Modifier.weight(1f).heightIn(min = 52.dp).testTag("suggestion-yes"), enabled = ready) { Text(stringResource(R.string.suggestion_yes), textAlign = TextAlign.Center) }
+                    Button({ desk.answer(asked, true) }, Modifier.weight(1f).heightIn(min = 52.dp).testTag("suggestion-yes"), enabled = ready && seen) { Text(stringResource(R.string.suggestion_yes), textAlign = TextAlign.Center) }
                 }
             }
         }
     }
+}
+
+/** What scrolls fades into [paper] at the bottom while there is more of it. */
+private fun Modifier.moreBelow(scroll: ScrollState, paper: Color) = drawWithContent {
+    drawContent()
+    if (scroll.canScrollForward) { val high = 56.dp.toPx().coerceAtMost(size.height); drawRect(Brush.verticalGradient(listOf(paper.copy(alpha = 0f), paper), size.height - high, size.height), Offset(0f, size.height - high), Size(size.width, high)) }
 }

@@ -4,7 +4,9 @@
     <string name="suggestion_title">¿Añadir esto a tu nota?</string>
     <string name="suggestion_text">Un asistente en %1$s sugiere este texto para la página %2$d de “%3$s”:</string>
     <string name="suggestion_sticky">Un asistente en %1$s sugiere esta nota adhesiva para la página %2$d de “%3$s”:</string>
-    <string name="suggestion_note">Se coloca en un espacio libre de la página. Después puedes deshacerlo o borrarlo.</string>
+    <string name="suggestion_note_undo">Se coloca en un espacio libre de la página. Después puedes deshacerlo o borrarlo.</string>
+    <string name="suggestion_note">Se coloca en un espacio libre de la página. Después puedes borrarlo en la página.</string>
+    <string name="suggestion_more">Líneas: %1$d. Desplázate hasta el final para añadirlo.</string>
     <string name="suggestion_no">No añadir</string>
     <string name="suggestion_yes">Añadir</string>
 </resources>

@@ -4,7 +4,9 @@
     <string name="suggestion_title">इसे अपने नोट में जोड़ें?</string>
     <string name="suggestion_text">%1$s पर एक असिस्टेंट “%3$s” के पेज %2$d के लिए यह टेक्स्ट सुझाता है:</string>
     <string name="suggestion_sticky">%1$s पर एक असिस्टेंट “%3$s” के पेज %2$d के लिए यह स्टिकी नोट सुझाता है:</string>
-    <string name="suggestion_note">यह पेज की खाली जगह में जाएगा। आप इसे बाद में पहले जैसा कर सकते हैं या हटा सकते हैं।</string>
+    <string name="suggestion_note_undo">यह पेज की खाली जगह में जाएगा। आप इसे बाद में पहले जैसा कर सकते हैं या हटा सकते हैं।</string>
+    <string name="suggestion_note">यह पेज की खाली जगह में जाएगा। आप इसे बाद में पेज से हटा सकते हैं।</string>
+    <string name="suggestion_more">लाइनें: %1$d. जोड़ने के लिए अंत तक स्क्रॉल करें।</string>
     <string name="suggestion_no">न जोड़ें</string>
     <string name="suggestion_yes">जोड़ें</string>
 </resources>

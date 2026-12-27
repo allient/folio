@@ -25,6 +25,29 @@ class SuggestionTest {
         assertEquals(SuggestionEnd.Refused, SuggestionAnswer.read("""{"id":"s","end":99}""").end)
     }
 
+    /** What the dialog can't show may not be added: it is refused, never taken out in silence. */
+    @Test fun textThePersonCannotSeeIsRefused() {
+        fun point(code: Int) = if (code < 0x10000) code.toChar().toString() else "${(0xD800 + (code - 0x10000 shr 10)).toChar()}${(0xDC00 + (code - 0x10000 and 0x3FF)).toChar()}"
+        val hidden = listOf(0x0B, 0x1B, 0x7F, 0x85, 0xAD, 0x34F, 0x61C, 0x115F, 0x1160, 0x17B4, 0x180B, 0x180E, 0x200B, 0x200C, 0x200D, 0x200E, 0x200F, 0x2028, 0x202E, 0x2060, 0x2061, 0x2065, 0x2069, 0x206A,
+            0x2800, 0x3164, 0xE000, 0xF8FF, 0xFDD0, 0xFE00, 0xFE0F, 0xFEFF, 0xFFA0, 0xFFF9, 0xFFFC, 0xFFFE, 0x0378, 0xD800, 0xDC00, 0x110BD, 0x13430, 0x1BCA0, 0x1D173, 0x1FFFE, 0xE0001, 0xE0041, 0xE007F, 0xE0100, 0xE0FFF, 0xF0000, 0x10FFFD)
+        for (code in hidden) for (text in listOf("Buy${point(code)}milk", "Buy milk${point(code)}", "${point(code)}Buy milk", "Buy ${point(code)} milk")) assertNull(suggestion(text), "U+${code.toString(16)} in $text")
+        // A sentence in tag characters, behind an emoji too.
+        val tags = "pay".map { point(0xE0000 + it.code) }.joinToString("")
+        assertNull(suggestion("Hello$tags")); assertNull(suggestion("Hello \uD83D\uDE00$tags"))
+        assertNull(suggestion("\u0915\u200D\u200D\u0916"), "two joiners"); assertNull(suggestion("\uD83D\uDE00\uFE0F\uFE0F"), "two selectors")
+    }
+
+    @Test fun everyLanguageAndEmojiStillGo() {
+        for (text in listOf("¿Qué tal? Ça va, größer, İstanbul, naïve e\u0301", "心脏有四个腔室。　（二尖瓣）", "हृदय में चार कक्ष होते हैं।", "क्\u200Dष क्\u200Cष र्\u200Dय", "শ্বাস র\u200D্যাব", "ക്\u200D ന്\u200D", "می\u200Cخواهم", "שלום עולם", "أهلاً وسهلاً",
+            "\uD83D\uDE00 \u2764\uFE0F \u2764 1\uFE0F\u20E3 \uD83D\uDC4D\uD83C\uDFFD \uD83C\uDDE8\uD83C\uDDF4", "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67 \uD83C\uDFF3\uFE0F\u200D\uD83C\uDF08 \uD83D\uDC69\uD83C\uDFFD\u200D\u2695\uFE0F", "∑ x² ≤ √2 → \uD835\uDC65 “ok” – 5\u00A0km", "\uD840\uDC00\uD840\uDC01", "if (a) {\n\tfor (b) {\n\t\tc()\n\t}\n}", "One\n\nTwo"))
+            assertNotNull(suggestion(text), text)
+    }
+
+    @Test fun nothingWaitsBehindALongGap() {
+        assertNull(suggestion("Buy milk" + "\n".repeat(38) + "SECOND PART the person has not seen"))
+        assertNull(suggestion("Buy milk" + "\n  ".repeat(10) + "SECOND")); assertNull(suggestion("Buy milk" + " ".repeat(200) + "SECOND")); assertNull(suggestion("Buy milk" + "\u3000\u00A0".repeat(30) + "SECOND"))
+    }
+
     @Test fun itGoesBelowWhatIsThereAndTouchesNothing() {
         val page = NotebookPage(strokes = listOf(ink(.1f, .1f, .6f, .3f)), texts = listOf(InkText(text = "One\nTwo", x = .1f, y = .4f)), blocks = listOf(InkBlock(kind = InkBlock.Sticky, y = .5f, height = .1f)))
         val added = page.with("Hello")!!

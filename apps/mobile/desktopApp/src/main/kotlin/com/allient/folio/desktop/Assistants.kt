@@ -28,7 +28,7 @@ import kotlin.concurrent.thread
  * The way in for assistants (MCP): off until the person turns it on, and open only while Folio is. It is a socket file in a
  * folder only this account can enter, never a network port. [McpBridge] is the other end.
  */
-internal class Assistants(state: DesktopState, private val settings: ViewSettings, private val socket: Path?, scope: CoroutineScope, downloads: File = File(System.getProperty("user.home"), "Downloads")) {
+internal class Assistants(private val state: DesktopState, private val settings: ViewSettings, private val socket: Path?, scope: CoroutineScope, downloads: File = File(System.getProperty("user.home"), "Downloads")) {
     /** Assistants may read the notes that show here. */
     var reading by mutableStateOf(settings[SETTING] in setOf(READ, ACT)); private set
     /** They may also do things with Folio. */
@@ -41,7 +41,7 @@ internal class Assistants(state: DesktopState, private val settings: ViewSetting
     var last by mutableStateOf<Pair<String, LocalTime>?>(null); private set
 
     private val window = scope.coroutineContext.minusKey(Job)
-    private val tools = AssistantTools(state, window, downloads) { last = it to LocalTime.now() }
+    private val tools = AssistantTools(state, window, downloads, { suggesting }) { last = it to LocalTime.now() }
     private var server: ServerSocketChannel? = null
     private val places = Semaphore(8)
 
@@ -52,6 +52,7 @@ internal class Assistants(state: DesktopState, private val settings: ViewSetting
         settings[SUGGESTING] = if (this.suggesting) "on" else "off"
         settings[SETTING] = if (this.acting) ACT else if (reading) READ else "off"
         if (reading) open() else close()
+        if (!this.suggesting) state.withdrawSuggestion()
     }
 
     private fun open() {

@@ -13,16 +13,27 @@ class Suggestion private constructor(val id: String, val note: String, val page:
         const val MAX_LINES = 40
         private const val MAX_ID = 200
 
-        /** Null when [text] is empty, too long, or holds characters that would show something else than what is added. */
-        fun of(id: String, note: String, page: String, sticky: Boolean, text: String): Suggestion? {
-            val clean = text.replace("\r\n", "\n").replace('\r', '\n').replace("\t", "    ").trim()
-            if (listOf(id, note, page).any { it.isBlank() || it.length > MAX_ID }) return null
-            if (clean.isEmpty() || clean.length > (if (sticky) MAX_STICKY else MAX_TEXT) || clean.count { it == '\n' } >= MAX_LINES) return null
-            return if (clean.any(::hides)) null else Suggestion(id, note, page, sticky, clean)
+        /** Spaces in a row, and lines in a row with nothing on them: more would put words where nobody looks for them. */
+        const val MAX_SPACES = 16
+        const val MAX_BLANK_LINES = 2
+
+        private fun plain(text: String) = text.replace("\r\n", "\n").replace('\r', '\n').replace("\t", "    ")
+
+        /** Why [text] can't be suggested, or null when it can. Nothing is taken out of it to make it fit. */
+        fun problem(sticky: Boolean, text: String): SuggestionProblem? {
+            val all = plain(text); val clean = all.trim()
+            return when {
+                clean.length > (if (sticky) MAX_STICKY else MAX_TEXT) || clean.count { it == '\n' } >= MAX_LINES -> SuggestionProblem.TooLong
+                hidesText(all) -> SuggestionProblem.Hidden
+                clean.isEmpty() -> SuggestionProblem.Empty
+                gaps(clean).let { (spaces, lines) -> spaces > MAX_SPACES || lines > MAX_BLANK_LINES } -> SuggestionProblem.Gap
+                else -> null
+            }
         }
 
-        /** Control characters, and those that turn the direction of the words after them. */
-        private fun hides(c: Char) = c != '\n' && c < ' ' || c in '\u007F'..'\u009F' || c in '\u202A'..'\u202E' || c in '\u2066'..'\u2069' || c == '\u2028' || c == '\u2029'
+        /** Null when [text] has a [problem], or it is for nowhere. */
+        fun of(id: String, note: String, page: String, sticky: Boolean, text: String): Suggestion? =
+            if (listOf(id, note, page).any { it.isBlank() || it.length > MAX_ID } || problem(sticky, text) != null) null else Suggestion(id, note, page, sticky, plain(text).trim())
 
         /** Reads what came from the other device, which can be anything. */
         fun read(json: String): Suggestion? = try {
@@ -30,6 +41,9 @@ class Suggestion private constructor(val id: String, val note: String, val page:
         } catch (_: JsonFormatException) { null }
     }
 }
+
+/** What is wrong with a text for a [Suggestion]. [Hidden]: the person would not see all of it. [Gap]: many blank lines or spaces in a row. */
+enum class SuggestionProblem { Empty, TooLong, Hidden, Gap }
 
 /** How a [Suggestion] ended. They travel by their place in this list, so new ones only go at its end. */
 enum class SuggestionEnd {

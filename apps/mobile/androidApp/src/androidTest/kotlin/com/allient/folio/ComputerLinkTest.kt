@@ -159,6 +159,13 @@ class ComputerLinkTest {
         val next = call(pairings.toList()).get(20, TimeUnit.SECONDS); assertFalse(FeedNews.SUGGESTION in next.news())
     }
 
+    @Test fun aQuestionTheComputerTakesBackGoes() {
+        val computer = connected(); computer.suggest("Hello"); val asked = question()
+        computer.ask(LinkAsk.WITHDRAW, "other"); assertEquals(LinkReply.NONE, computer.reply().kind); onMain { assertTrue(link.desk!!.question === asked) }
+        computer.ask(LinkAsk.WITHDRAW, "s"); assertEquals(LinkReply.NONE, computer.reply().kind); assertEquals(SuggestionEnd.Unanswered, computer.end())
+        Thread.sleep(BrowserShare.READING_MS); onMain { assertNull(link.desk!!.question); link.desk!!.answer(asked, true) }; assertEquals(0, library.puts)
+    }
+
     @Test fun booksAreToldWithWhatIsMarkedInThem() {
         val computer = connected(); val text = """{"id":"b","title":"Anatomy","marks":[]}"""; val name = LibraryFeed.pageName(text.toByteArray())
         onMain { marked(listOf(SharedBook("b", name) { text })) }

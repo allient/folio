@@ -40,6 +40,9 @@ import java.io.IOException
 import java.net.InetAddress
 import java.nio.file.Path
 
+/** A suggestion that waits for the person on the tablet. */
+internal class Suggesting(val id: String) { val sent = CompletableDeferred<Boolean>(); val end = CompletableDeferred<SuggestionEnd>() }
+
 /** The tablet this computer is connected to. */
 internal class Connection(val tablet: String, val call: LinkCall) {
     /** How much of the notes is here. */
@@ -51,7 +54,7 @@ internal class Connection(val tablet: String, val call: LinkCall) {
     internal var taken: CompletableDeferred<Uploaded>? = null
     internal var mirror: TabletMirror? = null
     /** The suggestion the person is being asked about on the tablet, and how it ends. */
-    internal var suggested: Pair<String, CompletableDeferred<SuggestionEnd>>? = null
+    internal var suggested: Suggesting? = null
 }
 
 /** How a file sent to the tablet ended. The first three are the tablet's answers, in its order. */
@@ -183,7 +186,7 @@ internal class DesktopState(private val workspace: Workspace, internal val kept:
             override fun current() = tell { synced() }
             override fun live(note: String?, page: String?) = tell { mine.live = note?.let { it to page }; goLive() }
             override fun uploaded(result: Int) = tell { mine.taken?.complete(Uploaded.entries.getOrElse(result) { Uploaded.Refused }) }
-            override fun suggested(id: String, end: SuggestionEnd) = tell { mine.suggested?.let { (asked, ended) -> if (asked == id && end != SuggestionEnd.Asked) ended.complete(end) } }
+            override fun suggested(id: String, end: SuggestionEnd) = tell { mine.suggested?.let { if (it.id == id && end != SuggestionEnd.Asked) it.end.complete(end) } }
             override fun completed() = tell { pictures = PagePictures() }
             override fun notKept() = tell { problem = Res.string.not_kept }
             override fun saved() { kept.dropFile(); tell { isKept = true } }
@@ -192,7 +195,7 @@ internal class DesktopState(private val workspace: Workspace, internal val kept:
         mine.mirror = mirror
         mine.job = scope.launch {
             withContext(Dispatchers.IO) { try { mirror.run() } catch (_: Exception) { } catch (_: OutOfMemoryError) { } finally { call.close() } }
-            mine.taken?.complete(Uploaded.Refused); mine.suggested?.second?.complete(SuggestionEnd.Unanswered)
+            mine.taken?.complete(Uploaded.Refused); mine.suggested?.end?.complete(SuggestionEnd.Unanswered)
             isKept = kept.exists
             if (connection === mine) { connection = null; following = false; ended = true }
         }
@@ -237,12 +240,17 @@ internal class DesktopState(private val workspace: Workspace, internal val kept:
         val to = connection ?: return SuggestionEnd.Unanswered
         val mirror = to.mirror ?: return SuggestionEnd.NotNow
         if (to.suggested != null) return SuggestionEnd.NotNow
-        val end = CompletableDeferred<SuggestionEnd>(); to.suggested = suggestion.id to end
+        val asking = Suggesting(suggestion.id); to.suggested = asking
         return try {
-            withContext(Dispatchers.IO) { mirror.suggest(suggestion) }
+            withContext(Dispatchers.IO) { mirror.suggest(suggestion) }; asking.sent.complete(true)
             // The tablet stops asking before that.
-            if (connection === to) withTimeoutOrNull(SUGGESTING_MS) { end.await() } ?: SuggestionEnd.Unanswered else SuggestionEnd.Unanswered
-        } catch (_: IOException) { SuggestionEnd.Unanswered } finally { to.suggested = null }
+            if (connection === to) withTimeoutOrNull(SUGGESTING_MS) { asking.end.await() } ?: SuggestionEnd.Unanswered else SuggestionEnd.Unanswered
+        } catch (_: IOException) { SuggestionEnd.Unanswered } finally { asking.sent.complete(false); to.suggested = null }
+    }
+    /** Takes back the question that shows on the tablet, if any. How it ended is still heard: the person may just have said yes. */
+    fun withdrawSuggestion() {
+        val to = connection ?: return; val asking = to.suggested ?: return
+        scope.launch { if (asking.sent.await()) withContext(Dispatchers.IO) { try { to.mirror?.withdraw(asking.id) } catch (_: IOException) { } } }
     }
 
     /** Earlier versions of a note the tablet sent, the newest first; reads the disk. */

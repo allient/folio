@@ -43,6 +43,8 @@ internal class SampleTablet(private val directory: File, private val allow: Bool
     /** Whether it says that it takes suggestions, and those it was sent. */
     @Volatile var suggestions = false
     val suggested = CopyOnWriteArrayList<Suggestion>()
+    /** The ids of those the computer took back. */
+    val withdrawn = CopyOnWriteArrayList<String>()
     @Volatile private var answered: SuggestionAnswer? = null
     fun end(suggestion: Suggestion, end: SuggestionEnd) { answered = SuggestionAnswer(suggestion.id, end); server.changed() }
     fun share(notes: List<Notebook> = this.notes, live: String? = now.live?.id) {
@@ -69,6 +71,7 @@ internal class SampleTablet(private val directory: File, private val allow: Bool
             LinkAsk.FILE -> feed.file(now, what)?.let(::File)?.let { ViewReply(LinkReply.FILE, it.readBytes()) }
             LinkAsk.BOOK -> feed.book(now, what)?.let { ViewReply(LinkReply.BOOK, it) }
             LinkAsk.SUGGEST -> if (suggestions) ViewReply(LinkReply.SUGGESTED, index = SuggestionEnd.Asked.ordinal).also { suggested += Suggestion.read(what)!! } else null
+            LinkAsk.WITHDRAW -> { withdrawn += what; suggested.firstOrNull { it.id == what }?.let { end(it, SuggestionEnd.Unanswered) }; null }
             else -> null
         } ?: ViewReply(LinkReply.NONE)
     }

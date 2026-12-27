@@ -8,6 +8,7 @@ import com.allient.folio.Notebook
 import com.allient.folio.NotebookPage
 import com.allient.folio.Suggestion
 import com.allient.folio.SuggestionEnd
+import com.allient.folio.SuggestionProblem
 import com.allient.folio.home.NoteFolder
 import com.allient.folio.matchesAll
 import com.allient.folio.toSafeFileName
@@ -60,7 +61,7 @@ internal enum class AssistantTool(val id: String, title: String, about: String, 
         "as" to json("type" to "string", "enum" to jsonList(listOf("book", "notebook")), "description" to "book: to read (PDF, EPUB). notebook: its pages become pages to write on. If not given, a book when it can be one."),
         "editable_text" to yesNo("Word and PowerPoint: their text to edit instead of their exact look"), "folder_id" to words("The folder to put it in")), listOf("path")),
     SuggestAddition("suggest_addition", "Suggest an addition to a note", "Asks the person, on their connected tablet, whether to add a text to a page of a note, and waits up to two minutes for their answer. They see all of the text first, and nothing is added unless they accept. It goes into free space on the page; what is there stays as it is. Only for an addition the person wants; if they decline, do not ask again.", Permission.Suggest, listOf(
-        noteId, "page" to number("The page, from 1"), "text" to words("The text to add, without formatting. At most ${Suggestion.MAX_TEXT} characters, ${Suggestion.MAX_STICKY} on a sticky note, and ${Suggestion.MAX_LINES} lines."),
+        noteId, "page" to number("The page, from 1"), "text" to words("The text to add, without formatting or invisible characters. At most ${Suggestion.MAX_TEXT} characters, ${Suggestion.MAX_STICKY} on a sticky note, and ${Suggestion.MAX_LINES} lines."),
         "as" to json("type" to "string", "enum" to jsonList(listOf("text", "sticky_note")), "description" to "text if not given")), listOf("note_id", "page", "text"));
 
     /** As the protocol lists it. */
@@ -73,7 +74,7 @@ internal enum class AssistantTool(val id: String, title: String, about: String, 
 internal class ToolProblem(message: String) : Exception(message)
 
 /** Does what an assistant asks with the library that shows in [state]. What changes the window happens in [window]. */
-internal class AssistantTools(private val state: DesktopState, private val window: CoroutineContext, private val downloads: File, private val onRead: (String) -> Unit) {
+internal class AssistantTools(private val state: DesktopState, private val window: CoroutineContext, private val downloads: File, private val suggesting: () -> Boolean, private val onRead: (String) -> Unit) {
     suspend fun run(tool: AssistantTool, with: JObject): JObject = when (tool) {
         AssistantTool.ListNotes -> listNotes(with)
         AssistantTool.ListFolders -> library().let { library -> answer("folders" to jsonList(library.tree.map { (folder, _) -> json("id" to folder.id, "name" to folder.name, "path" to library.pathOf(folder), "notes" to library.held(folder.id)) })) }
@@ -204,9 +205,19 @@ internal class AssistantTools(private val state: DesktopState, private val windo
         if (state.connection == null) throw ToolProblem("No tablet is connected. Ask the person to choose “Get notes from tablet” in Folio.")
         if (library().mirrored?.head?.suggestions != true) throw ToolProblem("The Folio on the tablet is too old for this. Ask the person to update it.")
         val number = page(note, with, "page", 0); val sticky = with.optString("as") == "sticky_note"
+        when (Suggestion.problem(sticky, with.optString("text"))) {
+            null -> Unit
+            SuggestionProblem.Empty -> throw ToolProblem("The text is empty.")
+            SuggestionProblem.TooLong -> throw ToolProblem("The text is longer than ${if (sticky) Suggestion.MAX_STICKY else Suggestion.MAX_TEXT} characters or ${Suggestion.MAX_LINES} lines. Nothing was asked or added.")
+            SuggestionProblem.Hidden -> throw ToolProblem("The text has characters the person can't see, such as zero-width, direction, control, tag or private-use characters. Send it again with visible characters only. Nothing was asked or added.")
+            SuggestionProblem.Gap -> throw ToolProblem("The text has more than ${Suggestion.MAX_BLANK_LINES} blank lines or ${Suggestion.MAX_SPACES} spaces in a row. Send it again without the gap. Nothing was asked or added.")
+        }
         val suggestion = Suggestion.of(UUID.randomUUID().toString(), note.id, note.pages[number - 1].id, sticky, with.optString("text"))
-            ?: throw ToolProblem("The text can't be added: it is empty, has hidden characters, or is longer than ${if (sticky) Suggestion.MAX_STICKY else Suggestion.MAX_TEXT} characters or ${Suggestion.MAX_LINES} lines.")
-        return when (withContext(window) { state.suggest(suggestion) }) {
+            ?: throw ToolProblem("The text can't be added.")
+        // Looked at on the window's thread, where the switch is turned: once it is off nothing is sent any more.
+        val end = withContext(window) { if (suggesting()) state.suggest(suggestion) else SuggestionEnd.Unanswered }
+        if (end != SuggestionEnd.Added && !suggesting()) throw ToolProblem("The person turned this off. Nothing was added.")
+        return when (end) {
             SuggestionEnd.Added -> toolText("The person accepted it. It is on page $number of “${note.title}” now.")
             SuggestionEnd.Declined -> toolText("The person declined. Nothing was added. Do not suggest it again.")
             SuggestionEnd.Unanswered, SuggestionEnd.Asked -> toolText("The person did not answer on the tablet, or it disconnected. Read the page to see whether it was added before you suggest it again.")

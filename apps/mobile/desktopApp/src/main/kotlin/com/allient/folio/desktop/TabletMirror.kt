@@ -53,6 +53,7 @@ internal class TabletMirror(private val call: LinkCall, name: String, private va
     private class WantPage(override val note: String, val id: String, val name: String) : Want
     private class WantFile(override val note: String, val name: String) : Want
     private class WantBook(val id: String, val name: String) : Want { override val note = null }
+    private object Withdrawn : Want { override val note = null }
     private class Suggested(val id: String) : Want { override val note = null }
 
     private var shown = library.mirrored!!.let { Mirrored(name, it.head, it.notes) }
@@ -84,7 +85,7 @@ internal class TabletMirror(private val call: LinkCall, name: String, private va
                 val blob = call.next()
                 if (blob != null) receive(blob)
                 ask()
-                val idle = wanted.isEmpty() && synchronized(asked) { asked.none { it !is Suggested } } && building.values.all { it.failed }
+                val idle = wanted.isEmpty() && synchronized(asked) { asked.none { it !is Suggested && it !is Withdrawn } } && building.values.all { it.failed }
                 synced = synced || told && idle
                 val now = System.nanoTime() / 1_000_000
                 if (blob == null && synced && idle && !changed) listener.current()
@@ -101,6 +102,9 @@ internal class TabletMirror(private val call: LinkCall, name: String, private va
 
     /** Sends a suggestion for the person to answer on the tablet; from any thread. What became of it is told to the listener. */
     fun suggest(suggestion: Suggestion) = synchronized(asked) { call.ask(LinkAsk.SUGGEST, suggestion.json()); asked += Suggested(suggestion.id) }
+
+    /** Takes a suggestion back that may still show on the tablet, which then says how it ended; from any thread. */
+    fun withdraw(id: String) = synchronized(asked) { call.ask(LinkAsk.WITHDRAW, id); asked += Withdrawn }
 
     private fun receive(blob: LinkBlob) {
         when (blob.kind) {
@@ -128,6 +132,7 @@ internal class TabletMirror(private val call: LinkCall, name: String, private va
                     want is WantPage && blob.kind == LinkReply.PAGE -> page(want, blob.bytes(BackupLimits().pageChars))
                     want is WantFile && blob.kind == LinkReply.FILE -> file(want, blob)
                     blob.kind != LinkReply.NONE -> throw IOException("Bad answer")
+                    want is Withdrawn -> Unit
                     want is Suggested -> listener.suggested(want.id, SuggestionEnd.Refused)
                     // Deleted meanwhile, or it can't be read there now.
                     want is WantBook -> booksOnWay -= want.name
@@ -254,7 +259,7 @@ internal class TabletMirror(private val call: LinkCall, name: String, private va
                 is WantPage -> call.ask(LinkAsk.PAGE, "${want.note}\n${want.id}")
                 is WantFile -> call.ask(LinkAsk.FILE, want.name)
                 is WantBook -> call.ask(LinkAsk.BOOK, want.id)
-                is Suggested -> Unit
+                is Suggested, is Withdrawn -> Unit
             }
             asked += want
         }
