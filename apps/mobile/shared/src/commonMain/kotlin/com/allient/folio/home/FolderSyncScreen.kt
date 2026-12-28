@@ -124,7 +124,7 @@ private fun SyncStatus(state: FolderSyncUi, onSyncNow: () -> Unit) {
             val button = @Composable { modifier: Modifier ->
                 Button(onClick = onSyncNow, enabled = state.enabled && !state.running && !state.choosing, shape = RoundedCornerShape(style.item),
                     colors = ButtonDefaults.buttonColors(containerColor = style.accent), modifier = modifier.heightIn(min = 48.dp).testTag("folder-sync-now")) {
-                    if (state.running) { CircularProgressIndicator(Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp); Spacer(Modifier.width(10.dp)) }
+                    if (state.running) { CircularProgressIndicator(Modifier.size(16.dp), color = com.allient.folio.FolioColors.OnAccent, strokeWidth = 2.dp); Spacer(Modifier.width(10.dp)) }
                     Text(stringResource(if (state.running) Res.string.sync_state_running else Res.string.sync_now))
                 }
             }

@@ -1,7 +1,7 @@
 <resources>
     <!-- Device in dark mode: dark window behind the first frame, so the app does not flash cream. Matches FolioColors (dark). -->
     <style name="FolioTheme" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:colorAccent">#2F7A68</item>
-        <item name="android:windowBackground">#101413</item>
+        <item name="android:colorAccent">@color/folio_sage</item>
+        <item name="android:windowBackground">@color/folio_window</item>
     </style>
 </resources>

@@ -41,6 +41,15 @@ fun folioColorScheme(accent: AccentPreset, dark: Boolean = false): ColorScheme =
     surfaceContainer = lerp(FolioColors.Surface, accent.soft, .35f),
     surfaceContainerHigh = lerp(FolioColors.Surface, accent.soft, .6f),
     surfaceContainerHighest = accent.soft,
+).withFolioRoles(accent.soft)
+
+/** The roles both themes fill the same way. Every role is set: one left out is Material's own purple, in either theme. */
+private fun ColorScheme.withFolioRoles(soft: Color) = copy(
+    onTertiary = Color.White, tertiaryContainer = soft, onTertiaryContainer = FolioColors.Ink,
+    surfaceVariant = FolioColors.SurfaceRaised, surfaceBright = FolioColors.Surface, surfaceDim = FolioColors.Desk,
+    inverseSurface = FolioColors.Ink, inverseOnSurface = FolioColors.Background, inversePrimary = FolioColors.OnInkAccent,
+    error = FolioColors.Danger, onError = if (FolioColors.dark) FolioColors.Background else Color.White,
+    errorContainer = FolioColors.DangerContainer, onErrorContainer = FolioColors.OnDangerContainer, scrim = FolioColors.Scrim,
 )
 
 /** The dark theme: warm-neutral dark greens from the brand ink, the accent kept as it is. Menus and dialogs lift a little with the accent. */
@@ -59,7 +68,7 @@ private fun folioDarkColorScheme(accent: AccentPreset): ColorScheme {
         surfaceContainer = lerp(surface, accent.primary, .08f),
         surfaceContainerHigh = lerp(surface, accent.primary, .14f),
         surfaceContainerHighest = soft,
-    )
+    ).withFolioRoles(soft)
 }
 
 /** Whether the theme in [preferences] is dark right now: "dark", or "system" with the device in dark mode. */
@@ -76,14 +85,18 @@ fun folioShapes(corners: String): Shapes = when (corners) {
     else -> Shapes(RoundedCornerShape(8.dp), RoundedCornerShape(12.dp), RoundedCornerShape(16.dp), RoundedCornerShape(24.dp), RoundedCornerShape(28.dp))
 }
 
+/**
+ * The theme of everything Folio shows. An activity calls it once, around its whole content: a dialog composed outside it gets
+ * Material's own light colours under Folio's text (issue #51). [dark] is for a screen that can be dark on its own (the reader,
+ * with a dark book) and [scheme] for one that changes a few roles; neither builds a scheme from scratch.
+ */
 @Composable
-fun FolioTheme(preferences: HomePreferences, content: @Composable () -> Unit) {
+fun FolioTheme(preferences: HomePreferences, dark: Boolean = folioDark(preferences), scheme: ColorScheme.() -> ColorScheme = { this }, content: @Composable () -> Unit) {
     val accent = folioAccent(preferences.accent)
-    val dark = folioDark(preferences)
     // Set before the content reads it, so the first frame is already in the right theme; kept in step afterwards.
     remember(dark) { FolioColors.dark = dark }
     SideEffect { if (FolioColors.dark != dark) FolioColors.dark = dark }
-    MaterialTheme(colorScheme = folioColorScheme(accent, dark), shapes = folioShapes(preferences.corners), typography = folioTypography()) {
+    MaterialTheme(colorScheme = folioColorScheme(accent, dark).scheme(), shapes = folioShapes(preferences.corners), typography = folioTypography()) {
         CompositionLocalProvider(LocalHomeStyle provides homeStyle(preferences, dark), content = content)
     }
 }

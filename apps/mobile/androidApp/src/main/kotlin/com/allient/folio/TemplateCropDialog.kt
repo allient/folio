@@ -93,11 +93,11 @@ internal fun TemplateCropDialog(path: String, sizeId: String, startLandscape: Bo
     }
     val vertical = stringResource(R.string.template_vertical); val horizontal = stringResource(R.string.template_horizontal)
     Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
-            Text(stringResource(R.string.template_crop_hint), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), color = Color.White.copy(alpha = .8f), fontSize = 13.sp, lineHeight = 17.sp)
+        Column(Modifier.fillMaxSize().background(FolioColors.Stage).safeDrawingPadding()) {
+            Text(stringResource(R.string.template_crop_hint), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), color = FolioColors.OnStage.copy(alpha = .8f), fontSize = 13.sp, lineHeight = 17.sp)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 val image = picture
-                if (image == null) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+                if (image == null) CircularProgressIndicator(Modifier.align(Alignment.Center), color = FolioColors.OnStage)
                 else BoxWithConstraints(Modifier.fillMaxSize()) {
                     val density = LocalDensity.current
                     val areaW = with(density) { maxWidth.toPx() }; val areaH = with(density) { maxHeight.toPx() }
@@ -125,11 +125,11 @@ internal fun TemplateCropDialog(path: String, sizeId: String, startLandscape: Bo
                         }
                     }) {
                         // Dim everything outside the frame.
-                        clipPath(Path().apply { addRect(frame) }, ClipOp.Difference) { drawRect(Color.Black.copy(alpha = .55f)) }
-                        drawRect(Color.White, frame.topLeft, frame.size, style = Stroke(2.dp.toPx()))
+                        clipPath(Path().apply { addRect(frame) }, ClipOp.Difference) { drawRect(FolioColors.Stage.copy(alpha = .55f)) }
+                        drawRect(FolioColors.OnStage, frame.topLeft, frame.size, style = Stroke(2.dp.toPx()))
                         for (i in 1..2) {
-                            drawLine(Color.White.copy(alpha = .35f), Offset(frame.left + frame.width * i / 3f, frame.top), Offset(frame.left + frame.width * i / 3f, frame.bottom), 1.dp.toPx())
-                            drawLine(Color.White.copy(alpha = .35f), Offset(frame.left, frame.top + frame.height * i / 3f), Offset(frame.right, frame.top + frame.height * i / 3f), 1.dp.toPx())
+                            drawLine(FolioColors.OnStage.copy(alpha = .35f), Offset(frame.left + frame.width * i / 3f, frame.top), Offset(frame.left + frame.width * i / 3f, frame.bottom), 1.dp.toPx())
+                            drawLine(FolioColors.OnStage.copy(alpha = .35f), Offset(frame.left, frame.top + frame.height * i / 3f), Offset(frame.right, frame.top + frame.height * i / 3f), 1.dp.toPx())
                         }
                     }
                     // The corner handle: a 48 dp target around a small sage dot.
@@ -137,23 +137,23 @@ internal fun TemplateCropDialog(path: String, sizeId: String, startLandscape: Bo
                         Modifier.offset { IntOffset((frame.right - 24.dp.toPx()).roundToInt(), (frame.bottom - 24.dp.toPx()).roundToInt()) }.size(48.dp).testTag("template-crop-handle")
                             .pointerInput(Unit) { detectDragGestures { change, drag -> change.consume(); zoom = (zoom * (1f + (drag.x + drag.y) / (2f * frame.width))).coerceIn(MIN_ZOOM, 1f) } },
                         contentAlignment = Alignment.Center,
-                    ) { Box(Modifier.size(18.dp).clip(CircleShape).background(MaterialSage).border(2.dp, Color.White, CircleShape)) }
+                    ) { Box(Modifier.size(18.dp).clip(CircleShape).background(MaterialSage).border(2.dp, FolioColors.OnStage, CircleShape)) }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 val cancel = stringResource(R.string.template_crop_cancel); val confirmLabel = stringResource(R.string.template_crop_confirm)
-                IconButton(onClick = onCancel, Modifier.size(56.dp).testTag("template-crop-cancel").semantics { contentDescription = cancel }) { Icon(Lucide.X, null, tint = Color.White, modifier = Modifier.size(26.dp)) }
+                IconButton(onClick = onCancel, Modifier.size(56.dp).testTag("template-crop-cancel").semantics { contentDescription = cancel }) { Icon(Lucide.X, null, tint = FolioColors.OnStage, modifier = Modifier.size(26.dp)) }
                 val switchDescription = stringResource(R.string.template_crop_orientation, if (landscape) horizontal else vertical, if (landscape) vertical else horizontal)
                 Row(
-                    Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).border(1.dp, Color.White.copy(alpha = .6f), RoundedCornerShape(24.dp))
+                    Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).border(1.dp, FolioColors.OnStage.copy(alpha = .6f), RoundedCornerShape(24.dp))
                         .clickable { landscape = !landscape; zoom = 1f }.padding(horizontal = 16.dp).testTag("template-crop-orientation").semantics { contentDescription = switchDescription },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(if (landscape) Lucide.RectangleHorizontal else Lucide.RectangleVertical, null, tint = Color.White, modifier = Modifier.size(20.dp))
-                    Text(if (landscape) horizontal else vertical, color = Color.White, fontSize = 14.sp)
+                    Icon(if (landscape) Lucide.RectangleHorizontal else Lucide.RectangleVertical, null, tint = FolioColors.OnStage, modifier = Modifier.size(20.dp))
+                    Text(if (landscape) horizontal else vertical, color = FolioColors.OnStage, fontSize = 14.sp)
                 }
                 IconButton(onClick = ::confirm, enabled = picture != null, modifier = Modifier.size(56.dp).clip(CircleShape).background(MaterialSage).testTag("template-crop-confirm").semantics { contentDescription = confirmLabel }) {
-                    Icon(Lucide.Check, null, tint = Color.White, modifier = Modifier.size(26.dp))
+                    Icon(Lucide.Check, null, tint = FolioColors.OnStage, modifier = Modifier.size(26.dp))
                 }
             }
         }

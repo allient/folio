@@ -52,7 +52,7 @@ fun AddOwnTemplateTile(shape: Float, onAdd: (String) -> Unit) {
             Canvas(Modifier.matchParentSize()) {
                 drawRoundRect(HomeLine, cornerRadius = CornerRadius(6.dp.toPx()), style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f))))
             }
-            Box(Modifier.size(40.dp).clip(CircleShape).background(primary), contentAlignment = Alignment.Center) { HomeSymbol(Symbol.Plus, Modifier.size(22.dp), tint = Color.White) }
+            Box(Modifier.size(40.dp).clip(CircleShape).background(primary), contentAlignment = Alignment.Center) { HomeSymbol(Symbol.Plus, Modifier.size(22.dp), tint = com.allient.folio.FolioColors.OnAccent) }
         }
         Text(add, Modifier.fillMaxWidth().padding(top = 6.dp), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, color = HomeInk)
     }
@@ -89,7 +89,7 @@ fun LazyGridScope.ownTemplateTiles(
             draw(item)
             val delete = stringResource(Res.string.custom_template_delete_named, label)
             IconButton({ onDelete(item.id) }, Modifier.align(Alignment.TopEnd).size(48.dp).testTag("delete-custom-${item.id}").semantics { contentDescription = delete }) {
-                Box(Modifier.size(32.dp).clip(CircleShape).background(Color.White.copy(alpha = .9f)).border(1.dp, FolioBrand.Hairline, CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(32.dp).clip(CircleShape).background(com.allient.folio.FolioColors.Surface.copy(alpha = .9f)).border(1.dp, FolioBrand.Hairline, CircleShape), contentAlignment = Alignment.Center) {
                     HomeSymbol(Symbol.Trash, Modifier.size(18.dp), tint = HomeInk)
                 }
             }

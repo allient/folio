@@ -58,8 +58,8 @@ data class BackupSettingsUi(
 
 /** Status dot colours: backing up normally, needs attention, off. */
 internal val BackupOk: Color get() = com.allient.folio.FolioColors.Sage
-internal val BackupWarn = Color(0xFFC9803A)
-internal val BackupOff = Color(0xFFB5B8B4)
+internal val BackupWarn: Color get() = com.allient.folio.FolioColors.Attention
+internal val BackupOff: Color get() = com.allient.folio.FolioColors.Idle
 
 @Composable
 fun BackupSettingsScreen(state: BackupSettingsUi, onBack: () -> Unit, onEnabled: (Boolean) -> Unit,
@@ -192,7 +192,7 @@ private fun BackupStatusPanel(state: BackupSettingsUi, busy: Boolean, onBackUpNo
             val button = @Composable { modifier: Modifier ->
                 Button(onClick = onBackUpNow, enabled = state.enabled && !busy && !state.savingNotes, shape = RoundedCornerShape(style.item),
                     colors = ButtonDefaults.buttonColors(containerColor = style.accent), modifier = modifier.heightIn(min = 48.dp).testTag("backup-now")) {
-                    if (state.running) { CircularProgressIndicator(Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp); Spacer(Modifier.width(10.dp)) }
+                    if (state.running) { CircularProgressIndicator(Modifier.size(16.dp), color = com.allient.folio.FolioColors.OnAccent, strokeWidth = 2.dp); Spacer(Modifier.width(10.dp)) }
                     Text(stringResource(if (state.running) Res.string.backup_state_running else Res.string.backup_now))
                 }
             }

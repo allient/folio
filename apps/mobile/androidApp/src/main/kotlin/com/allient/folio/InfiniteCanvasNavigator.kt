@@ -58,7 +58,8 @@ import androidx.compose.ui.unit.sp
             Canvas(Modifier.size(140.dp, 82.dp).semantics { contentDescription = mapDescription }
                 .pointerInput(left, right, top, bottom) { detectTapGestures { onJump(left + it.x/size.width*(right-left), top + it.y/size.height*(bottom-top)) } }) {
                 fun point(px: Float, py: Float) = Offset((px-left)/(right-left)*size.width, (py-top)/(bottom-top)*size.height)
-                drawRect(FolioColors.Tile)
+                // The page's own paper: the ink keeps its colours, and dark ink on a dark tile could not be seen.
+                drawRect(Color(PagePaper.argb(page.paperColor)))
                 inkPaint.strokeWidth = 1.dp.toPx()
                 lines.forEach { group ->
                     for (j in group.world.indices step 2) {
@@ -68,11 +69,11 @@ import androidx.compose.ui.unit.sp
                     inkPaint.color = group.color
                     drawContext.canvas.nativeCanvas.drawLines(group.pixels, inkPaint)
                 }
-                page.images.forEach { drawRect(Color.LightGray, point(it.x,it.y), Size(it.width/(right-left)*size.width,it.height/(bottom-top)*size.height)) }
+                page.images.forEach { drawRect(FolioColors.PageEdge, point(it.x,it.y), Size(it.width/(right-left)*size.width,it.height/(bottom-top)*size.height)) }
                 page.texts.forEach { drawCircle(ChromeMuted, 2.dp.toPx(), point(it.x,it.y)) }
                 pins.forEach { drawCircle(FolioColors.SageStrong, 3.dp.toPx(), point(it.x,it.y)) }
-                drawRect(Color(0x443B79A8), point(x-spanX/2,y-spanY/2), Size(spanX/(right-left)*size.width, spanY/(bottom-top)*size.height))
-                drawRect(Color(0xFF376CA3), point(x-spanX/2,y-spanY/2), Size(spanX/(right-left)*size.width, spanY/(bottom-top)*size.height), style = Stroke(1.dp.toPx()))
+                drawRect(FolioColors.Selection.copy(alpha = .27f), point(x-spanX/2,y-spanY/2), Size(spanX/(right-left)*size.width, spanY/(bottom-top)*size.height))
+                drawRect(FolioColors.Selection, point(x-spanX/2,y-spanY/2), Size(spanX/(right-left)*size.width, spanY/(bottom-top)*size.height), style = Stroke(1.dp.toPx()))
             }
             Text(stringResource(R.string.tools_canvas_position, (zoom * 100).toInt(), (x * 600).toInt(), (y * 960).toInt()), fontSize = 9.sp)
             Row {

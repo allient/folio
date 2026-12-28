@@ -88,7 +88,7 @@ fun FolderEditorDialog(
                             Text("×", fontSize = 28.sp, color = FolderMuted)
                         }
                     }
-                    HorizontalDivider(color = Color(0xFFE9EDE8))
+                    HorizontalDivider(color = com.allient.folio.FolioColors.Hairline)
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(28.dp)) {
                         val preview: @Composable (Modifier) -> Unit = { modifier ->
                             Column(modifier.clip(RoundedCornerShape(20.dp)).background(com.allient.folio.FolioColors.SurfaceRaised).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -112,7 +112,7 @@ fun FolderEditorDialog(
                                     isError = duplicate || (attempted && name.isBlank()),
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                     keyboardActions = KeyboardActions(onDone = { submit() }),
-                                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF477C65), unfocusedBorderColor = Color(0xFFD6DFD7), focusedTextColor = FolderInk, unfocusedTextColor = FolderInk),
+                                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = com.allient.folio.FolioColors.SageStrong, unfocusedBorderColor = com.allient.folio.FolioColors.Line, focusedTextColor = FolderInk, unfocusedTextColor = FolderInk),
                                 )
                                 Text(stringResource(if (duplicate) Res.string.folder_duplicate else if (attempted && name.isBlank()) Res.string.folder_name_required else Res.string.folder_name_help),
                                     color = if (duplicate || (attempted && name.isBlank())) MaterialTheme.colorScheme.error else FolderMuted,
@@ -124,7 +124,7 @@ fun FolderEditorDialog(
                                         Box(Modifier.weight(1f).height(48.dp).clip(CircleShape).selectable(color == id, role = Role.RadioButton, onClick = { color = id })
                                             .testTag("folder-color-$id").semantics { contentDescription = colorLabel }, contentAlignment = Alignment.Center) {
                                             Box(Modifier.size(34.dp).border(if (color == id) 2.dp else 0.dp, if (color == id) FolderInk else Color.Transparent, CircleShape).padding(4.dp).background(tint, CircleShape), contentAlignment = Alignment.Center) {
-                                                if (color == id) SelectionCheck(Modifier.size(14.dp))
+                                                if (color == id) SelectionCheck(Modifier.size(14.dp), com.allient.folio.FolioColors.OnPage)
                                             }
                                         }
                                     }
@@ -152,7 +152,7 @@ fun FolderEditorDialog(
                                         val chosen = style == id
                                         Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
                                             .background(if (chosen) com.allient.folio.FolioColors.AccentSoft else com.allient.folio.FolioColors.SurfaceRaised)
-                                            .border(if (chosen) 1.5.dp else 1.dp, if (chosen) Color(0xFF628873) else Color(0xFFE3E8E0), RoundedCornerShape(14.dp))
+                                            .border(if (chosen) 1.5.dp else 1.dp, if (chosen) com.allient.folio.FolioColors.SageStrong else com.allient.folio.FolioColors.Hairline, RoundedCornerShape(14.dp))
                                             .selectable(chosen, role = Role.RadioButton, onClick = { style = id }).testTag("folder-style-$id")
                                             .semantics { contentDescription = styleLabel }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                             artwork(id, if (id == "mosaic") Modifier.size(44.dp, 58.dp) else Modifier.size(76.dp, 58.dp))
@@ -167,7 +167,7 @@ fun FolderEditorDialog(
                             }
                         }
                     }
-                    HorizontalDivider(color = Color(0xFFE9EDE8))
+                    HorizontalDivider(color = com.allient.folio.FolioColors.Hairline)
                     Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = onDismiss) { Text(stringResource(Res.string.home_cancel), color = FolderMuted) }
                         Spacer(Modifier.width(12.dp))
@@ -183,10 +183,10 @@ fun FolderEditorDialog(
 }
 
 @Composable
-private fun SelectionCheck(modifier: Modifier) {
+private fun SelectionCheck(modifier: Modifier, color: Color = FolderInk) {
     Canvas(modifier) {
         val check = Path().apply { moveTo(size.width * .16f, size.height * .5f); lineTo(size.width * .4f, size.height * .74f); lineTo(size.width * .85f, size.height * .23f) }
-        drawPath(check, FolderInk, style = Stroke(2.dp.toPx()))
+        drawPath(check, color, style = Stroke(2.dp.toPx()))
     }
 }
 

@@ -181,6 +181,6 @@ private fun LaserChip(label: String, chosen: Boolean, onClick: () -> Unit) {
         .background(if (chosen) FolioColors.SageStrong else FolioColors.SurfaceRaised)
         .clickable(role = Role.Button, onClick = onClick).semantics { selected = chosen }.padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center) {
-        Text(label, fontSize = 13.sp, color = if (chosen) Color.White else ChromeInk)
+        Text(label, fontSize = 13.sp, color = if (chosen) FolioColors.OnAccent else ChromeInk)
     }
 }

@@ -20,7 +20,7 @@ fun UsageStatsPrompt() {
             Text(stringResource(R.string.main_usage_message), color = FolioBrand.Muted)
         },
         confirmButton = {
-            TextButton(onClick = { AppAnalytics.setEnabled(true) }) { Text(stringResource(R.string.main_usage_allow), color = FolioBrand.Sage, fontWeight = FontWeight.SemiBold) }
+            TextButton(onClick = { AppAnalytics.setEnabled(true) }) { Text(stringResource(R.string.main_usage_allow), color = FolioColors.Sage, fontWeight = FontWeight.SemiBold) }
         },
         dismissButton = {
             TextButton(onClick = { AppAnalytics.setEnabled(false) }) { Text(stringResource(R.string.main_usage_decline), color = FolioBrand.Ink) }

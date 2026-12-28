@@ -43,7 +43,7 @@ internal fun BrushGlyph(name: String, color: Int, modifier: Modifier = Modifier)
     val slit = remember { Path().apply { moveTo(14f, 18f); lineTo(18f, 18f) } }
     Canvas(modifier) {
         scale(size.width / 32f, size.height / 36f, pivot = Offset.Zero) {
-            val edge = if (FolioColors.dark) FolioColors.Ink else Color(0xFF303432)
+            val edge = FolioColors.ToolEdge
             val stroke = Stroke(1.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
             drawPath(outline, FolioColors.SurfaceRaised)
             drawPath(outline, edge, style = stroke)
@@ -54,7 +54,7 @@ internal fun BrushGlyph(name: String, color: Int, modifier: Modifier = Modifier)
             }
             drawRoundRect(Color(color).copy(alpha = 1f), Offset(5f, 26f), Size(22f, 8f), CornerRadius(2f))
             drawRoundRect(edge, Offset(5f, 26f), Size(22f, 8f), CornerRadius(2f), style = stroke)
-            drawLine(Color.White.copy(alpha = 0.55f), Offset(8f, 28.5f), Offset(24f, 28.5f), 1f)
+            drawLine(FolioColors.Knob.copy(alpha = 0.55f), Offset(8f, 28.5f), Offset(24f, 28.5f), 1f)
         }
     }
 }

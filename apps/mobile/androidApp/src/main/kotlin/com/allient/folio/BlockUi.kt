@@ -194,10 +194,10 @@ internal fun InkBlock.cellAt(x: Float, y: Float): Pair<Int, Int>? {
 
 @Composable
 internal fun ColorDot(color: Int, selected: Boolean, label: String, diameter: Int = 28, onClick: () -> Unit) {
-    Box(Modifier.size(diameter.dp).clip(CircleShape).background(if (color == 0) Color.White else Color(color))
-        .border(if (selected) 3.dp else 1.5.dp, if (selected) Color(0xFF1976D2) else Color(0xFF9A9AA0), CircleShape)
+    Box(Modifier.size(diameter.dp).clip(CircleShape).background(if (color == 0) FolioColors.Page else Color(color))
+        .border(if (selected) 3.dp else 1.5.dp, if (selected) FolioColors.SwatchChosen else FolioColors.SwatchLine, CircleShape)
         .clickable(onClick = onClick).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-        if (color == 0) Canvas(Modifier.fillMaxSize()) { drawLine(Color(0xFFD32F2F), Offset(size.width * .2f, size.height * .8f), Offset(size.width * .8f, size.height * .2f), 3f, StrokeCap.Round) }
+        if (color == 0) Canvas(Modifier.fillMaxSize()) { drawLine(FolioColors.DangerStrong, Offset(size.width * .2f, size.height * .8f), Offset(size.width * .8f, size.height * .2f), 3f, StrokeCap.Round) }
     }
 }
 
@@ -205,11 +205,11 @@ internal fun ColorDot(color: Int, selected: Boolean, label: String, diameter: In
 @Composable
 internal fun CustomColorDot(color: Int, chosen: Boolean, label: String, onClick: () -> Unit) {
     Box(Modifier.size(36.dp).clip(CircleShape)
-        .background(androidx.compose.ui.graphics.Brush.sweepGradient(listOf(Color(0xFFE53935), Color(0xFFFDD835), Color(0xFF43A047), Color(0xFF1E88E5), Color(0xFF8E24AA), Color(0xFFE53935))))
+        .background(androidx.compose.ui.graphics.Brush.sweepGradient(FolioColors.ColourWheel))
         .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label; selected = chosen },
         contentAlignment = Alignment.Center) {
-        Box(Modifier.size(if (chosen) 26.dp else 22.dp).clip(CircleShape).background(if (chosen) Color(color) else Color.White), contentAlignment = Alignment.Center) {
-            if (!chosen) Text("+", fontSize = 16.sp, color = Color(0xFF1E2B28))
+        Box(Modifier.size(if (chosen) 26.dp else 22.dp).clip(CircleShape).background(if (chosen) Color(color) else FolioColors.Page), contentAlignment = Alignment.Center) {
+            if (!chosen) Text("+", fontSize = 16.sp, color = FolioColors.OnPage)
         }
     }
 }
@@ -240,7 +240,7 @@ private fun Stepper(label: String, fewer: String, more: String, value: Int, rang
 @Composable
 internal fun TableSheet(draft: TableDraft, onDraft: (TableDraft) -> Unit, onInsert: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Canvas(Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF4F4F6)).testTag("table-preview")) {
+        Canvas(Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(12.dp)).background(FolioColors.PagePreview).testTag("table-preview")) {
             val block = newTable(draft, 0f, 0f, 1f, 1f, "ink")
             val inset = 14.dp.toPx(); val w = size.width - inset * 2; val h = size.height - inset * 2
             val xs = block.columns.runningFold(0f) { a, f -> a + f }; val ys = block.rows.runningFold(0f) { a, f -> a + f }
@@ -289,7 +289,7 @@ internal fun StickerSheet(profession: String, onPick: (String) -> Unit) {
             categories.forEachIndexed { index, (icon, _) ->
                 val categoryDescription = stringResource(R.string.block_sticker_category, index + 1)
                 Surface(onClick = { category = index }, shape = RoundedCornerShape(20.dp), color = if (category == index) FolioColors.AccentSoft else FolioColors.Surface,
-                    border = BorderStroke(if (category == index) 2.dp else 1.dp, if (category == index) Color(0xFF357568) else Color(0xFFCCCCCC)),
+                    border = BorderStroke(if (category == index) 2.dp else 1.dp, if (category == index) FolioColors.SageStrong else ChromeLine),
                     modifier = Modifier.testTag("sticker-category-$index").semantics { contentDescription = categoryDescription }) { Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { StickerGlyph(icon, 30.dp) } }
             }
         }
@@ -309,9 +309,9 @@ internal fun StickerSheet(profession: String, onPick: (String) -> Unit) {
 
 @Composable
 private fun ToolChip(label: String, selected: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
-    Surface(onClick = onClick, enabled = enabled, shape = RoundedCornerShape(16.dp), color = if (selected) Color(0xFFDCEBFF) else Color(0xFFF2F2F5),
-        border = BorderStroke(1.dp, if (selected) Color(0xFF1976D2) else Color.Transparent)) {
-        Text(label, Modifier.padding(horizontal = 12.dp, vertical = 7.dp), fontSize = 12.sp, color = if (enabled) Color(0xFF222226) else Color(0xFFAAAAAA))
+    Surface(onClick = onClick, enabled = enabled, shape = RoundedCornerShape(16.dp), color = if (selected) FolioColors.AccentSoft else FolioColors.SurfaceRaised,
+        border = BorderStroke(1.dp, if (selected) FolioColors.SageStrong else Color.Transparent)) {
+        Text(label, Modifier.padding(horizontal = 12.dp, vertical = 7.dp), fontSize = 12.sp, color = if (enabled) ChromeInk else FolioColors.Disabled)
     }
 }
 
@@ -336,7 +336,7 @@ internal fun TableStructureControls(block: InkBlock, cells: List<Int>?, onChange
             actions.chunked(2).forEach { pair -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { action ->
                     OutlinedButton(action.run, Modifier.weight(1f), enabled = action.enabled, shape = RoundedCornerShape(12.dp),
-                        colors = if (action.destructive) ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFB3261E)) else ButtonDefaults.outlinedButtonColors()) {
+                        colors = if (action.destructive) ButtonDefaults.outlinedButtonColors(contentColor = FolioColors.Danger) else ButtonDefaults.outlinedButtonColors()) {
                         Text(stringResource(action.label), fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                 }
@@ -364,7 +364,7 @@ private class TableAction(@StringRes val label: Int, val enabled: Boolean, val d
 private fun TableStepper(label: String, fewer: String, more: String, value: Int, onValue: (Int) -> Unit, min: Int = 1, max: Int = 40) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), fontSize = 14.sp)
-        Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFF2F2F4)) {
+        Surface(shape = RoundedCornerShape(12.dp), color = FolioColors.SurfaceRaised) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton({ onValue(value - 1) }, enabled = value > min, modifier = Modifier.semantics { contentDescription = fewer }) { Text("−", fontSize = 20.sp) }
                 Text("$value", Modifier.widthIn(min = 32.dp), fontSize = 16.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -450,7 +450,7 @@ internal fun StickyNoteEditor(block: InkBlock, onChange: (InkBlock) -> Unit, onD
                     .clickable(role = Role.Button) { onChange(block.copy(textSize = size.toFloat())) }
                     .semantics { contentDescription = sizeLabel; selected = chosen },
                     contentAlignment = Alignment.Center) {
-                    Text("Aa", fontSize = (10 + size / 3).sp, color = if (chosen) Color(0xFF1E5A4C) else ChromeInk)
+                    Text("Aa", fontSize = (10 + size / 3).sp, color = if (chosen) FolioColors.SageText else ChromeInk)
                 }
             }
         }
@@ -486,7 +486,7 @@ internal fun StickyNoteEditor(block: InkBlock, onChange: (InkBlock) -> Unit, onD
         // Save keeps the text and closes the panel (closing it any other way keeps the text too).
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Button(onClick = { latestOnText(block.id, text); onDone() }, modifier = Modifier.testTag("sticky-save"),
-                colors = ButtonDefaults.buttonColors(containerColor = FolioColors.SageStrong, contentColor = Color.White)) {
+                colors = ButtonDefaults.buttonColors(containerColor = FolioColors.SageStrong, contentColor = FolioColors.OnAccent)) {
                 Text(stringResource(R.string.tools_save))
             }
         }
@@ -500,7 +500,7 @@ private val StickyTextSizes = listOf(10, 12, 16, 22, 30)
 private fun SizeStep(symbol: String, label: String, enabled: Boolean, onClick: () -> Unit) {
     Box(Modifier.size(40.dp).clip(CircleShape).background(FolioColors.Surface).border(1.dp, ChromeLine, CircleShape)
         .clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-        Text(symbol, fontSize = 18.sp, color = if (enabled) ChromeInk else Color(0xFFC4C4C4))
+        Text(symbol, fontSize = 18.sp, color = if (enabled) ChromeInk else FolioColors.Disabled)
     }
 }
 /** The default dark ink of note text, and the inks a note can use; all stay readable on every note colour. */

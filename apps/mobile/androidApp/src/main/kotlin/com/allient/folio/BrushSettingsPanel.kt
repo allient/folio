@@ -124,7 +124,7 @@ internal fun BrushSettings(brush: BrushStyle, presets: List<BrushStyle>, onChang
                 val ink = (value.toInt() and 0x00FFFFFF) or (brush.color and 0xFF000000.toInt())
                 val inkDescription = stringResource(R.string.brush_ink_color, String.format(Locale.US, "#%06X", value and 0xFFFFFF))
                 Box(Modifier.size(30.dp).clip(CircleShape).background(Color(value))
-                    .border(if (brush.color == ink) 3.dp else 1.dp, if (brush.color == ink) ChromeInk else Color(0xFFBBBBBB), CircleShape)
+                    .border(if (brush.color == ink) 3.dp else 1.dp, if (brush.color == ink) ChromeInk else FolioColors.SwatchLine, CircleShape)
                     .clickable { onChange(brush.copy(color = ink)) }
                     .semantics { contentDescription = inkDescription })
             }

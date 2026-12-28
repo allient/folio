@@ -67,7 +67,7 @@ internal object FastScrollMetrics {
     /** Tests lengthen it so the handle stays while they look for it. */
     var idleMillis = DEFAULT_IDLE_MILLIS
     /** The brand ink: it stands out on white and on dark pages alike, which a theme colour cannot promise. */
-    val thumbColor = Color(0xFF1E2B28)
+    val thumbColor = FolioColors.ScrollHandle
 }
 
 /** First item on screen, how far into it, and how many items fit. */
@@ -258,8 +258,8 @@ private fun FastScrollHandle(
         AnimatedVisibility((recent || drag != null || state.held || place.moving) && place.scrollable && place.total > 1,
             Modifier.align(Alignment.TopEnd).offset { IntOffset(0, top) }, enter = fadeIn(), exit = fadeOut()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (drag != null) Surface(Modifier.padding(end = 4.dp).testTag("fast-scroll-label"), shape = RoundedCornerShape(10.dp), color = Color(0xFF1E2B28), shadowElevation = 3.dp) {
-                    Text("${fastScrollIndex(fraction, place.total) + 1} / ${place.total}", Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = Color.White, fontSize = 14.sp, maxLines = 1)
+                if (drag != null) Surface(Modifier.padding(end = 4.dp).testTag("fast-scroll-label"), shape = RoundedCornerShape(10.dp), color = FolioColors.ScrollHandle, shadowElevation = 3.dp) {
+                    Text("${fastScrollIndex(fraction, place.total) + 1} / ${place.total}", Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = FolioColors.Knob, fontSize = 14.sp, maxLines = 1)
                 }
                 DisposableEffect(Unit) { onDispose { state.thumb = null } }
                 // What is grabbed is wider and taller than what is seen, and reaches inward from the edge.
@@ -270,9 +270,9 @@ private fun FastScrollHandle(
                     Box(Modifier.padding(end = 6.dp).size(FastScrollMetrics.thumbWidth, FastScrollMetrics.thumbHeight).shadow(8.dp, thumbShape).clip(thumbShape)
                         // A fixed dark fill with a white edge, whatever the accent colour: a white handle vanished on a white PDF
                         // page, and a pale accent did the same.
-                        .background(FastScrollMetrics.thumbColor).border(2.dp, Color.White, thumbShape)) {
+                        .background(FastScrollMetrics.thumbColor).border(2.dp, FolioColors.Knob, thumbShape)) {
                         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
-                            repeat(3) { Box(Modifier.size(14.dp, 2.5.dp).background(Color.White, RoundedCornerShape(2.dp))) }
+                            repeat(3) { Box(Modifier.size(14.dp, 2.5.dp).background(FolioColors.Knob, RoundedCornerShape(2.dp))) }
                         }
                     }
                 }

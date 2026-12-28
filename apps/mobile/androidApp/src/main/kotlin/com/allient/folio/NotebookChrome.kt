@@ -274,7 +274,7 @@ internal fun InkToolButton(
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label; this.selected = selected },
         contentAlignment = Alignment.Center,
-    ) { InkSymbol(icon, Modifier.size(iconSize), color = if (enabled) tint else Color(0xFFCCCCCC)) }
+    ) { InkSymbol(icon, Modifier.size(iconSize), color = if (enabled) tint else FolioColors.Disabled) }
 }
 
 /** Runs after a rail tool is tapped: the More panel, which shows the tools not on the bar, uses it to close itself. */
@@ -356,7 +356,7 @@ internal fun BrushPreset(name: String, width: Float, color: Int, selected: Boole
 
 @Composable
 internal fun PaperThumbnail(strokes: List<InkStroke>, modifier: Modifier = Modifier) {
-    Canvas(modifier.background(Color.White).border(1.dp, ChromeLine)) {
+    Canvas(modifier.background(FolioColors.Page).border(1.dp, ChromeLine)) {
         strokes.forEach { stroke ->
             val points = stroke.points
             val ink = Color(stroke.color)
@@ -389,9 +389,9 @@ internal fun Modifier.horizontalFadeEdges(state: androidx.compose.foundation.laz
     if (!enabled) this else graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent {
         drawContent()
         val width = fade.toPx()
-        if (state.canScrollBackward) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), 0f, width),
+        if (state.canScrollBackward) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.Transparent, FolioColors.Scrim), 0f, width),
             size = androidx.compose.ui.geometry.Size(width, size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
-        if (state.canScrollForward) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - width, size.width),
+        if (state.canScrollForward) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(FolioColors.Scrim, Color.Transparent), size.width - width, size.width),
             topLeft = Offset(size.width - width, 0f), size = androidx.compose.ui.geometry.Size(width, size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
     }
 

@@ -175,7 +175,7 @@ internal fun ColumnScope.ReorderableRail(order: List<String>, items: List<RailIt
     Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(1.dp).background(ChromeLine))
     if (arranging) Box(Modifier.testTag("rail-reorder-done").width(48.dp).height(RailItemHeight).background(FolioColors.SageStrong)
         .clickable(role = Role.Button) { arranging = false }, contentAlignment = Alignment.Center) {
-        Text(stringResource(R.string.editor_reorder_done), color = Color.White, fontSize = 11.sp, maxLines = 1)
+        Text(stringResource(R.string.editor_reorder_done), color = FolioColors.OnAccent, fontSize = 11.sp, maxLines = 1)
     } else footer()
 }
 

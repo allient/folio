@@ -225,11 +225,11 @@ internal fun readerBrushes(presets: List<BrushStyle>, selected: BrushStyle): Lis
         .semantics(mergeDescendants = true) { contentDescription = description; selected = active },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(Modifier.padding(bottom = 1.dp).size(width = 38.dp, height = 28.dp).clip(RoundedCornerShape(14.dp))
-            .background(if (active) FolioBrand.Sage.copy(alpha = .16f) else Color.Transparent)
-            .then(if (active) Modifier.border(1.5.dp, FolioBrand.Sage, RoundedCornerShape(14.dp)) else Modifier),
-            contentAlignment = Alignment.Center) { icon(if (active) FolioBrand.Sage else ink) }
+            .background(if (active) FolioColors.Sage.copy(alpha = .16f) else Color.Transparent)
+            .then(if (active) Modifier.border(1.5.dp, FolioColors.Sage, RoundedCornerShape(14.dp)) else Modifier),
+            contentAlignment = Alignment.Center) { icon(if (active) FolioColors.Sage else ink) }
         Text(label, fontSize = 10.5.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            color = if (active) FolioBrand.Sage else ink, fontWeight = if (active) FontWeight.SemiBold else null)
+            color = if (active) FolioColors.Sage else ink, fontWeight = if (active) FontWeight.SemiBold else null)
     }
 }
 

@@ -21,9 +21,21 @@ Every interface colour is a token in `shared/.../FolioColors.kt`, with its light
 | `Ink` / `Muted` / `ChromeMuted` | `#1E2B28` / `#66716D` / `#7D8582` | `#F6F1E6` / `#A3B0AA` / `#9FADA7` | text and icons |
 | `Hairline` / `Line` / `ChromeLine` | `#E6E1D6` / `#CBC5B8` / `#E2E2E2` | `#2A3A36` / `#3B4D48` / `#31423D` | dividers and borders |
 | `Sage`, `SageStrong` | `#2F7A68`, `#287463` | `#4F9A86`, `#3F8F7A` | chrome that is not tied to the chosen accent |
-| `Danger`, `DangerContainer`, `OnDangerContainer`, `WarningContainer` | | | errors and warnings |
+| `SageText`, `OnInkAccent` | `#245B50`, `#C7E3D8` | `#8CCBB8`, `#245B50` | sage words on a panel, and on a bar filled with `Ink` |
+| `ToolEdge`, `Disabled`, `Idle` | `#303432`, `#CCCCCC`, `#B5B8B4` | `#F6F1E6`, `#5B6B65`, `#6B7873` | the drawn pens, things that are off |
+| `SwatchLine`, `SwatchChosen` | `#9A9AA0`, `#1976D2` | `#7F8C87`, `#7DB6F2` | the edge of a colour to choose, and of the chosen one |
+| `PageFrame`, `PageFrameStrong` | `#CBCBC6`, `#8E8E8E` | `#3B4D48`, `#7F8C87` | the thin frame around a page on the desk |
+| `Danger`, `DangerStrong`, `DangerContainer`, `OnDangerContainer`, `WarningContainer`, `Attention`, `Recording` | | | errors, warnings, recording |
 
-The dark theme is the brand's own ink: surfaces are steps of the deep green-black `#1E2B28`, text is the cream of the paper, and the chosen accent is lifted 20 % (`FolioColors.accent`) so it reads on dark. It is not neutral grey and not pure black. `FolioBrand.Ink`, `Paper`, `Cream`, `Muted`, `Hairline`, `HomeInk`, `ChromeInk` and the other older names are getters over these tokens, so existing code follows the theme without being edited.
+Some tokens are the same in both themes, because they lie on a page, a picture or black: `Page` and `OnPage` (paper and what is written on it by the interface), `PagePreview`, `PageEdge`, `Stage` and `OnStage` (cropping, full-screen pictures), `Scrim`, `Knob`, `ScrollHandle`, `Favourite`, `ColourWheel`, `Selection`. Use them instead of `Color.White` and `Color.Black`, so the code says which white it means.
+
+The dark theme is the brand's own ink: surfaces are steps of the deep green-black `#1E2B28`, text is the cream of the paper, and the chosen accent is lifted to the brightness Sage has there (`FolioColors.accent`), so every accent, Graphite included, reads on dark and white still reads on it. It is not neutral grey and not pure black. `FolioBrand.Ink`, `Paper`, `Cream`, `Muted`, `Hairline`, `HomeInk`, `ChromeInk` and the other older names are getters over these tokens, so existing code follows the theme without being edited.
+
+## One theme per activity
+
+`FolioTheme` is the root of every activity's content, and **nothing is composed outside it**. A dialog beside it has Material's own light colours under Folio's text: that made Global curves unreadable in the dark theme (issue #51). What must lie over the whole app goes into `FolioApp`'s `above`. The scheme fills **every** Material role; one left out is Material's own purple, in either theme. A screen that differs passes `dark` or `scheme` to `FolioTheme` (the reader does) and never builds a scheme.
+
+Android draws a few things itself: the window before the first frame, the launch screen, and the date and time pickers. Their colours are in `values/colors.xml` and `values-night/colors.xml`, with the same values as the tokens. The pickers take `FolioPickerLight` or `FolioPickerDark` by `FolioColors.dark`, not by the device's mode.
 
 ## What does not change
 
@@ -33,8 +45,11 @@ The theme changes only the chrome around a page. Page paper, templates, ink and 
 
 - A screen never writes a chrome colour: no `Color(0xFF…)`, `Color.White` or `Color.Black` for a surface, text, border or icon. Use a token, `MaterialTheme.colorScheme`, or `LocalHomeStyle`.
 - A colour that needs a new meaning gets a new token with both values in `FolioColors.kt`, never a local constant.
-- `Color.White` is fine for text or icons on the accent colour, and for a page drawn as a page.
+- Text or icons on the accent are `OnAccent`; a page drawn as a page is `Page`.
+- Ink the person chose is shown on paper (`Page`, or the page's own `PagePaper` colour), never straight on a panel: black ink disappears on a dark one.
 - Do not cache a token in a `val` at file level or in `remember` without the theme as a key: use a getter.
+- `InterfaceColourTest` reads the source and fails on a colour written in a screen, a token kept in a file-level `val`, or a colour scheme built outside `FolioTheme`. Files with colours that are data (ink, paper, accents) have a count there.
+- `DialogThemeTest` (device) opens Global curves in both themes and checks the pixels.
 - `FolioColorsTest` checks that light keeps the brand colours, that dark surfaces are dark, that text keeps its contrast (7:1 for ink, 4.5:1 for muted text) and that every token changes with the theme. Add new surface and text tokens to it.
 
 ## System bars and launch

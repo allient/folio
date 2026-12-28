@@ -180,17 +180,19 @@ internal fun DateCardEditor(marker: InkText?, onSave: (marker: InkText?, words: 
     var pattern by remember(marker?.id) { mutableStateOf(formats.firstOrNull { (value, _) ->
         marker?.text == SimpleDateFormat(value, locale).format(Date(moment))
     }?.first ?: "MMMM d, yyyy") }
+    // The system pickers take the device's theme; Folio's own may differ.
+    val pickerTheme = if (FolioColors.dark) R.style.FolioPickerDark else R.style.FolioPickerLight
     Text(stringResource(R.string.editor_choose_date_time), fontSize = 13.sp, fontWeight = FontWeight.Medium)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = {
             val current = Calendar.getInstance().apply { timeInMillis = moment }
-            android.app.DatePickerDialog(context, { _, year, month, day ->
+            android.app.DatePickerDialog(context, pickerTheme, { _, year, month, day ->
                 moment = Calendar.getInstance().apply { timeInMillis = moment; set(year, month, day) }.timeInMillis
             }, current.get(Calendar.YEAR), current.get(Calendar.MONTH), current.get(Calendar.DAY_OF_MONTH)).show()
         }) { Text(java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, locale).format(Date(moment))) }
         OutlinedButton(onClick = {
             val current = Calendar.getInstance().apply { timeInMillis = moment }
-            android.app.TimePickerDialog(context, { _, hour, minute ->
+            android.app.TimePickerDialog(context, pickerTheme, { _, hour, minute ->
                 moment = Calendar.getInstance().apply { timeInMillis = moment; set(Calendar.HOUR_OF_DAY, hour); set(Calendar.MINUTE, minute) }.timeInMillis
             }, current.get(Calendar.HOUR_OF_DAY), current.get(Calendar.MINUTE), false).show()
         }) { Text(java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, locale).format(Date(moment))) }

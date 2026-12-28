@@ -37,7 +37,7 @@ internal fun SegmentPill(options: List<Pair<String, String>>, selected: String, 
                     // A minimum width keeps short labels ("All", "Live") from becoming tiny pills.
                     .clickable { onSelect(id) }.heightIn(min = 40.dp).widthIn(min = if (compact) 60.dp else 72.dp).padding(horizontal = if (compact) 13.dp else 22.dp)
                     .testTag("segment-$id").semantics { contentDescription = label; this.selected = on }, contentAlignment = Alignment.Center) {
-                    Text(label, color = if (on) Color.White else HomeInk, fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
+                    Text(label, color = if (on) com.allient.folio.FolioColors.OnAccent else HomeInk, fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
                 }
             }
         }
@@ -69,7 +69,7 @@ internal fun MenuCaret(label: String, onClick: () -> Unit, modifier: Modifier = 
 internal fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
     val style = LocalHomeStyle.current
     Box(modifier.size(24.dp).clip(CircleShape).background(if (selected) style.accent else com.allient.folio.FolioColors.Surface).border(1.5.dp, if (selected) style.accent else HomeLine, CircleShape),
-        contentAlignment = Alignment.Center) { if (selected) HomeSymbol(Symbol.Check, Modifier.size(14.dp), tint = Color.White) }
+        contentAlignment = Alignment.Center) { if (selected) HomeSymbol(Symbol.Check, Modifier.size(14.dp), tint = com.allient.folio.FolioColors.OnAccent) }
 }
 
 /** One library item as a grid card or a list row. [selected] is null outside selection mode. */
@@ -131,6 +131,6 @@ internal fun TileBadge(text: String, modifier: Modifier, filled: Boolean = false
     val style = LocalHomeStyle.current
     Box(modifier.padding(6.dp).clip(RoundedCornerShape(10.dp)).background(if (filled) style.accent else com.allient.folio.FolioColors.Surface).border(1.dp, if (filled) style.accent else HomeHairline, RoundedCornerShape(10.dp))
         .padding(horizontal = 7.dp, vertical = 2.dp).then(if (tag != null) Modifier.testTag(tag) else Modifier)) {
-        Text(text, fontSize = 9.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium, color = if (filled) Color.White else HomeInk)
+        Text(text, fontSize = 9.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium, color = if (filled) com.allient.folio.FolioColors.OnAccent else HomeInk)
     }
 }

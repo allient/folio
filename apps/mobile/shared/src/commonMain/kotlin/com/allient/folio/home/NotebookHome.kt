@@ -430,7 +430,7 @@ fun NotebookHome(
                             label = { Text(stringResource(Res.string.home_search_label)) }, shape = RoundedCornerShape(style.item),
                             trailingIcon = { HomeIconButton(Symbol.Close, stringResource(Res.string.home_close_search), false, { searchMode = ""; search = "" }, tag = "close-search") })
                         if (searchMode == "tags") Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                            val chipColors = FilterChipDefaults.filterChipColors(selectedContainerColor = style.accent, selectedLabelColor = Color.White, containerColor = com.allient.folio.FolioColors.Surface, labelColor = Ink)
+                            val chipColors = FilterChipDefaults.filterChipColors(selectedContainerColor = style.accent, selectedLabelColor = com.allient.folio.FolioColors.OnAccent, containerColor = com.allient.folio.FolioColors.Surface, labelColor = Ink)
                             FilterChip(colors = chipColors, selected = tag == null, onClick = { tag = null }, label = { Text(stringResource(Res.string.home_all_tags)) })
                             allTags.forEach { value -> Spacer(Modifier.width(8.dp)); FilterChip(colors = chipColors, selected = tag == value, onClick = { tag = if (tag == value) null else value }, label = { Text(value) }) }
                             if (allTags.isEmpty()) Text(stringResource(Res.string.home_tags_hint), Modifier.padding(12.dp), fontSize = 12.sp, lineHeight = 16.sp, color = Muted)
@@ -572,7 +572,7 @@ fun NotebookHome(
                                 val createLabel = stringResource(Res.string.home_create)
                                 Surface(onClick = { if (segment == "boards" && onOpenBoard != null) newBoard = true else fabMenu = true }, shape = CircleShape, color = style.accent, shadowElevation = 6.dp,
                                     modifier = Modifier.size(60.dp).testTag("create-notebook").semantics { contentDescription = createLabel }) {
-                                    Box(contentAlignment = Alignment.Center) { HomeSymbol(Symbol.Plus, Modifier.size(24.dp), tint = Color.White) }
+                                    Box(contentAlignment = Alignment.Center) { HomeSymbol(Symbol.Plus, Modifier.size(24.dp), tint = com.allient.folio.FolioColors.OnAccent) }
                                 }
                                 DropdownMenu(fabMenu, { fabMenu = false }, modifier = Modifier.penPressureFilter().widthIn(min = 240.dp, max = 320.dp)) {
                                     @Composable
@@ -608,7 +608,7 @@ fun NotebookHome(
             }
         }
         if (!wide && drawerOpen && screen in setOf("home", "trash", "preferences", "about")) {
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .28f)).clickable(onClickLabel = stringResource(Res.string.home_close_sidebar)) { drawerOpen = false })
+            Box(Modifier.fillMaxSize().background(com.allient.folio.FolioColors.Scrim.copy(alpha = .28f)).clickable(onClickLabel = stringResource(Res.string.home_close_sidebar)) { drawerOpen = false })
             Surface(Modifier.fillMaxHeight().widthIn(max = 300.dp).fillMaxWidth(.84f), shadowElevation = 8.dp, color = HomeSidebarBackground) { sidebar(Modifier.fillMaxSize()) }
         }
         if (dragId != null) Surface(Modifier.offset { IntOffset((dragPoint.x - rootOrigin.x).roundToInt(), (dragPoint.y - rootOrigin.y).roundToInt()) }.widthIn(max = 180.dp), shadowElevation = 6.dp, color = style.soft, shape = RoundedCornerShape(style.card)) {
@@ -860,7 +860,7 @@ internal fun HomeIconButton(symbol: Symbol, label: String, selected: Boolean, on
 /** Folio's library icons: Lucide line icons. [folderFill] paints the shape yellow (favourite star). */
 @Composable
 internal fun HomeSymbol(symbol: Symbol, modifier: Modifier, folderFill: Boolean = false, tint: Color = Ink) =
-    LucideGlyph(symbol.icon, modifier, tint, fill = if (folderFill) Color(0xFFF2C94C) else null)
+    LucideGlyph(symbol.icon, modifier, tint, fill = if (folderFill) com.allient.folio.FolioColors.Favourite else null)
 
 /** [tag] gives the test tag `details-<tag>`. */
 private data class DetailAction(val icon: Symbol, val label: String, val tag: String, val active: Boolean = false, val run: () -> Unit)
@@ -896,8 +896,8 @@ private fun LibraryDetailsDialog(
                                 row.forEach { action ->
                                     Column(Modifier.weight(1f).testTag("details-${action.tag}").clickable(onClick = action.run).padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                         Box(
-                                            Modifier.size(58.dp).background(if (action.active) Color(0xFFFFF3CC) else Color.Transparent, androidx.compose.foundation.shape.CircleShape)
-                                                .border(if (action.active) 2.dp else 1.dp, if (action.active) Color(0xFFF2C94C) else Line, androidx.compose.foundation.shape.CircleShape),
+                                            Modifier.size(58.dp).background(if (action.active) com.allient.folio.FolioColors.FavouriteSoft else Color.Transparent, androidx.compose.foundation.shape.CircleShape)
+                                                .border(if (action.active) 2.dp else 1.dp, if (action.active) com.allient.folio.FolioColors.Favourite else Line, androidx.compose.foundation.shape.CircleShape),
                                             contentAlignment = Alignment.Center,
                                         ) { HomeSymbol(action.icon, Modifier.size(26.dp), folderFill = action.active) }
                                         Text(action.label, Modifier.padding(top = 10.dp), fontSize = 12.sp, fontWeight = if (action.active) FontWeight.SemiBold else null, textAlign = androidx.compose.ui.text.style.TextAlign.Center)

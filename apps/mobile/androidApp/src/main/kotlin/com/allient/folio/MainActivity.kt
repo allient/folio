@@ -94,9 +94,10 @@ class MainActivity : ComponentActivity() {
             androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue, LocalInAppBrowser provides { url -> openInAppBrowser(url) },
                 LocalPenButtonTest provides { startActivity(android.content.Intent(this, PenButtonTestActivity::class.java)) }) {
                 Box(Modifier.fillMaxSize()) {
-                    FolioApp(repository, backup, reader, folderSync)
-                    UpdateReadyBar(updates)
-                    UsageStatsPrompt()
+                    FolioApp(repository, backup, reader, folderSync) {
+                        UpdateReadyBar(updates)
+                        UsageStatsPrompt()
+                    }
                 }
             }
         }
@@ -167,9 +168,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** [above] is drawn over the app, inside its theme: nothing is composed outside [FolioTheme], or it would have Material's own light colours. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel, reader: ReaderViewModel, folderSync: FolderSyncModel) {
+private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel, reader: ReaderViewModel, folderSync: FolderSyncModel, above: @Composable () -> Unit) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val files = remember(context) { NotebookFiles(context.applicationContext) }
@@ -219,7 +221,6 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     var showFolderSync by rememberSaveable { mutableStateOf(false) }
     FolderSyncEffects(folderSync, repository) { openNotebookId }
     var showPenSettings by remember { mutableStateOf(false) }
-    if (showPenSettings) GlobalPenSettingsDialog { showPenSettings = false }
     var enableAfterFolderChoice by rememberSaveable { mutableStateOf(true) }
     var showSmartBackupGuide by rememberSaveable { mutableStateOf(false) }
     var libraryRestoreComplete by remember { mutableStateOf<Int?>(null) }
@@ -595,7 +596,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                 Dialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
                     FolioDialogSurface {
                         Column(Modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator(color = FolioBrand.Sage)
+                            CircularProgressIndicator(color = FolioColors.Sage)
                             Text(stringResource(R.string.main_importing_document), Modifier.padding(top = 20.dp))
                             Text(stringResource(R.string.main_large_pdfs), Modifier.padding(top = 8.dp), fontSize = 12.sp, color = ChromeMuted)
                         }
@@ -605,6 +606,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
             repository.officeImportPrompt?.let { OfficeImportDialog(it.landscape, repository::answerOfficeImport) }
             repository.fontDownloadPrompt?.let { prompt -> FontDownloadDialog(prompt, repository::answerFontDownload) }
             ownFlow.Dialogs()
+            if (showPenSettings) GlobalPenSettingsDialog { showPenSettings = false }
             BrowserShareUi(browserShare, onComputer = { browserShare.stop(); browserShare.dismiss(); showComputer = true })
             ComputerLinkUi(computerLink) { showComputer = true }
             SuggestionDialog(computerLink.desk)
@@ -638,6 +640,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     confirmButton = { TextButton(onClick = { backupExportMessage = null }) { Text(stringResource(R.string.main_ok)) } })
             }
         }
+        above()
     }
 }
 

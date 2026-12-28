@@ -3,6 +3,7 @@ package com.allient.folio
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
@@ -421,7 +422,7 @@ internal class ConnectTool(private val view: InkCanvasView) {
 
     private fun drawTarget(canvas: Canvas, shape: InkStroke, at: Offset) {
         val box = ShapeConnections.box(shape, width, height).inflate(4f * d)
-        fill.color = Color.argb(28, 55, 108, 177)
+        fill.color = FolioColors.Selection.copy(alpha = .11f).toArgb()
         val r = RectF(box.left, box.top, box.right, box.bottom)
         canvas.drawRoundRect(r, 6f * d, 6f * d, fill)
         line.color = BLUE; line.strokeWidth = 2f * d; canvas.drawRoundRect(r, 6f * d, 6f * d, line)
@@ -444,7 +445,7 @@ internal class ConnectTool(private val view: InkCanvasView) {
         private const val DRAG_SLOP = 8f
         private const val REACH = 16f
         private const val SNAP = 28f
-        private val BLUE = Color.rgb(55, 108, 177)
+        private val BLUE = FolioColors.Selection.toArgb()
         private const val DEFAULT_INK = 0xFF252525.toInt()
     }
 }
