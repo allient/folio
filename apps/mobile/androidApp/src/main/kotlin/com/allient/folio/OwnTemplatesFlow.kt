@@ -31,12 +31,13 @@ internal class OwnTemplatesFlow(val templates: CustomTemplates, val api: OwnTemp
     val items: List<OwnTemplateItem> get() = api.items
 }
 
+/** With [covers] the pictures are notebook covers, cropped to the shape of a book and kept apart from the templates. */
 @Composable
-internal fun rememberOwnTemplatesFlow(files: NotebookFiles, onError: (String) -> Unit): OwnTemplatesFlow {
+internal fun rememberOwnTemplatesFlow(files: NotebookFiles, covers: Boolean = false, onError: (String) -> Unit): OwnTemplatesFlow {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
-    val templates = remember(context) { CustomTemplates(context.applicationContext, files) }
+    val templates = remember(context) { if (covers) CustomTemplates(context.applicationContext, files, CustomTemplates.COVERS) else CustomTemplates(context.applicationContext, files) }
     // Reading each picture's size and EXIF turn is done off the main thread; the tiles appear when ready.
     var items by remember { mutableStateOf<List<OwnTemplateItem>>(emptyList()) }
     // The picture being cropped (a staged copy in the media folder), and the size and orientation the sheet had when it was added.
@@ -78,10 +79,10 @@ internal fun rememberOwnTemplatesFlow(files: NotebookFiles, onError: (String) ->
     return OwnTemplatesFlow(templates, api) {
         cropPath?.let { path ->
             fun drop() { cropPath = null; templates.discard(java.io.File(path)) }
-            TemplateCropDialog(path, addSize, addLandscape, onCancel = ::drop, onConfirm = { left, top, right, bottom, landscape ->
+            TemplateCropDialog(path, addSize, addLandscape, cover = covers, onCancel = ::drop, onConfirm = { left, top, right, bottom, landscape ->
                 cropPath = null
                 scope.launch {
-                    try { withContext(Dispatchers.IO) { templates.addCropped(java.io.File(path), left, top, right, bottom, landscape, addSize) }; refresh() }
+                    try { withContext(Dispatchers.IO) { if (covers) templates.addCover(java.io.File(path), left, top, right, bottom) else templates.addCropped(java.io.File(path), left, top, right, bottom, landscape, addSize) }; refresh() }
                     catch (error: CancellationException) { throw error }
                     catch (error: Throwable) { failed(error) }
                     finally { withContext(NonCancellable) { templates.discard(java.io.File(path)) } }

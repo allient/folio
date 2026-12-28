@@ -79,6 +79,8 @@ data class HomeNotebook(
     val favorite: Boolean, val openedAt: Long, val updatedAt: Long, val dateLabel: String,
     val tags: List<String>, val searchableText: String, val currentPage: Int = 1,
     val infinite: Boolean = false, val createdAt: Long = updatedAt, val deletedAt: Long = 0,
+    /** The cover's choice ([com.allient.folio.NotebookCovers]), "" for the page itself. */
+    val cover: String = "",
 )
 data class HomeBook(
     val id: String, val title: String, val author: String, val format: String, val folderId: String?,

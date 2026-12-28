@@ -609,4 +609,29 @@
     <string name="paper_colour_cancel">रद्द करें</string>
     <string name="paper_colour_delete_title">“%1$s” हटाएँ?</string>
     <string name="paper_colour_delete_detail">इस रंग वाले नोट, पन्ने और कैनवस इसे रखते हैं। सिर्फ़ सहेजा गया रंग और उसका नाम सूची से हटता है।</string>
+
+    <!-- Notebook covers and What's new -->
+    <string name="cover_tile">कवर</string>
+    <string name="cover_paper_tile">काग़ज़</string>
+    <string name="cover_add">कवर जोड़ें</string>
+    <string name="cover_change">कवर बदलें</string>
+    <string name="cover_none">कोई कवर नहीं</string>
+    <string name="cover_name">%1$s, कवर %2$d</string>
+    <string name="cover_own_name">आपका कवर %1$d</string>
+    <string name="cover_shelf_own">आपके</string>
+    <string name="cover_shelf_general">सामान्य</string>
+    <string name="cover_shelf_colour">रंग</string>
+    <string name="cover_shelf_food">खाना</string>
+    <string name="cover_shelf_nature">प्रकृति</string>
+    <string name="cover_shelf_art">कला</string>
+    <string name="cover_shelf_illustration">चित्र</string>
+    <string name="cover_delete_title">यह कवर हटाएँ?</string>
+    <string name="cover_delete_detail">जो नोटबुक इसे इस्तेमाल करती हैं, उनमें यह बना रहेगा।</string>
+    <string name="whats_new_title">नया क्या है</string>
+    <string name="about_whats_new">इस संस्करण में नया क्या है</string>
+    <string name="whats_new_close">ठीक है</string>
+    <string name="whats_new_covers">नोटबुक को कवर दें: बनाते समय 178 में से एक चुनें।</string>
+    <string name="whats_new_covers_existing">पहले से मौजूद नोटबुक में भी कवर लगा सकते हैं: कार्ड पर ▾, फिर कवर जोड़ें।</string>
+    <string name="whats_new_covers_own">अपनी फ़ोटो या तस्वीर को कवर बनाएँ।</string>
+    <string name="whats_new_dark">गहरी थीम: अब हर विंडो आसानी से पढ़ी जा सकती है, पेन के दबाव कर्व भी।</string>
 </resources>

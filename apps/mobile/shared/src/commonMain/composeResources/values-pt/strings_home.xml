@@ -601,4 +601,29 @@
     <string name="paper_colour_cancel">Cancelar</string>
     <string name="paper_colour_delete_title">Excluir “%1$s”?</string>
     <string name="paper_colour_delete_detail">As notas, páginas e telas que usam esta cor a mantêm. Só a cor salva e o nome saem da lista.</string>
+
+    <!-- Notebook covers and What's new -->
+    <string name="cover_tile">Capa</string>
+    <string name="cover_paper_tile">Papel</string>
+    <string name="cover_add">Adicionar capa</string>
+    <string name="cover_change">Trocar capa</string>
+    <string name="cover_none">Sem capa</string>
+    <string name="cover_name">%1$s, capa %2$d</string>
+    <string name="cover_own_name">Sua capa %1$d</string>
+    <string name="cover_shelf_own">Suas</string>
+    <string name="cover_shelf_general">Geral</string>
+    <string name="cover_shelf_colour">Cor</string>
+    <string name="cover_shelf_food">Comida</string>
+    <string name="cover_shelf_nature">Natureza</string>
+    <string name="cover_shelf_art">Arte</string>
+    <string name="cover_shelf_illustration">Ilustração</string>
+    <string name="cover_delete_title">Excluir esta capa?</string>
+    <string name="cover_delete_detail">Os cadernos que a usam continuam com ela.</string>
+    <string name="whats_new_title">Novidades</string>
+    <string name="about_whats_new">Novidades desta versão</string>
+    <string name="whats_new_close">Entendi</string>
+    <string name="whats_new_covers">Dê uma capa ao caderno: escolha uma das 178 ao criá-lo.</string>
+    <string name="whats_new_covers_existing">Os cadernos que você já tem também podem ter capa: ▾ no cartão e depois Adicionar capa.</string>
+    <string name="whats_new_covers_own">Use uma foto ou imagem sua como capa.</string>
+    <string name="whats_new_dark">Tema escuro: todas as janelas ficaram fáceis de ler, inclusive as curvas de pressão da caneta.</string>
 </resources>

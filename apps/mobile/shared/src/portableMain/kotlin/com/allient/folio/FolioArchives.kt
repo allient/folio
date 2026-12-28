@@ -102,7 +102,7 @@ class FolioArchives(private val media: String, private val scratch: String) {
 
     private fun writeNotebook(note: Notebook, to: Path, assets: Assets): Path {
         files.sink(to).zstdCompress().buffer().use { out ->
-            NotebookJson.notebook(note.copy(attachments = note.attachments.map { it.copy(path = assets.entry(it.path)) }), { out.writeUtf8(it) }) { page ->
+            NotebookJson.notebook(note.copy(attachments = note.attachments.map { it.copy(path = assets.entry(it.path)) }, coverImage = note.coverImage.ifEmpty { null }?.let(assets::entry).orEmpty()), { out.writeUtf8(it) }) { page ->
                 NotebookJson.page(page.copy(
                     images = page.images.map { it.copy(path = assets.entry(it.path)) },
                     texts = page.texts.map { item -> if (item.fontFiles.isEmpty()) item else item.copy(fontFiles = item.fontFiles.map(assets::entry)) },

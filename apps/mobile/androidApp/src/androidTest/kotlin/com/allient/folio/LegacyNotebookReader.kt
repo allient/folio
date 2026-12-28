@@ -280,6 +280,8 @@ object LegacyNotebookReader {
         createdAt = note.optLong("createdAt", 0).takeIf { it > 0 } ?: note.optLong("updatedAt", System.currentTimeMillis()).coerceAtLeast(0),
         deletedAt = note.optLong("deletedAt", 0).coerceAtLeast(0),
         pageAspect = note.optDouble("pageAspect", 0.0).toFloat().takeIf { it in WIDE_PAGE_ASPECT_RANGE } ?: 0f,
+        cover = NotebookCovers.stored(note.optString("cover", "")),
+        coverImage = note.optJSONObject("coverPicture")?.optString("path", "").orEmpty(),
         pins = note.objects("pins").map { CanvasPin(it.id(), it.optString("name", "Pin"), it.number("x", .5f, -100000f, 100000f), it.number("y", .5f, -100000f, 100000f), it.number("zoom", 1f, .1f, 5f)) },
         tags = note.strings("tags"),
         attachments = note.objects("attachments").map {

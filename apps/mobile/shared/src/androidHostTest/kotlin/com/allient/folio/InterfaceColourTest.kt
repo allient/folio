@@ -17,6 +17,9 @@ class InterfaceColourTest {
     /** Colours that are not the interface's: the palette itself, the person's page and ink, and things to choose from. How many lines each file may have. */
     private val allowed = mapOf(
         "FolioColors.kt" to Int.MAX_VALUE, "FolioTheme.kt" to Int.MAX_VALUE, "FolioBrand.kt" to Int.MAX_VALUE, // the palette
+        "WhatsNewArt.kt" to Int.MAX_VALUE, // its illustration, the same in both themes
+        "CoverTools.kt" to Int.MAX_VALUE, "CoverArtFields.kt" to Int.MAX_VALUE, "CoverArtProfessions.kt" to Int.MAX_VALUE, "CoverArtScience.kt" to Int.MAX_VALUE,
+        "CoverArt.kt" to Int.MAX_VALUE, // the notebook covers, the same in both themes
         "FolioLoading.kt" to 2, // the pen that paints the mark
         "HomeModels.kt" to 8, // the accent presets
         "FolderEditorDialog.kt" to 7, // the folder colours and drawing

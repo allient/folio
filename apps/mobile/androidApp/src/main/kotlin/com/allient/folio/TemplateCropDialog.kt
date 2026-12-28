@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -72,10 +73,10 @@ import kotlin.math.roundToInt
  * The edit step of an own template made from a photo or a picture: the picture full screen with a crop frame in the
  * proportion of the page (size and orientation of the New note sheet). Drag the frame to place it, pinch or drag its
  * corner to resize, switch the frame between vertical and horizontal, then confirm. [onConfirm] gets the crop as
- * fractions of the upright picture (left, top, right, bottom) and the orientation.
+ * fractions of the upright picture (left, top, right, bottom) and the orientation. A notebook [cover] has the shape of a book.
  */
 @Composable
-internal fun TemplateCropDialog(path: String, sizeId: String, startLandscape: Boolean, onConfirm: (Float, Float, Float, Float, Boolean) -> Unit, onCancel: () -> Unit) {
+internal fun TemplateCropDialog(path: String, sizeId: String, startLandscape: Boolean, cover: Boolean = false, onConfirm: (Float, Float, Float, Float, Boolean) -> Unit, onCancel: () -> Unit) {
     val context = LocalContext.current
     val picture by produceState<Bitmap?>(null, path) { value = withContext(Dispatchers.IO) { NotebookImageStore.get(path, context.filesDir, true, 2048) } }
     var landscape by rememberSaveable { mutableStateOf(startLandscape) }
@@ -83,11 +84,13 @@ internal fun TemplateCropDialog(path: String, sizeId: String, startLandscape: Bo
     var centreY by rememberSaveable { mutableFloatStateOf(.5f) }
     // 1 is the largest frame that fits in the picture.
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
+    /** Height / width of the frame: the page's, or a book's for a cover, which has one orientation. */
+    fun shape() = if (cover) NotebookCovers.SHAPE else NewNotePage.shape(sizeId, landscape)
     /** Sends what the frame covers now. */
     fun confirm() {
         val image = picture ?: return
         val iw = image.width.toFloat(); val ih = image.height.toFloat()
-        val frameW = min(iw, ih * (1f / NewNotePage.shape(sizeId, landscape))) * zoom.coerceIn(MIN_ZOOM, 1f); val frameH = frameW * NewNotePage.shape(sizeId, landscape)
+        val frameW = min(iw, ih * (1f / shape())) * zoom.coerceIn(MIN_ZOOM, 1f); val frameH = frameW * shape()
         val cx = centreX.coerceIn(frameW / iw / 2f, 1f - frameW / iw / 2f); val cy = centreY.coerceIn(frameH / ih / 2f, 1f - frameH / ih / 2f)
         onConfirm(cx - frameW / iw / 2f, cy - frameH / ih / 2f, cx + frameW / iw / 2f, cy + frameH / ih / 2f, landscape)
     }
@@ -104,7 +107,7 @@ internal fun TemplateCropDialog(path: String, sizeId: String, startLandscape: Bo
                     val iw = image.width.toFloat(); val ih = image.height.toFloat()
                     val scale = min(areaW / iw, areaH / ih)
                     val left0 = (areaW - iw * scale) / 2f; val top0 = (areaH - ih * scale) / 2f
-                    val aspect = 1f / NewNotePage.shape(sizeId, landscape)
+                    val aspect = 1f / shape()
                     // The frame, in picture pixels.
                     val frameW = min(iw, ih * aspect) * zoom.coerceIn(MIN_ZOOM, 1f); val frameH = frameW / aspect
                     fun clampCentre() {
@@ -144,7 +147,7 @@ internal fun TemplateCropDialog(path: String, sizeId: String, startLandscape: Bo
                 val cancel = stringResource(R.string.template_crop_cancel); val confirmLabel = stringResource(R.string.template_crop_confirm)
                 IconButton(onClick = onCancel, Modifier.size(56.dp).testTag("template-crop-cancel").semantics { contentDescription = cancel }) { Icon(Lucide.X, null, tint = FolioColors.OnStage, modifier = Modifier.size(26.dp)) }
                 val switchDescription = stringResource(R.string.template_crop_orientation, if (landscape) horizontal else vertical, if (landscape) vertical else horizontal)
-                Row(
+                if (!cover) Row(
                     Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).border(1.dp, FolioColors.OnStage.copy(alpha = .6f), RoundedCornerShape(24.dp))
                         .clickable { landscape = !landscape; zoom = 1f }.padding(horizontal = 16.dp).testTag("template-crop-orientation").semantics { contentDescription = switchDescription },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -152,6 +155,7 @@ internal fun TemplateCropDialog(path: String, sizeId: String, startLandscape: Bo
                     Icon(if (landscape) Lucide.RectangleHorizontal else Lucide.RectangleVertical, null, tint = FolioColors.OnStage, modifier = Modifier.size(20.dp))
                     Text(if (landscape) horizontal else vertical, color = FolioColors.OnStage, fontSize = 14.sp)
                 }
+                if (cover) Spacer(Modifier.weight(1f))
                 IconButton(onClick = ::confirm, enabled = picture != null, modifier = Modifier.size(56.dp).clip(CircleShape).background(MaterialSage).testTag("template-crop-confirm").semantics { contentDescription = confirmLabel }) {
                     Icon(Lucide.Check, null, tint = FolioColors.OnStage, modifier = Modifier.size(26.dp))
                 }

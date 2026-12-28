@@ -44,6 +44,7 @@ import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Scale
 import com.composables.icons.lucide.Shield
+import com.composables.icons.lucide.Sparkles
 
 @Composable
 private fun ScreenHeader(title: String, onBack: () -> Unit, trailing: @Composable RowScope.() -> Unit = {}) {
@@ -382,6 +383,17 @@ internal fun AboutScreen(version: String, onBack: () -> Unit) {
                         fontSize = 14.sp, lineHeight = 21.sp, color = HomeInk)
                     Text(stringResource(Res.string.about_privacy_internet),
                         fontSize = 13.sp, lineHeight = 19.sp, color = HomeMuted)
+                }
+                var whatsNew by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                if (whatsNew) WhatsNewDialog(version) { whatsNew = false }
+                Section(stringResource(Res.string.whats_new_title)) {
+                    val title = stringResource(Res.string.about_whats_new)
+                    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(role = Role.Button) { whatsNew = true }.padding(horizontal = 16.dp, vertical = 8.dp).testTag("about-whats-new"),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Box(Modifier.size(38.dp).clip(RoundedCornerShape(style.item)).background(style.soft), contentAlignment = Alignment.Center) { com.allient.folio.LucideGlyph(Lucide.Sparkles, Modifier.size(20.dp), style.accent) }
+                        Text(title, Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = HomeInk)
+                        HomeSymbol(Symbol.ChevronRight, Modifier.size(18.dp), tint = HomeMuted)
+                    }
                 }
                 Section(stringResource(Res.string.about_links)) {
                     links.forEachIndexed { index, link ->

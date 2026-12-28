@@ -84,7 +84,7 @@ internal enum class Symbol(val icon: ImageVector) {
     Dots(Lucide.EllipsisVertical), Moon(Lucide.Moon), Sun(Lucide.Sun), Select(Lucide.SquareCheck), Open(Lucide.ExternalLink),
     // Create menu: one distinct icon per action.
     NewNotebook(Lucide.NotebookPen), NewCanvas(Lucide.Infinity), NewFolder(Lucide.FolderPlus),
-    ImportBook(Lucide.BookPlus), ImportAsNotebook(Lucide.FileInput), ImportBackup(Lucide.ArchiveRestore), FolioDrop(Lucide.MonitorSmartphone),
+    ImportBook(Lucide.BookPlus), ImportAsNotebook(Lucide.FileInput), ImportBackup(Lucide.ArchiveRestore), FolioDrop(Lucide.MonitorSmartphone), Cover(Lucide.BookImage),
 }
 private val segments = listOf("all" to Res.string.home_segment_all, "notes" to Res.string.home_segment_notes, "canvas" to Res.string.home_segment_canvas, "books" to Res.string.home_segment_books)
 
@@ -109,8 +109,8 @@ fun NotebookHome(
     /** False while another first-run prompt (the usage-statistics choice) is on screen, so the two dialogs never stack. */
     professionPromptReady: Boolean = true,
     onOpen: (String) -> Unit,
-    /** Name, template (an infinite paper for canvases), folder, infinite, then for pages the paper colour ("" white) and page shape (0 = portrait), and a callback the host calls with true once the note exists (the sheet closes) or false after showing an error (the sheet stays, draft kept). */
-    onCreate: (String, String, String?, Boolean, String, Float, (Boolean) -> Unit) -> Unit,
+    /** Name, template (an infinite paper for canvases), folder, infinite, then for pages the paper colour ("" white) and page shape (0 = portrait), the cover ([com.allient.folio.NotebookCovers]) and a callback the host calls with true once the note exists (the sheet closes) or false after showing an error (the sheet stays, draft kept). */
+    onCreate: (String, String, String?, Boolean, String, Float, String, (Boolean) -> Unit) -> Unit,
     /** Moves items of one kind ("note", "book" or "folder") to Trash. */
     onTrash: (String, Set<String>) -> Unit, onFavorite: (String) -> Unit, onMove: (String, String?) -> Unit,
     thumbnail: @Composable (String, Modifier) -> Unit,
@@ -150,6 +150,10 @@ fun NotebookHome(
     onMoveBook: (String, String?) -> Unit = { _, _ -> }, onFavoriteBook: (String, Boolean) -> Unit = { _, _ -> },
     onRestore: (String, String) -> Unit = { _, _ -> }, onDeleteForever: (String, Set<String>) -> Unit = { _, _ -> }, onEmptyTrash: () -> Unit = {},
     preferences: HomePreferences = HomePreferences(), onPreferencesChange: (HomePreferences) -> Unit = {},
+    /** Changes a notebook's cover (id, choice); the covers are hidden when null. [ownCovers] are the person's pictures and [coverPicture] draws one. */
+    onCover: ((String, String) -> Unit)? = null, ownCovers: OwnCovers? = null, coverPicture: CoverPicture? = null,
+    /** Shows What's new over the library now ([WhatsNew.due]); [onWhatsNewSeen] is called when it is closed. */
+    whatsNew: Boolean = false, onWhatsNewSeen: () -> Unit = {},
     now: () -> Long = { 0L }, formatDate: (Long) -> String = { "" }, appVersion: String = "",
 ) {
     var screen by rememberSaveable { mutableStateOf("home") }
@@ -193,9 +197,19 @@ fun NotebookHome(
     var infiniteCanvas by rememberSaveable { mutableStateOf(false) }
     var infinitePattern by rememberSaveable { mutableStateOf(InfinitePaper().template) }
     var paperColor by rememberSaveable { mutableStateOf("white") }
+    var paperPicked by rememberSaveable { mutableStateOf(false) }
     var pageSize by rememberSaveable { mutableStateOf(NewNotePage.DEFAULT_SIZE) }
     var landscape by rememberSaveable { mutableStateOf(false) }
     var sheetTab by rememberSaveable { mutableStateOf("General") }
+    var cover by rememberSaveable { mutableStateOf("") }
+    var coverOpen by rememberSaveable { mutableStateOf(false) }
+    var coverShelf by rememberSaveable { mutableStateOf("general") }
+    var coverNoteId by rememberSaveable { mutableStateOf<String?>(null) }
+    /** A notebook as its card shows it: its cover, or its page. */
+    val notePreview: @Composable (String, Modifier) -> Unit = { id, modifier ->
+        val chosen = notebooks.firstOrNull { it.id == id }?.cover.orEmpty()
+        if (chosen.isEmpty()) thumbnail(id, modifier) else NotebookCover(chosen, modifier, coverPicture)
+    }
     // One tap on Create makes one note, however fast the second comes.
     var creating by remember { mutableStateOf(false) }
     // Resolved when shown, so the message is in the current app language.
@@ -230,8 +244,7 @@ fun NotebookHome(
     val nextCanvasName = stringResource(Res.string.home_default_canvas_name, liveNotes.size + 1)
     val newNote = { infinite: Boolean ->
         draftName = if (infinite) nextCanvasName else nextNotebookName; selection = "blank"; infiniteCanvas = infinite; infinitePattern = InfinitePaper().template
-        // In the dark theme a first-time notebook starts on Folio's ink-green paper (#1E2B28, a custom colour, so no format change); any colour picked before is kept.
-        paperColor = if (com.allient.folio.FolioColors.dark && newNoteMemory.colour == "white") "#1E2B28" else newNoteMemory.colour; pageSize = newNoteMemory.sizeId; landscape = newNoteMemory.landscape; sheetTab = "General"; screen = "create"
+        paperColor = newNoteMemory.startColour(com.allient.folio.FolioColors.dark); paperPicked = newNoteMemory.picked; pageSize = newNoteMemory.sizeId; landscape = newNoteMemory.landscape; sheetTab = "General"; cover = ""; coverOpen = false; screen = "create"
     }
     val bounds = remember { mutableStateMapOf<String, Rect>() }
     var dragId by remember { mutableStateOf<String?>(null) }
@@ -266,7 +279,7 @@ fun NotebookHome(
     val showBooks = segment == "all" || segment == "books"
     val folderPreviews = remember(liveNotes, liveBooks, segment) { folderMosaicItems(liveNotes, liveBooks, segment) }
     val itemPreview: @Composable (FolderMosaicItem, Modifier) -> Unit = { item, modifier ->
-        if (item.isBook) bookCover(item.id, modifier) else thumbnail(item.id, modifier)
+        if (item.isBook) bookCover(item.id, modifier) else notePreview(item.id, modifier)
     }
     @Composable fun folderCount(id: String) = liveNotes.count { placed(it.folderId) == id && ((it.infinite && showCanvas) || (!it.infinite && showNotes)) } + (if (showBooks) liveBooks.count { placed(it.folderId) == id } else 0)
     @Composable fun countLabel(count: Int) = pluralStringResource(libraryCountPlural(segment), count, count)
@@ -345,21 +358,22 @@ fun NotebookHome(
                     "create" -> if (infiniteCanvas) NewCanvasSheet(draftName, { draftName = it }, infinitePattern, { infinitePattern = it }, canvasOpeningZoom, onCanvasOpeningZoom,
                         colourBook = PaperColourBook(newNoteMemory, onNewNoteMemory), colourPicker = colourPicker,
                         onClose = { changeScreen("home") },
-                        onCreate = { if (draftName.isNotBlank() && !creating) { creating = true; onCreate(draftName.trim(), infinitePattern, currentFolder?.id, true, "", 0f) { ok ->
+                        onCreate = { if (draftName.isNotBlank() && !creating) { creating = true; onCreate(draftName.trim(), infinitePattern, currentFolder?.id, true, "", 0f, "") { ok ->
                             creating = false
                             // A custom colour is kept as a recent only once the canvas exists.
                             if (ok) { screen = "home"; onNewNoteMemory { it.withRecent(InfinitePaper.parse(infinitePattern)?.color.orEmpty()) } } } } })
-                    else NewNoteSheet(draftName, { draftName = it }, selection, { selection = it }, paperColor, { paperColor = it }, pageSize, { pageSize = it }, landscape, { landscape = it }, sheetTab, { sheetTab = it },
+                    else NewNoteSheet(draftName, { draftName = it }, selection, { selection = it }, paperColor, { paperColor = it; paperPicked = true }, pageSize, { pageSize = it }, landscape, { landscape = it }, sheetTab, { sheetTab = it },
                         pagePreview ?: templatePreview?.let { draw -> { id, _, _, modifier -> draw(id, modifier) } }, ownTemplates,
                         onClose = { changeScreen("home") },
-                        onCreate = { if (draftName.isNotBlank() && !creating) { creating = true; onCreate(draftName.trim(), selection, currentFolder?.id, false, PagePaper.stored(paperColor), NewNotePage.pageAspect(pageSize, landscape)) { ok ->
+                        onCreate = { if (draftName.isNotBlank() && !creating) { creating = true; onCreate(draftName.trim(), selection, currentFolder?.id, false, PagePaper.stored(paperColor), NewNotePage.pageAspect(pageSize, landscape), cover) { ok ->
                             creating = false
                             // The choices are kept once the note exists, with a custom colour among the recent ones.
-                            if (ok) { screen = "home"; onNewNoteMemory { it.copy(colour = paperMenuId(paperColor), sizeId = pageSize, landscape = landscape).withRecent(PagePaper.stored(paperColor)) } } } } },
-                        colourBook = PaperColourBook(newNoteMemory, onNewNoteMemory), colourPicker = colourPicker, profession = preferences.profession)
+                            if (ok) { screen = "home"; onNewNoteMemory { it.created(if (paperPicked) paperMenuId(paperColor) else null, pageSize, landscape) } } } } },
+                        colourBook = PaperColourBook(newNoteMemory, onNewNoteMemory), colourPicker = colourPicker, profession = preferences.profession,
+                        covers = if (onCover == null) null else NewNoteCovers(cover, { cover = it }, coverOpen, { coverOpen = it }, coverShelf, { coverShelf = it }, ownCovers, coverPicture))
                     "trash" -> TrashScreen(trashItems, preferences.trashRetentionDays, now(), formatDate, preview = { item, modifier ->
                         when (item.kind) {
-                            "note" -> thumbnail(item.id, modifier.padding(3.dp))
+                            "note" -> notePreview(item.id, modifier.padding(3.dp))
                             "book" -> bookCover(item.id, modifier)
                             else -> settings.folders.firstOrNull { it.id == item.id }?.let { FolderArtwork(it.color, it.style, Modifier.fillMaxWidth(.85f).aspectRatio(1.35f)) }
                         }
@@ -514,7 +528,7 @@ fun NotebookHome(
                                                             onLongClick = { if (selecting) toggle(entry.key) else detailsNoteId = note.id }))
                                                         .testTag("notebook-${note.id}").semantics { contentDescription = openLabel },
                                                     mark, highlighted = dragArmedId == note.id) {
-                                                    thumbnail(note.id, Modifier.fillMaxSize().padding(if (grid) 8.dp else 3.dp))
+                                                    notePreview(note.id, Modifier.fillMaxSize().padding(if (grid) 8.dp else 3.dp))
                                                     if (grid) {
                                                         TileBadge(pages, Modifier.align(Alignment.BottomStart))
                                                         TileBadge(stringResource(if (note.infinite) Res.string.home_badge_canvas else Res.string.home_badge_note), Modifier.align(Alignment.TopStart), filled = note.infinite, tag = "notebook-kind-${note.id}")
@@ -619,8 +633,8 @@ fun NotebookHome(
     detailsNoteId?.let { id -> liveNotes.firstOrNull { it.id == id }?.let { note ->
         LibraryDetailsDialog(note.title, if (note.infinite) stringResource(Res.string.home_details_infinite) else pluralStringResource(Res.plurals.home_details_pages, note.pageCount, note.pageCount, note.currentPage),
             stringResource(if (note.infinite) Res.string.home_type_infinite_notebook else Res.string.home_type_notebook), note.dateLabel,
-            preview = { modifier -> thumbnail(note.id, modifier) }, onDismiss = { detailsNoteId = null },
-            actions = listOf(
+            preview = { modifier -> notePreview(note.id, modifier) }, onDismiss = { detailsNoteId = null },
+            actions = listOfNotNull(
                 DetailAction(Symbol.Open, stringResource(Res.string.home_open), "open") { detailsNoteId = null; onOpen(id) },
                 DetailAction(Symbol.Trash, stringResource(Res.string.home_delete), "delete") { detailsNoteId = null; deleteId = id },
                 DetailAction(Symbol.Folder, stringResource(Res.string.home_move), "move") { detailsNoteId = null; moveId = id },
@@ -628,8 +642,15 @@ fun NotebookHome(
                 DetailAction(Symbol.Rename, stringResource(Res.string.home_rename), "rename") { detailsNoteId = null; renameTitle = note.title; renameId = id },
                 DetailAction(Symbol.Share, stringResource(Res.string.home_share_export), "share-and-export") { detailsNoteId = null; exportId = id },
                 DetailAction(Symbol.Star, stringResource(if (note.favorite) Res.string.home_unfavorite else Res.string.home_favorites_action), if (note.favorite) "unfavorite" else "favorites", active = note.favorite) { onFavorite(id) },
+                if (onCover == null) null else DetailAction(Symbol.Cover, stringResource(if (note.cover.isEmpty()) Res.string.cover_add else Res.string.cover_change), "cover") { detailsNoteId = null; coverNoteId = id },
             ))
     } }
+    coverNoteId?.let { id -> liveNotes.firstOrNull { it.id == id }?.let { note ->
+        CoverDialog(stringResource(if (note.cover.isEmpty()) Res.string.cover_add else Res.string.cover_change), note.cover, ownCovers, coverPicture, preferences.profession,
+            onDone = { choice -> coverNoteId = null; if (choice != note.cover) onCover?.invoke(id, choice) }, onDismiss = { coverNoteId = null })
+    } }
+    // After the first-run questions, and only over the library itself.
+    if (whatsNew && screen == "home" && professionPromptReady && preferences.profession != com.allient.folio.Professions.UNSET) WhatsNewDialog(appVersion, onWhatsNewSeen)
     detailsBookId?.let { id -> liveBooks.firstOrNull { it.id == id }?.let { book ->
         LibraryDetailsDialog(book.title, listOfNotNull(book.author.takeIf { it.isNotBlank() }, if (book.format == "pdf") pluralStringResource(Res.plurals.home_page_count, book.pageCount, book.pageCount) else null,
                 stringResource(Res.string.home_percent_read, "${(book.progress * 100).roundToInt()}%")).joinToString(" · "),

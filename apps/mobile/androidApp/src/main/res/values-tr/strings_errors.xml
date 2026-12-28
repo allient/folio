@@ -93,4 +93,5 @@
     <string name="error_handwriting_language">Bu dilde el yazısı desteklenmiyor.</string>
     <string name="error_template_page">Buraya şablon eklenemez: içe aktarılan sayfa resmi şablonu gizler veya sayfada zaten 10 katman var.</string>
     <string name="error_custom_template_limit">En fazla %1$d şablonunuz olabilir. Yenisini eklemek için birini silin.</string>
+    <string name="error_custom_cover_limit">En fazla %1$d kapağınız olabilir. Yenisini eklemek için birini silin.</string>
 </resources>

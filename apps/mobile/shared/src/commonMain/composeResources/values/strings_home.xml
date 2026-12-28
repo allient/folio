@@ -609,4 +609,29 @@
     <string name="paper_colour_cancel">Cancel</string>
     <string name="paper_colour_delete_title">Delete “%1$s”?</string>
     <string name="paper_colour_delete_detail">Notes, pages and canvases that use this colour keep it. Only the saved colour and its name are removed from the list.</string>
+
+    <!-- Notebook covers and What's new -->
+    <string name="cover_tile">Cover</string>
+    <string name="cover_paper_tile">Paper</string>
+    <string name="cover_add">Add cover</string>
+    <string name="cover_change">Change cover</string>
+    <string name="cover_none">No cover</string>
+    <string name="cover_name">%1$s, cover %2$d</string>
+    <string name="cover_own_name">Your cover %1$d</string>
+    <string name="cover_shelf_own">Yours</string>
+    <string name="cover_shelf_general">General</string>
+    <string name="cover_shelf_colour">Colour</string>
+    <string name="cover_shelf_food">Food</string>
+    <string name="cover_shelf_nature">Nature</string>
+    <string name="cover_shelf_art">Art</string>
+    <string name="cover_shelf_illustration">Illustration</string>
+    <string name="cover_delete_title">Delete this cover?</string>
+    <string name="cover_delete_detail">Notebooks that use it keep it.</string>
+    <string name="whats_new_title">What’s new</string>
+    <string name="about_whats_new">What’s new in this version</string>
+    <string name="whats_new_close">Got it</string>
+    <string name="whats_new_covers">Give a notebook a cover: choose one of 178 when you create it.</string>
+    <string name="whats_new_covers_existing">Notebooks you already have can get one too: ▾ on the card, then Add cover.</string>
+    <string name="whats_new_covers_own">Use a photo or a picture of your own as a cover.</string>
+    <string name="whats_new_dark">Dark theme: every window is now easy to read, the pen pressure curves too.</string>
 </resources>
