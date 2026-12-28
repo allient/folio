@@ -304,7 +304,7 @@ fun NotebookHome(
         val wide = maxWidth >= 720.dp
         val screenWidth = maxWidth
         val sidebarShown = wide && sidebarPinned && screen in setOf("home", "trash", "preferences", "about")
-        val compactBar = (if (sidebarShown) maxWidth - 265.dp else maxWidth) < 560.dp
+        val compactBar = (if (sidebarShown) maxWidth - SidebarWidth - SidebarLine else maxWidth) < 560.dp
         LaunchedEffect(wide) { if (wide) drawerOpen = false }
         val sidebarKey = when {
             screen == "trash" || screen == "preferences" || screen == "about" -> screen
@@ -332,8 +332,8 @@ fun NotebookHome(
         }
         Row(Modifier.fillMaxSize()) {
             if (sidebarShown) {
-                sidebar(Modifier.width(264.dp).fillMaxHeight())
-                Box(Modifier.width(1.dp).fillMaxHeight().background(HomeHairline))
+                sidebar(Modifier.width(SidebarWidth).fillMaxHeight())
+                Box(Modifier.width(SidebarLine).fillMaxHeight().background(HomeHairline))
             }
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 when (screen) {
@@ -457,18 +457,12 @@ fun NotebookHome(
                             val gap = if (!grid) 12.dp else if (compact) 14.dp else 22.dp
                             // Tablet cards are at least 136 dp: 4 columns beside the sidebar on a 13" iPad instead of 5 small ones with an empty last column.
                             val cell = if (compact) 100.dp else 136.dp
-                            // On a screen with the sidebar, cards keep the size they have beside it whether it shows or not: hiding it
-                            // adds columns instead of shrinking every card.
-                            val sized = if (wide) screenWidth - 265.dp else maxWidth
-                            val sizedColumns = ((sized - pad * 2 + gap) / (cell + gap)).toInt().coerceAtLeast(2)
-                            val tile = (sized - pad * 2 - gap * (sizedColumns - 1)) / sizedColumns
-                            val columns = if (grid) ((maxWidth - pad * 2 + gap) / (tile + gap)).toInt().coerceAtLeast(2) else if (maxWidth >= 720.dp) 2 else 1
-                            // The grid is as wide as its columns of fixed cards, so a narrower window leaves room on the right, never squeezed cards.
-                            val gridWidth = if (grid && wide) minOf(maxWidth, tile * columns + gap * (columns - 1) + pad * 2) else maxWidth
+                            val cards = libraryGrid(maxWidth, screenWidth, wide, cell, pad, gap)
+                            val columns = if (grid) cards.columns else if (maxWidth >= 720.dp) 2 else 1
                             val itemSections = sections.count { it.key != "folders" && it.key != "parent" }
                             if (segment == "boards" && onOpenBoard != null) BoardsGrid(boards.filter { query.isEmpty() || it.title.contains(query, true) },
                                 grid, columns, pad, gap, boardPreview, formatDate, onOpenBoard, onRenameBoard, onDeleteBoard)
-                            else LazyVerticalGrid(columns = GridCells.Fixed(columns), modifier = Modifier.fillMaxHeight().width(gridWidth).testTag("notebook-grid"), contentPadding = PaddingValues(start = pad, end = pad, top = 4.dp, bottom = 112.dp),
+                            else LazyVerticalGrid(columns = GridCells.Fixed(columns), modifier = Modifier.fillMaxSize().testTag("notebook-grid"), contentPadding = PaddingValues(start = pad, end = pad, top = 4.dp, bottom = 112.dp),
                                 horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(if (grid) 16.dp else 8.dp)) {
                                 sections.forEach { section ->
                                     val limit = if (grid) columns else columns * 4
@@ -552,10 +546,9 @@ fun NotebookHome(
                                     // Folded in grid view, a section is one row that scrolls sideways through all its items, so
                                     // nothing needs Unfold to be reached; Unfold still shows the whole section as a grid.
                                     if (grid && !open) item(key = "row-${section.key}", span = { GridItemSpan(maxLineSpan) }) {
-                                        val tileWidth = if (wide) tile else (maxWidth - pad * 2 - gap * (columns - 1)) / columns
-                                        LazyRow(Modifier.requiredWidth(gridWidth).testTag("section-row-${section.key}"), contentPadding = PaddingValues(horizontal = pad),
+                                        LazyRow(Modifier.requiredWidth(maxWidth).testTag("section-row-${section.key}"), contentPadding = PaddingValues(horizontal = pad),
                                             horizontalArrangement = Arrangement.spacedBy(gap)) {
-                                            items(section.entries, key = { it.key }) { entry -> Box(Modifier.width(tileWidth)) { entryTile(entry) } }
+                                            items(section.entries, key = { it.key }) { entry -> Box(Modifier.width(cards.tile)) { entryTile(entry) } }
                                         }
                                     }
                                     else items(if (open) section.entries else section.entries.take(limit), key = { it.key }) { entry -> entryTile(entry) }
