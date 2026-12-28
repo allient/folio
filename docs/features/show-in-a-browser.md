@@ -40,6 +40,7 @@ A sign at the bottom of Folio says that notes are being shown, with **Stop**. No
 - The page on the website and the Folio on a tablet can be of different ages. New fields and questions are only added: without `edit` in the list the page offers no changes, and it never asks an older Folio something new.
 - A file comes with the `ADD` question: its size and JSON with `name`, `as` (`book`, `notebook`, `editable`, `folio`) and `folder`. The answer is 0 refused, 1 added, 2 a whole library. Only a Folio that says `add` in its list is asked; an older one gets books with `BOOK`.
 - `FILE` asks for a download: the kind, the id and, for a PDF, optionally the numbers of the pages (`pdf\n<id>\n0,2,3`, counted from 0). A number the note does not have refuses the whole request. `THUMB` takes `<id>\n<page>` for the picture of one page. Only a Folio that says `pick` in its list is asked for either.
+- A notebook with a cover has `cover` in the list: a mark that changes with the cover. The page then asks for `COVER` with the note's id, as for a book, and gets the whole book as a picture with see-through corners.
 - Pages are drawn by the device with the code of the exports and sent as WebP, so ink looks the same everywhere. Only pages that changed and are on the browser's screen are sent.
 
 ## Security

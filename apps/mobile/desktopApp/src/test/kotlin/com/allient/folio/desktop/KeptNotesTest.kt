@@ -38,7 +38,7 @@ class KeptNotesTest {
         return Mirrored("Tablet", FeedHead(news[0].text), listOf(MirroredNote(outline, outline.pages.associate { (id, name) ->
             val bytes = feed.page(now, "n", id)!!; kept.putPage(name, bytes)
             name to MirroredPage(outline.page(bytes, media.path) { }, emptySet())
-        })))
+        }, media)))
     }
     private fun ids() = kept.load(media).notes.single().notebook.pages.map { it.id }
 

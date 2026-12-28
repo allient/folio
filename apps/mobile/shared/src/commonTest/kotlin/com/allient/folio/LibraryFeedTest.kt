@@ -75,6 +75,21 @@ class LibraryFeedTest {
         assertNotEquals(outline.pages[0], again.pages[0])
     }
 
+    @Test fun aCoverTravelsAndAnOwnPictureOnlyByItsName() {
+        age["/data/cover.jpg"] = "1"
+        val own = one.copy(coverImage = "/data/cover.jpg")
+        val before = news(library(one, two)).outlines().first { it.note.id == "one" }; assertNull(before.cover)
+        val told = news(library(own, two)).also { all -> assertFalse(all.any { "/data/" in it.text }) }.outlines().single()
+        assertEquals(before.pages, told.pages, "no page is sent again")
+        assertEquals("/data/cover.jpg", feed.file(library(own, two), told.cover!!))
+        assertNull(feed.file(library(own.copy(deletedAt = 9), two), told.cover!!))
+        // Another cover: the picture is not given any more.
+        val drawn = one.copy(cover = "art:coffee"); val next = news(library(drawn, two)).outlines().single()
+        assertEquals("art:coffee" to null, next.note.cover to next.cover); assertNull(feed.file(library(drawn, two), told.cover!!))
+        assertNull(news(library(one.copy(coverImage = "/data/lost.jpg"), two)).outlines().single().cover)
+        assertFails { FeedOutline("""{"note":{"id":"n"},"pages":[],"cover":"../x"}""") }
+    }
+
     @Test fun nothingIsGivenThatIsNotShared() {
         val files = mutableListOf<String>()
         feed.begin()

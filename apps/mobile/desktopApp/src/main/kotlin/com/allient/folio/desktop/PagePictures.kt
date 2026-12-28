@@ -13,7 +13,9 @@ import org.jetbrains.skia.Picture
 import org.jetbrains.skia.PictureRecorder
 import org.jetbrains.skia.RTreeFactory
 import org.jetbrains.skia.Rect
+import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.Surface
+import java.io.File
 import kotlin.math.roundToInt
 
 /** Every page is recorded this many units wide and scaled when shown. */
@@ -58,6 +60,23 @@ internal class PagePictures {
         return recorder.finishRecordingAsPicture()
     }
 
+    /** Covers of the person's own, by the place of the file, which is named after its content. */
+    private val covers = lru<String, Image>(100)
+    fun coverReady(path: String): Image? = synchronized(covers) { covers[path] }
+
+    /** The cover picture at [path], no larger than a card needs, or null when it is missing or not a picture. */
+    suspend fun cover(path: String): Image? = coverReady(path) ?: withContext(Dispatchers.Default) {
+        workers.withPermit {
+            runCatching {
+                val whole = Image.makeFromEncoded(File(path).readBytes())
+                val scale = minOf(1f, COVER_EDGE / maxOf(whole.width, whole.height))
+                val surface = Surface.makeRasterN32Premul((whole.width * scale).roundToInt().coerceAtLeast(1), (whole.height * scale).roundToInt().coerceAtLeast(1))
+                surface.canvas.drawImageRect(whole, Rect.makeWH(whole.width.toFloat(), whole.height.toFloat()), Rect.makeWH(surface.width.toFloat(), surface.height.toFloat()), SamplingMode.MITCHELL, null, true)
+                surface.makeImageSnapshot()
+            }.getOrNull()?.also { synchronized(covers) { covers[path] = it } }
+        }
+    }
+
     private fun small(note: Notebook, width: Int) = "${note.pages.first().id}/$width"
 
     /** The small picture of [note] if it is made already, so that a card seen before never blinks. */
@@ -92,6 +111,7 @@ internal class PagePictures {
     }
 
     companion object {
+        private const val COVER_EDGE = 720f
         /** What a page covers, in page units: the page itself, or everything on an infinite canvas. */
         fun bounds(page: NotebookPage, ratio: Float): Rect {
             if (!page.template.startsWith("inf-")) return Rect(0f, 0f, PAGE_UNITS, PAGE_UNITS * ratio)

@@ -99,6 +99,25 @@ class BrowserShareTest {
         for (wrong in listOf("shown\n3", "shown\nx", "other\n0")) assertEquals(wrong, ViewReply.NONE, ask(ViewAsk.THUMB, wrong)!!.kind)
     }
 
+    @Test fun aNotebookWithACoverShowsItAsABook() {
+        val folder = File(context.filesDir, "media/browser-share-test").apply { mkdirs() }
+        try {
+            val own = File(folder, "secret-name.png").apply { outputStream().use { out -> android.graphics.Bitmap.createBitmap(300, 200, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.RED) }.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out) } }
+            fun told(note: Notebook): JSONObject {
+                share.update(listOf(note), library, null); share.show(null)
+                val text = share.news().first { it.kind == ViewReply.LIBRARY }.text(); assertFalse("secret" in text)
+                return JSONObject(text).getJSONArray("notes").getJSONObject(0)
+            }
+            fun picture() = ask(ViewAsk.COVER, "shown")!!.let { assertEquals(ViewReply.THUMB, it.kind); val bytes = it.body().use { from -> from.readBytes() }; android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }
+            assertFalse(told(shown).has("cover")); assertEquals(ViewReply.NONE, ask(ViewAsk.COVER, "shown")!!.kind)
+            val drawn = told(shown.copy(cover = "art:coffee")).getString("cover")
+            picture().run { assertEquals(360, width); assertEquals(509, height); assertEquals("a round corner", 0, android.graphics.Color.alpha(getPixel(width - 1, 0))) }
+            assertTrue(drawn != told(shown.copy(coverImage = own.path)).getString("cover"))
+            picture().getPixel(200, 250).let { assertTrue(android.graphics.Color.red(it) > 200 && android.graphics.Color.green(it) < 60) }
+            assertFalse(told(shown.copy(cover = "art:coffee", infiniteCanvas = true)).has("cover")); assertEquals(ViewReply.NONE, ask(ViewAsk.COVER, "shown")!!.kind)
+        } finally { folder.deleteRecursively() }
+    }
+
     @Test fun onlyBooksAreTakenAndTheirNamesNeverLeaveTheFolder() {
         share.update(listOf(shown), library, null); share.show(null)
         for (name in listOf("photo.png", "book.pdf.exe", "pdf")) assertNull(name, share.expectBook(name, 10))
