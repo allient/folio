@@ -62,6 +62,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-process:2.12.0-rc01")
 
     implementation(libs.androidx.activity.compose)
+    // Compose 1.13 brings 1.1.0, which closes the app when a menu or dialog goes away during a Back gesture (BackGestureTest).
+    implementation(libs.androidx.navigationevent)
     implementation(libs.androidx.core.ktx)
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
