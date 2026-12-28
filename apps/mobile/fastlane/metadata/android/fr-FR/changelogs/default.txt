@@ -1,7 +1,7 @@
-Folio 1.0.63
+Folio 1.0.64
+- La bibliothèque remplit toute la largeur des grands écrans.
 - Un zoom fort sur grande tablette ne ferme plus Folio.
 - Les petites lettres ne perdent plus de morceaux quand le stylet est léger.
 - Nouveau : panneau web à côté de la note, orthographe du manuscrit et dossier de synchronisation pour Syncthing.
 - Nouveau : Folio en turc. La recherche dans un carnet trouve le manuscrit.
 - Les assistants de l'ordinateur lisent les surlignages et suggèrent des ajouts, si vous l'autorisez.
-- Le PDF continu garde son zoom.

@@ -1,7 +1,7 @@
-Folio 1.0.63
+Folio 1.0.64
+- The library now fills the whole width of large screens.
 - Zooming in far on a large tablet no longer closes Folio.
 - Small letters no longer lose pieces when the pen is light.
 - New: web panel beside your note, Check spelling for handwriting, and a sync folder for Syncthing.
 - New: Folio in Turkish. Search inside a notebook finds handwriting.
 - Assistants on your computer can read book highlights and suggest additions, if you allow it.
-- PDF scroll remembers its zoom.
