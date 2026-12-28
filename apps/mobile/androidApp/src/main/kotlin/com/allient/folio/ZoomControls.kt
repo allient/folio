@@ -71,7 +71,7 @@ internal fun ZoomLevelRow(levels: List<Float>, current: Float, onPick: (Float) -
                 .clickable(role = Role.Button) { onPick(level) }.semantics { selected = chosen },
                 contentAlignment = Alignment.Center) {
                 Text(percent(level), fontSize = 12.sp, fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (chosen) Color.White else ChromeInk, maxLines = 1)
+                    color = if (chosen) FolioColors.OnAccent else ChromeInk, maxLines = 1)
             }
         }
     }
@@ -81,6 +81,6 @@ internal fun ZoomLevelRow(levels: List<Float>, current: Float, onPick: (Float) -
 private fun StepButton(icon: InkIcon, label: String, enabled: Boolean, onClick: () -> Unit) {
     Surface(onClick = onClick, enabled = enabled, shape = CircleShape, color = FolioColors.Surface, border = BorderStroke(1.dp, ChromeLine),
         modifier = Modifier.size(48.dp).semantics { contentDescription = label }) {
-        Box(contentAlignment = Alignment.Center) { InkSymbol(icon, color = if (enabled) ChromeInk else Color(0xFFCCCCCC)) }
+        Box(contentAlignment = Alignment.Center) { InkSymbol(icon, color = if (enabled) ChromeInk else FolioColors.Disabled) }
     }
 }

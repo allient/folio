@@ -136,11 +136,11 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                     onRenameBoard = boards::rename, onDeleteBoard = boards::delete,
                     boardPreview = { id, modifier -> boardList.firstOrNull { it.id == id }?.let { BoardPicture(boards, it.id, it.updatedAt, modifier) } },
                     onOpen = { id -> core.markOpened(id); onOpen(id) },
-                    onCreate = { name, template, folder, infinite, colour, aspect, done ->
+                    onCreate = { name, template, folder, infinite, colour, aspect, cover, done ->
                         val own = template.removePrefix(NewNotePage.CUSTOM_PREFIX).takeIf { template.startsWith(NewNotePage.CUSTOM_PREFIX) }
                         val page = if (own == null) NotebookPage(template = template, paperColor = colour)
                             else templates.page(own, NotebookPage(paperColor = colour))
-                        val created = Notebook(title = name, pages = listOf(page), folderId = folder, infiniteCanvas = infinite, pageAspect = aspect)
+                        val created = Notebook(title = name, pages = listOf(page), folderId = folder, infiniteCanvas = infinite, pageAspect = aspect).withCover(cover)
                         core.saveNotes(core.notebooks + created)
                         analytics.event("notebook_created", "kind", if (infinite) "canvas" else "pages")
                         done(true)
@@ -152,6 +152,7 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                         else if (kind == "book") ids.forEach(books::trash)
                         else if (kind == "folder") core.updateLibrary(ids.fold(core.library) { library, id -> LibraryTrash.trashFolder(library, id, now) })
                     },
+                    onCover = { id, choice -> change(id) { it.withCover(choice).copy(updatedAt = nowMillis()) } },
                     onFavorite = { id -> change(id) { it.copy(favorite = !it.favorite, updatedAt = nowMillis()) } },
                     onMove = { id, folder -> change(id) { it.copy(folderId = folder, updatedAt = nowMillis()) } },
                     onCover = { id, cover -> change(id) { it.copy(cover = cover, updatedAt = nowMillis()) } },

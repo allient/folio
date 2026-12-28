@@ -66,11 +66,11 @@ internal fun ReaderColors(selected: Int, modifier: Modifier = Modifier, swatch: 
         val customColor = stringResource(R.string.reader_custom_color)
         val pickCustom = stringResource(R.string.reader_pick_custom_color)
         Box(Modifier.size(swatch.dp).testTag("reader-color-custom").semantics { contentDescription = customColor }.clip(CircleShape)
-            .background(Brush.sweepGradient(listOf(Color(0xFFFF6B6B), Color(0xFFFFD85A), Color(0xFF6BD68B), Color(0xFF5AB8FF), Color(0xFFB07CFF), Color(0xFFFF6B6B))))
+            .background(Brush.sweepGradient(FolioColors.ColourWheel))
             .border(1.dp, ink.copy(alpha = .18f), CircleShape).clickable(onClickLabel = pickCustom, role = Role.Button) { picker = true },
             contentAlignment = Alignment.Center) {
-            Box(Modifier.size((swatch * .5f).dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                LucideGlyph(Lucide.Plus, Modifier.size((swatch * .36f).dp), Color(0xFF1E2B28))
+            Box(Modifier.size((swatch * .5f).dp).clip(CircleShape).background(FolioColors.Page), contentAlignment = Alignment.Center) {
+                LucideGlyph(Lucide.Plus, Modifier.size((swatch * .36f).dp), FolioColors.OnPage)
             }
         }
     }
@@ -117,8 +117,8 @@ internal fun ReaderMarkEditor(
                 }
                 // Actions
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onDelete, colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFB3261E)), modifier = Modifier.testTag("reader-mark-delete")) {
-                        InkSymbol(InkIcon.Trash, Modifier.size(18.dp), Color(0xFFB3261E)); Text(stringResource(R.string.reader_delete), Modifier.padding(start = 6.dp))
+                    TextButton(onClick = onDelete, colors = ButtonDefaults.textButtonColors(contentColor = FolioColors.Danger), modifier = Modifier.testTag("reader-mark-delete")) {
+                        InkSymbol(InkIcon.Trash, Modifier.size(18.dp), FolioColors.Danger); Text(stringResource(R.string.reader_delete), Modifier.padding(start = 6.dp))
                     }
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = onCancel) { Text(stringResource(R.string.reader_cancel), color = ink) }

@@ -11,23 +11,20 @@ package com.allient.folio
 data class NewNoteMemory(
     val colour: String = "white", val sizeId: String = NewNotePage.DEFAULT_SIZE, val landscape: Boolean = false,
     val recents: List<String> = emptyList(), val names: Map<String, String> = emptyMap(),
+    /** Whether the person chose [colour]. Until then a note starts on the paper of the theme, which is never kept as a choice. */
+    val picked: Boolean = colour != "white" && colour != DARK_START,
 ) {
+    /** The paper a new note starts on: the one chosen last, else white, or ink green in the [dark] theme. */
+    fun startColour(dark: Boolean): String = if (picked) colour else if (dark) DARK_START else "white"
+
+    /** The memory after a note was made. [chosen] is its paper colour when the person picked it, null when it was the theme's. */
+    fun created(chosen: String?, sizeId: String, landscape: Boolean): NewNoteMemory {
+        val made = copy(sizeId = sizeId, landscape = landscape)
+        return if (chosen == null) made else made.copy(colour = chosen, picked = true).withRecent(chosen)
+    }
+
     /** Every saved colour as the menus list it: the named ones first, then the recents, each in its own newest-first order. */
     val saved: List<String> get() = recents.filter { it in names } + recents.filter { it !in names }
-
-    /** The paper a new notebook starts with. In the dark theme an untouched choice is Folio's ink-green paper, in the light one white. */
-    fun startColour(dark: Boolean): String = when {
-        dark && colour == "white" -> THEME_DARK
-        // Versions up to 1.0.62 kept the dark theme's own start as if it had been picked, and every later notebook was dark.
-        !dark && colour == THEME_DARK -> "white"
-        else -> colour
-    }
-
-    /** After a notebook on [chosen] paper was made. The dark theme's own start is not a choice, so it is not kept. */
-    fun afterNew(chosen: String, sizeId: String, landscape: Boolean, dark: Boolean): NewNoteMemory {
-        val next = copy(sizeId = sizeId, landscape = landscape)
-        return if (dark && chosen.equals(THEME_DARK, ignoreCase = true)) next.copy(colour = "white") else next.copy(colour = chosen).withRecent(chosen)
-    }
 
     /** What [hex] is called: its name, else the hex itself. */
     fun nameOf(hex: String): String = names[PagePaper.stored(hex)] ?: hex
@@ -57,8 +54,8 @@ data class NewNoteMemory(
     }
 
     companion object {
-        /** The paper of a new notebook in the dark theme when nothing was picked: a custom colour, so no format change. */
-        const val THEME_DARK = "#1E2B28"
+        /** The ink-green paper of the dark theme: a custom colour, so no format change. */
+        const val DARK_START = "#1E2B28"
         const val MAX_RECENTS = 8
         const val MAX_SAVED = 12
         const val MAX_NAME = 24
@@ -84,7 +81,8 @@ data class NewNoteMemory(
 
         fun encode(memory: NewNoteMemory): String {
             val names = memory.names.entries.joinToString(",") { (hex, name) -> "$hex:${escape(name)}" }
-            return "colour=${memory.colour};size=${memory.sizeId};landscape=${memory.landscape};recents=${memory.recents.joinToString(",")}" + if (names.isEmpty()) "" else ";names=$names"
+            return "colour=${memory.colour};size=${memory.sizeId};landscape=${memory.landscape};recents=${memory.recents.joinToString(",")}" + (if (names.isEmpty()) "" else ";names=$names") +
+                if (memory.picked && !NewNoteMemory(memory.colour).picked) ";picked=true" else ""
         }
 
         /** Reads [encode]'s text (or the older one with no names); whatever is not a known colour, size or yes/no falls back to the default. */
@@ -101,7 +99,9 @@ data class NewNoteMemory(
                 val name = unescape(parts[1]).replace('\n', ' ').trim().take(MAX_NAME).trim()
                 if (hex in listed && name.isNotEmpty()) hex to name else null
             }.toMap()
-            return NewNoteMemory(colour, size, fields["landscape"] == "true", trim(listed, names), names)
+            // Up to 1.0.64 the dark theme's own paper was kept as if it had been chosen, and then came back in the light theme.
+            val picked = fields["picked"] == "true" || NewNoteMemory(colour).picked
+            return NewNoteMemory(if (picked) colour else "white", size, fields["landscape"] == "true", trim(listed, names), names, picked)
         }
     }
 }

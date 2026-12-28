@@ -121,7 +121,7 @@ fun UpdateReadyBar(updates: PlayUpdates, modifier: Modifier = Modifier) {
                     Text(stringResource(R.string.main_update_later), color = FolioBrand.Cream.copy(alpha = 0.75f))
                 }
                 TextButton(onClick = updates::install, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.main_update_restart), color = FolioBrand.FoldMint, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.main_update_restart), color = FolioColors.OnInkAccent, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

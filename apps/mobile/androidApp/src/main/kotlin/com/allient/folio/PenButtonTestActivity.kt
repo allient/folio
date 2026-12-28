@@ -1,7 +1,7 @@
 package com.allient.folio
 
 import android.app.Activity
-import android.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
@@ -87,8 +87,8 @@ class PenButtonTestActivity : Activity() {
     ).filter { state and it.first != 0 }.joinToString("+") { it.second }.ifEmpty { "none" }
 
     private companion object {
-        val INK = Color.parseColor("#1E2B28")
-        val CREAM = Color.parseColor("#F6F1E6")
-        val SAGE = Color.parseColor("#2F7A68")
+        val INK get() = FolioColors.Ink.toArgb()
+        val CREAM get() = FolioColors.Sidebar.toArgb()
+        val SAGE get() = FolioColors.Sage.toArgb()
     }
 }

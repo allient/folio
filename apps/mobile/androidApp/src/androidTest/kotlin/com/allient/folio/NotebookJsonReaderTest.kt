@@ -33,7 +33,7 @@ class NotebookJsonReaderTest {
         )
         return Notebook(id = "n1", title = "Rich", updatedAt = 1_700_000_000_123, pages = listOf(page, NotebookPage(id = "p2")), tags = listOf("t1", "t2"),
             attachments = listOf(NoteAttachment("a1", "rec", "media/a.m4a", "audio/mp4", inkTimes = mapOf("s1" to 1200L))), folderId = "f1", favorite = true,
-            openedAt = 5, lastViewedPageId = "p2", createdAt = 7, pageAspect = .5625f, pins = listOf(CanvasPin("c1", "Pin", .1f, .2f, 1.5f)))
+            openedAt = 5, lastViewedPageId = "p2", createdAt = 7, pageAspect = .5625f, cover = "rose", coverImage = "/media/cover.jpg", pins = listOf(CanvasPin("c1", "Pin", .1f, .2f, 1.5f)))
     }
 
     private fun canvas() = Notebook(id = "c1", title = "Canvas", infiniteCanvas = true, canvasVersion = 1,

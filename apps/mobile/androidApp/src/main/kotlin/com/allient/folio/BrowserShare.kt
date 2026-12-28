@@ -54,6 +54,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -72,8 +74,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.allient.folio.home.FOLIO_DROP
-import com.allient.folio.home.NoteFolder
 import com.allient.folio.home.LibrarySettings
+import com.allient.folio.home.NoteFolder
+import com.allient.folio.home.coverPicture
 import com.allient.folio.home.folderTree
 import com.allient.folio.home.parentOf
 import com.allient.folio.home.withSubfolders
@@ -90,6 +93,7 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.util.UUID
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -240,6 +244,8 @@ internal class BrowserShare(private val context: Context, private val post: (() 
                 // To the minute, or every stroke would send the list again.
                 JSONObject().put("id", it.id).put("title", it.title).put("pages", it.pages.size).put("canvas", it.infiniteCanvas).put("at", it.updatedAt.toMinute()).put("shape", it.shape().toDouble())
                     .put("opened", it.openedAt.toMinute()).put("made", it.createdAt.toMinute()).put("favorite", it.favorite).put("folder", it.folderId?.takeIf(known::contains) ?: JSONObject.NULL)
+                    // Another one for another cover, and nothing about it: an own picture is a path.
+                    .apply { it.coverChoice()?.let { cover -> put("cover", Integer.toHexString(cover.hashCode())) } }
             }))
         // An older page does not look for these; a newer one without them offers no changes.
         if (only == null) json.put("edit", true).put("add", true).put("books", bookList(known))
@@ -287,7 +293,8 @@ internal class BrowserShare(private val context: Context, private val post: (() 
                     ViewReply(ViewReply.FOUND, JSONArray(now.visible().filter { note -> matchesAll(words, note.words()) }.map { it.id } +
                         if (now.only == null) now.books.filter { matchesAll(words, listOf(it.title, it.author)) }.map { it.id } else emptyList()).toString().toByteArray())
                 }
-                ViewAsk.COVER -> now.book(String(body))?.cover()?.let { ViewReply(ViewReply.THUMB, it.readBytes()) } ?: nothing
+                // Of a book, or of a notebook whose `cover` the list has.
+                ViewAsk.COVER -> String(body).let { id -> now.book(id)?.cover()?.readBytes() ?: now.note(id)?.coverChoice()?.let(::drawCover) }?.let { ViewReply(ViewReply.THUMB, it) } ?: nothing
                 ViewAsk.FILE -> String(body).lines().let { file(now, it[0], it.getOrElse(1) { "" }, it.getOrNull(2)) } ?: nothing
                 ViewAsk.CHANGE -> ViewReply(ViewReply.CHANGED, index = if (now.only == null && LibraryChange.read(String(body))?.let(::make) == true) 1 else 0)
                 else -> nothing
@@ -321,9 +328,14 @@ internal class BrowserShare(private val context: Context, private val post: (() 
     private fun Notebook.words() = listOf(title) + tags + this.pages.flatMap { page -> page.texts.map { it.text } + page.blocks.filter { it.kind == InkBlock.Sticky }.map { it.text } + page.outline }
 
     @Suppress("DEPRECATION")
-    private fun draw(note: Notebook, page: NotebookPage, scale: Float): ByteArray {
-        val bitmap = files.pagePicture(note, page, scale)
-        return try { ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.WEBP, 90, it) }.toByteArray() } finally { bitmap.recycle() }
+    private fun draw(note: Notebook, page: NotebookPage, scale: Float): ByteArray = webp(files.pagePicture(note, page, scale))
+    private fun webp(bitmap: Bitmap) = try { ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.WEBP, 90, it) }.toByteArray() } finally { bitmap.recycle() }
+
+    private fun Notebook.coverChoice(): String? = if (infiniteCanvas) null else NotebookCovers.choiceOf(this).ifEmpty { null }
+    /** The cover as a book with its rounded corners; the picture kept in memory is shared, so only the drawn one is let go. */
+    private fun drawCover(choice: String): ByteArray {
+        val own = NotebookCovers.ownImage(choice)?.let { NotebookImageStore.get(it, context.filesDir, true, COVER_WIDTH * 2) }?.asImageBitmap()
+        return webp(runBlocking { coverPicture(choice, COVER_WIDTH, own) }.asAndroidBitmap())
     }
 
     /** Reads a file made only for this and deletes it. */
@@ -339,6 +351,7 @@ internal class BrowserShare(private val context: Context, private val post: (() 
         const val SITE = "https://folio.allient.io"
         private const val PAGE_SCALE = 1.4f
         private const val THUMB_SCALE = .3f
+        private const val COVER_WIDTH = 360
         private const val MAX_COVER = 8L * 1024 * 1024
         const val READING_MS = 1000L
         /** The one that is running, for the reader, which is a screen of its own. */

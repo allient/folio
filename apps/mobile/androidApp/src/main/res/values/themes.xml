@@ -1,6 +1,15 @@
 <resources>
     <style name="FolioTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:colorAccent">#2F7A68</item>
-        <item name="android:windowBackground">#ECEEEF</item>
+        <item name="android:colorAccent">@color/folio_sage</item>
+        <item name="android:windowBackground">@color/folio_window</item>
+    </style>
+    <!-- The system's date and time pickers, in Folio's theme (CardEditor). -->
+    <style name="FolioPickerLight" parent="@android:style/Theme.Material.Light.Dialog">
+        <item name="android:colorAccent">@color/folio_sage_light</item>
+        <item name="android:colorBackgroundFloating">@color/folio_picker_light</item>
+    </style>
+    <style name="FolioPickerDark" parent="@android:style/Theme.Material.Dialog">
+        <item name="android:colorAccent">@color/folio_sage_dark</item>
+        <item name="android:colorBackgroundFloating">@color/folio_picker_dark</item>
     </style>
 </resources>

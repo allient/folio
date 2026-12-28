@@ -43,6 +43,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 
 **Pages, or no edges at all**
 - 93 page templates, from lined, ruled with margin and Cornell to planners, SWOT, Kanban, guitar tab and sports courts, and your own picture or PDF page.
+- Covers for your notebooks: 178 to choose from (drawings, cloth colours and classic paintings), or a picture of your own.
 - Tools for what you do. Tell Folio once (students, medicine, design, software, architecture, engineering, science, teaching, business, music) and your field's templates, stamps and symbols come first:
   - **Medicine:** ECG paper, SOAP and history-and-physical notes, drug cards and lab fishbones; anatomy stickers; clinical symbols (↑ ↓ Δ ℞ c̄ s̄).
   - **Design and software:** phone, tablet, desktop and watch wireframes, Crazy 8s, journey maps, system design, API and bug-report sheets; code blocks with line numbers and coloured keywords.

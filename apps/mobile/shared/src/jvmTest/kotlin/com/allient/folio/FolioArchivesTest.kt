@@ -40,6 +40,13 @@ class FolioArchivesTest {
         assertContentEquals(picture.readBytes(), File(read.pages[0].images.single().path).readBytes())
     }
 
+    @Test fun aNotebookBringsItsCover() {
+        val picture = File(media, "cover.jpg").apply { writeBytes(ByteArray(90_000) { (it * 7).toByte() }) }
+        val read = archives.read(archives.export(Notebook(title = "Heart").withCover("own:" + picture.path))).notebooks.single()
+        assertContentEquals(picture.readBytes(), File(read.coverImage).readBytes())
+        assertEquals("art:waves", archives.read(archives.export(Notebook(title = "Sea").withCover("art:waves"))).notebooks.single().cover)
+    }
+
     @Test fun aLibraryKeepsItsNotebooksInTheirFolders() {
         val folder = NoteFolder("f", "Cardiology")
         val path = archives.exportLibrary(listOf(Notebook(title = "Heart", folderId = "f"), Notebook(title = "Loose")), LibrarySettings(listOf(folder)), emptyList())

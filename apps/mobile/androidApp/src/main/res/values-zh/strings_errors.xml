@@ -101,4 +101,5 @@
     <string name="error_backup_newer">此备份由更新版本的 Folio 创建。请更新 Folio 后重试。</string>
     <string name="error_backup_password_lost">Folio 无法再使用备份密码，因此没有创建备份。请关闭密码后重新设置。</string>
     <string name="error_backup_password_set">无法设置密码。请重试。</string>
+    <string name="error_custom_cover_limit">最多可保存 %1$d 个自己的封面。请先删除一个再添加。</string>
 </resources>

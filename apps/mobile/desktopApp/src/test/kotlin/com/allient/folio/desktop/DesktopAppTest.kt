@@ -4,6 +4,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.asSkiaBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertIsFocused
@@ -427,6 +428,26 @@ class DesktopAppTest {
     private fun pictured() = Notebook(id = "n", title = "Pictured", pages = listOf(com.allient.folio.NotebookPage(id = "p",
         images = listOf(com.allient.folio.InkImage(path = File(directory, "p.png").apply { if (!exists()) writeBytes(mosaic()) }.path, x = 0f, y = 0f, width = 1f, height = .5f)))))
     private fun media() = state.library!!.media.listFiles()!!.size
+
+    @Test fun coversShowOnTheCardsAndAnOwnPictureComesFromTheTablet() {
+        val picture = File(directory, "cover.png").apply { writeBytes(mosaic()) }
+        fun note(id: String) = Notebook(id = id, title = id, updatedAt = 1, pages = listOf(com.allient.folio.NotebookPage(id = "page $id")))
+        val notes = listOf(note("Own").copy(coverImage = picture.path), note("Drawn").copy(cover = "art:coffee"), note("Painted").copy(cover = "art:${com.allient.folio.NotebookCovers.PAINTINGS.first()}"), note("Plain"))
+        SampleTablet(directory, notes = notes).use { tablet ->
+            app {
+                connect(tablet); waitFor("kept") { state.isKept }
+                for (title in listOf("Own", "Drawn", "Painted")) onNodeWithTag("cover-$title", useUnmergedTree = true).assertExists()
+                onNodeWithTag("cover-Plain", useUnmergedTree = true).assertDoesNotExist()
+                fun colours(title: String) = onNodeWithTag("cover-$title", useUnmergedTree = true).captureToImage().toPixelMap().let { map -> (1..40).flatMapTo(HashSet()) { x -> (1..40).map { y -> map[map.width * x / 41, map.height * y / 41] } }.size }
+                for (title in listOf("Own", "Drawn", "Painted")) waitFor("the picture of $title") { colours(title) > 12 }; shot("covers")
+                assertEquals(1, media()); assertEquals(picture.readBytes().toList(), File(state.library!!.notebooks.first { it.title == "Own" }.coverImage).readBytes().toList())
+                // Another cover is there at once, and the old picture is not needed.
+                tablet.share(notes.map { if (it.id == "Own") it.copy(coverImage = "", updatedAt = 2) else it })
+                waitFor("without a cover") { onAllNodesWithTag("cover-Own", useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
+                runOnIdle { state.disconnect() }
+            }
+        }
+    }
 
     @Test fun aPictureComesEvenIfItsNoteWasInTrashMeanwhile() {
         val note = pictured(); val other = Notebook(id = "o", title = "Other")

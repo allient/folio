@@ -101,4 +101,5 @@
     <string name="error_backup_newer">Bu yedek, Folio’nun daha yeni bir sürümüyle oluşturulmuş. Folio’yu güncelleyip tekrar deneyin.</string>
     <string name="error_backup_password_lost">Folio yedek parolasını artık kullanamıyor, bu yüzden yedek oluşturulmadı. Parolayı kapatıp yeniden ayarlayın.</string>
     <string name="error_backup_password_set">Parola ayarlanamadı. Tekrar deneyin.</string>
+    <string name="error_custom_cover_limit">En fazla %1$d kapağınız olabilir. Yenisini eklemek için birini silin.</string>
 </resources>

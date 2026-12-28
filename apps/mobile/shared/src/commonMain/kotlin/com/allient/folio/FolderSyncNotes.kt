@@ -12,7 +12,7 @@ object SyncNotes {
      * where it was last read, with [media] in place of each file's path.
      */
     fun body(note: Notebook, media: (String) -> String, checkActive: () -> Unit = {}, emit: (String) -> Unit) {
-        val plain = withoutPlace(note).copy(id = "", attachments = note.attachments.map { it.copy(path = named(it.path, media)) })
+        val plain = withoutPlace(note).copy(id = "", attachments = note.attachments.map { it.copy(path = named(it.path, media)) }, coverImage = named(note.coverImage, media))
         NotebookJson.notebook(plain, emit) { page -> checkActive(); NotebookJson.page(withMedia(page, media)) }
     }
 
@@ -32,7 +32,7 @@ object SyncNotes {
 
     /** Whether two instances hold the same content without reading it: opening a note makes a new instance of the same pages. */
     fun sameInstance(a: Notebook, b: Notebook) = a === b || a.pages === b.pages && a.tags === b.tags && a.attachments === b.attachments && a.pins === b.pins &&
-        a.pageAspect == b.pageAspect && a.infiniteCanvas == b.infiniteCanvas && a.canvasVersion == b.canvasVersion && a.cover == b.cover
+        a.pageAspect == b.pageAspect && a.cover == b.cover && a.coverImage == b.coverImage && a.infiniteCanvas == b.infiniteCanvas && a.canvasVersion == b.canvasVersion
 
     /**
      * A quick mark of the note's content, to know after a start whether its digest is still good without writing every point

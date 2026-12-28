@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -90,7 +91,7 @@ internal fun DrawingChoice(label: String, selected: Boolean, onClick: () -> Unit
         .semantics(mergeDescendants = true) { contentDescription = label; this.selected = selected },
         shape = RoundedCornerShape(14.dp),
         color = if (selected) FolioColors.AccentSoft else FolioColors.SurfaceRaised,
-        border = BorderStroke(1.dp, if (selected) Color(0xFF537363) else ChromeLine)) {
+        border = BorderStroke(1.dp, if (selected) FolioColors.SageStrong else ChromeLine)) {
         Column(Modifier.padding(horizontal = 6.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
             symbol()
@@ -131,7 +132,7 @@ private fun ShapeCell(shape: ShapeKind, selected: Boolean, modifier: Modifier, o
     val label = stringResource(shape.labelRes)
     Surface(onClick = onClick, modifier = modifier.height(42.dp).semantics(mergeDescendants = true) { contentDescription = label; this.selected = selected },
         shape = RoundedCornerShape(10.dp), color = if (selected) FolioColors.AccentSoft else FolioColors.SurfaceRaised,
-        border = BorderStroke(1.dp, if (selected) Color(0xFF357568) else ChromeLine)) {
+        border = BorderStroke(1.dp, if (selected) FolioColors.SageStrong else ChromeLine)) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Canvas(Modifier.size(26.dp, 22.dp)) {
                 val points = ShapeGeometry.coded(shape, Offset(.1f, .1f), Offset(.9f, .9f), size.width, size.height, arrowHeadSize = size.minDimension * .35f)
@@ -309,7 +310,9 @@ internal val ShapeLineStyle.labelRes: Int @StringRes get() = when (this) {
 /** Preview uses exactly the same versioned rendering path as live and saved strokes. */
 @Composable
 internal fun BrushPreview(brush: BrushStyle) {
-    Surface(shape = RoundedCornerShape(12.dp), color = FolioColors.Surface, border = BorderStroke(1.dp, ChromeLine)) {
+    // Ink is shown on paper, never on the panel: black ink could not be seen in the dark theme. White ink gets dark paper.
+    val paper = if (Color(brush.color).copy(alpha = 1f).luminance() > .9f) FolioColors.OnPage else FolioColors.Page
+    Surface(shape = RoundedCornerShape(12.dp), color = paper, border = BorderStroke(1.dp, ChromeLine)) {
         AndroidView(factory = { BrushPreviewView(it) }, update = { it.brush = brush }, modifier = Modifier.fillMaxWidth().height(44.dp))
     }
 }

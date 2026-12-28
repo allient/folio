@@ -2,27 +2,13 @@ package com.allient.folio
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** What the New note sheet remembers: the last colour, size and orientation, and up to eight custom colours, newest first. */
 class NewNoteMemoryTest {
     @Test fun aFirstRunKeepsTodaysDefaults() {
         val first = NewNoteMemory()
         assertEquals("white", first.colour); assertEquals(NewNotePage.DEFAULT_SIZE, first.sizeId); assertEquals(false, first.landscape); assertEquals(emptyList(), first.recents)
-    }
-
-    /** One notebook made in the dark theme once made every later one dark, in the light theme too. */
-    @Test fun theDarkThemesOwnPaperIsNotKeptAsAChoice() {
-        val fresh = NewNoteMemory()
-        assertEquals(NewNoteMemory.THEME_DARK, fresh.startColour(dark = true)); assertEquals("white", fresh.startColour(dark = false))
-        val after = fresh.afterNew(fresh.startColour(dark = true), "B5", true, dark = true)
-        assertEquals(NewNoteMemory(sizeId = "B5", landscape = true), after)
-        assertEquals("white", after.startColour(dark = false)); assertEquals(NewNoteMemory.THEME_DARK, after.startColour(dark = true))
-        // What an older version kept.
-        assertEquals("white", NewNoteMemory(colour = NewNoteMemory.THEME_DARK).startColour(dark = false))
-        // A colour somebody picked stays, in both themes.
-        val picked = fresh.afterNew("#123456", "A4", false, dark = true)
-        assertEquals("#123456", picked.startColour(dark = false)); assertEquals("#123456", picked.startColour(dark = true)); assertEquals(listOf("#123456"), picked.recents)
-        assertEquals("beige", fresh.afterNew("beige", "A4", false, dark = false).startColour(dark = false))
     }
 
     @Test fun recentColoursAreNewestFirstWithoutDuplicatesAndCappedAtEight() {
@@ -106,5 +92,26 @@ class NewNoteMemoryTest {
         assertEquals("#AAAAAA", old.nameOf("#AAAAAA"))
         val damaged = NewNoteMemory.decode("recents=#AAAAAA;names=#ZZZZZZ:Bad,#AAAAAA:Ok,#BBBBBB:Orphan,#AAAAAA")
         assertEquals(mapOf("#AAAAAA" to "Ok"), damaged.names)
+    }
+
+    @Test fun theThemesPaperIsNeverKeptAsAChoice() {
+        val first = NewNoteMemory()
+        assertEquals("#1E2B28", first.startColour(dark = true))
+        assertEquals("white", first.startColour(dark = false))
+        val after = NewNoteMemory.decode(NewNoteMemory.encode(first.created(null, "A5", true)))
+        assertEquals("white", after.startColour(dark = false))
+        assertEquals("A5", after.sizeId); assertTrue(after.landscape); assertEquals(emptyList(), after.recents)
+    }
+
+    @Test fun aPickedPaperIsKeptInBothThemes() {
+        for (colour in listOf("white", "beige", "#1E2B28", "#AABBCC")) {
+            val after = NewNoteMemory.decode(NewNoteMemory.encode(NewNoteMemory().created(colour, "A4", false)))
+            assertEquals(colour, after.startColour(dark = false)); assertEquals(colour, after.startColour(dark = true))
+        }
+    }
+
+    @Test fun theDarkPaperKeptByOlderVersionsIsLetGo() {
+        assertEquals("white", NewNoteMemory.decode("colour=#1E2B28;size=A4;landscape=false;recents=#1E2B28").startColour(dark = false))
+        assertEquals("beige", NewNoteMemory.decode("colour=beige;size=A4;landscape=false;recents=").startColour(dark = true))
     }
 }

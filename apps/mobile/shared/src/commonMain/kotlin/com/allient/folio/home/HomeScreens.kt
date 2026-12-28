@@ -44,6 +44,7 @@ import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Scale
 import com.composables.icons.lucide.Shield
+import com.composables.icons.lucide.Sparkles
 
 @Composable
 internal fun ScreenHeader(title: String, onBack: () -> Unit, trailing: @Composable RowScope.() -> Unit = {}) {
@@ -193,8 +194,8 @@ private fun LanguageMark(tag: String) {
 @Composable
 internal fun PreferenceSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
     val style = LocalHomeStyle.current
-    Switch(checked, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = style.accent, checkedThumbColor = Color.White,
-        uncheckedTrackColor = HomeHairline, uncheckedBorderColor = HomeLine, uncheckedThumbColor = Color.White))
+    Switch(checked, onCheckedChange = null, colors = SwitchDefaults.colors(checkedTrackColor = style.accent, checkedThumbColor = com.allient.folio.FolioColors.Knob,
+        uncheckedTrackColor = HomeHairline, uncheckedBorderColor = HomeLine, uncheckedThumbColor = com.allient.folio.FolioColors.Knob))
 }
 
 /** The accent colours as round swatches; the chosen one has a ring in its own colour. */
@@ -208,7 +209,7 @@ private fun AccentSwatches(selected: String, onSelect: (String) -> Unit) {
                 .selectable(chosen, role = Role.RadioButton) { onSelect(preset.id) }.padding(5.dp).testTag("accent-${preset.id}")
                 .semantics { contentDescription = name }, contentAlignment = Alignment.Center) {
                 Box(Modifier.fillMaxSize().clip(CircleShape).background(preset.primary), contentAlignment = Alignment.Center) {
-                    if (chosen) HomeSymbol(Symbol.Check, Modifier.size(16.dp), tint = Color.White)
+                    if (chosen) HomeSymbol(Symbol.Check, Modifier.size(16.dp), tint = com.allient.folio.FolioColors.OnAccent)
                 }
             }
         }
@@ -361,9 +362,9 @@ internal fun AboutScreen(version: String, onBack: () -> Unit) {
                         .clickable(role = Role.Button, onClickLabel = openAllientLabel) { openAllient() }
                         .semantics(mergeDescendants = true) { contentDescription = madeAtAllient }.testTag("about-maintainer"),
                         verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(Res.string.about_made_at), Modifier.fillMaxHeight().background(Color(0xFFE4E7EB)).padding(horizontal = 8.dp, vertical = 4.dp),
-                            fontSize = 12.sp, color = Color(0xFF4B5563))
-                        Box(Modifier.fillMaxHeight().background(Color(0xFFF3F4F6)).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                        Text(stringResource(Res.string.about_made_at), Modifier.fillMaxHeight().background(com.allient.folio.FolioBrand.BadgeLabel).padding(horizontal = 8.dp, vertical = 4.dp),
+                            fontSize = 12.sp, color = com.allient.folio.FolioBrand.BadgeText)
+                        Box(Modifier.fillMaxHeight().background(com.allient.folio.FolioBrand.BadgeLogo).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
                             com.allient.folio.AllientLogo(Modifier.height(13.dp))
                         }
                     }
@@ -375,7 +376,7 @@ internal fun AboutScreen(version: String, onBack: () -> Unit) {
                         com.allient.folio.FolioIcon(Modifier.size(if (compact) 64.dp else 84.dp))
                         Column(Modifier.weight(1f)) {
                             Text("Folio", fontSize = if (compact) 26.sp else 30.sp, fontWeight = FontWeight.SemiBold, color = HomeInk, letterSpacing = (-.5).sp)
-                            Text(stringResource(Res.string.about_tagline), Modifier.padding(top = 2.dp), fontSize = 15.sp, color = com.allient.folio.FolioBrand.Sage)
+                            Text(stringResource(Res.string.about_tagline), Modifier.padding(top = 2.dp), fontSize = 15.sp, color = com.allient.folio.FolioColors.Sage)
                             Text(stringResource(Res.string.about_version, version), Modifier.padding(top = 10.dp).clip(RoundedCornerShape(style.pill)).background(style.soft).padding(horizontal = 12.dp, vertical = 4.dp).testTag("about-version")
                                 .then(if (penButtonTest != null) Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { penButtonTest() }) } else Modifier),
                                 fontSize = 13.sp, color = HomeInk, maxLines = 1)
@@ -390,6 +391,17 @@ internal fun AboutScreen(version: String, onBack: () -> Unit) {
                         fontSize = 14.sp, lineHeight = 21.sp, color = HomeInk)
                     Text(stringResource(Res.string.about_privacy_internet),
                         fontSize = 13.sp, lineHeight = 19.sp, color = HomeMuted)
+                }
+                var whatsNew by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                if (whatsNew) WhatsNewDialog(version) { whatsNew = false }
+                Section(stringResource(Res.string.whats_new_title)) {
+                    val title = stringResource(Res.string.about_whats_new)
+                    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(role = Role.Button) { whatsNew = true }.padding(horizontal = 16.dp, vertical = 8.dp).testTag("about-whats-new"),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Box(Modifier.size(38.dp).clip(RoundedCornerShape(style.item)).background(style.soft), contentAlignment = Alignment.Center) { com.allient.folio.LucideGlyph(Lucide.Sparkles, Modifier.size(20.dp), style.accent) }
+                        Text(title, Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = HomeInk)
+                        HomeSymbol(Symbol.ChevronRight, Modifier.size(18.dp), tint = HomeMuted)
+                    }
                 }
                 Section(stringResource(Res.string.about_links)) {
                     links.forEachIndexed { index, link ->

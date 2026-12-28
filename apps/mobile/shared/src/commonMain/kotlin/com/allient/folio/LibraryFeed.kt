@@ -48,6 +48,8 @@ class LibraryFeed(private val stamp: (path: String) -> String?) {
     private class Named(val page: NotebookPage, val name: String, val files: Map<String, String>)
     /** By note and page. A page is a new object after every change, so an old one keeps its name. */
     private val named = HashMap<String, HashMap<String, Named>>()
+    /** The name and the place of a note's own cover picture, by note. */
+    private val covers = HashMap<String, Pair<String, String>>()
     private val told = HashMap<String, Pair<Notebook, Map<String, String>>>()
     private var seen: SharedLibrary? = null
     private var head = ""; private var live = ""; private var done = false
@@ -63,7 +65,7 @@ class LibraryFeed(private val stamp: (path: String) -> String?) {
         if (nextHead != head) {
             head = nextHead; done = false
             val ids = now.notes.mapTo(HashSet()) { it.id }
-            told.keys.retainAll(ids); named.keys.retainAll(ids)
+            told.keys.retainAll(ids); named.keys.retainAll(ids); covers.keys.retainAll(ids)
             return FeedNews(FeedNews.HEAD, head)
         }
         val nextLive = JsonWriter(StringBuilder()).beginObject().field("note", now.live?.id.orEmpty()).field("page", now.live?.let { it.lastViewedPageId ?: it.pages.first().id }.orEmpty()).endObject().out.toString()
@@ -94,8 +96,8 @@ class LibraryFeed(private val stamp: (path: String) -> String?) {
     private fun outline(note: Notebook, handwriting: Map<String, String>): String {
         val before = named[note.id].orEmpty()
         val now = HashMap<String, Named>()
-        // Recordings and attached files are not shown elsewhere, so they stay here.
-        val json = JsonWriter(StringBuilder()).beginObject().name("note").raw(NotebookJson.metadata(note.copy(attachments = emptyList()))).name("pages").beginArray()
+        // Recordings and attached files are not shown elsewhere, so they stay here. An own cover picture is told by its name below.
+        val json = JsonWriter(StringBuilder()).beginObject().name("note").raw(NotebookJson.metadata(note.copy(attachments = emptyList(), coverImage = ""))).name("pages").beginArray()
         note.pages.forEach { page ->
             val known = before[page.id]?.takeIf { it.page === page } ?: name(page)
             now[page.id] = known
@@ -106,12 +108,17 @@ class LibraryFeed(private val stamp: (path: String) -> String?) {
         val read = note.pages.mapNotNull { page -> handwriting[page.id]?.takeIf { it.isNotBlank() }?.let { page.id to it } }
         // Beside the pages, not in them: reading a page again must not send it again. An older computer passes over it.
         if (read.isNotEmpty()) { json.name("handwriting").beginArray(); read.forEach { (id, text) -> json.beginArray().string(id).string(text).endArray() }; json.endArray() }
+        val cover = note.coverImage.takeIf { !note.infiniteCanvas }?.let(::fileName)
+        if (cover == null) covers -= note.id else { covers[note.id] = cover to note.coverImage; json.field("cover", cover) }
         return json.endObject().out.toString()
     }
 
+    /** What the file at [path] is called, or null when there is none. */
+    private fun fileName(path: String): String? = if (path.isBlank()) null else stamp(path)?.let { "$path\n$it".encodeUtf8().sha256().hex().take(NAME) }
+
     private fun name(page: NotebookPage): Named {
         val files = HashMap<String, String>()
-        fun name(path: String): String = if (path.isBlank()) "" else stamp(path)?.let { "$path\n$it".encodeUtf8().sha256().hex().take(NAME) }?.also { files[it] = path }.orEmpty()
+        fun name(path: String): String = fileName(path)?.also { files[it] = path }.orEmpty()
         val bytes = NotebookJson.page(page.copy(images = page.images.map { it.copy(path = name(it.path)) },
             texts = page.texts.map { text -> if (text.fontFiles.isEmpty()) text else text.copy(fontFiles = text.fontFiles.map(::name).filter { it.isNotEmpty() }) })).encodeToByteArray()
         return Named(page, pageName(bytes), files).also { ready = it to bytes }
@@ -126,7 +133,7 @@ class LibraryFeed(private val stamp: (path: String) -> String?) {
 
     /** Where the file called [name] is, if a note that was told about shows it. */
     fun file(now: SharedLibrary, name: String): String? =
-        now.notes.firstNotNullOfOrNull { note -> named[note.id]?.values?.firstNotNullOfOrNull { it.files[name] } }
+        now.notes.firstNotNullOfOrNull { note -> named[note.id]?.values?.firstNotNullOfOrNull { it.files[name] } ?: covers[note.id]?.takeIf { it.first == name }?.second }
 
     companion object {
         /** Length of a name: 128 bits in hexadecimal. */
@@ -163,6 +170,8 @@ class FeedOutline(val text: String) {
         require(LibraryFeed.isName(pair.getString(1))) { "Bad page name" }
         pair.getString(0) to pair.getString(1)
     } }
+    /** The name of the picture of the person's own on the cover. An older Folio does not tell it. */
+    val cover: String? = NotebookJsonReader().metadata(text).optString("cover", "").ifEmpty { null }?.also { require(LibraryFeed.isName(it)) { "Bad cover name" } }
     /** What the handwriting of a page says, by the page's id: as the tablet read it, so it can be wrong. */
     val handwriting: Map<String, String> = NotebookJsonReader().metadata(text).optArray("handwriting")?.let { all -> List(all.length) { at ->
         (all.get(at) as JArray).let { it.getString(0) to it.getString(1) }

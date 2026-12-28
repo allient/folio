@@ -27,9 +27,10 @@ import com.allient.folio.FolioColors
 
 /**
  * What a library item is, told by its shape instead of a badge: a notebook has a cloth spine and page edges, a canvas is
- * one rounded sheet with no edges to run out of, an EPUB is a bound book, a PDF loose sheets.
+ * one rounded sheet with no edges to run out of, an EPUB is a bound book, a PDF loose sheets. A notebook with a chosen cover
+ * lies closed ([Cover]): its content is the whole book, drawn by [NotebookCover].
  */
-enum class DeskShape { Notebook, Canvas, Book, Sheets }
+enum class DeskShape { Notebook, Cover, Canvas, Book, Sheets }
 
 /**
  * Bookcloth, the colours of spines and covers. Like paper they belong to the object, not to the interface, so they are the
@@ -90,6 +91,7 @@ private fun Modifier.resting(shape: Shape, elevation: Dp = 7.dp) = shadow(elevat
 fun DeskObject(shape: DeskShape, cloth: Color, modifier: Modifier = Modifier, read: Float = 0f, frame: Color? = null, content: @Composable BoxScope.() -> Unit) {
     val corner = when (shape) {
         DeskShape.Notebook -> RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 3.dp, bottomEnd = 3.dp)
+        DeskShape.Cover -> BookShape
         DeskShape.Canvas -> RoundedCornerShape(16.dp)
         DeskShape.Book -> RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp, topEnd = 5.dp, bottomEnd = 5.dp)
         DeskShape.Sheets -> RoundedCornerShape(1.dp)
@@ -99,11 +101,15 @@ fun DeskObject(shape: DeskShape, cloth: Color, modifier: Modifier = Modifier, re
         when (shape) {
             DeskShape.Notebook -> {
                 // The edges of the pages under the open one, showing at the right.
-                Box(Modifier.fillMaxSize().padding(start = 6.dp).offset(x = 3.dp).padding(vertical = 2.dp).background(PageEdge, corner))
+                Box(Modifier.fillMaxSize().padding(start = 6.dp).offset(x = 3.dp).padding(vertical = 2.dp).background(DeskPageEdge, corner))
                 Row(Modifier.fillMaxSize().resting(corner).clip(corner).background(Color.White).then(outline)) {
                     Spine(cloth, Modifier.weight(SPINE).fillMaxHeight())
                     Box(Modifier.weight(1f).fillMaxHeight(), content = content)
                 }
+            }
+            DeskShape.Cover -> Box(Modifier.align(Alignment.BottomCenter).aspectRatio(1f / com.allient.folio.NotebookCovers.SHAPE)) {
+                content()
+                if (frame != null) Box(Modifier.matchParentSize().then(outline))
             }
             DeskShape.Canvas -> Box(Modifier.fillMaxSize().resting(corner).clip(corner).background(Color.White).then(outline), content = content)
             DeskShape.Book -> Box(Modifier.fillMaxSize().resting(corner).clip(corner).background(cloth).then(outline).drawWithContent {
@@ -113,8 +119,8 @@ fun DeskObject(shape: DeskShape, cloth: Color, modifier: Modifier = Modifier, re
                 drawRect(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = .28f), Color.White.copy(alpha = .16f), Color.Black.copy(alpha = .16f), Color.Transparent), 0f, hinge * 1.6f), size = Size(hinge * 1.6f, size.height))
             }, content = content)
             DeskShape.Sheets -> {
-                Box(Modifier.fillMaxSize().offset(4.dp, 4.dp).resting(corner, 3.dp).background(PageEdge, corner))
-                Box(Modifier.fillMaxSize().offset(2.dp, 2.dp).background(Color(0xFFF1F2F2), corner).border(.5.dp, PageEdge, corner))
+                Box(Modifier.fillMaxSize().offset(4.dp, 4.dp).resting(corner, 3.dp).background(DeskPageEdge, corner))
+                Box(Modifier.fillMaxSize().offset(2.dp, 2.dp).background(Color(0xFFF1F2F2), corner).border(.5.dp, DeskPageEdge, corner))
                 Box(Modifier.fillMaxSize().resting(corner, 4.dp).clip(corner).background(Color.White).then(outline), content = content)
             }
         }
@@ -122,7 +128,7 @@ fun DeskObject(shape: DeskShape, cloth: Color, modifier: Modifier = Modifier, re
     }
 }
 
-private val PageEdge = Color(0xFFD3D8DA)
+internal val DeskPageEdge = Color(0xFFD3D8DA)
 
 /** Woven cloth, darker where it rolls away from the light. */
 @Composable

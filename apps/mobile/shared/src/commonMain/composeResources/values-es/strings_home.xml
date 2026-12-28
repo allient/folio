@@ -624,4 +624,29 @@
     <string name="home_my_colors_done">Listo</string>
     <string name="home_my_colors_remove">Quitar el color %1$s</string>
     <string name="home_new_color">Nuevo color</string>
+
+    <!-- Notebook covers and What's new -->
+    <string name="cover_tile">Portada</string>
+    <string name="cover_paper_tile">Papel</string>
+    <string name="cover_add">Añadir portada</string>
+    <string name="cover_change">Cambiar portada</string>
+    <string name="cover_none">Sin portada</string>
+    <string name="cover_name">%1$s, portada %2$d</string>
+    <string name="cover_own_name">Tu portada %1$d</string>
+    <string name="cover_shelf_own">Tuyas</string>
+    <string name="cover_shelf_general">General</string>
+    <string name="cover_shelf_colour">Color</string>
+    <string name="cover_shelf_food">Comida</string>
+    <string name="cover_shelf_nature">Naturaleza</string>
+    <string name="cover_shelf_art">Arte</string>
+    <string name="cover_shelf_illustration">Ilustración</string>
+    <string name="cover_delete_title">¿Eliminar esta portada?</string>
+    <string name="cover_delete_detail">Los cuadernos que la usan la conservan.</string>
+    <string name="whats_new_title">Novedades</string>
+    <string name="about_whats_new">Novedades de esta versión</string>
+    <string name="whats_new_close">Entendido</string>
+    <string name="whats_new_covers">Ponle portada a un cuaderno: elige una de 178 al crearlo.</string>
+    <string name="whats_new_covers_existing">Los cuadernos que ya tienes también pueden tenerla: ▾ en la tarjeta y luego Añadir portada.</string>
+    <string name="whats_new_covers_own">Usa una foto o una imagen tuya como portada.</string>
+    <string name="whats_new_dark">Tema oscuro: todas las ventanas se leen bien, también las curvas de presión del lápiz.</string>
 </resources>

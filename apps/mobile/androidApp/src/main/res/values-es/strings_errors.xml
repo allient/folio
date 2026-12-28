@@ -100,4 +100,5 @@
     <string name="error_backup_newer">Esta copia se creó con una versión más nueva de Folio. Actualiza Folio e inténtalo de nuevo.</string>
     <string name="error_backup_password_lost">Folio ya no puede usar la contraseña de las copias, así que no se hizo ninguna. Quita la contraseña y ponla de nuevo.</string>
     <string name="error_backup_password_set">No se pudo poner la contraseña. Inténtalo de nuevo.</string>
+    <string name="error_custom_cover_limit">Puedes guardar hasta %1$d portadas propias. Elimina una para añadir otra.</string>
 </resources>

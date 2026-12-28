@@ -91,8 +91,8 @@ internal fun DrawScope.drawCardCovers(page: NotebookPage, asked: String, view: C
         val corner = CornerRadius(minOf(4.dp.toPx(), size.minDimension / 4))
         if (cover.id != asked) drawRoundRect(OtherCover, at, size, corner)
         else {
-            if (opacity > 0f) drawRoundRect(Color(0xFFFFD43B).copy(alpha = opacity), at, size, corner)
-            if (opacity < 1f) drawRoundRect(Color(0xFFFFD43B), at, size, corner, style = Stroke(3.dp.toPx()))
+            if (opacity > 0f) drawRoundRect(FolioColors.Marker.copy(alpha = opacity), at, size, corner)
+            if (opacity < 1f) drawRoundRect(FolioColors.Marker, at, size, corner, style = Stroke(3.dp.toPx()))
         }
     }
 }
@@ -229,7 +229,7 @@ private fun Card(note: Notebook, page: NotebookPage, cover: InkBlock, revealed: 
     LaunchedEffect(revealed) { hiding.animateTo(if (revealed) 0f else 1f, tween(if (revealed) 220 else 120)) }
     val paper = Color(PagePaper.argb(if (note.infiniteCanvas) InfinitePaper.parse(page.template)?.color.orEmpty() else page.paperColor))
     val description = stringResource(if (revealed) R.string.review_card_shown else R.string.review_card_hidden)
-    Canvas(modifier.shadow(14.dp, RoundedCornerShape(4.dp), clip = false, ambientColor = Color(0xFF101A1C).copy(alpha = .5f), spotColor = Color(0xFF101A1C).copy(alpha = .5f))
+    Canvas(modifier.shadow(14.dp, RoundedCornerShape(4.dp), clip = false, ambientColor = FolioColors.Scrim.copy(alpha = .5f), spotColor = FolioColors.Scrim.copy(alpha = .5f))
         .clip(RoundedCornerShape(4.dp)).background(paper).clickable(remember { MutableInteractionSource() }, indication = null, enabled = !revealed, onClick = onShow)
         .onSizeChanged { box = it }.testTag("review-card").semantics { contentDescription = description; liveRegion = LiveRegionMode.Polite }) {
         if (picture != null && view != null) {
@@ -241,7 +241,7 @@ private fun Card(note: Notebook, page: NotebookPage, cover: InkBlock, revealed: 
 
 @Composable
 private fun RateButton(grade: Grade, days: Int, modifier: Modifier, onClick: () -> Unit) =
-    Column(modifier.height(68.dp).clickable(role = Role.Button, onClick = onClick).shadow(3.dp, RoundedCornerShape(16.dp), clip = false, ambientColor = Color(0xFF101A1C).copy(alpha = .4f), spotColor = Color(0xFF101A1C).copy(alpha = .4f))
+    Column(modifier.height(68.dp).clickable(role = Role.Button, onClick = onClick).shadow(3.dp, RoundedCornerShape(16.dp), clip = false, ambientColor = FolioColors.Scrim.copy(alpha = .4f), spotColor = FolioColors.Scrim.copy(alpha = .4f))
         .background(FolioColors.Surface, RoundedCornerShape(16.dp)).testTag("review-${grade.name.lowercase()}"),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text(stringResource(gradeName(grade)), color = FolioColors.Ink, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

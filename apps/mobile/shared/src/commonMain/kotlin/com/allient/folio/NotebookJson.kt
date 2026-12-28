@@ -64,6 +64,8 @@ object NotebookJson {
         json.field("createdAt", note.createdAt).field("deletedAt", note.deletedAt)
         note.widePageAspect?.let { json.field("pageAspect", it.toDouble()) }
         if (note.cover.isNotEmpty()) json.field("cover", note.cover)
+        // A key "path", as pictures and attachments have, so whatever renames files in an archive finds it.
+        if (note.coverImage.isNotEmpty()) json.name("coverPicture").beginObject().field("path", note.coverImage).endObject()
         json.name("pins").beginArray()
         for (pin in note.pins) json.beginObject().field("id", pin.id).field("name", pin.name).field("x", pin.x).field("y", pin.y).field("zoom", pin.zoom).endObject()
         json.endArray()

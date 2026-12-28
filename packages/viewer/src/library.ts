@@ -8,7 +8,7 @@ import { statusLabel, type Tie } from './status';
 import { language, say } from './strings';
 
 /** What stays when the page is drawn anew in another language. */
-export type Kept = { place: Place; kind?: Kind; found?: Set<string>; words: string; picked?: Set<string>; top: number; pictures: Map<string, { at: number; url: string }> };
+export type Kept = { place: Place; kind?: Kind; found?: Set<string>; words: string; picked?: Set<string>; top: number; pictures: Map<string, { at: string; url: string }> };
 type Things = { notes: string[]; books: string[]; folders: string[] };
 const kindIcon: Record<Kind, Icon> = { notebook: 'notebook-text', canvas: 'infinity', book: 'book-open' };
 const decoder = new TextDecoder();
@@ -122,12 +122,13 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 	};
 
 	// ---- Pictures ---------------------------------------------------------------------------------------------------
-	const pictures = was?.pictures ?? new Map<string, { at: number; url: string }>();
+	const pictures = was?.pictures ?? new Map<string, { at: string; url: string }>();
 	const faces = new Map<string, HTMLElement>();
 	const wanted: string[] = [];
 	const itemOf = new Map<Element, string>();
 	const watch = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) { watch.unobserve(entry.target); const id = itemOf.get(entry.target); if (id) wanted.push(id); } void load(); }, { rootMargin: '200px' });
-	const stamp = (item: Item) => (item.note ? item.note.at : 1);
+	/** Another one when the picture is: a cover does not change with the pages. */
+	const stamp = (item: Item) => (item.note ? item.note.cover ?? String(item.note.at) : 'book');
 	let loading = false;
 	const load = async () => {
 		if (loading) return;
@@ -137,7 +138,7 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 			const item = items.get(id);
 			if (!item) continue;
 			if (pictures.get(id)?.at === stamp(item)) { const face = faces.get(id); if (face) paint(face, id); continue; }
-			const at = stamp(item), answer = await ask(item.book ? Ask.cover : Ask.thumb, id);
+			const at = stamp(item), answer = await ask(item.book || item.note?.cover ? Ask.cover : Ask.thumb, id);
 			if (answer.kind !== Reply.thumb) continue;
 			const old = pictures.get(id)?.url;
 			pictures.set(id, { at, url: picture(answer.bytes) });
@@ -152,9 +153,10 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 	/** The same frame for all of one sort, whatever the shape of the page. [kept] ones move from drawing to drawing, so that nothing blinks. */
 	const cover = (item: Item, kept = true) => {
 		const known = kept ? faces.get(item.id) : undefined;
-		if (known) { known.classList.toggle('wide', !!item.note && !item.note.canvas && item.note.shape < 1); return known; }
+		const shape = (face: HTMLElement) => { face.classList.toggle('wide', !!item.note && !item.note.cover && !item.note.canvas && item.note.shape < 1); face.classList.toggle('bound', !!item.note?.cover); };
+		if (known) { shape(known); return known; }
 		const face = el('div', { class: `cover ${item.kind}` });
-		face.classList.toggle('wide', !!item.note && !item.note.canvas && item.note.shape < 1);
+		shape(face);
 		// Bound in cloth with its title until its cover is here, or when it has none.
 		if (item.book) { face.classList.add('cloth', `tint-${folderColors[[...item.id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % folderColors.length]}`); face.append(el('span', {}, item.title)); }
 		if (kept) { faces.set(item.id, face); itemOf.set(face, item.id); }

@@ -2,6 +2,7 @@ package com.allient.folio
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.testTag
 import android.os.Bundle
 import android.net.Uri
@@ -96,9 +97,10 @@ class MainActivity : ComponentActivity() {
             androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue, LocalInAppBrowser provides { url -> openInAppBrowser(url) },
                 LocalPenButtonTest provides { startActivity(android.content.Intent(this, PenButtonTestActivity::class.java)) }) {
                 Box(Modifier.fillMaxSize()) {
-                    FolioApp(repository, backup, reader, folderSync, shortcut) { shortcut = null }
-                    UpdateReadyBar(updates)
-                    UsageStatsPrompt()
+                    FolioApp(repository, backup, reader, folderSync, shortcut, { shortcut = null }) {
+                        UpdateReadyBar(updates)
+                        UsageStatsPrompt()
+                    }
                 }
             }
         }
@@ -170,9 +172,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** [above] is drawn over the app, inside its theme: nothing is composed outside [FolioTheme], or it would have Material's own light colours. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel, reader: ReaderViewModel, folderSync: FolderSyncModel, shortcut: String?, onShortcutDone: () -> Unit) {
+private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel, reader: ReaderViewModel, folderSync: FolderSyncModel, shortcut: String?, onShortcutDone: () -> Unit, above: @Composable () -> Unit) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val files = remember(context) { NotebookFiles(context.applicationContext) }
@@ -222,6 +225,8 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     var importError by remember { mutableStateOf<String?>(null) }
     // The user's own templates of the New note sheet, and everything that adds one.
     val ownFlow = rememberOwnTemplatesFlow(files) { importError = it }
+    val coverFlow = rememberOwnTemplatesFlow(files, covers = true) { importError = it }
+    var whatsNew by remember { mutableStateOf(homeStore.whatsNewDue()) }
     val ownTemplates = ownFlow.templates
     // The New note sheet's last colour, size and orientation, and the custom colours used lately.
     val paperStore = remember(context) { PaperColourStore(context) }
@@ -230,7 +235,6 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     var showFolderSync by rememberSaveable { mutableStateOf(false) }
     FolderSyncEffects(folderSync, repository) { openNotebookId }
     var showPenSettings by remember { mutableStateOf(false) }
-    if (showPenSettings) GlobalPenSettingsDialog { showPenSettings = false }
     var enableAfterFolderChoice by rememberSaveable { mutableStateOf(true) }
     var showSmartBackupGuide by rememberSaveable { mutableStateOf(false) }
     var libraryRestoreComplete by remember { mutableStateOf<Int?>(null) }
@@ -510,7 +514,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             (note.tags + note.pages.flatMap { page -> page.strokes.flatMap { it.tags } }).distinct(),
                             note.pages.joinToString(" ") { page -> page.outline + " " + page.texts.joinToString(" ") { it.text } } + note.attachments.joinToString("") { " " + it.transcript } + " " + inkText[note.id].orEmpty().values.joinToString(" "),
                             currentPage = note.pages.indexOfFirst { it.id == note.lastViewedPageId }.coerceAtLeast(0) + 1,
-                            infinite = note.infiniteCanvas, createdAt = note.createdAt, deletedAt = note.deletedAt, pageAspect = note.widePageAspect ?: 0f, cover = note.cover,
+                            infinite = note.infiniteCanvas, createdAt = note.createdAt, deletedAt = note.deletedAt, pageAspect = note.widePageAspect ?: 0f, cover = NotebookCovers.choiceOf(note),
                         ) } }
                     com.allient.folio.home.NotebookHome(
                         today = today, banner = banner,
@@ -595,26 +599,26 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             repository.markOpened(id)
                             openNotebookId = id
                         },
-                        onCreate = { name, template, folder, infiniteCanvas, paperColor, pageAspect, done ->
+                        onCreate = { name, template, folder, infiniteCanvas, paperColor, pageAspect, cover, done ->
                             val aspect = if (infiniteCanvas || pageAspect !in WIDE_PAGE_ASPECT_RANGE) 0f else pageAspect
-                            fun create(first: NotebookPage) {
-                                val created = Notebook(title = name, pages = listOf(first), folderId = folder, openedAt = System.currentTimeMillis(), infiniteCanvas = infiniteCanvas, pageAspect = aspect)
+                            fun create(first: NotebookPage, ownCover: String) {
+                                val created = Notebook(title = name, pages = listOf(first), folderId = folder, openedAt = System.currentTimeMillis(), infiniteCanvas = infiniteCanvas, pageAspect = aspect).withCover(ownCover)
                                 repository.saveNotes(listOf(created) + repository.notebooks)
                                 AppAnalytics.event("notebook_created", "kind" to if (infiniteCanvas) "canvas" else "pages")
                                 openNotebookId = created.id
                                 done(true)
                             }
                             val own = if (infiniteCanvas) null else ownTemplates.find(template.removePrefix(NewNotePage.CUSTOM_PREFIX).takeIf { template.startsWith(NewNotePage.CUSTOM_PREFIX) } ?: "")
-                            if (own != null) scope.launch {
-                                try { create(NotebookPage(paperColor = paperColor).withTemplatePicture(withContext(Dispatchers.IO) { ownTemplates.copyFor(own, aspect) })) }
+                            fun plain() = NotebookPage(template = if (template.startsWith(NewNotePage.CUSTOM_PREFIX) || (infiniteCanvas && !template.startsWith("inf-"))) "blank" else template, paperColor = if (infiniteCanvas) "" else paperColor)
+                            if (own != null || NotebookCovers.ownImage(cover) != null) scope.launch {
+                                try { create(if (own == null) plain() else NotebookPage(paperColor = paperColor).withTemplatePicture(withContext(Dispatchers.IO) { ownTemplates.copyFor(own, aspect) }), withContext(Dispatchers.IO) { coverFlow.templates.noteCover(cover) }) }
                                 catch (error: CancellationException) { throw error }
                                 catch (error: Exception) { importError = error.userMessage(resources, R.string.error_import_file); done(false) }
                                 catch (error: OutOfMemoryError) { importError = resources.getString(R.string.error_import_file); done(false) }
-                            } else create(NotebookPage(template = if (template.startsWith(NewNotePage.CUSTOM_PREFIX) || (infiniteCanvas && !template.startsWith("inf-"))) "blank" else template, paperColor = if (infiniteCanvas) "" else paperColor))
+                            } else create(plain(), cover)
                         },
                         onFavorite = { id -> repository.saveNotes(repository.notebooks.map { if (it.id == id) it.copy(favorite = !it.favorite) else it }) },
                         onMove = { id, folder -> repository.saveNotes(repository.notebooks.map { if (it.id == id) it.copy(folderId = folder) else it }) },
-                        onCover = { id, cover -> repository.saveNotes(repository.notebooks.map { if (it.id == id) it.copy(cover = cover, updatedAt = System.currentTimeMillis()) else it }) },
                         onRename = { id, title -> repository.saveNotes(repository.notebooks.map { if (it.id == id) it.copy(title = title, updatedAt = System.currentTimeMillis()) else it }) },
                         onCopy = { id -> repository.notebooks.firstOrNull { it.id == id }?.let { original ->
                             repository.saveNotes(listOf(original.duplicate(resources.getString(R.string.main_notebook_copy, original.title))) + repository.notebooks)
@@ -652,6 +656,18 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         newNoteMemory = paperStore.read(), onNewNoteMemory = { change -> paperStore.update(change) },
                         colourPicker = { initial, onDismiss, onApply -> BrushColorPicker(initial, onDismiss, {}, paper = true, onNamedApply = onApply) },
                         coverPicker = { initial, onDismiss, onApply -> BrushColorPicker(initial, onDismiss, { onApply(it, "") }, opacityKept = false) },
+                        ownCovers = remember(coverFlow.items) { com.allient.folio.home.OwnCovers(coverFlow.items.mapNotNull { coverFlow.templates.find(it.id)?.path }, onAdd = { coverFlow.api.onAdd(it, NewNotePage.DEFAULT_SIZE, false) },
+                            onDelete = { coverFlow.api.onDelete(java.io.File(it).name) }) },
+                        coverPicture = { path, modifier -> CoverPicture(path, modifier) },
+                        onCover = { id, choice -> scope.launch {
+                            try {
+                                val kept = withContext(Dispatchers.IO) { coverFlow.templates.noteCover(choice) }
+                                repository.saveNotes(repository.notebooks.map { if (it.id == id) it.withCover(kept).copy(updatedAt = System.currentTimeMillis()) else it })
+                                AppAnalytics.event("cover_changed", "kind" to coverKind(kept))
+                            } catch (error: CancellationException) { throw error }
+                            catch (error: Exception) { importError = error.userMessage(resources, R.string.error_import_file) }
+                        } },
+                        whatsNew = whatsNew && openingDone && !repository.loading, onWhatsNewSeen = { homeStore.whatsNewSeen(); whatsNew = false },
                         thumbnail = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { note ->
                             (note.pages.firstOrNull { it.id == note.lastViewedPageId } ?: note.pages.firstOrNull())?.let { NotebookPageThumbnail(it, modifier, bordered = false, pageAspect = note.widePageAspect) }
                         } },
@@ -684,7 +700,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                 Dialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
                     FolioDialogSurface {
                         Column(Modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator(color = FolioBrand.Sage)
+                            CircularProgressIndicator(color = FolioColors.Sage)
                             Text(stringResource(R.string.main_importing_document), Modifier.padding(top = 20.dp))
                             Text(stringResource(R.string.main_large_pdfs), Modifier.padding(top = 8.dp), fontSize = 12.sp, color = ChromeMuted)
                         }
@@ -695,6 +711,8 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
             repository.officeImportPrompt?.let { OfficeImportDialog(it.landscape, repository::answerOfficeImport) }
             repository.fontDownloadPrompt?.let { prompt -> FontDownloadDialog(prompt, repository::answerFontDownload) }
             ownFlow.Dialogs()
+            coverFlow.Dialogs()
+            if (showPenSettings) GlobalPenSettingsDialog { showPenSettings = false }
             // A phone's library has its places in a bar at the bottom: the sign stands above it.
             val signAbove = if (current == null && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 720) 80.dp else 0.dp
             BrowserShareUi(browserShare, signAbove, onComputer = { browserShare.stop(); browserShare.dismiss(); showComputer = true })
@@ -730,6 +748,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     confirmButton = { TextButton(onClick = { backupExportMessage = null }) { Text(stringResource(R.string.main_ok)) } })
             }
         }
+        above()
     }
 }
 
@@ -742,6 +761,19 @@ private fun LibraryPasswordDialog(wrong: Boolean, onAnswer: (String?) -> Unit) {
         confirmButton = { TextButton(onClick = { onAnswer(password) }, Modifier.testTag("restore-password-open"), enabled = password.isNotEmpty()) { Text(stringResource(R.string.restore_password_open)) } },
         dismissButton = { TextButton(onClick = { onAnswer(null) }) { Text(stringResource(R.string.reader_cancel)) } })
 }
+/** The kind of cover for the statistics: never which picture. */
+private fun coverKind(choice: String) = when { choice.isEmpty() -> "none"; NotebookCovers.ownImage(choice) != null -> "own"; NotebookCovers.artOf(choice) != null -> "drawing"; else -> "colour" }
+
+/** An own cover picture, read on a worker; the cloth behind it shows until it is there. */
+@Composable
+private fun CoverPicture(path: String, modifier: Modifier) {
+    val context = LocalContext.current
+    val picture by androidx.compose.runtime.produceState(NotebookImageStore.get(path, context.filesDir, false, COVER_EDGE), path) {
+        if (value == null) value = withContext(Dispatchers.IO) { NotebookImageStore.get(path, context.filesDir, true, COVER_EDGE) }
+    }
+    picture?.let { androidx.compose.foundation.Image(it.asImageBitmap(), null, modifier, contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
+}
+private const val COVER_EDGE = 720
 
 private fun isToday(time: Long): Boolean {
     val day = java.util.Calendar.getInstance().apply { timeInMillis = time }

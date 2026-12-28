@@ -100,4 +100,5 @@
     <string name="error_backup_newer">Este backup foi feito por uma versão mais nova do Folio. Atualize o Folio e tente de novo.</string>
     <string name="error_backup_password_lost">O Folio não consegue mais usar a senha dos backups, então nenhum backup foi feito. Desative a senha e defina-a de novo.</string>
     <string name="error_backup_password_set">Não foi possível definir a senha. Tente de novo.</string>
+    <string name="error_custom_cover_limit">Você pode guardar até %1$d capas próprias. Exclua uma para adicionar outra.</string>
 </resources>

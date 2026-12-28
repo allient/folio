@@ -84,7 +84,7 @@ internal fun NotebookPageThumbnail(page: NotebookPage, modifier: Modifier = Modi
         if (!imagesReady) kotlinx.coroutines.delay(1500)
         drawn = Triple(page, intArrayOf(width, height), ThumbnailCache.render(page, width, height, filesDir, loadedImages))
     }
-    Canvas(modifier.background(if (pageAspect != null) FolioColors.Desk else Color.White).then(if (bordered) Modifier.border(1.dp, ChromeLine) else Modifier)
+    Canvas(modifier.background(if (pageAspect != null) FolioColors.Desk else FolioColors.Page).then(if (bordered) Modifier.border(1.dp, ChromeLine) else Modifier)
         .onSizeChanged { box = it }) {
         if (width <= 0 || height <= 0) return@Canvas
         val left = (size.width.toInt() - width) / 2f; val top = (size.height.toInt() - height) / 2f
@@ -155,7 +155,7 @@ internal fun NotebookPageManager(
             Text(if (selectedIds.isEmpty()) stringResource(R.string.panel_select_pages) else pluralStringResource(R.plurals.panel_selected_count, selectedIds.size, selectedIds.size),
                 Modifier.weight(1f).padding(start = 8.dp), fontSize = 18.sp, color = ChromeInk, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             TextButton(onClick = { selectedIdList = if (selectedIds.size == notebook.pages.size) emptyList() else notebook.pages.map { it.id } }) {
-                Text(stringResource(if (selectedIds.size == notebook.pages.size) R.string.panel_clear else R.string.panel_select_all), color = FolioColors.SageStrong)
+                Text(stringResource(if (selectedIds.size == notebook.pages.size) R.string.panel_clear else R.string.panel_select_all), color = FolioColors.SageText)
             }
             if (selectedIds.isNotEmpty()) {
                 SelectedPagesPdf { share -> onPdf(selectedIds, share); stopSelecting() }
@@ -183,8 +183,8 @@ internal fun NotebookPageManager(
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
             listOf(R.string.panel_pages, R.string.panel_outline, R.string.panel_tags).map { stringResource(it) }.forEachIndexed { index, label ->
                 Column(Modifier.weight(1f).clickable(role = Role.Tab) { tab = index }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(label, fontSize = 13.sp, color = if (tab == index) FolioColors.SageStrong else ChromeMuted, modifier = Modifier.padding(vertical = 10.dp))
-                    Box(Modifier.fillMaxWidth().height(if (tab == index) 3.dp else 1.dp).background(if (tab == index) FolioColors.Sage else ChromeLine))
+                    Text(label, fontSize = 13.sp, color = if (tab == index) FolioColors.SageText else ChromeMuted, modifier = Modifier.padding(vertical = 10.dp))
+                    Box(Modifier.fillMaxWidth().height(if (tab == index) 3.dp else 1.dp).background(if (tab == index) FolioColors.SageStrong else ChromeLine))
                 }
             }
         }
@@ -221,7 +221,7 @@ internal fun NotebookPageManager(
                     val checked = selecting && page.id in selectedIds
                     val framed = if (selecting) checked else page.id == currentPageId
                     Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = if (checked) FolioColors.AccentSoft else FolioColors.Surface),
-                        border = androidx.compose.foundation.BorderStroke(if (framed) 2.dp else 1.dp, if (framed) FolioColors.Sage else ChromeLine),
+                        border = androidx.compose.foundation.BorderStroke(if (framed) 2.dp else 1.dp, if (framed) FolioColors.SageStrong else ChromeLine),
                         modifier = Modifier.combinedClickable(onClick = { open(page.id) }, onLongClick = { if (!selecting) startSelecting(page.id) })) {
                         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (selecting) PageCheck(checked, Modifier.padding(end = 10.dp))
@@ -283,7 +283,7 @@ private fun SelectedPagesPdf(onPdf: (share: Boolean) -> Unit) {
 @Composable
 private fun PageCheck(checked: Boolean, modifier: Modifier = Modifier) {
     Box(modifier.size(24.dp).clip(CircleShape).background(if (checked) FolioColors.Sage else FolioColors.Surface).border(1.5.dp, if (checked) FolioColors.Sage else ChromeMuted, CircleShape),
-        contentAlignment = Alignment.Center) { if (checked) InkSymbol(InkIcon.Saved, Modifier.size(16.dp), color = Color.White) }
+        contentAlignment = Alignment.Center) { if (checked) InkSymbol(InkIcon.Saved, Modifier.size(16.dp), color = FolioColors.OnAccent) }
 }
 
 /** [checked] is null outside selection mode. */
@@ -296,7 +296,7 @@ private fun PageManagerCard(page: NotebookPage, index: Int, selected: Boolean, o
     // While pages are chosen the frame means chosen, not open.
     val framed = checked ?: selected
     Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = if (highlighted) FolioColors.AccentSoft else FolioColors.Surface),
-        border = androidx.compose.foundation.BorderStroke(if (framed) 2.dp else 1.dp, if (framed) FolioColors.Sage else ChromeLine)) {
+        border = androidx.compose.foundation.BorderStroke(if (framed) 2.dp else 1.dp, if (framed) FolioColors.SageStrong else ChromeLine)) {
         Column(Modifier.combinedClickable(role = Role.Button, onClick = onSelect, onLongClick = onLongPress).padding(start = 7.dp, top = 7.dp, end = 7.dp).testTag("page-card-${index + 1}").semantics { this.selected = framed }) {
             Box {
                 NotebookPageThumbnail(page, Modifier.fillMaxWidth().aspectRatio(1f / pageHeightRatio(pageAspect ?: 0f)).clip(RoundedCornerShape(8.dp)), pageAspect = pageAspect)
@@ -432,7 +432,7 @@ internal fun LayerControls(
                 }
                 .clip(RoundedCornerShape(16.dp))
                 .background(if (lifted) FolioColors.Surface else if (layer.id == activeLayerId) FolioColors.AccentSoft else FolioColors.SurfaceRaised)
-                .border(if (layer.id == activeLayerId) 2.dp else 1.dp, if (layer.id == activeLayerId) FolioColors.Sage else ChromeLine, RoundedCornerShape(16.dp))
+                .border(if (layer.id == activeLayerId) 2.dp else 1.dp, if (layer.id == activeLayerId) FolioColors.SageStrong else ChromeLine, RoundedCornerShape(16.dp))
                 .clickable(enabled = onChooseDestination == null || (layer.visible && !layer.locked)) {
                     if (onChooseDestination != null) onChooseDestination(page, layer.id) else onActiveLayer(layer.id)
                 }.padding(8.dp), verticalAlignment = Alignment.CenterVertically,

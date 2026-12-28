@@ -21,9 +21,9 @@ import javax.crypto.spec.SecretKeySpec
 internal class MirroredPage(val page: NotebookPage, val files: Set<String>)
 
 /** A whole note of a tablet: [pages] has the content behind each name in the [outline]. */
-internal class MirroredNote(val outline: FeedOutline, val pages: Map<String, MirroredPage>) {
-    val notebook: Notebook = migrateInfiniteCanvas(outline.note.copy(pages = outline.pages.map { pages.getValue(it.second).page }.ifEmpty { listOf(NotebookPage()) }))
-    val names get() = outline.pages.map { it.second } + pages.values.flatMap { it.files }
+internal class MirroredNote(val outline: FeedOutline, val pages: Map<String, MirroredPage>, media: File) {
+    val notebook: Notebook = migrateInfiniteCanvas(outline.note.copy(coverImage = outline.cover?.let { File(media, it).path }.orEmpty(), pages = outline.pages.map { pages.getValue(it.second).page }.ifEmpty { listOf(NotebookPage()) }))
+    val names get() = outline.pages.map { it.second } + pages.values.flatMap { it.files } + listOfNotNull(outline.cover)
 }
 
 /** A tablet's notes as this computer has them, and what is marked in its [books], by the name of that content. Replaced as a whole, never changed. */
@@ -82,8 +82,7 @@ internal class KeptNotes(private val directory: File, private val key: ByteArray
     /** The note as it was in [version], with its pictures and fonts in [media], or null when it is not here any more. */
     fun read(version: KeptVersion, media: File): MirroredNote? = try {
         media.mkdirs()
-        val outline = FeedOutline(page(version.outline)!!.decodeToString())
-        MirroredNote(outline, outline.pages.associate { (_, name) -> name to read(outline, name, media) })
+        read(FeedOutline(page(version.outline)!!.decodeToString()), media)
     } catch (_: Exception) { null }
 
     /** Those of [versions], the oldest first, that stay beside a library that needs the files [current]: at most [MAX_VERSIONS] in [MAX_VERSION_BYTES] of their own. */
@@ -124,16 +123,20 @@ internal class KeptNotes(private val directory: File, private val key: ByteArray
         val files = hashSetOf<String>()
         val page = outline.page(page(name) ?: throw IOException("A page is missing"), media.path) { files += it }
         // A missing one is asked for when the tablet is there again.
-        files.forEach { if (!File(media, it).exists()) restoreFile(it, File(media, it)) }
+        files.forEach { restore(it, media) }
         return MirroredPage(page, files)
+    }
+    private fun restore(name: String, media: File) { if (!File(media, name).exists()) restoreFile(name, File(media, name)) }
+    private fun read(outline: FeedOutline, media: File): MirroredNote {
+        outline.cover?.let { restore(it, media) }
+        return MirroredNote(outline, outline.pages.associate { (_, name) -> name to read(outline, name, media) }, media)
     }
 
     /** Reads the library, with its pictures and fonts in [media]. Throws when a piece is missing or damaged. */
     fun load(media: File): Mirrored {
         val lines = ByteArrayOutputStream().also { EncryptedFile.read(index, key, it) }.toString(Charsets.UTF_8).split('\n')
         val notes = lines.drop(2).map { line ->
-            val outline = FeedOutline(line)
-            MirroredNote(outline, outline.pages.associate { (_, name) -> name to read(outline, name, media) })
+            read(FeedOutline(line), media)
         }
         val head = FeedHead(lines[1])
         return Mirrored(lines[0], head, notes, head.books.orEmpty().mapNotNull { (_, name) -> book(name)?.let { name to it } }.toMap())

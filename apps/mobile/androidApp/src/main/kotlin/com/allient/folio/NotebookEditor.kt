@@ -67,7 +67,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -1238,9 +1237,9 @@ internal fun NotebookEditor(
                             .clickable(role = androidx.compose.ui.semantics.Role.Button) { insertTemplatePage(id, pagePlacement); sheet = null }
                             .testTag("page-plus-$id").semantics { contentDescription = addDescription }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(Modifier.fillMaxWidth().aspectRatio(.72f).clip(RoundedCornerShape(6.dp)).border(1.dp, FolioColors.SurfaceRaised, RoundedCornerShape(6.dp))) {
-                                NotebookPageThumbnail(NotebookPage(template = id, paperColor = page.paperColor), Modifier.fillMaxSize().background(Color.White))
+                                NotebookPageThumbnail(NotebookPage(template = id, paperColor = page.paperColor), Modifier.fillMaxSize().background(FolioColors.Page))
                                 Box(Modifier.align(Alignment.Center).size(28.dp).clip(CircleShape).background(FolioColors.Sage), contentAlignment = Alignment.Center) {
-                                    Text("+", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                                    Text("+", color = FolioColors.OnAccent, fontSize = 18.sp, fontWeight = FontWeight.Medium)
                                 }
                             }
                             Text(name, Modifier.padding(top = 6.dp), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1819,7 +1818,7 @@ internal fun NotebookEditor(
                         val onBarePaper = page.barePaperAt(baseText?.x ?: .16f, (baseText?.y ?: newTextY) - .005f, textAspect)
                         val shownColor = if (baseText == null) page.inkAt(.16f, newTextY - .005f, textAspect, textColor) else textColor
                         // The words as they will look on the page: face, style and colour.
-                        if (draft.isNotBlank()) Text(draft, Modifier.fillMaxWidth().background(if (onBarePaper) Color(PagePaper.argb(page.paperColor)) else Color.White, RoundedCornerShape(12.dp)).padding(12.dp),
+                        if (draft.isNotBlank()) Text(draft, Modifier.fillMaxWidth().background(if (onBarePaper) Color(PagePaper.argb(page.paperColor)) else FolioColors.Page, RoundedCornerShape(12.dp)).padding(12.dp),
                             fontFamily = remember(chosenFont) { chosenFont.family(context) }, fontSize = 24.sp, color = Color(shownColor), maxLines = 4,
                             fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
                             fontStyle = if (italic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
@@ -2028,7 +2027,7 @@ internal fun NotebookEditor(
                                         // No placement animation with a shared zoom: pages would slide to their new places after every pinch.
                                         Column(Modifier.fillMaxWidth().then(if (sharedZoom) Modifier else Modifier.animateItem())
                                             .padding(start = if (railBeside && !railOnRight) 0.dp else sheetMargin, end = if (railBeside && railOnRight) 0.dp else sheetMargin, top = sheetGap / 2, bottom = if (index == notebook.pages.lastIndex) sheetGap else sheetGap / 2)
-                                            .then(if (sharedZoom) Modifier.background(Color(PagePaper.argb(model.paperColor))).border(1.dp, if (showPageBoundary) Color(0xFF8E8E8E) else Color(0xFFCBCBC6)) else Modifier)) {
+                                            .then(if (sharedZoom) Modifier.background(Color(PagePaper.argb(model.paperColor))).border(1.dp, if (showPageBoundary) FolioColors.PageFrameStrong else FolioColors.PageFrame) else Modifier)) {
                                         NotebookPageCanvas(
                                             model = model, isActive = model.id == page.id,
                                             pageHeight = if (sharedZoom) pageHeight * documentZoom else pageHeight,
@@ -2304,9 +2303,9 @@ internal fun NotebookEditor(
                                 val viewHeight = viewWidth
                                 val left = (viewportCenterX - viewWidth / 2f).coerceIn(0f, 1f - viewWidth)
                                 val top = (viewportCenterY - viewHeight / 2f).coerceIn(0f, 1f - viewHeight)
-                                drawRect(Color(0x663B79A8), topLeft = Offset(left * size.width, top * size.height),
+                                drawRect(FolioColors.Selection.copy(alpha = .4f), topLeft = Offset(left * size.width, top * size.height),
                                     size = androidx.compose.ui.geometry.Size(viewWidth * size.width, viewHeight * size.height))
-                                drawRect(Color(0xFF376CA3), topLeft = Offset(left * size.width, top * size.height),
+                                drawRect(FolioColors.Selection, topLeft = Offset(left * size.width, top * size.height),
                                     size = androidx.compose.ui.geometry.Size(viewWidth * size.width, viewHeight * size.height), style = Stroke(2.dp.toPx()))
                             }
                         }
@@ -2417,7 +2416,7 @@ internal fun NotebookEditor(
                         border = androidx.compose.foundation.BorderStroke(1.dp, ChromeLine)) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                InkSymbol(InkIcon.Microphone, Modifier.size(20.dp), Color(0xFF9F3030))
+                                InkSymbol(InkIcon.Microphone, Modifier.size(20.dp), FolioColors.Recording)
                                 Text(stringResource(when (repository.recordingStatus) {
                                     RecordingStatus.Starting -> R.string.editor_recording_starting
                                     RecordingStatus.Pausing -> R.string.editor_recording_pausing
@@ -2430,7 +2429,7 @@ internal fun NotebookEditor(
                             }
                             Spacer(Modifier.height(8.dp))
                             if (repository.recordingStatus == RecordingStatus.Paused) HorizontalDivider(thickness = 3.dp, color = ChromeLine)
-                            else LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Color(0xFF9F3030))
+                            else LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = FolioColors.Recording)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                 TextButton(onClick = {
                                     if (repository.recordingStatus == RecordingStatus.Paused) repository.resumeRecording(notebook.id)
@@ -2729,9 +2728,9 @@ internal fun LineSlider(value: Float, range: ClosedFloatingPointRange<Float>, la
         val left = 9.dp.toPx(); val right = size.width - left; val center = size.height / 2f
         val thumb = Offset(left + (right - left) * ((value - range.start) / span).coerceIn(0f, 1f), center)
         drawLine(ChromeLine, Offset(left, center), Offset(right, center), 3.dp.toPx(), cap = StrokeCap.Round)
-        drawLine(Color(0xFF303030), Offset(left, center), Offset(thumb.x, center), 3.dp.toPx(), cap = StrokeCap.Round)
-        drawCircle(Color.White, 9.dp.toPx(), thumb)
-        drawCircle(Color(0xFF555555), 9.dp.toPx(), thumb, style = Stroke(1.5.dp.toPx()))
+        drawLine(ChromeInk, Offset(left, center), Offset(thumb.x, center), 3.dp.toPx(), cap = StrokeCap.Round)
+        drawCircle(FolioColors.Knob, 9.dp.toPx(), thumb)
+        drawCircle(FolioColors.Muted, 9.dp.toPx(), thumb, style = Stroke(1.5.dp.toPx()))
     }
 }
 
@@ -2770,10 +2769,10 @@ internal fun VariableWidthSlider(value: Float, minimum: Float, maximum: Float, m
             lineTo(left, center + thin / 2f)
             close()
         }
-        drawPath(path, Color(0xFF303030))
+        drawPath(path, ChromeInk)
         val thumb = Offset(left + (right - left) * fraction, center)
-        drawCircle(Color.White, 9.dp.toPx(), thumb)
-        drawCircle(Color(0xFF555555), 9.dp.toPx(), thumb, style = Stroke(1.5.dp.toPx()))
+        drawCircle(FolioColors.Knob, 9.dp.toPx(), thumb)
+        drawCircle(FolioColors.Muted, 9.dp.toPx(), thumb, style = Stroke(1.5.dp.toPx()))
     }
 }
 
@@ -2782,8 +2781,8 @@ private fun Modifier.pageEdges(visible: () -> Boolean) = drawWithContent {
     drawContent()
     if (visible()) {
         val stroke = 1.dp.toPx()
-        drawRect(Color(0xFFB9BFBB), size = androidx.compose.ui.geometry.Size(stroke, size.height))
-        drawRect(Color(0xFFB9BFBB), topLeft = Offset(size.width - stroke, 0f), size = androidx.compose.ui.geometry.Size(stroke, size.height))
+        drawRect(FolioColors.PageEdge, size = androidx.compose.ui.geometry.Size(stroke, size.height))
+        drawRect(FolioColors.PageEdge, topLeft = Offset(size.width - stroke, 0f), size = androidx.compose.ui.geometry.Size(stroke, size.height))
     }
 }
 
@@ -2806,7 +2805,7 @@ private fun AddPageReveal(revealPxOf: () -> Float, thresholdPx: Float, overPage:
                 InkSymbol(InkIcon.Previous, Modifier.graphicsLayer { if (vertical) { rotationZ = 90f; translationY = (1f - progress) * 18f } else translationX = (1f - progress) * 18f }, color = sage)
                 Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }.size(64.dp).clip(CircleShape).background(if (armed) sage else FolioColors.AccentSoft),
                     contentAlignment = Alignment.Center) {
-                    InkSymbol(InkIcon.AddPage, Modifier.size(30.dp), color = if (armed) Color.White else sage)
+                    InkSymbol(InkIcon.AddPage, Modifier.size(30.dp), color = if (armed) FolioColors.OnAccent else sage)
                 }
             }
             Spacer(Modifier.height(12.dp))

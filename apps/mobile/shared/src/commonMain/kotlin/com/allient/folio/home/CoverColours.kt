@@ -41,8 +41,8 @@ internal fun CoverColours(tag: String, chosen: String, book: CoverColourBook, mo
     var editing by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf(false) }
     val own = book.own.map(BookCloth::hex).filter { it !in BookCloth.palette }
-    // A colour made on another device, or taken off the list, is still the one in use.
-    val stray = chosen.takeIf { it.isNotEmpty() && it !in BookCloth.palette && it !in own }
+    // A colour made on another device, or taken off the list, is still the one in use. A drawn cover or a picture is no colour.
+    val stray = chosen.takeIf { BookCloth.stored(it).isNotEmpty() && it !in BookCloth.palette && it !in own }
     Column(Modifier.selectableGroup()) {
         if (automatic != null) {
             val label = stringResource(Res.string.home_cover_automatic)

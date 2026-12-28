@@ -47,10 +47,55 @@ class FolioColorsTest {
         }
     }
 
+    /** Every pair of text and fill the dialogs and panels use must be readable, whichever theme shows them (issue #51). */
+    @Test
+    fun dialogsAndPanelsAreReadableInBothThemes() {
+        for (dark in listOf(false, true)) {
+            FolioColors.dark = dark
+            val panels = listOf(FolioColors.Surface, FolioColors.SurfaceRaised, FolioColors.AccentSoft) +
+                com.allient.folio.home.AccentPresets.flatMap { folioColorScheme(it, dark).run { listOf(surfaceContainer, surfaceContainerHigh) } }
+            for (panel in panels) {
+                assertTrue(contrast(FolioColors.Ink, panel) >= 7f, "ink on $panel, dark=$dark")
+                assertTrue(contrast(FolioColors.SageText, panel) >= 4.5f, "sage text on $panel, dark=$dark")
+                assertTrue(contrast(FolioColors.Danger, panel) >= 4.5f, "danger on $panel, dark=$dark")
+                assertTrue(contrast(FolioColors.SwatchChosen, panel) >= 3f, "chosen swatch on $panel, dark=$dark")
+                assertTrue(contrast(FolioColors.ToolEdge, panel) >= 4.5f, "pen outline on $panel, dark=$dark")
+            }
+            for (preset in com.allient.folio.home.AccentPresets) folioColorScheme(preset, dark).run {
+                assertTrue(contrast(primary, surfaceContainerHigh) >= 2.8f, "${preset.id} text button, dark=$dark: ${contrast(primary, surfaceContainerHigh)}")
+                assertTrue(contrast(onPrimary, primary) >= 2.8f, "${preset.id} button, dark=$dark: ${contrast(onPrimary, primary)}")
+            }
+            assertTrue(contrast(FolioColors.Recording, FolioColors.Surface) >= 4.5f, "recording, dark=$dark")
+            assertTrue(contrast(FolioColors.OnAccent, FolioColors.DangerStrong) >= 4.5f, "delete button, dark=$dark")
+            assertTrue(contrast(FolioColors.OnInkAccent, FolioColors.Ink) >= 4.5f, "update bar, dark=$dark")
+            assertTrue(contrast(FolioColors.Ink, FolioColors.FavouriteSoft) >= 7f, "favourite, dark=$dark")
+        }
+    }
+
+    /** A role the scheme leaves out is Material's own purple: the reader's tab strip was. */
+    @Test
+    fun noRoleIsMaterialsOwn() {
+        for (dark in listOf(false, true)) {
+            FolioColors.dark = dark
+            val own = if (dark) androidx.compose.material3.darkColorScheme() else androidx.compose.material3.lightColorScheme()
+            fun androidx.compose.material3.ColorScheme.roles() = mapOf("primary" to primary, "primaryContainer" to primaryContainer, "onPrimaryContainer" to onPrimaryContainer,
+                "inversePrimary" to inversePrimary, "secondary" to secondary, "secondaryContainer" to secondaryContainer, "onSecondaryContainer" to onSecondaryContainer,
+                "tertiary" to tertiary, "tertiaryContainer" to tertiaryContainer, "onTertiaryContainer" to onTertiaryContainer, "background" to background, "onBackground" to onBackground,
+                "surface" to surface, "onSurface" to onSurface, "surfaceVariant" to surfaceVariant, "onSurfaceVariant" to onSurfaceVariant, "surfaceTint" to surfaceTint,
+                "inverseSurface" to inverseSurface, "inverseOnSurface" to inverseOnSurface, "errorContainer" to errorContainer, "outline" to outline, "outlineVariant" to outlineVariant,
+                "surfaceBright" to surfaceBright, "surfaceDim" to surfaceDim, "surfaceContainer" to surfaceContainer, "surfaceContainerHigh" to surfaceContainerHigh,
+                "surfaceContainerHighest" to surfaceContainerHighest, "surfaceContainerLow" to surfaceContainerLow)
+            val material = own.roles()
+            assertEquals(emptyList(), folioColorScheme(com.allient.folio.home.AccentPresets.first(), dark).roles().filter { (role, colour) -> material[role] == colour }.keys.toList(), "dark=$dark")
+        }
+    }
+
     @Test
     fun everyTokenChangesWithTheTheme() {
         fun tokens() = listOf(FolioColors.Background, FolioColors.Sidebar, FolioColors.Surface, FolioColors.SurfaceRaised, FolioColors.Tile,
-            FolioColors.AccentSoft, FolioColors.Desk, FolioColors.Well, FolioColors.Ink, FolioColors.Muted, FolioColors.Hairline, FolioColors.Line, FolioColors.ChromeLine, FolioColors.Online, FolioColors.Offline)
+            FolioColors.AccentSoft, FolioColors.Desk, FolioColors.Well, FolioColors.Ink, FolioColors.Muted, FolioColors.Hairline, FolioColors.Line, FolioColors.ChromeLine, FolioColors.Online, FolioColors.Offline,
+            FolioColors.Disabled, FolioColors.ToolEdge, FolioColors.SwatchLine, FolioColors.SwatchChosen, FolioColors.PageFrame, FolioColors.PageFrameStrong, FolioColors.SageText,
+            FolioColors.OnInkAccent, FolioColors.DangerStrong, FolioColors.Recording, FolioColors.Attention, FolioColors.Idle, FolioColors.FavouriteSoft)
         FolioColors.dark = false; val light = tokens()
         FolioColors.dark = true; val dark = tokens()
         light.indices.forEach { assertNotEquals(light[it], dark[it], "token $it is the same in both themes") }

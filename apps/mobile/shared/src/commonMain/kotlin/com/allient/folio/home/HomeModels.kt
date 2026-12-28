@@ -83,7 +83,7 @@ data class HomeNotebook(
     val infinite: Boolean = false, val createdAt: Long = updatedAt, val deletedAt: Long = 0,
     /** Page height / width of a notebook of wide pages; 0 for the usual portrait page. */
     val pageAspect: Float = 0f,
-    /** The chosen colour of its spine ([com.allient.folio.Notebook.cover]); "" follows the folder. */
+    /** The cover's choice ([com.allient.folio.NotebookCovers]), "" for the page itself. */
     val cover: String = "",
 )
 data class HomeBook(
@@ -156,7 +156,7 @@ fun homeStyle(preferences: HomePreferences, dark: Boolean = false): HomeStyle {
     val preset = AccentPresets.firstOrNull { it.id == preferences.accent } ?: AccentPresets.first()
     // In the dark theme the accent's pale tint becomes a dark wash of the accent.
     val soft = if (dark) androidx.compose.ui.graphics.lerp(com.allient.folio.FolioColors.Surface, preset.primary, .28f) else preset.soft
-    val accent = if (dark) androidx.compose.ui.graphics.lerp(preset.primary, Color.White, .2f) else preset.primary
+    val accent = com.allient.folio.FolioColors.accent(preset.primary)
     return when (preferences.corners) {
         "sharp" -> HomeStyle(accent, soft, 3.dp, 4.dp, 6.dp)
         "soft" -> HomeStyle(accent, soft, 24.dp, 22.dp, 28.dp)

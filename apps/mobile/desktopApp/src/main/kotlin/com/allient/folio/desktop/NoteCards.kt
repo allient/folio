@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.sp
 import com.allient.folio.FolioColors
 import com.allient.folio.LucideGlyph
 import com.allient.folio.Notebook
+import com.allient.folio.NotebookCovers
 import com.allient.folio.desktop.resources.Res
 import com.allient.folio.desktop.resources.favorites
 import com.allient.folio.desktop.resources.infinite_canvas
@@ -78,6 +79,7 @@ import com.allient.folio.desktop.resources.pdf_pages
 import com.allient.folio.desktop.resources.show_in_folder
 import com.allient.folio.folioFontFamily
 import com.allient.folio.home.FolderArtwork
+import com.allient.folio.home.NotebookCover
 import com.allient.folio.home.NoteFolder
 import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.EllipsisVertical
@@ -143,9 +145,18 @@ internal fun CanvasFrame(modifier: Modifier, live: Boolean = false, margin: Dp =
     }.border(if (live) 2.dp else 1.dp, if (live) FolioColors.Sage else FolioColors.Hairline, Sheet).padding(margin)) { Box(Modifier.fillMaxSize().background(FolioColors.Tile).border(1.dp, FolioColors.Line), content = sheet) }
 }
 
-/** The first page of [note] in its frame, which is the same for every notebook and for every canvas. */
+/** An infinite canvas has no cover. */
+internal val Notebook.hasCover get() = !infiniteCanvas && NotebookCovers.choiceOf(this).isNotEmpty()
+
+/** The cover of [note], or its first page in its frame, which is the same for every notebook and for every canvas. */
 @Composable
 private fun Cover(note: Notebook, pictures: PagePictures, live: Boolean, modifier: Modifier, small: Boolean = false) {
+    if (note.hasCover) return Box(modifier.testTag("frame-${note.title}").aspectRatio(1f / NOTEBOOK_FRAME).then(if (live) Modifier.border(2.dp, FolioColors.Sage, Bound).padding(4.dp) else Modifier), Alignment.Center) {
+        NotebookCover(NotebookCovers.choiceOf(note), Modifier.fillMaxSize().testTag("cover-${note.title}")) { path, area ->
+            val own by produceState(pictures.coverReady(path)?.toComposeImageBitmap(), path) { if (value == null) value = pictures.cover(path)?.toComposeImageBitmap() }
+            own?.let { Image(it, null, area, contentScale = ContentScale.Crop) }
+        }
+    }
     val width = with(LocalDensity.current) { (if (small) 56.dp else 240.dp).roundToPx() }
     // Keyed by the page itself: it is another one after a change on the tablet.
     val image by produceState(pictures.thumbnailReady(note, width)?.toComposeImageBitmap(), note.pages.firstOrNull(), width, pictures) { value = pictures.thumbnail(note, width)?.toComposeImageBitmap() }

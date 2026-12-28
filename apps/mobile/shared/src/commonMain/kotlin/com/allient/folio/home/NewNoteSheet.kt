@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -108,6 +109,8 @@ internal fun NewNoteSheet(
     colourBook: PaperColourBook = PaperColourBook(), colourPicker: ColourPicker? = null,
     /** What the person uses Folio for ([Professions]): its shelf comes first and its templates lead Recommended. */
     profession: String = "",
+    /** The cover ([com.allient.folio.NotebookCovers]) and which of the two books on top is chosen, the cover or the paper. */
+    covers: NewNoteCovers? = null,
 ) {
     val primary = MaterialTheme.colorScheme.primary
     val shape = NewNotePage.shape(sizeId, landscape)
@@ -140,13 +143,24 @@ internal fun NewNoteSheet(
             .mapNotNull { id -> NotebookTemplateCatalog.all.firstOrNull { it.id == id } }
         else -> NotebookTemplateCatalog.inCategory(activeTab)
     }
+    var deletingCover by rememberSaveable { mutableStateOf<String?>(null) }
+    val choosingCover = covers?.open == true
+    if (covers != null) {
+        ChooseNewCover(covers.own, covers.onChoice)
+        deletingCover?.let { path -> DeleteOwnCoverDialog({ if (OwnCovers.isChosen(covers.choice, path)) covers.onChoice(""); covers.own?.onDelete(path); deletingCover = null }, { deletingCover = null }) }
+    }
+    val coverShelf = covers?.shelf?.takeIf { it in coverShelves(covers.own) } ?: "general"
     SheetScaffold(
+        coverTile = covers?.let { { SideTile(stringResource(Res.string.cover_tile), choosingCover, "new-note-cover", stringResource(Res.string.cover_tile), { it.onOpen(true) }) {
+            if (it.choice.isEmpty()) NoCoverYet(Modifier.matchParentSize()) else NotebookCover(it.choice, Modifier.matchParentSize(), it.picture)
+        } } },
+        paperChosen = !choosingCover, onPaper = { covers?.onOpen?.invoke(false) },
         title = stringResource(Res.string.new_note_title), name = name, onName = onName, onClose = onClose, onCreate = onCreate,
         previewShape = shape, previewTag = "new-note-preview", previewDescription = stringResource(Res.string.new_note_preview),
         caption = caption,
         preview = { draw(template, stored, aspect, Modifier.fillMaxSize()) },
         bar = { flow ->
-            FlatBar(flow) {
+            if (!choosingCover) FlatBar(flow) {
                 val colour = paperMenuId(paperColor)
                 val vertical = stringResource(Res.string.new_note_vertical); val horizontal = stringResource(Res.string.new_note_horizontal)
                 fun page(id: String): @Composable () -> Unit = { Icon(if (id == "horizontal") Lucide.RectangleHorizontal else Lucide.RectangleVertical, null, Modifier.size(18.dp), tint = HomeMuted) }
@@ -158,8 +172,9 @@ internal fun NewNoteSheet(
 
             }
         },
-        tabs = { SheetTabs(tabs.map { it to templateCategoryName(it) }, activeTab, onTab, "new-note-tab") },
+        tabs = { if (covers != null && choosingCover) CoverTabs(coverShelf, covers.own, profession, covers.onShelf) else SheetTabs(tabs.map { it to templateCategoryName(it) }, activeTab, onTab, "new-note-tab") },
     ) {
+                if (covers != null && choosingCover) { coverTiles(coverShelf, covers.choice, covers.own, covers.picture, covers.onChoice) { deletingCover = it }; return@SheetScaffold }
                 if (activeTab == "Custom" && own != null) {
                     item(key = "custom-add") { AddOwnTemplateTile(shape) { source -> own.onAdd(source, sizeId, landscape) } }
                     ownTemplateTiles(OwnTemplates.matching(own.items, landscape), own.items, { NewNotePage.shape(sizeId, it.landscape) }, { template == NewNotePage.CUSTOM_PREFIX + it.id },
@@ -174,6 +189,9 @@ internal fun NewNoteSheet(
     }
 }
 
+/** The cover part of the New note sheet: the [choice], whether the cover is the chosen book ([open]) and the shelf below it. */
+internal class NewNoteCovers(val choice: String, val onChoice: (String) -> Unit, val open: Boolean, val onOpen: (Boolean) -> Unit, val shelf: String, val onShelf: (String) -> Unit, val own: OwnCovers?, val picture: CoverPicture?)
+
 /**
  * The frame both the New note and the New canvas sheets are built in, so they cannot drift apart: header (close, title,
  * Create), a preview tile in the shape of the page with the name and a one-line caption, the flat [bar], the [tabs] and
@@ -184,6 +202,8 @@ internal fun NewNoteSheet(
 internal fun SheetScaffold(
     title: String, name: String, onName: (String) -> Unit, onClose: () -> Unit, onCreate: () -> Unit,
     previewShape: Float, previewTag: String, previewDescription: String, caption: String, preview: @Composable () -> Unit,
+    /** The cover beside the preview, which is then the paper: one of the two is chosen and a tap on the preview is [onPaper]. */
+    coverTile: (@Composable () -> Unit)? = null, paperChosen: Boolean = true, onPaper: () -> Unit = {},
     bar: @Composable (flow: Boolean) -> Unit, tabs: @Composable () -> Unit, grid: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(FolioBrand.Cream), contentAlignment = Alignment.TopCenter) {
@@ -193,6 +213,12 @@ internal fun SheetScaffold(
         val previewTile: @Composable () -> Unit = {
             Box(Modifier.aspectRatio(1f / previewShape).clip(RoundedCornerShape(6.dp)).border(1.dp, FolioBrand.Hairline, RoundedCornerShape(6.dp)).testTag(previewTag).semantics { contentDescription = previewDescription }) { preview() }
         }
+        val books: @Composable () -> Unit = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                coverTile?.invoke()
+                SideTile(stringResource(Res.string.cover_paper_tile), paperChosen, "new-note-paper", stringResource(Res.string.cover_paper_tile), onPaper) { previewTile() }
+            }
+        }
         val nameBlock: @Composable ColumnScope.() -> Unit = {
             OutlinedTextField(name, onName, Modifier.fillMaxWidth().testTag("new-notebook-name"), singleLine = true,
                 placeholder = { Text(stringResource(Res.string.home_notebook_name)) }, shape = RoundedCornerShape(12.dp),
@@ -200,8 +226,8 @@ internal fun SheetScaffold(
             Text(caption, Modifier.padding(top = 8.dp), fontSize = 12.sp, lineHeight = 16.sp, color = HomeMuted)
         }
         val topBand: @Composable () -> Unit = {
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(if (wide) 130.dp else 112.dp, if (wide) 124.dp else 136.dp), contentAlignment = Alignment.Center) { previewTile() }
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(if (wide) 16.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (coverTile != null) books() else Box(Modifier.size(if (wide) 130.dp else 112.dp, if (wide) 124.dp else 136.dp), contentAlignment = Alignment.Center) { previewTile() }
                 Column(Modifier.weight(1f)) { nameBlock() }
             }
         }
@@ -218,7 +244,7 @@ internal fun SheetScaffold(
             if (sideBySide) {
                 Row(Modifier.fillMaxSize()) {
                     Column(Modifier.width(350.dp).padding(start = 16.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) { previewTile() }
+                        Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) { if (coverTile != null) books() else previewTile() }
                         nameBlock()
                         bar(true)
                     }
@@ -263,7 +289,10 @@ fun SheetTabs(tabs: List<Pair<String, String>>, active: String, onTab: (String) 
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
             tabs.forEach { (id, label) ->
                 val on = id == active
-                Box(Modifier.height(48.dp).clickable(role = Role.Tab) { onTab(id) }.semantics { selected = on }.padding(horizontal = 14.dp).testTag("$tagPrefix-$id"), contentAlignment = Alignment.Center) {
+                // The chosen tab is always in sight, also when the sheet opens on one far along the row.
+                val sight = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+                LaunchedEffect(on) { if (on) sight.bringIntoView() }
+                Box(Modifier.bringIntoViewRequester(sight).height(48.dp).clickable(role = Role.Tab) { onTab(id) }.semantics { selected = on }.padding(horizontal = 14.dp).testTag("$tagPrefix-$id"), contentAlignment = Alignment.Center) {
                     Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(label, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal, color = if (on) primary else HomeMuted, maxLines = 1)
                         // A short sage line under the chosen tab: inset from the label's edges, rounded ends.

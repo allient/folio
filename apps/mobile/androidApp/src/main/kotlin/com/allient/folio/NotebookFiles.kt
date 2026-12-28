@@ -253,6 +253,7 @@ internal class NotebookFiles(
                 NotebookJson.page(page)
             }
             note.attachments.forEach { if (it.path.isNotBlank()) add(it.path) }
+            if (note.coverImage.isNotBlank()) add(note.coverImage)
         }
         return total
     }
@@ -293,7 +294,7 @@ internal class NotebookFiles(
         check(paths.size == notebooks.size && paths.values.distinct().size == notebooks.size) { "Library index has duplicates" }
         notebooks.forEach { note ->
             var expectedStrokes = 0L; var expectedPoints = 0L
-            val referenced = note.attachments.mapTo(mutableListOf()) { it.path }
+            val referenced = note.attachments.mapTo(mutableListOf(note.coverImage)) { it.path }
             note.pages.forEach { page ->
                 checkActive()
                 expectedStrokes += page.strokes.size
@@ -684,7 +685,7 @@ internal class NotebookFiles(
         fun notebook(path: String, note: Notebook, assets: AssetEntries) = compressed(path) { write ->
             var metadata = 0L
             var inPage = false
-            val renamed = note.copy(attachments = note.attachments.map { it.copy(path = assets.entry(it.path)) })
+            val renamed = note.copy(attachments = note.attachments.map { it.copy(path = assets.entry(it.path)) }, coverImage = assets.entry(note.coverImage))
             NotebookStorage.writeNotebookJson(renamed, { text ->
                 if (!inPage) {
                     metadata += text.length

@@ -101,4 +101,5 @@
     <string name="error_backup_newer">Cette sauvegarde vient d\'une version plus récente de Folio. Mettez Folio à jour et réessayez.</string>
     <string name="error_backup_password_lost">Folio ne peut plus utiliser le mot de passe des sauvegardes, aucune n\'a donc été faite. Désactivez-le puis définissez-le à nouveau.</string>
     <string name="error_backup_password_set">Le mot de passe n\'a pas pu être défini. Réessayez.</string>
+    <string name="error_custom_cover_limit">Vous pouvez garder jusqu’à %1$d couvertures personnelles. Supprimez-en une pour en ajouter une autre.</string>
 </resources>

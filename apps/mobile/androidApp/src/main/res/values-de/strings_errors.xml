@@ -101,4 +101,5 @@
     <string name="error_backup_newer">Dieses Backup stammt von einer neueren Folio-Version. Aktualisiere Folio und versuche es erneut.</string>
     <string name="error_backup_password_lost">Folio kann das Backup-Passwort nicht mehr verwenden, daher wurde kein Backup erstellt. Schalte das Passwort aus und lege es neu fest.</string>
     <string name="error_backup_password_set">Das Passwort konnte nicht festgelegt werden. Versuche es erneut.</string>
+    <string name="error_custom_cover_limit">Du kannst bis zu %1$d eigene Einbände behalten. Lösche einen, um einen neuen hinzuzufügen.</string>
 </resources>

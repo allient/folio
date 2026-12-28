@@ -6,6 +6,7 @@ import com.allient.folio.home.CornerStyles
 import com.allient.folio.home.HomePreferences
 import com.allient.folio.home.HomeSort
 import com.allient.folio.home.ThemeModes
+import com.allient.folio.home.WhatsNew
 
 /** App-private preferences `home-preferences`. Unknown stored values fall back to the defaults. */
 internal class HomePreferencesStore(private val context: Context) {
@@ -37,6 +38,21 @@ internal class HomePreferencesStore(private val context: Context) {
             .putString(PROFESSION, value.profession).putString(THEME, value.theme).putStringSet(FOLDED, value.foldedFolders).putString(OWN_COLOURS, InkColours.encode(value.ownColours)).apply()
     }
 
+    /**
+     * Whether this start shows What's new ([WhatsNew.due]). A Dev build has never told anything and is updated all day, so it
+     * only does when the number was set by hand; what is new is always in About.
+     */
+    fun whatsNewDue(): Boolean {
+        val seen = if (preferences.contains(WHATS_NEW)) preferences.getInt(WHATS_NEW, 0) else null
+        val updated = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0 && runCatching { context.packageManager.getPackageInfo(context.packageName, 0).run { lastUpdateTime > firstInstallTime } }.getOrDefault(false)
+        val due = WhatsNew.due(seen, updated)
+        // On a fresh install everything is new: only a later version has something to tell.
+        if (!due && seen == null) whatsNewSeen()
+        return due
+    }
+
+    fun whatsNewSeen() = preferences.edit().putInt(WHATS_NEW, WhatsNew.RELEASE).apply()
+
     companion object {
         const val NAME = "home-preferences"
         const val ACCENT = "accent"
@@ -48,6 +64,7 @@ internal class HomePreferencesStore(private val context: Context) {
         const val RETENTION = "trash_retention_days"
         const val PROFESSION = "profession"
         const val THEME = "theme"
+        const val WHATS_NEW = "whats_new_seen"
         const val FOLDED = "folded_folders"
         private const val OWN_COLOURS = "own_colours"
 

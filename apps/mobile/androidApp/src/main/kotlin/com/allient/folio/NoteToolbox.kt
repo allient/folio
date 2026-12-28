@@ -176,7 +176,7 @@ internal fun NoteToolbox(
             Box(Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) }
                 .size(with(density) { width.toDp() }, with(density) { height.toDp() })
                 .graphicsLayer { alpha = pulse }
-                .background(Color(0x40287463), RoundedCornerShape(24.dp))
+                .background(FolioColors.SageStrong.copy(alpha = .25f), RoundedCornerShape(24.dp))
                 .border(2.dp, FolioColors.SageStrong, RoundedCornerShape(24.dp)))
         }
         val resting = placed().let { IntOffset(it.x.roundToInt(), it.y.roundToInt()) }

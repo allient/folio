@@ -3,7 +3,7 @@ export type Library = { all: boolean; live: string | null; edit?: boolean; add?:
 export type FolderLook = { color: string; style: string };
 export type Folder = { id: string; title: string; depth: number; notes: string[]; parent?: string | null; color?: string; style?: string };
 type Filed = { id: string; title: string; opened?: number; made?: number; favorite?: boolean; folder?: string | null };
-export type NoteItem = Filed & { pages: number; canvas: boolean; at: number; shape: number };
+export type NoteItem = Filed & { pages: number; canvas: boolean; at: number; shape: number; /** Something else for each cover; without it the note shows its page. */ cover?: string };
 export type Book = Filed & { author: string; format: string; pages: number; progress: number; cover: boolean; size: number };
 
 export type Kind = 'notebook' | 'canvas' | 'book';

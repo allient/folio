@@ -40,33 +40,33 @@ import com.composables.icons.lucide.*
 import knotes.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-/** The first tile of the Custom shelf: a dashed page with a plus, which opens a sheet with the three places a template can come from. */
+/** The first tile of the Custom shelf: a dashed page with a plus, which opens a sheet with the places a template, or a cover, can come from. [tile] draws it another way. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun AddOwnTemplateTile(shape: Float, onAdd: (String) -> Unit) {
+fun AddOwnTemplateTile(shape: Float, tag: String = "custom-template", withPdf: Boolean = true, tile: (@Composable (label: String, onClick: () -> Unit) -> Unit)? = null, onAdd: (String) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary
     val add = stringResource(Res.string.custom_template_add)
-    Column {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f / shape).clip(RoundedCornerShape(6.dp)).clickable { open = true }.testTag("custom-template-add").semantics { contentDescription = add }, contentAlignment = Alignment.Center) {
+    if (tile != null) tile(add) { open = true } else Column {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f / shape).clip(RoundedCornerShape(6.dp)).clickable { open = true }.testTag("$tag-add").semantics { contentDescription = add }, contentAlignment = Alignment.Center) {
             Canvas(Modifier.matchParentSize()) {
                 drawRoundRect(HomeLine, cornerRadius = CornerRadius(6.dp.toPx()), style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f))))
             }
-            Box(Modifier.size(40.dp).clip(CircleShape).background(primary), contentAlignment = Alignment.Center) { HomeSymbol(Symbol.Plus, Modifier.size(22.dp), tint = Color.White) }
+            Box(Modifier.size(40.dp).clip(CircleShape).background(primary), contentAlignment = Alignment.Center) { HomeSymbol(Symbol.Plus, Modifier.size(22.dp), tint = com.allient.folio.FolioColors.OnAccent) }
         }
         Text(add, Modifier.fillMaxWidth().padding(top = 6.dp), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, color = HomeInk)
     }
-    if (open) ModalBottomSheet(onDismissRequest = { open = false }, containerColor = FolioBrand.Cream, modifier = Modifier.testTag("custom-template-sheet")) {
+    if (open) ModalBottomSheet(onDismissRequest = { open = false }, containerColor = FolioBrand.Cream, modifier = Modifier.testTag("$tag-sheet")) {
         Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 20.dp)) {
             Text(add, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), fontSize = 14.sp, lineHeight = 18.sp, color = HomeMuted)
-            listOf(Triple("camera", Res.string.custom_template_camera, Lucide.Camera), Triple("gallery", Res.string.custom_template_gallery, Lucide.Image), Triple("pdf", Res.string.custom_template_pdf, Lucide.FileText)).forEach { (source, label, icon) ->
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp)).clickable { open = false; onAdd(source) }.padding(horizontal = 12.dp).testTag("custom-template-$source"),
+            listOf(Triple("camera", Res.string.custom_template_camera, Lucide.Camera), Triple("gallery", Res.string.custom_template_gallery, Lucide.Image), Triple("pdf", Res.string.custom_template_pdf, Lucide.FileText)).filter { withPdf || it.first != "pdf" }.forEach { (source, label, icon) ->
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp)).clickable { open = false; onAdd(source) }.padding(horizontal = 12.dp).testTag("$tag-$source"),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Icon(icon, null, Modifier.size(22.dp), tint = primary)
                     Text(stringResource(label), fontSize = 16.sp, lineHeight = 22.sp, color = HomeInk)
                 }
             }
-            TextButton(onClick = { open = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("custom-template-cancel")) { Text(stringResource(Res.string.custom_template_cancel), fontSize = 16.sp) }
+            TextButton(onClick = { open = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("$tag-cancel")) { Text(stringResource(Res.string.custom_template_cancel), fontSize = 16.sp) }
         }
     }
 }
@@ -89,7 +89,7 @@ fun LazyGridScope.ownTemplateTiles(
             draw(item)
             val delete = stringResource(Res.string.custom_template_delete_named, label)
             IconButton({ onDelete(item.id) }, Modifier.align(Alignment.TopEnd).size(48.dp).testTag("delete-custom-${item.id}").semantics { contentDescription = delete }) {
-                Box(Modifier.size(32.dp).clip(CircleShape).background(Color.White.copy(alpha = .9f)).border(1.dp, FolioBrand.Hairline, CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(32.dp).clip(CircleShape).background(com.allient.folio.FolioColors.Surface.copy(alpha = .9f)).border(1.dp, FolioBrand.Hairline, CircleShape), contentAlignment = Alignment.Center) {
                     HomeSymbol(Symbol.Trash, Modifier.size(18.dp), tint = HomeInk)
                 }
             }

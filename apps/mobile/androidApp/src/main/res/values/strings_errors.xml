@@ -101,4 +101,5 @@
     <string name="error_backup_newer">This backup was made by a newer version of Folio. Update Folio and try again.</string>
     <string name="error_backup_password_lost">Folio can\'t use the backup password any more, so no backup was made. Turn the password off and set it again.</string>
     <string name="error_backup_password_set">The password could not be set. Try again.</string>
+    <string name="error_custom_cover_limit">You can keep up to %1$d covers of your own. Delete one to add another.</string>
 </resources>

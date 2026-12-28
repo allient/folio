@@ -135,7 +135,7 @@ internal fun PdfTemplatePicker(uri: android.net.Uri, files: NotebookFiles, templ
                     Button(
                         enabled = canImport && !busy, modifier = Modifier.height(48.dp).testTag("template-pdf-import").semantics { contentDescription = importLabel },
                         shape = RoundedCornerShape(24.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Sage, contentColor = Color.White, disabledContainerColor = if (busy) Sage else Sage.copy(alpha = .16f), disabledContentColor = if (busy) Color.White else Ink.copy(alpha = .4f)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Sage, contentColor = FolioColors.OnAccent, disabledContainerColor = if (busy) Sage else Sage.copy(alpha = .16f), disabledContentColor = if (busy) FolioColors.OnAccent else Ink.copy(alpha = .4f)),
                         onClick = {
                             val open = session ?: return@Button
                             if (busy) return@Button
@@ -147,12 +147,12 @@ internal fun PdfTemplatePicker(uri: android.net.Uri, files: NotebookFiles, templ
                             }
                         },
                     ) {
-                        if (busy) CircularProgressIndicator(Modifier.size(16.dp).testTag("pdf-template-importing"), color = Color.White, strokeWidth = 2.dp)
+                        if (busy) CircularProgressIndicator(Modifier.size(16.dp).testTag("pdf-template-importing"), color = FolioColors.OnAccent, strokeWidth = 2.dp)
                         else Text(importLabel, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                     }
                 }
             }
-            HorizontalDivider(color = Color(0xFFE6E1D6))
+            HorizontalDivider(color = FolioColors.Hairline)
             val open = session
             if (open == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Sage) }
             else {
@@ -173,10 +173,10 @@ internal fun PdfTemplatePicker(uri: android.net.Uri, files: NotebookFiles, templ
                         // No ripple on the cell: the page stays white and unchanged; only a light tint over the page itself shows a touch.
                         Column(Modifier.clickable(interactionSource = source, indication = null, role = Role.Checkbox) { chosen = if (on) chosen.filter { it != index }.toIntArray() else if (chosen.size < room) chosen + index else chosen }
                             .semantics { contentDescription = label; selected = on }.testTag("template-pdf-page-$index")) {
-                            Box(Modifier.fillMaxWidth().aspectRatio(.72f).background(Color.White).tileFrame(on, highlight, Sage), contentAlignment = Alignment.Center) {
+                            Box(Modifier.fillMaxWidth().aspectRatio(.72f).background(FolioColors.Page).tileFrame(on, highlight, Sage), contentAlignment = Alignment.Center) {
                                 thumbnail?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit) }
-                                Box(Modifier.align(Alignment.BottomCenter).padding(6.dp).size(24.dp).clip(CircleShape).background(if (on) Sage else Color.White).border(1.5.dp, Sage, CircleShape), contentAlignment = Alignment.Center) {
-                                    if (on) Icon(Lucide.Check, null, Modifier.size(15.dp), tint = Color.White)
+                                Box(Modifier.align(Alignment.BottomCenter).padding(6.dp).size(24.dp).clip(CircleShape).background(if (on) Sage else FolioColors.Page).border(1.5.dp, Sage, CircleShape), contentAlignment = Alignment.Center) {
+                                    if (on) Icon(Lucide.Check, null, Modifier.size(15.dp), tint = FolioColors.OnAccent)
                                 }
                                 TileTint(highlight, Sage)
                             }

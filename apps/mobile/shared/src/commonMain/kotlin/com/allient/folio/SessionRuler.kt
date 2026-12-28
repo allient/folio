@@ -86,7 +86,7 @@ fun SessionRuler(steps: List<StudyStep>, position: Float, modifier: Modifier = M
         val height = size.height * if (compact) 1f else .88f
         val corner = CornerRadius(3.dp.toPx())
         val centre = left + width * at
-        drawRoundRect(Color.Black.copy(alpha = .18f), Offset(centre - markerWidth / 2, middle - height / 2 + 1.dp.toPx()), Size(markerWidth, height), corner)
+        drawRoundRect(FolioColors.Scrim.copy(alpha = .18f), Offset(centre - markerWidth / 2, middle - height / 2 + 1.dp.toPx()), Size(markerWidth, height), corner)
         drawRoundRect(FolioColors.Marker, Offset(centre - markerWidth / 2, middle - height / 2), Size(markerWidth, height), corner)
     }
 }

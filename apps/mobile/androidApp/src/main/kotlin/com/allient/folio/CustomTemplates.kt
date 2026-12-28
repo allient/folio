@@ -11,11 +11,14 @@ import kotlin.math.roundToInt
  * `files/media/custom-templates`, inside the media folder so thumbnails can load them. A note never shares the file: it
  * gets its own copy ([copyFor]) on the locked "Page" layer, as for a template chosen in the editor, so deleting a
  * template here never changes a note. Nothing is stored in the notebook format and nothing leaves the device.
- * The library is not part of backups; the copies inside notes are.
+ * The library is not part of backups; the copies inside notes are. The person's own notebook covers are kept the same way in a
+ * [folder] of their own ([COVERS]).
  */
-internal class CustomTemplates(private val context: Context, private val files: NotebookFiles) {
+internal class CustomTemplates(private val context: Context, private val files: NotebookFiles, private val folder: String = "custom-templates") {
     private val media get() = File(context.filesDir, "media")
-    private val directory get() = File(media, "custom-templates")
+    private val directory get() = File(media, folder)
+
+    private val limitMessage get() = if (folder == COVERS) R.string.error_custom_cover_limit else R.string.error_custom_template_limit
 
     /** Newest first. */
     fun list(): List<File> = directory.listFiles().orEmpty().filter { it.isFile }
@@ -27,7 +30,7 @@ internal class CustomTemplates(private val context: Context, private val files: 
      * behind. Adds are serialized. Blocking.
      */
     fun add(uri: android.net.Uri, pdfPage: Int = 0): File = synchronized(LOCK) {
-        requireUser(list().size < MAX, R.string.error_custom_template_limit, MAX) { "At most $MAX own templates." }
+        requireUser(list().size < MAX, limitMessage, MAX) { "At most $MAX own templates." }
         val picture = File(files.importTemplate(uri, 0f, pdfPage).path)
         val target = File(directory, "${UUID.randomUUID()}.${picture.extension.lowercase().ifBlank { "png" }}")
         try {
@@ -55,16 +58,20 @@ internal class CustomTemplates(private val context: Context, private val files: 
      * a template that fills a whole page: 1200 x 1920 when vertical, 1920 wide in the shape of [sizeId] when
      * [landscape]. No paper shows behind it. Blocking.
      */
-    fun addCropped(staged: File, left: Float, top: Float, right: Float, bottom: Float, landscape: Boolean, sizeId: String = NewNotePage.DEFAULT_SIZE): File = synchronized(LOCK) {
-        requireUser(list().size < MAX, R.string.error_custom_template_limit, MAX) { "At most $MAX own templates." }
+    fun addCropped(staged: File, left: Float, top: Float, right: Float, bottom: Float, landscape: Boolean, sizeId: String = NewNotePage.DEFAULT_SIZE): File =
+        keepCropped(staged, left, top, right, bottom, if (landscape) 1920 else 1200, if (landscape) (1920 * NewNotePage.pageAspect(sizeId, true)).roundToInt() else 1920)
+
+    /** Keeps the part of [staged] inside the crop as a notebook cover, in the shape of the book. Blocking. */
+    fun addCover(staged: File, left: Float, top: Float, right: Float, bottom: Float): File = keepCropped(staged, left, top, right, bottom, COVER_WIDTH, (COVER_WIDTH * NotebookCovers.SHAPE).roundToInt())
+
+    private fun keepCropped(staged: File, left: Float, top: Float, right: Float, bottom: Float, width: Int, height: Int): File = synchronized(LOCK) {
+        requireUser(list().size < MAX, limitMessage, MAX) { "At most $MAX own templates." }
         val source = NotebookImageStore.get(staged.path, context.filesDir, true)
         requireUser(source != null, R.string.error_image_unsupported) { "This image format cannot be opened." }
         source!!
         val x = (left.coerceIn(0f, 1f) * source.width).toInt().coerceIn(0, source.width - 1)
         val y = (top.coerceIn(0f, 1f) * source.height).toInt().coerceIn(0, source.height - 1)
         val cropped = Bitmap.createBitmap(source, x, y, ((right.coerceIn(0f, 1f) * source.width).toInt() - x).coerceIn(1, source.width - x), ((bottom.coerceIn(0f, 1f) * source.height).toInt() - y).coerceIn(1, source.height - y))
-        val width = if (landscape) 1920 else 1200
-        val height = if (landscape) (1920 * NewNotePage.pageAspect(sizeId, true)).roundToInt() else 1920
         // JPEG has no transparency: draw on white, or a transparent PNG would become a black page.
         val scaled = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         scaled.eraseColor(android.graphics.Color.WHITE)
@@ -129,8 +136,25 @@ internal class CustomTemplates(private val context: Context, private val files: 
         catch (error: Throwable) { copy.delete(); throw error }
     }
 
+    /**
+     * The note's own copy of [cover], so that deleting the cover here changes no note. One copy serves every note with this
+     * cover: media files never change. Blocking.
+     */
+    fun coverCopy(cover: File): File {
+        media.mkdirs()
+        val copy = File(media, "${cover.nameWithoutExtension}${SOURCE_MARK}cover.${cover.extension.ifBlank { "jpg" }}")
+        if (copy.isFile && copy.length() == cover.length()) return copy
+        val partial = File(media, "${UUID.randomUUID()}.partial")
+        try { cover.copyTo(partial); check(partial.renameTo(copy)) { "Cannot keep the cover." }; return copy } finally { partial.delete() }
+    }
+
+    /** [choice] ([NotebookCovers]) as a note keeps it: a picture of this library becomes the note's copy; anything else stays. Blocking. */
+    fun noteCover(choice: String): String = NotebookCovers.ownImage(choice)?.let { path -> find(File(path).name)?.takeIf { it.path == path }?.let { NotebookCovers.OWN + coverCopy(it).path } } ?: choice
+
     companion object {
         const val MAX = 24
+        const val COVERS = "custom-covers"
+        private const val COVER_WIDTH = 1000
         private const val SOURCE_MARK = "~"
 
         /** Whether the picture at [path] is a note's copy of the library template called [templateName] (a new note's copy or one chosen in the editor). */

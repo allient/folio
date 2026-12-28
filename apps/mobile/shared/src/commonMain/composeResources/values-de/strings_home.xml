@@ -632,4 +632,29 @@
     <string name="home_my_colors_done">Fertig</string>
     <string name="home_my_colors_remove">Farbe %1$s entfernen</string>
     <string name="home_new_color">Neue Farbe</string>
+
+    <!-- Notebook covers and What's new -->
+    <string name="cover_tile">Einband</string>
+    <string name="cover_paper_tile">Papier</string>
+    <string name="cover_add">Einband hinzufügen</string>
+    <string name="cover_change">Einband ändern</string>
+    <string name="cover_none">Ohne Einband</string>
+    <string name="cover_name">%1$s, Einband %2$d</string>
+    <string name="cover_own_name">Dein Einband %1$d</string>
+    <string name="cover_shelf_own">Eigene</string>
+    <string name="cover_shelf_general">Allgemein</string>
+    <string name="cover_shelf_colour">Farbe</string>
+    <string name="cover_shelf_food">Essen</string>
+    <string name="cover_shelf_nature">Natur</string>
+    <string name="cover_shelf_art">Kunst</string>
+    <string name="cover_shelf_illustration">Illustration</string>
+    <string name="cover_delete_title">Diesen Einband löschen?</string>
+    <string name="cover_delete_detail">Notizbücher, die ihn verwenden, behalten ihn.</string>
+    <string name="whats_new_title">Neuigkeiten</string>
+    <string name="about_whats_new">Neu in dieser Version</string>
+    <string name="whats_new_close">Verstanden</string>
+    <string name="whats_new_covers">Gib einem Notizbuch einen Einband: Wähle beim Erstellen einen von 178.</string>
+    <string name="whats_new_covers_existing">Auch vorhandene Notizbücher können einen bekommen: ▾ auf der Karte, dann Einband hinzufügen.</string>
+    <string name="whats_new_covers_own">Nimm ein eigenes Foto oder Bild als Einband.</string>
+    <string name="whats_new_dark">Dunkles Design: Jedes Fenster ist jetzt gut lesbar, auch die Druckkurven des Stifts.</string>
 </resources>

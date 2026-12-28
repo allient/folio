@@ -11,7 +11,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -53,7 +52,7 @@ internal fun StandingPen(name: String, color: Color, inUse: Boolean, lifted: Boo
 @Composable
 internal fun StandingEraser(inUse: Boolean, tag: String, onClick: () -> Unit) {
     val label = stringResource(R.string.editor_eraser)
-    StandingPen("Eraser", Color.White, inUse, modifier = Modifier.testTag("action-${stableControlSlug(tag)}")
+    StandingPen("Eraser", FolioColors.Page, inUse, modifier = Modifier.testTag("action-${stableControlSlug(tag)}")
         .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick).semantics { contentDescription = label; selected = inUse })
 }
 
@@ -111,7 +110,7 @@ internal fun QuickStyle(brush: BrushStyle, widths: Boolean, colours: Int, onChan
         Box(Modifier.size(ColourSlot, 48.dp).testTag("quick-colour-${index + 1}").clip(CircleShape).clickable(role = Role.RadioButton) { onChange(brush.copy(color = (brush.color and 0xFF000000.toInt()) or colour)) }
             .semantics { contentDescription = label; selected = on }, contentAlignment = Alignment.Center) {
             Box(Modifier.size(30.dp).then(if (on) Modifier.border(2.5.dp, ChromeInk, CircleShape) else Modifier).padding(if (on) 5.dp else 3.dp)
-                .background(Color(colour or 0xFF000000.toInt()), CircleShape).border(1.dp, Color.Black.copy(alpha = .1f), CircleShape))
+                .background(Color(colour or 0xFF000000.toInt()), CircleShape).border(1.dp, FolioColors.SwatchLine, CircleShape))
         }
     }
     val more = stringResource(R.string.editor_quick_more)
@@ -140,7 +139,7 @@ internal fun activeToolSheet(mode: CanvasMode): String = when (mode) {
 
 @Composable
 internal fun ColourDot(colour: Int) =
-    Box(Modifier.padding(end = 8.dp).size(20.dp).background(Color(colour), CircleShape).border(1.dp, Color.Black.copy(alpha = .1f), CircleShape))
+    Box(Modifier.padding(end = 8.dp).size(20.dp).background(Color(colour), CircleShape).border(1.dp, FolioColors.SwatchLine, CircleShape))
 
 /** The settings of the tool in use, in the place where a pen shows its widths and colours. */
 @Composable
@@ -215,7 +214,7 @@ internal fun EditorPlaceBar(compact: Boolean, title: String, tabs: (@Composable 
     InkToolButton(InkIcon.Back, backLabel, onBack, buttonSize = 48.dp)
     if (compact) { History(undo, redo); Spacer(Modifier.weight(1f)) }
     else if (tabs != null) Box(Modifier.weight(1f)) {
-        MaterialTheme(colorScheme = lightColorScheme(primary = ChromeInk, onSurface = ChromeInk, surface = FolioColors.Surface, secondaryContainer = FolioBrand.SageSoft,
+        MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(primary = ChromeInk, onSurface = ChromeInk, surface = FolioColors.Surface, secondaryContainer = FolioBrand.SageSoft,
             surfaceVariant = FolioColors.SurfaceRaised, surfaceContainerHigh = FolioColors.SurfaceRaised, onSurfaceVariant = ChromeMuted), content = tabs)
     }
     else Text(title, Modifier.weight(1f).padding(horizontal = 8.dp), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = ChromeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)

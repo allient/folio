@@ -479,7 +479,7 @@ private fun BoardScreen(
             Spacer(Modifier.width(6.dp))
             Button(onClick = { share = true }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 contentPadding = PaddingValues(horizontal = 16.dp), modifier = Modifier.heightIn(min = 44.dp)) {
-                InkSymbol(InkIcon.Share, color = Color.White)
+                InkSymbol(InkIcon.Share, color = MaterialTheme.colorScheme.onPrimary)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.board_share))
             }

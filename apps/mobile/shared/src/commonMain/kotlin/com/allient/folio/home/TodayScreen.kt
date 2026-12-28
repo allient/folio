@@ -241,17 +241,16 @@ private fun StepObject(step: StudyStep, host: TodayHost, books: List<HomeBook>, 
         val shape = if (books.firstOrNull { it.id == step.target }?.format == "epub") DeskShape.Book else DeskShape.Sheets
         DeskObject(shape, BookCloth.clothFor(step.target), modifier.fillMaxHeight().aspectRatio(DESK_ASPECT, matchHeightConstraintsFirst = true)) { bookCover(step.target, Modifier.fillMaxSize()) }
     }
-    StudyStepKind.Map -> DeskObject(DeskShape.Canvas, Color.White, modifier.fillMaxHeight().aspectRatio(DESK_ASPECT, matchHeightConstraintsFirst = true)) { thumbnail(step.target, Modifier.fillMaxSize()) }
+    StudyStepKind.Map -> DeskObject(DeskShape.Canvas, FolioColors.Page, modifier.fillMaxHeight().aspectRatio(DESK_ASPECT, matchHeightConstraintsFirst = true)) { thumbnail(step.target, Modifier.fillMaxSize()) }
 }
 
 /** A few cards on top of each other; the top one shows a real card. */
 @Composable
 internal fun CardStack(modifier: Modifier, top: @Composable () -> Unit) = Box(modifier.padding(top = 8.dp, end = 8.dp)) {
     val shape = RoundedCornerShape(7.dp)
-    val edge = Color(0xFFD3D8DA)
-    Box(Modifier.fillMaxSize().offset(8.dp, (-8).dp).background(Color.White, shape).border(1.dp, edge, shape))
-    Box(Modifier.fillMaxSize().offset(4.dp, (-4).dp).background(Color.White, shape).border(1.dp, edge, shape))
-    Surface(Modifier.fillMaxSize(), shape = shape, color = Color.White, shadowElevation = 6.dp) { top() }
+    Box(Modifier.fillMaxSize().offset(8.dp, (-8).dp).background(FolioColors.Page, shape).border(1.dp, DeskPageEdge, shape))
+    Box(Modifier.fillMaxSize().offset(4.dp, (-4).dp).background(FolioColors.Page, shape).border(1.dp, DeskPageEdge, shape))
+    Surface(Modifier.fillMaxSize(), shape = shape, color = FolioColors.Page, shadowElevation = 6.dp) { top() }
 }
 
 @Composable
@@ -259,9 +258,9 @@ private fun EmptyPlan() = Column(Modifier.fillMaxWidth().widthIn(max = 520.dp).p
     CardStack(Modifier.size(150.dp, 108.dp)) {
         Box(Modifier.fillMaxSize().padding(14.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                Box(Modifier.fillMaxWidth(.8f).height(5.dp).background(Color(0xFFDDE1E2), RoundedCornerShape(3.dp)))
+                Box(Modifier.fillMaxWidth(.8f).height(5.dp).background(DeskPageEdge, RoundedCornerShape(3.dp)))
                 Box(Modifier.fillMaxWidth(.55f).height(18.dp).background(FolioColors.Marker, RoundedCornerShape(3.dp)))
-                Box(Modifier.fillMaxWidth(.65f).height(5.dp).background(Color(0xFFDDE1E2), RoundedCornerShape(3.dp)))
+                Box(Modifier.fillMaxWidth(.65f).height(5.dp).background(DeskPageEdge, RoundedCornerShape(3.dp)))
             }
         }
     }

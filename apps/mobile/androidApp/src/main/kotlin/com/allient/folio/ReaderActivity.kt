@@ -146,15 +146,26 @@ class ReaderActivity : AppCompatActivity() {
             catch (error: OutOfMemoryError) { AppAnalytics.recordError(error, "reader-open"); engineError = getString(R.string.reader_error_memory_open) }
             finally { engineLoading = false }
         }
-        setContent { val appStyle = HomePreferencesStore(this).read(); val accent = folioAccent(appStyle.accent); val dark = folioDark(appStyle) || themeName == "Dark"; FolioColors.dark = dark; MaterialTheme(shapes = folioShapes(appStyle.corners), colorScheme = folioColorScheme(accent, dark), typography = folioTypography()) { androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue) {
-            val study = StudyStore.get(this)
-            Column(Modifier.fillMaxSize().background(FolioColors.Background)) {
-                // The session's clock keeps its own strip above the book, and the controls' window starts under it.
-                StudySessionBar(study, onNext = { studyNext = true; finish() }, Modifier.onSizeChanged { sessionBarHeight = it.height })
-                if (study.run == null) SideEffect { sessionBarHeight = 0 }
-                Box(Modifier.weight(1f)) { ReaderContent(); BrowserShare.current?.let { BrowserShareUi(it, 72.dp) }; ComputerLink.current?.let { ComputerLinkUi(it, 72.dp) } }
+        setContent {
+            val appStyle = HomePreferencesStore(this).read()
+            val dark = folioDark(appStyle) || themeName == "Dark"
+            // In the light theme the reader's controls are ink, not the accent.
+            FolioTheme(appStyle, dark, { if (dark) this else copy(primary = FolioColors.Ink, secondary = FolioColors.Muted, tertiary = primary) }) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue) {
+                    val study = StudyStore.get(this)
+                    Column(Modifier.fillMaxSize().background(FolioColors.Background)) {
+                        // The session's clock keeps its own strip above the book, and the controls' window starts under it.
+                        StudySessionBar(study, onNext = { studyNext = true; finish() }, Modifier.onSizeChanged { sessionBarHeight = it.height })
+                        if (study.run == null) SideEffect { sessionBarHeight = 0 }
+                        Box(Modifier.weight(1f)) {
+                            ReaderContent()
+                            BrowserShare.current?.let { BrowserShareUi(it, 72.dp) }
+                            ComputerLink.current?.let { ComputerLinkUi(it, 72.dp) }
+                        }
+                    }
+                }
             }
-        } } }
+        }
     }
     // API 36+ displays may ignore app orientation requests even at phone-sized
     // window widths (for example a resized tablet). Follow the display to avoid letterboxing.

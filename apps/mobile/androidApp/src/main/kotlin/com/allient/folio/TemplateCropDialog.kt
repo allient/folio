@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -72,10 +73,10 @@ import kotlin.math.roundToInt
  * The edit step of an own template made from a photo or a picture: the picture full screen with a crop frame in the
  * proportion of the page (size and orientation of the New note sheet). Drag the frame to place it, pinch or drag its
  * corner to resize, switch the frame between vertical and horizontal, then confirm. [onConfirm] gets the crop as
- * fractions of the upright picture (left, top, right, bottom) and the orientation.
+ * fractions of the upright picture (left, top, right, bottom) and the orientation. A notebook [cover] has the shape of a book.
  */
 @Composable
-internal fun TemplateCropDialog(path: String, sizeId: String, startLandscape: Boolean, onConfirm: (Float, Float, Float, Float, Boolean) -> Unit, onCancel: () -> Unit) {
+internal fun TemplateCropDialog(path: String, sizeId: String, startLandscape: Boolean, cover: Boolean = false, onConfirm: (Float, Float, Float, Float, Boolean) -> Unit, onCancel: () -> Unit) {
     val context = LocalContext.current
     val picture by produceState<Bitmap?>(null, path) { value = withContext(Dispatchers.IO) { NotebookImageStore.get(path, context.filesDir, true, 2048) } }
     var landscape by rememberSaveable { mutableStateOf(startLandscape) }
@@ -83,28 +84,30 @@ internal fun TemplateCropDialog(path: String, sizeId: String, startLandscape: Bo
     var centreY by rememberSaveable { mutableFloatStateOf(.5f) }
     // 1 is the largest frame that fits in the picture.
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
+    /** Height / width of the frame: the page's, or a book's for a cover, which has one orientation. */
+    fun shape() = if (cover) NotebookCovers.SHAPE else NewNotePage.shape(sizeId, landscape)
     /** Sends what the frame covers now. */
     fun confirm() {
         val image = picture ?: return
         val iw = image.width.toFloat(); val ih = image.height.toFloat()
-        val frameW = min(iw, ih * (1f / NewNotePage.shape(sizeId, landscape))) * zoom.coerceIn(MIN_ZOOM, 1f); val frameH = frameW * NewNotePage.shape(sizeId, landscape)
+        val frameW = min(iw, ih * (1f / shape())) * zoom.coerceIn(MIN_ZOOM, 1f); val frameH = frameW * shape()
         val cx = centreX.coerceIn(frameW / iw / 2f, 1f - frameW / iw / 2f); val cy = centreY.coerceIn(frameH / ih / 2f, 1f - frameH / ih / 2f)
         onConfirm(cx - frameW / iw / 2f, cy - frameH / ih / 2f, cx + frameW / iw / 2f, cy + frameH / ih / 2f, landscape)
     }
     val vertical = stringResource(R.string.template_vertical); val horizontal = stringResource(R.string.template_horizontal)
     Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
-            Text(stringResource(R.string.template_crop_hint), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), color = Color.White.copy(alpha = .8f), fontSize = 13.sp, lineHeight = 17.sp)
+        Column(Modifier.fillMaxSize().background(FolioColors.Stage).safeDrawingPadding()) {
+            Text(stringResource(R.string.template_crop_hint), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), color = FolioColors.OnStage.copy(alpha = .8f), fontSize = 13.sp, lineHeight = 17.sp)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 val image = picture
-                if (image == null) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+                if (image == null) CircularProgressIndicator(Modifier.align(Alignment.Center), color = FolioColors.OnStage)
                 else BoxWithConstraints(Modifier.fillMaxSize()) {
                     val density = LocalDensity.current
                     val areaW = with(density) { maxWidth.toPx() }; val areaH = with(density) { maxHeight.toPx() }
                     val iw = image.width.toFloat(); val ih = image.height.toFloat()
                     val scale = min(areaW / iw, areaH / ih)
                     val left0 = (areaW - iw * scale) / 2f; val top0 = (areaH - ih * scale) / 2f
-                    val aspect = 1f / NewNotePage.shape(sizeId, landscape)
+                    val aspect = 1f / shape()
                     // The frame, in picture pixels.
                     val frameW = min(iw, ih * aspect) * zoom.coerceIn(MIN_ZOOM, 1f); val frameH = frameW / aspect
                     fun clampCentre() {
@@ -125,11 +128,11 @@ internal fun TemplateCropDialog(path: String, sizeId: String, startLandscape: Bo
                         }
                     }) {
                         // Dim everything outside the frame.
-                        clipPath(Path().apply { addRect(frame) }, ClipOp.Difference) { drawRect(Color.Black.copy(alpha = .55f)) }
-                        drawRect(Color.White, frame.topLeft, frame.size, style = Stroke(2.dp.toPx()))
+                        clipPath(Path().apply { addRect(frame) }, ClipOp.Difference) { drawRect(FolioColors.Stage.copy(alpha = .55f)) }
+                        drawRect(FolioColors.OnStage, frame.topLeft, frame.size, style = Stroke(2.dp.toPx()))
                         for (i in 1..2) {
-                            drawLine(Color.White.copy(alpha = .35f), Offset(frame.left + frame.width * i / 3f, frame.top), Offset(frame.left + frame.width * i / 3f, frame.bottom), 1.dp.toPx())
-                            drawLine(Color.White.copy(alpha = .35f), Offset(frame.left, frame.top + frame.height * i / 3f), Offset(frame.right, frame.top + frame.height * i / 3f), 1.dp.toPx())
+                            drawLine(FolioColors.OnStage.copy(alpha = .35f), Offset(frame.left + frame.width * i / 3f, frame.top), Offset(frame.left + frame.width * i / 3f, frame.bottom), 1.dp.toPx())
+                            drawLine(FolioColors.OnStage.copy(alpha = .35f), Offset(frame.left, frame.top + frame.height * i / 3f), Offset(frame.right, frame.top + frame.height * i / 3f), 1.dp.toPx())
                         }
                     }
                     // The corner handle: a 48 dp target around a small sage dot.
@@ -137,23 +140,24 @@ internal fun TemplateCropDialog(path: String, sizeId: String, startLandscape: Bo
                         Modifier.offset { IntOffset((frame.right - 24.dp.toPx()).roundToInt(), (frame.bottom - 24.dp.toPx()).roundToInt()) }.size(48.dp).testTag("template-crop-handle")
                             .pointerInput(Unit) { detectDragGestures { change, drag -> change.consume(); zoom = (zoom * (1f + (drag.x + drag.y) / (2f * frame.width))).coerceIn(MIN_ZOOM, 1f) } },
                         contentAlignment = Alignment.Center,
-                    ) { Box(Modifier.size(18.dp).clip(CircleShape).background(MaterialSage).border(2.dp, Color.White, CircleShape)) }
+                    ) { Box(Modifier.size(18.dp).clip(CircleShape).background(MaterialSage).border(2.dp, FolioColors.OnStage, CircleShape)) }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 val cancel = stringResource(R.string.template_crop_cancel); val confirmLabel = stringResource(R.string.template_crop_confirm)
-                IconButton(onClick = onCancel, Modifier.size(56.dp).testTag("template-crop-cancel").semantics { contentDescription = cancel }) { Icon(Lucide.X, null, tint = Color.White, modifier = Modifier.size(26.dp)) }
+                IconButton(onClick = onCancel, Modifier.size(56.dp).testTag("template-crop-cancel").semantics { contentDescription = cancel }) { Icon(Lucide.X, null, tint = FolioColors.OnStage, modifier = Modifier.size(26.dp)) }
                 val switchDescription = stringResource(R.string.template_crop_orientation, if (landscape) horizontal else vertical, if (landscape) vertical else horizontal)
-                Row(
-                    Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).border(1.dp, Color.White.copy(alpha = .6f), RoundedCornerShape(24.dp))
+                if (!cover) Row(
+                    Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).border(1.dp, FolioColors.OnStage.copy(alpha = .6f), RoundedCornerShape(24.dp))
                         .clickable { landscape = !landscape; zoom = 1f }.padding(horizontal = 16.dp).testTag("template-crop-orientation").semantics { contentDescription = switchDescription },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(if (landscape) Lucide.RectangleHorizontal else Lucide.RectangleVertical, null, tint = Color.White, modifier = Modifier.size(20.dp))
-                    Text(if (landscape) horizontal else vertical, color = Color.White, fontSize = 14.sp)
+                    Icon(if (landscape) Lucide.RectangleHorizontal else Lucide.RectangleVertical, null, tint = FolioColors.OnStage, modifier = Modifier.size(20.dp))
+                    Text(if (landscape) horizontal else vertical, color = FolioColors.OnStage, fontSize = 14.sp)
                 }
+                if (cover) Spacer(Modifier.weight(1f))
                 IconButton(onClick = ::confirm, enabled = picture != null, modifier = Modifier.size(56.dp).clip(CircleShape).background(MaterialSage).testTag("template-crop-confirm").semantics { contentDescription = confirmLabel }) {
-                    Icon(Lucide.Check, null, tint = Color.White, modifier = Modifier.size(26.dp))
+                    Icon(Lucide.Check, null, tint = FolioColors.OnStage, modifier = Modifier.size(26.dp))
                 }
             }
         }

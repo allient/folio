@@ -186,7 +186,7 @@ class PageColourTest {
             // The home screen changes its own fields from what is there now, not from what it read earlier.
             home.update { it.copy(colour = "#222BBB", sizeId = "A5") }
             assertEquals(listOf("#111AAA"), home.read().recents)
-            assertEquals(NewNoteMemory("#222BBB", "A5", false, listOf("#111AAA")), editor.read())
+            assertEquals(NewNoteMemory("#222BBB", "A5", false, listOf("#111AAA"), picked = false), editor.read())
             editor.pushRecent("#333CCC")
             assertEquals(listOf("#333CCC", "#111AAA"), PaperColourStore(context).read().recents)
             assertEquals("A5", PaperColourStore(context).read().sizeId)

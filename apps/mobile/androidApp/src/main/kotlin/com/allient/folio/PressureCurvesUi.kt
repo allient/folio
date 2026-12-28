@@ -89,9 +89,9 @@ private val CurvePreset.curveRes: Int @StringRes get() = when (this) {
     else -> R.string.tools_profile_balanced
 }
 
-private val GraphBackground = FolioColors.Surface
-private val GraphGrid = FolioColors.ChromeLine
-private val GraphDiagonal = FolioColors.ChromeLine
+private val GraphBackground: Color get() = FolioColors.Surface
+private val GraphGrid: Color get() = FolioColors.ChromeLine
+private val GraphDiagonal: Color get() = FolioColors.ChromeLine
 
 /**
  * Reads `<key>CurvePreset` / `<key>CurvePoints`. Older installs stored a two-point Bezier in
@@ -325,8 +325,8 @@ private fun CurveGraphEditor(curve: ResponseCurve, modifier: Modifier, onDragSta
         val h = size.height - 2f * pad
         curve.points.forEach {
             val c = Offset(pad + it.x * w, pad + (1f - it.y) * h)
-            drawCircle(Color.Black.copy(alpha = .08f), 11.dp.toPx(), c + Offset(0f, 1.dp.toPx()))
-            drawCircle(Color.White, 10.dp.toPx(), c)
+            drawCircle(FolioColors.Scrim.copy(alpha = .08f), 11.dp.toPx(), c + Offset(0f, 1.dp.toPx()))
+            drawCircle(FolioColors.Surface, 10.dp.toPx(), c)
             drawCircle(ChromeInk, 10.dp.toPx(), c, style = Stroke(1.5.dp.toPx()))
         }
     }

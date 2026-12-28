@@ -615,4 +615,29 @@
     <string name="home_my_colors_done">完成</string>
     <string name="home_my_colors_remove">移除颜色 %1$s</string>
     <string name="home_new_color">新颜色</string>
+
+    <!-- Notebook covers and What's new -->
+    <string name="cover_tile">封面</string>
+    <string name="cover_paper_tile">纸张</string>
+    <string name="cover_add">添加封面</string>
+    <string name="cover_change">更换封面</string>
+    <string name="cover_none">无封面</string>
+    <string name="cover_name">%1$s，封面 %2$d</string>
+    <string name="cover_own_name">你的封面 %1$d</string>
+    <string name="cover_shelf_own">自定义</string>
+    <string name="cover_shelf_general">通用</string>
+    <string name="cover_shelf_colour">颜色</string>
+    <string name="cover_shelf_food">美食</string>
+    <string name="cover_shelf_nature">自然</string>
+    <string name="cover_shelf_art">艺术</string>
+    <string name="cover_shelf_illustration">插画</string>
+    <string name="cover_delete_title">删除此封面？</string>
+    <string name="cover_delete_detail">使用它的笔记本会保留该封面。</string>
+    <string name="whats_new_title">新功能</string>
+    <string name="about_whats_new">此版本的新功能</string>
+    <string name="whats_new_close">知道了</string>
+    <string name="whats_new_covers">为笔记本添加封面：新建时可从 178 款中选择。</string>
+    <string name="whats_new_covers_existing">已有的笔记本也可以添加封面：点按卡片上的 ▾，再选“添加封面”。</string>
+    <string name="whats_new_covers_own">可以用自己的照片或图片作封面。</string>
+    <string name="whats_new_dark">深色主题：现在每个窗口都清晰易读，包括笔压曲线。</string>
 </resources>

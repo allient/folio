@@ -23,7 +23,7 @@ New computers are let in only while that screen is open on the device. Once conn
 ## What it does
 
 - **Follow**: the note open on the tablet opens on the computer, and each stroke shows when the pen lifts.
-- **Library**: folders, notebooks and infinite canvases, as a grid or a list, with recent notes and favorites.
+- **Library**: folders, notebooks and infinite canvases, as a grid or a list, with recent notes and favorites. Notebooks show the covers chosen on the tablet (Folio 1.0.65 or later on both).
 - **Search**: titles, tags, typed text and page outlines. Handwriting too, once **Preferences → Search handwriting** is on in the tablet.
 - **Save as PDF**: a whole notebook or the pages you choose. Each page is a picture, so its text can't be selected.
 - **Upload files**: PDF and EPUB as books; PDF, EPUB, Word and PowerPoint as notebooks; `.folio` notebooks. They are added to the tablet.

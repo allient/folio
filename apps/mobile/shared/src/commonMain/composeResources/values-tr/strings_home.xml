@@ -632,4 +632,29 @@
     <string name="home_my_colors_done">Bitti</string>
     <string name="home_my_colors_remove">%1$s rengini kaldır</string>
     <string name="home_new_color">Yeni renk</string>
+
+    <!-- Notebook covers and What's new -->
+    <string name="cover_tile">Kapak</string>
+    <string name="cover_paper_tile">Kâğıt</string>
+    <string name="cover_add">Kapak ekle</string>
+    <string name="cover_change">Kapağı değiştir</string>
+    <string name="cover_none">Kapak yok</string>
+    <string name="cover_name">%1$s, kapak %2$d</string>
+    <string name="cover_own_name">Kapağınız %1$d</string>
+    <string name="cover_shelf_own">Sizinkiler</string>
+    <string name="cover_shelf_general">Genel</string>
+    <string name="cover_shelf_colour">Renk</string>
+    <string name="cover_shelf_food">Yemek</string>
+    <string name="cover_shelf_nature">Doğa</string>
+    <string name="cover_shelf_art">Sanat</string>
+    <string name="cover_shelf_illustration">İllüstrasyon</string>
+    <string name="cover_delete_title">Bu kapak silinsin mi?</string>
+    <string name="cover_delete_detail">Onu kullanan defterlerde kalır.</string>
+    <string name="whats_new_title">Yenilikler</string>
+    <string name="about_whats_new">Bu sürümdeki yenilikler</string>
+    <string name="whats_new_close">Anladım</string>
+    <string name="whats_new_covers">Defterinize kapak verin: oluştururken 178 kapaktan birini seçin.</string>
+    <string name="whats_new_covers_existing">Mevcut defterlerinize de ekleyebilirsiniz: karttaki ▾, ardından Kapak ekle.</string>
+    <string name="whats_new_covers_own">Kendi fotoğrafınızı veya resminizi kapak yapın.</string>
+    <string name="whats_new_dark">Koyu tema: kalem basınç eğrileri dahil her pencere artık rahatça okunuyor.</string>
 </resources>

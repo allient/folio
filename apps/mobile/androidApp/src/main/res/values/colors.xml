@@ -1,0 +1,11 @@
+<resources>
+    <!-- What Android draws before Compose does (window, launch screen, system pickers). The window and Sage have the values of Background and Sage in FolioColors (light); the launch screen keeps the cream of the brand. -->
+    <color name="folio_window">#ECEEEF</color>
+    <color name="folio_splash">#F6F1E6</color>
+    <color name="folio_sage">#2F7A68</color>
+    <!-- For the pickers, which follow Folio's theme and not the device's. -->
+    <color name="folio_picker_light">#FFFFFF</color>
+    <color name="folio_picker_dark">#232629</color>
+    <color name="folio_sage_light">#2F7A68</color>
+    <color name="folio_sage_dark">#4F9A86</color>
+</resources>

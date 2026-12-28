@@ -101,4 +101,5 @@
     <string name="error_backup_newer">यह बैकअप Folio के नए संस्करण से बना है। Folio अपडेट करें और फिर कोशिश करें।</string>
     <string name="error_backup_password_lost">Folio अब बैकअप पासवर्ड का उपयोग नहीं कर सकता, इसलिए कोई बैकअप नहीं बना। पासवर्ड बंद करें और फिर से सेट करें।</string>
     <string name="error_backup_password_set">पासवर्ड सेट नहीं हो सका। फिर कोशिश करें।</string>
+    <string name="error_custom_cover_limit">आप अपने %1$d तक कवर रख सकते हैं। नया जोड़ने के लिए एक हटाएँ।</string>
 </resources>

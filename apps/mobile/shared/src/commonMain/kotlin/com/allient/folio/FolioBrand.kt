@@ -28,6 +28,10 @@ import org.jetbrains.compose.resources.painterResource
 object FolioBrand {
     val Sage = Color(0xFF2F7A68)
     val FoldMint = Color(0xFFC7E3D8)
+    /** The "Made at Allient" badge, light in both themes as in the README: its logo is dark. */
+    val BadgeLabel = Color(0xFFE4E7EB)
+    val BadgeText = Color(0xFF4B5563)
+    val BadgeLogo = Color(0xFFF3F4F6)
     val Ink: Color get() = FolioColors.Ink
     val Cream: Color get() = FolioColors.Sidebar
     val SageSoft: Color get() = FolioColors.AccentSoft

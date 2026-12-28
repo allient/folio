@@ -99,7 +99,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private var cancelImageLoad: (() -> Unit)? = null
     private var imageBitmaps: Map<String, android.graphics.Bitmap> = emptyMap()
     private var imagePaths: List<String> = emptyList()
-    private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(55, 108, 177) }
+    private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = FolioColors.Selection.toArgb() }
     private val selectionHandleBackground = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val lassoPath = Path()
     private fun contentChanged() { cachedPage = null; contentRevision++; postInvalidateOnAnimation() }
@@ -228,7 +228,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private var coverStart: Offset? = null
     private var coverEnd: Offset? = null
     private val freeZoomPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(55, 108, 177); style = Paint.Style.STROKE; strokeWidth = 2f
+        color = FolioColors.Selection.toArgb(); style = Paint.Style.STROKE; strokeWidth = 2f
         pathEffect = DashPathEffect(floatArrayOf(10f, 6f), 0f)
     }
     private var multitouch = false
@@ -336,14 +336,16 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     var onEmbeddedAction: (InkText) -> Unit = {}
     private var objectsBaseline: Pair<List<InkText>, List<InkImage>>? = null
     private val selectionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(55, 108, 177); style = Paint.Style.STROKE; strokeWidth = 2f
+        color = FolioColors.Selection.toArgb(); style = Paint.Style.STROKE; strokeWidth = 2f
         pathEffect = DashPathEffect(floatArrayOf(10f, 6f), 0f)
     }
-    private val transformFrame = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(55, 108, 177); style = Paint.Style.STROKE }
+    private val transformFrame = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = FolioColors.Selection.toArgb(); style = Paint.Style.STROKE }
     private val transformFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-    private val actionBarBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(205, 210, 214); style = Paint.Style.STROKE }
+    // Set as they are drawn: the bar is part of the interface and follows the theme; the frame lies on the page and does not.
+    private val actionBarFill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val actionBarBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val actionIconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(30, 43, 40); style = Paint.Style.STROKE; strokeWidth = 1.8f; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
+        style = Paint.Style.STROKE; strokeWidth = 1.8f; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
     }
     private val actionPaths by lazy { CanvasAction.entries.associateWith { androidx.core.graphics.PathParser.createPathFromPathData(it.icon.path) } }
     var onCanvasAction: (CanvasAction) -> Unit = {}
@@ -2561,7 +2563,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (knob.x == b.centerX()) canvas.drawLine(b.centerX(), b.top, b.centerX(), knob.y + knobR, transformFrame)
         canvas.drawCircle(knob.x, knob.y, knobR, transformFill); canvas.drawCircle(knob.x, knob.y, knobR, transformFrame)
         canvas.save(); canvas.translate(knob.x - 8f * d, knob.y - 8f * d); canvas.scale(16f * d / 24f, 16f * d / 24f)
-        actionIconPaint.color = Color.rgb(55, 108, 177); canvas.drawPath(rotateGlyph, actionIconPaint); canvas.restore()
+        actionIconPaint.color = FolioColors.Selection.toArgb(); canvas.drawPath(rotateGlyph, actionIconPaint); canvas.restore()
         }
         // Side bars: drag to change only the width or only the height.
         if (sides) drawSideBars(canvas, b, d)
@@ -2592,21 +2594,21 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private fun drawActionBar(canvas: Canvas, buttons: List<RectF>, actions: List<CanvasAction>) {
         val d = resources.displayMetrics.density / zoomValue
         val bar = RectF(buttons.first().left - 4f * d, buttons.first().top - 4f * d, buttons.last().right + 4f * d, buttons.last().bottom + 4f * d)
-        actionBarBorder.strokeWidth = 1f * d
-        canvas.drawRoundRect(bar, 12f * d, 12f * d, transformFill); canvas.drawRoundRect(bar, 12f * d, 12f * d, actionBarBorder)
-        actionIconPaint.color = Color.rgb(30, 43, 40)
+        actionBarBorder.strokeWidth = 1f * d; actionBarBorder.color = FolioColors.Line.toArgb(); actionBarFill.color = FolioColors.Surface.toArgb()
+        canvas.drawRoundRect(bar, 12f * d, 12f * d, actionBarFill); canvas.drawRoundRect(bar, 12f * d, 12f * d, actionBarBorder)
+        actionIconPaint.color = FolioColors.Ink.toArgb()
         buttons.forEachIndexed { i, r ->
             val icon = minOf(22f * d, r.width() * .7f)
             // Delete is separated by a hairline and drawn in red.
             if (actions[i] == CanvasAction.Delete) {
                 canvas.drawLine(r.left - 1f * d, r.top + 8f * d, r.left - 1f * d, r.bottom - 8f * d, actionBarBorder)
-                actionIconPaint.color = Color.rgb(196, 58, 50)
+                actionIconPaint.color = FolioColors.Danger.toArgb()
             }
             canvas.save(); canvas.translate(r.centerX() - icon / 2, r.centerY() - icon / 2); canvas.scale(icon / 24f, icon / 24f)
             canvas.drawPath(actionPaths.getValue(actions[i]), actionIconPaint); canvas.restore()
-            actionIconPaint.color = Color.rgb(30, 43, 40)
+            actionIconPaint.color = FolioColors.Ink.toArgb()
         }
-        actionIconPaint.color = Color.rgb(30, 43, 40)
+        actionIconPaint.color = FolioColors.Ink.toArgb()
     }
     private fun selectionActionRects(b: RectF, count: Int, below: Float = 16f): List<RectF> {
         val d = resources.displayMetrics.density / zoomValue

@@ -68,14 +68,15 @@ class LibraryChange private constructor(private val what: String, val notes: Set
 internal fun LibrarySettings.newFolderId() = generateSequence(1) { it + 1 }.map { "folder-$it" }.first { id -> folders.none { it.id == id } }
 
 /**
- * This note as the editor wants to save it, made from [shown]. Its name, folder and favourite may have been changed from a
+ * This note as the editor wants to save it, made from [shown]. Its name, folder, favourite and cover may have been changed from a
  * browser since: what the editor left as it was shown stays as it is [now].
  */
 fun Notebook.keepingChangesSince(shown: Notebook, now: Notebook): Notebook = copy(
     title = if (title == shown.title) now.title else title,
     folderId = if (folderId == shown.folderId) now.folderId else folderId,
     favorite = if (favorite == shown.favorite) now.favorite else favorite,
-    cover = if (cover == shown.cover) now.cover else cover,
+    cover = if (cover == shown.cover && coverImage == shown.coverImage) now.cover else cover,
+    coverImage = if (cover == shown.cover && coverImage == shown.coverImage) now.coverImage else coverImage,
 )
 
 /** A copy of the note called [title], with ids of its own. */

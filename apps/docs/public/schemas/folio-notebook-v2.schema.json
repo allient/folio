@@ -17,7 +17,8 @@
     "createdAt": { "type": "integer", "minimum": 0, "description": "Creation time. Missing in older notebooks; readers use updatedAt instead." },
     "deletedAt": { "type": "integer", "minimum": 0, "description": "0 or missing: in the library. Greater than 0: in Trash since this time (milliseconds)." },
     "pageAspect": { "type": "number", "minimum": 0.25, "maximum": 1, "description": "Wide pages: page height / width for every page, set when a landscape document is imported. Missing (or out of range): the device's own portrait page." },
-    "cover": { "type": "string", "pattern": "^(sage|blue|lavender|rose|peach|sand|#[0-9A-Fa-f]{6})$", "description": "Colour of the notebook's cover in the library. Missing: its folder's colour." },
+    "cover": { "type": "string", "pattern": "^(sage|blue|lavender|rose|peach|sand|#[0-9A-F]{6}|art:[a-z0-9-]+)$", "description": "The notebook's cover: a cloth colour or one of Folio's drawings. Missing: none. A reader that does not know a drawing shows plain cloth and keeps the value." },
+    "coverPicture": { "type": "object", "required": ["path"], "properties": { "path": { "type": "string", "pattern": "^assets/[^/].*$" } }, "additionalProperties": true, "description": "A picture of the person's own as the cover; it wins over cover. Missing: none." },
     "tags": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
     "attachments": {
       "type": "array",

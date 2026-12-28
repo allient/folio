@@ -24,7 +24,7 @@ object LegacyNotebookJson {
         .put("canvasVersion", note.canvasVersion)
         .put("createdAt", note.createdAt).put("deletedAt", note.deletedAt)
         .apply { note.widePageAspect?.let { put("pageAspect", it.toDouble()) } }
-        .apply { if (note.cover.isNotEmpty()) put("cover", note.cover) }
+        .apply { if (note.cover.isNotEmpty()) put("cover", note.cover); if (note.coverImage.isNotEmpty()) put("coverPicture", JSONObject().put("path", note.coverImage)) }
         .put("pins", array(note.pins.map { JSONObject().put("id", it.id).put("name", it.name).put("x", it.x).put("y", it.y).put("zoom", it.zoom) }))
         .put("folderId", note.folderId ?: "").put("favorite", note.favorite).put("openedAt", note.openedAt)
         .put("tags", array(note.tags)).put("attachments", array(note.attachments.map {

@@ -68,7 +68,7 @@ internal fun MenuCaret(label: String, onClick: () -> Unit, modifier: Modifier = 
 internal fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
     val style = LocalHomeStyle.current
     Box(modifier.size(24.dp).clip(CircleShape).background(if (selected) style.accent else com.allient.folio.FolioColors.Surface).border(1.5.dp, if (selected) style.accent else HomeLine, CircleShape),
-        contentAlignment = Alignment.Center) { if (selected) HomeSymbol(Symbol.Check, Modifier.size(14.dp), tint = Color.White) }
+        contentAlignment = Alignment.Center) { if (selected) HomeSymbol(Symbol.Check, Modifier.size(14.dp), tint = com.allient.folio.FolioColors.OnAccent) }
 }
 
 /**
@@ -96,8 +96,8 @@ internal fun LibraryTile(
                 thing(Modifier.fillMaxSize(), false)
                 if (marked && shape == null) Box(Modifier.fillMaxSize().border(3.dp, style.accent, RoundedCornerShape(style.card)))
                 if (selected != null) SelectionMark(selected, Modifier.align(Alignment.TopEnd).padding(7.dp))
-                else if (star) Box(Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 6.dp).size(26.dp).background(Color.White.copy(alpha = .92f), CircleShape), contentAlignment = Alignment.Center) {
-                    HomeSymbol(Symbol.Star, Modifier.size(17.dp), folderFill = true, tint = FolioColors.OnMarker)
+                else if (star) Box(Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 6.dp).size(26.dp).background(FolioColors.Page.copy(alpha = .92f), CircleShape), contentAlignment = Alignment.Center) {
+                    HomeSymbol(Symbol.Star, Modifier.size(17.dp), folderFill = true, tint = FolioColors.OnPage)
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Top) {

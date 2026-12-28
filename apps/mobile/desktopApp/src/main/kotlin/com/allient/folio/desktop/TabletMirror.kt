@@ -47,6 +47,8 @@ internal class TabletMirror(private val call: LinkCall, name: String, private va
         var failed = false
         /** What pages that are shown already do without. */
         val lacking = hashSetOf<String>()
+        /** The pictures and fonts of its pages, and its cover. */
+        val files get() = pages.values.flatMap { it.files } + listOfNotNull(outline.cover)
     }
     /** [note] is null for what belongs to none. */
     private sealed interface Want { val note: String? }
@@ -205,7 +207,7 @@ internal class TabletMirror(private val call: LinkCall, name: String, private va
     }
 
     /** Asks for the pictures and fonts of [note] that are neither here nor on their way. */
-    private fun seek(note: Building) = want(note.pages.values.flatMap { it.files }.filter { !has(it) && onWay.add(it) }.map { WantFile(note.outline.note.id, it) })
+    private fun seek(note: Building) = want(note.files.filter { !has(it) && onWay.add(it) }.map { WantFile(note.outline.note.id, it) })
 
     private fun has(file: String): Boolean = file in here || file in absent || (kept?.restoreFile(file, File(library.media, file)) == true).also { if (it) here += file }
 
@@ -227,12 +229,12 @@ internal class TabletMirror(private val call: LinkCall, name: String, private va
 
     /** Shows the notes that are whole now. */
     private fun settle() {
-        val ready = building.values.filter { note -> note.outline.pages.all { (_, name) -> note.pages[name]?.files?.all { it in here || it in absent } == true } }
+        val ready = building.values.filter { note -> note.outline.pages.all { (_, name) -> name in note.pages } && note.files.all { it in here || it in absent } }
         for (note in ready) {
             val id = note.outline.note.id
             building -= id
             notes[id]?.let { before -> if (before.outline.pages != note.outline.pages || before.outline.note.title != note.outline.note.title) version(before) }
-            notes[id] = MirroredNote(note.outline, note.outline.pages.associate { (_, name) -> name to note.pages.getValue(name) })
+            notes[id] = MirroredNote(note.outline, note.outline.pages.associate { (_, name) -> name to note.pages.getValue(name) }, library.media)
             changed = true; dirty = true; completed = completed || note.lacking.any(here::contains)
         }
     }
@@ -288,7 +290,7 @@ internal class TabletMirror(private val call: LinkCall, name: String, private va
     }
 
     /** What the notes and books of now are made of, also those on their way. */
-    private fun needed() = notes.values.flatMapTo(hashSetOf()) { it.names }.also { all -> building.values.forEach { note -> note.outline.pages.mapTo(all) { it.second }; note.pages.values.forEach { all += it.files } }
+    private fun needed() = notes.values.flatMapTo(hashSetOf()) { it.names }.also { all -> building.values.forEach { note -> note.outline.pages.mapTo(all) { it.second }; all += note.files }
         shown.head?.books?.mapTo(all) { it.second } }
 
     private fun save() {

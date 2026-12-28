@@ -1,0 +1,6 @@
+<resources>
+    <!-- What Android draws before Compose does (window, launch screen, system pickers). The window and Sage have the values of Background and Sage in FolioColors (dark). -->
+    <color name="folio_window">#17191B</color>
+    <color name="folio_splash">#171C1A</color>
+    <color name="folio_sage">#4F9A86</color>
+</resources>
