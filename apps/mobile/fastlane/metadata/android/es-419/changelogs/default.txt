@@ -1,6 +1,6 @@
-Folio 1.0.65
+Folio 1.0.66
 - Nuevo: portadas para tus cuadernos. Elige una de 178 o usa tu propia imagen.
 - Las portadas también se ven en FolioDrop y en Folio para Mac y Windows.
 - Nuevo: después de actualizar, Folio muestra las novedades.
 - El tema oscuro ahora se lee bien en todas las ventanas.
-- Los cuadernos nuevos recuerdan el último color de papel que elegiste.
+- Corregido: Folio podía cerrarse al hacer el gesto de volver atrás.

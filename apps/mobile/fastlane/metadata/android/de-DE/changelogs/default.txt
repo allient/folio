@@ -1,6 +1,6 @@
-Folio 1.0.65
+Folio 1.0.66
 - Neu: Einbände für Notizbücher: 178 Motive, einfarbig oder dein eigenes Bild.
 - Einbände sind auch in FolioDrop und in Folio für Mac und Windows zu sehen.
 - Neu: Nach einem Update zeigt Folio, was neu ist.
 - Das dunkle Design ist jetzt in jedem Fenster gut lesbar.
-- Neue Notizbücher merken sich die zuletzt gewählte Papierfarbe.
+- Behoben: Folio konnte sich bei der Zurück-Geste schließen.

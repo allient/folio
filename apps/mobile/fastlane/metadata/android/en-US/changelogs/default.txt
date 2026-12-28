@@ -1,6 +1,6 @@
-Folio 1.0.65
+Folio 1.0.66
 - New: covers for your notebooks. Choose one of 178, or use your own picture.
 - Covers also show in FolioDrop and in Folio for Mac and Windows.
 - New: after an update, Folio shows what is new.
 - The dark theme is now easy to read in every window.
-- New notebooks remember the paper colour you picked last.
+- Fixed: Folio could close during the Back gesture.

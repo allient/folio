@@ -1,6 +1,6 @@
-Folio 1.0.65
+Folio 1.0.66
 - Nouveau : des couvertures pour vos carnets. Choisissez-en une parmi 178 ou utilisez votre image.
 - Elles s’affichent aussi dans FolioDrop et dans Folio pour Mac et Windows.
 - Nouveau : après une mise à jour, Folio présente les nouveautés.
 - Le thème sombre est désormais lisible dans toutes les fenêtres.
-- Les nouveaux carnets gardent la dernière couleur de papier choisie.
+- Corrigé : Folio pouvait se fermer pendant le geste de retour.
