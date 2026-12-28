@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preferences > Sync folder: notes kept in step through a folder another program copies. -->
+<resources>
+    <string name="sync_title">Synchronisierter Ordner</string>
+    <string name="sync_detail">Notizen auf mehreren Geräten gleich halten, über einen Ordner, den Syncthing kopiert</string>
+    <string name="sync_state_on">Ein</string>
+    <string name="sync_state_off">Aus</string>
+    <string name="sync_state_running">Wird synchronisiert…</string>
+    <string name="sync_state_attention">Bitte prüfen</string>
+    <string name="sync_last">Zuletzt synchronisiert: %1$s</string>
+    <string name="sync_never">Noch nicht synchronisiert</string>
+    <string name="sync_now">Jetzt synchronisieren</string>
+    <string name="sync_switch">Notizen mit einem Ordner synchronisieren</string>
+    <string name="sync_switch_detail">Jede Notiz ist eine .folio-Datei im Ordner. Notizen deiner anderen Geräte werden hier hinzugefügt.</string>
+    <string name="sync_folder">Ordner</string>
+    <string name="sync_change_folder">Ordner ändern</string>
+    <string name="sync_problems">Nicht synchronisiert</string>
+    <string name="sync_how_title">So geht es mit Syncthing</string>
+    <string name="sync_how_1">Installiere auf jedem Gerät Syncthing oder ein anderes Programm, das einen Ordner zwischen Geräten kopiert, und teile damit einen Ordner.</string>
+    <string name="sync_how_2">Wähle diesen Ordner hier aus, auf jedem Gerät.</string>
+    <string name="sync_how_3">Folio schreibt einige Sekunden nach deiner letzten Änderung in den Ordner und sucht nach neuen Versionen, wenn du es öffnest, zurückkehrst oder auf „Jetzt synchronisieren“ tippst.</string>
+    <string name="sync_rules_title">Gut zu wissen</string>
+    <string name="sync_rule_both">Eine auf zwei Geräten geänderte Notiz wird zu zwei Notizen. Nichts geht verloren.</string>
+    <string name="sync_rule_delete">Löschen wird nicht übertragen: Eine hier gelöschte Notiz bleibt auf deinen anderen Geräten, und ihre Datei bleibt im Ordner.</string>
+    <string name="sync_rule_books">Synchronisiert werden nur Notizbücher und unendliche Leinwände, nicht Bücher (PDF und EPUB), Live-Boards und Einstellungen.</string>
+    <string name="sync_rule_private">Die Dateien sind nicht verschlüsselt: Wer den Ordner öffnen kann, kann deine Notizen lesen.</string>
+    <plurals name="sync_waiting">
+        <item quantity="one">%1$d Notiz wartet, bis du sie schließt.</item>
+        <item quantity="other">%1$d Notizen warten auf ihre Aktualisierung.</item>
+    </plurals>
+</resources>

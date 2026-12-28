@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Show in a browser": the web app of packages/viewer. -->
+<resources>
+    <string name="share_title">Tarayıcıda göster</string>
+    <string name="share_detail">Wi-Fi ağınızdaki bir bilgisayarda veya telefonda canlı görün</string>
+    <string name="share_drop_lead">Notlarınızı ve kitaplarınızı tarayıcıda görün, düzenleyin ve oradan dosya yükleyin. Her şey kablo ve hesap gerekmeden doğrudan cihazlarınız arasında aktarılır.</string>
+    <string name="share_tab_browser">Tarayıcı</string>
+    <string name="share_tab_app">Mac veya Windows uygulaması</string>
+    <string name="share_app_lead">Notlarınız bilgisayarınızdaki bir uygulamada: siz yazarken canlı görünür, çevrimdışı okumak için orada şifreli saklanır ve aranabilir.</string>
+    <string name="share_app_step_get">Bilgisayarda Mac veya Windows için Folio\'yu şu adresten indirin:</string>
+    <string name="share_app_step_wifi">Bilgisayarı bu cihazla aynı Wi-Fi ağına bağlayın.</string>
+    <string name="share_app_step_start">Burada “%1$s” düğmesine dokunun.</string>
+    <string name="share_app_step_connect">Bilgisayarda Folio\'yu açın, “Tabletten notları al” seçeneğini ve ardından bu cihazı seçin. İkisi de aynı kodu gösteriyorsa her ikisinde de onaylayın.</string>
+    <string name="share_app_start">Notlarımı göster</string>
+    <string name="share_step_wifi">Bilgisayarı veya telefonu bu cihazla aynı Wi-Fi ağına bağlayın.</string>
+    <string name="share_step_open">Bilgisayarda veya telefonda bu sayfayı Chrome ya da Edge ile açın:</string>
+    <string name="share_step_type">Ardından oraya şu adresi yazın:</string>
+    <string name="share_step_code">İki cihaz da bir kod gösterir. Kodlar aynıysa burada “%1$s” düğmesine dokunun.</string>
+    <string name="share_all">Tüm notlarımı göster</string>
+    <string name="share_all_detail">Kitaplarınızla birlikte. Tarayıcıda ayrıca arama yapabilir, not indirebilir, notları klasörlere ayırabilir ve buraya dosya yükleyebilirsiniz</string>
+    <string name="share_offline">İnternet yok mu?</string>
+    <string name="share_offline_detail">Sayfayı bu cihazdan açar. Yalnızca güvendiğiniz bir Wi-Fi ağında kullanın: sayfanın kendisi aktarılırken korunmaz.</string>
+    <string name="share_ask_title">%1$s sizin mi?</string>
+    <string name="share_ask_note">Yalnızca aynı kodu gösteriyorsa izin verin. Paylaştığınız sürece bu notu görecek.</string>
+    <string name="share_ask_all">Yalnızca aynı kodu gösteriyorsa izin verin. Paylaştığınız sürece tüm notlarınızı ve kitaplarınızı görecek, bunları düzenleyebilecek ve buraya dosya yükleyebilecek. Hiçbir şeyi silemez.</string>
+    <string name="share_watching">Gösterildiği yer: %1$s</string>
+    <string name="share_stop">Durdur</string>
+    <string name="share_close">Kapat</string>
+    <string name="share_failed">Folio paylaşımı başlatamadı. Bunu kapatıp tekrar deneyin.</string>
+    <string name="share_blocked_body">Tarayıcılar onayınız olmadan birkaç kez bağlanmaya çalıştığı için Folio yanıt vermeyi durdurdu. Devam etmek için bunu kapatıp yeniden açın.</string>
+    <string name="share_permission_body">Android, bir uygulama Wi-Fi ağınızdaki diğer cihazlarla iletişim kurmadan önce izin ister. Folio bunu yalnızca notlarınızı istediğiniz yerde göstermek için kullanır.</string>
+    <string name="share_waiting">Tarayıcı bekleniyor</string>
+</resources>

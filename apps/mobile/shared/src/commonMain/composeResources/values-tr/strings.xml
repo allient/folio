@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Preferences → Language. Language names themselves come from AppLanguages and are never translated. -->
+    <string name="pref_language_title">Dil</string>
+    <string name="pref_language_detail">Folio cihazınızın dilini kullanır. Bu dil yoksa İngilizceyi kullanır.</string>
+    <string name="pref_language_system">Cihaz dili</string>
+    <string name="usage_title">Folio’yu geliştirmemize yardımcı olun</string>
+    <string name="usage_message">Folio, Google Analytics ve Crashlytics üzerinden anonim kullanım istatistikleri (hangi ekranların ve özelliklerin kullanıldığı) ile kilitlenme raporları paylaşabilir. Notlarınız, kitaplarınız, başlıklar ve dosya adları asla paylaşılmaz. Bunu istediğiniz zaman Tercihler › Gizlilik bölümünden değiştirebilirsiniz.</string>
+    <string name="usage_allow">İzin ver</string>
+    <string name="usage_decline">Hayır, teşekkürler</string>
+</resources>

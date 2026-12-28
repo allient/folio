@@ -2,6 +2,7 @@ package com.allient.folio
 
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PointF
 import android.graphics.RectF
 import kotlin.math.PI
@@ -28,6 +29,8 @@ internal class Ruler {
     var lockPosition = false
     var lockAngle = false
     var initialized = false
+    /** Fingers are moving or turning it: it is drawn see-through, so what lies under it can be lined up (issue #47). */
+    var held = false
 
     val dx get() = cos(angle)
     val dy get() = sin(angle)
@@ -85,6 +88,7 @@ internal class Ruler {
 internal class RulerTouch(private val ruler: Ruler) {
     private enum class Mode { None, Move, Turn, Both }
     private var mode = Mode.None
+        set(value) { field = value; ruler.held = value != Mode.None }
     private var grab = PointF()
     private var sign = 1f
     private var startAngle = 0f; private var startFinger = 0f; private var startCenter = PointF(); private var startCentroid = PointF()
@@ -131,7 +135,13 @@ internal class RulerTouch(private val ruler: Ruler) {
 }
 
 internal object RulerRenderer {
+    private const val SOLID = 0xEB
+    /** Light enough to see the page through, dense enough for the dark marks to be read on dark paper. */
+    private const val SEE_THROUGH = 0x70
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xEBF0F0F6.toInt() }
+    /** The zero the numbers count from, in Folio's sage: the one mark on the band that is not dark ink. */
+    private val zero = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF2F7A68.toInt(); textAlign = Paint.Align.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD }
+    private val zeroPath = Path()
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF55575C.toInt(); style = Paint.Style.STROKE; strokeWidth = 2f }
     private val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF2B2D31.toInt(); strokeWidth = 1.6f }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF2B2D31.toInt(); textAlign = Paint.Align.CENTER }
@@ -145,6 +155,9 @@ internal object RulerRenderer {
     fun draw(canvas: Canvas, ruler: Ruler, width: Int, height: Int, density: Float, pxPerCm: Float) {
         val reach = hypot(width.toFloat(), height.toFloat())
         val half = ruler.thickness / 2f
+        val alpha = if (ruler.held) SEE_THROUGH else SOLID
+        val coverAlpha = if (ruler.held) SEE_THROUGH else 0xFF
+        fill.alpha = alpha; box.alpha = coverAlpha
         canvas.save()
         canvas.translate(ruler.cx, ruler.cy); canvas.rotate(Math.toDegrees(ruler.angle.toDouble()).toFloat())
         canvas.drawRect(-reach, -half, reach, half, fill)
@@ -160,6 +173,7 @@ internal object RulerRenderer {
         text.textSize = ruler.thickness * .2f
         for (i in first..last) {
             if (n + 8 > ticks.size) break
+            if (i == 0) continue
             val s = i * unit
             val isCm = if (showMm) i % 10 == 0 else true
             val isHalf = showMm && i % 5 == 0
@@ -169,12 +183,14 @@ internal object RulerRenderer {
             if (isCm && keepLabel(s, ruler, width, height)) { val cm = if (showMm) i / 10 else i * cmStep; canvas.drawText(abs(cm).toString(), s, text.textSize * .35f, text) }
         }
         canvas.drawLines(ticks, 0, n, tick)
+        drawZero(canvas, ruler.thickness, density)
         canvas.restore()
 
         val radius = ruler.buttonRadius()
         ruler.buttonCenters().forEach { (kind, p) ->
             val on = if (kind == RulerButton.LockPosition) ruler.lockPosition else ruler.lockAngle
             button.color = if (on) 0xFF2B2D31.toInt() else 0xFFE4E4EA.toInt()
+            if (!on) button.alpha = coverAlpha
             canvas.drawCircle(p.x, p.y, radius, button)
             glyph.strokeWidth = 2.2f * density; glyph.color = if (on) 0xFFFFFFFF.toInt() else 0xFF26282C.toInt()
             val g = radius * .5f
@@ -187,7 +203,7 @@ internal object RulerRenderer {
         }
         val handleR = ruler.handleRadius()
         ruler.handleCenters(ruler.handleDistance(width, height)).forEach { p ->
-            button.color = 0xFFF2F2F7.toInt(); canvas.drawCircle(p.x, p.y, handleR, button)
+            button.color = 0xFFF2F2F7.toInt(); button.alpha = coverAlpha; canvas.drawCircle(p.x, p.y, handleR, button)
             boxEdge.strokeWidth = 2.4f * density; canvas.drawCircle(p.x, p.y, handleR, boxEdge)
             glyph.strokeWidth = 2.2f * density; glyph.color = 0xFF26282C.toInt()
             val arc = RectF(p.x - handleR * .5f, p.y - handleR * .5f, p.x + handleR * .5f, p.y + handleR * .5f)
@@ -203,6 +219,20 @@ internal object RulerRenderer {
             canvas.drawText("$degrees°", x, y + text.textSize * .35f, text)
         }
         text.typeface = android.graphics.Typeface.DEFAULT
+    }
+
+    /** The exact centre, which the ruler also turns about: a pointer and a 0 at each edge, and a line between the two buttons. */
+    private fun drawZero(canvas: Canvas, thickness: Float, density: Float) {
+        val half = thickness / 2f; val wide = thickness * .055f
+        zero.strokeWidth = 2f * density
+        canvas.drawLine(0f, -thickness * .17f, 0f, thickness * .17f, zero)
+        zeroPath.rewind()
+        for (side in listOf(-1, 1)) {
+            zeroPath.moveTo(0f, side * half); zeroPath.lineTo(-wide, side * thickness * .37f); zeroPath.lineTo(wide, side * thickness * .37f); zeroPath.close()
+        }
+        canvas.drawPath(zeroPath, zero)
+        zero.textSize = thickness * .18f
+        for (side in listOf(-1, 1)) canvas.drawText("0", 0f, side * thickness * .27f + zero.textSize * .35f, zero)
     }
 
     /** Labels yield to the buttons, rotation handles and angle read-outs that sit on the band. */

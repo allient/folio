@@ -132,7 +132,6 @@ fun NotebookHome(
     onCopy: (String) -> Unit,
     onExport: (String, String) -> Unit,
     onOpenSettings: () -> Unit = {},
-    onOpenSync: (() -> Unit)? = null,
     /** Whether the host has an app lock to switch on (not on iPad). */
     canLock: Boolean = false,
     /** Opens the host's pen pressure settings; the Preferences screen hides the row when null. */
@@ -141,6 +140,8 @@ fun NotebookHome(
     onOpenComputer: (() -> Unit)? = null,
     /** Opens **FolioDrop**, the notes in a browser; null where there is none (iPad). */
     onOpenBrowser: (() -> Unit)? = null,
+    /** Opens **Sync folder**; null where there is none (iPad). */
+    onOpenFolderSync: (() -> Unit)? = null,
     onExportLibraryBackup: () -> Unit = {},
     templatePreview: (@Composable (String, Modifier) -> Unit)? = null,
     /** Draws a template on a page of the chosen colour and shape; the New note sheet falls back to [templatePreview]. */
@@ -325,7 +326,7 @@ fun NotebookHome(
         val wide = maxWidth >= 720.dp
         val screenWidth = maxWidth
         val sidebarShown = wide && sidebarPinned && screen in mainScreens
-        val compactBar = (if (sidebarShown) maxWidth - 265.dp else maxWidth) < 560.dp
+        val compactBar = (if (sidebarShown) maxWidth - SidebarWidth - SidebarLine else maxWidth) < 560.dp
         LaunchedEffect(wide) { if (wide) drawerOpen = false }
         val sidebarKey = when {
             screen != "home" && screen in mainScreens -> screen
@@ -375,8 +376,8 @@ fun NotebookHome(
         val bottomBar = !wide && !selecting && (screen == "home" || screen == "today")
         Row(Modifier.fillMaxSize()) {
             if (sidebarShown) {
-                sidebar(Modifier.width(264.dp).fillMaxHeight())
-                Box(Modifier.width(1.dp).fillMaxHeight().background(HomeHairline))
+                sidebar(Modifier.width(SidebarWidth).fillMaxHeight())
+                Box(Modifier.width(SidebarLine).fillMaxHeight().background(HomeHairline))
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 if (screen == "home") banner?.invoke()
@@ -413,7 +414,7 @@ fun NotebookHome(
                             else -> settings.folders.firstOrNull { it.id == item.id }?.let { FolderArtwork(it.color, it.style, Modifier.fillMaxWidth(.85f).aspectRatio(1.35f)) }
                         }
                     }, onBack = { changeScreen("home") }, onRestore = { onRestore(it.kind, it.id) }, onDelete = { onDeleteForever(it.kind, setOf(it.id)) }, onEmpty = onEmptyTrash)
-                    "preferences" -> PreferencesScreen(preferences, onPreferencesChange, onBack = { changeScreen("home") }, onOpenBackup = onOpenSettings, onOpenSync = onOpenSync, canLock = canLock, onOpenPen = onOpenPenSettings, onOpenComputer = onOpenComputer, onOpenBrowser = onOpenBrowser)
+                    "preferences" -> PreferencesScreen(preferences, onPreferencesChange, onBack = { changeScreen("home") }, onOpenBackup = onOpenSettings, onOpenFolderSync = onOpenFolderSync, canLock = canLock, onOpenPen = onOpenPenSettings, onOpenComputer = onOpenComputer, onOpenBrowser = onOpenBrowser)
                     "about" -> AboutScreen(appVersion, onBack = { changeScreen("home") })
                     else -> Column(Modifier.fillMaxSize()) {
                         if (selecting) Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp).testTag("selection-bar"), verticalAlignment = Alignment.CenterVertically) {
@@ -505,19 +506,13 @@ fun NotebookHome(
                             val pad = if (compact) 20.dp else 28.dp
                             val gap = if (!grid) 12.dp else if (compact) 18.dp else 28.dp
                             val cell = if (compact) 140.dp else 148.dp
-                            // On a screen with the sidebar, cards keep the size they have beside it whether it shows or not: hiding it
-                            // adds columns instead of shrinking every card.
-                            val sized = if (wide) screenWidth - 265.dp else maxWidth
-                            val sizedColumns = ((sized - pad * 2 + gap) / (cell + gap)).toInt().coerceAtLeast(2)
-                            val tile = (sized - pad * 2 - gap * (sizedColumns - 1)) / sizedColumns
-                            val columns = if (grid) ((maxWidth - pad * 2 + gap) / (tile + gap)).toInt().coerceAtLeast(2) else if (maxWidth >= 720.dp) 2 else 1
-                            // The grid is as wide as its columns of fixed cards, so a narrower window leaves room on the right, never squeezed cards.
-                            val gridWidth = if (grid && wide) minOf(maxWidth, tile * columns + gap * (columns - 1) + pad * 2) else maxWidth
+                            val cards = libraryGrid(maxWidth, screenWidth, wide, cell, pad, gap)
+                            val columns = if (grid) cards.columns else if (maxWidth >= 720.dp) 2 else 1
                             if (segment == "boards" && onOpenBoard != null) BoardsGrid(boards.filter { query.isEmpty() || it.title.contains(query, true) },
                                 grid, columns, pad, gap, boardPreview, formatDate, onOpenBoard, onRenameBoard, onDeleteBoard)
                             else {
                             val gridState = rememberLazyGridState()
-                            LazyVerticalGrid(columns = GridCells.Fixed(columns), state = gridState, modifier = Modifier.fillMaxHeight().width(gridWidth).testTag("notebook-grid"), contentPadding = PaddingValues(start = pad, end = pad, top = 4.dp, bottom = 112.dp),
+                            LazyVerticalGrid(columns = GridCells.Fixed(columns), state = gridState, modifier = Modifier.fillMaxSize().testTag("notebook-grid"), contentPadding = PaddingValues(start = pad, end = pad, top = 4.dp, bottom = 112.dp),
                                 horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(if (grid) 18.dp else 4.dp)) {
                                 sections.forEach { section ->
                                     if (section.key == "parent") item(key = "header-${section.key}", span = { GridItemSpan(maxLineSpan) }) { SectionHeader(section.key, section.title) }

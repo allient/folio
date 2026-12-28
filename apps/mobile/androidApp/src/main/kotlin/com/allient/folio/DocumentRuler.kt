@@ -62,7 +62,7 @@ internal fun Modifier.documentRuler(state: DocumentRulerState, on: Boolean, zoom
                         if (second != null) state.touch.moved(first.x, first.y, second.x, second.y) else state.touch.moved(first.x, first.y)
                         state.changes++
                     }
-                } finally { state.touch.end(); state.held = false }
+                } finally { state.touch.end(); state.held = false; state.changes++ }
             }
         }
         .drawWithContent {

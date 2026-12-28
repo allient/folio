@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Offline, a model download waits for the network without ever failing, so it is not started. */
-private fun online(context: Context): Boolean {
+internal fun online(context: Context): Boolean {
     val manager = context.getSystemService(ConnectivityManager::class.java) ?: return true
     return manager.getNetworkCapabilities(manager.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
 }

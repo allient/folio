@@ -58,8 +58,11 @@ internal object NotebookImageStore {
         images.snapshot().keys.filter { it.startsWith(prefix) }.forEach { images.remove(it) }
     }
 
-    private fun orient(decoded: Bitmap, source: File): Bitmap {
-        val exif = try { ExifInterface(source) } catch (_: Exception) { return decoded }
+    private fun orient(decoded: Bitmap, source: File): Bitmap = upright(decoded) { ExifInterface(source) }
+
+    /** [decoded] turned as the camera's note in its file, read by [open], says. A picture that is turned replaces it. */
+    fun upright(decoded: Bitmap, open: () -> ExifInterface): Bitmap {
+        val exif = try { open() } catch (_: Exception) { return decoded }
         val degrees = exif.rotationDegrees
         val flipped = exif.isFlipped
         if (degrees == 0 && !flipped) return decoded

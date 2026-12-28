@@ -141,6 +141,7 @@
     <string name="tools_hw_select_first">Sélectionnez d\'abord l\'écriture avec le lasso.</string>
     <string name="tools_hw_text">Texte</string>
     <string name="tools_hw_replace">Remplacer l\'écriture</string>
+    <string name="tools_hw_ink_detail">Sélectionnez, déplacez et effacez chaque lettre séparément</string>
     <string name="tools_hw_add_as_text">Ajouter en texte</string>
     <string name="tools_hw_language_title">Langue de l\'écriture</string>
     <string name="tools_hw_all_languages">Toutes les langues</string>

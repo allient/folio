@@ -7,7 +7,7 @@ description: "The open .folio notebook format: a ZIP archive with Zstandard-comp
 
 ## Version 1 archive
 
-Every new archive contains `manifest.json` validated by `apps/docs/public/schemas/folio-archive-manifest-v1.schema.json`.
+Every new archive contains `manifest.json` validated by `apps/docs/public/schemas/folio-archive-manifest-v1.schema.json`. The files of a [synced folder](../features/folder-sync.md) are ordinary notebook archives, whose manifest comes first and has one more object, `sync` (`version`, the note's `id`, the digests in `state`, the version vector in `clock`, `title`, `folders`, `favorite`, `updatedAt`); an import ignores it.
 
 - Notebook archive: `notebook.json.zst` plus `assets/`.
 - Library archive: `library.json.zst`, `notebooks/<notebook-id>/notebook.json.zst`, and `assets/`.
@@ -57,7 +57,7 @@ An attachment may carry `transcript`, the words of a recording as plain text, on
 
 ## Protected files
 
-A library backup or synced file with a password is a *sealed* file around the ordinary archive (`SealedBackup.kt`). It is not a ZIP; it starts with:
+A library backup with a password is a *sealed* file around the ordinary archive (`SealedBackup.kt`). It is not a ZIP; it starts with:
 
 | Bytes | Content |
 |---|---|
@@ -71,17 +71,3 @@ A library backup or synced file with a password is a *sealed* file around the or
 The archive follows in pieces of 64 KiB, each AES-256-GCM with a 16-byte tag. PBKDF2 (HMAC-SHA256) makes a master key from the password and its salt, and the file salt gives every file a key of its own. A piece's number and whether it is the last one are part of its nonce, and the header is authenticated with every piece, so pieces cannot be changed, moved, repeated or left out unnoticed.
 
 The file name, size and date stay visible. There is no recovery without the password. A sealed file counts as a backup only after it was opened again and compared with the archive.
-
-## Sync folder
-
-Sync keeps one file per item in a folder the user chose ([how it works](/features/lock-and-sync/)):
-
-| File | Content |
-|---|---|
-| `folio-sync.json` | Marks the folder. Format `application/vnd.folio.sync+json`; with a password also its salt, rounds and check value |
-| `n-<id>.<rev>.folio` | One notebook as an ordinary archive, whose manifest also has a `sync` object: `rev`, `history`, `content`, `updatedAt`, `trashed`, `gone` |
-| `f-<id>.<rev>.json` | One folder of the library, with the same `sync` object |
-| `….gone.json` | The item was deleted for good |
-
-With a password every file but `folio-sync.json` is sealed. The names still show how many notebooks there are and when they change. Files an item no longer needs are removed after a run without errors.
-

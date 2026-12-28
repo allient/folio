@@ -1,4 +1,7 @@
-Folio 1.0.62
-- A régua agora também aparece quando as páginas rolam (layout de rolagem).
-- Edite o que um link abre: o endereço da web, o caderno ou o arquivo anexado, além do nome e das cores.
-- Um link colado depois de https:// volta a abrir.
+Folio 1.0.64
+- A biblioteca agora ocupa toda a largura em telas grandes.
+- Ampliar muito em um tablet grande não fecha mais o Folio.
+- Letras pequenas não perdem mais pedaços com traço leve.
+- Novo: painel web ao lado da nota, ortografia para escrita à mão e pasta de sincronização para o Syncthing.
+- Novo: Folio em turco. A busca no caderno encontra a escrita à mão.
+- Assistentes no computador podem ler destaques e sugerir textos, se você permitir.

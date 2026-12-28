@@ -32,5 +32,4 @@
     <string name="restore_password_title">Dieses Backup hat ein Passwort</string>
     <string name="restore_password_label">Backup-Passwort</string>
     <string name="restore_password_open">Wiederherstellen</string>
-    <string name="sync_last">Zuletzt geprüft: %1$s</string>
 </resources>

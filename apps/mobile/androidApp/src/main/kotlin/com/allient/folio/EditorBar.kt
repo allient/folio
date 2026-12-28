@@ -160,7 +160,7 @@ private val ToolGroups = listOf(
     R.string.editor_tools_write to listOf("Lasso", "Shapes", "Fill", "Ruler", "Laser", "Beautify", "Pan"),
     R.string.editor_tools_add to listOf("Text", "Insert", "Sticky", "Table", "Stickers", "Stamps"),
     R.string.editor_tools_page to listOf("Pages", "Page +", "Template", "Paper", "Pins", "Layers", "Page layout", "Zoom"),
-    R.string.editor_tools_more to listOf("Study", "Timer", "Share", "Gestures", "Pressure"),
+    R.string.editor_tools_more to listOf("Study", "Web", "Timer", "Share", "Gestures", "Pressure"),
 )
 
 /** Tools as tiles under the name of their group. Empty groups are left out. */
@@ -235,7 +235,7 @@ internal fun EditorPlaceBar(compact: Boolean, title: String, tabs: (@Composable 
 
 /** The second row, what you write with: the pens ([pens], told how many may show), the eraser, a few tools and the look of the pen in use. */
 @Composable
-internal fun EditorWriteBar(penCount: Int, compact: Boolean, writing: Boolean, brush: BrushStyle, erasing: Boolean, undo: (() -> Unit)?, redo: (() -> Unit)?, onEraser: () -> Unit,
+internal fun EditorWriteBar(penCount: Int, compact: Boolean, writing: Boolean, brush: BrushStyle, erasing: Boolean, undo: (() -> Unit)?, redo: (() -> Unit)?, onEraser: () -> Unit, scribbleSign: @Composable () -> Unit,
     tools: List<RailItem>?, order: List<String>, allOpen: Boolean, onAll: () -> Unit, onBrush: (BrushStyle) -> Unit, onBrushMore: () -> Unit,
     options: String?, optionsColour: Int?, onOptions: () -> Unit, pens: @Composable (Int) -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxWidth().height(EditorBarHeight).background(FolioColors.Surface)) {
@@ -246,6 +246,7 @@ internal fun EditorWriteBar(penCount: Int, compact: Boolean, writing: Boolean, b
         if (!compact) { History(undo, redo); ChromeDivider() }
         pens(penCount.coerceAtMost(if (roomy) 6 else if (compact) 3 else 4))
         StandingEraser(erasing, eraserTag, onEraser)
+        scribbleSign()
         ChromeDivider()
         if (tools == null) Spacer(Modifier.weight(1f)) else ToolStrip(tools, order, allOpen, onAll, Modifier.weight(1f))
         if (colours > 0) QuickStyle(brush, roomy, colours, onBrush, onBrushMore)

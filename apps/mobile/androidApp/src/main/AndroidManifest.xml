@@ -20,8 +20,11 @@
     <!-- Voice notes are optional: don't hide Folio on Play from tablets without a microphone. -->
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
-    <!-- The device's own voices, for Read aloud. -->
-    <queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>
+    <!-- The device's own voices, for Read aloud, and its spell checker, which checks the words of a note (Check spelling). -->
+    <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <intent><action android:name="android.service.textservice.SpellCheckerService" /></intent>
+    </queries>
 
     <application
         android:name=".FolioApplication"
@@ -41,6 +44,8 @@
         <meta-data android:name="google_analytics_default_allow_ad_storage" android:value="false" />
         <meta-data android:name="google_analytics_default_allow_ad_user_data" android:value="false" />
         <meta-data android:name="google_analytics_default_allow_ad_personalization_signals" android:value="false" />
+        <!-- The WebView (live boards, mini browser) sends Google no usage statistics. -->
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
         <profileable android:shell="true" />
         <provider
             android:name="androidx.core.content.FileProvider"

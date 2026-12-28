@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Preferences > Sync folder: notes kept in step through a folder another program copies. -->
+<resources>
+    <string name="sync_title">Sync folder</string>
+    <string name="sync_detail">Keep notes in step between devices through a folder Syncthing copies</string>
+    <string name="sync_state_on">On</string>
+    <string name="sync_state_off">Off</string>
+    <string name="sync_state_running">Syncing…</string>
+    <string name="sync_state_attention">Needs attention</string>
+    <string name="sync_last">Last sync: %1$s</string>
+    <string name="sync_never">Not synced yet</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_switch">Sync notes with a folder</string>
+    <string name="sync_switch_detail">Each note is a .folio file in the folder. Notes from your other devices are added here.</string>
+    <string name="sync_folder">Folder</string>
+    <string name="sync_change_folder">Change folder</string>
+    <string name="sync_problems">Not synced</string>
+    <string name="sync_how_title">How to use it with Syncthing</string>
+    <string name="sync_how_1">On each device, install Syncthing or another program that copies a folder between devices, and share one folder with it.</string>
+    <string name="sync_how_2">Choose that folder here, on each device.</string>
+    <string name="sync_how_3">Folio writes to the folder some seconds after you stop writing, and looks for new versions when you open it, come back to it or press Sync now.</string>
+    <string name="sync_rules_title">Good to know</string>
+    <string name="sync_rule_both">A note changed on two devices becomes two notes. Nothing is lost.</string>
+    <string name="sync_rule_delete">Deleting is not carried over: a note you delete here stays on your other devices, and its file stays in the folder.</string>
+    <string name="sync_rule_books">Only notebooks and infinite canvases are synced. Books (PDF and EPUB), live boards and settings are not.</string>
+    <string name="sync_rule_private">The files are not encrypted: anyone who can open the folder can read your notes.</string>
+    <plurals name="sync_waiting">
+        <item quantity="one">%1$d note waits until you close it.</item>
+        <item quantity="other">%1$d notes wait until they can be updated.</item>
+    </plurals>
+</resources>

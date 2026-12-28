@@ -47,6 +47,37 @@ class InkCanvasViewTest {
         assertTrue(canvas.strokes.map { it.id }.distinct().size == 2)
     }
 
+    // Issue #28: the pen is light for a moment on the curves of a small "8" or "S".
+    @Test fun aShortLightTouchDoesNotBreakAStroke() = onCanvas { canvas ->
+        canvas.send(MotionEvent.ACTION_DOWN, 100f, 100f, .5f)
+        canvas.send(MotionEvent.ACTION_MOVE, 110f, 104f, .3f)
+        canvas.send(MotionEvent.ACTION_MOVE, 120f, 110f, .06f)
+        canvas.send(MotionEvent.ACTION_MOVE, 128f, 118f, .04f)
+        canvas.send(MotionEvent.ACTION_MOVE, 132f, 128f, .3f)
+        canvas.send(MotionEvent.ACTION_UP, 132f, 128f, 0f)
+        assertEquals("One stroke", 1, canvas.strokes.size)
+        assertEquals("With its light part", listOf(100f, 110f, 120f, 128f, 132f), canvas.strokes.single().points.map { Math.round(it.x * 1200f).toFloat() })
+    }
+
+    @Test fun aStrokeThatEndsLightlyGetsNoTail() = onCanvas { canvas ->
+        canvas.send(MotionEvent.ACTION_DOWN, 100f, 100f, .5f)
+        canvas.send(MotionEvent.ACTION_MOVE, 110f, 104f, .3f)
+        canvas.send(MotionEvent.ACTION_MOVE, 140f, 110f, .06f)
+        canvas.send(MotionEvent.ACTION_UP, 140f, 110f, 0f)
+        assertEquals(2, canvas.strokes.single().points.size)
+    }
+
+    @Test fun aLongLightTouchStillSeparatesStrokes() = onCanvas { canvas ->
+        canvas.send(MotionEvent.ACTION_DOWN, 100f, 100f, .5f)
+        canvas.send(MotionEvent.ACTION_MOVE, 110f, 104f, .3f)
+        canvas.send(MotionEvent.ACTION_MOVE, 140f, 110f, .06f)
+        Thread.sleep(200)
+        canvas.send(MotionEvent.ACTION_MOVE, 300f, 110f, .3f)
+        canvas.send(MotionEvent.ACTION_MOVE, 310f, 114f, .3f)
+        canvas.send(MotionEvent.ACTION_UP, 310f, 114f, 0f)
+        assertEquals(listOf(2, 2), canvas.strokes.map { it.points.size })
+    }
+
     @Test fun holdingForShapesIsOffUntilTheUserTurnsItOn() = onCanvas { canvas ->
         assertFalse(canvas.holdForShapes)
         assertFalse(canvas.scribbleErases)
@@ -63,6 +94,55 @@ class InkCanvasViewTest {
         assertEquals("shape-v1", line.engine)
         assertEquals(2, line.points.size)
         assertEquals(line.points.first().y, line.points.last().y, 0f)
+    }
+
+    // Issue #45.
+    @Test fun aHeldArrowBecomesTheShapesToolsArrow() = onCanvas { canvas ->
+        canvas.holdForShapes = true
+        canvas.brush = BrushStyle("Pen", 3f, android.graphics.Color.BLUE)
+        canvas.send(MotionEvent.ACTION_DOWN, 100f, 500f, .5f)
+        for (step in 1..10) canvas.send(MotionEvent.ACTION_MOVE, 100f + step * 80f, 500f + step % 2 * 6f, .5f)
+        for ((x, y) in listOf(840f to 450f, 780f to 400f, 840f to 450f, 900f to 500f, 840f to 550f, 780f to 600f)) canvas.send(MotionEvent.ACTION_MOVE, x, y, .5f)
+        canvas.snapHeldShape()
+        canvas.send(MotionEvent.ACTION_UP, 780f, 600f, 0f)
+        val arrow = canvas.strokes.single()
+        assertEquals("shape-v1", arrow.engine)
+        assertEquals(android.graphics.Color.BLUE, arrow.color)
+        assertTrue("It has a head", arrow.points.size > 2)
+        assertEquals("Its tip", 900f / 1200f, arrow.points.maxOf { it.x }, .01f)
+    }
+
+    private fun InkCanvasView.holdAndDrag(jitter: Float = 0f) {
+        send(MotionEvent.ACTION_DOWN, 300f, 300f, .5f)
+        send(MotionEvent.ACTION_MOVE, 300f + jitter, 300f, .5f)
+        eraseHeldTouch()
+        for (step in 1..10) send(MotionEvent.ACTION_MOVE, 300f, 300f + step * 40f, .5f)
+        send(MotionEvent.ACTION_UP, 300f, 700f, 0f)
+    }
+
+    @Test fun holdingThePenWhereItLandsErasesUntilItLifts() = onCanvas { canvas ->
+        val eraser = canvas.eraserMode
+        canvas.eraserMode = EraserMode.Stroke
+        canvas.wobblyLine()
+        canvas.holdAndDrag()
+        assertEquals("Off by default: it draws", 2, canvas.strokes.size)
+        canvas.strokes = canvas.strokes.take(1)
+        canvas.holdErases = true
+        var changes = 0
+        canvas.onStrokesChanged = { changes++ }
+        canvas.holdAndDrag(jitter = 2f)
+        assertEquals("The line is erased and the hold left no dot", 0, canvas.strokes.size)
+        assertEquals("One undo step", 1, changes)
+        canvas.wobblyLine()
+        assertEquals("The pen writes again", 1, canvas.strokes.size)
+        canvas.eraserMode = eraser
+    }
+
+    @Test fun aStrokeAlreadyMovingNeverTurnsIntoTheEraser() = onCanvas { canvas ->
+        canvas.holdErases = true
+        canvas.wobblyLine()
+        canvas.holdAndDrag(jitter = 60f)
+        assertEquals(2, canvas.strokes.size)
     }
 
     private val highlighter = BrushStyle("Highlighter", 20f, 0x55EAC243, variant = "text")

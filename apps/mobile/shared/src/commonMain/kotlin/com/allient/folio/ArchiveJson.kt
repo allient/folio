@@ -17,15 +17,14 @@ object ArchiveFormat {
  * `org.json` code they replaced.
  */
 object ArchiveJson {
-    /** `manifest.json`; [pathKey] is "notebookPath" or "libraryPath". [sync] is the JSON object a synced copy says about its version. */
+    /** `manifest.json`; [pathKey] is "notebookPath" or "libraryPath". [sync] is the [SyncJson.header] of a file in a synced folder. */
     fun manifest(archiveType: String, createdAt: Long, notebookCount: Int, pathKey: String, path: String, sync: String? = null): String =
         JsonWriter(StringBuilder()).beginObject()
             .field("format", ArchiveFormat.ARCHIVE).field("formatVersion", 1).field("archiveType", archiveType)
             .field("createdAt", createdAt).field("compression", "zip+zstd-json")
             .field("notebookSchema", ArchiveFormat.NOTEBOOK_SCHEMA).field("librarySchema", ArchiveFormat.LIBRARY_SCHEMA)
             .field("encrypted", false).field("notebookCount", notebookCount).field(pathKey, path)
-            .apply { sync?.let { name("sync").raw(it) } }
-            .endObject().out.toString()
+            .also { json -> sync?.let { json.name("sync").raw(it) } }.endObject().out.toString()
 
     /** `library.json` without its reader data, closed by `}`: the writer drops that brace and carries on with `,"reader":`. */
     fun libraryHead(settings: LibrarySettings, notebooks: List<Pair<String, String>>): String {

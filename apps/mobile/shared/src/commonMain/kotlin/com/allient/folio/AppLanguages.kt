@@ -24,6 +24,7 @@ object AppLanguages {
         AppLanguage("hi", "हिन्दी", "🇮🇳"),
         // values-zh holds Simplified Chinese, so every Chinese locale (including Traditional) gets it rather than English.
         AppLanguage("zh", "简体中文", "🇨🇳"),
+        AppLanguage("tr", "Türkçe", "🇹🇷"),
     )
 
     private fun language(tag: String) = tag.replace('_', '-').substringBefore('-').lowercase()

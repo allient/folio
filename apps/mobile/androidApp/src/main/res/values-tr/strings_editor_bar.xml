@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_all_tools">Araçlar</string>
+    <string name="editor_quick_width">Çizgi kalınlığı %1$d / 3</string>
+    <string name="editor_quick_colour">Renk %1$d</string>
+    <string name="editor_quick_more">Diğer kalem seçenekleri</string>
+    <string name="editor_tools_write">Yazma ve çizim</string>
+    <string name="editor_tools_add">Sayfaya ekle</string>
+    <string name="editor_tools_page">Sayfalar ve görünüm</string>
+    <string name="editor_tools_more">Çalışma ve ayarlar</string>
+    <string name="editor_more_notebook">Defter</string>
+    <string name="editor_more_page">Bu sayfa</string>
+    <string name="editor_more_canvas">Bu tuval</string>
+    <string name="editor_more_view">Görünüm ve araçlar</string>
+    <string name="editor_insert_media">Resimler, ses ve dosyalar</string>
+    <string name="editor_insert_page">Sayfa üzerinde</string>
+    <string name="editor_insert_links">Bağlantılar</string>
+    <string name="editor_tools_side">Araçları yan tarafta göster</string>
+</resources>

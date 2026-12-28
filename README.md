@@ -66,7 +66,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Scan paper straight into a note, with edges found and pages straightened.
 - Play a voice note at the speed you like and watch your writing appear in step with it.
 - Turn a recording into text on your device (beta; Android 12 or later, on devices that support it).
-- Search your handwriting from the library (turn it on in Preferences; read on the device).
+- Search your handwriting from the library and inside a notebook (turn it on in Preferences; read on the device).
 - Drag images straight from another app in split screen (for example Chrome) onto a page, then move, resize or rotate them. Pages keep their shape in split screen and scroll instead of shrinking.
 
 <p align="center">
@@ -83,6 +83,9 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - A **Live** tab with whiteboards built on [Excalidraw](https://excalidraw.com), written with your pen and Folio's pressure settings.
 - Start a live session and share a link: people in your call watch and draw from any browser.
 - Palm rejection, and export as an image or an Excalidraw file.
+
+**Sync folder: the same notes on several devices**
+- **Preferences → Sync folder** keeps notebooks and canvases in step through a folder that [Syncthing](https://syncthing.net) or another program copies between your devices. Off by default; a note changed on two devices becomes two, and nothing is ever deleted for you. [How it works](docs/features/folder-sync.md).
 
 **FolioDrop: your notes in a browser**
 - Tap **+ → FolioDrop**, open [folio.allient.io/view](https://folio.allient.io/view) in Chrome or Edge on a computer in the same network, and compare the six digits. No account, no cloud: the two devices talk directly and encrypted.
@@ -119,11 +122,10 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - A Trash that keeps deleted items for 7 or 30 days.
 - Smart backups to a folder you choose, keeping 3, 10 or 22 versions; delete the ones you no longer need.
 - Protect backups with a password, and lock Folio with your fingerprint, face or screen lock.
-- Sync notebooks and canvases between devices through a folder of your own (with Syncthing or Nextcloud, for example), with a password if you like. No account and no Folio server. Books and live boards do not sync yet.
 - Export a notebook or only the pages you choose as PDF, a page as PNG, or a notebook as an editable `.folio` file.
 
 **In your language**
-- English, Spanish, Brazilian Portuguese, French, German, Hindi and Simplified Chinese. Folio follows your device language (English if it isn't one of these), or pick one in **Preferences → Language**. See [Languages](docs/features/languages.md).
+- English, Spanish, Brazilian Portuguese, French, German, Hindi, Simplified Chinese and Turkish. Folio follows your device language (English if it isn't one of these), or pick one in **Preferences → Language**. See [Languages](docs/features/languages.md).
 
 ## Privacy
 
@@ -165,7 +167,8 @@ Bug reports and ideas are welcome in [Issues](https://github.com/allient/folio/i
 ## Roadmap
 
 - Dark theme and more appearance options
-- Books in sync
+- Books in the sync folder
+- Encrypted sync files
 - An iPad version
 
 ## Credits

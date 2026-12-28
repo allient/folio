@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Error messages shown to people. Exceptions keep English text for logs; see UserMessages.kt. -->
+<resources>
+    <!-- Backup folder labels -->
+    <string name="backup_label_internal_storage">Dahili depolama</string>
+    <string name="backup_label_sd_card">SD kart / %1$s</string>
+    <string name="backup_label_selected_folder">Seçilen klasör</string>
+    <!-- Smart backups -->
+    <string name="error_backup_failed">Yedek oluşturulamadı. Klasörü ve kullanılabilir depolama alanını kontrol edin.</string>
+    <string name="error_backup_low_space">Yedek için yeterli boş alan yok: yaklaşık %1$s gerekiyor, %2$s boş. Biraz yer açın; Folio bir sonraki değişikliğinizden sonra yeniden dener. Mevcut yedekler korundu.</string>
+    <string name="error_backup_folder_access">Klasöre artık erişilemiyor. Yedekleme klasörünü yeniden seçin.</string>
+    <string name="error_backup_verify">Yedek kopyası arşivle eşleşmiyor. Önceki yedekler korundu.</string>
+    <string name="error_backup_memory">Yedeklemek için yeterli bellek yok. Diğer uygulamaları kapatıp tekrar deneyin.</string>
+    <string name="error_backup_folder_unreadable">Yedekleme klasörü okunamadı.</string>
+    <string name="error_backup_create_file">Seçilen klasörde yedek oluşturulamadı.</string>
+    <string name="error_backup_documents_folder">Yedekleme tamamlanamadı. Bu cihazdaki Belgeler içinde bir klasör seçin.</string>
+    <string name="error_backup_open">Yedek açılamadı.</string>
+    <string name="error_backup_folder_not_local">Bu cihazda bulunan bir klasör seçin.</string>
+    <string name="error_backup_folder_read_only">Folio bu klasöre yazamıyor. Başka bir klasör seçin.</string>
+    <string name="error_backup_folder_open">Bu klasör açılamadı. Başka bir klasör seçin.</string>
+    <string name="error_backup_folder_unusable">Bu klasör kullanılamadı. Lütfen başka bir klasör seçin.</string>
+    <!-- Backups and imports -->
+    <string name="error_attachment_missing">Defterin eklerinden biri bulunamıyor.</string>
+    <string name="error_backup_too_many_files">Bu yedekte geri yüklenemeyecek kadar çok dosya var.</string>
+    <string name="error_backup_data_too_large">Bir sayfa veya kitaplık bilgileri, yedeklenemeyecek ya da geri yüklenemeyecek kadar büyük.</string>
+    <string name="error_restore_memory">Bu yedeği geri yüklemek için yeterli bellek yok. Diğer uygulamaları kapatıp tekrar deneyin.</string>
+    <string name="error_backup_attachment_too_large">Eklerden biri 128 MiB yedekleme sınırından büyük.</string>
+    <string name="error_backup_attachment_too_large_named">Eklerden biri 128 MiB yedekleme sınırından büyük: %1$s</string>
+    <string name="error_backup_too_large">Yedek, 2 GiB sınırından büyük.</string>
+    <string name="error_backup_unsupported">Bu yedek biçimi, Folio\'nun bu sürümünde desteklenmiyor.</string>
+    <string name="error_backup_not_library">Bu, desteklenen bir Folio kitaplık yedeği değil.</string>
+    <string name="error_backup_is_library">Bu, kitaplığın tamamının yedeği olduğu için tek bir defter olarak içe aktarılamaz.</string>
+    <string name="error_backup_damaged">Bu yedek bozuk veya geçerli bir Folio yedeği değil.</string>
+    <string name="error_image_unsupported">Bu görsel biçimi açılamıyor.</string>
+    <string name="error_pdf_page_count">%1$d–%2$d sayfalık bir PDF içe aktarın.</string>
+    <string name="error_pdf_too_many_pages">Bu PDF %1$d sayfa; bir defter ise en fazla %2$d sayfa alabilir. Okumak için kitap olarak içe aktarın.</string>
+    <string name="error_file_too_large">Seçilen dosya çok büyük.</string>
+    <string name="error_epub_not_epub">Bu dosya bir EPUB kitabı değil.</string>
+    <string name="error_office_unreadable">Bu Word veya PowerPoint dosyası açılamıyor. Dosyayı .docx ya da .pptx olarak yeniden kaydedip içe aktarın.</string>
+    <string name="error_office_timeout">Bu belgenin hazırlanması çok uzun sürdü. Daha küçük bir dosya deneyin.</string>
+    <string name="error_office_protected">Bu Word veya PowerPoint dosyası parola korumalı. Parolayı başka bir uygulamada kaldırıp dosyayı yeniden içe aktarın.</string>
+    <string name="error_office_no_text">Bu belgede içe aktarılacak metin yok.</string>
+    <string name="error_epub_chapter_too_large">Bu EPUB, içe aktarılamayacak kadar büyük bir bölüm içeriyor.</string>
+    <string name="error_epub_drm_import">Bu EPUB korumalı (DRM) olduğu için içe aktarılamıyor.</string>
+    <string name="error_epub_no_package">Bu EPUB\'da paket dosyası yok.</string>
+    <string name="error_epub_no_text">Bu EPUB\'da içe aktarılacak metin yok.</string>
+    <string name="error_epub_too_long">Bu kitap, defter olarak içe aktarılamayacak kadar uzun (%1$d sayfadan fazla). Bunun yerine okuyucuda açın.</string>
+    <string name="error_import_document">Seçilen belge içe aktarılamadı.</string>
+    <string name="error_import_file">Bu dosya içe aktarılamadı.</string>
+    <string name="error_insert_file">Bu dosya eklenemedi.</string>
+    <string name="error_library_restore">Folio kitaplık yedeği geri yüklenemedi.</string>
+    <string name="error_import_load_blocked">Mevcut defterler yüklenemedi. Seçilen belge içe aktarılmadı.</string>
+    <string name="error_import_destination_missing">Hedef defter veya sayfa artık yok.</string>
+    <string name="error_import_layer">Görsel eklemeden önce görünür ve kilitsiz bir katman seçin.</string>
+    <string name="error_canvas_no_pages">Sonsuz tuvallerde sayfa bulunmaz. Bunun yerine bir görsel yerleştirin veya PDF\'yi ek olarak ekleyin.</string>
+    <!-- Notebook storage -->
+    <string name="error_save_first_notebook">İlk defteriniz kaydedilemedi.</string>
+    <string name="error_save_notebooks">Defterler bu cihaza kaydedilemedi.</string>
+    <string name="unsaved_copy_title">%1$s (kaydedilmemiş kopya)</string>
+    <string name="error_save_notebooks_memory">Kaydetmek için yeterli bellek yok. Diğer uygulamaları kapatın; son değişiklikleriniz henüz kaydedilmedi.</string>
+    <string name="error_notebooks_loading">Defterler hâlâ yükleniyor. Lütfen tekrar deneyin.</string>
+    <string name="error_notebooks_not_loaded">Mevcut defterler yüklenemedi. Özgün veriler korundu.</string>
+    <!-- Recordings -->
+    <string name="error_recording_unavailable">Ses kaydı kullanılamıyor.</string>
+    <string name="error_recording_save">Kayıt kaydedilemedi.</string>
+    <string name="error_recording_pause">Kayıt duraklatılamadı.</string>
+    <string name="error_recording_resume">Kayda devam edilemedi.</string>
+    <string name="error_recording_running">Zaten devam eden bir kayıt var.</string>
+    <string name="error_recording_empty">Kayıt boş.</string>
+    <!-- Reader -->
+    <string name="error_annotation_too_large">Bu açıklama çok büyük.</string>
+    <string name="error_document_too_large">Belgeler 1 GiB\'tan küçük olmalıdır.</string>
+    <string name="error_not_enough_storage">Bu belgeyi içe aktarmak için yeterli boş alan yok.</string>
+    <string name="error_book_not_supported">Bu dosya bir PDF veya EPUB kitabı değil.</string>
+    <string name="error_book_not_epub">Bu dosya bir EPUB kitabı değil. PDF veya DRM\'siz bir EPUB içe aktarın.</string>
+    <string name="error_epub_damaged">Bu EPUB bozuk olduğu için açılamıyor.</string>
+    <string name="error_epub_too_large">Bu EPUB açılamayacak kadar büyük.</string>
+    <string name="error_epub_open">Bu EPUB açılamadı.</string>
+    <string name="error_epub_drm_open">Bu kitap DRM korumalı. DRM\'siz bir EPUB içe aktarın.</string>
+    <string name="error_pdf_password">Bu PDF parola korumalı. Parolayı başka bir uygulamada kaldırıp dosyayı yeniden içe aktarın.</string>
+    <string name="error_pdf_no_pages">Bu PDF\'de sayfa yok.</string>
+    <string name="error_export_pdf_password">Bu PDF parola korumalı olduğu için açıklamalarla dışa aktarılamıyor. Bunun yerine okuma notlarınızı dışa aktarın.</string>
+    <string name="error_export_pdf_encrypted">Bu PDF şifreli olduğu için açıklamalarla dışa aktarılamıyor. Bunun yerine okuma notlarınızı dışa aktarın.</string>
+    <string name="error_export_pdf_no_annotations">Bu PDF açıklama eklenmesine izin vermiyor.</string>
+    <string name="error_reader_select_text">Metin seçilemedi.</string>
+    <string name="error_reader_render_page">Bu sayfa gösterilemedi.</string>
+    <string name="error_reader_page_memory">Bu sayfayı bu yakınlaştırma düzeyinde çizmek için yeterli bellek yok. Uzaklaştırın veya diğer kitapları kapatıp tekrar deneyin.</string>
+    <string name="error_reader_annotations">Açıklamalar gösterilemedi.</string>
+    <string name="error_reader_save_ink">Mürekkep kaydedilemedi.</string>
+    <string name="error_reader_chapter">Bu bölüm yüklenemedi.</string>
+    <string name="error_reader_search">Bu kitapta arama yapılamadı.</string>
+    <!-- Handwriting -->
+    <string name="error_handwriting_language">Bu dilde el yazısı desteklenmiyor.</string>
+    <string name="error_template_page">Buraya şablon eklenemez: içe aktarılan sayfa resmi şablonu gizler veya sayfada zaten 10 katman var.</string>
+    <string name="error_custom_template_limit">En fazla %1$d şablonunuz olabilir. Yenisini eklemek için birini silin.</string>
+    <string name="error_anki_not_anki">Bu dosya bir Anki destesi değil.</string>
+    <string name="error_anki_damaged">Anki destesi okunamadı. Anki’den yeniden dışa aktarıp tekrar deneyin.</string>
+    <string name="error_anki_empty">Bu Anki destesinde gösterilecek kart yok.</string>
+    <string name="error_anki_too_many">Bu destede %1$d kart var. Folio bir seferde en fazla %2$d kart içe aktarabilir: Anki’den daha küçük bir deste dışa aktarın.</string>
+    <string name="error_backup_password">Bu parola yedeği açmıyor.</string>
+    <string name="error_backup_newer">Bu yedek, Folio’nun daha yeni bir sürümüyle oluşturulmuş. Folio’yu güncelleyip tekrar deneyin.</string>
+    <string name="error_backup_password_lost">Folio yedek parolasını artık kullanamıyor, bu yüzden yedek oluşturulmadı. Parolayı kapatıp yeniden ayarlayın.</string>
+    <string name="error_backup_password_set">Parola ayarlanamadı. Tekrar deneyin.</string>
+</resources>

@@ -1,6 +1,6 @@
 ---
 title: Folio for Mac and Windows
-description: See the notes on your Android tablet live on a Mac or Windows computer, keep an encrypted copy to read and search, save PDFs, send files to the tablet and connect an AI assistant.
+description: See the notes on your Android tablet live on a Mac or Windows computer, keep an encrypted copy to read and search, save PDFs, send files to the tablet and connect an AI assistant that reads notes and book highlights and suggests additions.
 ---
 
 **Folio for Mac and Windows** shows the notes on your Android device on your computer. It reads notes and does not edit them. Download it at [folio.allient.io/desktop](https://folio.allient.io/desktop/).
@@ -29,17 +29,27 @@ New computers are let in only while that screen is open on the device. Once conn
 - **Upload files**: PDF and EPUB as books; PDF, EPUB, Word and PowerPoint as notebooks; `.folio` notebooks. They are added to the tablet.
 - **Open a Folio file**: a `.folio` notebook or library backup, without a tablet.
 
-It can't change, move or delete a note, and it doesn't show recordings, attached files or books.
+It can't change, move or delete a note, and it doesn't show recordings, attached files or books. What you marked in your books comes along for [assistants](#assistants), without the books themselves.
 
 ## The copy on the computer
 
 The notes stay on the computer to be read without the tablet, and catch up at the next connection: what you delete on the tablet goes away there too. The copy is encrypted (AES-256-GCM) with a key made on that computer, kept in the Mac's Keychain or protected by the Windows account. macOS may ask whether Folio may use that key; **Always Allow** answers it for good. **Remove from this computer** deletes the copy and its key.
 
+The computer also keeps earlier versions of your notes, in the same encrypted copy: at most one every 10 minutes while connected, the last 20 of each note, and 500 versions or 200 MB in all. They go away with the note. An assistant can read them; they can't be put back on the tablet.
+
 The two devices talk directly over your network, encrypted. Nothing passes through a server.
 
 ## Assistants
 
-**Connect an assistant** lets Claude, Codex and other apps that speak MCP read your notes on this computer. It is off until you turn it on, has a second switch for opening notes, saving PDFs and adding files, and never lets an assistant change or delete a note. What an assistant reads goes to the company that runs it.
+**Connect an assistant** lets Claude, Codex and other apps that speak MCP work with your notes on this computer. It has three switches, all off until you turn them on:
+
+- **Read notes**: your notes and their earlier versions, and the highlights, underlines, notes and bookmarks in your books, with the pages that have handwriting.
+- **Use Folio**: open notes, save PDFs and add files to the tablet.
+- **Suggest additions**: propose a text or a sticky note for a page of a note.
+
+A suggestion changes nothing by itself. The tablet shows the computer's name, the note, the page and the whole text, with **Add** and **Don't add**. Only **Add** puts it on the page, in free space, and you can delete it from the page, or undo it when that page is open. When the text is longer than the screen, the tablet says how many lines it has, and **Add** works once you have scrolled to the end. A text with invisible characters or long empty gaps is refused before you are asked. Folio has to be open on the tablet with the library or a note in front; without an answer in two minutes nothing is added. After three suggestions in a row that you don't add, the tablet takes no more until you share again; those the computer takes back count too. Turning **Suggest additions** off on the computer takes back one that is still waiting.
+
+An assistant can never change or delete what is in a note. What it reads goes to the company that runs it; Folio itself sends nothing anywhere and uses no AI service. Books' marks and suggestions need a version later than 1.0.62 on both devices; older ones still connect, without them.
 
 ## Updates
 

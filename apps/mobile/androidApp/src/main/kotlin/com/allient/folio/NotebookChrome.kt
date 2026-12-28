@@ -79,6 +79,7 @@ internal enum class InkIcon(val path: String) {
     Pencil("M8 20 L7 15 L16 3 L21 7 L12 20 Z M7 15 L12 20 M14 6 L19 10 M7 20 L6 22 L10 21"),
     Marker("M5 21 L7 15 L16 3 L22 8 L13 19 L5 21 M7 15 L13 19 M14 6 L20 11 M4 23 H14"),
     Eraser("M3 15 L13 4 Q14 3 15 4 L21 10 Q22 11 21 12 L13 21 H9 Z M8 10 L17 17 M13 21 H22"),
+    Scribble("M3 17 L8 5 L10 17 L15 5 L17 17 L21 7 M3 21.5 H21"),
     PartialEraser("M4 14 L13 4 L21 11 L13 20 H10 Z M8 10 L17 17 M3 22 H7 M11 22 H15 M19 22 H22"),
     LassoEraser("M7 18 C0 15 1 4 11 3 C24 2 25 17 15 19 M5 17 L9 22 M8 21 L11 16 M12 10 L16 6 L21 11 L17 15 Z"),
     RectangleSelect("M3 8 V3 H8 M16 3 H21 V8 M21 16 V21 H16 M8 21 H3 V16 M3 11 V13 M11 3 H13 M21 11 V13 M11 21 H13"),
@@ -119,6 +120,15 @@ internal enum class InkIcon(val path: String) {
     Minus("M5 12 H19"),
     ToText("M3 7 V5 A2 2 0 0 1 5 3 H7 M17 3 H19 A2 2 0 0 1 21 5 V7 M21 17 V19 A2 2 0 0 1 19 21 H17 M7 21 H5 A2 2 0 0 1 3 19 V17 M8 8 H16 M12 8 V17"),
     Search("M16 10 A6 6 0 1 1 4 10 A6 6 0 1 1 16 10 M15 15 L21 21"),
+    /** The mini browser: a globe; its page beside the note, as a small window, and the window's corner. */
+    Web("M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2 M2 12 H22 M12 2 C7 7 7 17 12 22 C17 17 17 7 12 2"),
+    WebSplit("M3 4 H21 V20 H3 Z M12 4 V20"),
+    WebWindow("M3 4 H21 V20 H3 Z M12 12 H18 V17 H12 Z"),
+    WebStop("M6 6 H18 V18 H6 Z"),
+    ResizeCorner("M20 8 L8 20 M20 15 L15 20"),
+    Forward("M5 12 H19 M12 5 L19 12 L12 19"),
+    /** Letters over a wavy line. */
+    Spelling("M4 14 L8 4 L12 14 M5.5 10.5 H10.5 M15 14 V4 H18 A2.5 2.5 0 0 1 18 9 H15 M18 9 A2.5 2.5 0 0 1 18 14 H15 M3 19 Q5 17 7 19 T11 19 T15 19 T19 19 L21 18"),
     Trash("M4 6 H20 M9 6 V3 H15 V6 M6 6 L7 21 H17 L18 6 M10 10 V17 M14 10 V17"),
     Rename("M4 20 L5 15 L17 3 L21 7 L9 19 Z M14 6 L18 10 M13 21 H22"),
     Tools("M4 5 H20 M4 12 H20 M4 19 H20 M8 2 V8 M16 9 V15 M10 16 V22"),
@@ -197,6 +207,10 @@ internal val InkIcon.lucide: ImageVector?
         InkIcon.Tag -> FolioIcons.Tag
         InkIcon.Undo -> FolioIcons.Undo
         InkIcon.Redo -> FolioIcons.Redo
+        InkIcon.Web -> FolioIcons.Globe
+        InkIcon.WebSplit -> Lucide.Columns2
+        InkIcon.WebWindow -> Lucide.PictureInPicture2
+        InkIcon.Forward -> Lucide.ArrowRight
         InkIcon.Save -> Lucide.Save
         InkIcon.Saved -> FolioIcons.Check
         InkIcon.Clock -> FolioIcons.Recent

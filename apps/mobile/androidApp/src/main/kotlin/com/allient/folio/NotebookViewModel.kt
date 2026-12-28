@@ -132,8 +132,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
 
     private val core = LibraryCore(
         AndroidLibraryBackend(application, storage, writer), AndroidLibraryScheduler(main, worker), AndroidLibraryMessages(application),
-        beforeSave = { noteInkWritten(it); notePurged(it) }, onLoaded = ::startNextImport,
-        onRead = { savedFolders = library.folders.mapTo(HashSet()) { it.id } },
+        beforeSave = ::noteInkWritten, onLoaded = ::startNextImport,
     )
 
     init { core.start() }
@@ -141,53 +140,11 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     fun markOpened(id: String, pageId: String? = null) = core.markOpened(id, pageId)
     fun saveNotes(updated: List<Notebook>) = core.saveNotes(updated)
 
-    /** The folders of the last save, to see which were deleted for good since. */
-    private var savedFolders = emptySet<String>()
-    /** What was deleted for good is told to the other devices of a sync folder. */
-    private fun notePurged(updated: List<Notebook>) {
-        val folders = library.folders.mapTo(HashSet()) { it.id }
-        val kept = updated.mapTo(HashSet()) { it.id }
-        SyncStore(getApplication()).addPurged(notebooks.map { it.id }.filter { it !in kept } + savedFolders.filter { it !in folders })
-        savedFolders = folders
-    }
-
-    /** Only while the library is on screen: a notebook that is open, here or in the reader, is never replaced. */
-    var syncMayReplace = false
-    private val reloading get() = core.reloading
-
-    /** The library for [FolderSync], which works on another thread. */
-    internal val syncLibrary: SyncLibrary = object : SyncLibrary {
-        private fun <T> onMainNow(otherwise: T, block: () -> T): T {
-            check(Looper.myLooper() != Looper.getMainLooper())
-            val answer = java.util.concurrent.FutureTask { if (core.cleared) otherwise else block() }
-            main.post(answer)
-            return try { answer.get() } catch (error: java.util.concurrent.ExecutionException) { throw error.cause ?: error }
-        }
-        override fun read() = onMainNow(null) { if (loading || reloading || loadError != null || saveError != null) null else notebooks to library }
-        override fun purged() = SyncStore(getApplication()).purged
-        override fun settle(): Boolean = try {
-            worker.submit(java.util.concurrent.Callable { writer.flush() == null && !writer.hasUnsaved }).get()
-        } catch (_: java.util.concurrent.RejectedExecutionException) { false }
-
-        override fun replace(id: String, expected: Notebook?, replacement: Notebook, copy: Notebook?): Boolean = onMainNow(false) {
-            val current = notebooks.firstOrNull { it.id == id }
-            if (!syncMayReplace || reloading || current?.viewedAs(expected) != expected) return@onMainNow false
-            // The copy may already be here: another run made it.
-            val added = listOfNotNull(copy?.takeIf { made -> notebooks.none { it.id == made.id } })
-            val others = notebooks.filter { it.id != id }
-            val taken = (others + added).flatMapTo(HashSet()) { note -> note.pages.map { it.id } }
-            val next = replacement.copy(pages = replacement.pages.map { if (it.id in taken) it.copy(id = UUID.randomUUID().toString()) else it })
-            saveNotes(if (current == null) added + next + notebooks else added + notebooks.map { if (it.id == id) next else it })
-            true
-        }
-        override fun replace(expected: com.allient.folio.home.NoteFolder?, replacement: com.allient.folio.home.NoteFolder): Boolean = onMainNow(false) {
-            val current = library.folders.firstOrNull { it.id == replacement.id }
-            if (!syncMayReplace || reloading || current != expected) return@onMainNow false
-            updateLibrary(library.copy(folders = if (current == null) library.folders + replacement else library.folders.map { if (it.id == current.id) replacement else it }))
-            true
-        }
-        /** Opening a notebook, or looking at another page, is no change. */
-        private fun Notebook.viewedAs(other: Notebook?) = if (other == null) this else copy(openedAt = other.openedAt, lastViewedPageId = other.lastViewedPageId)
+    /** Puts [page] in the place of the one with its id. [undoable]: the note is open, and its editor makes this a step to undo. */
+    internal fun replacePage(notebookId: String, page: NotebookPage, undoable: Boolean) = onMain {
+        val before = notebooks.firstOrNull { it.id == notebookId }?.pages?.firstOrNull { it.id == page.id } ?: return@onMain
+        saveNotes(notebooks.map { note -> if (note.id == notebookId) note.copy(pages = note.pages.map { if (it.id == page.id) page else it }, updatedAt = System.currentTimeMillis()) else note })
+        if (undoable) editorImportNotice = EditorImportNotice(notebookId, page.id, "template", before)
     }
 
     /** While recording, remembers when each new stroke of that notebook was begun, so playback can follow the writing. */
@@ -218,6 +175,20 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     fun updateLibrary(settings: com.allient.folio.home.LibrarySettings) = core.updateLibrary(settings)
     /** Notebook and folder changes that belong together, such as purging Trash, share one write. */
     fun saveAll(updated: List<Notebook>, settings: com.allient.folio.home.LibrarySettings) = core.saveAll(updated, settings)
+
+    /** Folder sync, from any thread: saves what [change] makes of the library as it is now (null: nothing). [done] says whether all of it is stored as it is shown. */
+    fun changeForSync(change: (List<Notebook>, com.allient.folio.home.LibrarySettings) -> Pair<List<Notebook>, com.allient.folio.home.LibrarySettings>?, done: (Boolean) -> Unit) = onMain {
+        val next = if (loading || loadError != null) null else change(notebooks, library)
+        if (next == null) { done(false); return@onMain }
+        saveAll(next.first, next.second)
+        afterPendingWrites { done(!writer.hasUnsaved && !writer.stale) }
+    }
+
+    /** Folder sync, from any thread: the library once it is stored as it is shown, or null when it is not (a save failed, or it is being read). */
+    fun storedForSync(done: (Pair<List<Notebook>, com.allient.folio.home.LibrarySettings>?) -> Unit) = onMain {
+        fun stored() = if (loading || loadError != null || writer.hasUnsaved || writer.stale) null else notebooks to library
+        stored()?.let(done) ?: afterPendingWrites { done(stored()) }
+    }
 
     /** Results arriving while startup is loading are queued, rather than discarded. */
     /** [folderId] is the library folder the new notebook goes in (null: the root); [title] names it when the file has no useful name (a scan). */

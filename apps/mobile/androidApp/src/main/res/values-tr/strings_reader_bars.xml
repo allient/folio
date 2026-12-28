@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_display">Görünüm</string>
+    <string name="reader_close_display">Görünüm seçeneklerini kapat</string>
+    <string name="reader_more_book">Bu kitap</string>
+    <string name="reader_more_export">Dışa aktar</string>
+    <string name="reader_more_tools">Araçlar ve hareketler</string>
+    <string name="reader_doc_info">Kitap ayrıntıları</string>
+    <string name="reader_look_up">Sözlükte ara</string>
+</resources>

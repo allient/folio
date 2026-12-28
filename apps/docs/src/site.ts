@@ -47,7 +47,7 @@ export const FAQ = [
 	},
 	{
 		q: 'Which languages is Folio available in?',
-		a: 'English, Spanish, Brazilian Portuguese, French, German, Hindi and Simplified Chinese. Folio follows your device language and uses English otherwise; you can also pick a language in Preferences → Language.',
+		a: 'English, Spanish, Brazilian Portuguese, French, German, Hindi, Simplified Chinese and Turkish. Folio follows your device language and uses English otherwise; you can also pick a language in Preferences → Language.',
 	},
 	{
 		q: 'Is Folio free? Does it need an account?',

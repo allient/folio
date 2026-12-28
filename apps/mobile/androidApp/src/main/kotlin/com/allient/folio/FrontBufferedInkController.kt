@@ -1,10 +1,12 @@
 package com.allient.folio
 
+import android.content.Context
 import android.graphics.Matrix
 import android.os.Build
 import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import androidx.annotation.RequiresApi
 import androidx.ink.authoring.InProgressStrokeId
@@ -23,6 +25,9 @@ internal class FrontBufferedInkController(
     private val onVisibilityChanged: () -> Unit,
 ) {
     private var authoring: InProgressStrokesView? = null
+    private var frame: WetInkFrame? = null
+    // Before each frame, and before the surface's own listener: the page may have been scrolled under the window.
+    private val placement = ViewTreeObserver.OnPreDrawListener { place(); true }
     private var active: InProgressStrokeId? = null
     private var lastPoint: InkPoint? = null
     private var activeStyle: BrushStyle? = null
@@ -54,20 +59,42 @@ internal class FrontBufferedInkController(
 
     fun attach() {
         attached = true
+        host.viewTreeObserver.addOnPreDrawListener(placement)
         createAuthoring()
     }
 
     private fun createAuthoring() {
         val view = InProgressStrokesView(host.context).apply {
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             isClickable = false
             addFinishedStrokesListener(finished)
         }
         authoring = view
         // Leave Ink's low-latency helper selection automatic. Do not set restricted
         // useHighLatencyRenderHelper, handoffDebounceTimeMs, flush, or sync APIs.
-        host.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val match = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        frame = WetInkFrame(host.context).also {
+            it.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            it.addView(view, match)
+            host.addView(it, FrameLayout.LayoutParams(match))
+        }
         view.post { if (attached && authoring === view && view.isAttachedToWindow) view.eagerInit() }
+    }
+
+    private fun removeAuthoring() {
+        authoring?.removeFinishedStrokesListener(finished)
+        authoring = null
+        frame?.let(host::removeView)
+        frame = null
+    }
+
+    /**
+     * Keeps the wet layer over the part of the page the window shows. Wet strokes are drawn at the place the layer had
+     * when they started, so it stays with the page until they are handed over.
+     */
+    private fun place() {
+        val frame = frame ?: return
+        if (hasActive || hasPending) return
+        frame.moveOverWindow(host)
     }
 
     // Ink units of the stroke being written: the page's own height on a wide page (JetpackInkEngine.heightUnits).
@@ -85,12 +112,17 @@ internal class FrontBufferedInkController(
         engine.inputPressure(point, style)
 
     fun append(point: InkPoint, style: BrushStyle, width: Int, height: Int, zoom: Float, panX: Float, panY: Float) {
-        val view = checkNotNull(authoring)
         val id = active
+        if (id == null) {
+            // The page was scrolled while the last stroke was still wet: the saved strokes take over, and the layer moves.
+            if (hasPending && frame?.isOverWindow(host) == false) reset()
+            place()
+        }
+        val view = checkNotNull(authoring)
         if (id == null) {
             heightUnits = JetpackInkEngine.heightUnits(width.toFloat(), height.toFloat())
             transform.setScale(width / JetpackInkEngine.DOCUMENT_WIDTH * zoom, height / heightUnits * zoom)
-            transform.postTranslate(panX, panY)
+            transform.postTranslate(panX - (frame?.translationX ?: 0f), panY - (frame?.translationY ?: 0f))
             // Start/finish inputs are owned by Ink's render-thread queue: don't mutate them.
             active = view.startStroke(input(point, style), engine.brushFor(style), transform)
             activeStyle = style
@@ -138,10 +170,7 @@ internal class FrontBufferedInkController(
         if (!hasActive && !hasPending) return
         cancelActive()
         pending.clear()
-        val old = authoring
-        old?.removeFinishedStrokesListener(finished)
-        authoring = null
-        if (old != null) host.removeView(old)
+        removeAuthoring()
         if (attached) createAuthoring()
         onVisibilityChanged()
     }
@@ -149,10 +178,8 @@ internal class FrontBufferedInkController(
     fun detach() {
         attached = false
         cancelActive(); pending.clear()
-        val view = authoring
-        view?.removeFinishedStrokesListener(finished)
-        authoring = null
-        if (view != null) host.removeView(view)
+        host.viewTreeObserver.removeOnPreDrawListener(placement)
+        removeAuthoring()
         onVisibilityChanged()
     }
 
@@ -163,4 +190,36 @@ internal class FrontBufferedInkController(
 
     private fun hasSurface(view: View): Boolean = view is SurfaceView ||
         (view is ViewGroup && (0 until view.childCount).any { hasSurface(view.getChildAt(it)) })
+}
+
+/**
+ * Holds Ink's wet layer, never bigger than the window. The layer is a surface with buffers of its own size, and in the
+ * Scroll layout a page view is as tall as the zoomed page: past the GPU's largest texture (8192 or 16384 px) the buffer
+ * has no Skia surface and libhwui crashes the app (`SkiaPipeline::renderFrame`, issue #44).
+ */
+private class WetInkFrame(context: Context) : FrameLayout(context) {
+    private val at = IntArray(2)
+
+    private fun windowWidth() = rootView.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+    private fun windowHeight() = rootView.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) = super.onMeasure(
+        MeasureSpec.makeMeasureSpec(minOf(MeasureSpec.getSize(widthMeasureSpec), windowWidth()), MeasureSpec.EXACTLY),
+        MeasureSpec.makeMeasureSpec(minOf(MeasureSpec.getSize(heightMeasureSpec), windowHeight()), MeasureSpec.EXACTLY),
+    )
+
+    private fun offsetX(host: View) = (-at[0]).coerceIn(0, (host.width - width).coerceAtLeast(0)).toFloat()
+    private fun offsetY(host: View) = (-at[1]).coerceIn(0, (host.height - height).coerceAtLeast(0)).toFloat()
+
+    fun isOverWindow(host: View): Boolean {
+        host.getLocationInWindow(at)
+        return translationX == offsetX(host) && translationY == offsetY(host)
+    }
+
+    fun moveOverWindow(host: View) {
+        // The window can change size while the page keeps its own.
+        if (width != minOf(host.width, windowWidth()) || height != minOf(host.height, windowHeight())) requestLayout()
+        host.getLocationInWindow(at)
+        translationX = offsetX(host); translationY = offsetY(host)
+    }
 }

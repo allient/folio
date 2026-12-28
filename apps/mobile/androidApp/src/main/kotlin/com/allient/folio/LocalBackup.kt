@@ -716,11 +716,11 @@ internal class LocalBackupViewModel(application: Application) : AndroidViewModel
                     val context = getApplication<Application>()
                     val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                     val previous = store.read()
-                    val name = takeFolder(context, uri, keep = previous.folderUri == uri.toString() || SyncStore(context).read().folderUri == uri.toString())
+                    val name = takeFolder(context, uri, keep = previous.folderUri == uri.toString() || FolderSyncStore.uses(context, uri))
                     val existing = runCatching { SafBackupFolder(context, uri).list().count { !it.partial } }.getOrNull()
                     store.configure(uri, name, enable, existing)
                     LocalBackupScheduler.disable(context)
-                    if (previous.folderUri != null && previous.folderUri != uri.toString() && previous.folderUri != SyncStore(context).read().folderUri) runCatching {
+                    if (previous.folderUri != null && previous.folderUri != uri.toString() && !FolderSyncStore.uses(context, Uri.parse(previous.folderUri))) runCatching {
                         context.contentResolver.releasePersistableUriPermission(Uri.parse(previous.folderUri), flags)
                     }
                     if (enable) { LocalBackupScheduler.enable(context); LocalBackupScheduler.now(context) }
@@ -820,5 +820,28 @@ internal object BackupProblems {
         if (state.errorCode == LOW_SPACE) return resources.getString(R.string.error_backup_low_space,
             formatBackupSize(resources, state.errorNeeded), formatBackupSize(resources, state.errorFree))
         return resources.getString(messages[state.errorCode] ?: R.string.error_backup_failed)
+    }
+}
+
+/**
+ * Takes the lasting permission for a folder the user picked and checks that Folio can write there; returns its own name. A
+ * folder that is refused gives the permission back (apps have a limited number), unless it was in use before ([keep]).
+ */
+internal fun takeFolder(context: Context, uri: Uri, keep: Boolean): String? {
+    val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+    context.contentResolver.takePersistableUriPermission(uri, flags)
+    try {
+        val parent = DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
+        var name: String? = null
+        context.contentResolver.query(parent, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_FLAGS), null, null, null)?.use { cursor ->
+            requireUser(cursor.moveToFirst() && cursor.getString(1) == DocumentsContract.Document.MIME_TYPE_DIR, R.string.error_backup_folder_not_local) { "Choose a folder on this device." }
+            requireUser(cursor.getInt(2) and DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE != 0, R.string.error_backup_folder_read_only) { "Folio cannot write to this folder. Choose another folder." }
+            name = cursor.getString(0)
+        } ?: throw UserStateException(R.string.error_backup_folder_open, "Could not open this folder. Choose another folder.")
+        return name
+    } catch (error: Exception) {
+        if (!keep) runCatching { context.contentResolver.releasePersistableUriPermission(uri, flags) }
+        throw error
     }
 }

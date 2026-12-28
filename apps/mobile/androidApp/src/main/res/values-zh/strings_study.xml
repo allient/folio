@@ -31,5 +31,4 @@
     <string name="restore_password_title">此备份有密码</string>
     <string name="restore_password_label">备份密码</string>
     <string name="restore_password_open">恢复</string>
-    <string name="sync_last">上次检查：%1$s</string>
 </resources>

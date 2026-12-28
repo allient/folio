@@ -13,7 +13,7 @@ description: "Folio's daily reminder for due flashcards, the Study and notes hom
 
 ## Widget
 
-**Study and notes** shows how many cards are due, what was open last and a **New note** button. It reads the same summary. With [the app lock](/features/lock-and-sync/) on it shows no titles. Taps start `MainActivity` with an `AppShortcut`; the last item is looked up again when tapped, so a deleted note is never opened.
+**Study and notes** shows how many cards are due, what was open last and a **New note** button. It reads the same summary. With [the app lock](/features/app-lock/) on it shows no titles. Taps start `MainActivity` with an `AppShortcut`; the last item is looked up again when tapped, so a deleted note is never opened.
 
 ## Anki decks
 

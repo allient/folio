@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spelling_check">वर्तनी जाँचें</string>
+    <string name="spelling_check_detail">इस पेज के ग़लत लगने वाले शब्दों को रेखांकित करता है</string>
+    <string name="spelling_checking">वर्तनी जाँची जा रही है…</string>
+    <string name="spelling_none">कोई शब्द ग़लत नहीं लगता</string>
+    <string name="spelling_next">अगला</string>
+    <string name="spelling_nothing">यहाँ जाँचने के लिए कोई लिखावट या टेक्स्ट नहीं है।</string>
+    <string name="spelling_no_checker">इस डिवाइस में वर्तनी जाँचक नहीं है, या वह बंद है। Android की सेटिंग में “वर्तनी जाँचक” खोजें; कई कीबोर्ड में यह होता है।</string>
+    <string name="spelling_unknown_language">इस डिवाइस का वर्तनी जाँचक %1$s नहीं जानता। यह भाषा अपने कीबोर्ड में जोड़ें और फिर कोशिश करें।</string>
+    <string name="spelling_no_answer">इस डिवाइस के वर्तनी जाँचक ने जवाब नहीं दिया। फिर कोशिश करें।</string>
+    <string name="spelling_no_suggestions">कोई सुझाव नहीं</string>
+    <string name="spelling_ignore">अनदेखा करें</string>
+    <plurals name="spelling_found">
+        <item quantity="one">%1$d शब्द ग़लत लगता है</item>
+        <item quantity="other">%1$d शब्द ग़लत लगते हैं</item>
+    </plurals>
+</resources>

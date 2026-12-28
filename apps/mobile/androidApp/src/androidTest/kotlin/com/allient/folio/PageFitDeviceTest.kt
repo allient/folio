@@ -199,7 +199,8 @@ class PageFitDeviceTest {
     private fun node(tag: String): AccessibilityNodeInfo? {
         fun find(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? = when {
             node == null -> null
-            node.viewIdResourceName?.endsWith(tag) == true -> node
+            // Before Android 14 the cache can't be cleared, and a row that moved keeps its old place there.
+            node.viewIdResourceName?.endsWith(tag) == true -> node.also { it.refresh() }
             else -> (0 until node.childCount).firstNotNullOfOrNull { find(node.getChild(it)) }
         }
         // A scrolled list can stay in the cache as it was.

@@ -33,5 +33,4 @@
     <string name="restore_password_title">Cette sauvegarde a un mot de passe</string>
     <string name="restore_password_label">Mot de passe de la sauvegarde</string>
     <string name="restore_password_open">Restaurer</string>
-    <string name="sync_last">Dernière vérification : %1$s</string>
 </resources>

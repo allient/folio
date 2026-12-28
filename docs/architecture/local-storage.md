@@ -3,7 +3,7 @@ title: "Local storage and portable backups"
 description: "Where Folio keeps notebooks and books on the device, how Trash and smart backups work, and the limits on importing files."
 ---
 
-Folio stores notes on the Android device. It has no account, server or network storage. Notes leave the app's private storage only through an export, or for a backup or [sync](/features/lock-and-sync/) folder the user chose. The manifest sets `android:allowBackup="false"` to disable Android's ordinary automatic app backup; manual `.folio` exports provide the portable backup workflow. Device transfer behavior can also depend on the Android version and manufacturer.
+Folio stores notes on the Android device. It has no application account and no storage of its own on a server. **Sync folder** (off by default) writes notes to a folder the person chooses, which another program may copy to other devices: see [Sync folder](../features/folder-sync.md). What it remembers is in `folder-sync.db` in `noBackupFilesDir`, apart from the notes, never in backups and tied to this install (a copy on another device starts afresh); it can be deleted without losing a note. The manifest sets `android:allowBackup="false"` to disable Android's ordinary automatic app backup; manual `.folio` exports provide the portable backup workflow. Device transfer behavior can also depend on the Android version and manufacturer.
 
 ## Saved data
 
@@ -16,8 +16,7 @@ Folio stores notes on the Android device. It has no account, server or network s
 | App-private `cache/exports/` | Temporary PDF, PNG, and `.folio` export files before saving or sharing. Android may clear cache files. |
 | App-private `cache/pdf-import-*.pdf` | Bounded temporary copy of a selected PDF, providing the seekable descriptor required by Android's PDF renderer. Deleted after import, including failure. |
 | App-private preferences `study` | The study summary (when cards are due, what was open last) for the reminder and the widget, and the reminder's time. |
-| App-private preferences `sync`, `noBackupFilesDir/sync/memory.json` | The sync folder, and the version of each notebook and folder that was last in step with it. |
-| App-private preferences `backup-password`, `sync-password` | Keys made from the passwords, wrapped by a key in the Android Keystore. Never the passwords themselves. |
+| App-private preferences `backup-password` | The key made from the backup password, wrapped by a key in the Android Keystore. Never the password itself. |
 | Legacy `files/knotes-notebooks.json` | Earlier library imported once into SQLite. Migration is transactional and leaves this original file in place. The database migration marker prevents reimporting it. |
 
 `NotebookViewModel` retains in-memory notebooks across activity recreation. One background executor loads and writes local data. Edits enqueue immutable snapshots; the save queue replaces superseded pending snapshots and commits the newest one. SQLite transactions keep note/page updates together. The editor reports saving while the latest write is pending and exposes write errors.

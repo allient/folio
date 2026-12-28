@@ -3,7 +3,7 @@ title: Languages
 description: Which languages Folio is translated into, how it picks one, the language picker, and how to add a new language.
 ---
 
-Folio is translated into seven languages. It follows the device language, falls back to English, and can be set to a fixed language in **Preferences → Language**.
+Folio is translated into eight languages. It follows the device language, falls back to English, and can be set to a fixed language in **Preferences → Language**.
 
 | Language | Picker | Resource folder |
 |---|---|---|
@@ -14,6 +14,7 @@ Folio is translated into seven languages. It follows the device language, falls 
 | German | 🇩🇪 Deutsch | `values-de` |
 | Hindi | 🇮🇳 हिन्दी | `values-hi` |
 | Simplified Chinese | 🇨🇳 简体中文 | `values-zh` |
+| Turkish | 🇹🇷 Türkçe | `values-tr` |
 
 ## How Folio picks the language
 
@@ -31,7 +32,7 @@ Dates, numbers and plurals follow the chosen language. Notebook titles, typed te
 
 Rules the translations follow:
 
-- Placeholders (`%1$s`, `%2$d`) instead of joining translated pieces; counts use `<plurals>` with the quantities each language needs (French, Spanish and Portuguese `one`/`many`/`other`, German and Hindi `one`/`other`, Chinese `other`).
+- Placeholders (`%1$s`, `%2$d`) instead of joining translated pieces; counts use `<plurals>` with the quantities each language needs (French, Spanish and Portuguese `one`/`many`/`other`, German, Hindi and Turkish `one`/`other`, Chinese `other`).
 - Stored values (preference values, brush names, toolbox tool ids, layer names, template and accent ids) stay English and get a translated label when shown, so changing language never changes saved data.
 - Test tags stay English: components that build their tag from a label take a separate English `tag`.
 - Brand and file-format names stay as they are (Folio, PDF, EPUB, OCR, Excalidraw, Google Play).
@@ -48,8 +49,10 @@ No code changes per string are needed.
 
 The web app of **FolioDrop** has its own texts and language names in `packages/viewer/src/strings.ts` (`all`, `languageNames`); add the language there too and run `bun run make`.
 
+The emoji stickers are searched by keywords per language: add the language to `LANGS` in `scripts/emoji-keywords.py`, run it (its header says how), and add it to `EmojiKeywords.LANGUAGES`.
+
 The desktop app has its own `strings.xml` files in `apps/mobile/desktopApp/src/main/composeResources/values*/` and follows the computer's language; add the language there too.
 
 ## Status
 
-All seven languages cover every screen. The Spanish, Portuguese, French, German, Hindi and Chinese texts have not yet been reviewed by native speakers; terms to check first are listed in the project log (`odd/tasks/multilanguage.md`). The Google Play listing is in English and Spanish only.
+All eight languages cover every screen. The Spanish, Portuguese, French, German, Hindi, Chinese and Turkish texts have not yet been reviewed by native speakers; terms to check first are listed in the project log (`odd/tasks/multilanguage.md`). The Google Play listing is in English and Spanish only.

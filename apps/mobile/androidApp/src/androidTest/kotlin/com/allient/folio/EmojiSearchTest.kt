@@ -31,8 +31,9 @@ class EmojiSearchTest {
     }
 
     @Test fun everyLanguageFileHasTheEmoji() {
-        listOf("en", "es", "pt", "fr", "de", "hi", "zh").forEach { assertTrue(it, runBlocking { EmojiKeywords.load(context, it) }.size > 250) }
+        listOf("en", "es", "pt", "fr", "de", "hi", "zh", "tr").forEach { assertTrue(it, runBlocking { EmojiKeywords.load(context, it) }.size > 250) }
         assertTrue(search("zh").matches("笑", "😀"))
+        assertTrue(search("tr").matches("kalp", "❤️"))
     }
 
     @Test fun filterKeepsListOrderWithoutDuplicates() {

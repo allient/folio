@@ -1,4 +1,7 @@
-Folio 1.0.62
-- La règle s'affiche maintenant aussi quand les pages défilent (mise en page à défilement).
-- Modifiez ce qu'un lien ouvre : l'adresse web, le carnet ou le fichier joint, en plus de son nom et de ses couleurs.
-- Un lien collé après https:// s'ouvre à nouveau.
+Folio 1.0.64
+- La bibliothèque remplit toute la largeur des grands écrans.
+- Un zoom fort sur grande tablette ne ferme plus Folio.
+- Les petites lettres ne perdent plus de morceaux quand le stylet est léger.
+- Nouveau : panneau web à côté de la note, orthographe du manuscrit et dossier de synchronisation pour Syncthing.
+- Nouveau : Folio en turc. La recherche dans un carnet trouve le manuscrit.
+- Les assistants de l'ordinateur lisent les surlignages et suggèrent des ajouts, si vous l'autorisez.

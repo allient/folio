@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spelling_check">Rechtschreibung prüfen</string>
+    <string name="spelling_check_detail">Unterstreicht Wörter auf dieser Seite, die falsch aussehen</string>
+    <string name="spelling_checking">Rechtschreibung wird geprüft …</string>
+    <string name="spelling_none">Keine Wörter sehen falsch aus</string>
+    <string name="spelling_next">Weiter</string>
+    <string name="spelling_nothing">Hier gibt es keine Handschrift und keinen Text zum Prüfen.</string>
+    <string name="spelling_no_checker">Dieses Gerät hat keine Rechtschreibprüfung oder sie ist ausgeschaltet. Suche in den Android-Einstellungen nach „Rechtschreibprüfung“; viele Tastaturen bringen eine mit.</string>
+    <string name="spelling_unknown_language">Die Rechtschreibprüfung dieses Geräts kennt %1$s nicht. Füge die Sprache zu deiner Tastatur hinzu und versuche es noch einmal.</string>
+    <string name="spelling_no_answer">Die Rechtschreibprüfung dieses Geräts hat nicht geantwortet. Versuche es noch einmal.</string>
+    <string name="spelling_no_suggestions">Keine Vorschläge</string>
+    <string name="spelling_ignore">Ignorieren</string>
+    <plurals name="spelling_found">
+        <item quantity="one">%1$d Wort sieht falsch aus</item>
+        <item quantity="other">%1$d Wörter sehen falsch aus</item>
+    </plurals>
+</resources>

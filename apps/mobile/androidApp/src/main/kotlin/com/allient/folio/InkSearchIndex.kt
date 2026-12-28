@@ -1,8 +1,10 @@
 package com.allient.folio
 
+import android.content.Context
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -40,40 +42,68 @@ internal class InkSearchIndex(private val directory: File) {
         onText(texts.toMap())
         for (note in notebooks) {
             ensureActive()
-            val before = known.getValue(note.id)
-            val pages = LinkedHashMap<String, Pair<String, String>>()
-            var changed = false
-            var finished = false
-            try {
-                for (page in note.pages) {
-                    ensureActive()
-                    val strokes = writingStrokes(page)
-                    if (strokes.isEmpty()) continue
-                    val signature = signature(strokes, language)
-                    val cached = before[page.id]
-                    if (cached?.first == signature) { pages[page.id] = cached; continue }
-                    try {
-                        pages[page.id] = signature to read(strokes).replace('\n', ' ')
-                        changed = true
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (error: Exception) {
-                        onFailure(error)
-                        // The old reading stays findable until the page can be read again.
-                        if (cached != null) pages[page.id] = cached
-                    }
-                }
-                finished = true
-            } finally {
-                // Leaving the library midway keeps what was read.
-                if (!finished && changed) save(note.id, before + pages)
-            }
-            if (changed || pages.size != before.size) {
-                save(note.id, pages)
-                texts[note.id] = texts(pages)
-                onText(texts.toMap())
-            }
+            readPages(note, known.getValue(note.id), language, read, onFailure)?.let { texts[note.id] = it; onText(texts.toMap()) }
         }
+    }
+
+    /**
+     * What the handwriting of one open notebook says, for the search inside it (issue #42): [onText] gets the text of each
+     * page id, first what is already known, then again after each page that had to be read.
+     */
+    suspend fun updateNotebook(
+        note: Notebook,
+        language: String,
+        read: suspend (List<InkStroke>) -> String,
+        onFailure: (Throwable) -> Unit = {},
+        onText: suspend (Map<String, String>) -> Unit,
+    ) = withContext(Dispatchers.Default) {
+        directory.mkdirs()
+        val before = load(note.id)
+        onText(texts(before))
+        readPages(note, before, language, read, onFailure) { onText(texts(before + it)) }?.let { onText(it) }
+    }
+
+    /** Reads the pages of [note] whose writing is not in [before] and saves them; null when nothing changed. */
+    private suspend fun readPages(
+        note: Notebook,
+        before: Map<String, Pair<String, String>>,
+        language: String,
+        read: suspend (List<InkStroke>) -> String,
+        onFailure: (Throwable) -> Unit,
+        onPage: suspend (Map<String, Pair<String, String>>) -> Unit = {},
+    ): Map<String, String>? {
+        val pages = LinkedHashMap<String, Pair<String, String>>()
+        var changed = false
+        var finished = false
+        try {
+            for (page in note.pages) {
+                currentCoroutineContext().ensureActive()
+                val strokes = writingStrokes(page)
+                if (strokes.isEmpty()) continue
+                val signature = signature(strokes, language)
+                val cached = before[page.id]
+                if (cached?.first == signature) { pages[page.id] = cached; continue }
+                try {
+                    pages[page.id] = signature to read(strokes).replace('\n', ' ')
+                    changed = true
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    onFailure(error)
+                    // The old reading stays findable until the page can be read again.
+                    if (cached != null) pages[page.id] = cached
+                    continue
+                }
+                onPage(pages)
+            }
+            finished = true
+        } finally {
+            // Leaving midway keeps what was read.
+            if (!finished && changed) save(note.id, before + pages)
+        }
+        if (!changed && pages.size == before.size) return null
+        save(note.id, pages)
+        return texts(pages)
     }
 
     fun clear() { directory.deleteRecursively() }
@@ -100,11 +130,19 @@ internal class InkSearchIndex(private val directory: File) {
         json.keys().asSequence().associateWith { page -> json.getJSONObject(page).let { it.getString("signature") to it.getString("text") } }
     }.getOrDefault(emptyMap())
 
-    private fun save(id: String, pages: Map<String, Pair<String, String>>) {
+    // The library and an open notebook (the one beside a book too) can finish the same notebook at once.
+    private fun save(id: String, pages: Map<String, Pair<String, String>>) = synchronized(saving) {
         val json = JSONObject()
         pages.forEach { (page, value) -> json.put(page, JSONObject().put("signature", value.first).put("text", value.second)) }
         val temporary = File(directory, "${fileKey(id)}.tmp")
         temporary.writeText(json.toString())
         temporary.renameTo(File(directory, "${fileKey(id)}.json"))
+        Unit
+    }
+
+    companion object {
+        private val saving = Any()
+
+        fun of(context: Context) = InkSearchIndex(File(context.noBackupFilesDir, "ink-index"))
     }
 }

@@ -28,7 +28,7 @@ A new install starts with a short bar: Template, Shapes, Lasso, Text, Insert, Zo
 
 ## Template shelves
 
-Shelves per field, all drawn without printed words in `PaperTemplates.kt` and named in seven languages:
+Shelves per field, all drawn without printed words in `PaperTemplates.kt` and named in eight languages:
 - **Medical:** see `medical-study.md`.
 - **Design:** `wireframe-phone`, `wireframe-tablet`, `wireframe-desktop`, `wireframe-watch`, `crazy-8s`, `journey-map`, `persona`, `user-flow`, `usability-test`, `design-critique`.
 - **Code:** `system-design`, `database-tables`, `api-sheet`, `bug-report`, `standup`, `retrospective`.

@@ -33,5 +33,4 @@
     <string name="restore_password_title">Este backup tem senha</string>
     <string name="restore_password_label">Senha do backup</string>
     <string name="restore_password_open">Restaurar</string>
-    <string name="sync_last">Última verificação: %1$s</string>
 </resources>

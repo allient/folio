@@ -263,7 +263,9 @@ class ReaderActivity : AppCompatActivity() {
         var drawingToolbar by rememberSaveable { mutableStateOf(false) }
         var drawingPopup by rememberSaveable { mutableStateOf<String?>(null) }
         var splitHorizontal by rememberSaveable { mutableStateOf(settings.getBoolean("splitHorizontal", true)) }
-        var pdfZoom by rememberSaveable { mutableFloatStateOf(settings.getFloat("pdfZoom", 1f)) }
+        var pdfScroll by rememberSaveable { mutableStateOf(settings.getBoolean("pdfScroll", false)) }
+        val zoomState = remember { PdfZoomState(settings) { pdfScroll } }
+        var pdfZoom by zoomState
         // Continuous scroll: the zoom while a pinch runs (pdfZoom is saved when it ends) and the pan every page shares (issue #13).
         var pdfLiveZoom by remember { mutableFloatStateOf(pdfZoom) }
         var pdfPanX by remember { mutableFloatStateOf(0f) }
@@ -287,7 +289,6 @@ class ReaderActivity : AppCompatActivity() {
             settings.edit().putInt("pdfEmbolden", pdfEmbolden).putInt("pdfSharpen", pdfSharpen)
                 .putInt("pdfBleach", pdfBleach).putInt("pdfDarken", pdfDarken).putBoolean("pdfSmoothing", pdfSmoothing).apply()
         }
-        var pdfScroll by rememberSaveable { mutableStateOf(settings.getBoolean("pdfScroll", false)) }
         LaunchedEffect(pdfZoom, pdfScroll) { if (!pdfScroll) pdfLiveZoom = pdfZoom; if (pdfZoom <= 1f) pdfPanX = 0f }
         var pdfSpread by rememberSaveable { mutableStateOf(settings.getBoolean("pdfSpread", false)) }
         var pdfRtl by rememberSaveable { mutableStateOf(settings.getBoolean("pdfRtl", false)) }
@@ -297,8 +298,8 @@ class ReaderActivity : AppCompatActivity() {
         var pdfCrop by rememberSaveable { mutableStateOf(settings.getString("pdfCrop", "") ?: "") }
         var pendingCrop by rememberSaveable { mutableStateOf("") }
         val cropRect = remember(pdfCrop) { pdfCrop.split(",").mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 4 }?.let { android.graphics.RectF(it[0], it[1], it[2], it[3]) } }
-        LaunchedEffect(pdfZoom, pdfMargin, pdfContrast, pdfBrightness, pdfScroll, pdfSpread, pdfRtl, pdfFitWidth, pdfContentFit, pdfEnhancement, pdfCrop, splitHorizontal) {
-            settings.edit().putFloat("pdfZoom", pdfZoom).putFloat("pdfMargin", pdfMargin)
+        LaunchedEffect(pdfMargin, pdfContrast, pdfBrightness, pdfScroll, pdfSpread, pdfRtl, pdfFitWidth, pdfContentFit, pdfEnhancement, pdfCrop, splitHorizontal) {
+            settings.edit().putFloat("pdfMargin", pdfMargin)
                 .putFloat("pdfContrast", pdfContrast).putFloat("pdfBrightness", pdfBrightness)
                 .putBoolean("pdfScroll", pdfScroll).putBoolean("pdfSpread", pdfSpread).putBoolean("pdfRtl", pdfRtl)
                 .putBoolean("pdfContentFit", pdfContentFit).putBoolean("pdfFitWidth", pdfFitWidth).putFloat("pdfEnhancement", pdfEnhancement)
@@ -587,7 +588,8 @@ class ReaderActivity : AppCompatActivity() {
                                 } else null
                             }
                             view.setLayout(pdfContentFit && pdfFitWidth, cropRect ?: fittedContent, pdfEnhancement, pdfList || (pdfSpread && tool == "Read"), pdfRtl, alignTop = pdfContentFit && cropRect == null, clipCrop = cropRect != null)
-                            view.setDisplay(pdfZoom, pdfMargin, pdfContrast, pdfBrightness)
+                            // Selecting text while scrolling shows one page alone, whose own 1 is the whole page.
+                            view.setDisplay(if (onDocumentZoom == null) pdfZoom.coerceAtLeast(1f) else pdfZoom, pdfMargin, pdfContrast, pdfBrightness)
                             view.nightPages = nightPages
                             view.keepImageColours = pdfNightImages
                             view.setImageAdjustments(imageAdjustments)
@@ -604,7 +606,7 @@ class ReaderActivity : AppCompatActivity() {
                             }
                             view.onPenDown = { if (FingerDrawing.penUsed(editorPrefs)) { fingerDrawing = false; android.widget.Toast.makeText(this@ReaderActivity, R.string.pen_detected_finger_writing_off, android.widget.Toast.LENGTH_LONG).show() } }
                             view.onShowControls = { chromeVisible = true }
-                            view.onZoomChange = { pdfZoom = it }
+                            view.onZoomChange = { pdfZoom = if (it <= 1f) zoomState.smallest else it }
                             view.setCropSelection(pendingCrop.split(",").mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 4 }?.let { android.graphics.RectF(it[0], it[1], it[2], it[3]) })
                             view.onCrop = { rect -> pendingCrop = "${rect.left},${rect.top},${rect.right},${rect.bottom}" }
                             view.onMarqueeZoom = { pdfZoom = it; tool = "Read" }
@@ -638,6 +640,8 @@ class ReaderActivity : AppCompatActivity() {
                                     }
                                 }
                             }
+                        } else if (pdfList && !measureWholePage(session, page, zoomState, paneWidth, paneHeight - ReaderChromeBands.PAGE_TOP_DP.dp) { pdfLiveZoom = pdfZoom }) {
+                            // The first page's shape is a moment away: nothing is drawn at a zoom that would change at once.
                         } else if (pdfList) {
                             val listState = rememberLazyListState(initialFirstVisibleItemIndex = page)
                             pdfListHolder[0] = listState
@@ -707,7 +711,7 @@ class ReaderActivity : AppCompatActivity() {
                             }
                             Box(Modifier.fillMaxSize().fastScrollDrag(fastScroll, stylusDrags = tool == "Read", blocked = { tool != "Read" && penState.blocks(it) },
                                 take = if (tool == "Read") null else ({ penState.pinched = true; penState.takeFingers() }))) {
-                            LazyColumn(Modifier.fillMaxSize().documentPinch(gestures.pinch, { factor -> (pdfLiveZoom * factor).coerceIn(1f, 4f) / pdfLiveZoom },
+                            LazyColumn(Modifier.fillMaxSize().documentPinch(gestures.pinch, { factor -> (pdfLiveZoom * factor).coerceIn(zoomState.smallest, PdfScrollZoom.LARGEST) / pdfLiveZoom },
                                 blocked = if (tool == "Read") null else penState::blocks,
                                 take = if (tool == "Read") null else ({ penState.pinched = true; penState.takeFingers() }),
                                 onPenCalledOff = { penState.displacedDown = true }) { factor, from, to ->
@@ -846,7 +850,7 @@ class ReaderActivity : AppCompatActivity() {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.reader_marquee_crop), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                         TextButton(onClick = { pendingCrop = ""; tool = "Read"; chromeVisible = true }) { Text(stringResource(R.string.reader_cancel)) }
-                        TextButton(enabled = pendingCrop.isNotBlank(), onClick = { pdfCrop = pendingCrop; pdfContentFit = false; pdfZoom = 1f; pdfFitWidth = false; pendingCrop = ""; tool = "Read" }) {
+                        TextButton(enabled = pendingCrop.isNotBlank(), onClick = { pdfCrop = pendingCrop; pdfContentFit = false; zoomState.rest(fitWidth = false); pdfFitWidth = false; pendingCrop = ""; tool = "Read" }) {
                             InkSymbol(InkIcon.Saved, Modifier.size(24.dp)); Text(stringResource(R.string.reader_apply_crop))
                         }
                     }
@@ -1169,23 +1173,23 @@ class ReaderActivity : AppCompatActivity() {
                     if (pdf != null) {
                         ReaderFormatRow(stringResource(R.string.reader_page_display)) {
                             ReaderAction(InkIcon.Paper, stringResource(R.string.reader_single_page), Modifier.width(90.dp), active = !pdfScroll && !pdfSpread, tag = "Single-page") { pdfScroll = false; pdfSpread = false }
-                            ReaderAction(InkIcon.ReaderScroll, stringResource(R.string.reader_scrolling_view), Modifier.width(100.dp), active = pdfScroll, tag = "Scrolling View") { pdfScroll = true; pdfSpread = false; pdfZoom = 1f }
+                            ReaderAction(InkIcon.ReaderScroll, stringResource(R.string.reader_scrolling_view), Modifier.width(100.dp), active = pdfScroll, tag = "Scrolling View") { pdfScroll = true; pdfSpread = false; pdfLiveZoom = pdfZoom }
                             ReaderAction(InkIcon.ReaderLtr, stringResource(R.string.reader_ltr), Modifier.width(72.dp), active = pdfSpread && !pdfRtl, tag = "LTR") { pdfRtl = false; pdfSpread = true; pdfScroll = false; pdfZoom = 1f }
                             ReaderAction(InkIcon.ReaderRtl, stringResource(R.string.reader_rtl), Modifier.width(72.dp), active = pdfSpread && pdfRtl, tag = "RTL") { pdfRtl = true; pdfSpread = true; pdfScroll = false; pdfZoom = 1f }
                         }
                         ReaderFormatRow(stringResource(R.string.reader_zoom)) {
                             ReaderAction(InkIcon.ZoomIn, stringResource(R.string.reader_zoom_in), Modifier.width(90.dp), tag = "Zoom In") { pdfZoom = (pdfZoom + .25f).coerceAtMost(4f) }
-                            ReaderAction(InkIcon.ZoomOut, stringResource(R.string.reader_zoom_out), Modifier.width(90.dp), tag = "Zoom Out") { pdfZoom = (pdfZoom - .25f).coerceAtLeast(1f) }
+                            ReaderAction(InkIcon.ZoomOut, stringResource(R.string.reader_zoom_out), Modifier.width(90.dp), tag = "Zoom Out") { pdfZoom = (pdfZoom - .25f).coerceAtLeast(zoomState.smallest) }
                             ReaderAction(InkIcon.MarqueeZoom, stringResource(R.string.reader_marquee_zoom), Modifier.width(110.dp), tag = "Marquee Zoom") { tool = "MarqueeZoom"; chromeVisible = false; readerNotice = getString(R.string.reader_marquee_zoom_hint) }
-                            if (pdfZoom != 1f) ReaderAction(InkIcon.Rotate, stringResource(R.string.reader_reset_zoom), Modifier.width(90.dp), tag = "Reset Zoom") { pdfZoom = 1f }
+                            if (pdfZoom != zoomState.resting(pdfContentFit && pdfFitWidth)) ReaderAction(InkIcon.Rotate, stringResource(R.string.reader_reset_zoom), Modifier.width(90.dp), tag = "Reset Zoom") { pdfZoom = zoomState.resting(pdfContentFit && pdfFitWidth) }
                         }
                         ReaderFormatRow(stringResource(R.string.reader_crop)) {
                             if (cropRect == null) {
-                                ReaderAction(InkIcon.Expand, stringResource(R.string.reader_fit_screen), Modifier.width(90.dp), active = pdfContentFit && !pdfFitWidth, tag = "Fit Screen") { pdfContentFit = true; pdfFitWidth = false; pdfZoom = 1f }
-                                ReaderAction(InkIcon.FitWidth, stringResource(R.string.reader_fit_width), Modifier.width(90.dp), active = pdfContentFit && pdfFitWidth, tag = "Fit Width") { pdfContentFit = true; pdfFitWidth = true; pdfZoom = 1f }
+                                ReaderAction(InkIcon.Expand, stringResource(R.string.reader_fit_screen), Modifier.width(90.dp), active = pdfContentFit && !pdfFitWidth, tag = "Fit Screen") { pdfContentFit = true; pdfFitWidth = false; zoomState.rest(fitWidth = false) }
+                                ReaderAction(InkIcon.FitWidth, stringResource(R.string.reader_fit_width), Modifier.width(90.dp), active = pdfContentFit && pdfFitWidth, tag = "Fit Width") { pdfContentFit = true; pdfFitWidth = true; zoomState.rest(fitWidth = true) }
                             }
                             ReaderAction(InkIcon.Crop, stringResource(R.string.reader_marquee_crop), Modifier.width(110.dp), tag = "Marquee Crop") { pendingCrop = ""; tool = "MarqueeCrop"; pdfScroll = false; chromeVisible = false }
-                            ReaderAction(InkIcon.Rotate, stringResource(R.string.reader_reset), Modifier.width(72.dp), tag = "Reset") { pdfCrop = ""; pdfContentFit = false; pdfFitWidth = false; pdfZoom = 1f; pdfMargin = 0f }
+                            ReaderAction(InkIcon.Rotate, stringResource(R.string.reader_reset), Modifier.width(72.dp), tag = "Reset") { pdfCrop = ""; pdfContentFit = false; pdfFitWidth = false; zoomState.rest(fitWidth = false); pdfMargin = 0f }
                         }
                         ReaderSettingRow(stringResource(R.string.reader_margin), pdfMargin, 0f..16f) { pdfMargin = it.roundToInt().toFloat() }
                         ReaderSettingRow(stringResource(R.string.reader_text_enhancement), pdfEnhancement, 0f..17f) { pdfEnhancement = it.roundToInt().toFloat() }

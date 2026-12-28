@@ -176,10 +176,10 @@ internal object SealedBackup {
 
 /**
  * The key of this device's protected backups. The password itself is never stored: the key made from it is, wrapped by a key
- * that never leaves the Android Keystore, so the smart backup can write without asking. A sync folder has one of its own ([name]).
+ * that never leaves the Android Keystore, so the smart backup can write without asking.
  */
-internal class BackupPassword(context: Context, name: String = "backup-password") {
-    private val preferences = context.applicationContext.getSharedPreferences(name, Context.MODE_PRIVATE)
+internal class BackupPassword(context: Context) {
+    private val preferences = context.applicationContext.getSharedPreferences("backup-password", Context.MODE_PRIVATE)
 
     val isSet: Boolean get() = preferences.contains(WRAPPED)
 

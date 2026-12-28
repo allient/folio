@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spelling_check">Yazımı denetle</string>
+    <string name="spelling_check_detail">Bu sayfada yanlış görünen sözcüklerin altını çizer</string>
+    <string name="spelling_checking">Yazım denetleniyor…</string>
+    <string name="spelling_none">Yanlış görünen sözcük yok</string>
+    <string name="spelling_next">Sonraki</string>
+    <string name="spelling_nothing">Burada denetlenecek el yazısı veya metin yok.</string>
+    <string name="spelling_no_checker">Bu cihazda yazım denetleyici yok ya da kapalı. Android Ayarları’nda “Yazım denetleyici”yi ara; birçok klavyede bulunur.</string>
+    <string name="spelling_unknown_language">Bu cihazın yazım denetleyicisi %1$s dilini bilmiyor. Dili klavyene ekleyip yeniden dene.</string>
+    <string name="spelling_no_answer">Bu cihazın yazım denetleyicisi yanıt vermedi. Yeniden dene.</string>
+    <string name="spelling_no_suggestions">Öneri yok</string>
+    <string name="spelling_ignore">Yoksay</string>
+    <plurals name="spelling_found">
+        <item quantity="one">%1$d sözcük yanlış görünüyor</item>
+        <item quantity="other">%1$d sözcük yanlış görünüyor</item>
+    </plurals>
+</resources>

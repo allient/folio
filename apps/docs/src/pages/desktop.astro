@@ -25,7 +25,7 @@ const abilities = [
 	{ title: 'Find a note', body: 'Search titles, tags and typed text, and your handwriting once the tablet has read it.' },
 	{ title: 'Send files to the tablet', body: 'Drop a PDF or EPUB to read there, or turn a PDF, Word or PowerPoint file into a notebook.' },
 	{ title: 'Save PDFs', body: 'Save a whole notebook, or only the pages you pick.' },
-	{ title: 'Ask an assistant', body: 'Let Claude or another assistant read your notes through MCP. It is off until you turn it on, and what it reads goes to the company that runs it.' },
+	{ title: 'Ask an assistant', body: 'Let Claude or another assistant read your notes, their earlier versions and what you marked in your books, through MCP. It can suggest a text for a note, and only your yes on the tablet adds it. All of it is off until you turn it on, and what it reads goes to the company that runs it.' },
 ];
 
 const questions = [
@@ -33,7 +33,7 @@ const questions = [
 	{ q: 'Windows says it protected my PC', a: 'The Windows app is a beta and is not signed yet, so Windows does not know who made it. Click More info and then Run anyway. If you would rather wait for the signed version, FolioDrop shows your notes in a browser with nothing to install.' },
 	{ q: 'Why does my Mac ask about the Keychain?', a: 'Folio encrypts the copy of your notes and keeps the key in your Mac’s Keychain. macOS may ask whether Folio may use that key. Choose Always Allow, and it won’t ask again.' },
 	{ q: 'The computer does not find my tablet', a: 'Check that both are on the same Wi-Fi and that Folio still shows the connection screen on the tablet. Guest and school networks often keep devices apart; you can type the address the tablet shows instead, or use another network.' },
-	{ q: 'Can I write or edit on the computer?', a: 'No. The computer reads your notes and can add files to the tablet, but it can’t change or delete a note.' },
+	{ q: 'Can I write or edit on the computer?', a: 'No. The computer reads your notes and can add files to the tablet, but it can’t change or delete what is in a note. An assistant can suggest an addition, which you accept or decline on the tablet.' },
 	{ q: 'How do I update it?', a: 'Folio looks for a new version once a day and tells you when there is one. Nothing is downloaded until you ask. You can turn this off.' },
 ];
 

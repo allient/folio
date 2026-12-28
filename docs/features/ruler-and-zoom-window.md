@@ -36,6 +36,9 @@ Behaviour
   and angle read-outs.
 - One finger on the band moves it. Two fingers on the band move and twist it. A rotation handle (two, at
   ±26% of the short screen side) rotates about the centre. Rotation pulls onto 0/90/180/270 within 4°.
+- The exact centre, where the numbers start and the ruler turns, is marked in sage: a pointer and a 0 at each edge and a line
+  between the buttons (issue #47).
+- While fingers move or turn it the ruler is see-through (`Ruler.held`), and solid again when they let go.
 - Two buttons at the centre: **lock position** and **lock angle**. A locked band swallows finger touches on it.
 - Angle read-outs at both ends, 0–359°.
 - Pen magnet: a pen stroke or shape that starts within 24 dp of either long edge is projected onto that edge

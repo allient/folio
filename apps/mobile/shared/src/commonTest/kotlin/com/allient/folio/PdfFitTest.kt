@@ -31,4 +31,29 @@ class PdfFitTest {
         assertTrue(fitWidthSlotHeight(1000f, 24f, 0f, 1f, 1f).isFinite())
         assertTrue(fitWidthSlotHeight(10f, 24f, .707f, 1f, 1f).isFinite())
     }
+
+    // Issue #49.
+    @Test fun aWideScreenCanShowTheWholePageWhileScrolling() {
+        // 2944 x 1840 and an A4 page: at 1 the page would be 4164 px tall.
+        val whole = PdfScrollZoom.wholePage(2944f, 1840f, .707f)
+        assertEquals(1840f, 2944f / .707f * whole, .5f)
+        assertEquals(1f, PdfScrollZoom.wholePage(1200f, 1900f, .707f), "A page that already fits is not enlarged")
+        assertEquals(1f, PdfScrollZoom.wholePage(0f, 0f, .707f))
+    }
+
+    @Test fun theWholePageStaysWholeWhenTheScreenTurnsAndOtherZoomsAreKept() {
+        val portrait = PdfScrollZoom.saved(1f, wholePage = 1f)
+        assertEquals(.44f, PdfScrollZoom.shown(portrait, wholePage = .44f))
+        assertEquals(PdfScrollZoom.WHOLE_PAGE, PdfScrollZoom.saved(.44f, wholePage = .44f))
+        assertEquals(.8f, PdfScrollZoom.shown(PdfScrollZoom.saved(.8f, wholePage = .44f), wholePage = .44f))
+        assertEquals(1f, PdfScrollZoom.shown(.8f, wholePage = 1f), "Never smaller than the whole page")
+        assertEquals(4f, PdfScrollZoom.shown(9f, wholePage = .44f))
+    }
+
+    @Test fun anOldZoomIsKeptOnlyWhenItWasChosen() {
+        assertEquals(PdfScrollZoom.WHOLE_PAGE, PdfScrollZoom.migrated(1f, scrolling = true, fitWidth = false))
+        assertEquals(2f, PdfScrollZoom.migrated(2f, scrolling = true, fitWidth = false))
+        assertEquals(1f, PdfScrollZoom.migrated(1f, scrolling = true, fitWidth = true))
+        assertEquals(PdfScrollZoom.WHOLE_PAGE, PdfScrollZoom.migrated(2f, scrolling = false, fitWidth = false), "The zoom of the single page")
+    }
 }

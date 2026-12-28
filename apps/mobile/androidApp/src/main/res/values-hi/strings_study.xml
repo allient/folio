@@ -32,5 +32,4 @@
     <string name="restore_password_title">इस बैकअप पर पासवर्ड है</string>
     <string name="restore_password_label">बैकअप पासवर्ड</string>
     <string name="restore_password_open">पुनर्स्थापित करें</string>
-    <string name="sync_last">पिछली जाँच: %1$s</string>
 </resources>

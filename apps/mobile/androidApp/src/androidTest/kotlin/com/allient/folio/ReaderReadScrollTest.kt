@@ -124,14 +124,15 @@ class ReaderReadScrollTest {
     private fun handleBounds() = find("fast-scroll")?.let { node -> android.graphics.Rect().also(node::getBoundsInScreen) }
     private fun dp(value: Float) = value * metrics.density
 
-    /** Moves the book so the handle shows. */
-    /** True when it was found: it is there only for a moment after the book moves, so a try that finds it gone moves the book again. */
+    /**
+     * Moves the book so the handle shows; true when it was found. It is there only for a moment after the book moves,
+     * so a try that finds it gone (a cold start is slow) moves the book again.
+     */
     private fun bringUpHandle(scenario: ActivityScenario<ReaderActivity>): Boolean {
         repeat(3) {
             drag(.5f, .55f, .45f)
-            var found = false
-            await(3_000) { found = handleBounds() != null; found }
-            if (found) return true
+            val deadline = SystemClock.uptimeMillis() + 3_000
+            while (SystemClock.uptimeMillis() < deadline) { if (handleBounds() != null) return true; Thread.sleep(50) }
         }
         return false
     }
@@ -203,6 +204,57 @@ class ReaderReadScrollTest {
     }
 
 
+    // Issue #49: on a wide screen the scrolling view always filled the width, so a page could never be seen whole.
+
+    @Test fun onAWideScreenThePageShowsWholeAndCanBeZoomedOutAgain() = wide { inRead(shown = 1) { scenario ->
+        assertWhole(scenario, "when the book opens")
+        pinch(.4f, .6f, .25f, .75f)
+        assertTrue("Zoomed in: ${height(scenario)} of ${metrics.heightPixels}", height(scenario) > metrics.heightPixels * 1.3f)
+        pinch(.2f, .8f, .45f, .55f)
+        assertWhole(scenario, "after pinching out")
+    } }
+
+    @Test fun theScrollingViewKeepsItsZoom() = wide { inRead(shown = 1) { scenario ->
+        pinch(.4f, .6f, .3f, .7f)
+        val chosen = height(scenario)
+        assertTrue("Zoomed in: $chosen", chosen > metrics.heightPixels * 1.2f)
+        // To single page and back to scrolling: the zoom used to start over.
+        if (find("reader-format") == null) hold(.5f, .5f, 60)
+        click("reader-format"); click("reader-single-page"); click("reader-scrolling-view")
+        await { kotlin.math.abs(height(scenario) - chosen) <= 4 }
+        // The next book, or the same one opened again, reads the saved zoom.
+        val settings = instrumentation.targetContext.getSharedPreferences("reader-preferences", Context.MODE_PRIVATE)
+        assertTrue("Saved: ${settings.all}", settings.getFloat("pdfScrollZoom", 0f) > 0f)
+        scenario.recreate(); await { onScreen(scenario).isNotEmpty() }
+        await { kotlin.math.abs(height(scenario) - chosen) <= 4 }
+    } }
+
+    private fun height(scenario: ActivityScenario<ReaderActivity>) = onScreen(scenario).maxOf { it.third - it.second }
+
+    private fun assertWhole(scenario: ActivityScenario<ReaderActivity>, what: String) {
+        val height = height(scenario)
+        var window = 0
+        scenario.onActivity { window = it.window.decorView.height }
+        assertTrue("The whole page fits the window $what: page $height, window $window", height in 1..window)
+        assertTrue("It is as big as fits $what: page $height, window $window", height > window * .85f)
+    }
+
+    /** Runs [block] with the screen wider than tall, whatever the device's own shape is. */
+    private fun wide(block: () -> Unit) {
+        val automation = instrumentation.uiAutomation
+        val resolver = instrumentation.targetContext.contentResolver
+        fun setting(name: String) = android.provider.Settings.System.getInt(resolver, name, 0)
+        val before = if (setting("accelerometer_rotation") == 1) android.app.UiAutomation.ROTATION_UNFREEZE else setting("user_rotation")
+        try {
+            for (rotation in listOf(android.app.UiAutomation.ROTATION_FREEZE_0, android.app.UiAutomation.ROTATION_FREEZE_90)) {
+                automation.setRotation(rotation); Thread.sleep(1500)
+                if (metrics.widthPixels > metrics.heightPixels) break
+            }
+            assertTrue("A wide screen", metrics.widthPixels > metrics.heightPixels)
+            block()
+        } finally { automation.setRotation(before); Thread.sleep(1000) }
+    }
+
     private fun click(id: String) {
         await { find(id) != null }
         val bounds = android.graphics.Rect().also { requireNotNull(find(id)) { "No $id" }.getBoundsInScreen(it) }
@@ -264,18 +316,18 @@ class ReaderReadScrollTest {
         assertTrue(condition())
     }
 
-    private fun inRead(pageCount: Int = 6, block: (ActivityScenario<ReaderActivity>) -> Unit) {
+    private fun inRead(pageCount: Int = 6, shown: Int = 2, block: (ActivityScenario<ReaderActivity>) -> Unit) {
         val prefs = instrumentation.targetContext.getSharedPreferences("editor", Context.MODE_PRIVATE)
         val savedAway = prefs.all["penAwayPrimary"]
         prefs.edit().putString("penAwayPrimary", PenAwayAction.SwitchEraser.key).commit()
-        try { inReadRun(pageCount, block) } finally { prefs.edit().apply { if (savedAway is String) putString("penAwayPrimary", savedAway) else remove("penAwayPrimary") }.commit() }
+        try { inReadRun(pageCount, shown, block) } finally { prefs.edit().apply { if (savedAway is String) putString("penAwayPrimary", savedAway) else remove("penAwayPrimary") }.commit() }
     }
 
-    private fun inReadRun(pageCount: Int, block: (ActivityScenario<ReaderActivity>) -> Unit) {
+    private fun inReadRun(pageCount: Int, shown: Int, block: (ActivityScenario<ReaderActivity>) -> Unit) {
         val context = instrumentation.targetContext
         val settings = context.getSharedPreferences("reader-preferences", Context.MODE_PRIVATE)
         val editor = context.getSharedPreferences("editor", Context.MODE_PRIVATE)
-        val readerKeys = listOf("pdfScroll", "pdfSpread", "pdfZoom", "pdfCrop", "pdfContentFit", "splitActive")
+        val readerKeys = listOf("pdfScroll", "pdfSpread", "pdfZoom", "pdfScrollZoom", "pdfCrop", "pdfContentFit", "splitActive")
         val savedReader = settings.all.filterKeys { it in readerKeys }
         val savedFinger = editor.all[FingerDrawing.KEY]
         val id = "read-scroll-${UUID.randomUUID()}"
@@ -295,9 +347,9 @@ class ReaderReadScrollTest {
         store.saveDocument(ReaderDocument(id = id, title = "Read scroll", format = "pdf", path = file.path, contentHash = id, pageCount = pageCount))
         try {
             editor.edit().putBoolean(FingerDrawing.KEY, false).commit()
-            settings.edit().putBoolean("pdfScroll", true).putBoolean("pdfSpread", false).putFloat("pdfZoom", 1f).putString("pdfCrop", "").putBoolean("pdfContentFit", false).putBoolean("splitActive", false).commit()
+            settings.edit().remove("pdfScrollZoom").putBoolean("pdfScroll", true).putBoolean("pdfSpread", false).putFloat("pdfZoom", 1f).putString("pdfCrop", "").putBoolean("pdfContentFit", false).putBoolean("splitActive", false).commit()
             ActivityScenario.launch<ReaderActivity>(Intent(context, ReaderActivity::class.java).putExtra("documentId", id)).use { scenario ->
-                await { onScreen(scenario).size >= 2 }
+                await { onScreen(scenario).size >= shown }
                 Thread.sleep(900)
                 block(scenario)
             }

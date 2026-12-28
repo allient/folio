@@ -21,7 +21,7 @@ internal object EmojiKeywords {
     fun languageOf(locale: Locale): String = locale.language.takeIf { it in LANGUAGES } ?: "en"
 
     private val BOM = 0xFEFF.toChar().toString()
-    private val LANGUAGES = setOf("en", "es", "pt", "fr", "de", "hi", "zh")
+    private val LANGUAGES = setOf("en", "es", "pt", "fr", "de", "hi", "zh", "tr")
 
     /** Parses a keywords file: a line is the emoji, a tab and its keywords separated by `|`. A leading BOM is ignored. */
     fun parse(text: String): Map<String, String> {

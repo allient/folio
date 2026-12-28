@@ -112,9 +112,11 @@
     <string name="assistant_on">On</string>
     <string name="assistant_body">Claude, Codex and other apps that speak MCP can work with the notes shown here while Folio is open. What an assistant reads goes to the company that runs it.</string>
     <string name="assistant_read">Read notes</string>
-    <string name="assistant_read_what">List, search and read notes, and look at their pages</string>
+    <string name="assistant_read_what">List, search and read notes, their earlier versions and what you marked in your books, and look at pages</string>
     <string name="assistant_act">Use Folio</string>
-    <string name="assistant_act_what">Open a note here, save PDFs in Downloads and add files to the connected tablet. Notes are never changed or deleted.</string>
+    <string name="assistant_act_what">Open a note here, save PDFs in Downloads and add files to the connected tablet. What is in your notes is never changed or deleted.</string>
+    <string name="assistant_suggest">Suggest additions</string>
+    <string name="assistant_suggest_what">Ask to add a text or a sticky note to a note. Your tablet shows the whole text, and nothing is added unless you accept it there.</string>
     <string name="assistant_failed">Folio could not make this available. Close other open copies of Folio, then turn it off and on again.</string>
     <string name="assistant_last">Last read: %1$s, %2$s</string>
     <string name="assistant_set_up">Add Folio to your assistant</string>

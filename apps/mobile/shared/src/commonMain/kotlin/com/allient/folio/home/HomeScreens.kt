@@ -217,7 +217,7 @@ private fun AccentSwatches(selected: String, onSelect: (String) -> Unit) {
 
 @Composable
 internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreferences) -> Unit, onBack: () -> Unit, onOpenBackup: () -> Unit, onOpenPen: (() -> Unit)? = null, onOpenComputer: (() -> Unit)? = null, onOpenBrowser: (() -> Unit)? = null,
-    onOpenSync: (() -> Unit)? = null, canLock: Boolean = false) {
+    onOpenFolderSync: (() -> Unit)? = null, canLock: Boolean = false) {
     val style = LocalHomeStyle.current
     var confirmReset by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(HomeBackground).testTag("preferences-screen")) {
@@ -284,10 +284,10 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
                 PreferenceGroup(stringResource(Res.string.prefs_backup_title)) {
                     PreferenceRow(stringResource(Res.string.backup_settings_title), stringResource(Res.string.prefs_backup_detail),
                         Modifier.clickable(onClick = onOpenBackup).testTag("pref-backup-settings")) { HomeSymbol(Symbol.ChevronRight, Modifier.size(16.dp)) }
-                    if (onOpenSync != null) {
+                    if (onOpenFolderSync != null) {
                         PreferenceDivider()
-                        PreferenceRow(stringResource(Res.string.sync_title), stringResource(Res.string.prefs_sync_detail),
-                            Modifier.clickable(onClick = onOpenSync).testTag("pref-sync")) { HomeSymbol(Symbol.ChevronRight, Modifier.size(16.dp)) }
+                        PreferenceRow(stringResource(Res.string.sync_title), stringResource(Res.string.sync_detail),
+                            Modifier.clickable(onClick = onOpenFolderSync).testTag("pref-folder-sync")) { HomeSymbol(Symbol.ChevronRight, Modifier.size(16.dp)) }
                     }
                     if (onOpenBrowser != null) {
                         PreferenceDivider()
