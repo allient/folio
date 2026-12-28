@@ -66,6 +66,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-process:2.12.0-rc01")
 
     implementation(libs.androidx.activity.compose)
+    // Compose 1.13 brings 1.1.0, which closes the app when a menu or dialog goes away during a Back gesture (BackGestureTest).
+    implementation(libs.androidx.navigationevent)
     implementation(libs.androidx.core.ktx)
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
@@ -103,8 +105,8 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         // fastlane passes -PversionCode (next code on Play) and -PversionName.
-        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 65
-        versionName = (findProperty("versionName") as String?) ?: "1.0.65"
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 66
+        versionName = (findProperty("versionName") as String?) ?: "1.0.66"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     packaging {
