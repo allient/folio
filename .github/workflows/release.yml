@@ -92,7 +92,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-latest, java: JAVA_HOME_17_arm64, task: packageDmg, file: dmg/*.dmg, name: mac-apple-silicon.dmg, artifact: unsigned-mac-apple-silicon }
+          # A version, not macos-latest: four times in a row GitHub had none of those free, and 1.0.65 never came out.
+          - { os: macos-15, java: JAVA_HOME_17_arm64, task: packageDmg, file: dmg/*.dmg, name: mac-apple-silicon.dmg, artifact: unsigned-mac-apple-silicon }
           # GitHub has Intel machines until about August 2027. The installer holds Java and Skia for the machine that builds it.
           - { os: macos-15-intel, java: JAVA_HOME_17_X64, task: packageDmg, file: dmg/*.dmg, name: mac-intel.dmg, artifact: unsigned-mac-intel }
           - { os: windows-latest, task: packageExe, file: exe/*.exe, name: windows.exe, artifact: desktop-windows }
@@ -176,7 +177,7 @@ jobs:
       fail-fast: false
       matrix:
         mac: [apple-silicon, intel]
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 90
     environment: desktop-signing
     permissions:
@@ -238,7 +239,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mac: apple-silicon, os: macos-latest }
+          - { mac: apple-silicon, os: macos-15 }
           - { mac: intel, os: macos-15-intel }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
