@@ -1,13 +1,16 @@
 name: Release
 
 # A version tag (vX.Y.Z) builds the signed PRODUCTION release, uploads the AAB to Google Play (Internal testing)
-# with fastlane and publishes a stable GitHub Release with the signed APK. Promotion to Production stays manual
-# (`just play-promote`). When the desktop app changed since the last release with all three installers, new ones for
+# with fastlane and drafts a stable GitHub Release with the signed APK. None of that waits for the desktop app. Promotion to
+# Production stays manual (`just play-promote`). When the desktop app changed since the last release with all three installers, new ones for
 # Mac (Apple silicon and Intel) and Windows join the same GitHub Release: they are built apart, without secrets, and a failure there never stops the Android
-# release. The job `sign-mac` then signs the Mac ones and has Apple check them; the Windows one is not signed yet.
+# app on Google Play. The job `sign-mac` then signs the Mac ones and has Apple check them; the Windows one is not signed yet.
 # Secrets live only in two environments, each with a required reviewer: `production` (Android, tags v* only) and `desktop-signing`
-# (Apple; tags v*, main and development). `production` waits until the installers are done: look at them before approving it,
-# because a published release can't be changed.
+# (Apple; tags v*, main and development). `production` can be approved at once. The job `publish` makes the draft public when every
+# installer is in it, because a published release can't be changed. If one failed, or GitHub had no machine for it, the draft stays:
+# "Re-run failed jobs" builds what is missing and then publishes, within a week (the installers are kept that long). It works only once
+# the run has ended, so approve `production` first. Don't cancel the run while `release` works and don't use "Re-run all jobs" after it:
+# both would upload to Google Play again. To go without an installer, publish the draft by hand on GitHub and correct its notes.
 # Manual run (workflow_dispatch, branch main): dry_run=true builds, signs and verifies only. It uploads nothing,
 # creates no Release and no artifact with the APK (it would be downloadable from a public repo).
 # Manual run with desktop_only=true, on any branch: builds only the desktop installers, as version 1.0.0 (a tag: its own), to try them. They are
@@ -92,7 +95,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # A version, not macos-latest: four times in a row GitHub had none of those free, and 1.0.65 never came out.
+          # GitHub often has no Apple silicon Mac free, whatever the label, and cancels the job after 15 minutes: re-run the failed jobs then.
           - { os: macos-15, java: JAVA_HOME_17_arm64, task: packageDmg, file: dmg/*.dmg, name: mac-apple-silicon.dmg, artifact: unsigned-mac-apple-silicon }
           # GitHub has Intel machines until about August 2027. The installer holds Java and Skia for the machine that builds it.
           - { os: macos-15-intel, java: JAVA_HOME_17_X64, task: packageDmg, file: dmg/*.dmg, name: mac-intel.dmg, artifact: unsigned-mac-intel }
@@ -171,13 +174,14 @@ jobs:
   # Runs no build and no dependency while the certificate is there, only this repository's script.
   sign-mac:
     needs: [verify, desktop]
-    # Also when another installer failed: without the unsigned one there is nothing to sign, and only that one is missing. A try on another branch stays unsigned.
+    # Also when another installer failed: without the unsigned one there is nothing to sign, and a re-run needs only that one. A try on another branch stays unsigned.
     if: ${{ !cancelled() && needs.verify.result == 'success' && needs.verify.outputs.desktop == 'true' && (github.event_name == 'push' || (inputs.desktop_only && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development'))) }}
     strategy:
       fail-fast: false
       matrix:
         mac: [apple-silicon, intel]
-    runs-on: macos-15
+    # Signing works the same on any Mac, whatever it signs, and GitHub has Intel ones free more often.
+    runs-on: macos-15-intel
     timeout-minutes: 90
     environment: desktop-signing
     permissions:
@@ -261,7 +265,7 @@ jobs:
           cp -R "$RUNNER_TEMP/folio/Folio.app" "$RUNNER_TEMP/Folio.app"
           echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | "$RUNNER_TEMP/Folio.app/Contents/MacOS/Folio" --mcp > "$RUNNER_TEMP/answer.json"
           grep -q '"name":"list_notes"' "$RUNNER_TEMP/answer.json"
-      # The release takes only these, so a Mac installer that failed here does not hold back the other.
+      # The release takes only these.
       - name: Hand the checked installer to the release
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -271,9 +275,9 @@ jobs:
           retention-days: 7
 
   release:
-    needs: [verify, desktop, sign-mac, check-mac]
-    # Also when the desktop app was skipped or failed; never when the tag was refused.
-    if: ${{ !cancelled() && needs.verify.result == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.desktop_only) }}
+    # Not the installers: Android never waits for a Mac.
+    needs: verify
+    if: ${{ needs.verify.result == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.desktop_only) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: production
@@ -332,21 +336,7 @@ jobs:
           FOLIO_VERSION_NAME: ${{ github.ref_type == 'tag' && github.ref_name || format('0.0.0-dryrun.{0}', github.run_number) }}
           FOLIO_DRY_RUN: ${{ env.DRY_RUN }}
         run: bundle exec fastlane ci_release
-      - name: Get the Mac installers that passed
-        if: env.DRY_RUN != 'true' && needs.verify.outputs.desktop == 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: checked-mac-*
-          path: desktop-in
-          merge-multiple: true
-      - name: Get the Windows installer
-        if: env.DRY_RUN != 'true' && needs.verify.outputs.desktop == 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: desktop-windows
-          path: desktop-in
-          merge-multiple: true
-      - name: Collect the signed APK and the installers
+      - name: Collect the signed APK
         id: apk
         run: |
           set -euo pipefail
@@ -356,7 +346,6 @@ jobs:
           mkdir "$out"
           name="Folio-${FOLIO_VERSION_NAME}.apk"
           cp apps/mobile/androidApp/build/outputs/apk/release/androidApp-release.apk "$out/$name"
-          if [ -d desktop-in ]; then find desktop-in -type f -name 'Folio-Desktop-*' -exec cp {} "$out/" \;; fi
           (cd "$out" && sha256sum Folio-* | tee SHA256SUMS.txt)
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "version=$FOLIO_VERSION_NAME" >> "$GITHUB_OUTPUT"
@@ -365,24 +354,81 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: release-out/Folio-*
-      - name: Publish the GitHub Release
+      - name: Draft the GitHub Release
         if: env.DRY_RUN != 'true'
         env:
           TAG: ${{ github.ref_name }}
           VERSION: ${{ steps.apk.outputs.version }}
+          DESKTOP: ${{ needs.verify.outputs.desktop }}
         run: |
           set -euo pipefail
           {
             cat apps/mobile/fastlane/metadata/android/en-US/changelogs/default.txt
             printf '\n\n---\n\n'
             printf '%s\n' "This APK is signed with Folio's upload key. Installing from Google Play is recommended: Play re-signs the app with its own key, so this APK may not update over a Play installation (uninstall first, which deletes local data). The SHA-256 of every file is in SHA256SUMS.txt and their build provenance is attested."
-            if compgen -G 'release-out/Folio-Desktop-*' > /dev/null; then
+            if [ "$DESKTOP" = true ]; then
               printf '\n%s\n' "The Folio-Desktop files are Folio for Mac (apple-silicon for M1 and newer, intel for older Macs; signed and checked by Apple) and for Windows (beta, not signed yet, so Windows warns before it opens). How to connect them to the tablet: https://folio.allient.io/desktop/"
             fi
           } > release-notes.md
           gh release create "$TAG" release-out/* \
             --draft --verify-tag --title "Folio $VERSION" --notes-file release-notes.md
-          gh release edit "$TAG" --draft=false --latest
       - name: Remove signing files
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/play.json" apps/mobile/androidApp/google-services.json
+
+  # Adds the installers to the draft and makes it public. No secrets here, and no code of the app or its dependencies runs.
+  publish:
+    needs: [verify, desktop, sign-mac, check-mac, release]
+    # Skipped: the desktop app did not change. Failed or cancelled: the draft waits, as nothing can be added once it is public.
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && needs.release.result == 'success'
+      && (needs.verify.outputs.desktop != 'true' || (needs.desktop.result == 'success' && needs.sign-mac.result == 'success' && needs.check-mac.result == 'success')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+      DESKTOP: ${{ needs.verify.outputs.desktop }}
+    steps:
+      - name: Get the Mac installers that passed
+        if: needs.verify.outputs.desktop == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: checked-mac-*
+          path: desktop-in
+          merge-multiple: true
+      - name: Get the Windows installer
+        if: needs.verify.outputs.desktop == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-windows
+          path: desktop-in
+          merge-multiple: true
+      - name: Put the installers beside the APK
+        run: |
+          set -euo pipefail
+          mkdir -p desktop-in release-out
+          if [ "$DESKTOP" = true ]; then
+            for end in mac-apple-silicon.dmg mac-intel.dmg windows.exe; do
+              [ -f "desktop-in/Folio-Desktop-${TAG#v}-$end" ] || { echo "::error::Missing the installer $end"; exit 1; }
+            done
+          fi
+          gh release download "$TAG" --pattern "Folio-${TAG#v}.apk" --dir release-out
+          find desktop-in -type f -name 'Folio-Desktop-*' -exec cp {} release-out/ \;
+          (cd release-out && sha256sum Folio-* | tee SHA256SUMS.txt)
+      - name: Attest build provenance of the installers
+        if: needs.verify.outputs.desktop == 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: release-out/Folio-Desktop-*
+      - name: Publish the GitHub Release
+        run: |
+          set -euo pipefail
+          # --clobber: a second try may find what the first one added.
+          find release-out -type f ! -name '*.apk' -exec gh release upload "$TAG" --clobber {} +
+          gh release edit "$TAG" --draft=false --latest

@@ -260,7 +260,7 @@ The APK is left at `apps/mobile/androidApp/build/outputs/apk/release/androidApp-
    `google-services.json` is git-ignored, so without that last secret a CI release would ship with Analytics and Crashlytics inactive (and no Crashlytics mapping upload). The workflow refuses to build a release without it.
 
 3. **Play Console.** The service account from Step 7 must be invited with *Release to testing tracks* (and *View app information*), and the first upload (Step 8) must already have been made by hand.
-4. **Immutable releases (recommended).** Settings → General → *Releases* → enable *Immutable releases*. The workflow creates the Release as a draft, attaches the files and only then publishes it, so it works with this setting.
+4. **Immutable releases (recommended).** Settings → General → *Releases* → enable *Immutable releases*. The workflow creates the Release as a draft, attaches the files and only then publishes it (the job `publish`), so it works with this setting.
 
 ### Releasing
 
@@ -271,7 +271,7 @@ The APK is left at `apps/mobile/androidApp/build/outputs/apk/release/androidApp-
    git tag -a vX.Y.Z -m "Folio X.Y.Z" && git push origin vX.Y.Z
    ```
 
-3. Open the run in the **Actions** tab and approve the `production` deployment. When it ends, the build is in Internal testing; test it and run `just play-promote`.
+3. Open the run in the **Actions** tab and approve the `production` deployment. When it ends, the build is in Internal testing; test it and run `just play-promote`. It does not wait for the desktop installers. The GitHub Release stays a draft until they are all in it (see `docs/roadmap/desktop-app.md`), or goes out at once when the desktop app did not change.
 
 Manual runs are always dry runs: the workflow refuses a manual run that is not, so a Google Play upload and a GitHub Release only come from a version tag. To try the whole build without publishing, run the workflow by hand (Actions → Release → Run workflow, branch `main`, `dry_run` on). It builds, signs and verifies, prints the APK SHA-256 and the certificate fingerprint, and uploads nothing to Google Play and creates no Release. It still waits for the `production` approval, because it uses the signing secrets.
 
