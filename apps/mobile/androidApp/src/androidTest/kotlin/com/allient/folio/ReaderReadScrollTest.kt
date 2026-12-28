@@ -49,7 +49,8 @@ class ReaderReadScrollTest {
 
     @Test fun oneFingerScrollsAfterALongPress() = inRead { scenario ->
         hold(.5f, .6f, 900)
-        assertScrolls(scenario, "after a long press")
+        // Below the word and its handles: the toolbar above it takes the touches it gets.
+        assertScrolls(scenario, "after a long press", from = .85f, to = .55f)
     }
 
     @Test fun oneFingerScrollsAfterTwoScrollsInARow() = inRead { scenario ->
