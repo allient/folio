@@ -1,7 +1,6 @@
-Folio 1.0.64
-- Die Bibliothek füllt jetzt die ganze Breite großer Bildschirme.
-- Starkes Zoomen auf großen Tablets beendet Folio nicht mehr.
-- Kleine Buchstaben verlieren bei leichtem Stift keine Teile mehr.
-- Neu: Webbereich neben der Notiz, Rechtschreibprüfung für Handschrift und Sync-Ordner für Syncthing.
-- Neu: Folio auf Türkisch. Die Suche im Notizbuch findet Handschrift.
-- Assistenten am Computer lesen Markierungen und schlagen Ergänzungen vor, wenn du es erlaubst.
+Folio 1.0.65
+- Neu: Einbände für Notizbücher: 178 Motive, einfarbig oder dein eigenes Bild.
+- Einbände sind auch in FolioDrop und in Folio für Mac und Windows zu sehen.
+- Neu: Nach einem Update zeigt Folio, was neu ist.
+- Das dunkle Design ist jetzt in jedem Fenster gut lesbar.
+- Neue Notizbücher merken sich die zuletzt gewählte Papierfarbe.

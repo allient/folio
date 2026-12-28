@@ -1,7 +1,6 @@
-Folio 1.0.64
-- La bibliothèque remplit toute la largeur des grands écrans.
-- Un zoom fort sur grande tablette ne ferme plus Folio.
-- Les petites lettres ne perdent plus de morceaux quand le stylet est léger.
-- Nouveau : panneau web à côté de la note, orthographe du manuscrit et dossier de synchronisation pour Syncthing.
-- Nouveau : Folio en turc. La recherche dans un carnet trouve le manuscrit.
-- Les assistants de l'ordinateur lisent les surlignages et suggèrent des ajouts, si vous l'autorisez.
+Folio 1.0.65
+- Nouveau : des couvertures pour vos carnets. Choisissez-en une parmi 178 ou utilisez votre image.
+- Elles s’affichent aussi dans FolioDrop et dans Folio pour Mac et Windows.
+- Nouveau : après une mise à jour, Folio présente les nouveautés.
+- Le thème sombre est désormais lisible dans toutes les fenêtres.
+- Les nouveaux carnets gardent la dernière couleur de papier choisie.

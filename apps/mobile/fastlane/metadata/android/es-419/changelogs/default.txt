@@ -1,7 +1,6 @@
-Folio 1.0.64
-- La biblioteca ahora llena todo el ancho en pantallas grandes.
-- Acercar mucho en una tablet grande ya no cierra Folio.
-- Las letras pequeñas ya no pierden trozos con trazo suave.
-- Nuevo: panel web junto a tu nota, ortografía para lo escrito a mano y carpeta de sincronización para Syncthing.
-- Nuevo: Folio en turco. Buscar en un cuaderno encuentra lo escrito a mano.
-- Los asistentes de tu computadora pueden leer subrayados y sugerir texto, si lo permites.
+Folio 1.0.65
+- Nuevo: portadas para tus cuadernos. Elige una de 178 o usa tu propia imagen.
+- Las portadas también se ven en FolioDrop y en Folio para Mac y Windows.
+- Nuevo: después de actualizar, Folio muestra las novedades.
+- El tema oscuro ahora se lee bien en todas las ventanas.
+- Los cuadernos nuevos recuerdan el último color de papel que elegiste.
