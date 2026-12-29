@@ -401,7 +401,6 @@
     <string name="about_lib_zstd">备份压缩</string>
     <string name="about_lib_rbush">用于擦除和选择墨迹的空间索引（移植到 Kotlin）</string>
     <string name="about_lib_lucide">图标（ISC）</string>
-    <string name="about_lib_haze">底部栏的毛玻璃效果</string>
     <string name="about_lib_geist">界面字体（SIL OFL）</string>
     <string name="about_footer">Folio 基于 Apache License 2.0 开源。由 Allient 出品。</string>
 
@@ -631,4 +630,7 @@
     <string name="whats_new_covers_existing">已有的笔记本也可以添加封面：点按卡片上的 ▾，再选“添加封面”。</string>
     <string name="whats_new_covers_own">可以用自己的照片或图片作封面。</string>
     <string name="whats_new_dark">深色主题：现在每个窗口都清晰易读，包括笔压曲线。</string>
+    <string name="library_show_inside">显示“%1$s”中的内容</string>
+    <string name="library_hide_inside">隐藏“%1$s”中的内容</string>
+    <string name="library_column_size">大小</string>
 </resources>

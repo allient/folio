@@ -34,6 +34,8 @@ object FolioColors {
     // ---- Surfaces
     /** Screen background (the library, preferences, the area behind sheets). */
     val Background: Color get() = pick(0xFFECEEEF, 0xFF17191B)
+    /** The page of a tab on a wide screen, set into the [Background] that the rail and the header share. Not quite white: paper has to stand out on it. */
+    val Sheet: Color get() = pick(0xFFF8F9FA, 0xFF1F2225)
     /** Sidebar and navigation backgrounds. */
     val Sidebar: Color get() = pick(0xFFECEEEF, 0xFF17191B)
     /** Cards, sheets, dialogs, panels, menus: white in the light theme, a lighter charcoal in the dark one. */

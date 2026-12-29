@@ -85,24 +85,34 @@ private fun Modifier.resting(shape: Shape, elevation: Dp = 7.dp) = shadow(elevat
 
 /**
  * Draws [shape] at the size [modifier] gives it, with [content] as its page or cover. [read] (0 to 1) hangs a ribbon in a book
- * that has been started; [frame] outlines a chosen one.
+ * that has been started; [frame] outlines a chosen one. [small] is for a line of a list: corners in proportion, and no shadow,
+ * which the line would cut off.
  */
 @Composable
-fun DeskObject(shape: DeskShape, cloth: Color, modifier: Modifier = Modifier, read: Float = 0f, frame: Color? = null, content: @Composable BoxScope.() -> Unit) {
-    val corner = when (shape) {
-        DeskShape.Notebook -> RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 3.dp, bottomEnd = 3.dp)
-        DeskShape.Cover -> BookShape
-        DeskShape.Canvas -> RoundedCornerShape(16.dp)
-        DeskShape.Book -> RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp, topEnd = 5.dp, bottomEnd = 5.dp)
-        DeskShape.Sheets -> RoundedCornerShape(1.dp)
+fun DeskObject(shape: DeskShape, cloth: Color, modifier: Modifier = Modifier, read: Float = 0f, frame: Color? = null, small: Boolean = false, content: @Composable BoxScope.() -> Unit) {
+    val corner = when {
+        // In proportion to its size: a fixed corner made a pill of a canvas in a list.
+        shape == DeskShape.Canvas -> RoundedCornerShape(13)
+        small -> RoundedCornerShape(2.dp)
+        else -> when (shape) {
+            DeskShape.Notebook -> RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 3.dp, bottomEnd = 3.dp)
+            DeskShape.Cover -> BookShape
+            DeskShape.Book -> RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp, topEnd = 5.dp, bottomEnd = 5.dp)
+            else -> RoundedCornerShape(1.dp)
+        }
     }
-    val outline = if (frame != null) Modifier.border(3.dp, frame, corner) else Modifier
+    val outline = if (frame != null) Modifier.border(if (small) 2.dp else 3.dp, frame, corner) else Modifier
+    // White paper keeps its edge on a sheet that is nearly white.
+    val paper = if (frame != null) outline else Modifier.border(.75.dp, DeskPageEdge, corner)
+    val rest = if (small) Modifier else Modifier.resting(corner)
+    // How far the pages under the first one show.
+    val step = if (small) 1.dp else 2.dp
     Box(modifier) {
         when (shape) {
             DeskShape.Notebook -> {
                 // The edges of the pages under the open one, showing at the right.
-                Box(Modifier.fillMaxSize().padding(start = 6.dp).offset(x = 3.dp).padding(vertical = 2.dp).background(DeskPageEdge, corner))
-                Row(Modifier.fillMaxSize().resting(corner).clip(corner).background(Color.White).then(outline)) {
+                Box(Modifier.fillMaxSize().padding(start = 6.dp).offset(x = step * 1.5f).padding(vertical = step).background(DeskPageEdge, corner))
+                Row(Modifier.fillMaxSize().then(rest).clip(corner).background(Color.White).then(paper)) {
                     Spine(cloth, Modifier.weight(SPINE).fillMaxHeight())
                     Box(Modifier.weight(1f).fillMaxHeight(), content = content)
                 }
@@ -111,17 +121,17 @@ fun DeskObject(shape: DeskShape, cloth: Color, modifier: Modifier = Modifier, re
                 content()
                 if (frame != null) Box(Modifier.matchParentSize().then(outline))
             }
-            DeskShape.Canvas -> Box(Modifier.fillMaxSize().resting(corner).clip(corner).background(Color.White).then(outline), content = content)
-            DeskShape.Book -> Box(Modifier.fillMaxSize().resting(corner).clip(corner).background(cloth).then(outline).drawWithContent {
+            DeskShape.Canvas -> Box(Modifier.fillMaxSize().then(rest).clip(corner).background(Color.White).then(paper), content = content)
+            DeskShape.Book -> Box(Modifier.fillMaxSize().then(rest).clip(corner).background(cloth).then(outline).drawWithContent {
                 drawContent()
                 // The hinge of a bound cover: a darker roll at the spine and a thin light beside it.
                 val hinge = size.width * .06f
                 drawRect(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = .28f), Color.White.copy(alpha = .16f), Color.Black.copy(alpha = .16f), Color.Transparent), 0f, hinge * 1.6f), size = Size(hinge * 1.6f, size.height))
             }, content = content)
             DeskShape.Sheets -> {
-                Box(Modifier.fillMaxSize().offset(4.dp, 4.dp).resting(corner, 3.dp).background(DeskPageEdge, corner))
-                Box(Modifier.fillMaxSize().offset(2.dp, 2.dp).background(Color(0xFFF1F2F2), corner).border(.5.dp, DeskPageEdge, corner))
-                Box(Modifier.fillMaxSize().resting(corner, 4.dp).clip(corner).background(Color.White).then(outline), content = content)
+                Box(Modifier.fillMaxSize().offset(step * 2, step * 2).then(if (small) Modifier else Modifier.resting(corner, 3.dp)).background(DeskPageEdge, corner))
+                Box(Modifier.fillMaxSize().offset(step, step).background(Color(0xFFF1F2F2), corner).border(.5.dp, DeskPageEdge, corner))
+                Box(Modifier.fillMaxSize().then(if (small) Modifier else Modifier.resting(corner, 4.dp)).clip(corner).background(Color.White).then(paper), content = content)
             }
         }
         if (read > 0f && read < 1f) Ribbon(Modifier.align(Alignment.TopEnd).padding(end = 12.dp).width(11.dp).fillMaxHeight(.2f + .5f * read))

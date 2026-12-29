@@ -25,7 +25,7 @@ class FolioColorsTest {
     @Test
     fun darkSurfacesAreDarkAndTextIsLight() {
         FolioColors.dark = true
-        for (surface in listOf(FolioColors.Background, FolioColors.Sidebar, FolioColors.Surface, FolioColors.SurfaceRaised, FolioColors.Tile, FolioColors.Desk, FolioColors.Well))
+        for (surface in listOf(FolioColors.Background, FolioColors.Sheet, FolioColors.Sidebar, FolioColors.Surface, FolioColors.SurfaceRaised, FolioColors.Tile, FolioColors.Desk, FolioColors.Well))
             assertTrue(luminance(surface) < .12f, "dark surface too bright: $surface")
         for (text in listOf(FolioColors.Ink, FolioColors.Muted, FolioColors.ChromeMuted))
             assertTrue(luminance(text) > .35f, "dark text too dim: $text")
@@ -42,6 +42,7 @@ class FolioColorsTest {
             assertTrue(contrast(FolioColors.Ink, FolioColors.Well) >= 7f, "ink on a chosen row, dark=$dark")
             assertTrue(contrast(FolioColors.ChromeMuted, FolioColors.Background) >= 4.5f, "chrome muted on background, dark=$dark")
             assertTrue(contrast(FolioColors.OnMarker, FolioColors.Marker) >= 7f, "ink on the marker")
+            assertTrue(contrast(FolioColors.Muted, FolioColors.Sheet) >= 4.5f, "muted on the sheet, dark=$dark")
             assertTrue(contrast(FolioColors.Muted, FolioColors.Background) >= 4.5f, "muted on background, dark=$dark")
             for (dot in listOf(FolioColors.Online, FolioColors.Offline)) for (surface in listOf(FolioColors.Sidebar, FolioColors.Surface)) assertTrue(contrast(dot, surface) >= 3f, "connection dot, dark=$dark")
         }
@@ -92,7 +93,7 @@ class FolioColorsTest {
 
     @Test
     fun everyTokenChangesWithTheTheme() {
-        fun tokens() = listOf(FolioColors.Background, FolioColors.Sidebar, FolioColors.Surface, FolioColors.SurfaceRaised, FolioColors.Tile,
+        fun tokens() = listOf(FolioColors.Background, FolioColors.Sheet, FolioColors.Sidebar, FolioColors.Surface, FolioColors.SurfaceRaised, FolioColors.Tile,
             FolioColors.AccentSoft, FolioColors.Desk, FolioColors.Well, FolioColors.Ink, FolioColors.Muted, FolioColors.Hairline, FolioColors.Line, FolioColors.ChromeLine, FolioColors.Online, FolioColors.Offline,
             FolioColors.Disabled, FolioColors.ToolEdge, FolioColors.SwatchLine, FolioColors.SwatchChosen, FolioColors.PageFrame, FolioColors.PageFrameStrong, FolioColors.SageText,
             FolioColors.OnInkAccent, FolioColors.DangerStrong, FolioColors.Recording, FolioColors.Attention, FolioColors.Idle, FolioColors.FavouriteSoft)

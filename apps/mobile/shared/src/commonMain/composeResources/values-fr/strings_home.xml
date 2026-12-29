@@ -435,7 +435,6 @@
     <string name="about_lib_zstd">Compression des sauvegardes</string>
     <string name="about_lib_rbush">Index spatial pour effacer et sélectionner l\'encre (porté en Kotlin)</string>
     <string name="about_lib_lucide">Icônes (ISC)</string>
-    <string name="about_lib_haze">Verre dépoli de la barre du bas</string>
     <string name="about_lib_geist">Police de l'interface (SIL OFL)</string>
     <string name="about_footer">Folio est open source sous licence Apache 2.0. Créé par Allient.</string>
 
@@ -665,4 +664,7 @@
     <string name="whats_new_covers_existing">Vos carnets existants peuvent aussi en avoir une : ▾ sur la carte, puis Ajouter une couverture.</string>
     <string name="whats_new_covers_own">Utilisez une photo ou une image à vous comme couverture.</string>
     <string name="whats_new_dark">Thème sombre : toutes les fenêtres sont maintenant faciles à lire, y compris les courbes de pression du stylet.</string>
+    <string name="library_show_inside">Afficher le contenu de %1$s</string>
+    <string name="library_hide_inside">Masquer le contenu de %1$s</string>
+    <string name="library_column_size">Taille</string>
 </resources>

@@ -23,12 +23,9 @@ kotlinxCoroutines = "1.10.2"
 jna = "5.17.0"
 jmdns = "3.6.5"
 lucide = "2.2.1"
-haze = "2.2.0"
 material3 = "1.13.0"
 
 [libraries]
-haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
-haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "haze" }
 androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "androidx-sqlite" }
 zstd-kmp-okio = { module = "com.squareup.zstd:zstd-kmp-okio", version.ref = "zstdKmp" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }

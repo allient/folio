@@ -70,8 +70,6 @@ import com.allient.folio.infinitePaperPatternName
 import com.allient.folio.templateCategoryName
 import com.allient.folio.templateHeading
 import com.allient.folio.templateName
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import knotes.shared.generated.resources.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -98,7 +96,7 @@ private val mainScreens = setOf("home", "search", "today", "trash", "preferences
 private val segments = listOf("all" to Res.string.home_segment_all, "notes" to Res.string.home_segment_notes, "canvas" to Res.string.home_segment_canvas, "books" to Res.string.home_segment_books)
 
 private sealed interface Entry { val key: String; val title get() = ""; val changed get() = 0L; val created get() = 0L; val opened get() = 0L; val type get() = "" }
-private data class FolderEntry(val folder: NoteFolder?, val detail: String) : Entry { override val key get() = "folder:${folder?.id ?: "root"}" }
+private data class FolderEntry(val folder: NoteFolder?) : Entry { override val key get() = "folder:${folder?.id ?: "root"}" }
 private data class NoteEntry(val note: HomeNotebook) : Entry {
     override val key get() = "note:${note.id}"; override val title get() = note.title; override val changed get() = note.updatedAt
     override val created get() = note.createdAt; override val opened get() = note.openedAt; override val type get() = if (note.infinite) "canvas" else "notes"
@@ -197,6 +195,8 @@ fun NotebookHome(
     var fabMenu by remember { mutableStateOf(false) }
     var newBoard by remember { mutableStateOf(false) }
     var selecting by rememberSaveable { mutableStateOf(false) }
+    /** The folders unfolded in the list. */
+    var unfolded by rememberSaveable(saver = listSaver<MutableState<Set<String>>, String>({ it.value.toList() }, { mutableStateOf(it.toSet()) })) { mutableStateOf(setOf()) }
     var selected by rememberSaveable(saver = listSaver<MutableState<Set<String>>, String>({ it.value.toList() }, { mutableStateOf(it.toSet()) })) { mutableStateOf(setOf()) }
     var bulkMove by rememberSaveable { mutableStateOf(false) }
     var bulkDelete by rememberSaveable { mutableStateOf(false) }
@@ -273,7 +273,8 @@ fun NotebookHome(
         draftName = if (infinite) nextCanvasName else nextNotebookName; selection = "blank"; infiniteCanvas = infinite; infinitePattern = InfinitePaper().template
         paperColor = newNoteMemory.startColour(com.allient.folio.FolioColors.dark); paperPicked = newNoteMemory.picked; pageSize = newNoteMemory.sizeId; landscape = newNoteMemory.landscape; sheetTab = "General"; cover = ""; coverOpen = false; screen = "create"
     }
-    val bounds = remember { mutableStateMapOf<String, Rect>() }
+    // Plain, not Compose state: they change on every frame of a scroll and are only read while a note is dragged.
+    val bounds = remember { mutableMapOf<String, Rect>() }
     var dragId by remember { mutableStateOf<String?>(null) }
     var dragPoint by remember { mutableStateOf(Offset.Zero) }
     var rootOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -314,20 +315,39 @@ fun NotebookHome(
         val items = countLabel(folderCount(id))
         return if (subfolders == 0) items else pluralStringResource(Res.plurals.home_folder_detail, subfolders, subfolders, items)
     }
+    fun sortedFolders(list: List<NoteFolder>): List<NoteFolder> =
+        when (preferences.sort) { HomeSort.Name, HomeSort.Type -> list.sortedBy { it.name.lowercase() }; HomeSort.Edited -> list.sortedByDescending { latest(it.id) }; else -> list }
     val folderMatches = (when {
         view != HomeView.Home || tag != null -> emptyList()
         else -> folders.filter { folders.parentOf(it) == folderId }
-    }).let { list ->
-        when (preferences.sort) { HomeSort.Name, HomeSort.Type -> list.sortedBy { it.name.lowercase() }; HomeSort.Edited -> list.sortedByDescending { latest(it.id) }; else -> list }
-    }
+    }).let(::sortedFolders)
+    fun documents(notes: List<HomeNotebook>, books: List<HomeBook>): List<Entry> = (notes.filter { if (it.infinite) showCanvas else showNotes }.map(::NoteEntry) + (if (showBooks) books.map(::BookEntry) else emptyList()))
+        .sortedFor(preferences.sort, recent, { it.title }, { it.changed }, { it.created }, { it.type }, { it.opened })
     val sections = buildList {
-        if (folderId != null && dragArmedId != null) add(Section("parent", stringResource(Res.string.home_section_move_out), listOf(FolderEntry(null, stringResource(Res.string.home_drop_to_move_out)))))
-        if (folderMatches.isNotEmpty()) add(Section("folders", stringResource(Res.string.home_section_folders), folderMatches.map { FolderEntry(it, folderDetail(it.id)) }))
+        if (folderId != null && dragArmedId != null) add(Section("parent", stringResource(Res.string.home_section_move_out), listOf(FolderEntry(null))))
+        if (folderMatches.isNotEmpty()) add(Section("folders", stringResource(Res.string.home_section_folders), folderMatches.map(::FolderEntry)))
         // Everything else is one grid: what a thing is shows in its shape, so it needs no shelf of its own.
-        val documents = noteMatches.filter { if (it.infinite) showCanvas else showNotes }.map(::NoteEntry) + (if (showBooks) bookMatches.map(::BookEntry) else emptyList())
-        if (documents.isNotEmpty()) add(Section("documents", "", documents.sortedFor(preferences.sort, recent, { it.title }, { it.changed }, { it.created }, { it.type }, { it.opened })))
+        val documents = documents(noteMatches, bookMatches)
+        if (documents.isNotEmpty()) add(Section("documents", "", documents))
     }
-    val selectableKeys = sections.filter { it.key != "parent" }.flatMap { section -> section.entries.map { it.key } }
+    val list = preferences.viewMode == "list"
+    // The list unfolds a folder in place. Recent, favourites and tags are flat: what they show can lie anywhere.
+    val rows: List<TreeRow<Entry>> = if (!list) emptyList() else {
+        val foldersIn = folders.groupBy { folders.parentOf(it) }
+        val notesIn = liveNotes.groupBy { placed(it.folderId) }; val booksIn = liveBooks.groupBy { placed(it.folderId) }
+        val inside: (String) -> List<Entry> = { id -> sortedFolders(foldersIn[id].orEmpty()).map(::FolderEntry) + documents(notesIn[id].orEmpty(), booksIn[id].orEmpty()) }
+        treeRows(sections.filter { it.key != "parent" }.flatMap { it.entries }, unfolded, { (it as? FolderEntry)?.folder?.id }, { inside(it).isNotEmpty() }, inside)
+    }
+    /** Folding a folder also lets go of what was ticked in it: nothing out of sight is moved or deleted. */
+    val fold: (String) -> Unit = { id ->
+        if (id !in unfolded) unfolded = unfolded + id
+        else {
+            val hidden = folders.withSubfolders(setOf(id))
+            val lost = hidden.minus(id).map { "folder:$it" } + liveNotes.filter { placed(it.folderId) in hidden }.map { "note:${it.id}" } + liveBooks.filter { placed(it.folderId) in hidden }.map { "book:${it.id}" }
+            unfolded = unfolded - id; selected = selected - lost.toSet()
+        }
+    }
+    val selectableKeys = if (list) rows.map { it.item.key } else sections.filter { it.key != "parent" }.flatMap { section -> section.entries.map { it.key } }
     val trashItems = buildList {
         settings.folders.filter { it.deletedAt > 0 }.forEach { add(TrashItem("folder", it.id, it.name, stringResource(Res.string.home_type_folder), it.deletedAt)) }
         notebooks.filter { it.deletedAt > 0 }.forEach { add(TrashItem("note", it.id, it.title, if (it.infinite) stringResource(Res.string.home_type_canvas) else pluralStringResource(Res.plurals.home_type_notebook_pages, it.pageCount, it.pageCount), it.deletedAt)) }
@@ -378,16 +398,16 @@ fun NotebookHome(
         val bottomSpace = if (bottomBar) BottomBarHeight + 24.dp else 40.dp
         val tabs = HomeTab.shown(today != null)
         val onTab: (HomeTab) -> Unit = { tab -> if (tab == HomeTab.Search && screen == "search") searchFocus++ else go(tab.id) }
-        val behindBar = rememberHazeState()
-        Row(if (bottomBar) Modifier.fillMaxSize().hazeSource(behindBar) else Modifier.fillMaxSize()) {
-            if (railShown) HomeRail(tabs, HomeTab.of(screen), onTab) { createButton() }
+        CompositionLocalProvider(LocalRail provides railShown) {
+        Row(Modifier.fillMaxSize()) {
+            if (railShown) HomeRail(tabs, HomeTab.of(screen), onTab)
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                if (screen == "home") banner?.invoke()
+                if (screen == "home" && !rail) banner?.invoke()
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (if (screen == "today" && today == null) "home" else screen) {
                     "today" -> if (today != null) TodayScreen(today, liveNotes, liveBooks, folders, thumbnail, bookCover,
                         onExam = { id, day -> onSettingsChange(settings.copy(folders = settings.folders.map { if (it.id == id) it.copy(exam = day) else it })) },
-                        bottomSpace = bottomSpace, mark = !rail)
+                        bottomSpace = bottomSpace)
                     "search" -> SearchScreen(search, { search = it }, searchFocus, folders, liveNotes, liveBooks, if (onOpenBoard == null) emptyList() else boards,
                         forYou = remember(folders, liveNotes, liveBooks, today?.today) { LibrarySearch.forYou(folders, liveNotes, liveBooks, now(), today?.today ?: 0) },
                         recent = preferences.recentSearches, onRecent = { if (it != preferences.recentSearches) onPreferencesChange(preferences.copy(recentSearches = it)) },
@@ -416,7 +436,7 @@ fun NotebookHome(
                             FoundKind.Board -> onOpenBoard?.invoke(id)
                             else -> onOpen(id)
                         } },
-                        bottomSpace = bottomSpace, mark = !rail, onHandwriting = if (preferences.searchHandwriting) null else ({ go("preferences") }))
+                        bottomSpace = bottomSpace, onHandwriting = if (preferences.searchHandwriting) null else ({ go("preferences") }))
                     "hub", "hub-create" -> TemplateHub(settings, onSettingsChange, templatePreview, onBack = { changeScreen(if (screen == "hub-create") "create" else "home") }, onUse = { id ->
                         selection = id; infiniteCanvas = false
                         if (draftName.isBlank()) draftName = nextNotebookName
@@ -445,10 +465,12 @@ fun NotebookHome(
                             else -> settings.folders.firstOrNull { it.id == item.id }?.let { FolderArtwork(it.color, it.style, Modifier.fillMaxWidth(.85f).aspectRatio(1.35f)) }
                         }
                     }, onBack = { changeScreen("home") }, onRestore = { onRestore(it.kind, it.id) }, onDelete = { onDeleteForever(it.kind, setOf(it.id)) }, onEmpty = onEmptyTrash, bottomSpace = bottomSpace)
-                    "preferences" -> PreferencesScreen(preferences, onPreferencesChange, version = appVersion, onOpenAbout = { changeScreen("about") }, bottomSpace = bottomSpace, mark = !rail, onOpenBackup = onOpenSettings, onOpenFolderSync = onOpenFolderSync, canLock = canLock, onOpenPen = onOpenPenSettings, onOpenComputer = onOpenComputer, onOpenBrowser = onOpenBrowser)
+                    "preferences" -> PreferencesScreen(preferences, onPreferencesChange, version = appVersion, onOpenAbout = { changeScreen("about") }, bottomSpace = bottomSpace, onOpenBackup = onOpenSettings, onOpenFolderSync = onOpenFolderSync, canLock = canLock, onOpenPen = onOpenPenSettings, onOpenComputer = onOpenComputer, onOpenBrowser = onOpenBrowser)
                     "about" -> AboutScreen(appVersion, bottomSpace, onBack = { changeScreen("preferences") })
                     else -> Column(Modifier.fillMaxSize()) {
-                        if (selecting) Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp).testTag("selection-bar"), verticalAlignment = Alignment.CenterVertically) {
+                        val kinds = (if (onOpenBoard != null) segments + ("boards" to Res.string.home_segment_live) else segments).map { (id, label) -> id to stringResource(label) }
+                        val pill: @Composable (Modifier) -> Unit = { modifier -> SegmentPill(kinds, segment, true, { segment = it; notice = null; if (it == "boards") viewName = HomeView.Home.name }, modifier) }
+                        if (selecting) Row(Modifier.fillMaxWidth().height(HeaderHeight).padding(horizontal = 8.dp).testTag("selection-bar"), verticalAlignment = Alignment.CenterVertically) {
                             // Phones get icon actions so the selected count keeps room next to five buttons.
                             if (compactBar) Box(Modifier.testTag("selection-cancel")) { HomeIconButton(Symbol.Close, stringResource(Res.string.home_cancel_selection), false, exitSelection, tag = "cancel-selection") }
                             else TextButton(onClick = exitSelection, modifier = Modifier.testTag("selection-cancel")) { Text(stringResource(Res.string.home_cancel), color = Ink) }
@@ -469,11 +491,9 @@ fun NotebookHome(
                             })
                             HomeIconButton(Symbol.Trash, stringResource(Res.string.home_delete_selected), false, { if (selected.isNotEmpty()) bulkDelete = true }, tag = "delete-selected")
                         } else {
-                            val kinds = (if (onOpenBoard != null) segments + ("boards" to Res.string.home_segment_live) else segments).map { (id, label) -> id to stringResource(label) }
                             val nested = currentFolder != null || (view != HomeView.Home && !global)
                             val heading = when { currentFolder != null -> currentFolder.name; tag != null -> "#$tag"; view == HomeView.Recent -> stringResource(Res.string.sidebar_recent); view == HomeView.Favorites -> stringResource(Res.string.sidebar_favorites); else -> stringResource(Res.string.nav_library) }
-                            val pill: @Composable (Modifier) -> Unit = { modifier -> SegmentPill(kinds, segment, true, { segment = it; notice = null; if (it == "boards") viewName = HomeView.Home.name }, modifier) }
-                            Row(Modifier.fillMaxWidth().height(72.dp).padding(start = if (tablet) 20.dp else 12.dp, end = if (tablet) 16.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().height(HeaderHeight).padding(start = if (tablet) 20.dp else 12.dp, end = if (tablet) 16.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                                 if (nested) HomeIconButton(Symbol.Back, stringResource(Res.string.home_back_to_library), false, { folderId = parentFolderId; viewName = HomeView.Home.name; dragArmedId = null; notice = null }, tag = "back-to-library")
                                 // The mark stands at the top left: here, or at the top of the rail.
@@ -525,8 +545,10 @@ fun NotebookHome(
                                     }
                                 }
                             }
-                            pill(Modifier.fillMaxWidth().padding(start = if (tablet) 14.dp else 6.dp, end = 12.dp, bottom = 8.dp))
                         }
+                        PageSheet {
+                        if (rail) { Spacer(Modifier.height(4.dp)); banner?.invoke() }
+                        if (!selecting) pill(Modifier.fillMaxWidth().padding(start = if (tablet) 14.dp else 6.dp, end = 12.dp, top = if (rail) 4.dp else 0.dp, bottom = 8.dp))
                         if (searchMode == "tags") Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                             val chipColors = FilterChipDefaults.filterChipColors(selectedContainerColor = style.accent, selectedLabelColor = com.allient.folio.FolioColors.OnAccent, containerColor = com.allient.folio.FolioColors.Surface, labelColor = Ink)
                             FilterChip(colors = chipColors, selected = tag == null, onClick = { tag = null }, label = { Text(stringResource(Res.string.home_all_tags)) })
@@ -543,21 +565,21 @@ fun NotebookHome(
                             if (notice != null && dragArmedId == null) HomeIconButton(Symbol.Close, stringResource(Res.string.home_dismiss_message), false, { notice = null }, tag = "dismiss-message")
                         }
                         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                            val grid = preferences.viewMode != "list"
+                            val grid = !list
+                            val table = tableColumns(maxWidth)
                             val compact = maxWidth < 480.dp
-                            val pad = if (compact) 20.dp else 28.dp
+                            val pad = if (!grid) (if (compact) 4.dp else 14.dp) else if (compact) 20.dp else 28.dp
                             val gap = if (!grid) 12.dp else if (compact) 18.dp else 20.dp
                             val cards = libraryGrid(maxWidth, rail, tablet, 140.dp, pad, gap)
-                            val columns = if (grid) cards.columns else if (maxWidth >= 720.dp) 2 else 1
+                            val columns = if (grid) cards.columns else 1
                             if (segment == "boards" && onOpenBoard != null) BoardsGrid(boards,
-                                grid, columns, pad, gap, boardPreview, formatDate, onOpenBoard, onRenameBoard, onDeleteBoard)
-                            else {
+                                grid, columns, table, pad, gap, boardPreview, formatDate, onOpenBoard, onRenameBoard, onDeleteBoard)
+                            else Column(Modifier.fillMaxSize()) {
+                            if (table != null && rows.isNotEmpty()) TableHeader(table, preferences.sort.takeIf { !recent }, { onPreferencesChange(preferences.copy(sort = it)) }, Modifier.padding(horizontal = pad))
                             val gridState = rememberLazyGridState()
-                            LazyVerticalGrid(columns = GridCells.Fixed(columns), state = gridState, modifier = Modifier.fillMaxSize().testTag("notebook-grid"), contentPadding = PaddingValues(start = pad, end = pad, top = 4.dp, bottom = if (bottomBar) BottomBarHeight + 88.dp else 40.dp),
-                                horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(if (grid) 18.dp else 4.dp)) {
-                                sections.forEach { section ->
-                                    if (section.key == "parent") item(key = "header-${section.key}", span = { GridItemSpan(maxLineSpan) }) { SectionHeader(section.key, section.title) }
-                                    val entryTile: @Composable (Entry) -> Unit = { entry ->
+                            LazyVerticalGrid(columns = GridCells.Fixed(columns), state = gridState, modifier = Modifier.weight(1f).fillMaxWidth().testTag("notebook-grid"), contentPadding = PaddingValues(start = pad, end = pad, top = 4.dp, bottom = if (bottomBar) BottomBarHeight + 88.dp else if (rail && !selecting) 112.dp else 40.dp),
+                                horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(if (grid) 18.dp else 0.dp)) {
+                                    val entryTile: @Composable (Entry, TreeRow<Entry>?, Boolean) -> Unit = { entry, row, striped ->
                                         val mark = if (selecting && entry.key != "folder:root") entry.key in selected else null
                                         when (entry) {
                                             is FolderEntry -> {
@@ -565,29 +587,35 @@ fun NotebookHome(
                                                 val target = folder?.id ?: "root"
                                                 DisposableEffect(target) { onDispose { bounds.remove(target) } }
                                                 val openFolderLabel = stringResource(Res.string.home_open_folder, folder?.name ?: upName)
-                                                LibraryTile(grid, folder?.name ?: upName, entry.detail, stringResource(Res.string.home_options_for, folder?.name ?: upName), { if (folder != null) detailsFolderId = folder.id },
+                                                val detail = if (folder == null) stringResource(Res.string.home_drop_to_move_out) else folderDetail(folder.id)
+                                                val foldLabel = stringResource(if (row?.open == true) Res.string.library_hide_inside else Res.string.library_show_inside, folder?.name ?: upName)
+                                                val line = if (grid) null else ListLine(table, folder?.let { latest(it.id) }?.takeIf { it > 0 }?.let(formatDate).orEmpty(), if (folder == null) "" else countLabel(folderCount(folder.id)), stringResource(Res.string.home_type_folder),
+                                                    row?.depth ?: 0, row?.open?.takeIf { row.holds }, striped, foldLabel) { folder?.let { fold(it.id) } }
+                                                LibraryTile(line, folder?.name ?: upName, detail, stringResource(Res.string.home_options_for, folder?.name ?: upName), { if (folder != null) detailsFolderId = folder.id },
                                                     Modifier.onGloballyPositioned { bounds[target] = it.boundsInRoot() }
                                                         .combinedClickable(onClick = { if (selecting && folder != null) toggle(entry.key) else folderId = folder?.id ?: parentFolderId }, onLongClickLabel = stringResource(Res.string.home_folder_options),
                                                             onLongClick = { if (folder != null) detailsFolderId = folder.id })
                                                         .testTag("folder-$target").semantics { contentDescription = openFolderLabel },
                                                     mark, highlighted = dragId != null && bounds[target]?.contains(dragPoint) == true) {
-                                                    val covers = if (folder?.style == "mosaic") folderPreviews[folder.id].orEmpty() else emptyList()
+                                                    val covers = if (grid && folder?.style == "mosaic") folderPreviews[folder.id].orEmpty() else emptyList()
                                                     if (covers.isNotEmpty()) FolderMosaic(covers, itemPreview, Modifier.fillMaxSize().testTag("folder-cover-preview-$target"))
                                                     else FolderArtwork(folder?.color ?: "sage", folder?.style ?: "classic", if (grid) Modifier.fillMaxWidth().aspectRatio(1.35f) else Modifier.fillMaxWidth(.9f).aspectRatio(1.35f))
                                                 }
                                             }
                                             is NoteEntry -> {
                                                 val note = entry.note
-                                                var cardBounds by remember { mutableStateOf(Rect.Zero) }
+                                                val cardBounds = remember { arrayOf(Rect.Zero) }
                                                 val openLabel = stringResource(Res.string.home_open_item, note.title)
                                                 val pages = if (note.infinite) stringResource(Res.string.home_infinite_badge) else pluralStringResource(Res.plurals.home_page_count, note.pageCount, note.pageCount)
-                                                LibraryTile(grid, note.title, if (grid) note.dateLabel else "${note.dateLabel} · $pages", stringResource(Res.string.home_options_for, note.title), { detailsNoteId = note.id },
-                                                    Modifier.onGloballyPositioned { cardBounds = it.boundsInRoot() }
-                                                        .then(if (dragArmedId == note.id) Modifier.pointerInput(note.id, folderId, folders) {
+                                                val line = if (grid) null else ListLine(table, if (preferences.sort == HomeSort.Created) formatDate(note.createdAt) else note.dateLabel, if (note.infinite) "∞" else pages,
+                                                    stringResource(if (note.infinite) Res.string.home_type_canvas else Res.string.home_type_notebook), row?.depth ?: 0, striped = striped)
+                                                LibraryTile(line, note.title, if (grid) note.dateLabel else "${note.dateLabel} · $pages", stringResource(Res.string.home_options_for, note.title), { detailsNoteId = note.id },
+                                                    Modifier.onGloballyPositioned { cardBounds[0] = it.boundsInRoot() }
+                                                        .then(if (dragArmedId == note.id) Modifier.pointerInput(note.id, folderId, folders, unfolded) {
                                                             detectDragGestures(
-                                                                onDragStart = { local -> dragId = note.id; dragPoint = cardBounds.topLeft + local },
+                                                                onDragStart = { local -> dragId = note.id; dragPoint = cardBounds[0].topLeft + local },
                                                                 onDragEnd = {
-                                                                    val targets = folderMatches.map { it.id } + listOfNotNull("root".takeIf { folderId != null })
+                                                                    val targets = (if (grid) folderMatches.map { it.id } else rows.mapNotNull { (it.item as? FolderEntry)?.folder?.id }) + listOfNotNull("root".takeIf { folderId != null })
                                                                     val target = targets.firstOrNull { bounds[it]?.contains(dragPoint) == true }
                                                                     if (target != null) { onMove(note.id, if (target == "root") parentFolderId else target); notice = { stringResource(Res.string.home_notice_notebook_moved) } } else notice = { stringResource(Res.string.home_notice_no_folder) }
                                                                     dragId = null; dragArmedId = null
@@ -605,7 +633,9 @@ fun NotebookHome(
                                                 val book = entry.book
                                                 val progress = "${(book.progress * 100).roundToInt()}%"
                                                 val openLabel = stringResource(Res.string.home_open_item, book.title)
-                                                LibraryTile(grid, book.title, if (book.missing) stringResource(Res.string.home_book_missing) else if (grid) (if (book.page > 0) stringResource(Res.string.home_page_chip, book.page) + " " + stringResource(Res.string.home_page_of, book.pageCount) else if (book.progress >= .01f) progress else book.format.uppercase()) else stringResource(Res.string.home_book_list_detail, book.format.uppercase(), progress, book.dateLabel),
+                                                val line = if (grid) null else ListLine(table, if (book.missing) stringResource(Res.string.home_book_missing) else if (preferences.sort == HomeSort.Created) formatDate(book.createdAt) else book.dateLabel,
+                                                    if (book.format == "pdf") pluralStringResource(Res.plurals.home_page_count, book.pageCount, book.pageCount) else "–", book.format.uppercase(), row?.depth ?: 0, striped = striped)
+                                                LibraryTile(line, book.title, if (book.missing) stringResource(Res.string.home_book_missing) else if (grid) (if (book.page > 0) stringResource(Res.string.home_page_chip, book.page) + " " + stringResource(Res.string.home_page_of, book.pageCount) else if (book.progress >= .01f) progress else book.format.uppercase()) else stringResource(Res.string.home_book_list_detail, book.format.uppercase(), progress, book.dateLabel),
                                                     stringResource(Res.string.home_options_for, book.title), { detailsBookId = book.id },
                                                     Modifier.combinedClickable(onClick = { if (selecting) toggle(entry.key) else onOpenBook(book.id) }, onLongClickLabel = stringResource(Res.string.home_book_options),
                                                         onLongClick = { if (selecting) toggle(entry.key) else detailsBookId = book.id })
@@ -616,9 +646,12 @@ fun NotebookHome(
                                             }
                                         }
                                     }
-                                    items(section.entries, key = { it.key }) { entry -> entryTile(entry) }
+                                sections.filter { grid || it.key == "parent" }.forEach { section ->
+                                    if (section.key == "parent") item(key = "header-${section.key}", span = { GridItemSpan(maxLineSpan) }) { SectionHeader(section.key, section.title) }
+                                    items(section.entries, key = { it.key }, contentType = { it::class }) { entry -> entryTile(entry, null, false) }
                                     item(key = "gap-${section.key}", span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(4.dp)) }
                                 }
+                                itemsIndexed(rows, key = { _, row -> row.item.key }, contentType = { _, row -> row.item::class }) { index, row -> Box(Modifier.animateItem()) { entryTile(row.item, row, index % 2 == 1) } }
                                 if (sections.isEmpty()) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                                     Column(Modifier.fillMaxWidth().padding(vertical = 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text(stringResource(when {
@@ -637,15 +670,17 @@ fun NotebookHome(
                             if (newBoard) BoardNameDialog(stringResource(Res.string.boards_new_title), "", stringResource(Res.string.home_create), onDismiss = { newBoard = false }) { newBoard = false; onNewBoard(it) }
                         }
                         if (isSaving) Text(stringResource(Res.string.home_saving), Modifier.padding(horizontal = 24.dp, vertical = 4.dp), fontSize = 10.sp, lineHeight = 14.sp, color = Muted)
+                        }
                     }
                 }
                 }
             }
         }
-        if (bottomBar) {
-            HomeBottomBar(tabs, HomeTab.of(screen), behindBar, onTab, Modifier.align(Alignment.BottomCenter))
-            if (screen == "home") Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = BottomBarHeight + 16.dp)) { createButton() }
         }
+        if (bottomBar) {
+            HomeBottomBar(tabs, HomeTab.of(screen), onTab, Modifier.align(Alignment.BottomCenter))
+        }
+        if (screen == "home" && !selecting && (bottomBar || rail)) Box(Modifier.align(Alignment.BottomEnd).padding(end = if (rail) 24.dp else 16.dp, bottom = if (rail) 24.dp else BottomBarHeight + 16.dp)) { createButton() }
         if (dragId != null) Surface(Modifier.offset { IntOffset((dragPoint.x - rootOrigin.x).roundToInt(), (dragPoint.y - rootOrigin.y).roundToInt()) }.widthIn(max = 180.dp), shadowElevation = 6.dp, color = style.soft, shape = RoundedCornerShape(style.card)) {
             Text(notebooks.firstOrNull { it.id == dragId }?.title.orEmpty(), Modifier.padding(12.dp), fontSize = 12.sp, lineHeight = 16.sp)
         }
@@ -769,7 +804,8 @@ fun NotebookHome(
     }
     if (bulkMove) AlertDialog(onDismissRequest = { bulkMove = false }, title = { Text(stringResource(Res.string.home_move_to_folder)) }, text = {
         moveTargets(folders.withSubfolders(ids("folder"))) { target ->
-            ids("note").forEach { onMove(it, target) }; ids("book").forEach { onMoveBook(it, target) }
+            folders.movedAlone(ids("folder"), ids("note")) { id -> liveNotes.firstOrNull { it.id == id }?.folderId }.forEach { onMove(it, target) }
+            folders.movedAlone(ids("folder"), ids("book")) { id -> liveBooks.firstOrNull { it.id == id }?.folderId }.forEach { onMoveBook(it, target) }
             if (ids("folder").isNotEmpty()) onSettingsChange(settings.copy(folders = settings.folders.moveFolders(ids("folder"), target)))
             val name = folders.firstOrNull { it.id == target }?.name
             notice = { if (name != null) stringResource(Res.string.home_notice_moved_to, name) else stringResource(Res.string.home_notice_moved_to_main) }

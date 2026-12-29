@@ -60,7 +60,10 @@ class DialogThemeTest {
 
     private fun scroll(node: AccessibilityNodeInfo) {
         fun scrollable(n: AccessibilityNodeInfo): AccessibilityNodeInfo? = if (n.isScrollable) n else (0 until n.childCount).firstNotNullOfOrNull { n.getChild(it)?.let(::scrollable) }
-        scrollable(node)?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+        val page = scrollable(node) ?: return
+        // At the end it starts over, and each step comes to rest before the next look: a row passed in motion was never found again.
+        if (!page.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) while (page.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) Thread.sleep(500)
+        Thread.sleep(700)
     }
 
     private fun click(node: AccessibilityNodeInfo?) {
@@ -74,6 +77,8 @@ class DialogThemeTest {
     private fun find(wanted: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
         fun search(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? = when {
             node == null -> null
+            // Before Android 14 the cache cannot be cleared: a row scrolled into view was missing until its parent was read anew.
+            android.os.Build.VERSION.SDK_INT < 34 && !node.refresh() -> null
             wanted(node) -> node
             else -> (0 until node.childCount).firstNotNullOfOrNull { search(node.getChild(it)) }
         }

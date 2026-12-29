@@ -411,7 +411,6 @@
     <string name="about_lib_zstd">Compressão de backup</string>
     <string name="about_lib_rbush">Índice espacial para apagar e selecionar tinta (portado para Kotlin)</string>
     <string name="about_lib_lucide">Ícones (ISC)</string>
-    <string name="about_lib_haze">Vidro fosco da barra inferior</string>
     <string name="about_lib_geist">Fonte da interface (SIL OFL)</string>
     <string name="about_footer">O Folio é de código aberto sob a licença Apache 2.0. Feito pela Allient.</string>
 
@@ -640,4 +639,7 @@
     <string name="whats_new_covers_existing">Os cadernos que você já tem também podem ter capa: ▾ no cartão e depois Adicionar capa.</string>
     <string name="whats_new_covers_own">Use uma foto ou imagem sua como capa.</string>
     <string name="whats_new_dark">Tema escuro: todas as janelas ficaram fáceis de ler, inclusive as curvas de pressão da caneta.</string>
+    <string name="library_show_inside">Mostrar o conteúdo de %1$s</string>
+    <string name="library_hide_inside">Ocultar o conteúdo de %1$s</string>
+    <string name="library_column_size">Tamanho</string>
 </resources>

@@ -66,7 +66,7 @@ internal fun SearchScreen(
     folders: List<NoteFolder>, notes: List<HomeNotebook>, books: List<HomeBook>, boards: List<HomeBoard>, forYou: List<Suggested>,
     recent: List<String>, onRecent: (List<String>) -> Unit,
     thing: @Composable (FoundKind, String, Modifier) -> Unit, detail: @Composable (FoundKind, String) -> String,
-    onOpen: (FoundKind, String) -> Unit, bottomSpace: Dp, mark: Boolean,
+    onOpen: (FoundKind, String) -> Unit, bottomSpace: Dp,
     /** Opens the switch for handwriting; null when handwriting is searched already. */
     onHandwriting: (() -> Unit)?,
 ) {
@@ -89,21 +89,22 @@ internal fun SearchScreen(
         onOpen(what, id)
     }
     BoxWithConstraints(Modifier.fillMaxSize().testTag("search-page"), contentAlignment = Alignment.TopCenter) {
+        val rail = LocalRail.current
         val pad = if (maxWidth < 480.dp) 20.dp else 28.dp
         val columns = if (maxWidth >= 720.dp) 2 else 1
-        Column(Modifier.widthIn(max = 1040.dp).fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(start = pad, end = pad, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (mark) PageMark(Modifier.padding(end = 14.dp))
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.widthIn(max = 1040.dp).fillMaxWidth().then(if (rail) Modifier.height(HeaderHeight).padding(horizontal = pad) else Modifier.padding(start = pad, end = pad, top = 12.dp, bottom = 8.dp)), verticalAlignment = Alignment.CenterVertically) {
+                PageMark(Modifier.padding(end = 14.dp))
                 SearchField(query, onQuery, field, Modifier.weight(1f)) {
                     focusManager.clearFocus()
                     if (results?.near == false && results?.found?.isNotEmpty() == true) onRecent(LibrarySearch.remember(recent, asked))
                 }
             }
             val shown = results
-            when {
+            PageSheet { Box(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 1040.dp).fillMaxSize().padding(top = if (rail) 12.dp else 0.dp)) { when {
                 asked.isEmpty() -> SearchStart(folders, notes, forYou, recent, onRecent, { onQuery(it); focusManager.clearFocus() }, thing, open, pad, bottomSpace)
                 shown != null -> Results(shown, kind, { kind = it }, thing, detail, open, pad, columns, bottomSpace, onHandwriting)
-            }
+            } } }
         }
     }
 }

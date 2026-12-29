@@ -418,7 +418,6 @@
     <string name="about_lib_zstd">Komprimierung der Sicherungen</string>
     <string name="about_lib_rbush">Räumlicher Index zum Radieren und Auswählen von Tinte (nach Kotlin portiert)</string>
     <string name="about_lib_lucide">Symbole (ISC)</string>
-    <string name="about_lib_haze">Milchglas der unteren Leiste</string>
     <string name="about_lib_geist">Schriftart der Oberfläche (SIL OFL)</string>
     <string name="about_footer">Folio ist Open Source unter der Apache License 2.0. Entwickelt von Allient.</string>
 
@@ -648,4 +647,7 @@
     <string name="whats_new_covers_existing">Auch vorhandene Notizbücher können einen bekommen: ▾ auf der Karte, dann Einband hinzufügen.</string>
     <string name="whats_new_covers_own">Nimm ein eigenes Foto oder Bild als Einband.</string>
     <string name="whats_new_dark">Dunkles Design: Jedes Fenster ist jetzt gut lesbar, auch die Druckkurven des Stifts.</string>
+    <string name="library_show_inside">Inhalt von %1$s anzeigen</string>
+    <string name="library_hide_inside">Inhalt von %1$s ausblenden</string>
+    <string name="library_column_size">Größe</string>
 </resources>

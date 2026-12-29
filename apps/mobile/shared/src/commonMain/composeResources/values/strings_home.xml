@@ -418,7 +418,6 @@
     <string name="about_lib_zstd">Backup compression</string>
     <string name="about_lib_rbush">Spatial index for erasing and selecting ink (ported to Kotlin)</string>
     <string name="about_lib_lucide">Icons (ISC)</string>
-    <string name="about_lib_haze">Frosted glass of the bottom bar</string>
     <string name="about_lib_geist">Interface typeface (SIL OFL)</string>
     <string name="about_footer">Folio is open source under the Apache License 2.0. Made by Allient.</string>
 
@@ -648,4 +647,7 @@
     <string name="whats_new_covers_existing">Notebooks you already have can get one too: ▾ on the card, then Add cover.</string>
     <string name="whats_new_covers_own">Use a photo or a picture of your own as a cover.</string>
     <string name="whats_new_dark">Dark theme: every window is now easy to read, the pen pressure curves too.</string>
+    <string name="library_show_inside">Show what is in %1$s</string>
+    <string name="library_hide_inside">Hide what is in %1$s</string>
+    <string name="library_column_size">Size</string>
 </resources>

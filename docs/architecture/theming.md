@@ -12,6 +12,7 @@ Every interface colour is a token in `shared/.../FolioColors.kt`, with its light
 | Token | Light | Dark | Used for |
 |---|---|---|---|
 | `Background` | `#ECEEEF` | `#17191B` | screens |
+| `Sheet` | `#F8F9FA` | `#1F2225` | the page of a tab beside the navigation rail; the rail and header around it are `Background` |
 | `Sidebar` | `#ECEEEF` | `#17191B` | sidebar, navigation |
 | `Surface` | white | `#232629` | cards, sheets, dialogs, menus, editor panels |
 | `SurfaceRaised` | `#F3F4F5` | `#2B2E31` | fields, chips, pressed rows |

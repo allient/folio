@@ -418,7 +418,6 @@
     <string name="about_lib_zstd">बैकअप कंप्रेशन</string>
     <string name="about_lib_rbush">स्याही मिटाने और चुनने के लिए स्थानिक इंडेक्स (Kotlin में पोर्ट किया गया)</string>
     <string name="about_lib_lucide">आइकॉन (ISC)</string>
-    <string name="about_lib_haze">नीचे की पट्टी का धुंधला काँच</string>
     <string name="about_lib_geist">इंटरफ़ेस टाइपफ़ेस (SIL OFL)</string>
     <string name="about_footer">Folio, Apache License 2.0 के तहत ओपन सोर्स है। Allient द्वारा बनाया गया।</string>
 
@@ -648,4 +647,7 @@
     <string name="whats_new_covers_existing">पहले से मौजूद नोटबुक में भी कवर लगा सकते हैं: कार्ड पर ▾, फिर कवर जोड़ें।</string>
     <string name="whats_new_covers_own">अपनी फ़ोटो या तस्वीर को कवर बनाएँ।</string>
     <string name="whats_new_dark">गहरी थीम: अब हर विंडो आसानी से पढ़ी जा सकती है, पेन के दबाव कर्व भी।</string>
+    <string name="library_show_inside">%1$s की सामग्री दिखाएँ</string>
+    <string name="library_hide_inside">%1$s की सामग्री छिपाएँ</string>
+    <string name="library_column_size">आकार</string>
 </resources>

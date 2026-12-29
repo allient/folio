@@ -50,12 +50,13 @@ import com.composables.icons.lucide.Sparkles
 
 @Composable
 internal fun ScreenHeader(title: String, onBack: () -> Unit, trailing: @Composable RowScope.() -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(if (LocalRail.current) HeaderHeight else 64.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         HomeIconButton(Symbol.Back, stringResource(Res.string.home_back_to_library), false, onBack, tag = "back-to-library")
         Text(title, Modifier.weight(1f).padding(start = 4.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = HomeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
         trailing()
     }
-    HorizontalDivider(color = HomeHairline)
+    // Beside the rail the sheet's edge parts them.
+    if (!LocalRail.current) HorizontalDivider(color = HomeHairline)
 }
 
 @Composable
@@ -75,6 +76,7 @@ internal fun TrashScreen(
         ScreenHeader(stringResource(Res.string.home_trash_title), onBack) {
             TextButton(onClick = { confirmEmpty = true }, enabled = items.isNotEmpty(), modifier = Modifier.testTag("trash-empty")) { Text(stringResource(Res.string.home_trash_empty_action), color = if (items.isNotEmpty()) HomeDanger else HomeMuted) }
         }
+        PageSheet {
         Text(retentionText(retentionDays), Modifier.padding(horizontal = 24.dp, vertical = 14.dp), fontSize = 13.sp, color = HomeMuted)
         if (items.isEmpty()) Column(Modifier.fillMaxWidth().padding(top = 80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             HomeSymbol(Symbol.Trash, Modifier.size(44.dp), tint = HomeLine)
@@ -107,6 +109,7 @@ internal fun TrashScreen(
                 }
             }
           }
+        }
         }
     }
     confirmDelete?.let { item -> AlertDialog(onDismissRequest = { confirmDelete = null }, title = { Text(stringResource(Res.string.home_delete_permanently_title)) },
@@ -219,17 +222,17 @@ private fun AccentSwatches(selected: String, onSelect: (String) -> Unit) {
 }
 
 @Composable
-internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreferences) -> Unit, version: String, onOpenAbout: () -> Unit, bottomSpace: Dp, mark: Boolean, onOpenBackup: () -> Unit, onOpenPen: (() -> Unit)? = null, onOpenComputer: (() -> Unit)? = null, onOpenBrowser: (() -> Unit)? = null,
+internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreferences) -> Unit, version: String, onOpenAbout: () -> Unit, bottomSpace: Dp, onOpenBackup: () -> Unit, onOpenPen: (() -> Unit)? = null, onOpenComputer: (() -> Unit)? = null, onOpenBrowser: (() -> Unit)? = null,
     onOpenFolderSync: (() -> Unit)? = null, canLock: Boolean = false) {
     val style = LocalHomeStyle.current
     var confirmReset by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(HomeBackground).testTag("preferences-screen")) {
         // One of the tabs, so it has the library's large title and no way back.
-        Row(Modifier.fillMaxWidth().height(72.dp).padding(horizontal = if (mark) 28.dp else 26.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (mark) PageMark(Modifier.padding(end = 12.dp))
+        Row(Modifier.fillMaxWidth().height(HeaderHeight).padding(horizontal = if (LocalRail.current) 26.dp else 28.dp), verticalAlignment = Alignment.CenterVertically) {
+            PageMark(Modifier.padding(end = 12.dp))
             Text(stringResource(Res.string.prefs_title), Modifier.semantics { heading() }, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-.5).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = HomeInk)
         }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = bottomSpace), horizontalAlignment = Alignment.CenterHorizontally) {
+        PageSheet { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = bottomSpace), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
                 PreferenceGroup(stringResource(Res.string.prefs_group_general)) {
                     val languages = listOf("" to stringResource(Res.string.pref_language_system)) + com.allient.folio.AppLanguages.supported.map { it.tag to it.nativeName }
@@ -327,7 +330,7 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
                 TextButton(onClick = { confirmReset = true }, modifier = Modifier.padding(top = 24.dp).heightIn(min = 48.dp).testTag("pref-reset"),
                     shape = RoundedCornerShape(style.item)) { Text(stringResource(Res.string.prefs_reset), color = HomeDanger) }
             }
-        }
+        } }
     }
     if (confirmReset) AlertDialog(onDismissRequest = { confirmReset = false }, title = { Text(stringResource(Res.string.prefs_reset_title)) },
         text = { Text(stringResource(Res.string.prefs_reset_text)) },
@@ -354,7 +357,7 @@ internal fun AboutScreen(version: String, bottomSpace: Dp, onBack: () -> Unit) {
     val libraries = listOf("Jetpack Ink" to stringResource(Res.string.about_lib_ink), "PDFium" to stringResource(Res.string.about_lib_pdfium), "PdfBox-Android" to stringResource(Res.string.about_lib_pdfbox),
         "Readium" to stringResource(Res.string.about_lib_readium), "ML Kit Text Recognition" to stringResource(Res.string.about_lib_mlkit), "ML Kit Digital Ink and Language ID" to stringResource(Res.string.about_lib_mlkit_ink), "Zstandard (zstd-jni)" to stringResource(Res.string.about_lib_zstd),
         "RBush, quickselect" to stringResource(Res.string.about_lib_rbush),
-        "Lucide" to stringResource(Res.string.about_lib_lucide), "Haze" to stringResource(Res.string.about_lib_haze), "Geist" to stringResource(Res.string.about_lib_geist),
+        "Lucide" to stringResource(Res.string.about_lib_lucide), "Geist" to stringResource(Res.string.about_lib_geist),
         "Excalifont, Caveat, Kalam…" to stringResource(Res.string.about_lib_hand_fonts), "Unicode CLDR" to stringResource(Res.string.about_lib_cldr))
     @Composable fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
         Text(title, Modifier.padding(top = 28.dp, bottom = 10.dp), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = HomeInk)
@@ -362,7 +365,7 @@ internal fun AboutScreen(version: String, bottomSpace: Dp, onBack: () -> Unit) {
     }
     Column(Modifier.fillMaxSize().background(HomeBackground).testTag("about-screen")) {
         ScreenHeader(stringResource(Res.string.about_title), onBack)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 20.dp, bottom = bottomSpace), horizontalAlignment = Alignment.CenterHorizontally) {
+        PageSheet { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 20.dp, bottom = bottomSpace), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 680.dp).fillMaxWidth()) {
                 // Small "Made at Allient" badge, like the one in the README; opens allient.io inside the app.
                 val openAllientLabel = stringResource(Res.string.about_open_allient)
@@ -443,6 +446,6 @@ internal fun AboutScreen(version: String, bottomSpace: Dp, onBack: () -> Unit) {
                 Text(stringResource(Res.string.about_footer), Modifier.padding(top = 24.dp, bottom = 8.dp).clickable(role = Role.Button, onClickLabel = stringResource(Res.string.about_open_allient)) { openAllient() }.testTag("about-allient").fillMaxWidth(),
                     fontSize = 13.sp, color = HomeMuted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
-        }
+        } }
     }
 }

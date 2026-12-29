@@ -411,7 +411,6 @@
     <string name="about_lib_zstd">Compresión de copias de seguridad</string>
     <string name="about_lib_rbush">Índice espacial para borrar y seleccionar tinta (portado a Kotlin)</string>
     <string name="about_lib_lucide">Íconos (ISC)</string>
-    <string name="about_lib_haze">Vidrio esmerilado de la barra inferior</string>
     <string name="about_lib_geist">Tipografía de la interfaz (SIL OFL)</string>
     <string name="about_footer">Folio es de código abierto bajo la licencia Apache 2.0. Hecho por Allient.</string>
 
@@ -640,4 +639,7 @@
     <string name="whats_new_covers_existing">Los cuadernos que ya tienes también pueden tenerla: ▾ en la tarjeta y luego Añadir portada.</string>
     <string name="whats_new_covers_own">Usa una foto o una imagen tuya como portada.</string>
     <string name="whats_new_dark">Tema oscuro: todas las ventanas se leen bien, también las curvas de presión del lápiz.</string>
+    <string name="library_show_inside">Mostrar el contenido de %1$s</string>
+    <string name="library_hide_inside">Ocultar el contenido de %1$s</string>
+    <string name="library_column_size">Tamaño</string>
 </resources>

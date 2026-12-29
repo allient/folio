@@ -14,8 +14,8 @@ class LibraryGridTest {
 
     @Test
     fun tabletsShowSevenCardsOnTheirSideAndFourUpright() {
-        // Beside the 80 dp rail: a 960, a 1163 (3200 px at 440 dpi) and a 1280 dp wide screen.
-        for (width in listOf(960, 1163, 1280)) assertEquals(7, wide((width - 80).dp).columns, "$width dp")
+        // Beside the 100 dp rail: a 960, a 1163 (3200 px at 440 dpi) and a 1280 dp wide screen.
+        for (width in listOf(960, 1163, 1280)) assertEquals(7, wide((width - RailWidth.value).dp).columns, "$width dp")
         for (width in listOf(600, 727, 800)) assertEquals(4, upright(width.dp).columns, "$width dp")
     }
 
@@ -23,7 +23,7 @@ class LibraryGridTest {
     fun cardsFillTheWidthAtEveryDensity() {
         for (pixels in listOf(1200, 1600, 1920, 2136, 2560, 3200)) for (dpi in 160..480) {
             val density = dpi / 160f
-            val available = (floor(pixels - 80 * density) / density).dp
+            val available = (floor(pixels - RailWidth.value * density) / density).dp
             if (available < 520.dp) continue
             val grid = wide(available)
             assertTrue(abs((grid.tile * grid.columns + 16.dp * (grid.columns - 1) + 48.dp - available).value) < .01f, "$pixels px at $dpi dpi")

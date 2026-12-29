@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,7 +25,7 @@ data class HomeBoard(val id: String, val title: String, val updatedAt: Long)
 /** The Live tab: live boards as library cards, with rename and delete. */
 @Composable
 internal fun BoardsGrid(
-    boards: List<HomeBoard>, grid: Boolean, columns: Int, pad: Dp, gap: Dp,
+    boards: List<HomeBoard>, grid: Boolean, columns: Int, table: TableColumns?, pad: Dp, gap: Dp,
     preview: @Composable (String, Modifier) -> Unit, formatDate: (Long) -> String,
     onOpen: (String) -> Unit, onRename: (String, String) -> Unit, onDelete: (String) -> Unit,
 ) {
@@ -34,7 +34,7 @@ internal fun BoardsGrid(
     var deleting by remember { mutableStateOf<HomeBoard?>(null) }
     LazyVerticalGrid(GridCells.Fixed(columns), Modifier.fillMaxSize().testTag("board-grid"),
         contentPadding = PaddingValues(start = pad, end = pad, top = 4.dp, bottom = 112.dp),
-        horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(if (grid) 16.dp else 8.dp)) {
+        horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(if (grid) 16.dp else 0.dp)) {
         if (boards.isEmpty()) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.fillMaxWidth().padding(vertical = 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(Res.string.boards_empty_title), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = HomeInk)
@@ -42,8 +42,9 @@ internal fun BoardsGrid(
                     Modifier.padding(top = 6.dp, start = 24.dp, end = 24.dp), fontSize = 13.sp, color = HomeMuted)
             }
         } else {
-            items(boards, key = { "board:${it.id}" }) { board ->
-                LibraryTile(grid, board.title, formatDate(board.updatedAt), stringResource(Res.string.home_options_for, board.title), { options = board },
+            itemsIndexed(boards, key = { _, board -> "board:${board.id}" }) { index, board ->
+                val date = formatDate(board.updatedAt)
+                LibraryTile(if (grid) null else ListLine(table, date, "", stringResource(Res.string.home_segment_live), striped = index % 2 == 1), board.title, date, stringResource(Res.string.home_options_for, board.title), { options = board },
                     Modifier.clickable { onOpen(board.id) }.testTag("board-${board.id}"), selected = null, shape = DeskShape.Canvas) {
                     preview(board.id, Modifier.fillMaxSize())
                 }

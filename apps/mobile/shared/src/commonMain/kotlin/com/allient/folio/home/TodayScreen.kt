@@ -85,7 +85,7 @@ private data class Exam(val folder: NoteFolder, val days: Int, val remembered: I
 internal fun TodayScreen(
     host: TodayHost, notebooks: List<HomeNotebook>, books: List<HomeBook>, folders: List<NoteFolder>,
     thumbnail: @Composable (String, Modifier) -> Unit, bookCover: @Composable (String, Modifier) -> Unit,
-    onExam: (folder: String, day: Int) -> Unit, bottomSpace: Dp, mark: Boolean,
+    onExam: (folder: String, day: Int) -> Unit, bottomSpace: Dp,
 ) {
     val book = books.filter { it.openedAt > 0 && it.progress < .995f && !it.missing }.maxByOrNull { it.openedAt }
     val canvas = notebooks.filter { it.infinite }.maxByOrNull { maxOf(it.openedAt, it.updatedAt) }
@@ -105,11 +105,12 @@ internal fun TodayScreen(
     BoxWithConstraints(Modifier.fillMaxSize().testTag("today")) {
         val wide = maxWidth >= 860.dp
         val pad = if (maxWidth >= 600.dp) 28.dp else 20.dp
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = pad, end = pad, bottom = bottomSpace)) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 72.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (mark) PageMark(Modifier.padding(end = 12.dp))
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().height(HeaderHeight).padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically) {
+                PageMark(Modifier.padding(end = 12.dp))
                 Text(stringResource(Res.string.sidebar_today), Modifier.semantics { heading() }, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-.5).sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
             }
+            PageSheet { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = pad, end = pad, top = if (LocalRail.current) 24.dp else 0.dp, bottom = bottomSpace)) {
             val planPart: @Composable (Modifier) -> Unit = { modifier ->
                 Column(modifier) {
                     if (steps.isEmpty()) EmptyPlan()
@@ -130,6 +131,7 @@ internal fun TodayScreen(
             }
             if (wide) Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) { planPart(Modifier.weight(1.7f).widthIn(max = 640.dp)); examPart(Modifier.weight(1f).widthIn(max = 400.dp)) }
             else { planPart(Modifier.fillMaxWidth()); Spacer(Modifier.height(32.dp)); examPart(Modifier.fillMaxWidth()) }
+            } }
         }
     }
     editing?.let { id -> ExamDialog(folders, id.ifEmpty { null }, host.today, onDismiss = { editing = null }) { folder, day -> onExam(folder, day); editing = null } }

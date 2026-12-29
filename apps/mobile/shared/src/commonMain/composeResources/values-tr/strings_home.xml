@@ -418,7 +418,6 @@
     <string name="about_lib_zstd">Yedek sıkıştırma</string>
     <string name="about_lib_rbush">Mürekkep silme ve seçme için uzamsal dizin (Kotlin’e uyarlandı)</string>
     <string name="about_lib_lucide">Simgeler (ISC)</string>
-    <string name="about_lib_haze">Alt çubuğun buzlu camı</string>
     <string name="about_lib_geist">Arayüz yazı tipi (SIL OFL)</string>
     <string name="about_footer">Folio, Apache License 2.0 ile lisanslanan açık kaynaklı bir yazılımdır. Allient tarafından geliştirilmiştir.</string>
 
@@ -648,4 +647,7 @@
     <string name="whats_new_covers_existing">Mevcut defterlerinize de ekleyebilirsiniz: karttaki ▾, ardından Kapak ekle.</string>
     <string name="whats_new_covers_own">Kendi fotoğrafınızı veya resminizi kapak yapın.</string>
     <string name="whats_new_dark">Koyu tema: kalem basınç eğrileri dahil her pencere artık rahatça okunuyor.</string>
+    <string name="library_show_inside">%1$s içeriğini göster</string>
+    <string name="library_hide_inside">%1$s içeriğini gizle</string>
+    <string name="library_column_size">Boyut</string>
 </resources>

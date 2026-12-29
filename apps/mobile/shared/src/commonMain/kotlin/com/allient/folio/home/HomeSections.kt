@@ -25,11 +25,14 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.Dp
@@ -46,8 +49,10 @@ internal fun SegmentPill(options: List<Pair<String, String>>, selected: String, 
         options.forEach { (id, label) ->
             val on = id == selected
             val ground by animateColorAsState(if (on) FolioColors.Well else FolioColors.Well.copy(alpha = 0f), label = "filter")
-            Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable { onSelect(id) }.heightIn(min = 48.dp).testTag("segment-$id").semantics { contentDescription = label; this.selected = on; role = Role.Tab }, contentAlignment = Alignment.Center) {
-                Text(label, Modifier.background(ground, RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 15.sp, lineHeight = 20.sp, maxLines = 1,
+            // The touch target is taller than the chip, so the press shows on the chip alone.
+            val touches = remember { MutableInteractionSource() }
+            Box(Modifier.clickable(touches, indication = null) { onSelect(id) }.heightIn(min = 48.dp).testTag("segment-$id").semantics { contentDescription = label; this.selected = on; role = Role.Tab }, contentAlignment = Alignment.Center) {
+                Text(label, Modifier.clip(RoundedCornerShape(10.dp)).background(ground).indication(touches, LocalIndication.current).padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 15.sp, lineHeight = 20.sp, maxLines = 1,
                     color = if (on) HomeInk else HomeMuted, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
             }
         }
@@ -72,12 +77,12 @@ internal fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
 }
 
 /**
- * One library item as a thing on the desk (grid) or a row (list). [shape] draws it as what it is, in its [cloth]; without one
+ * One library item as a thing on the desk or, with a [line], as a row of the list. [shape] draws it as what it is, in its [cloth]; without one
  * (folders) [preview] is shown as it comes. Every item has the same size ([DESK_ASPECT]). [selected] is null outside selection mode.
  */
 @Composable
 internal fun LibraryTile(
-    grid: Boolean, title: String, subtitle: String, menuLabel: String, onMenu: () -> Unit, modifier: Modifier,
+    line: ListLine?, title: String, subtitle: String, menuLabel: String, onMenu: () -> Unit, modifier: Modifier,
     selected: Boolean?, highlighted: Boolean = false, subtitleColor: Color = HomeMuted,
     shape: DeskShape? = null, cloth: Color = BookCloth.Green, read: Float = 0f, star: Boolean = false,
     preview: @Composable BoxScope.() -> Unit,
@@ -87,11 +92,11 @@ internal fun LibraryTile(
     val thing: @Composable (Modifier, Boolean) -> Unit = { box, small ->
         Box(box, contentAlignment = if (small) Alignment.Center else Alignment.BottomCenter) {
             if (shape == null) preview()
-            else DeskObject(shape, cloth, Modifier.aspectRatio(DESK_ASPECT), read = if (small) 0f else read, frame = style.accent.takeIf { marked }, content = preview)
+            else DeskObject(shape, cloth, Modifier.aspectRatio(DESK_ASPECT), read = if (small) 0f else read, frame = style.accent.takeIf { marked }, small = small, content = preview)
         }
     }
     CompositionLocalProvider(LocalIndication provides PressIndication) {
-        if (grid) Column(modifier.fillMaxWidth()) {
+        if (line == null) Column(modifier.fillMaxWidth()) {
             Box(Modifier.fillMaxWidth().aspectRatio(if (shape == null) 1.35f else DESK_ASPECT)) {
                 thing(Modifier.fillMaxSize(), false)
                 if (marked && shape == null) Box(Modifier.fillMaxSize().border(3.dp, style.accent, RoundedCornerShape(style.card)))
@@ -108,17 +113,7 @@ internal fun LibraryTile(
                 }
                 if (selected == null) MenuCaret(menuLabel, onMenu, Modifier.align(Alignment.TopEnd).offset(x = 14.dp, y = 8.dp))
             }
-        } else Row(modifier.fillMaxWidth().clip(RoundedCornerShape(style.item)).background(if (marked) style.soft else Color.Transparent).padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            if (selected != null) SelectionMark(selected, Modifier.padding(end = 10.dp))
-            thing(Modifier.size(width = 46.dp, height = 62.dp), true)
-            Column(Modifier.weight(1f).padding(start = 18.dp)) {
-                Text(title, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = HomeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, Modifier.padding(top = 2.dp), fontSize = 13.sp, lineHeight = 17.sp, color = subtitleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            if (star && selected == null) HomeSymbol(Symbol.Star, Modifier.size(17.dp), folderFill = true)
-            if (selected == null) MenuCaret(menuLabel, onMenu)
-        }
+        } else LibraryRow(line, title, subtitle, menuLabel, onMenu, modifier, selected, marked, subtitleColor, star) { thing(it, true) }
     }
 }
 
