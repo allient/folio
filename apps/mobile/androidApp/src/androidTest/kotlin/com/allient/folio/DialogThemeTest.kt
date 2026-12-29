@@ -35,10 +35,8 @@ class DialogThemeTest {
     private fun curves(theme: String, check: (background: Float, ink: Float) -> Unit) {
         preferences.edit().putString("theme", theme).commit()
         ActivityScenario.launch(MainActivity::class.java).use {
-            await("the library") { tag("home-toggle-sidebar") != null || tag("sidebar-preferences") != null }
-            if (tag("sidebar-preferences") == null) click(tag("home-toggle-sidebar"))
-            await("Preferences in the sidebar") { tag("sidebar-preferences") != null }
-            click(tag("sidebar-preferences"))
+            await("the library") { tag("nav-preferences") != null }
+            click(tag("nav-preferences"))
             await("the pen settings") {
                 tag("pref-pen-pressure") != null || run { tag("preferences-screen")?.let(::scroll); false }
             }

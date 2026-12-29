@@ -29,6 +29,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.selection.selectable
@@ -64,7 +66,7 @@ internal fun retentionText(days: Int) =
 internal fun TrashScreen(
     items: List<TrashItem>, retentionDays: Int, now: Long, formatDate: (Long) -> String,
     preview: @Composable (TrashItem, Modifier) -> Unit, onBack: () -> Unit,
-    onRestore: (TrashItem) -> Unit, onDelete: (TrashItem) -> Unit, onEmpty: () -> Unit,
+    onRestore: (TrashItem) -> Unit, onDelete: (TrashItem) -> Unit, onEmpty: () -> Unit, bottomSpace: Dp,
 ) {
     val style = LocalHomeStyle.current
     var confirmDelete by remember { mutableStateOf<TrashItem?>(null) }
@@ -81,7 +83,7 @@ internal fun TrashScreen(
         } else BoxWithConstraints(Modifier.fillMaxSize()) {
           // On phones the two actions move under the item so the title is not squeezed.
           val narrow = maxWidth < 560.dp
-          LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomSpace), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(items, key = { "${it.kind}:${it.id}" }) { item ->
                 val left = TrashRules.daysLeft(item.deletedAt, now, retentionDays)
                 val actions: @Composable () -> Unit = {
@@ -217,13 +219,17 @@ private fun AccentSwatches(selected: String, onSelect: (String) -> Unit) {
 }
 
 @Composable
-internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreferences) -> Unit, onBack: () -> Unit, onOpenBackup: () -> Unit, onOpenPen: (() -> Unit)? = null, onOpenComputer: (() -> Unit)? = null, onOpenBrowser: (() -> Unit)? = null,
+internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreferences) -> Unit, version: String, onOpenAbout: () -> Unit, bottomSpace: Dp, mark: Boolean, onOpenBackup: () -> Unit, onOpenPen: (() -> Unit)? = null, onOpenComputer: (() -> Unit)? = null, onOpenBrowser: (() -> Unit)? = null,
     onOpenFolderSync: (() -> Unit)? = null, canLock: Boolean = false) {
     val style = LocalHomeStyle.current
     var confirmReset by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(HomeBackground).testTag("preferences-screen")) {
-        ScreenHeader(stringResource(Res.string.prefs_title), onBack)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // One of the tabs, so it has the library's large title and no way back.
+        Row(Modifier.fillMaxWidth().height(72.dp).padding(horizontal = if (mark) 28.dp else 26.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (mark) PageMark(Modifier.padding(end = 12.dp))
+            Text(stringResource(Res.string.prefs_title), Modifier.semantics { heading() }, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-.5).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = HomeInk)
+        }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = bottomSpace), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
                 PreferenceGroup(stringResource(Res.string.prefs_group_general)) {
                     val languages = listOf("" to stringResource(Res.string.pref_language_system)) + com.allient.folio.AppLanguages.supported.map { it.tag to it.nativeName }
@@ -314,6 +320,10 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
                         PreferenceSwitch(value.shareUsageStats) { onChange(value.copy(shareUsageStats = it)) }
                     }
                 }
+                PreferenceGroup("Folio") {
+                    PreferenceRow(stringResource(Res.string.about_title), stringResource(Res.string.about_version, version),
+                        Modifier.clickable(onClick = onOpenAbout).testTag("pref-about")) { HomeSymbol(Symbol.ChevronRight, Modifier.size(16.dp)) }
+                }
                 TextButton(onClick = { confirmReset = true }, modifier = Modifier.padding(top = 24.dp).heightIn(min = 48.dp).testTag("pref-reset"),
                     shape = RoundedCornerShape(style.item)) { Text(stringResource(Res.string.prefs_reset), color = HomeDanger) }
             }
@@ -321,14 +331,14 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
     }
     if (confirmReset) AlertDialog(onDismissRequest = { confirmReset = false }, title = { Text(stringResource(Res.string.prefs_reset_title)) },
         text = { Text(stringResource(Res.string.prefs_reset_text)) },
-        confirmButton = { TextButton(onClick = { onChange(HomePreferences(shareUsageStats = value.shareUsageStats, language = value.language, profession = value.profession, foldedFolders = value.foldedFolders, ownColours = value.ownColours, recentSearches = value.recentSearches, appLock = value.appLock)); confirmReset = false }, modifier = Modifier.testTag("pref-confirm-reset")) { Text(stringResource(Res.string.prefs_reset_confirm)) } },
+        confirmButton = { TextButton(onClick = { onChange(HomePreferences(shareUsageStats = value.shareUsageStats, language = value.language, profession = value.profession, ownColours = value.ownColours, recentSearches = value.recentSearches, appLock = value.appLock)); confirmReset = false }, modifier = Modifier.testTag("pref-confirm-reset")) { Text(stringResource(Res.string.prefs_reset_confirm)) } },
         dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(stringResource(Res.string.home_cancel)) } })
 }
 
 private data class AboutLink(val tag: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val subtitle: String, val url: String)
 
 @Composable
-internal fun AboutScreen(version: String, onBack: () -> Unit) {
+internal fun AboutScreen(version: String, bottomSpace: Dp, onBack: () -> Unit) {
     val style = LocalHomeStyle.current
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     val inAppBrowser = com.allient.folio.LocalInAppBrowser.current
@@ -352,7 +362,7 @@ internal fun AboutScreen(version: String, onBack: () -> Unit) {
     }
     Column(Modifier.fillMaxSize().background(HomeBackground).testTag("about-screen")) {
         ScreenHeader(stringResource(Res.string.about_title), onBack)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 20.dp, bottom = bottomSpace), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 680.dp).fillMaxWidth()) {
                 // Small "Made at Allient" badge, like the one in the README; opens allient.io inside the app.
                 val openAllientLabel = stringResource(Res.string.about_open_allient)

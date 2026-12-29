@@ -22,8 +22,7 @@ class HandwritingSearchTest {
     private val secondPage by lazy { context.getString(R.string.editor_page_number, 2) }
 
     @Test fun theLibraryFindsTheNotebook() = notebook(searchOn = true) { id ->
-        // The bar of a phone, the sidebar of a wide screen, or its button while the sidebar is away.
-        tap("search button") { it.id("nav-search") || it.id("sidebar-search") || it.id("home-search-notebooks") }
+        tap("search button") { it.id("nav-search") }
         type("hello")
         await("the notebook among the matches") { find { it.id("notebook-$id") } }
     }

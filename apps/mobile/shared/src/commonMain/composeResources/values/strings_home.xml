@@ -55,8 +55,6 @@
     <string name="home_default_canvas_name">Canvas-%1$d</string>
 
     <!-- Top bar and library menu -->
-    <string name="home_toggle_sidebar">Toggle sidebar</string>
-    <string name="home_search_notebooks">Search notebooks</string>
     <string name="home_library_menu">Library menu</string>
     <string name="home_select">Select</string>
     <string name="home_sort_by">Sort by</string>
@@ -74,7 +72,6 @@
     <string name="home_cancel_move">Cancel move</string>
     <string name="home_clear_tag_filter">Clear tag filter</string>
     <string name="home_dismiss_message">Dismiss message</string>
-    <string name="home_close_sidebar">Close sidebar</string>
     <string name="home_saving">Saving to this device…</string>
 
     <!-- Selection -->
@@ -334,12 +331,6 @@
     <string name="boards_untitled">Untitled board</string>
 
     <!-- Sidebar -->
-    <string name="sidebar_notes">Notes</string>
-    <string name="sidebar_folders">Folders</string>
-    <string name="sidebar_create_folder">Create folder</string>
-    <string name="sidebar_collapse_folders">Collapse folders</string>
-    <string name="sidebar_expand_folders">Expand folders</string>
-    <string name="sidebar_no_folders">No folders yet</string>
     <string name="sidebar_recent">Recent</string>
     <string name="sidebar_favorites">Favorites</string>
 

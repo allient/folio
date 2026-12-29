@@ -27,7 +27,6 @@ internal class HomePreferencesStore(private val context: Context) {
             language = AppLocales.choice(context),
             profession = Professions.stored(preferences.getString(PROFESSION, null)),
             theme = preferences.getString(THEME, null)?.takeIf { it in ThemeModes } ?: defaults.theme,
-            foldedFolders = preferences.getStringSet(FOLDED, null)?.toSet().orEmpty(),
             ownColours = InkColours.decode(preferences.getString(OWN_COLOURS, null).orEmpty()),
             recentSearches = RecentSearches.decode(preferences.getString(SEARCHES, null).orEmpty()),
             appLock = AppLock.enabled(context),
@@ -37,7 +36,7 @@ internal class HomePreferencesStore(private val context: Context) {
     fun write(value: HomePreferences) {
         preferences.edit().putString(ACCENT, value.accent).putString(CORNERS, value.corners).putString(VIEW, value.viewMode)
             .putString(SORT, value.sort).putBoolean(FULLSCREEN, value.startFullscreen).putBoolean(INK_SEARCH, value.searchHandwriting).putInt(RETENTION, value.trashRetentionDays)
-            .putString(PROFESSION, value.profession).putString(THEME, value.theme).putStringSet(FOLDED, value.foldedFolders).putString(OWN_COLOURS, InkColours.encode(value.ownColours))
+            .putString(PROFESSION, value.profession).putString(THEME, value.theme).putString(OWN_COLOURS, InkColours.encode(value.ownColours))
             .putString(SEARCHES, RecentSearches.encode(value.recentSearches)).apply()
     }
 
@@ -68,7 +67,6 @@ internal class HomePreferencesStore(private val context: Context) {
         const val PROFESSION = "profession"
         const val THEME = "theme"
         const val WHATS_NEW = "whats_new_seen"
-        const val FOLDED = "folded_folders"
         private const val OWN_COLOURS = "own_colours"
         private const val SEARCHES = "recent_searches"
 

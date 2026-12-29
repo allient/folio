@@ -55,8 +55,6 @@
     <string name="home_default_canvas_name">कैनवास-%1$d</string>
 
     <!-- Top bar and library menu -->
-    <string name="home_toggle_sidebar">साइडबार दिखाएं/छिपाएं</string>
-    <string name="home_search_notebooks">नोटबुक खोजें</string>
     <string name="home_library_menu">लाइब्रेरी मेन्यू</string>
     <string name="home_select">चुनें</string>
     <string name="home_sort_by">इसके हिसाब से क्रम</string>
@@ -74,7 +72,6 @@
     <string name="home_cancel_move">ले जाना रद्द करें</string>
     <string name="home_clear_tag_filter">टैग फ़िल्टर हटाएं</string>
     <string name="home_dismiss_message">मैसेज खारिज करें</string>
-    <string name="home_close_sidebar">साइडबार बंद करें</string>
     <string name="home_saving">इस डिवाइस पर सेव हो रहा है…</string>
 
     <!-- Selection -->
@@ -334,12 +331,6 @@
     <string name="boards_untitled">बिना नाम का बोर्ड</string>
 
     <!-- Sidebar -->
-    <string name="sidebar_notes">नोट</string>
-    <string name="sidebar_folders">फ़ोल्डर</string>
-    <string name="sidebar_create_folder">फ़ोल्डर बनाएं</string>
-    <string name="sidebar_collapse_folders">फ़ोल्डर समेटें</string>
-    <string name="sidebar_expand_folders">फ़ोल्डर फैलाएं</string>
-    <string name="sidebar_no_folders">अभी कोई फ़ोल्डर नहीं है</string>
     <string name="sidebar_recent">हाल के</string>
     <string name="sidebar_favorites">पसंदीदा</string>
 

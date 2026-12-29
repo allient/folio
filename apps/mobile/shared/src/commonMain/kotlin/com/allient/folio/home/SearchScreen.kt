@@ -66,9 +66,9 @@ internal fun SearchScreen(
     folders: List<NoteFolder>, notes: List<HomeNotebook>, books: List<HomeBook>, boards: List<HomeBoard>, forYou: List<Suggested>,
     recent: List<String>, onRecent: (List<String>) -> Unit,
     thing: @Composable (FoundKind, String, Modifier) -> Unit, detail: @Composable (FoundKind, String) -> String,
-    onOpen: (FoundKind, String) -> Unit, bottomSpace: Dp,
+    onOpen: (FoundKind, String) -> Unit, bottomSpace: Dp, mark: Boolean,
     /** Opens the switch for handwriting; null when handwriting is searched already. */
-    onHandwriting: (() -> Unit)?, menu: (@Composable () -> Unit)?,
+    onHandwriting: (() -> Unit)?,
 ) {
     val focusManager = LocalFocusManager.current
     val field = remember { FocusRequester() }
@@ -92,8 +92,8 @@ internal fun SearchScreen(
         val pad = if (maxWidth < 480.dp) 20.dp else 28.dp
         val columns = if (maxWidth >= 720.dp) 2 else 1
         Column(Modifier.widthIn(max = 1040.dp).fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(start = if (menu == null) pad else 8.dp, end = pad, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                menu?.invoke()
+            Row(Modifier.fillMaxWidth().padding(start = pad, end = pad, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (mark) PageMark(Modifier.padding(end = 14.dp))
                 SearchField(query, onQuery, field, Modifier.weight(1f)) {
                     focusManager.clearFocus()
                     if (results?.near == false && results?.found?.isNotEmpty() == true) onRecent(LibrarySearch.remember(recent, asked))

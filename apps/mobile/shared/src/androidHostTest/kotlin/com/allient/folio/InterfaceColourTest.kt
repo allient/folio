@@ -21,7 +21,7 @@ class InterfaceColourTest {
         "CoverTools.kt" to Int.MAX_VALUE, "CoverArtFields.kt" to Int.MAX_VALUE, "CoverArtProfessions.kt" to Int.MAX_VALUE, "CoverArtScience.kt" to Int.MAX_VALUE,
         "CoverArt.kt" to Int.MAX_VALUE, // the notebook covers, the same in both themes
         "DeskObjects.kt" to Int.MAX_VALUE, "BookCover.kt" to 1, "PenArt.kt" to Int.MAX_VALUE, // cloth, paper and pens: drawn objects, the same in both themes
-        "FolioIcons.kt" to 2, // an icon's paths, tinted where they are drawn
+        "FolioIcons.kt" to 2, "FolioFilledIcons.kt" to 1, // an icon's paths, tinted where they are drawn
         "ReviewScreen.kt" to 1, // a cover on the page that is not the one asked
         "FolioLoading.kt" to 2, // the pen that paints the mark
         "HomeModels.kt" to 8, // the accent presets

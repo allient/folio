@@ -60,8 +60,6 @@
     <string name="home_default_canvas_name">Canevas-%1$d</string>
 
     <!-- Barre supérieure et menu de la bibliothèque -->
-    <string name="home_toggle_sidebar">Afficher/masquer la barre latérale</string>
-    <string name="home_search_notebooks">Rechercher des carnets</string>
     <string name="home_library_menu">Menu de la bibliothèque</string>
     <string name="home_select">Sélectionner</string>
     <string name="home_sort_by">Trier par</string>
@@ -79,7 +77,6 @@
     <string name="home_cancel_move">Annuler le déplacement</string>
     <string name="home_clear_tag_filter">Effacer le filtre d'étiquette</string>
     <string name="home_dismiss_message">Ignorer le message</string>
-    <string name="home_close_sidebar">Fermer la barre latérale</string>
     <string name="home_saving">Enregistrement sur cet appareil…</string>
 
     <!-- Sélection -->
@@ -350,12 +347,6 @@
     <string name="boards_untitled">Tableau sans titre</string>
 
     <!-- Barre latérale -->
-    <string name="sidebar_notes">Notes</string>
-    <string name="sidebar_folders">Dossiers</string>
-    <string name="sidebar_create_folder">Créer un dossier</string>
-    <string name="sidebar_collapse_folders">Réduire les dossiers</string>
-    <string name="sidebar_expand_folders">Développer les dossiers</string>
-    <string name="sidebar_no_folders">Aucun dossier pour l'instant</string>
     <string name="sidebar_recent">Récents</string>
     <string name="sidebar_favorites">Favoris</string>
 

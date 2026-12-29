@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sidebar_today">Estudiar</string>
-    <string name="home_new">Nuevo</string>
     <string name="nav_library">Biblioteca</string>
-    <string name="nav_folders">Carpetas</string>
     <string name="nav_search">Buscar</string>
     <string name="home_page_chip">Página %1$d</string>
     <string name="home_page_of">de %1$d</string>

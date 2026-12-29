@@ -54,8 +54,6 @@
     <string name="home_default_canvas_name">Lienzo-%1$d</string>
 
     <!-- Top bar and library menu -->
-    <string name="home_toggle_sidebar">Mostrar u ocultar barra lateral</string>
-    <string name="home_search_notebooks">Buscar cuadernos</string>
     <string name="home_library_menu">Menú de la biblioteca</string>
     <string name="home_select">Seleccionar</string>
     <string name="home_sort_by">Ordenar por</string>
@@ -73,7 +71,6 @@
     <string name="home_cancel_move">Cancelar movimiento</string>
     <string name="home_clear_tag_filter">Quitar filtro de etiqueta</string>
     <string name="home_dismiss_message">Descartar mensaje</string>
-    <string name="home_close_sidebar">Cerrar barra lateral</string>
     <string name="home_saving">Guardando en este dispositivo…</string>
 
     <!-- Selection -->
@@ -327,12 +324,6 @@
     <string name="boards_untitled">Pizarra sin título</string>
 
     <!-- Sidebar -->
-    <string name="sidebar_notes">Notas</string>
-    <string name="sidebar_folders">Carpetas</string>
-    <string name="sidebar_create_folder">Crear carpeta</string>
-    <string name="sidebar_collapse_folders">Contraer carpetas</string>
-    <string name="sidebar_expand_folders">Expandir carpetas</string>
-    <string name="sidebar_no_folders">Aún no hay carpetas</string>
     <string name="sidebar_recent">Recientes</string>
     <string name="sidebar_favorites">Favoritos</string>
 

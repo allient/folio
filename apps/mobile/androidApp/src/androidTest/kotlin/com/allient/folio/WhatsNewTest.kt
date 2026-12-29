@@ -34,11 +34,11 @@ class WhatsNewTest {
             var button = requireNotNull(find { it.text?.toString() == "Got it" })
             while (!button.isClickable) button = requireNotNull(button.parent)
             assertTrue(button.performAction(AccessibilityNodeInfo.ACTION_CLICK))
-            await("the library") { find { it.text?.toString() == "Got it" } == null && (tag("home-toggle-sidebar") ?: tag("sidebar-preferences")) != null }
+            await("the library") { find { it.text?.toString() == "Got it" } == null && tag("nav-preferences") != null }
         }
         assertEquals(WhatsNew.RELEASE, preferences.getInt("whats_new_seen", 0))
         ActivityScenario.launch(MainActivity::class.java).use {
-            await("the library") { (tag("home-toggle-sidebar") ?: tag("sidebar-preferences")) != null }
+            await("the library") { tag("nav-preferences") != null }
             Thread.sleep(3500)
             assertNull(find { it.text?.toString() == "Got it" })
         }

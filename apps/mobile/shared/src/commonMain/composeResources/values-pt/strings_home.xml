@@ -54,8 +54,6 @@
     <string name="home_default_canvas_name">Tela-%1$d</string>
 
     <!-- Top bar and library menu -->
-    <string name="home_toggle_sidebar">Mostrar ou ocultar barra lateral</string>
-    <string name="home_search_notebooks">Pesquisar cadernos</string>
     <string name="home_library_menu">Menu da biblioteca</string>
     <string name="home_select">Selecionar</string>
     <string name="home_sort_by">Ordenar por</string>
@@ -73,7 +71,6 @@
     <string name="home_cancel_move">Cancelar movimentação</string>
     <string name="home_clear_tag_filter">Limpar filtro de tag</string>
     <string name="home_dismiss_message">Dispensar mensagem</string>
-    <string name="home_close_sidebar">Fechar barra lateral</string>
     <string name="home_saving">Salvando neste dispositivo…</string>
 
     <!-- Selection -->
@@ -327,12 +324,6 @@
     <string name="boards_untitled">Quadro sem título</string>
 
     <!-- Sidebar -->
-    <string name="sidebar_notes">Notas</string>
-    <string name="sidebar_folders">Pastas</string>
-    <string name="sidebar_create_folder">Criar pasta</string>
-    <string name="sidebar_collapse_folders">Recolher pastas</string>
-    <string name="sidebar_expand_folders">Expandir pastas</string>
-    <string name="sidebar_no_folders">Nenhuma pasta ainda</string>
     <string name="sidebar_recent">Recentes</string>
     <string name="sidebar_favorites">Favoritos</string>
 

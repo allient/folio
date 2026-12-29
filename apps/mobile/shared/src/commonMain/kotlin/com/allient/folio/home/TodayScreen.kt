@@ -85,7 +85,7 @@ private data class Exam(val folder: NoteFolder, val days: Int, val remembered: I
 internal fun TodayScreen(
     host: TodayHost, notebooks: List<HomeNotebook>, books: List<HomeBook>, folders: List<NoteFolder>,
     thumbnail: @Composable (String, Modifier) -> Unit, bookCover: @Composable (String, Modifier) -> Unit,
-    onExam: (folder: String, day: Int) -> Unit, bottomSpace: Dp, menu: (@Composable () -> Unit)?,
+    onExam: (folder: String, day: Int) -> Unit, bottomSpace: Dp, mark: Boolean,
 ) {
     val book = books.filter { it.openedAt > 0 && it.progress < .995f && !it.missing }.maxByOrNull { it.openedAt }
     val canvas = notebooks.filter { it.infinite }.maxByOrNull { maxOf(it.openedAt, it.updatedAt) }
@@ -107,7 +107,7 @@ internal fun TodayScreen(
         val pad = if (maxWidth >= 600.dp) 28.dp else 20.dp
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = pad, end = pad, bottom = bottomSpace)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 72.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (menu != null) Box(Modifier.offset(x = (-12).dp)) { menu() }
+                if (mark) PageMark(Modifier.padding(end = 12.dp))
                 Text(stringResource(Res.string.sidebar_today), Modifier.semantics { heading() }, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-.5).sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
             }
             val planPart: @Composable (Modifier) -> Unit = { modifier ->

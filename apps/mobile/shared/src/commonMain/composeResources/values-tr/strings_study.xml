@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sidebar_today">Çalışma</string>
-    <string name="home_new">Yeni</string>
     <string name="nav_library">Kitaplık</string>
-    <string name="nav_folders">Klasörler</string>
     <string name="nav_search">Ara</string>
     <string name="home_page_chip">Sayfa %1$d</string>
     <string name="home_page_of">/ %1$d</string>

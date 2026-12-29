@@ -100,12 +100,13 @@ internal fun LibraryTile(
                     HomeSymbol(Symbol.Star, Modifier.size(17.dp), folderFill = true, tint = FolioColors.OnPage)
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f).padding(top = 2.dp)) {
+            // The name has the whole width and the menu stands beside the line under it: seven cards in a row leave little for words.
+            Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Column(Modifier.fillMaxWidth().padding(top = 2.dp)) {
                     Text(title, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = HomeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(subtitle, Modifier.padding(top = 1.dp), fontSize = 13.sp, lineHeight = 17.sp, color = subtitleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, Modifier.padding(top = 1.dp, end = if (selected == null) 30.dp else 0.dp), fontSize = 13.sp, lineHeight = 17.sp, color = subtitleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (selected == null) MenuCaret(menuLabel, onMenu, Modifier.offset(x = 10.dp, y = (-6).dp))
+                if (selected == null) MenuCaret(menuLabel, onMenu, Modifier.align(Alignment.TopEnd).offset(x = 14.dp, y = 8.dp))
             }
         } else Row(modifier.fillMaxWidth().clip(RoundedCornerShape(style.item)).background(if (marked) style.soft else Color.Transparent).padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {

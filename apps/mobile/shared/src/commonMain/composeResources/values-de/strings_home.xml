@@ -55,8 +55,6 @@
     <string name="home_default_canvas_name">Leinwand-%1$d</string>
 
     <!-- Top bar and library menu -->
-    <string name="home_toggle_sidebar">Seitenleiste ein-/ausblenden</string>
-    <string name="home_search_notebooks">Notizbücher durchsuchen</string>
     <string name="home_library_menu">Bibliotheksmenü</string>
     <string name="home_select">Auswählen</string>
     <string name="home_sort_by">Sortieren nach</string>
@@ -74,7 +72,6 @@
     <string name="home_cancel_move">Verschieben abbrechen</string>
     <string name="home_clear_tag_filter">Tag-Filter entfernen</string>
     <string name="home_dismiss_message">Meldung schließen</string>
-    <string name="home_close_sidebar">Seitenleiste schließen</string>
     <string name="home_saving">Wird auf diesem Gerät gespeichert…</string>
 
     <!-- Selection -->
@@ -334,12 +331,6 @@
     <string name="boards_untitled">Unbenanntes Board</string>
 
     <!-- Sidebar -->
-    <string name="sidebar_notes">Notizen</string>
-    <string name="sidebar_folders">Ordner</string>
-    <string name="sidebar_create_folder">Ordner erstellen</string>
-    <string name="sidebar_collapse_folders">Ordner einklappen</string>
-    <string name="sidebar_expand_folders">Ordner ausklappen</string>
-    <string name="sidebar_no_folders">Noch keine Ordner</string>
     <string name="sidebar_recent">Zuletzt</string>
     <string name="sidebar_favorites">Favoriten</string>
 

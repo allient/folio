@@ -55,8 +55,6 @@
     <string name="home_default_canvas_name">Tuval-%1$d</string>
 
     <!-- Top bar and library menu -->
-    <string name="home_toggle_sidebar">Kenar çubuğunu aç veya kapat</string>
-    <string name="home_search_notebooks">Defterlerde ara</string>
     <string name="home_library_menu">Kitaplık menüsü</string>
     <string name="home_select">Seç</string>
     <string name="home_sort_by">Sıralama</string>
@@ -74,7 +72,6 @@
     <string name="home_cancel_move">Taşımayı iptal et</string>
     <string name="home_clear_tag_filter">Etiket filtresini temizle</string>
     <string name="home_dismiss_message">Mesajı kapat</string>
-    <string name="home_close_sidebar">Kenar çubuğunu kapat</string>
     <string name="home_saving">Bu cihaza kaydediliyor…</string>
 
     <!-- Selection -->
@@ -334,12 +331,6 @@
     <string name="boards_untitled">Adsız pano</string>
 
     <!-- Sidebar -->
-    <string name="sidebar_notes">Notlar</string>
-    <string name="sidebar_folders">Klasörler</string>
-    <string name="sidebar_create_folder">Klasör oluştur</string>
-    <string name="sidebar_collapse_folders">Klasörleri daralt</string>
-    <string name="sidebar_expand_folders">Klasörleri genişlet</string>
-    <string name="sidebar_no_folders">Henüz klasör yok</string>
     <string name="sidebar_recent">Son açılanlar</string>
     <string name="sidebar_favorites">Favoriler</string>
 

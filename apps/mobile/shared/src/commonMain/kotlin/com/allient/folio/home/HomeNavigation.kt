@@ -1,0 +1,133 @@
+package com.allient.folio.home
+
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.center
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.allient.folio.FolioColors
+import com.allient.folio.FolioFilledIcons
+import com.allient.folio.FolioSymbol
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
+import knotes.shared.generated.resources.*
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+/** The height of [HomeBottomBar], which floats over the screen: what scrolls under it needs this much room at its end. */
+internal val BottomBarHeight = 80.dp
+
+/** The app's main places. The same tabs stand in the bar of an upright screen and the rail of a wide one. */
+internal enum class HomeTab(val id: String, val icon: Symbol, val filled: ImageVector, val label: StringResource) {
+    Library("home", Symbol.Notes, FolioFilledIcons.Library, Res.string.nav_library),
+    Study("today", Symbol.Cards, FolioFilledIcons.Flashcards, Res.string.sidebar_today),
+    Search("search", Symbol.Search, FolioFilledIcons.Search, Res.string.nav_search),
+    Preferences("preferences", Symbol.Gear, FolioFilledIcons.Settings, Res.string.prefs_title);
+
+    companion object {
+        /** The tab a screen belongs to: Trash is reached from the library and About from the preferences. */
+        fun of(screen: String): HomeTab = when (screen) { "about" -> Preferences; else -> entries.firstOrNull { it.id == screen } ?: Library }
+        fun shown(study: Boolean): List<HomeTab> = entries.filter { study || it != Study }
+    }
+}
+
+/** A tab's icon: the outline fills from its middle when the tab is chosen, with a small spring. */
+@Composable
+private fun TabIcon(tab: HomeTab, on: Boolean) {
+    val fill by animateFloatAsState(if (on) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "tab-fill")
+    val size by animateFloatAsState(if (on) 1f else .92f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow), label = "tab-size")
+    val tint = LocalContentColor.current
+    val circle = remember { Path() }
+    fun Modifier.within(op: ClipOp) = drawWithContent {
+        circle.rewind()
+        circle.addOval(Rect(this.size.center, this.size.maxDimension * .75f * fill.coerceIn(0f, 1f)))
+        clipPath(circle, op) { this@drawWithContent.drawContent() }
+    }
+    Box(Modifier.size(24.dp).graphicsLayer { scaleX = size; scaleY = size }) {
+        HomeSymbol(tab.icon, Modifier.fillMaxSize().within(ClipOp.Difference), tint = tint)
+        androidx.compose.material3.Icon(tab.filled, null, Modifier.fillMaxSize().within(ClipOp.Intersect), tint = tint)
+    }
+}
+
+@Composable
+private fun TabLabel(tab: HomeTab, on: Boolean) = Text(stringResource(tab.label), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+    textAlign = TextAlign.Center, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
+
+/** Folio's mark at the top left of a tab's page on an upright screen; on a wide one it stands at the top of [HomeRail]. */
+@Composable
+internal fun PageMark(modifier: Modifier = Modifier) = FolioSymbol(modifier.size(width = 27.dp, height = 30.dp), LocalHomeStyle.current.accent)
+
+/** Upright screens: Material's navigation bar, under the thumb, in frosted glass over what scrolls beneath it. */
+@Composable
+internal fun HomeBottomBar(tabs: List<HomeTab>, current: HomeTab, behind: HazeState, onSelect: (HomeTab) -> Unit, modifier: Modifier = Modifier) {
+    val paper = MaterialTheme.colorScheme.surfaceContainer
+    val under = HomeBackground
+    // Enough of the bar's own colour to read the names over any cover. Android 11 and older can't blur: there the bar is as good as solid.
+    // White pages pass under a dark bar, so it lets less through and names the chosen tab in ink.
+    val dark = FolioColors.dark
+    val glass = remember(paper, under, dark) { HazeBlurStyle {
+        backgroundColor(under)
+        blurRadius(24.dp)
+        colorEffects(listOf(HazeColorEffect.tint(paper.copy(alpha = if (dark) .86f else .68f))))
+        fallbackColorEffect(HazeColorEffect.tint(paper.copy(alpha = .97f)))
+    } }
+    val style = LocalHomeStyle.current
+    val colors = NavigationBarItemDefaults.colors(selectedIconColor = style.accent, selectedTextColor = if (dark) HomeInk else style.accent, indicatorColor = style.soft, unselectedIconColor = HomeInk, unselectedTextColor = HomeInk)
+    // The library already keeps clear of the system bars. On a tablet the tabs stay together instead of drifting to the edges.
+    Box(modifier.fillMaxWidth().hazeBlur(HazeInput.Sources(behind), glass).testTag("home-bottom-bar"), contentAlignment = Alignment.Center) {
+        NavigationBar(Modifier.widthIn(max = 640.dp).height(BottomBarHeight), containerColor = Color.Transparent, windowInsets = WindowInsets(0.dp)) {
+            tabs.forEach { tab ->
+                NavigationBarItem(tab == current, { onSelect(tab) }, icon = { TabIcon(tab, tab == current) }, modifier = Modifier.testTag("nav-${tab.id}"), colors = colors, label = { TabLabel(tab, tab == current) })
+            }
+        }
+    }
+}
+
+/** Wide screens: Material's navigation rail at the side, with Folio's mark and [create] at its top. It scrolls on a screen too low for all of it. */
+@Composable
+internal fun HomeRail(tabs: List<HomeTab>, current: HomeTab, onSelect: (HomeTab) -> Unit, modifier: Modifier = Modifier, create: @Composable () -> Unit) {
+    val style = LocalHomeStyle.current
+    val colors = NavigationRailItemDefaults.colors(selectedIconColor = style.accent, selectedTextColor = style.accent, indicatorColor = style.soft, unselectedIconColor = HomeInk, unselectedTextColor = HomeInk)
+    NavigationRail(modifier.fillMaxHeight().testTag("home-rail"), containerColor = HomeBackground, windowInsets = WindowInsets(0.dp)) {
+        Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            FolioSymbol(Modifier.padding(top = 6.dp).size(width = 29.dp, height = 32.dp), style.accent)
+            Box(Modifier.padding(bottom = 12.dp)) { create() }
+            tabs.forEach { tab ->
+                NavigationRailItem(tab == current, { onSelect(tab) }, icon = { TabIcon(tab, tab == current) }, modifier = Modifier.testTag("nav-${tab.id}"), colors = colors, label = { TabLabel(tab, tab == current) })
+            }
+        }
+    }
+}
