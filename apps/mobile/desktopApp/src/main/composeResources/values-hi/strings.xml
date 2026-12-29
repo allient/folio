@@ -94,12 +94,21 @@
     <string name="upload_office_look">हूबहू रूप</string>
     <string name="upload_office_text">बदलने योग्य टेक्स्ट</string>
     <string name="upload_choose">फ़ाइलें चुनें</string>
-    <string name="upload_sending">%1$s अपलोड हो रही है… %2$d%</string>
-    <string name="upload_adding">%1$s को Folio में जोड़ा जा रहा है…</string>
-    <string name="upload_added">%1$s आपके टैबलेट पर है</string>
-    <string name="upload_failed">%1$s नहीं जोड़ी जा सकी। फ़ाइल खराब, सुरक्षित या 1 GB से बड़ी हो सकती है।</string>
-    <string name="upload_not_taken">%1$s ऐसी फ़ाइल नहीं है जिसे Folio खोलता है।</string>
-    <string name="upload_whole">%1$s पूरी लाइब्रेरी का बैकअप है। इसे टैबलेट पर + → नोटबुक या बैकअप इंपोर्ट करें से बहाल करें।</string>
+    <string name="upload_sending">%2$d में से %1$d अपलोड हो रही है</string>
+    <string name="upload_some">%1$d आपके टैबलेट पर, %2$d नहीं जुड़ीं</string>
+    <string name="upload_waiting">प्रतीक्षा में</string>
+    <string name="upload_part">%2$s में से %1$s</string>
+    <string name="upload_adding">Folio में जोड़ा जा रहा है…</string>
+    <string name="upload_added">आपके टैबलेट पर</string>
+    <string name="upload_failed">नहीं जुड़ी। फ़ाइल ख़राब, सुरक्षित या 1 GB से बड़ी हो सकती है।</string>
+    <string name="upload_not_taken">Folio इस तरह की फ़ाइल नहीं खोलता।</string>
+    <string name="upload_whole">यह पूरी लाइब्रेरी का बैकअप है। इसे टैबलेट पर + → नोटबुक या बैकअप इंपोर्ट करें से बहाल करें।</string>
+    <string name="upload_take_out">अपलोड न करें</string>
+    <string name="upload_here">यहाँ फ़ाइलें अपलोड करें</string>
+    <plurals name="uploaded">
+        <item quantity="one">%1$d फ़ाइल आपके टैबलेट पर है</item>
+        <item quantity="other">%1$d फ़ाइलें आपके टैबलेट पर हैं</item>
+    </plurals>
     <plurals name="pages">
         <item quantity="one">%1$d पेज</item>
         <item quantity="other">%1$d पेज</item>

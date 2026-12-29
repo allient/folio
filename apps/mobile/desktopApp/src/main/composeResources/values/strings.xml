@@ -102,12 +102,21 @@
     <string name="upload_office_look">Exact look</string>
     <string name="upload_office_text">Editable text</string>
     <string name="upload_choose">Choose files</string>
-    <string name="upload_sending">Uploading %1$s… %2$d%</string>
-    <string name="upload_adding">Adding %1$s to Folio…</string>
-    <string name="upload_added">%1$s is on your tablet</string>
-    <string name="upload_failed">%1$s could not be added. The file may be damaged, protected or over 1 GB.</string>
-    <string name="upload_not_taken">%1$s is not a kind of file Folio opens.</string>
-    <string name="upload_whole">%1$s is a backup of a whole library. Restore it on the tablet with + → Import notebook or backup.</string>
+    <string name="upload_sending">Uploading %1$d of %2$d</string>
+    <string name="upload_some">%1$d on your tablet, %2$d not added</string>
+    <string name="upload_waiting">Waiting</string>
+    <string name="upload_part">%1$s of %2$s</string>
+    <string name="upload_adding">Adding it to Folio…</string>
+    <string name="upload_added">On your tablet</string>
+    <string name="upload_failed">Not added. The file may be damaged, protected or over 1 GB.</string>
+    <string name="upload_not_taken">Folio does not open this kind of file.</string>
+    <string name="upload_whole">A backup of a whole library. Restore it on the tablet with + → Import notebook or backup.</string>
+    <string name="upload_take_out">Don’t upload</string>
+    <string name="upload_here">Upload files here</string>
+    <plurals name="uploaded">
+        <item quantity="one">%1$d file is on your tablet</item>
+        <item quantity="other">%1$d files are on your tablet</item>
+    </plurals>
     <string name="assistant_title">Connect an assistant</string>
     <string name="assistant_on">On</string>
     <string name="assistant_body">Claude, Codex and other apps that speak MCP can work with the notes shown here while Folio is open. What an assistant reads goes to the company that runs it.</string>

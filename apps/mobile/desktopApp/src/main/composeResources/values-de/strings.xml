@@ -94,12 +94,21 @@
     <string name="upload_office_look">Exaktes Aussehen</string>
     <string name="upload_office_text">Bearbeitbarer Text</string>
     <string name="upload_choose">Dateien auswählen</string>
-    <string name="upload_sending">%1$s wird hochgeladen… %2$d%</string>
-    <string name="upload_adding">%1$s wird zu Folio hinzugefügt…</string>
-    <string name="upload_added">%1$s ist auf deinem Tablet</string>
-    <string name="upload_failed">%1$s konnte nicht hinzugefügt werden. Die Datei ist vielleicht beschädigt, geschützt oder größer als 1 GB.</string>
-    <string name="upload_not_taken">%1$s ist keine Dateiart, die Folio öffnet.</string>
-    <string name="upload_whole">%1$s ist die Sicherung einer ganzen Bibliothek. Stelle sie auf dem Tablet mit + → Notizbuch oder Sicherung importieren wieder her.</string>
+    <string name="upload_sending">%1$d von %2$d wird hochgeladen</string>
+    <string name="upload_some">%1$d auf deinem Tablet, %2$d nicht hinzugefügt</string>
+    <string name="upload_waiting">Wartet</string>
+    <string name="upload_part">%1$s von %2$s</string>
+    <string name="upload_adding">Wird zu Folio hinzugefügt…</string>
+    <string name="upload_added">Auf deinem Tablet</string>
+    <string name="upload_failed">Nicht hinzugefügt. Die Datei ist vielleicht beschädigt, geschützt oder größer als 1 GB.</string>
+    <string name="upload_not_taken">Folio öffnet diese Art von Datei nicht.</string>
+    <string name="upload_whole">Sicherung einer ganzen Bibliothek. Stelle sie auf dem Tablet mit + → Notizbuch oder Sicherung importieren wieder her.</string>
+    <string name="upload_take_out">Nicht hochladen</string>
+    <string name="upload_here">Dateien hierher hochladen</string>
+    <plurals name="uploaded">
+        <item quantity="one">%1$d Datei ist auf deinem Tablet</item>
+        <item quantity="other">%1$d Dateien sind auf deinem Tablet</item>
+    </plurals>
     <plurals name="pages">
         <item quantity="one">%1$d Seite</item>
         <item quantity="other">%1$d Seiten</item>

@@ -102,12 +102,21 @@
     <string name="upload_office_look">Birebir görünüm</string>
     <string name="upload_office_text">Düzenlenebilir metin</string>
     <string name="upload_choose">Dosya seç</string>
-    <string name="upload_sending">%1$s yükleniyor… yüzde %2$d</string>
-    <string name="upload_adding">%1$s Folio’ya ekleniyor…</string>
-    <string name="upload_added">%1$s artık tabletinizde</string>
-    <string name="upload_failed">%1$s eklenemedi. Dosya hasarlı, korumalı veya 1 GB’tan büyük olabilir.</string>
-    <string name="upload_not_taken">%1$s, Folio’nun açabildiği bir dosya türü değil.</string>
-    <string name="upload_whole">%1$s, tüm bir kitaplığın yedeği. Tablette + → Defter veya yedek içe aktar seçeneğiyle geri yükleyin.</string>
+    <string name="upload_sending">%1$d / %2$d yükleniyor</string>
+    <string name="upload_some">%1$d dosya tabletinizde, %2$d dosya eklenmedi</string>
+    <string name="upload_waiting">Bekliyor</string>
+    <string name="upload_part">%1$s / %2$s</string>
+    <string name="upload_adding">Folio’ya ekleniyor…</string>
+    <string name="upload_added">Tabletinizde</string>
+    <string name="upload_failed">Eklenmedi. Dosya bozuk, korumalı veya 1 GB’tan büyük olabilir.</string>
+    <string name="upload_not_taken">Folio bu tür dosyaları açmaz.</string>
+    <string name="upload_whole">Bu, bütün bir kitaplığın yedeği. Tablette + → Defter veya yedek içe aktar seçeneğiyle geri yükleyin.</string>
+    <string name="upload_take_out">Yükleme</string>
+    <string name="upload_here">Dosyaları buraya yükle</string>
+    <plurals name="uploaded">
+        <item quantity="one">%1$d dosya tabletinizde</item>
+        <item quantity="other">%1$d dosya tabletinizde</item>
+    </plurals>
     <string name="assistant_title">Asistan bağla</string>
     <string name="assistant_on">Açık</string>
     <string name="assistant_body">Claude, Codex ve MCP destekleyen diğer uygulamalar, Folio açıkken burada gösterilen notlarla çalışabilir. Asistanın okuduğu içerik, onu işleten şirkete gönderilir.</string>

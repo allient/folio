@@ -30,6 +30,6 @@ test('speaks the language that was picked, else one of the browser', () => {
 test('says everything in every language', () => {
 	for (const [language, strings] of Object.entries(all)) {
 		expect([language, Object.keys(strings).sort()]).toEqual([language, Object.keys(all.en).sort()]);
-		for (const [key, value] of Object.entries(strings)) expect([language, key, value.match(/\{\w+\}/g)]).toEqual([language, key, all.en[key as keyof typeof all.en].match(/\{\w+\}/g)]);
+		for (const [key, value] of Object.entries(strings)) expect([language, key, value.match(/\{\w+\}/g)?.sort()]).toEqual([language, key, all.en[key as keyof typeof all.en].match(/\{\w+\}/g)?.sort()]);
 	}
 });

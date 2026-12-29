@@ -43,7 +43,11 @@ export function menu(title: string, at: HTMLElement | { x: number; y: number }, 
 	const close = () => { closeMenu = undefined; shade.remove(); if (before?.isConnected) before.focus(); };
 	const buttons = choices.map((choice) => el('button', { type: 'button', role: choice.on === undefined ? 'menuitem' : 'menuitemradio', ...(choice.on === undefined ? {} : { 'aria-checked': String(choice.on) }), click: () => { close(); choice.run(); } }, ...(choice.icon ? [icon(choice.icon)] : []), el('span', choice.lang ? { lang: choice.lang } : {}, choice.text), ...(choice.on ? [icon('check')] : [])));
 	const list = el('div', { class: 'menu', role: 'menu', 'aria-label': title }, el('p', { class: 'of' }, title), ...buttons);
-	const shade = el('div', { class: 'shade', click: (event) => { if (event.target === shade) close(); }, contextmenu: (event) => { event.preventDefault(); close(); }, keydown: (event) => {
+	const shade = el('div', { class: 'shade', click: (event) => { if (event.target === shade) close(); }, contextmenu: (event) => {
+		event.preventDefault(); if (event.target !== shade) return;
+		// The menu of what lies there, as everywhere else: not a click to close this one and another to open it.
+		close(); document.elementFromPoint(event.clientX, event.clientY)?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: event.clientX, clientY: event.clientY }));
+	}, keydown: (event) => {
 		const step = { ArrowDown: 1, ArrowUp: -1 }[event.key as string];
 		if (event.key === 'Escape' || event.key === 'Tab') { event.preventDefault(); event.stopPropagation(); close(); }
 		else if (step) { event.preventDefault(); buttons[(buttons.indexOf(document.activeElement as HTMLButtonElement) + step + buttons.length) % buttons.length].focus(); }

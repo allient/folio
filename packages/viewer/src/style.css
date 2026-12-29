@@ -75,7 +75,7 @@ main.cut { display: flex; flex-direction: column } main.cut > .library, main.cut
 .search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--ink) } .search input::placeholder { color: var(--muted) }
 .language { flex: none; gap: 8px; font-size: 15px } .language .icon { color: var(--muted) } .language .icon:last-child { width: 16px; height: 16px } .top .language { margin-left: auto } .language.narrow { display: none } .menu button[aria-checked=true] { background: var(--soft); font-weight: 600 } .menu button[aria-checked=true] .icon:last-child { color: var(--sage) }
 .send { flex: none } .burger { display: none }
-.scroll { flex: 1; min-height: 0; overflow: auto; overflow-x: clip }
+.scroll { position: relative; flex: 1; min-height: 0; overflow: auto; overflow-x: clip }
 /* As wide as the bar above it, so that both end at the same line. */
 .page { padding: 10px var(--pad) 64px }
 .heading { display: flex; align-items: center; gap: 6px; min-height: 48px }
@@ -86,6 +86,7 @@ main.cut { display: flex; flex-direction: column } main.cut > .library, main.cut
 .chip { flex: none; min-height: 40px; padding: 0 14px; border-radius: 20px; font-size: 15px } .chip small { color: var(--muted) }
 .chip[aria-pressed=true] { background: var(--sage); border-color: var(--sage); color: var(--on-sage) } .chip[aria-pressed=true] small { color: inherit }
 .sort { flex: none; font-size: 15px } .heading > .round:last-child { margin-right: -10px }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; margin: 0 0 -6px -8px; color: var(--muted) } .crumbs button { min-height: 32px; max-width: 220px; padding: 0 8px; border: 0; border-radius: 8px; font-size: 14px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .crumbs .icon { width: 14px; height: 14px }
 .sections { display: grid; gap: 36px; margin-top: 24px } .sections > section { min-width: 0 }
 .sections h2 { margin-bottom: 14px; font-size: 17px; font-weight: 600; letter-spacing: -.01em }
 .grid { display: grid; gap: 26px 24px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) }
@@ -126,9 +127,15 @@ main.cut { display: flex; flex-direction: column } main.cut > .library, main.cut
 .folder { background: var(--card); border: 1px solid var(--line) } .folder:hover { border-color: var(--sage) }
 .folder .face { display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 12px 44px 12px 14px } .folder .folder-art { width: 52px } .folder .words { padding: 0 }
 .folder > .more { position: absolute; right: 2px; top: calc(50% - 22px); color: var(--muted) }
+/* While something is held, the folders in the page show that they take it. */
+.dragging .folder:not(.into), .dragging .crumbs button:not(.into) { outline: 1.5px dashed var(--sage); outline-offset: 1px }
+.slip { position: fixed; left: -9999px; top: 0; display: flex; align-items: center; gap: 10px; max-width: 280px; height: 44px; padding: 0 14px 0 12px; border-radius: 12px; background: var(--sage); color: var(--on-sage); font-weight: 600; font-size: 15px } .slip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .slip .folder-art { width: 26px }
+.frame { position: absolute; z-index: 2; border: 1px solid var(--sage); border-radius: 3px; background: color-mix(in srgb, var(--sage) 14%, transparent); pointer-events: none }
+.caught { outline: 2px solid var(--sage); outline-offset: -1px }
 .into { outline: 3px solid var(--sage); outline-offset: 1px; background: var(--soft) !important }
 .tick { position: absolute; top: 8px; left: 16px; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--edge); border-radius: 50%; background: var(--card); color: transparent; pointer-events: none } .item.book .tick { left: 8px } .tick .icon { width: 16px; height: 16px; stroke-width: 3 }
-.item:has([aria-pressed=true]) .tick { background: var(--sage); border-color: var(--sage); color: var(--on-sage) }
+.folder .tick { top: calc(50% - 14px); left: auto; right: 10px } .folder:has([aria-pressed=true]) { border-color: var(--sage); background: var(--soft) }
+.item:has([aria-pressed=true]) .tick, .folder:has([aria-pressed=true]) .tick { background: var(--sage); border-color: var(--sage); color: var(--on-sage) }
 .item:has([aria-pressed=true]) .cover:not(.book) { border-color: var(--sage); box-shadow: 0 0 0 2px var(--sage) }
 .selection { position: absolute; left: 50%; bottom: 20px; display: flex; align-items: center; gap: 6px; max-width: calc(100% - 24px); padding: 8px 8px 8px 18px; border: 1px solid var(--edge); border-radius: 18px; background: var(--card); box-shadow: 0 8px 30px #0000002e; transform: translateX(-50%); white-space: nowrap } .selection > button:not(.main) { border-color: transparent; padding: 0 12px }
 /* As a list */
@@ -161,14 +168,29 @@ dialog.wide { width: min(680px, calc(100vw - 24px)) } .dropzone p { overflow-wra
 .inside label.way { position: relative; display: grid; align-content: start; gap: 4px; margin: 0; padding: 14px; border: 1px solid var(--edge); border-radius: 14px; font-weight: 400; font-size: 14px; line-height: 1.4; cursor: pointer } .way strong { margin-top: 6px; font-weight: 600; font-size: 15px } .way small { margin-top: auto; padding-top: 6px; color: var(--muted); font-size: 13px } .way .icon { color: var(--sage) }
 .way input, .look input { position: absolute; opacity: 0; pointer-events: none } .inside label.way:has(:checked) { border-color: var(--sage); background: var(--soft); box-shadow: inset 0 0 0 1px var(--sage) } label:has(> input:focus-visible) { outline: 3px solid var(--sage); outline-offset: 2px }
 .office { gap: 8px; margin: 0 0 16px } .office[hidden] { display: none } .office legend { float: left; margin: 0 8px 0 0; line-height: 44px } .inside label.look { position: relative; display: flex; align-items: center; min-height: 44px; margin: 0; padding: 0 16px; border: 1px solid var(--edge); border-radius: 22px; font-weight: 500; cursor: pointer } .inside label.look:has(:checked) { border-color: var(--sage); background: var(--soft); box-shadow: inset 0 0 0 1px var(--sage) }
-.sending { display: grid; gap: 14px; padding: 0; list-style: none } .sending:not(:empty) { margin-top: 20px } .sending li { display: grid; gap: 4px } .sending strong { font-weight: 600; font-size: 15px; overflow-wrap: anywhere } .sending small { color: var(--muted) } .sending .good small { color: var(--sage) } .sending .bad small { color: var(--bad) }
+.dropzone.into { border-color: var(--sage); border-style: solid; background: var(--soft) }
 .about { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 22px } .about .cover { width: 100%; align-self: start } .about > div:last-child { display: grid; gap: 10px; align-content: start } .about p { color: var(--muted) } .about .author { color: var(--ink) }
 .shade { position: fixed; inset: 0; z-index: 5 }
 .menu { position: absolute; display: grid; left: var(--x); top: var(--y); min-width: 230px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 10px 34px #00000030 } .menu .of { display: none; padding: 10px 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .menu button { width: 100%; justify-content: flex-start; gap: 12px; padding: 0 12px; border: 0; border-radius: 9px } .menu button span { flex: 1; text-align: left } .menu .icon { color: var(--muted) }
-.toast { position: fixed; left: 50%; bottom: 24px; z-index: 6; width: max-content; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 14px; background: #1e2b28; color: #fff; transform: translateX(-50%); box-shadow: 0 4px 20px #0004; overflow-wrap: anywhere }
+.toast { position: fixed; left: 50%; bottom: 24px; z-index: 6; display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 14px; background: #1e2b28; color: #fff; transform: translateX(-50%); box-shadow: 0 4px 20px #0004; overflow-wrap: anywhere }
+.toast button { flex: none; margin: -10px -12px -10px 6px; padding: 0 12px; border: 0; color: #7cc4b1; font-weight: 600 } .toast button:hover { background: #ffffff1a }
 .library:has(.selection:not([hidden])) ~ .toast { bottom: 96px }
-.drop { position: fixed; inset: 12px; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; border: 3px dashed var(--sage); border-radius: 24px; background: var(--card); font-size: 20px; font-weight: 600; text-align: center; opacity: .96; pointer-events: none } .drop .icon { width: 44px; height: 44px }
+/* Files on their way to the tablet: in the corner, so that the library stays in use. */
+.uploads { position: fixed; right: 20px; bottom: 20px; z-index: 3; width: 384px; border: 1px solid var(--edge); border-radius: 18px; background: var(--card); box-shadow: 0 8px 30px #0000002e; overflow: hidden }
+.library:has(.selection:not([hidden])) ~ .uploads { bottom: 92px } .library:has(~ .uploads:not([hidden])) .page { padding-bottom: 120px }
+.uploads header { display: flex; align-items: center; padding-right: 6px } .summary { flex: 1; min-width: 0; min-height: 56px; padding: 0 12px 0 18px; border: 0; border-radius: 0; text-align: left } .summary:hover { background: none } .summary:focus-visible { outline-offset: -4px }
+.summary strong { flex: 1; min-width: 0; font-size: 15px; font-weight: 600 } .uploads output { font-variant-numeric: tabular-nums } .summary output { font-weight: 600; color: var(--sage) } .summary .icon { color: var(--muted); transition: transform .15s ease-out } .summary[aria-expanded="false"] > .icon { transform: rotate(180deg) }
+.uploads > progress { border-radius: 0 }
+.files { position: relative; max-height: min(340px, 46dvh); overflow: auto; padding: 6px 0; list-style: none }
+.files li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 32px; align-items: center; column-gap: 12px; padding: 9px 12px 10px 18px } .files li:hover { background: color-mix(in srgb, var(--soft) 45%, transparent) }
+.format { grid-row: 1 / 4; align-self: start; display: grid; align-content: end; justify-items: center; width: 36px; height: 44px; padding-bottom: 5px; border: 1px solid var(--edge); border-radius: 3px 10px 3px 3px; background: var(--tile); color: var(--muted); font-size: 10.5px; font-weight: 700 } .done .format { border-color: var(--sage); color: var(--sage) }
+.name { display: flex; min-width: 0; font-size: 15px; font-weight: 500; line-height: 1.35; white-space: pre } .name span:first-child { overflow: hidden; text-overflow: ellipsis } .name span:last-child { flex: none }
+.files small { grid-area: 2 / 2 / 3 / 4; color: var(--muted); line-height: 1.35 } .files output { grid-area: 1 / 3; font-size: 14px; color: var(--muted) } .files li > .icon, .files li > button { grid-area: 1 / 4 / 3 / 5; justify-self: center } .files li > button { width: 32px; min-height: 32px; color: var(--muted) } .files li > button .icon { width: 18px; height: 18px }
+.files progress { grid-area: 3 / 2 / 4 / 4; margin-top: 7px } .files .failed progress { display: none } .files .sending output, .files .done output, .files .done > .icon { color: var(--sage) } .files .failed small, .files .failed > .icon { color: var(--bad) }
+/* Files over the page: a frame around it, and in words where they go. The folders stay in sight, to be dropped on. */
+.drop { position: fixed; inset: 0; z-index: 6; display: grid; align-items: end; justify-items: center; padding: 28px; border: 4px solid var(--sage); pointer-events: none } .drop p { display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 14px 22px; border-radius: 16px; background: var(--sage); color: var(--on-sage); font-size: 17px; font-weight: 600; box-shadow: 0 8px 30px #0000002e } .drop span { min-width: 0; overflow-wrap: anywhere }
+main:has(> .drop:not([hidden])) > .toast { display: none }
 
 /* A note */
 .view { height: 100%; display: flex; flex-direction: column }
@@ -205,6 +227,7 @@ dialog.wide { width: min(680px, calc(100vw - 24px)) } .dropzone p { overflow-wra
 @media (max-width: 620px) {
 	.send { width: 46px; padding: 0 } .send span, .sort span { display: none } .sort { width: 44px; padding: 0 }
 	.selection { left: 0; right: 0; bottom: 0; max-width: none; border-width: 1px 0 0; border-radius: 0; padding: 8px 12px; transform: none } .selection > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis } .selection button span { display: none }
+	.uploads { left: 0; right: 0; bottom: 0; width: auto; border-width: 1px 0 0; border-radius: 18px 18px 0 0; padding-bottom: env(safe-area-inset-bottom) } .library:has(.selection:not([hidden])) ~ .uploads { bottom: 61px } .uploads:not([hidden]) ~ .toast { bottom: 84px } .crumbs { margin-top: 4px }
 	.shade { background: #0f171580 } .menu { left: 0; right: 0; top: auto; bottom: 0; max-width: none; padding: 8px 10px max(12px, env(safe-area-inset-bottom)); border: 0; border-radius: 20px 20px 0 0 } .menu .of { display: block } .menu button { min-height: 50px }
 	.bar .tie { margin: 0 8px } .bar .tie strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) } .bar .tie i { margin: 0 } .gone { padding: 12px 16px } .gone .tie, .gone p { flex: 1 1 100% }
 	.card { padding: 24px } .code { font-size: 44px } .bar { padding: 6px 8px; gap: 2px } .roomy { display: none } .about { grid-template-columns: 96px minmax(0, 1fr); gap: 16px } .inside { padding: 18px } .inside footer.pinned { margin: 14px -18px -18px; padding: 12px 18px }

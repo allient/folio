@@ -5,6 +5,7 @@ import { gcm } from '@noble/ciphers/aes.js';
 import { p256 } from '@noble/curves/nist.js';
 import { hmac } from '@noble/hashes/hmac.js';
 import { sha256 } from '@noble/hashes/sha2.js';
+import { sentName } from './model';
 
 const text = new TextEncoder();
 const MAGIC = text.encode('FOLIOVIEW1');
@@ -140,7 +141,7 @@ export class Link {
 	/** Without [about], as a book, which every Folio takes. */
 	async sendFile(file: File, about: { as: string; folder?: string } | undefined, onProgress: (fraction: number) => void) {
 		const size = new Uint8Array(8); view(size).setBigUint64(0, BigInt(file.size));
-		const name = file.name.slice(-120);
+		const name = sentName(file.name);
 		this.ask(about ? Ask.add : Ask.book, join(size, text.encode(about ? JSON.stringify({ ...about, name }) : name)));
 		for (let at = 0; at < file.size; at += PIECE) {
 			this.send(DATA, new Uint8Array(await file.slice(at, at + PIECE).arrayBuffer()));

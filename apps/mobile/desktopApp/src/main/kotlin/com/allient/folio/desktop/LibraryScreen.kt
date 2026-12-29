@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -75,6 +76,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -91,13 +93,8 @@ import com.allient.folio.FolioSymbol
 import com.allient.folio.LucideGlyph
 import com.allient.folio.Notebook
 import com.allient.folio.desktop.resources.Res
-import com.allient.folio.desktop.resources.upload_added
 import com.allient.folio.desktop.resources.upload_button
-import com.allient.folio.desktop.resources.upload_adding
-import com.allient.folio.desktop.resources.upload_failed
-import com.allient.folio.desktop.resources.upload_not_taken
-import com.allient.folio.desktop.resources.upload_sending
-import com.allient.folio.desktop.resources.upload_whole
+import com.allient.folio.desktop.resources.upload_here
 import com.allient.folio.desktop.resources.cancel
 import com.allient.folio.desktop.resources.clear_search
 import com.allient.folio.desktop.resources.close
@@ -146,6 +143,7 @@ import com.composables.icons.lucide.Plus
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.composables.icons.lucide.Menu
 import com.composables.icons.lucide.Search
+import com.composables.icons.lucide.Upload
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -238,7 +236,7 @@ internal fun LibraryScreen(library: OpenLibrary, state: DesktopState, choose: Ch
                 Shelf(library, place, state, choose, if (wide) 32.dp else 16.dp)
             }
         }
-        UploadButton(wide, Modifier.align(Alignment.BottomEnd).padding(if (wide) 24.dp else 16.dp)) { state.choosing = true }
+        UploadButton(wide, Modifier.align(Alignment.BottomEnd).padding(if (wide) 24.dp else 16.dp)) { state.chooseUploads() }
         if (!wide) Drawer(drawer, { drawer = false }) { SideBar(library, place, state, choose, onRemove) { drawer = false } }
     }
 }
@@ -308,12 +306,13 @@ private fun Shelf(library: OpenLibrary, place: Place, state: DesktopState, choos
     fun actions(note: Notebook) = NoteActions({ state.show(note) }, if (state.pdf == null) { { choose.pdf(note, null) } } else null,
         if (note.pages.size > 1 && !note.infiniteCanvas) { { state.picking = note.id } } else null,
         note.folderId?.let { Place.Folder(it) }?.takeIf { it != place && library.reachable(it) == it }?.let { folder -> { state.go(folder) } })
-    LazyColumn(Modifier.fillMaxSize().testTag("shelf"), state.scroll, PaddingValues(start = side, end = side, bottom = 24.dp + UPLOAD_ROOM)) {
+    val menu = remember { MenuPlace() }
+    LazyColumn(Modifier.fillMaxSize().rightClick(menu, PointerEventPass.Main).testTag("shelf"), state.scroll, PaddingValues(start = side, end = side, bottom = 24.dp + UPLOAD_ROOM)) {
         item("title") { Title(library, place, state, shown) }
         if (shown.empty) item("empty") { Empty(place, state, library) }
         if (shown.folders.isNotEmpty()) {
             heading("folders") { stringResource(Res.string.folders) }
-            rows("folder", shown.folders, columns(196.dp), 12.dp, { it.id }) { folder, modifier -> FolderCard(folder, library.held(folder.id), modifier) { state.go(Place.Folder(folder.id)) } }
+            rows("folder", shown.folders, columns(196.dp), 12.dp, { it.id }) { folder, modifier -> FolderCard(folder, library.held(folder.id), modifier.takesFiles { state.dropped(it, folder.id) }, { state.chooseUploads(folder.id) }) { state.go(Place.Folder(folder.id)) } }
         }
         fun section(name: String, title: @Composable () -> String, notes: List<Notebook>, least: Dp) {
             if (notes.isEmpty()) return
@@ -326,6 +325,20 @@ private fun Shelf(library: OpenLibrary, place: Place, state: DesktopState, choos
         section("notebooks", { stringResource(Res.string.kind_notebooks) }, shown.notebooks, if (narrow) 128.dp else 164.dp)
         section("canvases", { stringResource(Res.string.kind_canvases) }, shown.canvases, if (narrow) 180.dp else 236.dp)
     }
+    menu.at?.let { at -> Box(Modifier.offset { at }) { PlaceMenu(menu, state) } }
+}
+
+/** What can be done with the place itself, where a right click lands beside everything. The tablet's notes are only read here, so no folder is made. */
+@Composable
+private fun PlaceMenu(menu: MenuPlace, state: DesktopState) = DropdownMenu(menu.open, { menu.open = false }) {
+    MenuRow(menu, stringResource(Res.string.upload_here), Lucide.Upload, "place-upload") { state.chooseUploads() }
+    if (state.place != Place.Recent) {
+        HorizontalDivider(color = FolioColors.Hairline)
+        Text(stringResource(Res.string.sort_by), Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = type(13), color = FolioColors.Muted)
+        for (sort in NoteSort.entries) MenuRow(menu, sortName(sort), Lucide.Check.takeIf { sort == state.sort }, "place-sort-${sort.name.lowercase()}") { state.sort = sort }
+    }
+    HorizontalDivider(color = FolioColors.Hairline)
+    MenuRow(menu, stringResource(if (state.asList) Res.string.view_grid else Res.string.view_list), if (state.asList) Lucide.LayoutGrid else Lucide.List, "place-view") { state.asList = !state.asList }
 }
 
 private fun LazyListScope.heading(name: String, title: @Composable () -> String) = item("section-$name") {
@@ -437,25 +450,5 @@ internal fun PdfCard(state: DesktopState) {
     CornerCard("pdf-work", stringResource(Res.string.cancel), state::cancelPdf) {
         Text(stringResource(Res.string.pdf_making), style = MaterialTheme.typography.bodyMedium)
         LinearProgressIndicator({ work.done / work.pages.toFloat() }, Modifier.padding(top = 8.dp).fillMaxWidth())
-    }
-}
-
-@Composable
-internal fun UploadsCard(state: DesktopState) {
-    val files = state.uploads
-    val now = files.firstOrNull { it.result == null }
-    if (files.isEmpty() || state.connection == null && now != null) return
-    CornerCard("uploads", stringResource(Res.string.close), if (now == null) state::clearUploads else null) {
-        files.filter { it.result != null }.takeLast(4).forEach { each ->
-            Text(stringResource(when (each.result) {
-                Uploaded.Added -> Res.string.upload_added; Uploaded.WholeLibrary -> Res.string.upload_whole; Uploaded.NotTaken -> Res.string.upload_not_taken; else -> Res.string.upload_failed
-            }, each.file.name), Modifier.padding(vertical = 2.dp).testTag("upload-${each.file.name}"), style = MaterialTheme.typography.bodyMedium, color = if (each.result == Uploaded.Added) FolioColors.Ink else FolioColors.Danger)
-        }
-        if (now != null) {
-            // The tablet needs a while to make a notebook of a long document.
-            val sent = now.progress >= 1f
-            Text(if (sent) stringResource(Res.string.upload_adding, now.file.name) else stringResource(Res.string.upload_sending, now.file.name, (now.progress * 100).toInt()), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (sent) LinearProgressIndicator(Modifier.padding(top = 8.dp).fillMaxWidth()) else LinearProgressIndicator({ now.progress }, Modifier.padding(top = 8.dp).fillMaxWidth())
-        }
     }
 }
