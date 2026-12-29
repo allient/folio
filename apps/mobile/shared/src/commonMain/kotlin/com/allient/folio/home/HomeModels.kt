@@ -130,6 +130,8 @@ data class HomePreferences(
     val foldedFolders: Set<String> = emptySet(),
     /** The colours the person made for folders and covers, as [com.allient.folio.InkColours] keeps them. */
     val ownColours: List<Int> = emptyList(),
+    /** The last things searched for in the library, newest first ([LibrarySearch.remember]). Only ever on this device. */
+    val recentSearches: List<String> = emptyList(),
     /** Ask for the device's fingerprint, face or PIN to open Folio. Stored by the platform, which also does the asking. */
     val appLock: Boolean = false,
 )

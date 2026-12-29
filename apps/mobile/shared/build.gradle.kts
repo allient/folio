@@ -76,6 +76,8 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.lucide.icons)
+            implementation(libs.haze)
+            implementation(libs.haze.blur)
             api(libs.okio)
         }
         commonTest.dependencies {

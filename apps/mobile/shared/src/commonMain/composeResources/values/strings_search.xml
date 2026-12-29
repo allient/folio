@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The search page -->
+    <string name="search_hint">Search notes and books</string>
+    <string name="search_recent">Recent searches</string>
+    <string name="search_forget">Remove “%1$s” from recent searches</string>
+    <string name="search_for_you">For you</string>
+    <string name="search_tags">Tags</string>
+    <string name="search_clear_text">Clear text</string>
+    <string name="search_reason_continue">Where you left off</string>
+    <string name="search_reason_reading">Keep reading</string>
+    <string name="search_reason_exam">For your exam in %1$s</string>
+    <string name="search_reason_folder">Also in %1$s</string>
+    <string name="search_reason_favorite">A favorite to revisit</string>
+    <string name="search_reason_recent">Opened recently</string>
+    <string name="search_reason_folder_in">In %1$s</string>
+    <string name="search_show_all">Show all %1$d</string>
+    <string name="search_none">Nothing matches “%1$s”</string>
+    <string name="search_near">These have a similar name:</string>
+    <string name="search_none_hint">Try fewer words or check the spelling.</string>
+    <string name="search_start_empty">Create a notebook or import a book, and you can find it here.</string>
+    <string name="search_ink_off">Words written by hand aren’t searched yet.</string>
+    <string name="search_ink_open">Turn on in Preferences</string>
+</resources>

@@ -4,6 +4,7 @@ import com.allient.folio.home.AccentPresets
 import com.allient.folio.home.CornerStyles
 import com.allient.folio.home.HomePreferences
 import com.allient.folio.home.HomeSort
+import com.allient.folio.home.RecentSearches
 import com.allient.folio.home.ThemeModes
 import platform.Foundation.NSUserDefaults
 
@@ -24,6 +25,7 @@ internal class IosPreferences(private val store: NSUserDefaults = NSUserDefaults
             searchHandwriting = store.boolForKey("search_handwriting"),
             foldedFolders = store.stringArrayForKey("folded_folders").orEmpty().filterIsInstance<String>().toSet(),
             ownColours = InkColours.decode(store.stringForKey("own_colours").orEmpty()),
+            recentSearches = RecentSearches.decode(store.stringForKey("recent_searches").orEmpty()),
         )
     }
 
@@ -33,5 +35,6 @@ internal class IosPreferences(private val store: NSUserDefaults = NSUserDefaults
         store.setObject(value.profession, "profession"); store.setObject(value.theme, "theme")
         store.setBool(value.searchHandwriting, "search_handwriting"); store.setObject(value.foldedFolders.toList(), "folded_folders")
         store.setObject(InkColours.encode(value.ownColours), "own_colours")
+        store.setObject(RecentSearches.encode(value.recentSearches), "recent_searches")
     }
 }

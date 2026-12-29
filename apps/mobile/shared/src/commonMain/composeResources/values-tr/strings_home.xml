@@ -67,7 +67,6 @@
     <string name="home_import_document">Defter veya belge içe aktar</string>
     <string name="home_export_library">Tüm kitaplığın yedeğini dışa aktar</string>
     <string name="home_search_label">Defter, kitap, etiket ve metin ara</string>
-    <string name="home_close_search">Aramayı kapat</string>
     <string name="home_all_tags">Tüm etiketler</string>
     <string name="home_tags_hint">Etiketleri defter düzenleyicisinden ekleyin</string>
     <string name="home_close_tag_search">Etiket aramasını kapat</string>
@@ -428,6 +427,7 @@
     <string name="about_lib_zstd">Yedek sıkıştırma</string>
     <string name="about_lib_rbush">Mürekkep silme ve seçme için uzamsal dizin (Kotlin’e uyarlandı)</string>
     <string name="about_lib_lucide">Simgeler (ISC)</string>
+    <string name="about_lib_haze">Alt çubuğun buzlu camı</string>
     <string name="about_lib_geist">Arayüz yazı tipi (SIL OFL)</string>
     <string name="about_footer">Folio, Apache License 2.0 ile lisanslanan açık kaynaklı bir yazılımdır. Allient tarafından geliştirilmiştir.</string>
 

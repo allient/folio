@@ -66,7 +66,6 @@
     <string name="home_import_document">Importar cuaderno o documento</string>
     <string name="home_export_library">Exportar copia de seguridad completa</string>
     <string name="home_search_label">Buscar cuadernos, libros, etiquetas y texto</string>
-    <string name="home_close_search">Cerrar búsqueda</string>
     <string name="home_all_tags">Todas las etiquetas</string>
     <string name="home_tags_hint">Agrega etiquetas desde el editor de un cuaderno</string>
     <string name="home_close_tag_search">Cerrar búsqueda de etiquetas</string>
@@ -421,6 +420,7 @@
     <string name="about_lib_zstd">Compresión de copias de seguridad</string>
     <string name="about_lib_rbush">Índice espacial para borrar y seleccionar tinta (portado a Kotlin)</string>
     <string name="about_lib_lucide">Íconos (ISC)</string>
+    <string name="about_lib_haze">Vidrio esmerilado de la barra inferior</string>
     <string name="about_lib_geist">Tipografía de la interfaz (SIL OFL)</string>
     <string name="about_footer">Folio es de código abierto bajo la licencia Apache 2.0. Hecho por Allient.</string>
 

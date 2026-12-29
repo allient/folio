@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The search page -->
+    <string name="search_hint">नोट और किताबें खोजें</string>
+    <string name="search_recent">हाल की खोजें</string>
+    <string name="search_forget">हाल की खोजों से “%1$s” हटाएँ</string>
+    <string name="search_for_you">आपके लिए</string>
+    <string name="search_tags">टैग</string>
+    <string name="search_clear_text">टेक्स्ट साफ़ करें</string>
+    <string name="search_reason_continue">जहाँ आपने छोड़ा था</string>
+    <string name="search_reason_reading">पढ़ना जारी रखें</string>
+    <string name="search_reason_exam">%1$s की आपकी परीक्षा के लिए</string>
+    <string name="search_reason_folder">%1$s में यह भी</string>
+    <string name="search_reason_favorite">फिर से देखने लायक पसंदीदा</string>
+    <string name="search_reason_recent">हाल ही में खोला गया</string>
+    <string name="search_reason_folder_in">%1$s में</string>
+    <string name="search_show_all">सभी %1$d दिखाएँ</string>
+    <string name="search_none">“%1$s” से कुछ मेल नहीं खाता</string>
+    <string name="search_near">इनके नाम मिलते-जुलते हैं:</string>
+    <string name="search_none_hint">कम शब्द आज़माएँ या वर्तनी जाँचें।</string>
+    <string name="search_start_empty">नोटबुक बनाएँ या किताब आयात करें, फिर वह यहाँ मिलेगी।</string>
+    <string name="search_ink_off">हाथ से लिखे शब्द अभी खोजे नहीं जाते।</string>
+    <string name="search_ink_open">प्राथमिकताओं में चालू करें</string>
+</resources>

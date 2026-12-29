@@ -5,6 +5,7 @@ import com.allient.folio.home.AccentPresets
 import com.allient.folio.home.CornerStyles
 import com.allient.folio.home.HomePreferences
 import com.allient.folio.home.HomeSort
+import com.allient.folio.home.RecentSearches
 import com.allient.folio.home.ThemeModes
 import com.allient.folio.home.WhatsNew
 
@@ -28,6 +29,7 @@ internal class HomePreferencesStore(private val context: Context) {
             theme = preferences.getString(THEME, null)?.takeIf { it in ThemeModes } ?: defaults.theme,
             foldedFolders = preferences.getStringSet(FOLDED, null)?.toSet().orEmpty(),
             ownColours = InkColours.decode(preferences.getString(OWN_COLOURS, null).orEmpty()),
+            recentSearches = RecentSearches.decode(preferences.getString(SEARCHES, null).orEmpty()),
             appLock = AppLock.enabled(context),
         )
     }
@@ -35,7 +37,8 @@ internal class HomePreferencesStore(private val context: Context) {
     fun write(value: HomePreferences) {
         preferences.edit().putString(ACCENT, value.accent).putString(CORNERS, value.corners).putString(VIEW, value.viewMode)
             .putString(SORT, value.sort).putBoolean(FULLSCREEN, value.startFullscreen).putBoolean(INK_SEARCH, value.searchHandwriting).putInt(RETENTION, value.trashRetentionDays)
-            .putString(PROFESSION, value.profession).putString(THEME, value.theme).putStringSet(FOLDED, value.foldedFolders).putString(OWN_COLOURS, InkColours.encode(value.ownColours)).apply()
+            .putString(PROFESSION, value.profession).putString(THEME, value.theme).putStringSet(FOLDED, value.foldedFolders).putString(OWN_COLOURS, InkColours.encode(value.ownColours))
+            .putString(SEARCHES, RecentSearches.encode(value.recentSearches)).apply()
     }
 
     /**
@@ -67,6 +70,7 @@ internal class HomePreferencesStore(private val context: Context) {
         const val WHATS_NEW = "whats_new_seen"
         const val FOLDED = "folded_folders"
         private const val OWN_COLOURS = "own_colours"
+        private const val SEARCHES = "recent_searches"
 
         /** What the person uses Folio for, for the editor's stamps and symbols. */
         fun profession(context: Context): String =

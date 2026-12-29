@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The search page -->
+    <string name="search_hint">Busca notas y libros</string>
+    <string name="search_recent">Búsquedas recientes</string>
+    <string name="search_forget">Quitar «%1$s» de las búsquedas recientes</string>
+    <string name="search_for_you">Para ti</string>
+    <string name="search_tags">Etiquetas</string>
+    <string name="search_clear_text">Borrar texto</string>
+    <string name="search_reason_continue">Donde lo dejaste</string>
+    <string name="search_reason_reading">Sigue leyendo</string>
+    <string name="search_reason_exam">Para tu examen de %1$s</string>
+    <string name="search_reason_folder">También en %1$s</string>
+    <string name="search_reason_favorite">Un favorito para retomar</string>
+    <string name="search_reason_recent">Abierto hace poco</string>
+    <string name="search_reason_folder_in">En %1$s</string>
+    <string name="search_show_all">Ver los %1$d</string>
+    <string name="search_none">Nada coincide con «%1$s»</string>
+    <string name="search_near">Estos tienen un nombre parecido:</string>
+    <string name="search_none_hint">Prueba con menos palabras o revisa la ortografía.</string>
+    <string name="search_start_empty">Crea un cuaderno o importa un libro y podrás encontrarlo aquí.</string>
+    <string name="search_ink_off">Las palabras escritas a mano aún no se buscan.</string>
+    <string name="search_ink_open">Activar en Preferencias</string>
+</resources>

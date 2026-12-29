@@ -62,7 +62,6 @@
     <string name="home_import_document">导入笔记本或文档</string>
     <string name="home_export_library">导出完整资料库备份</string>
     <string name="home_search_label">搜索笔记本、书籍、标签和文字</string>
-    <string name="home_close_search">关闭搜索</string>
     <string name="home_all_tags">所有标签</string>
     <string name="home_tags_hint">在笔记本编辑器中添加标签</string>
     <string name="home_close_tag_search">关闭标签搜索</string>
@@ -411,6 +410,7 @@
     <string name="about_lib_zstd">备份压缩</string>
     <string name="about_lib_rbush">用于擦除和选择墨迹的空间索引（移植到 Kotlin）</string>
     <string name="about_lib_lucide">图标（ISC）</string>
+    <string name="about_lib_haze">底部栏的毛玻璃效果</string>
     <string name="about_lib_geist">界面字体（SIL OFL）</string>
     <string name="about_footer">Folio 基于 Apache License 2.0 开源。由 Allient 出品。</string>
 

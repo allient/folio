@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The search page -->
+    <string name="search_hint">Notizen und Bücher suchen</string>
+    <string name="search_recent">Letzte Suchen</string>
+    <string name="search_forget">„%1$s“ aus den letzten Suchen entfernen</string>
+    <string name="search_for_you">Für dich</string>
+    <string name="search_tags">Tags</string>
+    <string name="search_clear_text">Text löschen</string>
+    <string name="search_reason_continue">Hier warst du zuletzt</string>
+    <string name="search_reason_reading">Weiterlesen</string>
+    <string name="search_reason_exam">Für deine Prüfung in %1$s</string>
+    <string name="search_reason_folder">Auch in %1$s</string>
+    <string name="search_reason_favorite">Ein Favorit zum Wiederentdecken</string>
+    <string name="search_reason_recent">Kürzlich geöffnet</string>
+    <string name="search_reason_folder_in">In %1$s</string>
+    <string name="search_show_all">Alle %1$d anzeigen</string>
+    <string name="search_none">Keine Treffer für „%1$s“</string>
+    <string name="search_near">Diese haben einen ähnlichen Namen:</string>
+    <string name="search_none_hint">Versuche es mit weniger Wörtern oder prüfe die Schreibweise.</string>
+    <string name="search_start_empty">Erstelle ein Notizbuch oder importiere ein Buch, dann findest du es hier.</string>
+    <string name="search_ink_off">Handgeschriebene Wörter werden noch nicht durchsucht.</string>
+    <string name="search_ink_open">In den Einstellungen aktivieren</string>
+</resources>

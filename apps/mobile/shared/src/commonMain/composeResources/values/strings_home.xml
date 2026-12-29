@@ -67,7 +67,6 @@
     <string name="home_import_document">Import notebook or document</string>
     <string name="home_export_library">Export full library backup</string>
     <string name="home_search_label">Search notebooks, books, tags and text</string>
-    <string name="home_close_search">Close search</string>
     <string name="home_all_tags">All tags</string>
     <string name="home_tags_hint">Add tags from a notebook's editor</string>
     <string name="home_close_tag_search">Close tag search</string>
@@ -428,6 +427,7 @@
     <string name="about_lib_zstd">Backup compression</string>
     <string name="about_lib_rbush">Spatial index for erasing and selecting ink (ported to Kotlin)</string>
     <string name="about_lib_lucide">Icons (ISC)</string>
+    <string name="about_lib_haze">Frosted glass of the bottom bar</string>
     <string name="about_lib_geist">Interface typeface (SIL OFL)</string>
     <string name="about_footer">Folio is open source under the Apache License 2.0. Made by Allient.</string>
 

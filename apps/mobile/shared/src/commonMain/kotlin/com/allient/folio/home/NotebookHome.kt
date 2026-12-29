@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -68,6 +69,8 @@ import com.allient.folio.infinitePaperPatternName
 import com.allient.folio.templateCategoryName
 import com.allient.folio.templateHeading
 import com.allient.folio.templateName
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import knotes.shared.generated.resources.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -90,7 +93,7 @@ internal enum class Symbol(val icon: ImageVector) {
     ImportBook(FolioIcons.Book), ImportAsNotebook(FolioIcons.Import), ImportBackup(FolioIcons.Backup), FolioDrop(Lucide.MonitorSmartphone), Cover(Lucide.BookImage),
 }
 /** The screens that keep the sidebar beside them. */
-private val mainScreens = setOf("home", "today", "trash", "preferences", "about")
+private val mainScreens = setOf("home", "search", "today", "trash", "preferences", "about")
 private val segments = listOf("all" to Res.string.home_segment_all, "notes" to Res.string.home_segment_notes, "canvas" to Res.string.home_segment_canvas, "books" to Res.string.home_segment_books)
 
 private sealed interface Entry { val key: String; val title get() = ""; val changed get() = 0L; val created get() = 0L; val opened get() = 0L; val type get() = "" }
@@ -183,6 +186,9 @@ fun NotebookHome(
     var segment by rememberSaveable { mutableStateOf("all") }
     var folderId by rememberSaveable { mutableStateOf<String?>(null) }
     var search by rememberSaveable { mutableStateOf("") }
+    /** Counts the taps on Search while its page is open: each puts the cursor in the field. */
+    var searchFocus by rememberSaveable { mutableStateOf(0) }
+    /** "tags" while the library is filtered by a tag, else "". */
     var searchMode by rememberSaveable { mutableStateOf("") }
     var tag by rememberSaveable { mutableStateOf<String?>(null) }
     var menu by remember { mutableStateOf(false) }
@@ -235,14 +241,15 @@ fun NotebookHome(
     // Resolved when shown, so the message is in the current app language.
     var notice by remember { mutableStateOf<(@Composable () -> String)?>(null) }
     val exitSelection = { selecting = false; selected = emptySet() }
-    DisposableEffect(screen, folderId, searchMode, tag, drawerOpen, selecting, view, dragArmedId) {
+    DisposableEffect(screen, search.isEmpty(), folderId, searchMode, tag, drawerOpen, selecting, view, dragArmedId) {
         onBackAction(when {
             drawerOpen -> ({ drawerOpen = false })
             screen == "hub-create" -> ({ screen = "create" })
+            screen == "search" && search.isNotEmpty() -> ({ search = "" })
             screen != "home" -> ({ screen = "home" })
             selecting -> exitSelection
             dragArmedId != null -> ({ dragArmedId = null; notice = null })
-            searchMode.isNotEmpty() || tag != null -> ({ searchMode = ""; search = ""; tag = null })
+            searchMode.isNotEmpty() || tag != null -> ({ searchMode = ""; tag = null })
             folderId != null -> ({ folderId = null; dragArmedId = null })
             view != HomeView.Home -> ({ viewName = HomeView.Home.name })
             else -> null
@@ -273,8 +280,7 @@ fun NotebookHome(
     var rootOrigin by remember { mutableStateOf(Offset.Zero) }
     val allTags = liveNotes.flatMap { it.tags }.distinct().sorted()
     val changeScreen: (String) -> Unit = { screen = it; notice = null }
-    val query = if (searchMode == "text") search.trim() else ""
-    val global = query.isNotEmpty() || tag != null
+    val global = tag != null
     val recent = view == HomeView.Recent && !global
     val noteMatches = liveNotes.filter { n ->
         val inView = when {
@@ -283,8 +289,7 @@ fun NotebookHome(
             view == HomeView.Favorites -> n.favorite
             else -> placed(n.folderId) == folderId
         }
-        inView && (tag == null || n.tags.any { it.equals(tag, true) }) &&
-            (query.isEmpty() || n.title.contains(query, true) || n.tags.any { it.contains(query, true) } || n.searchableText.contains(query, true))
+        inView && (tag == null || n.tags.any { it.equals(tag, true) })
     }.sortedFor(preferences.sort, recent, { it.title }, { it.updatedAt }, { it.createdAt }, { if (it.infinite) "canvas" else "notes" }, { it.openedAt })
     val bookMatches = (if (tag != null) emptyList() else liveBooks.filter { b ->
         val inView = when {
@@ -293,7 +298,7 @@ fun NotebookHome(
             view == HomeView.Favorites -> b.favorite
             else -> placed(b.folderId) == folderId
         }
-        inView && (query.isEmpty() || b.title.contains(query, true) || b.author.contains(query, true))
+        inView
     }).sortedFor(preferences.sort, recent, { it.title }, { maxOf(it.openedAt, it.createdAt) }, { it.createdAt }, { it.format }, { it.openedAt })
     val showNotes = segment == "all" || segment == "notes"
     val showCanvas = segment == "all" || segment == "canvas"
@@ -312,7 +317,6 @@ fun NotebookHome(
     }
     val folderMatches = (when {
         view != HomeView.Home || tag != null -> emptyList()
-        query.isNotEmpty() -> folders.filter { it.name.contains(query, true) }
         else -> folders.filter { folders.parentOf(it) == folderId }
     }).let { list ->
         when (preferences.sort) { HomeSort.Name, HomeSort.Type -> list.sortedBy { it.name.lowercase() }; HomeSort.Edited -> list.sortedByDescending { latest(it.id) }; else -> list }
@@ -384,9 +388,14 @@ fun NotebookHome(
                 }
             }
         }
+        // The keyboard takes the room of the bar while something is searched.
+        val density = LocalDensity.current
+        val keyboard = WindowInsets.ime
+        val typing by remember(density, keyboard) { derivedStateOf { keyboard.getBottom(density) > 0 } }
         // Phones move between the main places from a bar at the bottom; wide screens have the sidebar.
-        val bottomBar = !wide && !selecting && (screen == "home" || screen == "today")
-        Row(Modifier.fillMaxSize()) {
+        val bottomBar = !wide && !selecting && (screen == "home" || screen == "today" || (screen == "search" && !typing))
+        val behindBar = rememberHazeState()
+        Row(if (bottomBar) Modifier.fillMaxSize().hazeSource(behindBar) else Modifier.fillMaxSize()) {
             if (sidebarShown) {
                 sidebar(Modifier.width(SidebarWidth).fillMaxHeight())
                 Box(Modifier.width(SidebarLine).fillMaxHeight().background(HomeHairline))
@@ -399,6 +408,36 @@ fun NotebookHome(
                         onExam = { id, day -> onSettingsChange(settings.copy(folders = settings.folders.map { if (it.id == id) it.copy(exam = day) else it })) },
                         bottomSpace = if (bottomBar) 104.dp else 40.dp,
                         menu = if (sidebarShown) null else ({ HomeIconButton(Symbol.Sidebar, stringResource(Res.string.home_toggle_sidebar), false, { if (wide) sidebarPinned = true else drawerOpen = true }, tag = "toggle-sidebar") }))
+                    "search" -> SearchScreen(search, { search = it }, searchFocus, folders, liveNotes, liveBooks, if (onOpenBoard == null) emptyList() else boards,
+                        forYou = remember(folders, liveNotes, liveBooks, today?.today) { LibrarySearch.forYou(folders, liveNotes, liveBooks, now(), today?.today ?: 0) },
+                        recent = preferences.recentSearches, onRecent = { if (it != preferences.recentSearches) onPreferencesChange(preferences.copy(recentSearches = it)) },
+                        thing = { kind, id, modifier -> when (kind) {
+                            FoundKind.Folder -> folders.firstOrNull { it.id == id }?.let { folder ->
+                                val covers = if (folder.style == "mosaic") folderPreviews[id].orEmpty() else emptyList()
+                                if (covers.isNotEmpty()) FolderMosaic(covers, itemPreview, modifier) else FolderArtwork(folder.color, folder.style, modifier)
+                            }
+                            FoundKind.Book -> liveBooks.firstOrNull { it.id == id }?.let { book -> DeskObject(deskShape(book), clothOf(id, book.folderId), modifier) { bookCover(id, Modifier.fillMaxSize()) } }
+                            FoundKind.Board -> DeskObject(DeskShape.Canvas, BookCloth.Green, modifier) { boardPreview(id, Modifier.fillMaxSize()) }
+                            else -> liveNotes.firstOrNull { it.id == id }?.let { note -> DeskObject(if (note.cover.isEmpty()) deskShape(note) else DeskShape.Cover, coverCloth(note, folders), modifier) { notePreview(id, Modifier.fillMaxSize()) } }
+                        } },
+                        detail = { kind, id -> when (kind) {
+                            FoundKind.Folder -> folderDetail(id)
+                            FoundKind.Board -> boards.firstOrNull { it.id == id }?.let { formatDate(it.updatedAt) }.orEmpty()
+                            else -> {
+                                val book = liveBooks.firstOrNull { it.id == id }
+                                val note = liveNotes.firstOrNull { it.id == id }
+                                val place = folders.firstOrNull { it.id == (book?.folderId ?: note?.folderId) }?.name
+                                listOfNotNull(book?.author?.ifBlank { null } ?: note?.dateLabel, place?.let { stringResource(Res.string.search_reason_folder_in, it) }).joinToString(" · ")
+                            }
+                        } },
+                        onOpen = { kind, id -> when (kind) {
+                            FoundKind.Folder -> go("folder:$id")
+                            FoundKind.Book -> onOpenBook(id)
+                            FoundKind.Board -> onOpenBoard?.invoke(id)
+                            else -> onOpen(id)
+                        } },
+                        bottomSpace = if (bottomBar) 104.dp else 40.dp, onHandwriting = if (preferences.searchHandwriting) null else ({ go("preferences") }),
+                        menu = if (!wide || sidebarShown) null else ({ HomeIconButton(Symbol.Sidebar, stringResource(Res.string.home_toggle_sidebar), false, { sidebarPinned = true }, tag = "toggle-sidebar") }))
                     "hub", "hub-create" -> TemplateHub(settings, onSettingsChange, templatePreview, onBack = { changeScreen(if (screen == "hub-create") "create" else "home") }, onUse = { id ->
                         selection = id; infiniteCanvas = false
                         if (draftName.isBlank()) draftName = nextNotebookName
@@ -464,7 +503,8 @@ fun NotebookHome(
                                 if (currentFolder != null) MenuCaret(stringResource(Res.string.home_folder_options), { detailsFolderId = currentFolder.id })
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    HomeIconButton(Symbol.Search, stringResource(Res.string.home_search_notebooks), searchMode == "text", { viewName = HomeView.Home.name; folderId = null; searchMode = if (searchMode == "text") "" else "text"; search = "" }, tag = "search-notebooks")
+                                    // Phones have Search in the bottom bar and wide screens in the sidebar: here only while neither shows.
+                                    if (wide && !sidebarShown) HomeIconButton(Symbol.Search, stringResource(Res.string.home_search_notebooks), false, { go("search") }, tag = "search-notebooks")
                                     Box {
                                         HomeIconButton(Symbol.Dots, stringResource(Res.string.home_library_menu), menu || sortMenu, { menu = !menu }, tag = "library-menu")
                                         val check: @Composable (Boolean) -> Unit = { on -> if (on) HomeSymbol(Symbol.Check, Modifier.size(18.dp), tint = style.accent) }
@@ -495,9 +535,6 @@ fun NotebookHome(
                             }
                             if (view == HomeView.Home || compactBar) pill(Modifier.fillMaxWidth().padding(start = if (wide) 14.dp else 6.dp, end = 12.dp, bottom = 8.dp))
                         }
-                        if (searchMode == "text") OutlinedTextField(search, { search = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp).testTag("library-search"), singleLine = true,
-                            label = { Text(stringResource(Res.string.home_search_label)) }, shape = RoundedCornerShape(style.item),
-                            trailingIcon = { HomeIconButton(Symbol.Close, stringResource(Res.string.home_close_search), false, { searchMode = ""; search = "" }, tag = "close-search") })
                         if (searchMode == "tags") Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                             val chipColors = FilterChipDefaults.filterChipColors(selectedContainerColor = style.accent, selectedLabelColor = com.allient.folio.FolioColors.OnAccent, containerColor = com.allient.folio.FolioColors.Surface, labelColor = Ink)
                             FilterChip(colors = chipColors, selected = tag == null, onClick = { tag = null }, label = { Text(stringResource(Res.string.home_all_tags)) })
@@ -521,7 +558,7 @@ fun NotebookHome(
                             val cell = if (compact) 140.dp else 148.dp
                             val cards = libraryGrid(maxWidth, screenWidth, wide, cell, pad, gap)
                             val columns = if (grid) cards.columns else if (maxWidth >= 720.dp) 2 else 1
-                            if (segment == "boards" && onOpenBoard != null) BoardsGrid(boards.filter { query.isEmpty() || it.title.contains(query, true) },
+                            if (segment == "boards" && onOpenBoard != null) BoardsGrid(boards,
                                 grid, columns, pad, gap, boardPreview, formatDate, onOpenBoard, onRenameBoard, onDeleteBoard)
                             else {
                             val gridState = rememberLazyGridState()
@@ -615,14 +652,14 @@ fun NotebookHome(
             }
         }
         if (bottomBar) {
-            HomeBottomBar(if (searchMode == "text") "search" else if (screen == "today") "today" else "home", today != null, { key ->
+            HomeBottomBar(if (screen == "home") "home" else screen, today != null, behindBar, { key ->
                 when (key) {
                     "folders" -> drawerOpen = true
-                    "search" -> { go("home"); searchMode = "text" }
+                    "search" -> if (screen == "search") searchFocus++ else go(key)
                     else -> go(key)
                 }
             }, Modifier.align(Alignment.BottomCenter))
-            Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 10.dp)) { createButton(false) }
+            Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 12.dp)) { createButton(false) }
         }
         if (!wide && drawerOpen && screen in mainScreens) {
             Box(Modifier.fillMaxSize().background(com.allient.folio.FolioColors.Scrim.copy(alpha = .28f)).clickable(onClickLabel = stringResource(Res.string.home_close_sidebar)) { drawerOpen = false })

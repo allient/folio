@@ -7,6 +7,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,10 +28,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import knotes.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-/** Library navigation. [current] is "today", "home", "recent", "favorites", "trash", "preferences", "about" or "folder:<id>". [counts] are the items in each folder. */
+/** Library navigation. [current] is "today", "home", "search", "recent", "favorites", "trash", "preferences", "about" or "folder:<id>". [counts] are the items in each folder. */
 @Composable
 internal fun HomeSidebar(folders: List<NoteFolder>, current: String, trashCount: Int, modifier: Modifier, onSelect: (String) -> Unit, onCreateFolder: () -> Unit,
     today: Boolean = false, counts: (String) -> Int = { 0 }, folded: Set<String> = emptySet(), onFold: (String) -> Unit = {}) {
@@ -39,6 +49,7 @@ internal fun HomeSidebar(folders: List<NoteFolder>, current: String, trashCount:
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             SidebarItem(Symbol.Notes, stringResource(Res.string.nav_library), current == "home", { onSelect("home") }, tag = "notes")
+            SidebarItem(Symbol.Search, stringResource(Res.string.nav_search), current == "search", { onSelect("search") }, tag = "search")
             SidebarItem(Symbol.Clock, stringResource(Res.string.sidebar_recent), current == "recent", { onSelect("recent") }, tag = "recent")
             SidebarItem(Symbol.Star, stringResource(Res.string.sidebar_favorites), current == "favorites", { onSelect("favorites") }, tag = "favorites")
             if (today) SidebarItem(Symbol.Cards, stringResource(Res.string.sidebar_today), current == "today", { onSelect("today") }, tag = "today")
@@ -97,20 +108,28 @@ private fun SidebarItem(symbol: Symbol?, label: String, selected: Boolean, onCli
     }
 }
 
-/** Phones: the places used most, under the thumb, with Create beside them. The rest is in the drawer. */
+/** Phones: Material's navigation bar with the places used most, under the thumb, and room at its end for Create. The rest is in the drawer. */
 @Composable
-internal fun HomeBottomBar(current: String, today: Boolean, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().background(HomeBackground).padding(start = 8.dp, end = 92.dp).height(76.dp).testTag("home-bottom-bar"), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
-        val places = listOfNotNull(Triple("home", Symbol.Notes, Res.string.nav_library), Triple("today", Symbol.Cards, Res.string.sidebar_today).takeIf { today },
-            Triple("folders", Symbol.Folder, Res.string.nav_folders), Triple("search", Symbol.Search, Res.string.nav_search))
+internal fun HomeBottomBar(current: String, today: Boolean, behind: HazeState, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+    val paper = MaterialTheme.colorScheme.surfaceContainer
+    val under = HomeBackground
+    // Frosted glass: what scrolls under the bar shows through, blurred, with enough of the bar's own colour to read the names over any cover.
+    // Android 11 and older can't blur it: there the bar is as good as solid.
+    val glass = remember(paper, under) { HazeBlurStyle {
+        backgroundColor(under)
+        blurRadius(24.dp)
+        colorEffects(listOf(HazeColorEffect.tint(paper.copy(alpha = .68f))))
+        fallbackColorEffect(HazeColorEffect.tint(paper.copy(alpha = .97f)))
+    } }
+    val colors = NavigationBarItemDefaults.colors(unselectedIconColor = HomeInk, unselectedTextColor = HomeInk)
+    val places = listOfNotNull(Triple("home", Symbol.Notes, Res.string.nav_library), Triple("today", Symbol.Cards, Res.string.sidebar_today).takeIf { today },
+        Triple("folders", Symbol.Folder, Res.string.nav_folders), Triple("search", Symbol.Search, Res.string.nav_search))
+    // The library already keeps clear of the system bars; the inset here is the room for Create.
+    NavigationBar(modifier.hazeBlur(HazeInput.Sources(behind), glass).testTag("home-bottom-bar"), containerColor = Color.Transparent, windowInsets = WindowInsets(left = 4.dp, right = 88.dp)) {
         places.forEach { (id, symbol, name) ->
             val on = id == current
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable { onSelect(id) }.heightIn(min = 60.dp).testTag("nav-$id").semantics { selected = on },
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                HomeSymbol(symbol, Modifier.size(24.dp), tint = if (on) HomeInk else HomeMuted)
-                Text(stringResource(name), Modifier.padding(top = 4.dp), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = if (on) HomeInk else HomeMuted)
-            }
+            NavigationBarItem(on, { onSelect(id) }, icon = { HomeSymbol(symbol, Modifier.size(24.dp), tint = LocalContentColor.current) }, modifier = Modifier.testTag("nav-$id"), colors = colors,
+                label = { Text(stringResource(name), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium) })
         }
     }
 }

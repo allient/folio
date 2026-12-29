@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The search page -->
+    <string name="search_hint">Not ve kitap ara</string>
+    <string name="search_recent">Son aramalar</string>
+    <string name="search_forget">“%1$s” aramasını son aramalardan kaldır</string>
+    <string name="search_for_you">Senin için</string>
+    <string name="search_tags">Etiketler</string>
+    <string name="search_clear_text">Metni temizle</string>
+    <string name="search_reason_continue">Kaldığın yer</string>
+    <string name="search_reason_reading">Okumaya devam et</string>
+    <string name="search_reason_exam">%1$s sınavın için</string>
+    <string name="search_reason_folder">Aynı klasörde: %1$s</string>
+    <string name="search_reason_favorite">Yeniden bakılacak bir favori</string>
+    <string name="search_reason_recent">Yakın zamanda açıldı</string>
+    <string name="search_reason_folder_in">Klasör: %1$s</string>
+    <string name="search_show_all">Tümünü göster (%1$d)</string>
+    <string name="search_none">“%1$s” ile eşleşen bir şey yok</string>
+    <string name="search_near">Bunların adı benziyor:</string>
+    <string name="search_none_hint">Daha az sözcük dene veya yazımı kontrol et.</string>
+    <string name="search_start_empty">Bir defter oluştur veya kitap içe aktar; burada bulabilirsin.</string>
+    <string name="search_ink_off">El yazısı sözcükler henüz aranmıyor.</string>
+    <string name="search_ink_open">Tercihler’de aç</string>
+</resources>

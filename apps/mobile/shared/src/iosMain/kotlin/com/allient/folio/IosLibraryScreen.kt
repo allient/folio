@@ -155,7 +155,6 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                     onCover = { id, choice -> change(id) { it.withCover(choice).copy(updatedAt = nowMillis()) } },
                     onFavorite = { id -> change(id) { it.copy(favorite = !it.favorite, updatedAt = nowMillis()) } },
                     onMove = { id, folder -> change(id) { it.copy(folderId = folder, updatedAt = nowMillis()) } },
-                    onCover = { id, cover -> change(id) { it.copy(cover = cover, updatedAt = nowMillis()) } },
                     onRename = { id, title -> change(id) { it.copy(title = title, updatedAt = nowMillis()) } },
                     onCopy = { id ->
                         core.notebooks.firstOrNull { it.id == id }?.let { source ->

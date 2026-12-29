@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The search page -->
+    <string name="search_hint">搜索笔记和书籍</string>
+    <string name="search_recent">最近搜索</string>
+    <string name="search_forget">从最近搜索中移除“%1$s”</string>
+    <string name="search_for_you">为你推荐</string>
+    <string name="search_tags">标签</string>
+    <string name="search_clear_text">清除文字</string>
+    <string name="search_reason_continue">上次看到这里</string>
+    <string name="search_reason_reading">继续阅读</string>
+    <string name="search_reason_exam">为%1$s考试准备</string>
+    <string name="search_reason_folder">同在%1$s</string>
+    <string name="search_reason_favorite">值得重温的收藏</string>
+    <string name="search_reason_recent">最近打开</string>
+    <string name="search_reason_folder_in">在%1$s中</string>
+    <string name="search_show_all">显示全部 %1$d 项</string>
+    <string name="search_none">没有与“%1$s”匹配的内容</string>
+    <string name="search_near">这些名称相近：</string>
+    <string name="search_none_hint">试试更少的词，或检查拼写。</string>
+    <string name="search_start_empty">创建笔记本或导入书籍后，就能在这里找到。</string>
+    <string name="search_ink_off">目前还不会搜索手写文字。</string>
+    <string name="search_ink_open">在偏好设置中开启</string>
+</resources>
