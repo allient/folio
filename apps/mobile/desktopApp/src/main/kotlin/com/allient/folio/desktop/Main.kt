@@ -1,8 +1,6 @@
 package com.allient.folio.desktop
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,9 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draganddrop.DragAndDropEvent
-import androidx.compose.ui.draganddrop.DragAndDropTarget
-import androidx.compose.ui.draganddrop.awtTransferable
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.KeyShortcut
@@ -74,7 +69,6 @@ import org.jetbrains.compose.resources.stringResource
 import java.awt.Desktop
 import java.awt.Dimension
 import java.awt.FileDialog
-import java.awt.datatransfer.DataFlavor
 import java.io.File
 import java.net.URI
 
@@ -90,20 +84,10 @@ internal interface Choose {
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = HomePreferences(), choose: Choose, fullScreen: Boolean = false, copy: (String) -> Boolean = ::copyText, leave: () -> Unit = {}, onFullScreen: () -> Unit = {}) {
-    var over by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     val closeUpload = { state.choosing = false }
-    val drop = remember(state) { object : DragAndDropTarget {
-        override fun onEntered(event: DragAndDropEvent) { over = true }
-        override fun onExited(event: DragAndDropEvent) { over = false }
-        override fun onEnded(event: DragAndDropEvent) { over = false }
-        override fun onDrop(event: DragAndDropEvent): Boolean {
-            val files = runCatching { event.awtTransferable.getTransferData(DataFlavor.javaFileListFlavor) as List<*> }.getOrNull()
-            return state.dropped(files.orEmpty().filterIsInstance<File>())
-        }
-    } }
     FolioTheme(preferences) {
-        Surface(Modifier.fillMaxSize().dragAndDropTarget({ true }, drop), color = FolioColors.Background, contentColor = FolioColors.Ink) { Box(Modifier.fillMaxSize()) {
+        Surface(Modifier.fillMaxSize().takesFiles { state.dropped(it) }, color = FolioColors.Background, contentColor = FolioColors.Ink) { Box(Modifier.fillMaxSize()) {
             val library = state.library; val note = state.notebook
             when {
                 library == null && state.opening -> Opening()
@@ -116,12 +100,11 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
             }
             Column(Modifier.align(Alignment.BottomEnd).padding(16.dp).padding(bottom = if (library != null && note == null) UPLOAD_ROOM else 0.dp).width(320.dp), Arrangement.spacedBy(8.dp)) { PdfCard(state); UploadsCard(state) }
             if (library == null) UpdateLabel(state.updates, Modifier.align(Alignment.BottomStart).padding(16.dp).width(248.dp))
-            if (over) Box(Modifier.fillMaxSize().border(3.dp, FolioColors.Sage))
             if (state.opening && library != null) Box(Modifier.fillMaxSize().background(FolioColors.Background.copy(alpha = .7f)).testTag("opening"), Alignment.Center) { CircularProgressIndicator() }
             state.problem?.let { problem ->
                 AlertDialog({ state.problem = null }, { TextButton({ state.problem = null }) { Text(stringResource(Res.string.ok)) } }, Modifier.testTag("problem"), text = { Text(stringResource(problem)) })
             }
-            if (state.choosing) UploadDialog((state.place as? Place.Folder)?.let { state.library?.path(it.id)?.lastOrNull()?.name }, { way -> closeUpload(); choose.uploads(way) }, closeUpload)
+            if (state.choosing) UploadDialog(state.uploadTo?.let { state.library?.path(it)?.lastOrNull()?.name }, { way -> closeUpload(); choose.uploads(way) }, closeUpload)
             library?.note(state.picking)?.let { picked -> PagesDialog(picked, state.pictures, { pages -> state.picking = null; choose.pdf(picked, pages) }) { state.picking = null } }
             state.getting?.let { TabletDialog(it, { tablet -> state.get(tablet) }, state::sameCode, state::stopGetting) }
             if (state.assisting) AssistantDialog(state.assistants, remember { AssistantCommand.ofThisApp() }, copy) { state.assisting = false }
@@ -171,7 +154,7 @@ fun main(args: Array<String>) {
                     return dialog.files.toList()
                 }
                 override fun folioFile() { files(open, false, ".folio", ".knotes").firstOrNull()?.let(state::open) }
-                override fun uploads(way: UploadWay) { files(upload, true, *way.to.kinds.map { ".$it" }.toTypedArray()).takeIf { it.isNotEmpty() }?.let { state.send(it, way) } }
+                override fun uploads(way: UploadWay) { files(upload, true, *way.to.kinds.map { ".$it" }.toTypedArray()).takeIf { it.isNotEmpty() }?.let { state.send(it, way, state.uploadTo) } }
                 override fun pdf(note: Notebook, only: List<Int>?) {
                     val dialog = FileDialog(window, savePdf, FileDialog.SAVE)
                     dialog.file = (if (only == null) note.title else "${note.title} (${pageRanges(only)})").toSafeFileName("Folio") + ".pdf"
@@ -207,7 +190,7 @@ fun main(args: Array<String>) {
                     Item(stringResource(Res.string.link_title), onClick = state::chooseTablet)
                     Item(open, shortcut = KeyShortcut(Key.O, meta = mac, ctrl = !mac), onClick = choose::folioFile)
                     Item(assistant) { state.assisting = true }
-                    Item(upload, enabled = state.library != null, shortcut = KeyShortcut(Key.U, meta = mac, ctrl = !mac)) { state.choosing = true }
+                    Item(upload, enabled = state.library != null, shortcut = KeyShortcut(Key.U, meta = mac, ctrl = !mac)) { state.chooseUploads() }
                     Item(savePdf, enabled = state.notebook != null, shortcut = KeyShortcut(Key.S, meta = mac, ctrl = !mac)) { state.notebook?.let { choose.pdf(it, null) } }
                 }
                 Menu(stringResource(Res.string.view_menu)) {

@@ -64,7 +64,10 @@ internal enum class Uploaded { Refused, Added, WholeLibrary, NotTaken }
 internal class SentFile(val file: File, val to: AddAs?, private val editable: Boolean, private val folder: String?) {
     var progress by mutableStateOf(0f)
     var result by mutableStateOf<Uploaded?>(null)
-    val about get() = uploadAbout(file.name.takeLast(120), if (to == AddAs.Notebook && editable) "editable" else to!!.name.lowercase(), folder)
+    /** Its turn has not come. */
+    var waits by mutableStateOf(true)
+    val size by lazy { file.length() }
+    val about get() = uploadAbout(sentName(file.name), if (to == AddAs.Notebook && editable) "editable" else to!!.name.lowercase(), folder)
 }
 
 /** A PDF that is being made. */
@@ -100,6 +103,11 @@ internal class DesktopState(private val workspace: Workspace, internal val kept:
     fun go(to: Place) { place = to; if (to is Place.Folder) folded = folded - library?.folders?.above(to.id).orEmpty(); query = ""; kind = NoteKind.All }
     /** The person is asked what the files to upload become. */
     var choosing by mutableStateOf(false)
+    private val openFolder get() = (place as? Place.Folder)?.id
+    /** Where the files go that are being chosen; null for the library, in no folder. */
+    var uploadTo by mutableStateOf<String?>(null); private set
+    /** Asks for files for [folder]: the one that is open, unless another was meant. */
+    fun chooseUploads(folder: String? = openFolder) { uploadTo = folder; choosing = true }
     /** The person asked for the search field, which has yet to take the keys. */
     var searching by mutableStateOf(false)
 
@@ -218,19 +226,23 @@ internal class DesktopState(private val workspace: Workspace, internal val kept:
     fun search() { show(null); searching = true }
 
     val uploads = mutableStateListOf<SentFile>()
+    /** What ended stays in the list while others are on their way, so that all of them count as one. */
+    private fun forgetSent() { if (uploads.none { it.result == null }) uploads.clear() }
+    /** Doesn't send [file], which still waits. */
+    fun takeOut(file: SentFile) { if (file.waits) uploads.remove(file) }
+    fun retry(file: SentFile) { if (file.result != Uploaded.Refused) return; file.progress = 0f; file.waits = true; file.result = null; if (connection != null) sendWaiting() else chooseTablet() }
     private val sending = Mutex()
 
-    /** Sends files to the tablet, one after the other, and connects first when there is none. They go to the folder that is open. */
-    fun send(files: List<File>, way: UploadWay = UploadWay()) {
-        val folder = (place as? Place.Folder)?.id
-        uploads.removeAll { it.result != null }
+    /** Sends files to the tablet, one after the other, and connects first when there is none. */
+    fun send(files: List<File>, way: UploadWay = UploadWay(), folder: String? = openFolder) {
+        forgetSent()
         uploads += files.map { SentFile(it, AddAs.of(it, way.to), way.editable, folder) }
         if (connection != null) sendWaiting() else chooseTablet()
     }
     /** Sends one file to the connected tablet and waits for how that ends. */
     suspend fun add(file: File, way: UploadWay, folder: String?): Uploaded {
         val sent = SentFile(file, AddAs.of(file, way.to), way.editable, folder)
-        uploads.removeAll { it.result != null }; uploads += sent
+        forgetSent(); uploads += sent
         sendWaiting()
         // One that is no longer waiting was given up when the connection ended.
         return snapshotFlow { sent.result ?: Uploaded.Refused.takeIf { sent !in uploads } }.filterNotNull().first()
@@ -258,8 +270,9 @@ internal class DesktopState(private val workspace: Workspace, internal val kept:
     /** [version] as it was, or null when it is gone; reads the disk. */
     @Synchronized fun read(version: KeptVersion): MirroredNote? = library?.versionMedia?.let { kept.keptNotes()?.read(version, it) }
 
-    /** Files let go over the window: a Folio file is opened here, the others go to the tablet. */
-    fun dropped(files: List<File>): Boolean {
+    /** Files let go over the window: a Folio file is opened here, the others go to the tablet. Over a [folder] all go into it. */
+    fun dropped(files: List<File>, folder: String? = null): Boolean {
+        if (folder != null && files.isNotEmpty()) { send(files, folder = folder); return true }
         val ours = files.firstOrNull { it.extension.lowercase() in AddAs.Folio.kinds }
         when { files.isEmpty() -> return false; ours != null -> open(ours); else -> send(files) }
         return true
@@ -272,6 +285,7 @@ internal class DesktopState(private val workspace: Workspace, internal val kept:
             while (true) {
                 val next = uploads.firstOrNull { it.result == null } ?: break
                 val to = connection
+                next.waits = false
                 next.result = when {
                     next.to == null -> Uploaded.NotTaken
                     to == null || withContext(Dispatchers.IO) { next.file.length() !in 1..MAX_FILE_BYTES } -> Uploaded.Refused

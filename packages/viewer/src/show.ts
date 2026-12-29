@@ -1,6 +1,6 @@
 import { icon } from './art';
 import { el, picture } from './dom';
-import { fileSender, downloads, type Asker, type Downloads } from './files';
+import { fileSender, downloads, type Asker, type Downloads, type Tell } from './files';
 import { library, type Kept } from './library';
 import { Ask, Reply, type Blob, type Link } from './link';
 import type { Library } from './model';
@@ -25,11 +25,14 @@ export async function show(link: Link, app: HTMLElement): Promise<'closed' | 'ag
 	const nothing: Blob = { kind: Reply.none, index: 0, revision: 0, bytes: new Uint8Array() };
 	const ask = (kind: number, body: Uint8Array | string = '') => { if (!tie.on) return Promise.resolve(nothing); link.ask(kind, body); return new Promise<Blob>((done) => waiting.push(done)); };
 
-	const status = el('p', { class: 'toast', role: 'status', hidden: true });
+	const status = el('div', { class: 'toast', role: 'status', hidden: true });
 	let hiding = 0;
-	const tell = (text: string, stays = false) => { status.textContent = text; status.hidden = false; clearTimeout(hiding); if (!stays) hiding = window.setTimeout(() => (status.hidden = true), 6000); };
+	const tell: Tell = (text, action) => {
+		status.replaceChildren(el('span', {}, text), ...(action ? [el('button', { type: 'button', click: () => { status.hidden = true; action.run(); } }, action.text)] : []));
+		status.hidden = false; clearTimeout(hiding); hiding = window.setTimeout(() => (status.hidden = true), action ? 10_000 : 6000);
+	};
 
-	const uploads = fileSender(link, tell, () => shelf?.here());
+	const uploads = fileSender(link, (id) => shelf?.folder(id));
 	const files = downloads(ask, tell);
 	let list: Library | undefined;
 	let shelf: ReturnType<typeof library>, reader: ReturnType<typeof noteView>;
@@ -37,10 +40,10 @@ export async function show(link: Link, app: HTMLElement): Promise<'closed' | 'ag
 		shelf = library(ask, tell, (id) => void open(id), leave, uploads.show, files, link.tablet, tie, () => translate(), was);
 		reader = noteView(ask, files, tie, () => close(), leave);
 		reader.view.hidden = true; shelf.view.hidden = true;
-		app.replaceChildren(shelf.view, reader.view, status, uploads.zone);
+		app.replaceChildren(shelf.view, reader.view, uploads.panel, status, uploads.zone);
 	};
 	/** The page anew in another language. The connection stays: a new one would need a yes on the tablet. */
-	const translate = () => { status.hidden = true; const was = shelf.leave(); reader.end(); build(was); if (list) arrange(list); shelf.resume(was); };
+	const translate = () => { status.hidden = true; const was = shelf.leave(); reader.end(); uploads.speak(); build(was); if (list) arrange(list); shelf.resume(was); };
 
 	let opened = '';
 	const open = async (id: string) => {

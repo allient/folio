@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { addAs, above, branches, counted, fileName, foldersIn, itemsIn, sorted, tick, within, type Library } from "../src/model";
+import { addAs, above, between, branches, counted, fileName, foldersIn, itemsIn, nameParts, overall, sentName, sorted, tick, within, type Library, type Step } from "../src/model";
 
 const list: Library = {
 	all: true, live: null, edit: true,
@@ -55,4 +55,31 @@ test('pages are ticked one by one, or in a row with Shift', () => {
 	expect(pages(tick(new Set([3]), 3))).toBe('');
 	expect(pages(tick(new Set([1]), 4, 1))).toBe('1 2 3 4');
 	expect(pages(tick(new Set([1, 2, 3, 4]), 2, 4))).toBe('1');
+});
+
+test('a long file name keeps its start and its kind on the way to the tablet', () => {
+	const name = `Algorithmic Trading ${'How to Build Your Own Business '.repeat(5)}.pdf`;
+	expect(sentName(name)).toStartWith('Algorithmic Trading How to Build');
+	expect(sentName(name)).toEndWith('.pdf');
+	expect(sentName(name).length).toBeLessThanOrEqual(120);
+	expect([sentName('short.epub'), sentName('no kind')]).toEqual(['short.epub', 'no kind']);
+	expect(sentName(`${'a'.repeat(5)}\u{1F4D5}b.pdf`, 10)).toBe('aaaaa.pdf');
+});
+test('a name in one line always shows its end and its kind', () => {
+	expect(nameParts('Python for Algorithmic Trading.pdf')).toEqual(['Python for Algorithmic T', 'rading.pdf']);
+	expect(nameParts('Dune.epub')).toEqual(['Dune', '.epub']);
+	expect(nameParts('no kind').join('')).toBe('no kind');
+});
+test('files count as one, and 100 % only when the tablet has them all', () => {
+	const file = (state: Step['state'], part = 0, size = 100): Step => ({ state, part, size });
+	expect(overall([file('done', 1), file('sending', 0.5), file('waiting'), file('waiting')])).toEqual({ done: 1, failed: 0, busy: true, at: 2, percent: 37 });
+	expect(overall([file('done', 1), file('adding', 1)]).percent).toBe(99);
+	expect(overall([file('done', 1), file('failed'), file('done', 1)])).toEqual({ done: 2, failed: 1, busy: false, at: 3, percent: 100 });
+	expect(overall([file('failed')])).toMatchObject({ percent: 0, busy: false });
+	expect(overall([file('sending', 0, 0)]).percent).toBe(0);
+	expect(overall([file('done', 1, 1), file('sending', 0, 999)]).percent).toBe(0);
+});
+test('Shift takes all from the last one', () => {
+	const order = ['a', 'b', 'c', 'd'];
+	expect([between(order, 'c', 'a'), between(order, 'a', 'c'), between(order, 'b'), between(order, 'b', 'gone')]).toEqual([['a', 'b', 'c'], ['a', 'b', 'c'], ['b'], ['b']]);
 });

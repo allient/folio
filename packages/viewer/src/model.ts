@@ -89,3 +89,34 @@ export function tick(ticked: ReadonlySet<number>, at: number, last?: number): Se
 	for (let page = Math.min(at, last ?? at); page <= Math.max(at, last ?? at); page++) if (on) next.add(page); else next.delete(page);
 	return next;
 }
+
+const pieces = (name: string) => { const dot = name.lastIndexOf('.'); return dot > 0 && name.length - dot <= 12 ? [name.slice(0, dot), name.slice(dot)] : [name, '']; };
+/** The name a file is sent with: at most [limit] letters, cut before its kind. The tablet makes the title of it, so the start has to stay. */
+export function sentName(name: string, limit = 120): string {
+	const [stem, kind] = pieces(name);
+	if (name.length <= limit) return name;
+	const cut = stem.slice(0, limit - kind.length);
+	return cut.replace(/[\ud800-\udbff]$/, '').trimEnd() + kind;
+}
+/** A name to show in one line: the first part may be cut, the second, its end and its kind, always shows. */
+export function nameParts(name: string): [string, string] {
+	const [stem, kind] = pieces(name), letters = [...stem], end = letters.length > 16 ? 6 : 0;
+	return [letters.slice(0, letters.length - end).join(''), (end ? letters.slice(-end).join('') : '') + kind];
+}
+
+/** How far a file is: [part] of it was sent; it is done only once the tablet says that it has it. */
+export type Step = { size: number; part: number; state: 'waiting' | 'sending' | 'adding' | 'done' | 'failed' };
+/** All files as one: 100 only when each one that could be added is on the tablet. */
+export function overall(files: Step[]) {
+	const good = files.filter((file) => file.state !== 'failed'), done = good.filter((file) => file.state === 'done').length;
+	const weigh = (size: number) => Math.max(1, size), whole = good.reduce((sum, file) => sum + weigh(file.size), 0);
+	const sent = good.reduce((sum, file) => sum + weigh(file.size) * (file.state === 'done' ? 1 : Math.min(1, file.part)), 0);
+	const failed = files.length - good.length, busy = done < good.length;
+	return { done, failed, busy, at: Math.min(files.length, done + failed + 1), percent: !busy ? (done ? 100 : 0) : Math.min(99, Math.floor((sent / whole) * 100)) };
+}
+
+/** From [last] to [at] in the order shown, both included; only [at] when [last] is not there. */
+export function between(order: string[], at: string, last?: string): string[] {
+	const to = order.indexOf(at), from = last === undefined ? -1 : order.indexOf(last);
+	return from < 0 ? [at] : order.slice(Math.min(from, to), Math.max(from, to) + 1);
+}

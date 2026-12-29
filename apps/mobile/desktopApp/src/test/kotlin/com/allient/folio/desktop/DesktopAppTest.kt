@@ -1,5 +1,6 @@
 package com.allient.folio.desktop
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asSkiaBitmap
@@ -319,8 +320,39 @@ class DesktopAppTest {
         assertEquals(listOf<Uploaded?>(Uploaded.Added, Uploaded.NotTaken, Uploaded.Refused, Uploaded.WholeLibrary), state.uploads.map { it.result })
         assertEquals(listOf("""{"name":"Plan.docx","as":"editable","folder":"cardio"}""", """{"name":"whole.folio","as":"folio","folder":"cardio"}"""), tablet.abouts.drop(1))
         assertTrue(shows("upload-photo.png")); shot("uploads")
+        onNodeWithTag("uploads-percent", useUnmergedTree = true).assertTextEquals("100%")
+        // One that was refused can be sent again; the others stay in the list.
+        onNodeWithTag("upload-retry-empty.epub").performClick(); waitFor("the second try") { state.uploads.size == 4 && state.uploads[2].result == Uploaded.Refused }
         onNodeWithTag("uploads-close").performClick(); waitForIdle()
         assertFalse(shows("uploads")); assertEquals(state.library!!.notebooks.size, 3)
+    } }
+
+    @Test fun filesCountAsOneAndKeepTheStartOfTheirName() {
+        val sizes = listOf(100, 100, 200).mapIndexed { at, size -> SentFile(file("$at.pdf", size), AddAs.Book, false, null) }
+        fun percent() = uploadTotal(sizes).percent
+        assertEquals(0, percent()); assertTrue(uploadTotal(sizes).busy)
+        sizes[0].result = Uploaded.Added; sizes[1].progress = .5f; assertEquals(37, percent())
+        sizes[1].progress = 1f; sizes[2].progress = 1f; assertEquals(99, percent())
+        // One that can't be added does not keep the others from being whole.
+        sizes[1].result = Uploaded.Added; sizes[2].result = Uploaded.Refused; assertEquals(100, percent())
+        assertEquals(listOf(2, 1), uploadTotal(sizes).run { listOf(done, failed) })
+        val long = "Algorithmic Trading " + "How to Build Your Own ".repeat(8) + ".pdf"
+        assertTrue(sentName(long).startsWith("Algorithmic Trading How") && sentName(long).endsWith(".pdf") && sentName(long).length <= 120)
+        assertEquals("short.epub", sentName("short.epub"))
+    }
+
+    @Test fun aRightClickBesideEverythingIsAboutThePlace() = SampleTablet(directory).use { tablet -> app {
+        connect(tablet)
+        waitFor("the notes") { state.library?.notebooks?.isNotEmpty() == true && state.connection?.fraction == 1f }
+        runOnIdle { state.show(null); state.go(Place.Library) }; waitForIdle()
+        onNodeWithTag("shelf").performMouseInput { rightClick(bottomCenter - Offset(0f, 6f)) }; waitForIdle(); shot("place-menu")
+        onNodeWithTag("place-view").performClick(); waitForIdle()
+        assertTrue(state.asList); runOnIdle { state.asList = false }; waitForIdle()
+        val folder = state.library!!.folders.first { it.parentId == null }
+        onNodeWithTag("folder-card-${folder.name}").performMouseInput { rightClick() }; waitForIdle()
+        assertFalse(shows("place-view"))
+        onNodeWithTag("menu-upload").performClick(); waitForIdle()
+        assertTrue(shows("upload-dialog")); assertEquals(folder.id, state.uploadTo)
     } }
 
     @Test fun anAssistantIsConnectedFromTheSideBar() {

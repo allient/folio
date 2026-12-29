@@ -92,7 +92,7 @@ internal fun SideBar(library: OpenLibrary, place: Place, state: DesktopState, ch
                 }
                 if (library.tree.isNotEmpty()) item { Text(stringResource(Res.string.folders), Modifier.padding(start = 12.dp, top = 20.dp, bottom = 6.dp), style = type(13, FontWeight.SemiBold), color = FolioColors.Muted) }
                 items(library.tree.unfolded(state.folded), key = { it.folder.id }) { (each, depth, holds) ->
-                    SideRow({ FolderArtwork(each.color, each.style, Modifier.size(22.dp, 19.dp)) }, each.name, place == Place.Folder(each.id), "folder-${each.name}", depth, fold = if (holds) Fold(each.id in state.folded, stringResource(Res.string.folders_inside, each.name)) { state.fold(each.id) } else null) { go(Place.Folder(each.id)) }
+                    SideRow({ FolderArtwork(each.color, each.style, Modifier.size(22.dp, 19.dp)) }, each.name, place == Place.Folder(each.id), "folder-${each.name}", depth, fold = if (holds) Fold(each.id in state.folded, stringResource(Res.string.folders_inside, each.name)) { state.fold(each.id) } else null, modifier = Modifier.takesFiles { state.dropped(it, each.id) }) { go(Place.Folder(each.id)) }
                 }
                 if (low) item { HorizontalDivider(Modifier.padding(vertical = 12.dp), color = FolioColors.Hairline); Actions(state, choose, onRemove, onDone) }
             }
@@ -160,7 +160,7 @@ private fun SideRow(icon: ImageVector, label: String, selected: Boolean, tag: St
 private class Fold(val closed: Boolean, val label: String, val toggle: () -> Unit)
 
 @Composable
-private fun SideRow(icon: @Composable () -> Unit, label: String, selected: Boolean, tag: String, depth: Int = 0, detail: String? = null, fold: Fold? = null, onClick: () -> Unit) = Box(contentAlignment = Alignment.CenterEnd) {
+private fun SideRow(icon: @Composable () -> Unit, label: String, selected: Boolean, tag: String, depth: Int = 0, detail: String? = null, fold: Fold? = null, modifier: Modifier = Modifier, onClick: () -> Unit) = Box(modifier, contentAlignment = Alignment.CenterEnd) {
     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).pressable(RoundedCornerShape(8.dp), onClick = onClick).background(if (selected) FolioColors.AccentSoft else FolioColors.Sidebar).semantics { this.selected = selected }.testTag(tag)
         .padding(start = 12.dp + 16.dp * depth.coerceAtMost(6), end = if (fold == null) 12.dp else 40.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Box(Modifier.width(22.dp), Alignment.Center) { icon() }

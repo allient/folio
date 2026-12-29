@@ -15,14 +15,18 @@ The browser can then follow the open note while it is written, zoom, go full scr
 
 - **Places**: Library, Recent, Favorites, Notebooks, Infinite canvas, Books and the folders, in a sidebar that becomes a drawer on a phone. The arrow beside a folder hides or shows the folders in it, and the one beside **Folders** all of them; the browser remembers it. As on the tablet, Library and a folder show what lies directly in them; search looks everywhere.
 - **⋯ on a note, book or folder** (or a right click): open, download, favorites, rename, move, make a copy. **Select** does it for several.
-- **Dragging** notes, books and folders onto a folder, the sidebar or the way back. **Move** does the same by touch or keyboard.
+- **A right click beside everything**: New folder, Upload files here, Select all, sorting, and grid or list. On the sidebar, New folder.
+- **Dragging** notes, books and folders onto a folder, the sidebar or the path above the title. A closed folder of the sidebar opens while something is held over it. **Move** does the same by touch or keyboard. After a move, **Undo** (or Ctrl/⌘ Z) puts everything back where it was.
+- **Selecting as with files**: Ctrl or ⌘ and a click, Shift for a row, a frame drawn with the mouse, Ctrl/⌘ A for all. The selection is dragged as one, or goes into a new folder with **Put in a new folder**. F2 renames.
 - **Download** says what each file is for: a note as PDF or as a Folio file, a book as its original file. **Some pages** shows the pages of a notebook to tick (Shift for a row of them, **Select all**) and makes one PDF of them; it is also there with one note shared.
 - **Upload** asks what the files become, and puts them in the folder that is open. Files up to 1 GB, chosen or dropped:
   - **Book**: PDF, EPUB, to read.
   - **Notebook**: PDF, EPUB, Word and PowerPoint; their pages become pages to write on. For Word and PowerPoint, **Exact look** keeps the design as a picture and **Editable text** the words.
   - **Folio file**: a notebook as `.folio` or `.knotes`. A backup of a whole library is refused with a hint to restore it on the tablet.
 
-  A file that can't be what was picked becomes the one thing it can be: a Word file is always a notebook. Dropped on the page without the window, PDF and EPUB are books.
+  A file that can't be what was picked becomes the one thing it can be: a Word file is always a notebook. Dropped on the page without the window, PDF and EPUB are books; dropped on a folder they go into that folder.
+
+  A panel in the corner shows each file and all of them together, up to 100 %, while the library stays in use. 100 % means that the tablet has the file, not only that it was sent. A file that waits can be taken out, one that failed says why and can be tried again.
 - **Connected or not**: a green dot with **Connected**, the tablet's name and when the notes were last synced are at the foot of the sidebar (under the search on a phone, and beside **Disconnect** in a note). When the connection ends, the dot turns red, what is on the page stays to be read, and **Connect again** asks the tablet again.
 - **Language**: the page follows the browser's language. The globe (on the first screen, beside **Upload**, and in the drawer on a phone) picks one of Folio's seven; the browser remembers it, and the connection goes on.
 

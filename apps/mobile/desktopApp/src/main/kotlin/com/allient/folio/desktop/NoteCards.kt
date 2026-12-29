@@ -77,6 +77,7 @@ import com.allient.folio.desktop.resources.pages
 import com.allient.folio.desktop.resources.pdf_notebook
 import com.allient.folio.desktop.resources.pdf_pages
 import com.allient.folio.desktop.resources.show_in_folder
+import com.allient.folio.desktop.resources.upload_here
 import com.allient.folio.folioFontFamily
 import com.allient.folio.home.FolderArtwork
 import com.allient.folio.home.NotebookCover
@@ -88,6 +89,7 @@ import com.composables.icons.lucide.FolderOpen
 import com.composables.icons.lucide.ListChecks
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Star
+import com.composables.icons.lucide.Upload
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import java.text.DateFormat
@@ -190,13 +192,14 @@ private fun FavoriteMark(note: Notebook) {
 }
 
 /** Opens [NoteMenu] where a right click lands, or at the button. */
-private class MenuPlace { var open by mutableStateOf(false); var at by mutableStateOf<IntOffset?>(null) }
+internal class MenuPlace { var open by mutableStateOf(false); var at by mutableStateOf<IntOffset?>(null) }
 
-private fun Modifier.rightClick(menu: MenuPlace) = pointerInput(menu) {
+/** A place listens in the main [pass], after the things in it took what is theirs. */
+internal fun Modifier.rightClick(menu: MenuPlace, pass: PointerEventPass = PointerEventPass.Initial) = pointerInput(menu) {
     awaitPointerEventScope {
         while (true) {
-            val event = awaitPointerEvent(PointerEventPass.Initial)
-            if (event.type != PointerEventType.Press || !event.buttons.isSecondaryPressed) continue
+            val event = awaitPointerEvent(pass)
+            if (event.type != PointerEventType.Press || !event.buttons.isSecondaryPressed || event.changes.any { it.isConsumed }) continue
             menu.at = event.changes.first().position.round(); menu.open = true
             event.changes.forEach { it.consume() }
         }
@@ -204,9 +207,12 @@ private fun Modifier.rightClick(menu: MenuPlace) = pointerInput(menu) {
 }
 
 @Composable
+internal fun MenuRow(menu: MenuPlace, label: String, icon: ImageVector?, tag: String, enabled: Boolean = true, act: () -> Unit) =
+    DropdownMenuItem({ Text(label, style = type(14)) }, { menu.open = false; act() }, Modifier.testTag(tag), leadingIcon = { if (icon != null) LucideGlyph(icon, Modifier.size(18.dp), FolioColors.Muted) }, enabled = enabled)
+
+@Composable
 private fun NoteMenu(menu: MenuPlace, actions: NoteActions) {
-    @Composable fun item(label: String, icon: ImageVector, tag: String, enabled: Boolean = true, act: () -> Unit) =
-        DropdownMenuItem({ Text(label, style = type(14)) }, { menu.open = false; act() }, Modifier.testTag(tag), leadingIcon = { LucideGlyph(icon, Modifier.size(18.dp), FolioColors.Muted) }, enabled = enabled)
+    @Composable fun item(label: String, icon: ImageVector, tag: String, enabled: Boolean = true, act: () -> Unit) = MenuRow(menu, label, icon, tag, enabled, act)
     DropdownMenu(menu.open, { menu.open = false }) {
         item(stringResource(Res.string.note_open), Lucide.BookOpen, "menu-open", act = actions.open)
         // One PDF is made at a time.
@@ -274,13 +280,17 @@ internal fun NoteRow(note: Notebook, pictures: PagePictures, live: Boolean, plac
 }
 
 @Composable
-internal fun FolderCard(folder: NoteFolder, held: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
-    Row(modifier.fillMaxWidth().pressable(shape, onClick = onClick).background(FolioColors.Surface).border(1.dp, FolioColors.Hairline, shape).testTag("folder-card-${folder.name}").padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun FolderCard(folder: NoteFolder, held: Int, modifier: Modifier = Modifier, onUpload: () -> Unit, onClick: () -> Unit) = Box(modifier) {
+    val shape = RoundedCornerShape(10.dp); val menu = remember { MenuPlace() }
+    Row(Modifier.fillMaxWidth().rightClick(menu).pressable(shape, onClick = onClick).background(FolioColors.Surface).border(1.dp, FolioColors.Hairline, shape).testTag("folder-card-${folder.name}").padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         FolderArtwork(folder.color, folder.style, Modifier.size(46.dp, 40.dp))
         Column(Modifier.padding(start = 12.dp)) {
             Text(folder.name, style = type(15, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(pluralStringResource(Res.plurals.items, held, held), style = type(13), color = FolioColors.Muted, maxLines = 1)
         }
     }
+    menu.at?.let { at -> Box(Modifier.offset { at }) { DropdownMenu(menu.open, { menu.open = false }) {
+        MenuRow(menu, stringResource(Res.string.note_open), Lucide.FolderOpen, "menu-open", act = onClick)
+        MenuRow(menu, stringResource(Res.string.upload_here), Lucide.Upload, "menu-upload", act = onUpload)
+    } } }
 }

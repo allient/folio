@@ -26,7 +26,7 @@ New computers are let in only while that screen is open on the device. Once conn
 - **Library**: folders, notebooks and infinite canvases, as a grid or a list, with recent notes and favorites. Notebooks show the covers chosen on the tablet (Folio 1.0.65 or later on both).
 - **Search**: titles, tags, typed text and page outlines. Handwriting too, once **Preferences → Search handwriting** is on in the tablet.
 - **Save as PDF**: a whole notebook or the pages you choose. Each page is a picture, so its text can't be selected.
-- **Upload files**: PDF and EPUB as books; PDF, EPUB, Word and PowerPoint as notebooks; `.folio` notebooks. They are added to the tablet.
+- **Upload files**: PDF and EPUB as books; PDF, EPUB, Word and PowerPoint as notebooks; `.folio` notebooks. They are added to the tablet. A card in the corner shows each file and all of them together, up to 100 %. Files dropped on a folder go into it, and a right click on a folder, or beside everything, has **Upload files here**. Folders are made and notes moved on the tablet, or in the browser with FolioDrop.
 - **Open a Folio file**: a `.folio` notebook or library backup, without a tablet.
 
 It can't change, move or delete a note, and it doesn't show recordings, attached files or books. What you marked in your books comes along for [assistants](#assistants), without the books themselves.
