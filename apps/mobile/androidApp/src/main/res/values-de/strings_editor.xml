@@ -57,7 +57,6 @@
     <string name="editor_rail_page_add">Neue Seite</string>
     <string name="editor_rail_share">Teilen</string>
     <string name="editor_tool_page_layout">Seitenlayout</string>
-    <string name="editor_more">Mehr</string>
     <string name="editor_draw_shape">Form zeichnen</string>
     <string name="editor_paper_pattern">Muster</string>
     <string name="editor_paper_background">Hintergrund</string>
@@ -271,9 +270,6 @@
     <string name="editor_search_handwriting_failed">Ein Teil der Handschrift konnte nicht gelesen werden. Verbinde dich einmal mit dem Internet, um die Sprache herunterzuladen, und suche dann erneut.</string>
     <string name="editor_show_note_tabs">Tabs für letzte Notizen anzeigen</string>
     <string name="editor_show_note_tabs_detail">Schnell zwischen zuletzt geöffneten Notizbüchern und Leinwänden wechseln.</string>
-    <string name="editor_rename_notebook">Notizbuch umbenennen</string>
-    <string name="editor_notebook_tags">Tags des Notizbuchs</string>
-    <string name="editor_delete_this_page">Diese Seite löschen</string>
     <string name="editor_clear_canvas">Leinwand leeren</string>
     <string name="editor_clear_page">Seite leeren</string>
     <string name="editor_clear_page_question">Inhalt von allen sichtbaren, nicht gesperrten Ebenen entfernen? Papier und geschützte Ebenen bleiben erhalten. „Rückgängig“ kann ihn wiederherstellen.</string>
@@ -542,7 +538,6 @@
     <string name="timer_move">Timer verschieben</string>
     <string name="timer_stop">Stopp</string>
     <string name="editor_drawing_scale">Zeichnungsmaßstab</string>
-    <string name="editor_drawing_scale_detail">%1$s · Maßlinien zeigen echte Längen</string>
     <string name="editor_drawing_scale_help">Die kurze Seite der Seite zählt als 210 mm (A4). Zeichne eine Maßlinie (Formen → Messen), sie schreibt ihre Länge in diesem Maßstab.</string>
     <string name="lecture_title">Aufnahme als Text</string>
     <string name="lecture_intro">Folio hört sich die Aufnahme auf diesem Gerät an und schreibt mit. Nichts wird gesendet. Lass Folio geöffnet, bis es fertig ist.</string>

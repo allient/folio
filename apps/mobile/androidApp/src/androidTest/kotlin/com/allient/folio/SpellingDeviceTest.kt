@@ -25,7 +25,7 @@ class SpellingDeviceTest : WebPanelScreen() {
             fun page() = pages().first { it.strokes.isNotEmpty() }
             val width = page().width
             pinch(); assertTrue("zoomed in", page().width > width || page().zoomLevel() > 1.2f)
-            tap("action-more"); Thread.sleep(700); tapText(context.getString(R.string.spelling_check))
+            openTool("all-spelling")
             await("the words") { node("spelling-next") != null }; Thread.sleep(500)
             val mark = page().spelling.marks.minBy { kotlin.math.abs(it.box.left - wrong.minOf { s -> s.bounds.left }) }
             val at = IntArray(2); var box = android.graphics.RectF()

@@ -2,7 +2,6 @@
 <!-- "Show in a browser": the web app of packages/viewer. -->
 <resources>
     <string name="share_title">Show in a browser</string>
-    <string name="share_detail">See it live on a computer or phone on your Wi-Fi</string>
     <string name="share_drop_lead">See your notes and books in a browser, organise them, and upload files from there. Everything goes straight between your devices, with no cable and no account.</string>
     <string name="share_tab_browser">Browser</string>
     <string name="share_tab_app">Mac or Windows app</string>

@@ -3,7 +3,7 @@ title: "Tables, stickers and sticky notes"
 description: "Tables, stickers and sticky notes on Folio pages: how they work and how they are stored."
 ---
 
-Three page objects added to the notebook editor (**Insert** or **All tools** → **Table**, **Stickers**, **Sticky**).
+Three page objects added to the notebook editor (**Insert** or **Tools** → **Table**, **Stickers**, **Sticky**).
 
 ## Data model
 

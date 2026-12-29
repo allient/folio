@@ -57,7 +57,6 @@
     <string name="editor_rail_page_add">Agregar</string>
     <string name="editor_rail_share">Compartir</string>
     <string name="editor_tool_page_layout">Diseño de página</string>
-    <string name="editor_more">Más</string>
     <string name="editor_draw_shape">Dibujar forma</string>
     <string name="editor_paper_pattern">Patrón</string>
     <string name="editor_paper_background">Fondo</string>
@@ -272,9 +271,6 @@
     <string name="editor_search_handwriting_failed">No se pudo leer parte de la escritura a mano. Conéctate a internet una vez para descargar su idioma y vuelve a buscar.</string>
     <string name="editor_show_note_tabs">Mostrar pestañas de notas recientes</string>
     <string name="editor_show_note_tabs_detail">Cambia rápido entre cuadernos y lienzos abiertos recientemente.</string>
-    <string name="editor_rename_notebook">Cambiar nombre del cuaderno</string>
-    <string name="editor_notebook_tags">Etiquetas del cuaderno</string>
-    <string name="editor_delete_this_page">Eliminar esta página</string>
     <string name="editor_clear_canvas">Borrar lienzo</string>
     <string name="editor_clear_page">Borrar página</string>
     <string name="editor_clear_page_question">¿Quitar el contenido de todas las capas visibles y desbloqueadas? El papel y las capas protegidas se conservan. Puedes recuperarlo con Deshacer.</string>
@@ -551,7 +547,6 @@
     <string name="timer_move">Mover el temporizador</string>
     <string name="timer_stop">Detener</string>
     <string name="editor_drawing_scale">Escala del dibujo</string>
-    <string name="editor_drawing_scale_detail">%1$s · las cotas muestran longitudes reales</string>
     <string name="editor_drawing_scale_help">El lado corto de la página cuenta como 210 mm (A4). Dibuja una cota (Formas → Medir) y escribirá su longitud a esta escala.</string>
     <string name="lecture_title">Grabación en texto</string>
     <string name="lecture_intro">Folio escucha la grabación en este dispositivo y escribe lo que se dice. No se envía nada. Deja Folio abierto hasta que termine.</string>

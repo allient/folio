@@ -106,6 +106,9 @@
     <!-- Empty states -->
     <string name="home_empty_search">Nenhum item encontrado</string>
     <string name="home_empty_favorites">Nenhum favorito ainda</string>
+    <string name="home_empty_favorites_hint">Abra as opções de uma nota ou de um livro e toque em Favoritos para tê-lo aqui.</string>
+    <string name="home_fold">Recolher</string>
+    <string name="home_unfold">Expandir (%1$d)</string>
     <string name="home_empty_recent">Abra um caderno ou livro para encontrá-lo aqui</string>
     <string name="home_empty_folder">Esta pasta está vazia</string>
     <string name="home_empty_books">Nenhum livro ainda</string>
@@ -438,22 +441,10 @@
     <string name="backup_restore_from">Restaurar de um backup</string>
 
     <!-- Folder editor -->
-    <string name="folder_eyebrow">SUA BIBLIOTECA, ORGANIZADA</string>
-    <string name="folder_title_new">Um lugar para suas ideias</string>
-    <string name="folder_title_edit">Deixe do seu jeito</string>
-    <string name="folder_close_editor">Fechar editor de pasta</string>
-    <string name="folder_live_preview">PRÉVIA</string>
-    <string name="folder_placeholder_name">Sua nova pasta</string>
-    <string name="folder_preview_summary">%1$s · %2$s</string>
+    <string name="folder_title_edit">Editar pasta</string>
     <string name="folder_name_label">Nome da pasta</string>
-    <string name="folder_name_hint">ex.: Projetos criativos</string>
     <string name="folder_duplicate">Já existe uma pasta com este nome.</string>
     <string name="folder_name_required">Dê um nome à sua pasta.</string>
-    <string name="folder_name_help">Mantenha cadernos e documentos relacionados juntos.</string>
-    <string name="folder_color_title">Cor da pasta</string>
-    <string name="folder_color_description">Cor de pasta %1$s</string>
-    <string name="folder_style_title">Escolha um estilo</string>
-    <string name="folder_style_subtitle">Um toque de personalidade</string>
     <string name="folder_style_description">Estilo de pasta %1$s</string>
     <string name="folder_create">Criar pasta</string>
     <string name="folder_save_changes">Salvar alterações</string>
@@ -613,6 +604,9 @@
     <string name="home_my_colors_edit">Editar</string>
     <string name="home_my_colors_done">Concluído</string>
     <string name="home_my_colors_remove">Remover a cor %1$s</string>
+    <string name="home_my_colors_hint">Arraste para ordenar, toque para remover</string>
+    <string name="home_move_earlier">Mover para antes</string>
+    <string name="home_move_later">Mover para depois</string>
     <string name="home_new_color">Nova cor</string>
 
     <!-- Notebook covers and What's new -->

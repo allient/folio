@@ -108,6 +108,9 @@
     <!-- Empty states -->
     <string name="home_empty_search">Keine passenden Elemente</string>
     <string name="home_empty_favorites">Noch keine Favoriten</string>
+    <string name="home_empty_favorites_hint">Öffne die Optionen einer Notiz oder eines Buchs und tippe auf Favoriten, um sie hier zu behalten.</string>
+    <string name="home_fold">Einklappen</string>
+    <string name="home_unfold">Ausklappen (%1$d)</string>
     <string name="home_empty_recent">Öffne ein Notizbuch oder Buch, um es hier zu finden</string>
     <string name="home_empty_folder">Dieser Ordner ist leer</string>
     <string name="home_empty_books">Noch keine Bücher</string>
@@ -445,23 +448,11 @@
     <string name="backup_restore_from">Aus Sicherung wiederherstellen</string>
 
     <!-- Folder editor -->
-    <string name="folder_eyebrow">DEINE BIBLIOTHEK, ORGANISIERT</string>
-    <string name="folder_title_new">Ein Ort für deine Ideen</string>
-    <string name="folder_title_edit">Mach ihn zu deinem</string>
-    <string name="folder_close_editor">Ordnereditor schließen</string>
-    <string name="folder_live_preview">LIVE-VORSCHAU</string>
-    <string name="folder_placeholder_name">Dein neuer Ordner</string>
+    <string name="folder_title_edit">Ordner bearbeiten</string>
     <!-- %1$s folder style, %2$s folder colour. -->
-    <string name="folder_preview_summary">%1$s · %2$s</string>
     <string name="folder_name_label">Ordnername</string>
-    <string name="folder_name_hint">z. B. Kreative Projekte</string>
     <string name="folder_duplicate">Ein Ordner mit diesem Namen existiert bereits.</string>
     <string name="folder_name_required">Gib deinem Ordner einen Namen.</string>
-    <string name="folder_name_help">Halte zusammengehörige Notizbücher und Dokumente beisammen.</string>
-    <string name="folder_color_title">Ordnerfarbe</string>
-    <string name="folder_color_description">Ordnerfarbe %1$s</string>
-    <string name="folder_style_title">Wähle einen Stil</string>
-    <string name="folder_style_subtitle">Ein bisschen Persönlichkeit</string>
     <string name="folder_style_description">Ordnerstil %1$s</string>
     <string name="folder_create">Ordner erstellen</string>
     <string name="folder_save_changes">Änderungen speichern</string>
@@ -621,6 +612,9 @@
     <string name="home_my_colors_edit">Bearbeiten</string>
     <string name="home_my_colors_done">Fertig</string>
     <string name="home_my_colors_remove">Farbe %1$s entfernen</string>
+    <string name="home_my_colors_hint">Zum Sortieren ziehen, zum Entfernen tippen</string>
+    <string name="home_move_earlier">Nach vorne verschieben</string>
+    <string name="home_move_later">Nach hinten verschieben</string>
     <string name="home_new_color">Neue Farbe</string>
 
     <!-- Notebook covers and What's new -->

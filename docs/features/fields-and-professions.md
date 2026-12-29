@@ -24,7 +24,7 @@ Both dialogs start with a search field. A query hides the category chips and sho
 
 ## The tools on the bar
 
-A new install starts with a short bar: Template, Shapes, Lasso, Text, Insert, Zoom, Pages and Share, plus two or three tools for the field (`Professions.toolbar`). A bar someone already has is not changed, and picking a field later does not change it. As many of these tools as fit stand in the bar above the page; **All tools** shows every tool, grouped by what it is for, and **All tools → Customize Toolbar** puts any of them on the bar or moves the tools to the side.
+A new install starts with a short bar: Template, Shapes, Lasso, Text, Insert, Zoom, Pages and Share, plus two or three tools for the field (`Professions.toolbar`). A bar someone already has is not changed, and picking a field later does not change it. As many of these tools as fit stand in the bar above the page; **Tools** shows every tool, grouped by what it is for, and **Tools → Customize Toolbar** puts any of them on the bar or moves the tools to the side.
 
 ## Template shelves
 
@@ -75,7 +75,7 @@ The editor (`addStamp`) inserts it as **one `shape-v1` stroke**, so it can be mo
 - It is selected in Lasso mode when placed.
 - **Fill** (Selection style or the Fill tool) paints every line of the stamp that ends where it began, under its lines (`SolidPen.fills`). Open lines, such as the vessels of the heart, stay unpainted, and a stamp with no closed line has **Fill** turned off (issue #34).
 
-**The picker.** The panel is `StampPicker.kt`: the **Stamps** tool (added once with `toolbarStampsAdded`), also under Insert and All tools.
+**The picker.** The panel is `StampPicker.kt`: the **Stamps** tool (added once with `toolbarStampsAdded`), also under Insert and Tools.
 - It has group chips, ordered by field, and a Recent group.
 - Saved state: `stampGroup` and `recentStamps` (8 at most) in `editor`.
 - Names: `strings_stamps_study.xml` and `strings_stamps_work.xml` through `studyStampLabels` and `workStampLabels`.
@@ -130,14 +130,14 @@ Two ways to make one:
 
 ## Timer
 
-**Timer** is under All tools, not on the bar by default. It offers Crazy 8s (eight one-minute rounds), Focus (25 minutes), and 5, 10 or 15 minutes (`FocusTimer`, shared).
+**Timer** is under Tools, not on the bar by default. It offers Crazy 8s (eight one-minute rounds), Focus (25 minutes), and 5, 10 or 15 minutes (`FocusTimer`, shared).
 - The chip at the top right shows the round and the time left, with Pause, Resume and Stop.
 - A new round gives two beeps and the end three, on the alarm stream (`ToneGenerator`, no permission; heard in silent mode), a buzz where the device has a vibration motor (many tablets do not), and the chip flashes in the accent colour for about a second.
 - State is three saved longs (plan, start, pause, from `elapsedRealtime`), so rotation keeps it.
 
 ## Drawing scale, dimension and label lines
 
-**Drawing scale** (More → Drawing scale) is 1:1 to 1:1000 per notebook (`drawing-scale-<notebook id>` in `editor`, not in backups). The page's short side counts as 210 mm (A4, as the scale-grid template draws it), so lengths agree on every screen (`DrawingScale`, shared).
+**Drawing scale** (Tools → Drawing scale) is 1:1 to 1:1000 per notebook (`drawing-scale-<notebook id>` in `editor`, not in backups). The page's short side counts as 210 mm (A4, as the scale-grid template draws it), so lengths agree on every screen (`DrawingScale`, shared).
 
 **Dimension lines.** Shapes → **Measure → Dimension line** draws the line with 45° ticks and end marks. Its length is added as text, centred above it: millimetres below a metre ("450 mm"), metres from a metre on ("3.45 m"), with the locale's decimal sign.
 

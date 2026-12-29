@@ -21,11 +21,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ClipOp
@@ -34,6 +37,8 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -53,13 +58,13 @@ internal val BottomBarHeight = 80.dp
 /** The app's main places. The same tabs stand in the bar of an upright screen and the rail of a wide one. */
 internal enum class HomeTab(val id: String, val icon: Symbol, val filled: ImageVector, val label: StringResource) {
     Library("home", Symbol.Notes, FolioFilledIcons.Library, Res.string.nav_library),
+    Favorites("favorites", Symbol.Star, FolioFilledIcons.Favorite, Res.string.sidebar_favorites),
     Study("today", Symbol.Cards, FolioFilledIcons.Flashcards, Res.string.sidebar_today),
-    Search("search", Symbol.Search, FolioFilledIcons.Search, Res.string.nav_search),
     Preferences("preferences", Symbol.Gear, FolioFilledIcons.Settings, Res.string.prefs_title);
 
     companion object {
-        /** The tab a screen belongs to: Trash is reached from the library and About from the preferences. */
-        fun of(screen: String): HomeTab = when (screen) { "about" -> Preferences; else -> entries.firstOrNull { it.id == screen } ?: Library }
+        /** The tab a screen belongs to: Search and Trash are reached from the library ([favorites]: Search from the favourites) and About from the preferences. */
+        fun of(screen: String, favorites: Boolean): HomeTab = when (screen) { "about" -> Preferences; "today" -> Study; "preferences" -> Preferences; else -> if (favorites) Favorites else Library }
         fun shown(study: Boolean): List<HomeTab> = entries.filter { study || it != Study }
     }
 }
@@ -100,6 +105,28 @@ internal fun ColumnScope.PageSheet(content: @Composable ColumnScope.() -> Unit) 
 /** Folio's mark at the top left of a tab's page on an upright screen; on a wide one it stands at the top of [HomeRail]. */
 @Composable
 internal fun PageMark(modifier: Modifier = Modifier) { if (!LocalRail.current) FolioSymbol(modifier.size(width = 27.dp, height = 30.dp), LocalHomeStyle.current.accent) }
+
+/**
+ * Puts the bottom bar away while the page is scrolled down, for more room, and brings it back as soon as it is scrolled up,
+ * as Gmail and Google Play do. The bar only slides over the page: nothing is laid out again, so scrolling stays light.
+ * [away] and [back] are how far the page moves, in pixels, before it counts: a trembling finger changes nothing.
+ */
+internal class BarOnScroll(private val away: Float, private val back: Float) : NestedScrollConnection {
+    var hidden by mutableStateOf(false)
+        private set
+    private var moved = 0f
+
+    fun show() { hidden = false; moved = 0f }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        // Down counts only where the page really moved. Up counts on a page that can't move too, or its bar could stay away for good.
+        val step = if (consumed.y < 0f) consumed.y else consumed.y + available.y.coerceAtLeast(0f)
+        if (step == 0f) return Offset.Zero
+        moved = if ((step < 0f) == (moved < 0f)) moved + step else step
+        if (moved <= -away) hidden = true else if (moved >= back) hidden = false
+        return Offset.Zero
+    }
+}
 
 /** Upright screens: Material's navigation bar, under the thumb. A plain colour: frosted glass was the slowest part of scrolling the library. */
 @Composable

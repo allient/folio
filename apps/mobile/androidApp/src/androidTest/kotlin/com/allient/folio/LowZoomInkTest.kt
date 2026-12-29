@@ -35,24 +35,15 @@ class LowZoomInkTest {
 
     /** What the screen shows of [strokes] at [zoom], drawn by the GPU as in the app. */
     private fun shown(strokes: List<InkStroke>, zoom: Float, infinite: Boolean): Bitmap {
-        val reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 1, HardwareBuffer.USAGE_GPU_COLOR_OUTPUT or HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or HardwareBuffer.USAGE_CPU_READ_OFTEN)
-        val renderer = HardwareRenderer()
-        try {
-            instrumentation.runOnMainSync {
-                val view = InkCanvasView(instrumentation.targetContext) {}
-                view.infiniteCanvas = infinite
-                view.layout(0, 0, w, h)
-                view.strokes = strokes
-                view.setZoom(zoom); view.jumpTo(.5f, .5f)
-                val node = RenderNode("shown").apply { setPosition(0, 0, w, h) }
-                view.draw(node.beginRecording()); node.endRecording()
-                renderer.setSurface(reader.surface); renderer.setContentRoot(node)
-                renderer.createRenderRequest().setWaitForPresent(true).syncAndDraw()
-            }
-            return reader.acquireNextImage().use { image ->
-                image.hardwareBuffer!!.use { Bitmap.wrapHardwareBuffer(it, null)!!.copy(Bitmap.Config.ARGB_8888, false) }
-            }
-        } finally { renderer.destroy(); reader.close() }
+        lateinit var view: InkCanvasView
+        instrumentation.runOnMainSync {
+            view = InkCanvasView(instrumentation.targetContext) {}
+            view.infiniteCanvas = infinite
+            view.layout(0, 0, w, h)
+            view.strokes = strokes
+            view.setZoom(zoom); view.jumpTo(.5f, .5f)
+        }
+        return drawnByGpu(view)
     }
 
     /** The same ink drawn sharp at 4 times the size and averaged down: how it should look at [zoom]. */
@@ -97,4 +88,22 @@ class LowZoomInkTest {
         val results = listOf(.58f, .37f, .31f, .26f).associateWith { difference("canvas-$it", canvas, it, infinite = true) }
         assertTrue("Difference by zoom: $results", results.values.all { it < .35f })
     }
+}
+
+/** [view] as the GPU draws it, which is how the app shows it: drawn in software, the page's paper covers the desk around it. */
+@androidx.annotation.RequiresApi(29)
+internal fun drawnByGpu(view: InkCanvasView): Bitmap {
+    val reader = ImageReader.newInstance(view.width, view.height, PixelFormat.RGBA_8888, 1, HardwareBuffer.USAGE_GPU_COLOR_OUTPUT or HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or HardwareBuffer.USAGE_CPU_READ_OFTEN)
+    val renderer = HardwareRenderer()
+    try {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val node = RenderNode("shown").apply { setPosition(0, 0, view.width, view.height) }
+            view.draw(node.beginRecording()); node.endRecording()
+            renderer.setSurface(reader.surface); renderer.setContentRoot(node)
+            renderer.createRenderRequest().setWaitForPresent(true).syncAndDraw()
+        }
+        return reader.acquireNextImage().use { image ->
+            image.hardwareBuffer!!.use { Bitmap.wrapHardwareBuffer(it, null)!!.copy(Bitmap.Config.ARGB_8888, false) }
+        }
+    } finally { renderer.destroy(); reader.close() }
 }

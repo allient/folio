@@ -57,7 +57,6 @@
     <string name="editor_rail_page_add">पेज जोड़ें</string>
     <string name="editor_rail_share">शेयर</string>
     <string name="editor_tool_page_layout">पेज लेआउट</string>
-    <string name="editor_more">और</string>
     <string name="editor_draw_shape">आकार बनाएं</string>
     <string name="editor_paper_pattern">पैटर्न</string>
     <string name="editor_paper_background">बैकग्राउंड</string>
@@ -271,9 +270,6 @@
     <string name="editor_search_handwriting_failed">कुछ हस्तलेख पढ़ा नहीं जा सका। उसकी भाषा डाउनलोड करने के लिए एक बार इंटरनेट से जुड़ें, फिर दोबारा खोजें।</string>
     <string name="editor_show_note_tabs">हाल के नोट टैब दिखाएं</string>
     <string name="editor_show_note_tabs_detail">हाल ही में खोली गई नोटबुक और कैनवास के बीच तुरंत स्विच करें।</string>
-    <string name="editor_rename_notebook">नोटबुक का नाम बदलें</string>
-    <string name="editor_notebook_tags">नोटबुक के टैग</string>
-    <string name="editor_delete_this_page">यह पेज मिटाएं</string>
     <string name="editor_clear_canvas">कैनवास साफ़ करें</string>
     <string name="editor_clear_page">पेज साफ़ करें</string>
     <string name="editor_clear_page_question">सभी दिखने वाली, अनलॉक लेयर से कॉन्टेंट हटाएं? कागज़ और सुरक्षित लेयर बनी रहेंगी। पूर्ववत करें से इसे वापस लाया जा सकता है।</string>
@@ -542,7 +538,6 @@
     <string name="timer_move">टाइमर खिसकाएँ</string>
     <string name="timer_stop">बंद करें</string>
     <string name="editor_drawing_scale">ड्रॉइंग स्केल</string>
-    <string name="editor_drawing_scale_detail">%1$s · आयाम रेखाएँ असली लंबाई दिखाती हैं</string>
     <string name="editor_drawing_scale_help">पेज की छोटी भुजा 210 mm (A4) मानी जाती है। आयाम रेखा बनाएँ (आकृतियाँ → माप), वह इस स्केल पर अपनी लंबाई लिखेगी।</string>
     <string name="lecture_title">रिकॉर्डिंग का पाठ</string>
     <string name="lecture_intro">Folio इसी डिवाइस पर रिकॉर्डिंग सुनकर बोली गई बातें लिखता है। कुछ भी कहीं नहीं भेजा जाता। पूरा होने तक Folio खुला रखें।</string>

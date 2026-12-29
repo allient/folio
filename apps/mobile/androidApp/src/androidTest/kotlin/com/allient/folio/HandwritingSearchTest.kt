@@ -22,7 +22,7 @@ class HandwritingSearchTest {
     private val secondPage by lazy { context.getString(R.string.editor_page_number, 2) }
 
     @Test fun theLibraryFindsTheNotebook() = notebook(searchOn = true) { id ->
-        tap("search button") { it.id("nav-search") }
+        tap("search button") { it.id("home-search-notebooks") }
         type("hello")
         await("the notebook among the matches") { find { it.id("notebook-$id") } }
     }
@@ -42,8 +42,9 @@ class HandwritingSearchTest {
     private fun searchInside(id: String, words: String) {
         tap("card") { it.id("notebook-$id") }
         Thread.sleep(1500)
-        tap("More") { it.contentDescription?.toString() == context.getString(R.string.editor_more) || it.text?.toString() == context.getString(R.string.editor_more) }
-        tap("Search") { it.text?.toString() == context.getString(R.string.editor_search) }
+        tap("All tools") { it.id("rail-add") }
+        repeat(6) { if (find { it.id("all-search") } == null) instrumentation.uiAutomation.also { _ -> find { it.id("more-tools") || it.isScrollable }?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD); Thread.sleep(400) } }
+        tap("Search") { it.id("all-search") }
         type(words)
     }
 

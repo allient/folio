@@ -106,6 +106,9 @@
     <!-- Empty states -->
     <string name="home_empty_search">No hay coincidencias</string>
     <string name="home_empty_favorites">Aún no hay favoritos</string>
+    <string name="home_empty_favorites_hint">Abre las opciones de una nota o un libro y toca Favoritos para tenerlo aquí.</string>
+    <string name="home_fold">Contraer</string>
+    <string name="home_unfold">Expandir (%1$d)</string>
     <string name="home_empty_recent">Abre un cuaderno o libro para encontrarlo aquí</string>
     <string name="home_empty_folder">Esta carpeta está vacía</string>
     <string name="home_empty_books">Aún no hay libros</string>
@@ -438,22 +441,10 @@
     <string name="backup_restore_from">Restaurar desde una copia</string>
 
     <!-- Folder editor -->
-    <string name="folder_eyebrow">TU BIBLIOTECA, ORDENADA</string>
-    <string name="folder_title_new">Un lugar para tus ideas</string>
-    <string name="folder_title_edit">Hazla tuya</string>
-    <string name="folder_close_editor">Cerrar editor de carpeta</string>
-    <string name="folder_live_preview">VISTA PREVIA</string>
-    <string name="folder_placeholder_name">Tu nueva carpeta</string>
-    <string name="folder_preview_summary">%1$s · %2$s</string>
+    <string name="folder_title_edit">Editar carpeta</string>
     <string name="folder_name_label">Nombre de la carpeta</string>
-    <string name="folder_name_hint">p. ej., Proyectos creativos</string>
     <string name="folder_duplicate">Ya existe una carpeta con este nombre.</string>
     <string name="folder_name_required">Ponle un nombre a tu carpeta.</string>
-    <string name="folder_name_help">Reúne cuadernos y documentos relacionados.</string>
-    <string name="folder_color_title">Color de la carpeta</string>
-    <string name="folder_color_description">Color de carpeta %1$s</string>
-    <string name="folder_style_title">Elige un estilo</string>
-    <string name="folder_style_subtitle">Un toque de personalidad</string>
     <string name="folder_style_description">Estilo de carpeta %1$s</string>
     <string name="folder_create">Crear carpeta</string>
     <string name="folder_save_changes">Guardar cambios</string>
@@ -613,6 +604,9 @@
     <string name="home_my_colors_edit">Editar</string>
     <string name="home_my_colors_done">Listo</string>
     <string name="home_my_colors_remove">Quitar el color %1$s</string>
+    <string name="home_my_colors_hint">Arrastra para ordenar, toca para quitar</string>
+    <string name="home_move_earlier">Mover antes</string>
+    <string name="home_move_later">Mover después</string>
     <string name="home_new_color">Nuevo color</string>
 
     <!-- Notebook covers and What's new -->

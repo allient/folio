@@ -108,6 +108,9 @@
     <!-- Empty states -->
     <string name="home_empty_search">कोई मिलता-जुलता आइटम नहीं</string>
     <string name="home_empty_favorites">अभी कोई पसंदीदा नहीं है</string>
+    <string name="home_empty_favorites_hint">किसी नोट या किताब के विकल्प खोलें और उसे यहां रखने के लिए पसंदीदा पर टैप करें।</string>
+    <string name="home_fold">समेटें</string>
+    <string name="home_unfold">फैलाएं (%1$d)</string>
     <string name="home_empty_recent">कोई नोटबुक या किताब खोलें, वह यहां दिखेगी</string>
     <string name="home_empty_folder">यह फ़ोल्डर खाली है</string>
     <string name="home_empty_books">अभी कोई किताब नहीं है</string>
@@ -445,23 +448,11 @@
     <string name="backup_restore_from">बैकअप से रीस्टोर करें</string>
 
     <!-- Folder editor -->
-    <string name="folder_eyebrow">आपकी लाइब्रेरी, व्यवस्थित</string>
-    <string name="folder_title_new">आपके विचारों के लिए एक जगह</string>
-    <string name="folder_title_edit">इसे अपना बनाएं</string>
-    <string name="folder_close_editor">फ़ोल्डर एडिटर बंद करें</string>
-    <string name="folder_live_preview">लाइव झलक</string>
-    <string name="folder_placeholder_name">आपका नया फ़ोल्डर</string>
+    <string name="folder_title_edit">फ़ोल्डर बदलें</string>
     <!-- %1$s folder style, %2$s folder colour. -->
-    <string name="folder_preview_summary">%1$s · %2$s</string>
     <string name="folder_name_label">फ़ोल्डर का नाम</string>
-    <string name="folder_name_hint">जैसे, रचनात्मक प्रोजेक्ट</string>
     <string name="folder_duplicate">इस नाम का फ़ोल्डर पहले से मौजूद है।</string>
     <string name="folder_name_required">अपने फ़ोल्डर को एक नाम दें।</string>
-    <string name="folder_name_help">संबंधित नोटबुक और दस्तावेज़ एक साथ रखें।</string>
-    <string name="folder_color_title">फ़ोल्डर का रंग</string>
-    <string name="folder_color_description">%1$s फ़ोल्डर रंग</string>
-    <string name="folder_style_title">कोई स्टाइल चुनें</string>
-    <string name="folder_style_subtitle">थोड़ा अपना अंदाज़</string>
     <string name="folder_style_description">%1$s फ़ोल्डर स्टाइल</string>
     <string name="folder_create">फ़ोल्डर बनाएं</string>
     <string name="folder_save_changes">बदलाव सेव करें</string>
@@ -621,6 +612,9 @@
     <string name="home_my_colors_edit">बदलें</string>
     <string name="home_my_colors_done">हो गया</string>
     <string name="home_my_colors_remove">रंग %1$s हटाएँ</string>
+    <string name="home_my_colors_hint">क्रम बदलने के लिए खींचें, हटाने के लिए टैप करें</string>
+    <string name="home_move_earlier">पहले ले जाएं</string>
+    <string name="home_move_later">बाद में ले जाएं</string>
     <string name="home_new_color">नया रंग</string>
 
     <!-- Notebook covers and What's new -->

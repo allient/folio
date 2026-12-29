@@ -171,7 +171,7 @@ internal fun ColumnScope.ReorderableRail(order: List<String>, items: List<RailIt
             }
         }
     }
-    // A line between the scrolling tools and the pinned More (or Done) button.
+    // A line between the scrolling tools and the pinned Tools (or Done) button.
     Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(1.dp).background(ChromeLine))
     if (arranging) Box(Modifier.testTag("rail-reorder-done").width(48.dp).height(RailItemHeight).background(FolioColors.SageStrong)
         .clickable(role = Role.Button) { arranging = false }, contentAlignment = Alignment.Center) {

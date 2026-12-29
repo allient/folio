@@ -2,7 +2,6 @@
 <!-- "Show in a browser": the web app of packages/viewer. -->
 <resources>
     <string name="share_title">Im Browser zeigen</string>
-    <string name="share_detail">Live auf einem Computer oder Handy in deinem WLAN</string>
     <string name="share_drop_lead">Sieh deine Notizen und Bücher im Browser, ordne sie und lade von dort Dateien hoch. Alles geht direkt zwischen deinen Geräten hin und her, ohne Kabel und ohne Konto.</string>
     <string name="share_tab_browser">Browser</string>
     <string name="share_tab_app">App für Mac oder Windows</string>

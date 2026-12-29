@@ -26,6 +26,13 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -182,11 +189,12 @@ fun NotebookHome(
     var screen by rememberSaveable { mutableStateOf("home") }
     var viewName by rememberSaveable { mutableStateOf(HomeView.Home.name) }
     val view = HomeView.entries.firstOrNull { it.name == viewName } ?: HomeView.Home
-    var segment by rememberSaveable { mutableStateOf("all") }
+    val favorites = view == HomeView.Favorites
+    var segmentName by rememberSaveable { mutableStateOf("all") }
+    // Favorites shows every kind, each under its own title.
+    val segment = if (favorites) "all" else segmentName
     var folderId by rememberSaveable { mutableStateOf<String?>(null) }
     var search by rememberSaveable { mutableStateOf("") }
-    /** Counts the taps on Search while its page is open: each puts the cursor in the field. */
-    var searchFocus by rememberSaveable { mutableStateOf(0) }
     /** "tags" while the library is filtered by a tag, else "". */
     var searchMode by rememberSaveable { mutableStateOf("") }
     var tag by rememberSaveable { mutableStateOf<String?>(null) }
@@ -195,6 +203,8 @@ fun NotebookHome(
     var fabMenu by remember { mutableStateOf(false) }
     var newBoard by remember { mutableStateOf(false) }
     var selecting by rememberSaveable { mutableStateOf(false) }
+    /** The kinds of Favorites shown whole ("+notes") or as one row ("-notes") by hand. */
+    var folds by rememberSaveable(saver = listSaver<MutableState<Set<String>>, String>({ it.value.toList() }, { mutableStateOf(it.toSet()) })) { mutableStateOf(setOf()) }
     /** The folders unfolded in the list. */
     var unfolded by rememberSaveable(saver = listSaver<MutableState<Set<String>>, String>({ it.value.toList() }, { mutableStateOf(it.toSet()) })) { mutableStateOf(setOf()) }
     var selected by rememberSaveable(saver = listSaver<MutableState<Set<String>>, String>({ it.value.toList() }, { mutableStateOf(it.toSet()) })) { mutableStateOf(setOf()) }
@@ -328,9 +338,13 @@ fun NotebookHome(
         if (folderMatches.isNotEmpty()) add(Section("folders", stringResource(Res.string.home_section_folders), folderMatches.map(::FolderEntry)))
         // Everything else is one grid: what a thing is shows in its shape, so it needs no shelf of its own.
         val documents = documents(noteMatches, bookMatches)
-        if (documents.isNotEmpty()) add(Section("documents", "", documents))
+        if (favorites && !global) listOf("notes" to Res.string.home_segment_notes, "canvas" to Res.string.home_segment_canvas, "books" to Res.string.home_segment_books).forEach { (kind, title) ->
+            documents.filter { entry -> kind == when (entry) { is NoteEntry -> if (entry.note.infinite) "canvas" else "notes"; else -> "books" } }
+                .takeIf { it.isNotEmpty() }?.let { add(Section(kind, stringResource(title), it)) }
+        }
+        else if (documents.isNotEmpty()) add(Section("documents", "", documents))
     }
-    val list = preferences.viewMode == "list"
+    val list = preferences.viewMode == "list" && !favorites // Favorites are always cards.
     // The list unfolds a folder in place. Recent, favourites and tags are flat: what they show can lie anywhere.
     val rows: List<TreeRow<Entry>> = if (!list) emptyList() else {
         val foldersIn = folders.groupBy { folders.parentOf(it) }
@@ -396,19 +410,25 @@ fun NotebookHome(
         // An upright screen has its tabs in a bar at the bottom, a wide one in a rail at the side.
         val bottomBar = !rail && !selecting && !typing && screen in mainScreens
         val bottomSpace = if (bottomBar) BottomBarHeight + 24.dp else 40.dp
+        val barScroll = remember(density) { with(density) { BarOnScroll(24.dp.toPx(), 12.dp.toPx()) } }
+        // Another place always opens with its tabs in sight.
+        LaunchedEffect(screen, viewName, folderId, tag, segment, preferences.viewMode, bottomBar) { barScroll.show() }
+        // Read only while drawing: the slide composes and lays out nothing.
+        val barSlide = animateFloatAsState(if (bottomBar && barScroll.hidden) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "bar-slide")
         val tabs = HomeTab.shown(today != null)
-        val onTab: (HomeTab) -> Unit = { tab -> if (tab == HomeTab.Search && screen == "search") searchFocus++ else go(tab.id) }
+        val onTab: (HomeTab) -> Unit = { tab -> go(tab.id) }
+        val currentTab = HomeTab.of(screen, favorites)
         CompositionLocalProvider(LocalRail provides railShown) {
         Row(Modifier.fillMaxSize()) {
-            if (railShown) HomeRail(tabs, HomeTab.of(screen), onTab)
+            if (railShown) HomeRail(tabs, currentTab, onTab)
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 if (screen == "home" && !rail) banner?.invoke()
-                Box(Modifier.weight(1f).fillMaxWidth()) {
+                Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(barScroll)) {
                 when (if (screen == "today" && today == null) "home" else screen) {
                     "today" -> if (today != null) TodayScreen(today, liveNotes, liveBooks, folders, thumbnail, bookCover,
                         onExam = { id, day -> onSettingsChange(settings.copy(folders = settings.folders.map { if (it.id == id) it.copy(exam = day) else it })) },
                         bottomSpace = bottomSpace)
-                    "search" -> SearchScreen(search, { search = it }, searchFocus, folders, liveNotes, liveBooks, if (onOpenBoard == null) emptyList() else boards,
+                    "search" -> SearchScreen(search, { search = it }, { search = ""; changeScreen("home") }, folders, liveNotes, liveBooks, if (onOpenBoard == null) emptyList() else boards,
                         forYou = remember(folders, liveNotes, liveBooks, today?.today) { LibrarySearch.forYou(folders, liveNotes, liveBooks, now(), today?.today ?: 0) },
                         recent = preferences.recentSearches, onRecent = { if (it != preferences.recentSearches) onPreferencesChange(preferences.copy(recentSearches = it)) },
                         thing = { kind, id, modifier -> when (kind) {
@@ -469,7 +489,7 @@ fun NotebookHome(
                     "about" -> AboutScreen(appVersion, bottomSpace, onBack = { changeScreen("preferences") })
                     else -> Column(Modifier.fillMaxSize()) {
                         val kinds = (if (onOpenBoard != null) segments + ("boards" to Res.string.home_segment_live) else segments).map { (id, label) -> id to stringResource(label) }
-                        val pill: @Composable (Modifier) -> Unit = { modifier -> SegmentPill(kinds, segment, true, { segment = it; notice = null; if (it == "boards") viewName = HomeView.Home.name }, modifier) }
+                        val pill: @Composable (Modifier) -> Unit = { modifier -> FilterTabs(kinds, segment, { segmentName = it; notice = null; if (it == "boards") viewName = HomeView.Home.name }, modifier) }
                         if (selecting) Row(Modifier.fillMaxWidth().height(HeaderHeight).padding(horizontal = 8.dp).testTag("selection-bar"), verticalAlignment = Alignment.CenterVertically) {
                             // Phones get icon actions so the selected count keeps room next to five buttons.
                             if (compactBar) Box(Modifier.testTag("selection-cancel")) { HomeIconButton(Symbol.Close, stringResource(Res.string.home_cancel_selection), false, exitSelection, tag = "cancel-selection") }
@@ -491,7 +511,7 @@ fun NotebookHome(
                             })
                             HomeIconButton(Symbol.Trash, stringResource(Res.string.home_delete_selected), false, { if (selected.isNotEmpty()) bulkDelete = true }, tag = "delete-selected")
                         } else {
-                            val nested = currentFolder != null || (view != HomeView.Home && !global)
+                            val nested = currentFolder != null || (view == HomeView.Recent && !global)
                             val heading = when { currentFolder != null -> currentFolder.name; tag != null -> "#$tag"; view == HomeView.Recent -> stringResource(Res.string.sidebar_recent); view == HomeView.Favorites -> stringResource(Res.string.sidebar_favorites); else -> stringResource(Res.string.nav_library) }
                             Row(Modifier.fillMaxWidth().height(HeaderHeight).padding(start = if (tablet) 20.dp else 12.dp, end = if (tablet) 16.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -504,15 +524,14 @@ fun NotebookHome(
                                 if (currentFolder != null) MenuCaret(stringResource(Res.string.home_folder_options), { detailsFolderId = currentFolder.id })
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    HomeIconButton(Symbol.Search, stringResource(Res.string.nav_search), false, { go("search") }, tag = "search-notebooks")
+                                    HomeIconButton(Symbol.Search, stringResource(Res.string.nav_search), false, { exitSelection(); search = ""; changeScreen("search") }, tag = "search-notebooks")
                                     // They look through the whole library, so a phone leaves their room to the name of the open folder. A second tap shows everything again.
-                                    if (currentFolder == null || !compactBar) {
+                                    if (!favorites && (currentFolder == null || !compactBar)) {
                                         val filter: (HomeView) -> Unit = { wanted ->
                                             folderId = null; dragArmedId = null; notice = null; searchMode = ""; tag = null
-                                            if (segment == "boards") segment = "all"
+                                            if (segment == "boards") segmentName = "all"
                                             viewName = (if (view == wanted) HomeView.Home else wanted).name
                                         }
-                                        HomeIconButton(Symbol.Star, stringResource(Res.string.sidebar_favorites), view == HomeView.Favorites, { filter(HomeView.Favorites) }, tag = "favorites", toggle = true)
                                         HomeIconButton(Symbol.Clock, stringResource(Res.string.sidebar_recent), view == HomeView.Recent, { filter(HomeView.Recent) }, tag = "recent", toggle = true)
                                         // On a phone it is in the menu: five signs would cut the title.
                                         if (!compactBar) HomeIconButton(Symbol.Trash, stringResource(Res.string.home_trash_title), false, { go("trash") }, tag = "trash")
@@ -524,9 +543,11 @@ fun NotebookHome(
                                             DropdownMenuItem(text = { Text(stringResource(Res.string.home_select)) }, modifier = Modifier.testTag("home-select"), onClick = { menu = false; selecting = true; selected = emptySet() })
                                             DropdownMenuItem(text = { Text(stringResource(Res.string.home_sort_by_current, sortName(preferences.sort))) }, modifier = Modifier.testTag("home-sort"),
                                                 trailingIcon = { HomeSymbol(Symbol.ChevronRight, Modifier.size(14.dp)) }, onClick = { menu = false; sortMenu = true })
+                                            if (!favorites) {
                                             HorizontalDivider(color = HomeHairline)
                                             DropdownMenuItem(text = { Text(stringResource(Res.string.home_view_grid)) }, modifier = Modifier.testTag("home-view-grid"), trailingIcon = { check(preferences.viewMode != "list") }, onClick = { menu = false; onPreferencesChange(preferences.copy(viewMode = "grid")) })
                                             DropdownMenuItem(text = { Text(stringResource(Res.string.home_view_list)) }, modifier = Modifier.testTag("home-view-list"), trailingIcon = { check(preferences.viewMode == "list") }, onClick = { menu = false; onPreferencesChange(preferences.copy(viewMode = "list")) })
+                                            }
                                             HorizontalDivider(color = HomeHairline)
                                             DropdownMenuItem(text = { Text(stringResource(Res.string.home_search_tags)) }, modifier = Modifier.testTag("home-search-tags"), onClick = { menu = false; viewName = HomeView.Home.name; folderId = null; searchMode = if (searchMode == "tags") "" else "tags" })
                                             if (compactBar) DropdownMenuItem(text = { Text(stringResource(Res.string.home_trash_title)) }, modifier = Modifier.testTag("home-menu-trash"), onClick = { menu = false; go("trash") })
@@ -548,7 +569,7 @@ fun NotebookHome(
                         }
                         PageSheet {
                         if (rail) { Spacer(Modifier.height(4.dp)); banner?.invoke() }
-                        if (!selecting) pill(Modifier.fillMaxWidth().padding(start = if (tablet) 14.dp else 6.dp, end = 12.dp, top = if (rail) 4.dp else 0.dp, bottom = 8.dp))
+                        if (!selecting && !favorites) pill(Modifier.fillMaxWidth().padding(start = if (tablet) 14.dp else 6.dp, end = 12.dp, top = if (rail) 4.dp else 0.dp))
                         if (searchMode == "tags") Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                             val chipColors = FilterChipDefaults.filterChipColors(selectedContainerColor = style.accent, selectedLabelColor = com.allient.folio.FolioColors.OnAccent, containerColor = com.allient.folio.FolioColors.Surface, labelColor = Ink)
                             FilterChip(colors = chipColors, selected = tag == null, onClick = { tag = null }, label = { Text(stringResource(Res.string.home_all_tags)) })
@@ -577,7 +598,8 @@ fun NotebookHome(
                             else Column(Modifier.fillMaxSize()) {
                             if (table != null && rows.isNotEmpty()) TableHeader(table, preferences.sort.takeIf { !recent }, { onPreferencesChange(preferences.copy(sort = it)) }, Modifier.padding(horizontal = pad))
                             val gridState = rememberLazyGridState()
-                            LazyVerticalGrid(columns = GridCells.Fixed(columns), state = gridState, modifier = Modifier.weight(1f).fillMaxWidth().testTag("notebook-grid"), contentPadding = PaddingValues(start = pad, end = pad, top = 4.dp, bottom = if (bottomBar) BottomBarHeight + 88.dp else if (rail && !selecting) 112.dp else 40.dp),
+                            LazyVerticalGrid(columns = GridCells.Fixed(columns), state = gridState, modifier = Modifier.weight(1f).fillMaxWidth().testTag("notebook-grid"), // The room under the filter scrolls away with the cards, so they pass right under its line.
+                                contentPadding = PaddingValues(start = pad, end = pad, top = if (favorites || selecting || (table != null && rows.isNotEmpty())) 4.dp else 12.dp, bottom = if (bottomBar) BottomBarHeight + 88.dp else if (rail && !selecting) 112.dp else 40.dp),
                                 horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(if (grid) 18.dp else 0.dp)) {
                                     val entryTile: @Composable (Entry, TreeRow<Entry>?, Boolean) -> Unit = { entry, row, striped ->
                                         val mark = if (selecting && entry.key != "folder:root") entry.key in selected else null
@@ -625,7 +647,7 @@ fun NotebookHome(
                                                         } else Modifier.combinedClickable(onClick = { if (selecting) toggle(entry.key) else onOpen(note.id) }, onLongClickLabel = stringResource(Res.string.home_notebook_options),
                                                             onLongClick = { if (selecting) toggle(entry.key) else detailsNoteId = note.id }))
                                                         .testTag("notebook-${note.id}").semantics { contentDescription = openLabel },
-                                                    mark, highlighted = dragArmedId == note.id, shape = if (note.cover.isEmpty()) deskShape(note) else DeskShape.Cover, cloth = coverCloth(note, folders), star = note.favorite) {
+                                                    mark, highlighted = dragArmedId == note.id, shape = if (note.cover.isEmpty()) deskShape(note) else DeskShape.Cover, cloth = coverCloth(note, folders), star = note.favorite && !favorites) {
                                                     notePreview(note.id, Modifier.fillMaxSize())
                                                 }
                                             }
@@ -640,7 +662,7 @@ fun NotebookHome(
                                                     Modifier.combinedClickable(onClick = { if (selecting) toggle(entry.key) else onOpenBook(book.id) }, onLongClickLabel = stringResource(Res.string.home_book_options),
                                                         onLongClick = { if (selecting) toggle(entry.key) else detailsBookId = book.id })
                                                         .testTag("book-${book.id}").semantics { contentDescription = openLabel },
-                                                    mark, subtitleColor = if (book.missing) HomeDanger else Muted, shape = deskShape(book), cloth = clothOf(book.id, book.folderId), read = book.progress, star = book.favorite) {
+                                                    mark, subtitleColor = if (book.missing) HomeDanger else Muted, shape = deskShape(book), cloth = clothOf(book.id, book.folderId), read = book.progress, star = book.favorite && !favorites) {
                                                     bookCover(book.id, Modifier.fillMaxSize())
                                                 }
                                             }
@@ -648,7 +670,20 @@ fun NotebookHome(
                                     }
                                 sections.filter { grid || it.key == "parent" }.forEach { section ->
                                     if (section.key == "parent") item(key = "header-${section.key}", span = { GridItemSpan(maxLineSpan) }) { SectionHeader(section.key, section.title) }
-                                    items(section.entries, key = { it.key }, contentType = { it::class }) { entry -> entryTile(entry, null, false) }
+                                    val shelf = favorites && !global
+                                    val foldable = shelf && section.entries.size > columns
+                                    // A kind alone is shown whole; beside others each starts as one row, so all of them are in sight.
+                                    val open = !foldable || (if (sections.size == 1) "-${section.key}" !in folds else "+${section.key}" in folds)
+                                    if (shelf) item(key = "header-${section.key}", span = { GridItemSpan(maxLineSpan) }) {
+                                        FoldingHeader(section.key, section.title, section.entries.size, open, if (!foldable) null else ({ folds = folds - "+${section.key}" - "-${section.key}" + (if (open) "-" else "+").plus(section.key) }))
+                                    }
+                                    // Folded, a kind is one row that scrolls sideways through all of it.
+                                    if (!open) item(key = "row-${section.key}", span = { GridItemSpan(maxLineSpan) }) {
+                                        LazyRow(Modifier.requiredWidth(this@BoxWithConstraints.maxWidth).testTag("section-row-${section.key}"), contentPadding = PaddingValues(horizontal = pad), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                                            items(section.entries, key = { it.key }, contentType = { it::class }) { entry -> Box(Modifier.width(cards.tile)) { entryTile(entry, null, false) } }
+                                        }
+                                    }
+                                    else items(section.entries, key = { it.key }, contentType = { it::class }) { entry -> entryTile(entry, null, false) }
                                     item(key = "gap-${section.key}", span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(4.dp)) }
                                 }
                                 itemsIndexed(rows, key = { _, row -> row.item.key }, contentType = { _, row -> row.item::class }) { index, row -> Box(Modifier.animateItem()) { entryTile(row.item, row, index % 2 == 1) } }
@@ -662,7 +697,7 @@ fun NotebookHome(
                                             segment == "books" -> Res.string.home_empty_books
                                             else -> Res.string.home_empty
                                         }), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Ink)
-                                        Text(stringResource(if (segment == "books") Res.string.home_empty_books_hint else Res.string.home_empty_hint), Modifier.padding(top = 6.dp), fontSize = 13.sp, color = Muted)
+                                        Text(stringResource(if (segment == "books") Res.string.home_empty_books_hint else if (favorites) Res.string.home_empty_favorites_hint else Res.string.home_empty_hint), Modifier.padding(top = 6.dp), fontSize = 13.sp, color = Muted)
                                     }
                                 }
                             }
@@ -678,9 +713,11 @@ fun NotebookHome(
         }
         }
         if (bottomBar) {
-            HomeBottomBar(tabs, HomeTab.of(screen), onTab, Modifier.align(Alignment.BottomCenter))
+            // Clipped to its own place, so it never slides over the system's bar. A keyboard that reaches it brings it back.
+            HomeBottomBar(tabs, currentTab, onTab, Modifier.align(Alignment.BottomCenter).onFocusChanged { if (it.hasFocus) barScroll.show() }.clipToBounds().graphicsLayer { translationY = size.height * barSlide.value })
         }
-        if (screen == "home" && !selecting && (bottomBar || rail)) Box(Modifier.align(Alignment.BottomEnd).padding(end = if (rail) 24.dp else 16.dp, bottom = if (rail) 24.dp else BottomBarHeight + 16.dp)) { createButton() }
+        // What is made in Favorites would not be one, so nothing is made there.
+        if (screen == "home" && !favorites && !selecting && (bottomBar || rail)) Box(Modifier.align(Alignment.BottomEnd).padding(end = if (rail) 24.dp else 16.dp, bottom = if (rail) 24.dp else BottomBarHeight + 16.dp).graphicsLayer { translationY = BottomBarHeight.toPx() * barSlide.value }) { createButton() }
         if (dragId != null) Surface(Modifier.offset { IntOffset((dragPoint.x - rootOrigin.x).roundToInt(), (dragPoint.y - rootOrigin.y).roundToInt()) }.widthIn(max = 180.dp), shadowElevation = 6.dp, color = style.soft, shape = RoundedCornerShape(style.card)) {
             Text(notebooks.firstOrNull { it.id == dragId }?.title.orEmpty(), Modifier.padding(12.dp), fontSize = 12.sp, lineHeight = 16.sp)
         }
@@ -1030,13 +1067,13 @@ internal class CreateMenu(private val close: () -> Unit) {
     )
 }
 
-/** Makes something new: a square key at the top of the rail, or over the bar of an upright screen. */
+/** Makes something new: Material's floating action button, in the accent. */
 @Composable
 private fun CreateButton(open: Boolean, onOpen: (Boolean) -> Unit, onClick: () -> Unit, items: @Composable ColumnScope.(CreateMenu) -> Unit) = Box {
     val label = stringResource(Res.string.home_create)
-    CompositionLocalProvider(androidx.compose.foundation.LocalIndication provides com.allient.folio.PressIndication) {
-        Box(Modifier.size(56.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).background(LocalHomeStyle.current.accent, RoundedCornerShape(16.dp)).testTag("create-notebook").semantics { contentDescription = label },
-            contentAlignment = Alignment.Center) { HomeSymbol(Symbol.Plus, Modifier.size(26.dp), tint = com.allient.folio.FolioColors.OnAccent) }
+    // Material's own corner for this button (16 dp): the theme's large one is rounder and made it almost a circle.
+    FloatingActionButton(onClick, Modifier.testTag("create-notebook").semantics { contentDescription = label }, shape = RoundedCornerShape(16.dp), containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
+        HomeSymbol(Symbol.Plus, Modifier.size(24.dp), tint = LocalContentColor.current)
     }
     DropdownMenu(open, { onOpen(false) }, modifier = Modifier.penPressureFilter().widthIn(min = 260.dp, max = 340.dp)) { items(CreateMenu { onOpen(false) }) }
 }

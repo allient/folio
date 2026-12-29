@@ -114,6 +114,9 @@
     <!-- États vides -->
     <string name="home_empty_search">Aucun élément correspondant</string>
     <string name="home_empty_favorites">Aucun favori pour l'instant</string>
+    <string name="home_empty_favorites_hint">Ouvrez les options d'une note ou d'un livre et touchez Favoris pour le garder ici.</string>
+    <string name="home_fold">Replier</string>
+    <string name="home_unfold">Déplier (%1$d)</string>
     <string name="home_empty_recent">Ouvrez un carnet ou un livre pour le retrouver ici</string>
     <string name="home_empty_folder">Ce dossier est vide</string>
     <string name="home_empty_books">Aucun livre pour l'instant</string>
@@ -462,23 +465,11 @@
     <string name="backup_restore_from">Restaurer depuis une sauvegarde</string>
 
     <!-- Éditeur de dossier -->
-    <string name="folder_eyebrow">VOTRE BIBLIOTHÈQUE, ORGANISÉE</string>
-    <string name="folder_title_new">Un espace pour vos idées</string>
-    <string name="folder_title_edit">Personnalisez-le</string>
-    <string name="folder_close_editor">Fermer l'éditeur de dossier</string>
-    <string name="folder_live_preview">APERÇU EN DIRECT</string>
-    <string name="folder_placeholder_name">Votre nouveau dossier</string>
+    <string name="folder_title_edit">Modifier le dossier</string>
     <!-- %1$s style du dossier, %2$s couleur du dossier. -->
-    <string name="folder_preview_summary">%1$s · %2$s</string>
     <string name="folder_name_label">Nom du dossier</string>
-    <string name="folder_name_hint">ex. Projets créatifs</string>
     <string name="folder_duplicate">Un dossier portant ce nom existe déjà.</string>
     <string name="folder_name_required">Donnez un nom à votre dossier.</string>
-    <string name="folder_name_help">Rassemblez les carnets et documents liés.</string>
-    <string name="folder_color_title">Couleur du dossier</string>
-    <string name="folder_color_description">Couleur de dossier %1$s</string>
-    <string name="folder_style_title">Choisissez un style</string>
-    <string name="folder_style_subtitle">Un peu de personnalité</string>
     <string name="folder_style_description">Style de dossier %1$s</string>
     <string name="folder_create">Créer le dossier</string>
     <string name="folder_save_changes">Enregistrer les modifications</string>
@@ -638,6 +629,9 @@
     <string name="home_my_colors_edit">Modifier</string>
     <string name="home_my_colors_done">OK</string>
     <string name="home_my_colors_remove">Retirer la couleur %1$s</string>
+    <string name="home_my_colors_hint">Faites glisser pour réorganiser, touchez pour retirer</string>
+    <string name="home_move_earlier">Déplacer avant</string>
+    <string name="home_move_later">Déplacer après</string>
     <string name="home_new_color">Nouvelle couleur</string>
 
     <!-- Notebook covers and What's new -->

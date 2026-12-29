@@ -2,7 +2,6 @@
 <!-- "Show in a browser": the web app of packages/viewer. -->
 <resources>
     <string name="share_title">Mostrar en un navegador</string>
-    <string name="share_detail">Mírala en vivo en un ordenador o teléfono de tu wifi</string>
     <string name="share_drop_lead">Ve tus notas y libros en un navegador, organízalos y carga archivos desde allí. Todo pasa directamente entre tus dispositivos, sin cable ni cuenta.</string>
     <string name="share_tab_browser">Navegador</string>
     <string name="share_tab_app">App para Mac o Windows</string>

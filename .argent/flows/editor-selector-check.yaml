@@ -8,4 +8,4 @@ steps:
         id: rail-addpage
   - assert:
       visible:
-        id: action-more
+        id: action-focus-mode

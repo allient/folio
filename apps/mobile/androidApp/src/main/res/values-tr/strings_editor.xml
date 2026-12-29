@@ -57,7 +57,6 @@
     <string name="editor_rail_page_add">Sayfa ekle</string>
     <string name="editor_rail_share">Paylaş</string>
     <string name="editor_tool_page_layout">Sayfa düzeni</string>
-    <string name="editor_more">Diğer</string>
     <string name="editor_draw_shape">Şekil çiz</string>
     <string name="editor_paper_pattern">Desen</string>
     <string name="editor_paper_background">Arka plan</string>
@@ -271,9 +270,6 @@
     <string name="editor_search_handwriting_failed">Bazı el yazıları okunamadı. Dilini indirmek için bir kez internete bağlanıp yeniden arayın.</string>
     <string name="editor_show_note_tabs">Son not sekmelerini göster</string>
     <string name="editor_show_note_tabs_detail">Son açılan defterler ve tuvaller arasında hızla geçiş yapın.</string>
-    <string name="editor_rename_notebook">Defteri yeniden adlandır</string>
-    <string name="editor_notebook_tags">Defter etiketleri</string>
-    <string name="editor_delete_this_page">Bu sayfayı sil</string>
     <string name="editor_clear_canvas">Tuvali temizle</string>
     <string name="editor_clear_page">Sayfayı temizle</string>
     <string name="editor_clear_page_question">Görünür ve kilitsiz tüm katmanlardaki içerik kaldırılsın mı? Kâğıt ve korunan katmanlar kalır. Geri al ile geri getirebilirsiniz.</string>
@@ -542,7 +538,6 @@
     <string name="timer_move">Zamanlayıcıyı taşı</string>
     <string name="timer_stop">Durdur</string>
     <string name="editor_drawing_scale">Çizim ölçeği</string>
-    <string name="editor_drawing_scale_detail">%1$s · ölçü çizgileri gerçek uzunlukları gösterir</string>
     <string name="editor_drawing_scale_help">Sayfanın kısa kenarı 210 mm (A4) kabul edilir. Bir Ölçü çizgisi çizin (Şekiller → Ölçüm); uzunluğunu bu ölçekte yazar.</string>
     <string name="lecture_title">Kaydın metni</string>
     <string name="lecture_intro">Folio kaydı bu cihazda dinler ve söylenenleri yazıya döker. Hiçbir yere bir şey gönderilmez. Bitene kadar Folio’yu açık tutun.</string>

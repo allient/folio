@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="spelling_check">Check spelling</string>
-    <string name="spelling_check_detail">Underlines words on this page that look wrong</string>
     <string name="spelling_checking">Checking the spelling…</string>
     <string name="spelling_none">No words look wrong</string>
     <string name="spelling_next">Next</string>

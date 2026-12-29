@@ -36,6 +36,8 @@ internal fun ToolDialog(title: String, onDismiss: () -> Unit, expanded: Boolean 
                         footer: (@Composable () -> Unit)? = null,
                         /** The content is laid out edge to edge and does its own scrolling (a pinned bar and tabs over a grid), in a wider dialog. */
                         flush: Boolean = false,
+                        /** As tall as its content, up to the whole screen. */
+                        tall: Boolean = false,
                         /** A dialog that keeps one height (capped to the screen) whatever it shows, so switching tabs does not resize it. Its content does its own scrolling, so a header in it stays pinned. */
                         fixedHeight: Dp? = null,
                         // The close button's test tag ("action-close-pens") stays English: pass the English title when [title] is translated.
@@ -47,7 +49,7 @@ internal fun ToolDialog(title: String, onDismiss: () -> Unit, expanded: Boolean 
             Column(Modifier.widthIn(max = if (flush) 580.dp else if (expanded) 500.dp else 440.dp)
                 .then(if (expanded || flush) Modifier.fillMaxWidth(.94f).height(availableHeight)
                     else if (fixedHeight != null) Modifier.height(minOf(fixedHeight, availableHeight))
-                    else Modifier.heightIn(max = minOf(720.dp, availableHeight)))) {
+                    else Modifier.heightIn(max = if (tall) availableHeight else minOf(720.dp, availableHeight)))) {
                 Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(title, fontSize = 17.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                     InkToolButton(InkIcon.Close, stringResource(R.string.tools_close_named, title), onDismiss, tag = "Close $tag")

@@ -57,7 +57,6 @@
     <string name="editor_rail_page_add">Add page</string>
     <string name="editor_rail_share">Share</string>
     <string name="editor_tool_page_layout">Page layout</string>
-    <string name="editor_more">More</string>
     <string name="editor_draw_shape">Draw shape</string>
     <string name="editor_paper_pattern">Pattern</string>
     <string name="editor_paper_background">Background</string>
@@ -271,9 +270,6 @@
     <string name="editor_search_handwriting_failed">Some handwriting couldn’t be read. Connect to the internet once to download its language, then search again.</string>
     <string name="editor_show_note_tabs">Show recent note tabs</string>
     <string name="editor_show_note_tabs_detail">Switch quickly between recently opened notebooks and canvases.</string>
-    <string name="editor_rename_notebook">Rename notebook</string>
-    <string name="editor_notebook_tags">Notebook tags</string>
-    <string name="editor_delete_this_page">Delete this page</string>
     <string name="editor_clear_canvas">Clear canvas</string>
     <string name="editor_clear_page">Clear page</string>
     <string name="editor_clear_page_question">Remove content from all visible, unlocked layers? Paper and protected layers are kept. Undo can restore it.</string>
@@ -542,7 +538,6 @@
     <string name="timer_move">Move timer</string>
     <string name="timer_stop">Stop</string>
     <string name="editor_drawing_scale">Drawing scale</string>
-    <string name="editor_drawing_scale_detail">%1$s · dimension lines show real lengths</string>
     <string name="editor_drawing_scale_help">The page\'s short side counts as 210 mm (A4). Draw a Dimension line (Shapes → Measure) and it writes its length at this scale.</string>
     <string name="lecture_title">Recording as text</string>
     <string name="lecture_intro">Folio listens to the recording on this device and writes down what is said. Nothing is sent anywhere. Keep Folio open until it is done.</string>

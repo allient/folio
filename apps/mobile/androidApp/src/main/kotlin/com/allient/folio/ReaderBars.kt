@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.sp
 internal fun ReaderPlaceBar(
     title: String, tabs: (@Composable () -> Unit)?, onBack: () -> Unit, page: Int, pageCount: Int, onPage: (Int) -> Unit, onJump: () -> Unit,
     marked: Boolean?, canMark: Boolean, onMark: () -> Unit, onNotes: (() -> Unit)?, onSearch: () -> Unit, onMore: () -> Unit,
-) = Row(Modifier.fillMaxWidth().height(48.dp).background(if (tabs == null) FolioColors.Surface else FolioColors.SurfaceRaised), verticalAlignment = Alignment.CenterVertically) {
+) = Row(Modifier.fillMaxWidth().height(PlaceBarHeight).background(if (tabs == null) FolioColors.Surface else FolioColors.SurfaceRaised), verticalAlignment = Alignment.CenterVertically) {
     InkToolButton(InkIcon.Back, stringResource(R.string.reader_back_to_library), onBack, Modifier.actionTag("Back to library"), buttonSize = 48.dp)
     if (tabs != null) Box(Modifier.weight(1f)) { tabs() }
     else Text(title, Modifier.weight(1f).padding(horizontal = 8.dp), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = ChromeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -33,7 +33,7 @@ internal fun BoardsGrid(
     var renaming by remember { mutableStateOf<HomeBoard?>(null) }
     var deleting by remember { mutableStateOf<HomeBoard?>(null) }
     LazyVerticalGrid(GridCells.Fixed(columns), Modifier.fillMaxSize().testTag("board-grid"),
-        contentPadding = PaddingValues(start = pad, end = pad, top = 4.dp, bottom = 112.dp),
+        contentPadding = PaddingValues(start = pad, end = pad, top = 12.dp, bottom = 112.dp),
         horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(if (grid) 16.dp else 0.dp)) {
         if (boards.isEmpty()) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.fillMaxWidth().padding(vertical = 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {

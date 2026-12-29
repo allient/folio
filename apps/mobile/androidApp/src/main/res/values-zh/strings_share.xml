@@ -2,7 +2,6 @@
 <!-- "Show in a browser": the web app of packages/viewer. -->
 <resources>
     <string name="share_title">在浏览器中显示</string>
-    <string name="share_detail">在同一 Wi-Fi 的电脑或手机上实时查看</string>
     <string name="share_drop_lead">在浏览器中查看和整理你的笔记与图书，并从那里上传文件。所有内容都直接在你的设备之间传输，无需数据线，也无需账号。</string>
     <string name="share_tab_browser">浏览器</string>
     <string name="share_tab_app">Mac 或 Windows 应用</string>

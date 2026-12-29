@@ -55,7 +55,7 @@ Known gaps
 
 Files: `InkCanvasView.kt` (`CanvasMode.ZoomWindow`, `zoomWindow`, `showRegion`, `documentAspect`), `NotebookEditor.kt` (panel and menu entry).
 
-Entry: All tools → **Zoom** → **Zoom window** (next to Free zoom-in).
+Entry: Tools → **Zoom** → **Zoom window** (next to Free zoom-in).
 
 Behaviour
 - A blue box marks the area on the page. Drag it to move it, drag the bottom-right dots to resize,

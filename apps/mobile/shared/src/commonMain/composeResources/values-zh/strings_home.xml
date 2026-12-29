@@ -102,6 +102,9 @@
     <!-- Empty states -->
     <string name="home_empty_search">没有匹配的项目</string>
     <string name="home_empty_favorites">暂无收藏</string>
+    <string name="home_empty_favorites_hint">打开笔记或书籍的选项，点按“收藏”，即可在此查看。</string>
+    <string name="home_fold">收起</string>
+    <string name="home_unfold">展开（%1$d）</string>
     <string name="home_empty_recent">打开笔记本或书籍后，会在这里显示</string>
     <string name="home_empty_folder">此文件夹为空</string>
     <string name="home_empty_books">暂无书籍</string>
@@ -428,23 +431,11 @@
     <string name="backup_restore_from">从备份恢复</string>
 
     <!-- Folder editor -->
-    <string name="folder_eyebrow">井然有序的资料库</string>
-    <string name="folder_title_new">安放你的想法</string>
-    <string name="folder_title_edit">打造专属风格</string>
-    <string name="folder_close_editor">关闭文件夹编辑器</string>
-    <string name="folder_live_preview">实时预览</string>
-    <string name="folder_placeholder_name">你的新文件夹</string>
+    <string name="folder_title_edit">编辑文件夹</string>
     <!-- %1$s folder style, %2$s folder colour. -->
-    <string name="folder_preview_summary">%1$s · %2$s</string>
     <string name="folder_name_label">文件夹名称</string>
-    <string name="folder_name_hint">例如：创意项目</string>
     <string name="folder_duplicate">已存在同名文件夹。</string>
     <string name="folder_name_required">请为文件夹命名。</string>
-    <string name="folder_name_help">将相关的笔记本和文档放在一起。</string>
-    <string name="folder_color_title">文件夹颜色</string>
-    <string name="folder_color_description">%1$s文件夹颜色</string>
-    <string name="folder_style_title">选择样式</string>
-    <string name="folder_style_subtitle">添一点个性</string>
     <string name="folder_style_description">%1$s文件夹样式</string>
     <string name="folder_create">创建文件夹</string>
     <string name="folder_save_changes">保存更改</string>
@@ -604,6 +595,9 @@
     <string name="home_my_colors_edit">编辑</string>
     <string name="home_my_colors_done">完成</string>
     <string name="home_my_colors_remove">移除颜色 %1$s</string>
+    <string name="home_my_colors_hint">拖动可排序，点按可移除</string>
+    <string name="home_move_earlier">前移</string>
+    <string name="home_move_later">后移</string>
     <string name="home_new_color">新颜色</string>
 
     <!-- Notebook covers and What's new -->

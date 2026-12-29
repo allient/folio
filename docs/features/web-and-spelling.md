@@ -7,7 +7,7 @@ Both were asked for in [issue 36](https://github.com/allient/folio/issues/36). T
 
 ## The web beside a note
 
-**More → Web** opens a small browser next to the note. It is not on the tool bar; **More → Customize Toolbar** puts it there.
+**Tools → Web** opens a small browser next to the note. It is not on the tool bar; **Tools → Customize Toolbar** puts it there.
 
 - **Beside the note or in a window.** Beside, the web is on the right in landscape and above the note in portrait; the bar between them is dragged to share the room. The button with the small window turns it into a window over the note, moved by its top and resized by its corner. The choice, the share and the window's place are remembered. The page never loads again when the look changes.
 - **One field** takes an address or a search. The search engine is DuckDuckGo until another is chosen in **⋯** (Google, Bing, Startpage).
@@ -50,7 +50,7 @@ Cookies and site storage live in a WebView profile called `web`, apart from the 
 
 ## Check spelling
 
-**More → Check spelling** checks the open page; the **More** of a lasso selection checks only that. Folio reads the ink with the handwriting model of the chosen language, gives the words to the spell checker of the device and draws a wavy line under those that look wrong, in handwriting and in plain text boxes. A tap with the finger on one (or with the pen, when the tool in use doesn’t write), or **Next**, shows suggestions, **Ignore** (until the note is closed) and **Search the web**. A suggestion replaces the word's ink by letters of ink in the same place, size, colour and layer, in the font of Convert to text, as one undo step. **Next** goes from word to word.
+**Tools → Check spelling** checks the open page; the **More** of a lasso selection checks only that. Folio reads the ink with the handwriting model of the chosen language, gives the words to the spell checker of the device and draws a wavy line under those that look wrong, in handwriting and in plain text boxes. A tap with the finger on one (or with the pen, when the tool in use doesn’t write), or **Next**, shows suggestions, **Ignore** (until the note is closed) and **Search the web**. A suggestion replaces the word's ink by letters of ink in the same place, size, colour and layer, in the font of Convert to text, as one undo step. **Next** goes from word to word.
 
 The lines are drawn by the canvas over the page (`SpellingMarks.kt`): they are never in the note, its thumbnails or its exports, and they go when the page is turned or **Done** is tapped. A pen that writes always writes: a dot on an underlined word is ink. A word with ink on a locked or hidden layer is not replaced.
 

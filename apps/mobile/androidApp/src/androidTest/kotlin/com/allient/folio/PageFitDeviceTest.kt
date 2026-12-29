@@ -143,6 +143,27 @@ class PageFitDeviceTest {
         view.setZoom(1f); view.resetViewport(); assertWhole(view)
     }
 
+    @androidx.test.filters.SdkSuppress(minSdkVersion = 29)
+    @Test fun aPageAlmostAsTallAsTheViewStandsAtTheTop() {
+        // Bars that became lower leave a little room: paper goes on under the page, with no grey bands.
+        fun view(aspect: Float): InkCanvasView {
+            lateinit var view: InkCanvasView
+            instrumentation.runOnMainSync {
+                view = InkCanvasView(context) {}
+                view.documentAspect = aspect; view.layout(0, 0, 1000, 1640); view.resetViewport()
+            }
+            return view
+        }
+        fun edges(view: InkCanvasView) = drawnByGpu(view).let { listOf(it.getPixel(500, 3), it.getPixel(500, 1636)) }
+        fun place(view: InkCanvasView) = view.onScreen(android.graphics.RectF(0f, 0f, 1f, 1f))
+        val snug = view(1.6f); val short = view(1.3f)
+        assertEquals("At the top", 0f, place(snug).top, 1f)
+        assertEquals("Its shape is kept", 1600f, place(snug).bottom, 1f)
+        assertEquals(List(2) { PagePaper.argb(snug.paperColor) }, edges(snug))
+        assertEquals("A much shorter page is centred", 170f, place(short).top, 1f)
+        assertEquals(List(2) { PAGE_DESK_COLOR }, edges(short))
+    }
+
     private fun drawnHeight(view: InkCanvasView) = view.width * view.pageAspect * view.zoom
     private fun assertWhole(view: InkCanvasView) {
         assertTrue("Whole page: ${drawnHeight(view)} in ${view.height}", drawnHeight(view) <= view.height + 1f)

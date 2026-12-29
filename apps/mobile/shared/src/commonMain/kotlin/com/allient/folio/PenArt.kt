@@ -54,8 +54,11 @@ private fun penParts(name: String): List<PenPart> = when (name) {
         PenPart("M148,6 C164,3 180,8 198,17 C182,22 166,30 148,26 Z", null), PenPart("M148,20 C166,22 184,19 198,17 C182,22 166,30 148,26 Z", Color.Black, .18f))
     "Chalk" -> listOf(PenPart("M0,4 H178 Q190,5 190,12 V21 Q189,28 178,28 H0 Z", null), PenPart("M0,8 H182 V12 H0 Z", Color.White, .3f), PenPart("M0,22 H188 Q187,28 178,28 H0 Z", Color.Black, .14f))
     "Spray" -> listOf(PenPart(box(0f, 0f, 142f, 32f), null), *shade(0f, 32f, 142f), PenPart("M142,0 Q158,3 160,9 V23 Q158,29 142,32 Z", Metal), PenPart(box(160f, 10f, 20f, 12f), White), PenPart(box(168f, 7f, 7f, 5f), Body))
-    "Eraser" -> listOf(PenPart(box(0f, 1f, 134f, 30f), Color(0xFF2F7A68)), PenPart(box(112f, 1f, 7f, 30f) + box(124f, 1f, 4f, 30f), Color.White, .85f), *shade(1f, 30f, 134f),
-        PenPart("M134,2 H176 Q190,2 190,14 V18 Q190,30 176,30 H134 Z", Color(0xFFF0B7AE)), PenPart("M134,21 H190 Q189,30 176,30 H134 Z", Color(0xFFD08D83)))
+    // The end of a wooden pencil: the rubber and its bright ring both show while it waits, the wood when it is in use.
+    "Eraser" -> listOf(PenPart(box(0f, 2f, 142f, 28f), Color(0xFF8A5A3C)), PenPart(box(0f, 6f, 142f, 4f), Color.White, .2f), PenPart(box(0f, 21f, 142f, 9f), Color.Black, .22f),
+        PenPart("M166,2 H184 Q198,3 198,13 V19 Q198,29 184,30 H166 Z", Color(0xFFE9BE92)), PenPart("M166,21 H198 Q197,29 184,30 H166 Z", Color(0xFFC99566)), PenPart("M170,6 H186 V11 H170 Z", Color.White, .45f),
+        PenPart(box(140f, 1f, 29f, 30f), Color(0xFFC6E01E)), PenPart(box(140f, 5f, 29f, 5f), Color.White, .5f), PenPart(box(140f, 22f, 29f, 9f), Color(0xFF8FA60F)),
+        PenPart(box(145f, 1f, 1.8f, 30f) + box(149f, 1f, 1.8f, 30f) + box(158f, 1f, 1.8f, 30f) + box(162f, 1f, 1.8f, 30f), Color(0xFF4F5C0A), .8f))
     // Ballpoint.
     else -> listOf(PenPart(box(0f, 4f, 138f, 24f), null), *shade(4f, 24f, 138f), PenPart(box(130f, 4f, 8f, 24f), Metal),
         PenPart("M138,6 L176,13 V19 L138,26 Z", Color(0xFFD5DBD8)), PenPart("M138,16 H176 V19 L138,26 Z", Color(0xFFA3ADA9)), PenPart("M176,14 L190,15 V17 L176,18 Z", Body))

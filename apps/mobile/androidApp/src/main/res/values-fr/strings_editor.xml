@@ -57,7 +57,6 @@
     <string name="editor_rail_page_add">Ajouter</string>
     <string name="editor_rail_share">Partager</string>
     <string name="editor_tool_page_layout">Mise en page</string>
-    <string name="editor_more">Plus</string>
     <string name="editor_draw_shape">Dessiner une forme</string>
     <string name="editor_paper_pattern">Motif</string>
     <string name="editor_paper_background">Arrière-plan</string>
@@ -272,9 +271,6 @@
     <string name="editor_search_handwriting_failed">Une partie de l’écriture manuscrite n’a pas pu être lue. Connectez-vous une fois à Internet pour télécharger sa langue, puis relancez la recherche.</string>
     <string name="editor_show_note_tabs">Afficher les onglets des notes récentes</string>
     <string name="editor_show_note_tabs_detail">Passez rapidement d\'un carnet ou canevas récemment ouvert à l\'autre.</string>
-    <string name="editor_rename_notebook">Renommer le carnet</string>
-    <string name="editor_notebook_tags">Étiquettes du carnet</string>
-    <string name="editor_delete_this_page">Supprimer cette page</string>
     <string name="editor_clear_canvas">Effacer le canevas</string>
     <string name="editor_clear_page">Effacer la page</string>
     <string name="editor_clear_page_question">Supprimer le contenu de tous les calques visibles et déverrouillés ? Le papier et les calques protégés sont conservés. Annuler permet de le restaurer.</string>
@@ -551,7 +547,6 @@
     <string name="timer_move">Déplacer le minuteur</string>
     <string name="timer_stop">Arrêter</string>
     <string name="editor_drawing_scale">Échelle du dessin</string>
-    <string name="editor_drawing_scale_detail">%1$s · les cotes affichent les longueurs réelles</string>
     <string name="editor_drawing_scale_help">Le petit côté de la page compte pour 210 mm (A4). Tracez une cote (Formes → Mesure) : elle écrit sa longueur à cette échelle.</string>
     <string name="lecture_title">Enregistrement en texte</string>
     <string name="lecture_intro">Folio écoute l\'enregistrement sur cet appareil et écrit ce qui est dit. Rien n\'est envoyé. Gardez Folio ouvert jusqu\'à la fin.</string>

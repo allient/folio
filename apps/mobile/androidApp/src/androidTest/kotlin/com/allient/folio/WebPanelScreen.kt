@@ -49,10 +49,15 @@ abstract class WebPanelScreen {
         restore(editor, savedEditor)
     }
 
-    internal fun openWeb() {
+    /** Taps [tag] among All tools, which may have to scroll to show it. */
+    internal fun openTool(tag: String) {
         tap("rail-add"); await("the tools") { node("more-tools") != null }; Thread.sleep(500)
-        repeat(12) { if (node("rail-web")?.let { bounds(it).height() > 30 } != true) { val b = bounds(node("more-tools")!!); drag(b.exactCenterX() to b.exactCenterY(), b.exactCenterX() to b.exactCenterY() - 250f) } }
-        tap("rail-web"); await("the panel") { node("web-panel") != null && web() != null }; Thread.sleep(1000)
+        repeat(12) { if (node(tag)?.let { bounds(it).height() > 30 } != true) { val b = bounds(node("more-tools")!!); drag(b.exactCenterX() to b.exactCenterY(), b.exactCenterX() to b.exactCenterY() - 250f) } }
+        tap(tag)
+    }
+
+    internal fun openWeb() {
+        openTool("rail-web"); await("the panel") { node("web-panel") != null && web() != null }; Thread.sleep(1000)
     }
     internal fun show(body: String) {
         instrumentation.runOnMainSync { web()!!.loadDataWithBaseURL("https://folio.test/", "<html><head><meta name=viewport content='width=device-width'></head><body>$body</body></html>", "text/html", "utf-8", "https://folio.test/") }

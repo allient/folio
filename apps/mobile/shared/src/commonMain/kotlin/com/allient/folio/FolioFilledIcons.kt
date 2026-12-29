@@ -22,9 +22,8 @@ internal object FolioFilledIcons {
         solid("M4.5 8.6H17A2.4 2.4 0 0 1 19.4 11v7.5A2.4 2.4 0 0 1 17 20.9H4.5A2.4 2.4 0 0 1 2.1 18.5V11A2.4 2.4 0 0 1 4.5 8.6M12.65 14.75a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0")
         line("M6.5 5.9h13A1.9 1.9 0 0 1 21.4 7.8V15.5M9 3h9", 1.9f)
     } }
-    val Search: ImageVector by lazy { icon("search-filled") {
-        solid("M17 10.5a6.5 6.5 0 1 1-13 0a6.5 6.5 0 1 1 13 0", alpha = .28f)
-        line("M17 10.5a6.5 6.5 0 1 1-13 0a6.5 6.5 0 1 1 13 0M15.2 15.2l5 5", 2.7f)
+    val Favorite: ImageVector by lazy { icon("favorite-filled") {
+        solid("M12 3.5l2.6 5.4l5.9.8l-4.3 4.1l1 5.9L12 16.9l-5.2 2.8l1-5.9L3.5 9.7l5.9-.8z", 1.6f)
     } }
     val Settings: ImageVector by lazy { icon("settings-filled") {
         line("M4 7h8M18 7h2M4 17h2M11.5 17H20", 2.4f)

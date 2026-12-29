@@ -121,8 +121,10 @@ internal enum class InkIcon(val path: String) {
     ToText("M3 7 V5 A2 2 0 0 1 5 3 H7 M17 3 H19 A2 2 0 0 1 21 5 V7 M21 17 V19 A2 2 0 0 1 19 21 H17 M7 21 H5 A2 2 0 0 1 3 19 V17 M8 8 H16 M12 8 V17"),
     Search("M16 10 A6 6 0 1 1 4 10 A6 6 0 1 1 16 10 M15 15 L21 21"),
     /** The mini browser: a globe; its page beside the note, as a small window, and the window's corner. */
+    Screen("M4 3 H20 A2 2 0 0 1 22 5 V15 A2 2 0 0 1 20 17 H4 A2 2 0 0 1 2 15 V5 A2 2 0 0 1 4 3 M8 21 H16 M12 17 V21"),
     Web("M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2 M2 12 H22 M12 2 C7 7 7 17 12 22 C17 17 17 7 12 2"),
     WebSplit("M3 4 H21 V20 H3 Z M12 4 V20"),
+    ToolCase("M3 8 H21 V20 H3 Z M9 8 V4 H15 V8 M3 13 H21"),
     WebWindow("M3 4 H21 V20 H3 Z M12 12 H18 V17 H12 Z"),
     WebStop("M6 6 H18 V18 H6 Z"),
     ResizeCorner("M20 8 L8 20 M20 15 L15 20"),
@@ -209,6 +211,7 @@ internal val InkIcon.lucide: ImageVector?
         InkIcon.Redo -> FolioIcons.Redo
         InkIcon.Web -> FolioIcons.Globe
         InkIcon.WebSplit -> Lucide.Columns2
+        InkIcon.ToolCase -> Lucide.ToolCase
         InkIcon.WebWindow -> Lucide.PictureInPicture2
         InkIcon.Forward -> Lucide.ArrowRight
         InkIcon.Save -> Lucide.Save
@@ -320,9 +323,10 @@ internal fun InkRailButton(icon: InkIcon, label: String, onClick: () -> Unit, se
     val tile = LocalRailAsTile.current
     Column(
         Modifier.testTag(tag).then(if (tile) Modifier.fillMaxWidth().height(76.dp) else Modifier.width(56.dp).height(51.dp)).clip(RoundedCornerShape(12.dp))
-            .background(if (selected) FolioColors.Well else Color.Transparent)
             .clickable(role = Role.Button) { onClick(); after() }
-            .semantics(mergeDescendants = true) { contentDescription = label; this.selected = selected },
+            .semantics(mergeDescendants = true) { contentDescription = label; this.selected = selected }
+            // The mark of the chosen one keeps off the edges of its bar; the whole button takes the tap.
+            .padding(vertical = if (tile) 0.dp else 3.dp).background(if (selected) FolioColors.Well else Color.Transparent, RoundedCornerShape(12.dp)),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = if (tile) Arrangement.spacedBy(5.dp) else Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) {

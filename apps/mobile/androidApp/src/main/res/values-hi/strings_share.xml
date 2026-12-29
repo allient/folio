@@ -2,7 +2,6 @@
 <!-- "Show in a browser": the web app of packages/viewer. -->
 <resources>
     <string name="share_title">ब्राउज़र में दिखाएँ</string>
-    <string name="share_detail">अपने Wi-Fi के कंप्यूटर या फ़ोन पर इसे लाइव देखें</string>
     <string name="share_drop_lead">अपने नोट और किताबें ब्राउज़र में देखें, उन्हें व्यवस्थित करें और वहाँ से फ़ाइलें अपलोड करें। सब कुछ सीधे आपके डिवाइसों के बीच जाता है, बिना केबल और बिना अकाउंट के।</string>
     <string name="share_tab_browser">ब्राउज़र</string>
     <string name="share_tab_app">Mac या Windows ऐप</string>

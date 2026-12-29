@@ -24,7 +24,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -32,19 +31,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 
+/** Height of the row with the open notes; with the one below it has to match `ReaderChromeBands`. */
+internal val PlaceBarHeight = 40.dp
 /** Height of the row with the pens and tools. */
-internal val EditorBarHeight = 60.dp
-internal val PenSlot = 44.dp
+internal val EditorBarHeight = 44.dp
+internal val PenSlot = 40.dp
 private val ToolSlot = 56.dp
 private val ColourSlot = 38.dp
 
 /** A pen standing in the bar: the one in use stands taller, the others wait lower. */
 @Composable
 internal fun StandingPen(name: String, color: Color, inUse: Boolean, lifted: Boolean = false, modifier: Modifier = Modifier) {
-    val top by animateDpAsState(if (lifted) 0.dp else if (inUse) 5.dp else 20.dp, spring(dampingRatio = .7f, stiffness = Spring.StiffnessMediumLow), label = "pen")
+    val top by animateDpAsState(if (lifted) 9.dp else if (inUse) 15.dp else 22.dp, spring(dampingRatio = .7f, stiffness = Spring.StiffnessMediumLow), label = "pen")
     Box(modifier.width(PenSlot).height(EditorBarHeight).clipToBounds(), contentAlignment = Alignment.TopCenter) {
-        PenArt(name, color, Modifier.offset(y = top).width(25.dp).height(EditorBarHeight))
-        if (inUse) Box(Modifier.align(Alignment.BottomCenter).width(28.dp).height(3.dp).background(FolioColors.SageStrong, RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)))
+        PenArt(name, color, Modifier.offset(y = top).width(15.dp).height(EditorBarHeight))
+        if (inUse) Box(Modifier.align(Alignment.BottomCenter).width(20.dp).height(3.dp).background(FolioColors.SageStrong, RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)))
     }
 }
 
@@ -57,18 +58,17 @@ internal fun StandingEraser(inUse: Boolean, tag: String, onClick: () -> Unit) {
 }
 
 /**
- * The tools that fit, in the person's order, and All tools for the rest. A tool that is on ([RailItem.active]) is always
+ * The tools that fit, in the person's order. A tool that is on ([RailItem.active]) is always
  * among them, so it can be turned off where it is seen.
  */
 @Composable
-internal fun ToolStrip(items: List<RailItem>, order: List<String>, allOpen: Boolean, onAll: () -> Unit, modifier: Modifier = Modifier) = BoxWithConstraints(modifier) {
-    val room = ((maxWidth / ToolSlot).toInt() - 1).coerceIn(0, 6)
+internal fun ToolStrip(items: List<RailItem>, order: List<String>, modifier: Modifier = Modifier) = BoxWithConstraints(modifier) {
+    val room = (maxWidth / ToolSlot).toInt().coerceIn(0, 6)
     val sorted = items.sortedBy { order.indexOf(it.id) }
     val on = sorted.filter { it.active }.take(room)
     val shown = (on + sorted.filterNot { it in on }.take(room - on.size)).sortedBy { order.indexOf(it.id) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         shown.forEach { item -> androidx.compose.runtime.key(item.id) { item.content() } }
-        InkRailButton(InkIcon.Add, stringResource(R.string.editor_all_tools), onAll, allOpen)
     }
 }
 
@@ -81,9 +81,9 @@ private fun alike(a: Int, b: Int) = listOf(16, 8, 0).all { abs((a shr it and 0xF
 /** How many colours [QuickStyle] shows in [room], after its three widths when they fit too. 0 hides it. */
 internal fun quickColours(room: Dp): Int = (room / ColourSlot).toInt().coerceIn(0, 5)
 
-/** The pen in use, changed in one tap: three widths ([widths]) and [colours] colours. Everything else is behind the last button. */
+/** The pen in use, changed in one tap: three widths ([widths]) and [colours] colours. Everything else is behind a second tap on the pen itself. */
 @Composable
-internal fun QuickStyle(brush: BrushStyle, widths: Boolean, colours: Int, onChange: (BrushStyle) -> Unit, onMore: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
+internal fun QuickStyle(brush: BrushStyle, widths: Boolean, colours: Int, onChange: (BrushStyle) -> Unit) = Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
     if (widths) {
         val range = BrushCatalog.widthRange(brush.name)
         val usual = brushes.firstOrNull { it.name == brush.name }?.width ?: brush.width
@@ -113,8 +113,6 @@ internal fun QuickStyle(brush: BrushStyle, widths: Boolean, colours: Int, onChan
                 .background(Color(colour or 0xFF000000.toInt()), CircleShape).border(1.dp, FolioColors.SwatchLine, CircleShape))
         }
     }
-    val more = stringResource(R.string.editor_quick_more)
-    InkToolButton(InkIcon.Tools, more, onMore, buttonSize = 40.dp, iconSize = 18.dp, tag = "pen options")
 }
 
 /** What the tool in use is set to, such as "Rectangle · Outline", or null for one with nothing to set. */
@@ -158,8 +156,10 @@ private fun ToolOptions(label: String, colour: Int?, onClick: () -> Unit) {
 private val ToolGroups = listOf(
     R.string.editor_tools_write to listOf("Lasso", "Shapes", "Fill", "Ruler", "Laser", "Beautify", "Pan"),
     R.string.editor_tools_add to listOf("Text", "Insert", "Sticky", "Table", "Stickers", "Stamps"),
-    R.string.editor_tools_page to listOf("Pages", "Page +", "Template", "Paper", "Pins", "Layers", "Page layout", "Zoom"),
-    R.string.editor_tools_more to listOf("Study", "Web", "Timer", "Share", "Gestures", "Pressure"),
+    R.string.editor_tools_page to listOf("Pages", "Page +", "Template", "Paper", "Pins", "Layers", "Page layout", "Zoom", "Paste", "Clear", "Delete page"),
+    R.string.editor_more_notebook to listOf("Search", "Share", "Browser", "Rename", "Tags", "Recordings"),
+    R.string.editor_tools_more to listOf("Study", "Timer", "Web", "Spelling"),
+    R.string.editor_tools_settings to listOf("Gestures", "Pressure", "Drawing scale"),
 )
 
 /** Tools as tiles under the name of their group. Empty groups are left out. */
@@ -182,17 +182,15 @@ internal fun ToolTiles(groups: List<Pair<Int, List<RailItem>>>, onChosen: () -> 
         }
     }
 
-/** Every tool, grouped by what it is for. */
+/** Everything a notebook can do, grouped by what it is for: the tools, and what is done with the page and the notebook. */
 @Composable
-internal fun AllTools(items: List<RailItem>, beautify: Boolean, onBeautify: () -> Unit, onChosen: () -> Unit, onCustomize: () -> Unit) {
+internal fun AllTools(items: List<RailItem>, beautify: Boolean, onBeautify: () -> Unit, onChosen: () -> Unit) {
     // Beautify keeps its menu and its setup in the bar, where it shows as soon as it is on; here it is only a switch.
     val all = items + RailItem("Beautify") { InkRailButton(InkIcon.Beautify, stringResource(R.string.editor_beautify_short), onBeautify, beautify) }
     val named = ToolGroups.flatMap { it.second }.toSet()
     ToolTiles(ToolGroups.mapIndexed { index, (title, ids) ->
         title to all.filter { it.id in ids }.sortedBy { ids.indexOf(it.id) } + if (index == ToolGroups.lastIndex) all.filter { it.id !in named } else emptyList()
     }, onChosen, Modifier.testTag("more-tools"))
-    HorizontalDivider(Modifier.padding(top = 8.dp), color = ChromeLine)
-    ToolAction(InkIcon.Tools, stringResource(R.string.editor_customize_toolbar), onClick = onCustomize)
 }
 
 /** The English label behind a control's test tag, whatever the app language. */
@@ -206,11 +204,11 @@ private fun History(undo: (() -> Unit)?, redo: (() -> Unit)?) {
     Bar(InkIcon.Redo, R.string.editor_redo, redo != null) { redo?.invoke() }
 }
 
-/** The first row, where you are: back, the open notes ([tabs]) or the title, the page, and everything about the notebook. [page] is -1 on an infinite canvas. */
+/** The first row, where you are: back, the open notes ([tabs]) or the title, the page, and the page alone (Focus mode). [page] is -1 on an infinite canvas. */
 @Composable
 internal fun EditorPlaceBar(compact: Boolean, title: String, tabs: (@Composable () -> Unit)?, backLabel: String, onBack: () -> Unit, undo: (() -> Unit)?, redo: (() -> Unit)?,
-    page: Int, pageCount: Int, onPage: (Int) -> Unit, onPages: () -> Unit, onAddPage: () -> Unit, onPins: () -> Unit, saveFailed: Boolean, onSaveAgain: () -> Unit, onMore: () -> Unit,
-) = Row(Modifier.fillMaxWidth().height(48.dp).background(if (compact) FolioColors.Surface else FolioColors.SurfaceRaised), verticalAlignment = Alignment.CenterVertically) {
+    page: Int, pageCount: Int, onPage: (Int) -> Unit, onPages: () -> Unit, onAddPage: () -> Unit, onPins: () -> Unit, saveFailed: Boolean, onSaveAgain: () -> Unit, onFocus: () -> Unit,
+) = Row(Modifier.fillMaxWidth().height(PlaceBarHeight).background(if (compact) FolioColors.Surface else FolioColors.SurfaceRaised), verticalAlignment = Alignment.CenterVertically) {
     InkToolButton(InkIcon.Back, backLabel, onBack, buttonSize = 48.dp)
     if (compact) { History(undo, redo); Spacer(Modifier.weight(1f)) }
     else if (tabs != null) Box(Modifier.weight(1f)) {
@@ -229,26 +227,27 @@ internal fun EditorPlaceBar(compact: Boolean, title: String, tabs: (@Composable 
         else Bar(InkIcon.PlusSmall, R.string.editor_add_page, onClick = onAddPage)
     }
     if (saveFailed) Bar(InkIcon.Save, R.string.editor_save_failed_retry, tint = FolioColors.Danger, onClick = onSaveAgain)
-    Bar(InkIcon.More, R.string.editor_more, onClick = onMore)
+    Bar(InkIcon.Expand, R.string.editor_focus_mode, onClick = onFocus)
 }
 
-/** The second row, what you write with: the pens ([pens], told how many may show), the eraser, a few tools and the look of the pen in use. */
+/** The second row, what you write with: the pens ([pens], told how many may show), the eraser, a few tools, the look of the pen in use and, always last, All tools. */
 @Composable
 internal fun EditorWriteBar(penCount: Int, compact: Boolean, writing: Boolean, brush: BrushStyle, erasing: Boolean, undo: (() -> Unit)?, redo: (() -> Unit)?, onEraser: () -> Unit, scribbleSign: @Composable () -> Unit,
-    tools: List<RailItem>?, order: List<String>, allOpen: Boolean, onAll: () -> Unit, onBrush: (BrushStyle) -> Unit, onBrushMore: () -> Unit,
+    tools: List<RailItem>?, order: List<String>, allOpen: Boolean, onAll: () -> Unit, onBrush: (BrushStyle) -> Unit,
     options: String?, optionsColour: Int?, onOptions: () -> Unit, pens: @Composable (Int) -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxWidth().height(EditorBarHeight).background(FolioColors.Surface)) {
     val roomy = maxWidth >= 1080.dp
-    val colours = if (!writing || compact) 0 else if (roomy) 5 else quickColours(maxWidth - 660.dp)
+    val colours = if (!writing || compact) 0 else if (roomy) 5 else quickColours(maxWidth - if (tools == null) 422.dp else 596.dp)
     val eraserTag = rememberEnglishResources().getString(R.string.editor_eraser)
     Row(Modifier.fillMaxSize().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (!compact) { History(undo, redo); ChromeDivider() }
         pens(penCount.coerceAtMost(if (roomy) 6 else if (compact) 3 else 4))
         StandingEraser(erasing, eraserTag, onEraser)
         scribbleSign()
-        ChromeDivider()
-        if (tools == null) Spacer(Modifier.weight(1f)) else ToolStrip(tools, order, allOpen, onAll, Modifier.weight(1f))
-        if (colours > 0) QuickStyle(brush, roomy, colours, onBrush, onBrushMore)
+        if (tools == null) Spacer(Modifier.weight(1f))
+        else { ChromeDivider(); ToolStrip(tools, order, Modifier.weight(1f)) }
+        if (colours > 0) QuickStyle(brush, roomy, colours, onBrush)
         else if (options != null && !compact) ToolOptions(options, optionsColour, onOptions)
+        InkToolButton(InkIcon.ToolCase, stringResource(R.string.editor_all_tools), onAll, Modifier.testTag("rail-add"), selected = allOpen)
     }
 }

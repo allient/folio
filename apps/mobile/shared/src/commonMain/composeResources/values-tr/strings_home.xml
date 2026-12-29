@@ -108,6 +108,9 @@
     <!-- Empty states -->
     <string name="home_empty_search">Eşleşen öğe yok</string>
     <string name="home_empty_favorites">Henüz favori yok</string>
+    <string name="home_empty_favorites_hint">Burada tutmak için bir notun veya kitabın seçeneklerini açıp “Favorilere ekle”ye dokunun.</string>
+    <string name="home_fold">Daralt</string>
+    <string name="home_unfold">Genişlet (%1$d)</string>
     <string name="home_empty_recent">Açtığınız defter ve kitapları burada bulursunuz</string>
     <string name="home_empty_folder">Bu klasör boş</string>
     <string name="home_empty_books">Henüz kitap yok</string>
@@ -445,23 +448,11 @@
     <string name="backup_restore_from">Yedekten geri yükle</string>
 
     <!-- Folder editor -->
-    <string name="folder_eyebrow">KİTAPLIĞINIZ, DÜZENLİ</string>
-    <string name="folder_title_new">Fikirleriniz için bir yer</string>
-    <string name="folder_title_edit">Kendinize göre düzenleyin</string>
-    <string name="folder_close_editor">Klasör düzenleyicisini kapat</string>
-    <string name="folder_live_preview">CANLI ÖNİZLEME</string>
-    <string name="folder_placeholder_name">Yeni klasörünüz</string>
+    <string name="folder_title_edit">Klasörü düzenle</string>
     <!-- %1$s folder style, %2$s folder colour. -->
-    <string name="folder_preview_summary">%1$s · %2$s</string>
     <string name="folder_name_label">Klasör adı</string>
-    <string name="folder_name_hint">örn. Yaratıcı projeler</string>
     <string name="folder_duplicate">Bu adda bir klasör zaten var.</string>
     <string name="folder_name_required">Klasörünüze bir ad verin.</string>
-    <string name="folder_name_help">İlgili defterleri ve belgeleri bir arada tutun.</string>
-    <string name="folder_color_title">Klasör rengi</string>
-    <string name="folder_color_description">%1$s klasör rengi</string>
-    <string name="folder_style_title">Bir stil seçin</string>
-    <string name="folder_style_subtitle">Biraz kişilik katın</string>
     <string name="folder_style_description">%1$s klasör stili</string>
     <string name="folder_create">Klasör oluştur</string>
     <string name="folder_save_changes">Değişiklikleri kaydet</string>
@@ -621,6 +612,9 @@
     <string name="home_my_colors_edit">Düzenle</string>
     <string name="home_my_colors_done">Bitti</string>
     <string name="home_my_colors_remove">%1$s rengini kaldır</string>
+    <string name="home_my_colors_hint">Sıralamak için sürükleyin, kaldırmak için dokunun</string>
+    <string name="home_move_earlier">Öne taşı</string>
+    <string name="home_move_later">Sonraya taşı</string>
     <string name="home_new_color">Yeni renk</string>
 
     <!-- Notebook covers and What's new -->

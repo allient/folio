@@ -2,7 +2,6 @@
 <!-- "Show in a browser": the web app of packages/viewer. -->
 <resources>
     <string name="share_title">Afficher dans un navigateur</string>
-    <string name="share_detail">En direct sur un ordinateur ou un téléphone de votre Wi-Fi</string>
     <string name="share_drop_lead">Retrouvez vos notes et vos livres dans un navigateur, organisez-les et importez des fichiers depuis là. Tout passe directement entre vos appareils, sans câble ni compte.</string>
     <string name="share_tab_browser">Navigateur</string>
     <string name="share_tab_app">App Mac ou Windows</string>

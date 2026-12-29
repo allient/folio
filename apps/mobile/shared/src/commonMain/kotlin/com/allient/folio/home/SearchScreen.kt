@@ -58,11 +58,10 @@ private const val GROUP_ROWS = 4
 /**
  * The search page. Before anything is typed: the last searches, what the person may want next, folders and tags. Then the results
  * by kind, best first, with the line of a note that holds the words. [thing] draws an item as the library does and [detail] says where it is.
- * [focus] counts the times Search was tapped while the page was open: each puts the cursor in the field.
  */
 @Composable
 internal fun SearchScreen(
-    query: String, onQuery: (String) -> Unit, focus: Int,
+    query: String, onQuery: (String) -> Unit, onBack: () -> Unit,
     folders: List<NoteFolder>, notes: List<HomeNotebook>, books: List<HomeBook>, boards: List<HomeBoard>, forYou: List<Suggested>,
     recent: List<String>, onRecent: (List<String>) -> Unit,
     thing: @Composable (FoundKind, String, Modifier) -> Unit, detail: @Composable (FoundKind, String) -> String,
@@ -72,8 +71,6 @@ internal fun SearchScreen(
 ) {
     val focusManager = LocalFocusManager.current
     val field = remember { FocusRequester() }
-    var focused by rememberSaveable { mutableIntStateOf(focus) }
-    LaunchedEffect(focus) { if (focus != focused) { focused = focus; field.requestFocus() } }
     var kind by rememberSaveable { mutableStateOf("all") }
     var results by remember { mutableStateOf<SearchResults?>(null) }
     // A # alone is a tag about to be typed, not a search yet.
@@ -94,14 +91,14 @@ internal fun SearchScreen(
         val columns = if (maxWidth >= 720.dp) 2 else 1
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.widthIn(max = 1040.dp).fillMaxWidth().then(if (rail) Modifier.height(HeaderHeight).padding(horizontal = pad) else Modifier.padding(start = pad, end = pad, top = 12.dp, bottom = 8.dp)), verticalAlignment = Alignment.CenterVertically) {
-                PageMark(Modifier.padding(end = 14.dp))
+                Box(Modifier.offset(x = (-12).dp)) { HomeIconButton(Symbol.Back, stringResource(Res.string.home_back_to_library), false, onBack, tag = "back-from-search") }
                 SearchField(query, onQuery, field, Modifier.weight(1f)) {
                     focusManager.clearFocus()
                     if (results?.near == false && results?.found?.isNotEmpty() == true) onRecent(LibrarySearch.remember(recent, asked))
                 }
             }
             val shown = results
-            PageSheet { Box(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 1040.dp).fillMaxSize().padding(top = if (rail) 12.dp else 0.dp)) { when {
+            PageSheet { Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 1040.dp).fillMaxSize().padding(top = if (rail) 12.dp else 0.dp)) { when {
                 asked.isEmpty() -> SearchStart(folders, notes, forYou, recent, onRecent, { onQuery(it); focusManager.clearFocus() }, thing, open, pad, bottomSpace)
                 shown != null -> Results(shown, kind, { kind = it }, thing, detail, open, pad, columns, bottomSpace, onHandwriting)
             } } }
@@ -229,9 +226,9 @@ private fun Results(
     val full: LazyGridScope.(String, @Composable () -> Unit) -> Unit = { key, content -> item(key, span = { GridItemSpan(maxLineSpan) }) { content() } }
     if (groups.size > 1) {
         val filters = listOf("all" to stringResource(Res.string.home_segment_all)) + groups.map { (what, found) -> what.id to "${kindName(what)} ${found.size}" }
-        SegmentPill(filters, kind, true, onKind, Modifier.fillMaxWidth().padding(start = pad - 14.dp, end = 8.dp))
+        FilterTabs(filters, kind, onKind, Modifier.fillMaxWidth().padding(start = pad - 14.dp, end = 8.dp))
     }
-    LazyVerticalGrid(GridCells.Fixed(columns), Modifier.fillMaxSize().testTag("search-results"), contentPadding = PaddingValues(start = pad - 8.dp, end = pad - 8.dp, bottom = bottomSpace), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyVerticalGrid(GridCells.Fixed(columns), Modifier.fillMaxSize().testTag("search-results"), contentPadding = PaddingValues(start = pad - 8.dp, end = pad - 8.dp, top = if (groups.size > 1) 8.dp else 0.dp, bottom = bottomSpace), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (results.found.isEmpty() || results.near) full("none") {
             Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 24.dp, bottom = 8.dp)) {
                 Text(stringResource(Res.string.search_none, results.query), fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, color = HomeInk)

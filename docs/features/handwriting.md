@@ -18,7 +18,7 @@ Lasso handwriting and tap **Convert to text**, the first button of the selection
 
 ## Search your handwriting
 
-Turn on **Preferences → Search handwriting**. The library search then finds notebooks by what you wrote in them, and **More → Search** inside a notebook lists the pages, with the words around the match. Pages are read on the device, in the last handwriting language chosen; the first time, its model is downloaded. A page is read again only when its writing changes.
+Turn on **Preferences → Search handwriting**. The library search then finds notebooks by what you wrote in them, and **Tools → Search** inside a notebook lists the pages, with the words around the match. Pages are read on the device, in the last handwriting language chosen; the first time, its model is downloaded. A page is read again only when its writing changes.
 
 ## Fonts
 

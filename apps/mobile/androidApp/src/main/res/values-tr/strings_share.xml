@@ -2,7 +2,6 @@
 <!-- "Show in a browser": the web app of packages/viewer. -->
 <resources>
     <string name="share_title">Tarayıcıda göster</string>
-    <string name="share_detail">Wi-Fi ağınızdaki bir bilgisayarda veya telefonda canlı görün</string>
     <string name="share_drop_lead">Notlarınızı ve kitaplarınızı tarayıcıda görün, düzenleyin ve oradan dosya yükleyin. Her şey kablo ve hesap gerekmeden doğrudan cihazlarınız arasında aktarılır.</string>
     <string name="share_tab_browser">Tarayıcı</string>
     <string name="share_tab_app">Mac veya Windows uygulaması</string>

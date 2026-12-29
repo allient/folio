@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="spelling_check">检查拼写</string>
-    <string name="spelling_check_detail">在此页可能有误的单词下画线</string>
     <string name="spelling_checking">正在检查拼写…</string>
     <string name="spelling_none">没有发现可能有误的单词</string>
     <string name="spelling_next">下一个</string>

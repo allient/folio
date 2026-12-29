@@ -57,7 +57,6 @@
     <string name="editor_rail_page_add">加页</string>
     <string name="editor_rail_share">分享</string>
     <string name="editor_tool_page_layout">页面布局</string>
-    <string name="editor_more">更多</string>
     <string name="editor_draw_shape">绘制形状</string>
     <string name="editor_paper_pattern">图案</string>
     <string name="editor_paper_background">背景</string>
@@ -270,9 +269,6 @@
     <string name="editor_search_handwriting_failed">部分手写内容无法识别。请联网一次以下载手写语言，然后重新搜索。</string>
     <string name="editor_show_note_tabs">显示最近的笔记标签页</string>
     <string name="editor_show_note_tabs_detail">在最近打开的笔记本和画布之间快速切换。</string>
-    <string name="editor_rename_notebook">重命名笔记本</string>
-    <string name="editor_notebook_tags">笔记本标签</string>
-    <string name="editor_delete_this_page">删除此页面</string>
     <string name="editor_clear_canvas">清除画布</string>
     <string name="editor_clear_page">清除页面</string>
     <string name="editor_clear_page_question">要移除所有可见且未锁定图层上的内容吗？纸张和受保护的图层会保留。可以使用“撤销”恢复。</string>
@@ -533,7 +529,6 @@
     <string name="timer_move">移动计时器</string>
     <string name="timer_stop">停止</string>
     <string name="editor_drawing_scale">绘图比例</string>
-    <string name="editor_drawing_scale_detail">%1$s · 尺寸线显示实际长度</string>
     <string name="editor_drawing_scale_help">页面短边按 210 mm（A4）计算。画一条尺寸线（形状 → 测量），它会按此比例写出长度。</string>
     <string name="lecture_title">录音转文字</string>
     <string name="lecture_intro">Folio 在此设备上收听录音并写下内容，不会发送任何数据。完成前请保持 Folio 打开。</string>

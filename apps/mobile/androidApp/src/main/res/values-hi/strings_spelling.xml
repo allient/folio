@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="spelling_check">वर्तनी जाँचें</string>
-    <string name="spelling_check_detail">इस पेज के ग़लत लगने वाले शब्दों को रेखांकित करता है</string>
     <string name="spelling_checking">वर्तनी जाँची जा रही है…</string>
     <string name="spelling_none">कोई शब्द ग़लत नहीं लगता</string>
     <string name="spelling_next">अगला</string>

@@ -776,7 +776,7 @@ class ReaderActivity : AppCompatActivity() {
                             // The writing bar stays while a pen is in hand, so the page is fitted under it and its first lines can be written on.
                             // A bar that comes and goes (reading, or hidden while writing) lies over the page instead: showing it never moves the text.
                             val underBar = drawingToolbar && drawingBarShown && !gestures.hideBarWhileWriting
-                            PdfPage(page, Modifier.fillMaxSize().padding(top = if (underBar) (EditorBarHeight + 49.dp - ReaderChromeBands.PAGE_TOP_DP.dp) else 0.dp))
+                            PdfPage(page, Modifier.fillMaxSize().padding(top = if (underBar) (PlaceBarHeight + EditorBarHeight + 1.dp - ReaderChromeBands.PAGE_TOP_DP.dp) else 0.dp))
                         }
                         }
                     }
@@ -925,7 +925,7 @@ class ReaderActivity : AppCompatActivity() {
             val drawing = drawingToolbar && pdf != null && (tool == "Pen" || tool == "Eraser")
             ReaderPlaceBar(doc?.title.orEmpty(), if (showBookTabs && !compactReader) ({
                 DocumentTabs(openBooks.map { DocumentTab(it.id, it.title, it.format.uppercase()) }, doc?.id,
-                    listTitle = stringResource(R.string.reader_open_books), tagPrefix = "reader-book", listButtonTag = "reader-open-books-list", closeTagPrefix = "reader-close-tab", height = 48.dp,
+                    listTitle = stringResource(R.string.reader_open_books), tagPrefix = "reader-book", listButtonTag = "reader-open-books-list", closeTagPrefix = "reader-close-tab", height = PlaceBarHeight,
                     onHideTabs = { showBookTabs = false; settings.edit().putBoolean("showBookTabs", false).apply() },
                     onCloseOthers = {
                         val remaining = listOfNotNull(doc?.id)
@@ -984,7 +984,7 @@ class ReaderActivity : AppCompatActivity() {
                         }
                     }
                 }
-                if (drawing && tool == "Pen" && !compactReader) QuickStyle(brushState.selected, roomy, if (roomy) 5 else 3, { brushState.update(it) }, { brushMenu = true })
+                if (drawing && tool == "Pen" && !compactReader) QuickStyle(brushState.selected, roomy, if (roomy) 5 else 3, { brushState.update(it) })
                 }
             }
             HorizontalDivider()

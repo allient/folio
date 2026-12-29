@@ -23,6 +23,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.indication
@@ -42,18 +57,34 @@ import com.allient.folio.PressIndication
 import knotes.shared.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-/** The library's filter: plain words, the chosen one on the same soft ground as the open place in the sidebar. */
+/** The library's filter, as the tabs of Google Play: plain words, the chosen one in the accent over a line that slides to it. */
 @Composable
-internal fun SegmentPill(options: List<Pair<String, String>>, selected: String, compact: Boolean, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.then(if (compact) Modifier.horizontalScroll(rememberScrollState()) else Modifier), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun FilterTabs(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+    val accent = LocalHomeStyle.current.accent
+    val density = LocalDensity.current
+    // Where each word begins and how wide it is, in pixels.
+    val places = remember { mutableStateMapOf<String, Pair<Float, Float>>() }
+    val place = places[selected]
+    // The first place is taken at once: the line slides only from one word to another.
+    val line = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    LaunchedEffect(place) {
+        val target = place?.let { Offset(it.first, it.second) } ?: return@LaunchedEffect
+        if (line.value == Offset.Zero) line.snapTo(target) else line.animateTo(target, spring(stiffness = Spring.StiffnessMediumLow))
+    }
+    Row(modifier.horizontalScroll(rememberScrollState()).drawBehind {
+        val (x, width) = line.value
+        val tall = 3.dp.toPx(); val round = CornerRadius(tall)
+        if (width > 0f) drawPath(Path().apply { addRoundRect(RoundRect(Rect(x, size.height - tall, x + width, size.height), topLeft = round, topRight = round)) }, accent)
+    }, verticalAlignment = Alignment.CenterVertically) {
         options.forEach { (id, label) ->
             val on = id == selected
-            val ground by animateColorAsState(if (on) FolioColors.Well else FolioColors.Well.copy(alpha = 0f), label = "filter")
-            // The touch target is taller than the chip, so the press shows on the chip alone.
+            val ink by animateColorAsState(if (on) accent else HomeMuted, label = "filter")
+            // The touch target is taller than the word, so the press shows on the word alone; no grey ground, which looked like a second choice.
             val touches = remember { MutableInteractionSource() }
-            Box(Modifier.clickable(touches, indication = null) { onSelect(id) }.heightIn(min = 48.dp).testTag("segment-$id").semantics { contentDescription = label; this.selected = on; role = Role.Tab }, contentAlignment = Alignment.Center) {
-                Text(label, Modifier.clip(RoundedCornerShape(10.dp)).background(ground).indication(touches, LocalIndication.current).padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 15.sp, lineHeight = 20.sp, maxLines = 1,
-                    color = if (on) HomeInk else HomeMuted, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
+            Box(Modifier.onPlaced { val edge = with(density) { 14.dp.toPx() }; places[id] = it.positionInParent().x + edge to it.size.width - 2 * edge }
+                .clickable(touches, indication = null) { onSelect(id) }.heightIn(min = 48.dp).testTag("segment-$id").semantics { contentDescription = label; this.selected = on; role = Role.Tab }, contentAlignment = Alignment.Center) {
+                Text(label, Modifier.clip(RoundedCornerShape(10.dp)).indication(touches, PressIndication).padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 15.sp, lineHeight = 20.sp, maxLines = 1,
+                    color = ink, fontWeight = FontWeight.Medium)
             }
         }
     }
@@ -61,6 +92,20 @@ internal fun SegmentPill(options: List<Pair<String, String>>, selected: String, 
 
 @Composable
 internal fun SectionHeader(key: String, title: String) = Text(title, Modifier.padding(top = 12.dp, bottom = 2.dp).testTag("section-$key"), fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-.2).sp, fontWeight = FontWeight.SemiBold, color = HomeInk)
+
+/** The title of a kind in Favorites, with how many there are; [onToggle] is null when they all fit in one row. */
+@Composable
+internal fun FoldingHeader(key: String, title: String, count: Int, open: Boolean, onToggle: (() -> Unit)?) {
+    val style = LocalHomeStyle.current
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        SectionHeader(key, title)
+        Spacer(Modifier.weight(1f))
+        if (onToggle != null) Row(Modifier.padding(top = 10.dp).clip(RoundedCornerShape(style.item)).clickable(onClick = onToggle).heightIn(min = 48.dp).padding(start = 12.dp, end = 4.dp).testTag("fold-$key"), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (open) stringResource(Res.string.home_fold) else stringResource(Res.string.home_unfold, count), color = style.accent, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            HomeSymbol(if (open) Symbol.ChevronDown else Symbol.ChevronRight, Modifier.padding(start = 4.dp).size(14.dp), tint = style.accent)
+        }
+    }
+}
 
 @Composable
 internal fun MenuCaret(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {

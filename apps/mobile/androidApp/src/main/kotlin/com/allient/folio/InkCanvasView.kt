@@ -1111,8 +1111,13 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         // its full-screen shape (documentAspect), so it can be taller than the view and scrolls at 100%.
         val pageW = width * zoomValue; val pageH = documentHeight * zoomValue
         panX = if (pageW <= width) (width - pageW) / 2f else panX.coerceIn(width - pageW, 0f)
-        panY = if (pageH <= height) (height - pageH) / 2f else panY.coerceIn(height - pageH, 0f)
+        panY = if (snug) 0f else if (pageH <= height) (height - pageH) / 2f else panY.coerceIn(height - pageH, 0f)
     }
+    /**
+     * The page is as wide as the view and almost as tall: a page keeps its shape for good, and bars that became lower leave
+     * a little room. It stands at the top and the rest is painted as its paper, instead of a grey band above and below.
+     */
+    private val snug: Boolean get() = !infiniteCanvas && !documentZoom && zoomValue > .999f && height - documentHeight * zoomValue in 0f..height * SNUG_ROOM
     /** The page is taller than the view (split screen) and can be scrolled at its current zoom. */
     private val pageScrolls: Boolean get() = !infiniteCanvas && documentHeight * zoomValue > height + 1f
     /** Page height / width, for views (zoom window) that must map ink the same way. */
@@ -1230,7 +1235,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         canvas.clipRect(0, 0, width, height)
         if (infiniteCanvas) canvas.drawColor(com.allient.folio.InfinitePaper.parse(template)?.background ?: Color.WHITE)
         // A page smaller than the view (landscape, zoomed out) sits on a grey desk so its edges show.
-        if (!infiniteCanvas && (width * zoomValue < width - 1f || documentHeight * zoomValue < height - 1f)) canvas.drawColor(PAGE_DESK_COLOR)
+        if (!infiniteCanvas && (width * zoomValue < width - 1f || documentHeight * zoomValue < height - 1f)) canvas.drawColor(if (snug) PagePaper.argb(paperColor) else PAGE_DESK_COLOR)
         canvas.translate(drawnPan(panX), drawnPan(panY)); canvas.scale(zoomValue, zoomValue)
         if (infiniteCanvas) NotebookRenderer.drawInfinitePattern(canvas, template, width.toFloat(), -panX / zoomValue, -panY / zoomValue, (width - panX) / zoomValue, (height - panY) / zoomValue, zoomValue)
         // The drag is over: what it moved goes back to its place on the page.
@@ -2659,4 +2664,6 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
 /** The grey around a page that is smaller than the canvas (landscape, zoomed out). */
 /** The desk around a page follows the theme ([FolioColors.Desk]); read at draw time. */
 internal val PAGE_DESK_COLOR: Int get() = FolioColors.Desk.toArgb()
+/** How much of the view may be left under a page that is still shown as filling it. */
+private const val SNUG_ROOM = .06f
 internal const val MIN_INFINITE_ZOOM = .01f

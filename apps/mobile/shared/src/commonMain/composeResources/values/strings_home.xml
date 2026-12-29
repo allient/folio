@@ -108,6 +108,9 @@
     <!-- Empty states -->
     <string name="home_empty_search">No matching items</string>
     <string name="home_empty_favorites">No favorites yet</string>
+    <string name="home_empty_favorites_hint">Open the options of a note or a book and tap Favorites to keep it here.</string>
+    <string name="home_fold">Fold</string>
+    <string name="home_unfold">Unfold (%1$d)</string>
     <string name="home_empty_recent">Open a notebook or book to find it here</string>
     <string name="home_empty_folder">This folder is empty</string>
     <string name="home_empty_books">No books yet</string>
@@ -445,23 +448,11 @@
     <string name="backup_restore_from">Restore from backup</string>
 
     <!-- Folder editor -->
-    <string name="folder_eyebrow">YOUR LIBRARY, ORGANIZED</string>
-    <string name="folder_title_new">A place for your ideas</string>
-    <string name="folder_title_edit">Make it your own</string>
-    <string name="folder_close_editor">Close folder editor</string>
-    <string name="folder_live_preview">LIVE PREVIEW</string>
-    <string name="folder_placeholder_name">Your new folder</string>
+    <string name="folder_title_edit">Edit folder</string>
     <!-- %1$s folder style, %2$s folder colour. -->
-    <string name="folder_preview_summary">%1$s · %2$s</string>
     <string name="folder_name_label">Folder name</string>
-    <string name="folder_name_hint">e.g. Creative projects</string>
     <string name="folder_duplicate">A folder with this name already exists.</string>
     <string name="folder_name_required">Give your folder a name.</string>
-    <string name="folder_name_help">Keep related notebooks and documents together.</string>
-    <string name="folder_color_title">Folder color</string>
-    <string name="folder_color_description">%1$s folder color</string>
-    <string name="folder_style_title">Choose a style</string>
-    <string name="folder_style_subtitle">A little personality</string>
     <string name="folder_style_description">%1$s folder style</string>
     <string name="folder_create">Create folder</string>
     <string name="folder_save_changes">Save changes</string>
@@ -621,6 +612,9 @@
     <string name="home_my_colors_edit">Edit</string>
     <string name="home_my_colors_done">Done</string>
     <string name="home_my_colors_remove">Remove color %1$s</string>
+    <string name="home_my_colors_hint">Drag to reorder, tap to remove</string>
+    <string name="home_move_earlier">Move earlier</string>
+    <string name="home_move_later">Move later</string>
     <string name="home_new_color">New color</string>
 
     <!-- Notebook covers and What's new -->
