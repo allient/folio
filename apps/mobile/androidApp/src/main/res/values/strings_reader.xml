@@ -47,7 +47,7 @@
     <string name="reader_eraser">Eraser</string>
     <string name="reader_undo">Undo</string>
     <string name="reader_redo">Redo</string>
-    <string name="reader_doc">Doc</string>
+    <string name="reader_doc">Books</string>
     <string name="reader_gestures">Gestures</string>
     <string name="reader_notes">Notes</string>
     <string name="reader_bookmark">Bookmark</string>
@@ -188,7 +188,6 @@
     <string name="reader_pen_settings">Pen settings</string>
     <string name="reader_pen_settings_named">Pen settings (%1$s)</string>
     <string name="reader_pen_settings_hint">Tap the selected pen in the top bar, or long-press any pen, to open these settings while writing.</string>
-    <string name="reader_document">Document</string>
     <plurals name="reader_document_pages">
         <item quantity="one">%1$s · %2$d page</item>
         <item quantity="other">%1$s · %2$d pages</item>
@@ -230,9 +229,7 @@
 
     <!-- Search -->
     <string name="reader_search_min_chars">Enter at least two characters</string>
-    <string name="reader_search_match">Match</string>
     <string name="reader_search_document">Search this document</string>
-    <string name="reader_restart_search">Restart search</string>
     <string name="reader_find">Find</string>
     <plurals name="reader_search_matches">
         <item quantity="one">%1$d match</item>
@@ -375,4 +372,21 @@
     <string name="reader_parts_rows_right">Rows, from the right</string>
     <string name="reader_parts_columns">Columns, from the left</string>
     <string name="reader_parts_columns_right">Columns, from the right</string>
+    <string name="reader_search_all">All matches</string>
+    <string name="reader_search_previous">Previous match</string>
+    <string name="reader_search_next">Next match</string>
+    <string name="reader_search_close">Close search</string>
+    <string name="reader_search_place">%1$d of %2$d</string>
+    <string name="reader_tap_zones">Tap zones</string>
+    <string name="reader_tap_standard">Sides</string>
+    <string name="reader_tap_forward">Both sides next</string>
+    <string name="reader_tap_corner">Corners</string>
+    <string name="reader_tap_hint">Tap a square to change what it does.</string>
+    <string name="reader_tap_nothing">Nothing</string>
+    <string name="reader_tap_menu">Show bars</string>
+    <string name="reader_cover_alone">Cover alone</string>
+    <string name="reader_open_another">Open another book</string>
+    <string name="reader_books_filter">Find a book</string>
+    <string name="reader_books_reading">You are reading</string>
+    <string name="reader_section">Section</string>
 </resources>

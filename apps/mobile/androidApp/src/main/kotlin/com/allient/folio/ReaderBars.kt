@@ -37,11 +37,11 @@ import androidx.compose.ui.unit.sp
 @Composable
 internal fun ReaderPlaceBar(
     title: String, tabs: (@Composable () -> Unit)?, onBack: () -> Unit, page: Int, pageCount: Int, onPage: (Int) -> Unit, onJump: () -> Unit,
-    marked: Boolean?, canMark: Boolean, onMark: () -> Unit, onNotes: (() -> Unit)?, onSearch: () -> Unit, onMore: () -> Unit,
+    onTitle: () -> Unit, marked: Boolean?, canMark: Boolean, onMark: () -> Unit, onNotes: (() -> Unit)?, onSearch: () -> Unit, onMore: () -> Unit,
 ) = Row(Modifier.fillMaxWidth().height(PlaceBarHeight).background(if (tabs == null) FolioColors.Surface else FolioColors.SurfaceRaised), verticalAlignment = Alignment.CenterVertically) {
     InkToolButton(InkIcon.Back, stringResource(R.string.reader_back_to_library), onBack, Modifier.actionTag("Back to library"), buttonSize = 48.dp)
     if (tabs != null) Box(Modifier.weight(1f)) { tabs() }
-    else Text(title, Modifier.weight(1f).padding(horizontal = 8.dp), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = ChromeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    else Text(title, Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClickLabel = stringResource(R.string.reader_open_another), onClick = onTitle).testTag("reader-title").padding(horizontal = 8.dp, vertical = 8.dp), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = ChromeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
     if (page >= 0) {
         val label = stringResource(R.string.reader_page_of, page + 1, pageCount)
         InkToolButton(InkIcon.Previous, stringResource(R.string.reader_previous_page), { onPage(page - 1) }, Modifier.actionTag("Previous page"), enabled = page > 0, buttonSize = 48.dp)

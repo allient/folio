@@ -47,7 +47,7 @@
     <string name="reader_eraser">橡皮擦</string>
     <string name="reader_undo">撤销</string>
     <string name="reader_redo">重做</string>
-    <string name="reader_doc">文档</string>
+    <string name="reader_doc">书籍</string>
     <string name="reader_gestures">手势</string>
     <string name="reader_notes">笔记</string>
     <string name="reader_bookmark">书签</string>
@@ -188,7 +188,6 @@
     <string name="reader_pen_settings">笔设置</string>
     <string name="reader_pen_settings_named">笔设置（%1$s）</string>
     <string name="reader_pen_settings_hint">书写时，点按顶部栏中所选的笔，或长按任意一支笔，即可打开这些设置。</string>
-    <string name="reader_document">文档</string>
     <plurals name="reader_document_pages">
         <item quantity="other">%1$s · %2$d 页</item>
     </plurals>
@@ -228,9 +227,7 @@
 
     <!-- Search -->
     <string name="reader_search_min_chars">请至少输入两个字符</string>
-    <string name="reader_search_match">匹配项</string>
     <string name="reader_search_document">搜索此文档</string>
-    <string name="reader_restart_search">重新搜索</string>
     <string name="reader_find">查找</string>
     <plurals name="reader_search_matches">
         <item quantity="other">%1$d 个匹配项</item>
@@ -372,4 +369,21 @@
     <string name="reader_parts_rows_right">按行，从右</string>
     <string name="reader_parts_columns">按列，从左</string>
     <string name="reader_parts_columns_right">按列，从右</string>
+    <string name="reader_search_all">所有匹配项</string>
+    <string name="reader_search_previous">上一个匹配项</string>
+    <string name="reader_search_next">下一个匹配项</string>
+    <string name="reader_search_close">关闭搜索</string>
+    <string name="reader_search_place">第 %1$d 个，共 %2$d 个</string>
+    <string name="reader_tap_zones">点按区域</string>
+    <string name="reader_tap_standard">两侧</string>
+    <string name="reader_tap_forward">两侧都翻到下一页</string>
+    <string name="reader_tap_corner">边角</string>
+    <string name="reader_tap_hint">点按方格可更改其作用。</string>
+    <string name="reader_tap_nothing">无</string>
+    <string name="reader_tap_menu">显示工具栏</string>
+    <string name="reader_cover_alone">封面单独显示</string>
+    <string name="reader_open_another">打开其他书籍</string>
+    <string name="reader_books_filter">查找书籍</string>
+    <string name="reader_books_reading">正在阅读</string>
+    <string name="reader_section">章节</string>
 </resources>

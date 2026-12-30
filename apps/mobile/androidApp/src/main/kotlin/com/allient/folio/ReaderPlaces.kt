@@ -58,6 +58,11 @@ internal class PartsReading(private val settings: SharedPreferences, private val
         return steps[index] to "${index + 1}/${steps.size}"
     }
 
+    /** Shows the part of [page] that holds a point of it, once the page has been measured. */
+    fun show(session: PdfReaderSession, page: Int, crop: RectF?, x: Float, y: Float) {
+        steps(session, page, crop).firstOrNull { x in it.box.left..it.box.right && y in it.box.top..it.box.bottom }?.let { places.part = PartPlace(page, it.part, it.window) }
+    }
+
     /** One part on or back; the page to show after it, which is another one past the last part and before the first. */
     fun turn(session: PdfReaderSession, page: Int, crop: RectF?, forward: Boolean): Int {
         val steps = steps(session, page, crop)

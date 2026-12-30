@@ -53,7 +53,6 @@ internal fun joinLineRects(boxes: List<RectF>): List<RectF> {
     }
     return lines
 }
-internal data class ReaderSearchResult(val label: String, val anchor: String, val quote: String = "")
 internal data class PdfTextLine(val selection: PdfSelection, val bounds: RectF)
 
 /** Native pages/text handles are scoped to one operation; no full-document bitmap conversion. */
@@ -78,7 +77,7 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
     private val images = PdfImageRegions(file, password)
     fun knownImageRegions(page: Int): List<RectF>? = images.known(page)
     fun imageRegions(page: Int): List<RectF> = images.regions(page)
-    @Synchronized fun contents(): List<ReaderContentsEntry> {
+    @Synchronized fun contents(pageName: (Int) -> String = { "$it" }, section: String = ""): List<ReaderContentsEntry> {
         ensureOpen()
         var count = 0
         fun convert(items: List<io.legere.pdfiumandroid.api.Bookmark>, parent: String = "pdf", depth: Int = 0): List<ReaderContentsEntry> {
@@ -87,7 +86,7 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
                 count++
                 val id = "$parent-$index"
                 val target = bookmark.pageIdx.takeIf { it >= 0 && it < pageCount }?.toInt()
-                ReaderContentsEntry(id, bookmark.title.orEmpty().trim().ifBlank { target?.let { "Page ${it + 1}" } ?: "Section" }, target,
+                ReaderContentsEntry(id, bookmark.title.orEmpty().trim().ifBlank { target?.let { pageName(it + 1) } ?: section }, target,
                     convert(bookmark.children, id, depth + 1))
             }
         }
@@ -336,12 +335,10 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
                     val rects = JSONArray()
                     for (r in 0 until text.textPageCountRects(index, count)) text.textPageGetRect(r)?.let { rects.put(JSONArray(listOf(it.left, it.top, it.right, it.bottom))) }
                     val start = (index - 50).coerceAtLeast(0)
-                    val raw = text.textPageGetText(start, min(index - start + count + 70, text.textPageCountChars() - start)).orEmpty()
-                    // One readable line, cut at word boundaries around the match.
-                    var snippet = raw.collapseWhitespace()
-                    if (start > 0) snippet = "…" + snippet.substringAfter(' ', snippet)
-                    if (start + raw.length < text.textPageCountChars()) snippet = snippet.substringBeforeLast(' ', snippet) + "…"
-                    results += ReaderSearchResult("Page ${page + 1} · $snippet", JSONObject().put("page", page).put("rects", rects).toString(), text.textPageGetText(index, count).orEmpty())
+                    val end = index + count; val rest = (text.textPageCountChars() - end).coerceAtLeast(0)
+                    fun words(from: Int, length: Int) = if (length > 0) text.textPageGetText(from, length).orEmpty() else ""
+                    results += searchLine(words(start, index - start), words(index, count), words(end, min(70, rest)), JSONObject().put("page", page).put("rects", rects).toString(), page,
+                        cutBefore = start > 0, cutAfter = rest > 70)
                 }
             }
             results

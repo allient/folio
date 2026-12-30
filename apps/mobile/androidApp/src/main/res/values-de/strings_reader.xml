@@ -47,7 +47,7 @@
     <string name="reader_eraser">Radierer</string>
     <string name="reader_undo">Rückgängig</string>
     <string name="reader_redo">Wiederholen</string>
-    <string name="reader_doc">Dok.</string>
+    <string name="reader_doc">Bücher</string>
     <string name="reader_gestures">Gesten</string>
     <string name="reader_notes">Notizen</string>
     <string name="reader_bookmark">Lesezeichen</string>
@@ -188,7 +188,6 @@
     <string name="reader_pen_settings">Stifteinstellungen</string>
     <string name="reader_pen_settings_named">Stifteinstellungen (%1$s)</string>
     <string name="reader_pen_settings_hint">Tippe in der oberen Leiste auf den ausgewählten Stift oder halte einen beliebigen Stift gedrückt, um diese Einstellungen beim Schreiben zu öffnen.</string>
-    <string name="reader_document">Dokument</string>
     <plurals name="reader_document_pages">
         <item quantity="one">%1$s · %2$d Seite</item>
         <item quantity="other">%1$s · %2$d Seiten</item>
@@ -230,9 +229,7 @@
 
     <!-- Search -->
     <string name="reader_search_min_chars">Gib mindestens zwei Zeichen ein</string>
-    <string name="reader_search_match">Treffer</string>
     <string name="reader_search_document">Dieses Dokument durchsuchen</string>
-    <string name="reader_restart_search">Suche neu starten</string>
     <string name="reader_find">Suchen</string>
     <plurals name="reader_search_matches">
         <item quantity="one">%1$d Treffer</item>
@@ -375,4 +372,21 @@
     <string name="reader_parts_rows_right">Zeilen, von rechts</string>
     <string name="reader_parts_columns">Spalten, von links</string>
     <string name="reader_parts_columns_right">Spalten, von rechts</string>
+    <string name="reader_search_all">Alle Treffer</string>
+    <string name="reader_search_previous">Vorheriger Treffer</string>
+    <string name="reader_search_next">Nächster Treffer</string>
+    <string name="reader_search_close">Suche schließen</string>
+    <string name="reader_search_place">%1$d von %2$d</string>
+    <string name="reader_tap_zones">Tippzonen</string>
+    <string name="reader_tap_standard">Seiten</string>
+    <string name="reader_tap_forward">Beidseitig weiter</string>
+    <string name="reader_tap_corner">Ecken</string>
+    <string name="reader_tap_hint">Tippe auf ein Feld, um seine Aktion zu ändern.</string>
+    <string name="reader_tap_nothing">Nichts</string>
+    <string name="reader_tap_menu">Leisten zeigen</string>
+    <string name="reader_cover_alone">Titelseite einzeln</string>
+    <string name="reader_open_another">Anderes Buch öffnen</string>
+    <string name="reader_books_filter">Buch suchen</string>
+    <string name="reader_books_reading">Du liest gerade</string>
+    <string name="reader_section">Abschnitt</string>
 </resources>

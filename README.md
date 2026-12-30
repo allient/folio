@@ -113,6 +113,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Adjust PDF text weight, sharpness, pale backgrounds and dark tones; keep time, battery and reading position in view.
 - Dark PDF pages that keep photos and figures in their own colours (Display → Colors → Page theme → Keep picture colours).
 - Select a word and look it up with the dictionary, translator or web search app you choose.
+- Go from one search result to the next with the page in sight, choose what a tap does in each part of the page, open another book without leaving the reader, and let the cover stand alone when two pages show.
 - Search, browse expandable chapters and subchapters, jump to any page and recognize text in scanned pages, all on the device.
 - Browser-style open-book tabs that keep their order; the tab menu switches, closes other tabs or hides the bar (bring it back from **More → Show book tabs**). Customize reading gestures.
 - Read aloud: listen to a PDF or EPUB with your device's offline voices, at your speed.

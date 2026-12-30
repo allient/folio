@@ -31,6 +31,7 @@ internal class ReaderViewModel(application: Application) : AndroidViewModel(appl
     var notebooksTouched = false
     /** The way back after a jump and the part of the page being read. */
     val places = ReadingPlaces()
+    val search = BookSearch()
     init { refresh() }
     fun refresh() = task {
         documents = withContext(Dispatchers.IO) { ReaderWrites.ordered { store.documents() } }

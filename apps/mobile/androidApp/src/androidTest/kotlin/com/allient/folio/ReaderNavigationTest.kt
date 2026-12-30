@@ -35,7 +35,7 @@ class ReaderNavigationTest {
     private lateinit var directory: File
     private val settings get() = context.getSharedPreferences("reader-preferences", Context.MODE_PRIVATE)
     private var saved: Map<String, *> = emptyMap<String, Any>()
-    private val keys = listOf("splitActive", "pdfScroll", "pdfSpread", "pdfCrop", "pdfContentFit", "pdfFitWidth", "pdfMargin", "pdfZoom", "pdfRtl")
+    private val keys = listOf("splitActive", "pdfScroll", "pdfSpread", "pdfCrop", "pdfContentFit", "pdfFitWidth", "pdfMargin", "pdfZoom", "pdfRtl", "gestureTapZones", "hiddenBarTools")
 
     @Before fun setUp() {
         directory = File(context.cacheDir, "reader-navigation").apply { deleteRecursively(); mkdirs() }
@@ -46,7 +46,7 @@ class ReaderNavigationTest {
         directory.deleteRecursively()
         settings.edit().apply {
             keys.forEach(::remove)
-            saved.forEach { (key, value) -> when (value) { is String -> putString(key, value); is Boolean -> putBoolean(key, value); is Float -> putFloat(key, value) } }
+            saved.forEach { (key, value) -> when (value) { is String -> putString(key, value); is Boolean -> putBoolean(key, value); is Float -> putFloat(key, value); is Set<*> -> putStringSet(key, value.map { it.toString() }.toSet()) } }
         }.commit()
     }
 
@@ -117,6 +117,100 @@ class ReaderNavigationTest {
         Thread.sleep(700); picture("column")
     }
 
+    // As in NeoReader: the page stays in sight while a person goes from one result to the next, and the list is one tap away.
+    @Test fun whatWasFoundIsGoneThroughInAPdf() = reading(paper()) {
+        find("line number 48"); await("Two on every page") { any { it.text?.toString() == "60 matches" } }; picture("found")
+        click("reader-result-2")
+        await("The second page, with the bar over it") { status() == "2/30" && said("reader-search-place", "3 of 60") }; Thread.sleep(700); picture("hit")
+        click("reader-search-next"); click("reader-search-next"); await("On to the next page") { status() == "3/30" && said("reader-search-place", "5 of 60") }
+        click("reader-search-previous"); await("And back") { status() == "2/30" }
+        click("reader-search-list"); await("The list is still there") { shown("reader-result-3") }
+        click("reader-result-1"); await("The first page") { status() == "1/30" && said("reader-search-place", "2 of 60") }
+        click("reader-search-close"); await("It ends") { !shown("reader-search-bar") }
+        find("nothing like this"); await("Nothing") { any { it.text?.toString() == "0 matches" } || !shown("reader-result-0") }
+    }
+
+    @Test fun lookingThroughResultsIsOneJump() = reading(paper()) {
+        find("line number 48"); click("reader-result-4"); await("Page 3") { status() == "3/30" }
+        repeat(4) { click("reader-search-next"); Thread.sleep(150) }
+        await("Page 5") { status() == "5/30" }
+        tap(.5f, .5f); await("The bar is with the others") { shown("reader-search-bar") && shown("reader-way-back") }; picture("hit-bars")
+        click("reader-way-back"); at(1)
+        assertTrue("One step was all of it", !shown("reader-way-back"))
+    }
+
+    @Test fun whatWasFoundIsGoneThroughInAnEpub() = reading(epub()) {
+        find("Paragraph 7 of"); await("One in each chapter") { shown("reader-result-2") }
+        click("reader-result-0"); await("The first") { said("reader-search-place", "1 of 3") }; Thread.sleep(700); picture("epub-hit")
+        click("reader-search-next"); click("reader-search-next"); await("The last") { said("reader-search-place", "3 of 3") }
+        Thread.sleep(500); tap(.5f, .5f); await("In the third chapter") { said("reader-chapter", "Three") }
+    }
+
+    @Test fun aWordFoundByPartsShowsItsPart() = reading(paper()) {
+        click("reader-format"); click("reader-parts-article"); click("reader-close-display")
+        find("Right column of page 3, line number 40"); click("reader-result-0")
+        await("The lower part of the right column") { status() == "3/30 (4/4)" }
+    }
+
+    @Test fun tapsDoWhatThePersonChose() {
+        // Gestures has to be in sight, at any width of the bar.
+        settings.edit().putStringSet("hiddenBarTools", setOf("Doc", "Laser", "Notebook", "Note", "Select", "Listen", "Eraser", "Undo/Redo")).commit()
+        tapsAreChosen()
+    }
+
+    private fun tapsAreChosen() = reading(paper()) {
+        val gestures = { click("reader-gestures"); await("The zones show") { shown("tap-zones-corner") } }
+        fun leave() { instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); await("The panel is gone") { !shown("tap-zones-corner") }; Thread.sleep(400) }
+        gestures(); picture("zones"); click("tap-zones-corner"); leave(); tap(.5f, .5f)
+        tap(.05f, .85f); await("The lower left goes on") { status() == "2/30" }
+        tap(.5f, .85f); await("The bottom too") { status() == "3/30" }
+        tap(.95f, .15f); await("The top goes back") { status() == "2/30" }
+        tap(.5f, .5f); await("The middle shows the bars") { shown("reader-gestures") }
+        gestures(); click("tap-zones-own"); await("The squares show") { shown("tap-square-8") }
+        click("tap-square-3"); Thread.sleep(300); picture("own-zones"); click("tap-zones-done"); await("The dialog is gone") { shown("tap-zones-corner") }; leave()
+        assertEquals("PMNMMNPMN", settings.getString("gestureTapZones", null))
+        tap(.5f, .5f); tap(.1f, .5f); await("The left shows the bars now") { shown("reader-gestures") }
+        gestures(); click("tap-zones-sides"); leave(); assertEquals("", settings.getString("gestureTapZones", null))
+        tap(.5f, .5f); await("Read") { status() == "2/30" }
+        tap(.5f, .08f); assertEquals("Folio's own way does nothing there", "2/30", status())
+        tap(.05f, .5f); await("The side goes back") { status() == "1/30" }
+    }
+
+    @Test fun aCoverStandsAloneInTwoPages() = reading(paper()) { book ->
+        click("reader-format"); click("reader-ltr"); await("It is offered with two pages") { shown("reader-cover-alone") }
+        click("reader-cover-alone"); Thread.sleep(1_500); picture("cover")
+        assertTrue("It is kept with the book", settings.getBoolean("cover.${book.id}", false))
+        click("reader-close-display"); tap(.5f, .5f); await("The cover") { status() == "1/30" }
+        tap(.95f, .5f); await("Pages two and three") { status() == "2/30" }; Thread.sleep(700); picture("pair")
+        tap(.95f, .5f); await("Four and five") { status() == "4/30" }
+        tap(.52f, .5f); await("Where the pages meet is the middle") { shown("reader-format") }; tap(.5f, .5f); assertEquals("4/30", status())
+        tap(.05f, .5f); tap(.05f, .5f); await("The cover again") { status() == "1/30" }
+        // Close to where the empty place and the cover meet, at both sides: no dead band.
+        for (x in listOf(.35f, .495f, .505f)) { tap(x, .5f); await("The bars at $x") { shown("reader-format") }; tap(.55f, .5f) }
+        tap(.55f, .5f); click("reader-format"); click("reader-cover-alone"); click("reader-close-display"); tap(.5f, .5f)
+        tap(.95f, .5f); await("One and two were together") { status() == "3/30" }
+    }
+
+    @Test fun anotherBookOpensFromTheReader() {
+        val store = ReaderStore(context); val other = runBlocking { store.importDocument(Uri.fromFile(epub())) }
+        try {
+            reading(paper()) {
+                click("reader-more"); click("reader-open-another"); await("The other book is offered") { shown("reader-book-choice-${other.id}") }; picture("books")
+                click("reader-book-choice-${other.id}")
+                await("It opens") { said("reader-chapter", "One") }
+            }
+        } finally { runBlocking { ReaderWrites.ordered { store.deleteDocument(other.id) } }; store.close() }
+    }
+
+    private fun find(words: String) {
+        if (!shown("reader-search")) { tap(.5f, .5f); await("The bars show") { shown("reader-search") } }
+        click("reader-search"); await("The field shows") { shown("reader-search-field") }
+        var field: AccessibilityNodeInfo? = null
+        await("It takes words") { any { it.isEditable.also { yes -> if (yes) field = it } } }
+        field!!.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, android.os.Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, words) })
+        Thread.sleep(300); click("reader-search-find")
+    }
+
     private fun at(page: Int) = await("Page $page") { any { "$page / 30" == it.text?.toString() || "Page $page of 30" == it.contentDescription?.toString() } }
 
     private fun said(id: String, words: String) = any { it.viewIdResourceName?.endsWith(id) == true && words == it.text?.toString() }
@@ -157,7 +251,9 @@ class ReaderNavigationTest {
     private fun click(id: String) {
         var node: AccessibilityNodeInfo? = null
         await("$id is there") { any { (it.viewIdResourceName?.endsWith(id) == true).also { found -> if (found) node = it } } }
-        assertTrue(node!!.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        // A row of a menu has its tag on the box around it.
+        val target = node!!.let { found -> if (found.isClickable) found else (0 until found.childCount).mapNotNull(found::getChild).firstOrNull { it.isClickable } ?: found }
+        assertTrue("$id takes a tap", target.performAction(AccessibilityNodeInfo.ACTION_CLICK))
     }
 
     private fun shown(id: String) = any { it.viewIdResourceName?.endsWith(id) == true }

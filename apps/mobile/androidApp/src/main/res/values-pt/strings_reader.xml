@@ -46,7 +46,7 @@
     <string name="reader_eraser">Borracha</string>
     <string name="reader_undo">Desfazer</string>
     <string name="reader_redo">Refazer</string>
-    <string name="reader_doc">Doc</string>
+    <string name="reader_doc">Livros</string>
     <string name="reader_gestures">Gestos</string>
     <string name="reader_notes">Notas</string>
     <string name="reader_bookmark">Marcador</string>
@@ -187,7 +187,6 @@
     <string name="reader_pen_settings">Configurações da caneta</string>
     <string name="reader_pen_settings_named">Configurações da caneta (%1$s)</string>
     <string name="reader_pen_settings_hint">Toque na caneta selecionada na barra superior, ou toque e segure qualquer caneta, para abrir estas configurações enquanto escreve.</string>
-    <string name="reader_document">Documento</string>
     <plurals name="reader_document_pages">
         <item quantity="one">%1$s · %2$d página</item>
         <item quantity="many">%1$s · %2$d páginas</item>
@@ -231,9 +230,7 @@
 
     <!-- Search -->
     <string name="reader_search_min_chars">Digite pelo menos dois caracteres</string>
-    <string name="reader_search_match">Resultado</string>
     <string name="reader_search_document">Pesquisar neste documento</string>
-    <string name="reader_restart_search">Reiniciar pesquisa</string>
     <string name="reader_find">Pesquisar</string>
     <plurals name="reader_search_matches">
         <item quantity="one">%1$d resultado</item>
@@ -377,4 +374,21 @@
     <string name="reader_parts_rows_right">Linhas, a partir da direita</string>
     <string name="reader_parts_columns">Colunas, a partir da esquerda</string>
     <string name="reader_parts_columns_right">Colunas, a partir da direita</string>
+    <string name="reader_search_all">Todos os resultados</string>
+    <string name="reader_search_previous">Resultado anterior</string>
+    <string name="reader_search_next">Próximo resultado</string>
+    <string name="reader_search_close">Fechar pesquisa</string>
+    <string name="reader_search_place">%1$d de %2$d</string>
+    <string name="reader_tap_zones">Áreas de toque</string>
+    <string name="reader_tap_standard">Lados</string>
+    <string name="reader_tap_forward">Próxima nos dois lados</string>
+    <string name="reader_tap_corner">Cantos</string>
+    <string name="reader_tap_hint">Toque em um quadrado para mudar o que ele faz.</string>
+    <string name="reader_tap_nothing">Nada</string>
+    <string name="reader_tap_menu">Mostrar barras</string>
+    <string name="reader_cover_alone">Capa separada</string>
+    <string name="reader_open_another">Abrir outro livro</string>
+    <string name="reader_books_filter">Buscar um livro</string>
+    <string name="reader_books_reading">Você está lendo</string>
+    <string name="reader_section">Seção</string>
 </resources>

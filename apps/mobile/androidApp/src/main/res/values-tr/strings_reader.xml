@@ -48,7 +48,7 @@
     <string name="reader_eraser">Silgi</string>
     <string name="reader_undo">Geri al</string>
     <string name="reader_redo">Yinele</string>
-    <string name="reader_doc">Belge</string>
+    <string name="reader_doc">Kitaplar</string>
     <string name="reader_gestures">Hareketler</string>
     <string name="reader_notes">Notlar</string>
     <string name="reader_bookmark">Yer imi</string>
@@ -189,7 +189,6 @@
     <string name="reader_pen_settings">Kalem ayarları</string>
     <string name="reader_pen_settings_named">Kalem ayarları (%1$s)</string>
     <string name="reader_pen_settings_hint">Yazarken bu ayarları açmak için üst çubuktaki seçili kaleme dokunun veya herhangi bir kaleme uzun basın.</string>
-    <string name="reader_document">Belge</string>
     <plurals name="reader_document_pages">
         <item quantity="one">%1$s · %2$d sayfa</item>
         <item quantity="other">%1$s · %2$d sayfa</item>
@@ -231,9 +230,7 @@
 
     <!-- Search -->
     <string name="reader_search_min_chars">En az iki karakter girin</string>
-    <string name="reader_search_match">Eşleşme</string>
     <string name="reader_search_document">Bu belgede ara</string>
-    <string name="reader_restart_search">Aramayı yeniden başlat</string>
     <string name="reader_find">Bul</string>
     <plurals name="reader_search_matches">
         <item quantity="one">%1$d eşleşme</item>
@@ -375,4 +372,21 @@
     <string name="reader_parts_rows_right">Satırlar, sağdan</string>
     <string name="reader_parts_columns">Sütunlar, soldan</string>
     <string name="reader_parts_columns_right">Sütunlar, sağdan</string>
+    <string name="reader_search_all">Tüm eşleşmeler</string>
+    <string name="reader_search_previous">Önceki eşleşme</string>
+    <string name="reader_search_next">Sonraki eşleşme</string>
+    <string name="reader_search_close">Aramayı kapat</string>
+    <string name="reader_search_place">%1$d / %2$d</string>
+    <string name="reader_tap_zones">Dokunma alanları</string>
+    <string name="reader_tap_standard">Kenarlar</string>
+    <string name="reader_tap_forward">İki yanda sonraki</string>
+    <string name="reader_tap_corner">Köşeler</string>
+    <string name="reader_tap_hint">Ne yapacağını değiştirmek için bir kareye dokunun.</string>
+    <string name="reader_tap_nothing">Hiçbir şey</string>
+    <string name="reader_tap_menu">Çubukları göster</string>
+    <string name="reader_cover_alone">Kapak ayrı</string>
+    <string name="reader_open_another">Başka kitap aç</string>
+    <string name="reader_books_filter">Kitap bul</string>
+    <string name="reader_books_reading">Şu an okuduğunuz</string>
+    <string name="reader_section">Bölüm</string>
 </resources>

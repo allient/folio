@@ -47,7 +47,7 @@
     <string name="reader_eraser">इरेज़र</string>
     <string name="reader_undo">पूर्ववत</string>
     <string name="reader_redo">फिर करें</string>
-    <string name="reader_doc">दस्तावेज़</string>
+    <string name="reader_doc">किताबें</string>
     <string name="reader_gestures">जेस्चर</string>
     <string name="reader_notes">नोट</string>
     <string name="reader_bookmark">बुकमार्क</string>
@@ -188,7 +188,6 @@
     <string name="reader_pen_settings">पेन सेटिंग</string>
     <string name="reader_pen_settings_named">पेन सेटिंग (%1$s)</string>
     <string name="reader_pen_settings_hint">लिखते समय ये सेटिंग खोलने के लिए टॉप बार में चुने गए पेन पर टैप करें, या किसी भी पेन को देर तक दबाएं।</string>
-    <string name="reader_document">दस्तावेज़</string>
     <plurals name="reader_document_pages">
         <item quantity="one">%1$s · %2$d पेज</item>
         <item quantity="other">%1$s · %2$d पेज</item>
@@ -230,9 +229,7 @@
 
     <!-- Search -->
     <string name="reader_search_min_chars">कम से कम दो अक्षर डालें</string>
-    <string name="reader_search_match">मिलान</string>
     <string name="reader_search_document">इस दस्तावेज़ में खोजें</string>
-    <string name="reader_restart_search">खोज फिर से शुरू करें</string>
     <string name="reader_find">ढूंढें</string>
     <plurals name="reader_search_matches">
         <item quantity="one">%1$d मिलान</item>
@@ -375,4 +372,21 @@
     <string name="reader_parts_rows_right">पंक्तियाँ, दाएँ से</string>
     <string name="reader_parts_columns">कॉलम, बाएँ से</string>
     <string name="reader_parts_columns_right">कॉलम, दाएँ से</string>
+    <string name="reader_search_all">सभी मिलान</string>
+    <string name="reader_search_previous">पिछला मिलान</string>
+    <string name="reader_search_next">अगला मिलान</string>
+    <string name="reader_search_close">खोज बंद करें</string>
+    <string name="reader_search_place">%2$d में से %1$d</string>
+    <string name="reader_tap_zones">टैप क्षेत्र</string>
+    <string name="reader_tap_standard">किनारे</string>
+    <string name="reader_tap_forward">दोनों ओर अगला</string>
+    <string name="reader_tap_corner">कोने</string>
+    <string name="reader_tap_hint">किसी खाने का काम बदलने के लिए उस पर टैप करें।</string>
+    <string name="reader_tap_nothing">कुछ नहीं</string>
+    <string name="reader_tap_menu">बार दिखाएँ</string>
+    <string name="reader_cover_alone">कवर अलग</string>
+    <string name="reader_open_another">दूसरी किताब खोलें</string>
+    <string name="reader_books_filter">किताब खोजें</string>
+    <string name="reader_books_reading">आप पढ़ रहे हैं</string>
+    <string name="reader_section">अनुभाग</string>
 </resources>

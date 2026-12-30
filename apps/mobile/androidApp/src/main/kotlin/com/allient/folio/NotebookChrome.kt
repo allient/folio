@@ -63,6 +63,8 @@ internal enum class InkIcon(val path: String) {
     LandscapeRight("M3 4 H21 V20 H3 Z M16 8 V16 M7 12 H16 M7 10 V14"),
     ReaderFormat("M3 21 L10 3 H14 L21 21 H17 L15 16 H9 L7 21 Z M10 12 H14 L12 6 Z"),
     ReaderScroll("M4 2 V7 Q4 9 7 9 H17 Q20 9 20 7 V2 M4 22 V17 Q4 15 7 15 H17 Q20 15 20 17 V22"),
+    /** A page alone at the right, beside the place of one that is not there. */
+    ReaderBookCover("M12 3 H21 V21 H12 Z M15 8 H18 M5 3 H3 V5 M3 10 V14 M3 19 V21 H5 M8 3 H9 M8 21 H9"),
     ReaderLtr("M3 3 H21 V21 H3 Z M7 8 L9 6 V17 M14 7 H18 M14 11 H18 M14 15 H18"),
     ReaderRtl("M3 3 H21 V21 H3 Z M6 7 H10 M6 11 H10 M6 15 H10 M15 8 L17 6 V17"),
     PartsRows("M3 3 H21 V21 H3 Z M7 8 H17 L7 16 H17"),
