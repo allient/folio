@@ -56,8 +56,8 @@
     <string name="tools_eraser_increase">इरेज़र का व्यास बढ़ाएं</string>
     <string name="tools_active_layer_only">सिर्फ़ सक्रिय लेयर</string>
     <string name="tools_active_layer_only_hint">बंद होने पर दिखने वाली, अनलॉक सभी लेयर में मिटाता है।</string>
-    <string name="tools_auto_deselect_eraser">इरेज़र अपने-आप छोड़ें</string>
-    <string name="tools_auto_deselect_eraser_hint">मिटाने के बाद पिछले लिखने वाले ब्रश पर लौटें।</string>
+    <string name="tools_auto_deselect_eraser">मिटाने के बाद पेन पर लौटें</string>
+    <string name="tools_auto_deselect_eraser_hint">इरेज़र उठाते ही आपका पिछला पेन वापस आ जाता है।</string>
     <string name="tools_erase_current_layer">मौजूदा लेयर मिटाएं</string>
     <string name="tools_erase_all_layers">सभी लेयर मिटाएं</string>
     <string name="tools_erase_note">टेम्पलेट बने रहते हैं। साफ़ करने की कार्रवाइयों को पूर्ववत किया जा सकता है।</string>

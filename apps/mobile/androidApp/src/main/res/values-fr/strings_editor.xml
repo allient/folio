@@ -560,4 +560,6 @@
     <string name="lecture_silent">Aucun mot n\'a été entendu dans cet enregistrement.</string>
     <string name="lecture_stopped_early">L\'écoute s\'est arrêtée avant la fin. Ce qui a été écrit est conservé.</string>
     <string name="lecture_failed">L\'enregistrement n\'a pas pu être transcrit. Gardez Folio ouvert et connecté pour télécharger le modèle vocal, puis réessayez.</string>
+    <string name="finger_taps_two">Double appui à deux doigts</string>
+    <string name="finger_taps_three">Double appui à trois doigts</string>
 </resources>

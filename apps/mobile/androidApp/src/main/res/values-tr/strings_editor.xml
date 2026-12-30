@@ -551,4 +551,6 @@
     <string name="lecture_silent">Bu kayıtta hiçbir kelime duyulmadı.</string>
     <string name="lecture_stopped_early">Sona ulaşmadan durdu. O ana kadar yazılanlar saklandı.</string>
     <string name="lecture_failed">Kayıt yazıya dökülemedi. Konuşma modelinin inmesi için Folio’yu açık ve internete bağlı tutun, sonra tekrar deneyin.</string>
+    <string name="finger_taps_two">İki parmakla çift dokunma</string>
+    <string name="finger_taps_three">Üç parmakla çift dokunma</string>
 </resources>

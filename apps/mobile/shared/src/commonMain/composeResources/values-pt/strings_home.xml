@@ -561,6 +561,10 @@
     <string name="custom_template_cancel">Cancelar</string>
     <string name="custom_template_delete_named">Excluir %1$s</string>
     <string name="new_canvas_caption">Tela infinita · %1$s</string>
+    <string name="new_canvas_caption_endless">Página sem fim · %1$s</string>
+    <string name="new_canvas_growth">Como cresce</string>
+    <string name="new_canvas_every_way">Em todas as direções</string>
+    <string name="new_canvas_downward">Para baixo, largura fixa</string>
     <string name="new_canvas_tab_paper">Papel</string>
     <string name="new_canvas_preview">Prévia da nova tela</string>
     <string name="paper_light_grey">Cinza claro</string>
@@ -636,4 +640,12 @@
     <string name="library_show_inside">Mostrar o conteúdo de %1$s</string>
     <string name="library_hide_inside">Ocultar o conteúdo de %1$s</string>
     <string name="library_column_size">Tamanho</string>
+    <string name="prefs_dark_background_title">Fundo escuro</string>
+    <string name="prefs_dark_background_detail">A cor de fundo do tema escuro.</string>
+    <string name="dark_background_default">Folio</string>
+    <string name="dark_background_black">Preto</string>
+    <string name="dark_background_gray">Cinza-escuro</string>
+    <string name="dark_background_charcoal">Carvão</string>
+    <string name="dark_background_green">Verde</string>
+    <string name="dark_background_custom">Cor personalizada…</string>
 </resources>

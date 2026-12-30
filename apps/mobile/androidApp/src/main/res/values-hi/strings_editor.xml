@@ -551,4 +551,6 @@
     <string name="lecture_silent">इस रिकॉर्डिंग में कोई शब्द सुनाई नहीं दिया।</string>
     <string name="lecture_stopped_early">यह अंत से पहले रुक गया। अब तक लिखा हुआ रखा गया है।</string>
     <string name="lecture_failed">रिकॉर्डिंग लिखी नहीं जा सकी। स्पीच मॉडल डाउनलोड करने के लिए Folio खुला और कनेक्टेड रखें, फिर कोशिश करें।</string>
+    <string name="finger_taps_two">दो उँगलियों से डबल-टैप</string>
+    <string name="finger_taps_three">तीन उँगलियों से डबल-टैप</string>
 </resources>

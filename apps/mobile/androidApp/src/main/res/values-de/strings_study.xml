@@ -29,6 +29,8 @@
     <string name="app_lock_open">Entsperren</string>
     <string name="app_lock_needs_title">Richte zuerst eine Displaysperre ein</string>
     <string name="app_lock_needs_text">Folio öffnet sich mit Fingerabdruck, Gesicht, PIN, Muster oder Passwort dieses Geräts. Bisher ist nichts davon eingerichtet.</string>
+    <string name="restore_offer_title">Dieses Backup wiederherstellen?</string>
+    <string name="restore_offer_text">Seine Notizen und Ordner kommen als Kopien in deine Bibliothek. Nichts Vorhandenes wird geändert oder gelöscht.</string>
     <string name="restore_password_title">Dieses Backup hat ein Passwort</string>
     <string name="restore_password_label">Backup-Passwort</string>
     <string name="restore_password_open">Wiederherstellen</string>

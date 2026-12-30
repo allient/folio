@@ -30,6 +30,8 @@
     <string name="app_lock_open">Desbloquear</string>
     <string name="app_lock_needs_title">Primeiro, configure um bloqueio de tela</string>
     <string name="app_lock_needs_text">O Folio abre com a digital, o rosto, o PIN, o padrão ou a senha deste dispositivo, e ele ainda não tem nenhum.</string>
+    <string name="restore_offer_title">Restaurar este backup?</string>
+    <string name="restore_offer_text">As notas e pastas dele são adicionadas à sua biblioteca como cópias. Nada do que você tem é alterado ou excluído.</string>
     <string name="restore_password_title">Este backup tem senha</string>
     <string name="restore_password_label">Senha do backup</string>
     <string name="restore_password_open">Restaurar</string>

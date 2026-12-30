@@ -561,6 +561,10 @@
     <string name="custom_template_cancel">Cancelar</string>
     <string name="custom_template_delete_named">Eliminar %1$s</string>
     <string name="new_canvas_caption">Lienzo infinito · %1$s</string>
+    <string name="new_canvas_caption_endless">Página sin fin · %1$s</string>
+    <string name="new_canvas_growth">Cómo crece</string>
+    <string name="new_canvas_every_way">En todas direcciones</string>
+    <string name="new_canvas_downward">Hacia abajo, ancho fijo</string>
     <string name="new_canvas_tab_paper">Papel</string>
     <string name="new_canvas_preview">Vista previa del lienzo nuevo</string>
     <string name="paper_light_grey">Gris claro</string>
@@ -636,4 +640,12 @@
     <string name="library_show_inside">Mostrar el contenido de %1$s</string>
     <string name="library_hide_inside">Ocultar el contenido de %1$s</string>
     <string name="library_column_size">Tamaño</string>
+    <string name="prefs_dark_background_title">Fondo oscuro</string>
+    <string name="prefs_dark_background_detail">El color de fondo del tema oscuro.</string>
+    <string name="dark_background_default">Folio</string>
+    <string name="dark_background_black">Negro</string>
+    <string name="dark_background_gray">Gris oscuro</string>
+    <string name="dark_background_charcoal">Carbón</string>
+    <string name="dark_background_green">Verde</string>
+    <string name="dark_background_custom">Color propio…</string>
 </resources>

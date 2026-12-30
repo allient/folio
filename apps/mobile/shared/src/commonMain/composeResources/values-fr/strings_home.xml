@@ -586,6 +586,10 @@
     <string name="custom_template_cancel">Annuler</string>
     <string name="custom_template_delete_named">Supprimer %1$s</string>
     <string name="new_canvas_caption">Canevas infini · %1$s</string>
+    <string name="new_canvas_caption_endless">Page sans fin · %1$s</string>
+    <string name="new_canvas_growth">Comment il s’étend</string>
+    <string name="new_canvas_every_way">Dans toutes les directions</string>
+    <string name="new_canvas_downward">Vers le bas, largeur fixe</string>
     <string name="new_canvas_tab_paper">Papier</string>
     <string name="new_canvas_preview">Aperçu du nouveau canevas</string>
     <string name="paper_light_grey">Gris clair</string>
@@ -661,4 +665,12 @@
     <string name="library_show_inside">Afficher le contenu de %1$s</string>
     <string name="library_hide_inside">Masquer le contenu de %1$s</string>
     <string name="library_column_size">Taille</string>
+    <string name="prefs_dark_background_title">Fond sombre</string>
+    <string name="prefs_dark_background_detail">La couleur de fond du thème sombre.</string>
+    <string name="dark_background_default">Folio</string>
+    <string name="dark_background_black">Noir</string>
+    <string name="dark_background_gray">Gris foncé</string>
+    <string name="dark_background_charcoal">Anthracite</string>
+    <string name="dark_background_green">Vert</string>
+    <string name="dark_background_custom">Couleur personnalisée…</string>
 </resources>

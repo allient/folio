@@ -569,6 +569,10 @@
     <string name="custom_template_cancel">Cancel</string>
     <string name="custom_template_delete_named">Delete %1$s</string>
     <string name="new_canvas_caption">Infinite canvas · %1$s</string>
+    <string name="new_canvas_caption_endless">Endless page · %1$s</string>
+    <string name="new_canvas_growth">How it grows</string>
+    <string name="new_canvas_every_way">Every direction</string>
+    <string name="new_canvas_downward">Downward, fixed width</string>
     <string name="new_canvas_tab_paper">Paper</string>
     <string name="new_canvas_preview">Preview of the new canvas</string>
     <string name="paper_light_grey">Light gray</string>
@@ -644,4 +648,12 @@
     <string name="library_show_inside">Show what is in %1$s</string>
     <string name="library_hide_inside">Hide what is in %1$s</string>
     <string name="library_column_size">Size</string>
+    <string name="prefs_dark_background_title">Dark background</string>
+    <string name="prefs_dark_background_detail">The colour behind the dark theme.</string>
+    <string name="dark_background_default">Folio</string>
+    <string name="dark_background_black">Black</string>
+    <string name="dark_background_gray">Dark gray</string>
+    <string name="dark_background_charcoal">Charcoal</string>
+    <string name="dark_background_green">Green</string>
+    <string name="dark_background_custom">Custom color…</string>
 </resources>

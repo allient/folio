@@ -560,4 +560,6 @@
     <string name="lecture_silent">Nenhuma palavra foi ouvida nesta gravação.</string>
     <string name="lecture_stopped_early">Parou antes do fim. O que já foi escrito fica guardado.</string>
     <string name="lecture_failed">Não foi possível escrever a gravação. Deixe o Folio aberto e conectado para baixar o modelo de fala e tente de novo.</string>
+    <string name="finger_taps_two">Toque duplo com dois dedos</string>
+    <string name="finger_taps_three">Toque duplo com três dedos</string>
 </resources>

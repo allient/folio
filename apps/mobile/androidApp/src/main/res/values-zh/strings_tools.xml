@@ -56,8 +56,8 @@
     <string name="tools_eraser_increase">增大橡皮擦直径</string>
     <string name="tools_active_layer_only">仅当前图层</string>
     <string name="tools_active_layer_only_hint">关闭后会擦除所有可见且未锁定的图层。</string>
-    <string name="tools_auto_deselect_eraser">自动取消橡皮擦</string>
-    <string name="tools_auto_deselect_eraser_hint">擦除后返回之前使用的书写画笔。</string>
+    <string name="tools_auto_deselect_eraser">擦除后返回画笔</string>
+    <string name="tools_auto_deselect_eraser_hint">抬起橡皮擦后，自动切换回之前的画笔。</string>
     <string name="tools_erase_current_layer">擦除当前图层</string>
     <string name="tools_erase_all_layers">擦除所有图层</string>
     <string name="tools_erase_note">模板会保留。清除操作可以撤销。</string>

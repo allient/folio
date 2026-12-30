@@ -30,6 +30,8 @@
     <string name="app_lock_open">Déverrouiller</string>
     <string name="app_lock_needs_title">Configurez d\'abord un verrouillage d\'écran</string>
     <string name="app_lock_needs_text">Folio s\'ouvre avec l\'empreinte, le visage, le code, le schéma ou le mot de passe de cet appareil, et il n\'en a pas encore.</string>
+    <string name="restore_offer_title">Restaurer cette sauvegarde ?</string>
+    <string name="restore_offer_text">Ses notes et dossiers sont ajoutés à votre bibliothèque sous forme de copies. Rien de ce que vous avez n’est modifié ni supprimé.</string>
     <string name="restore_password_title">Cette sauvegarde a un mot de passe</string>
     <string name="restore_password_label">Mot de passe de la sauvegarde</string>
     <string name="restore_password_open">Restaurer</string>

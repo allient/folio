@@ -551,4 +551,6 @@
     <string name="lecture_silent">In dieser Aufnahme waren keine Wörter zu hören.</string>
     <string name="lecture_stopped_early">Es wurde vor dem Ende abgebrochen. Das bisher Geschriebene bleibt erhalten.</string>
     <string name="lecture_failed">Die Aufnahme konnte nicht mitgeschrieben werden. Lass Folio geöffnet und verbunden, damit das Sprachmodell geladen wird, und versuche es erneut.</string>
+    <string name="finger_taps_two">Doppeltippen mit zwei Fingern</string>
+    <string name="finger_taps_three">Doppeltippen mit drei Fingern</string>
 </resources>

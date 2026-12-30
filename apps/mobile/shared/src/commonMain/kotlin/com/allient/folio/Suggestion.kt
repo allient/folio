@@ -84,7 +84,7 @@ private class Taken(val left: Float, val top: Float, val right: Float, val botto
 fun NotebookPage.withSuggestion(suggestion: Suggestion, aspect: Float, endless: Boolean, widthOf: (line: String, like: InkText) -> Float): NotebookPage? {
     val layer = (layers.firstOrNull { it.id == "ink" && it.visible && !it.locked } ?: layers.firstOrNull { it.visible && !it.locked })?.id ?: return null
     val taken = taken(aspect, widthOf)
-    val edge = if (endless) taken.minOfOrNull { it.left } ?: MARGIN else MARGIN
+    val edge = if (endless && !InfinitePaper.fixedWidth(template)) taken.minOfOrNull { it.left } ?: MARGIN else MARGIN
     for (size in if (suggestion.sticky) listOf(12f) else listOf(16f, 14f, 12f, 10f)) {
         val like = InkText(text = "", size = size)
         val line = size * LINE / 600f / aspect

@@ -68,7 +68,7 @@ internal class ConnectTool(private val view: InkCanvasView) {
         val box = ShapeConnections.box(shape, width, height).inflate(8f)
         val away = BUTTON_AWAY * d
         return ShapeSide.entries.map { it to Offset(box.center.x + it.dx * (box.width / 2f + away), box.center.y + it.dy * (box.height / 2f + away)) }
-            .filter { (_, p) -> view.infiniteCanvas || (p.x in 0f..width && p.y in 0f..height) }
+            .filter { (_, p) -> (view.infiniteCanvas && !view.endlessPage) || (p.x in 0f..width && p.y >= 0f && (view.endlessPage || p.y <= height)) }
     }
 
     /** The runs of the selected connector with corners that can be moved, by index, with the place of their handle. */
@@ -202,7 +202,7 @@ internal class ConnectTool(private val view: InkCanvasView) {
     }
 
     private fun endAt(at: Offset, target: InkStroke?) =
-        if (target == null) ShapeConnections.End(if (view.infiniteCanvas) at else Offset(at.x.coerceIn(0f, width), at.y.coerceIn(0f, height)))
+        if (target == null) ShapeConnections.End(if (view.infiniteCanvas && !view.endlessPage) at else if (view.endlessPage) Offset(at.x.coerceIn(0f, width), at.y.coerceAtLeast(0f)) else Offset(at.x.coerceIn(0f, width), at.y.coerceIn(0f, height)))
         else ShapeConnections.endAt(target, ShapeConnections.nearestSide(target, at, width, height), width, height)
 
     private fun draw(base: InkStroke, style: ConnectorStyle, from: ShapeConnections.End, to: ShapeConnections.End, bends: List<Offset> = emptyList()) =
@@ -329,6 +329,7 @@ internal class ConnectTool(private val view: InkCanvasView) {
             // A frame drawn around the source is no obstacle.
             .filterNot { it.contains(box.topLeft) && it.contains(Offset(box.right - .1f, box.bottom - .1f)) }
         val place = ShapeConnections.nextBox(box, side, others, width, height, view.infiniteCanvas) ?: return false
+        if (view.endlessPage && (place.left < 0f || place.right > width || place.top < 0f)) return false
         val points = if (kind == null) {
             val dx = (place.left - box.left) / width; val dy = (place.top - box.top) / height
             source.points.map { it.copy(x = it.x + dx, y = it.y + dy) }

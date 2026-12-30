@@ -126,6 +126,8 @@ data class HomePreferences(
     val profession: String = "",
     /** [ThemeModes]: "system" follows the device's light or dark setting. */
     val theme: String = "system",
+    /** The background of the dark theme ([com.allient.folio.DarkBackground]). */
+    val darkBackground: String = com.allient.folio.DarkBackground.DEFAULT,
     /** The colours the person made for folders and covers, as [com.allient.folio.InkColours] keeps them. */
     val ownColours: List<Int> = emptyList(),
     /** The last things searched for in the library, newest first ([LibrarySearch.remember]). Only ever on this device. */

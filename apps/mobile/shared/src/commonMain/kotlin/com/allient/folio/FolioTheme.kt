@@ -103,8 +103,12 @@ fun FolioTheme(preferences: HomePreferences, dark: Boolean = folioDark(preferenc
     // dark book) kept changing them back and forth, which showed as flashes of the other theme.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val inFront = lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
+    val background = DarkBackground.colour(preferences.darkBackground)
     remember(dark) { FolioColors.dark = dark }
+    // The background comes from the one preference, so every screen agrees on it.
+    remember(background) { FolioColors.darkBackground = background }
     SideEffect { if (inFront && lifecycle.currentState == Lifecycle.State.RESUMED && FolioColors.dark != dark) FolioColors.dark = dark }
+    SideEffect { if (inFront && FolioColors.darkBackground != background) FolioColors.darkBackground = background }
     MaterialTheme(colorScheme = folioColorScheme(accent, dark).scheme(), shapes = folioShapes(preferences.corners), typography = folioTypography()) {
         CompositionLocalProvider(LocalHomeStyle provides homeStyle(preferences, dark), content = content)
     }

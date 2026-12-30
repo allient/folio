@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 
 /** The light theme must stay exactly the brand kit's colours; the dark one must be a real dark palette. */
 class FolioColorsTest {
-    @AfterTest fun back() { FolioColors.dark = false }
+    @AfterTest fun back() { FolioColors.dark = false; FolioColors.darkBackground = DarkBackground.Folio }
 
     @Test
     fun lightKeepsTheBrandColours() {
@@ -71,6 +71,36 @@ class FolioColorsTest {
             assertTrue(contrast(FolioColors.OnInkAccent, FolioColors.Ink) >= 4.5f, "update bar, dark=$dark")
             assertTrue(contrast(FolioColors.Ink, FolioColors.FavouriteSoft) >= 7f, "favourite, dark=$dark")
         }
+    }
+
+    /** Whatever background is chosen, text, accents and lines must stay readable on every surface derived from it. */
+    @Test
+    fun everyDarkBackgroundKeepsItsTextReadable() {
+        val own = listOf(0xFFFFFFFF, 0xFFFF0000, 0xFF0000FF, 0xFF00FF00, 0xFFFFEE00, 0xFF402060, 0xFF2A2A2A).map { DarkBackground.own(it.toInt()) }
+        FolioColors.dark = true
+        for (id in DarkBackground.presets.map { it.first } + own) {
+            assertEquals(id, DarkBackground.known(id))
+            FolioColors.darkBackground = DarkBackground.colour(id)
+            assertEquals(DarkBackground.colour(id), FolioColors.Background)
+            assertNotEquals(FolioColors.Background, FolioColors.Well, "a chosen row on $id")
+            assertNotEquals(FolioColors.Background, FolioColors.Surface, "a card on $id")
+            val panels = listOf(FolioColors.Background, FolioColors.Sheet, FolioColors.Surface, FolioColors.SurfaceRaised, FolioColors.Tile, FolioColors.Well)
+            for (panel in panels) {
+                assertTrue(contrast(FolioColors.Ink, panel) >= 7f, "ink on $id: ${contrast(FolioColors.Ink, panel)}")
+                assertTrue(contrast(FolioColors.Muted, panel) >= 4.5f, "muted on $id: ${contrast(FolioColors.Muted, panel)}")
+                assertTrue(contrast(FolioColors.Danger, panel) >= 4.5f, "danger on $id")
+            }
+            for (preset in com.allient.folio.home.AccentPresets) folioColorScheme(preset, true).run {
+                assertTrue(contrast(primary, surfaceContainerHigh) >= 2.8f, "${preset.id} on $id: ${contrast(primary, surfaceContainerHigh)}")
+            }
+        }
+    }
+
+    @Test
+    fun aBackgroundNobodyKnowsIsFolios() {
+        for (stored in listOf(null, "", "purple", "#12", "#GGGGGG")) assertEquals(DarkBackground.DEFAULT, DarkBackground.known(stored))
+        assertEquals("#000000", DarkBackground.own(0xFF000000.toInt()))
+        assertEquals("#101820", DarkBackground.own(0xFF101820.toInt()), "a dark colour is kept as picked")
     }
 
     /** A role the scheme leaves out is Material's own purple: the reader's tab strip was. */

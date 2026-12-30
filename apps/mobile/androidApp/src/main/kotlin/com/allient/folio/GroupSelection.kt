@@ -26,15 +26,16 @@ internal class GroupMotion(val pivotX: Float, val pivotY: Float, val scale: Floa
 
 internal object GroupSelection {
     /** [base] with the members that sit on an [editable] layer put through [motion]; the rest is returned as it was. */
-    fun apply(base: GroupContent, members: GroupMembers, motion: GroupMotion, width: Float, height: Float, infinite: Boolean, editable: (String) -> Boolean): GroupContent {
-        fun clamp(value: Float) = if (infinite) value else value.coerceIn(0f, 1f)
+    fun apply(base: GroupContent, members: GroupMembers, motion: GroupMotion, width: Float, height: Float, infinite: Boolean, fixedWidth: Boolean = false, editable: (String) -> Boolean): GroupContent {
+        fun clampX(value: Float) = if (infinite && !fixedWidth) value else value.coerceIn(0f, 1f)
+        fun clampY(value: Float) = if (!infinite) value.coerceIn(0f, 1f) else if (fixedWidth) value.coerceAtLeast(0f) else value
         fun turned(rotation: Float) = ((rotation + motion.degrees) % 360f + 360f) % 360f
         val scale = motion.scale
         val strokes = base.strokes.map { stroke ->
             if (stroke.id !in members.strokes || !editable(stroke.layerId)) stroke
             else stroke.copy(
                 width = if (scale == 1f) stroke.width else (stroke.width * scale).coerceIn(.01f, 256f),
-                points = stroke.points.map { p -> p.copy(x = clamp(motion.x(p.x * width, p.y * height) / width), y = clamp(motion.y(p.x * width, p.y * height) / height)) })
+                points = stroke.points.map { p -> p.copy(x = clampX(motion.x(p.x * width, p.y * height) / width), y = clampY(motion.y(p.x * width, p.y * height) / height)) })
         }
         val texts = base.texts.map { text ->
             if (text.id !in members.texts || !editable(text.layerId)) text

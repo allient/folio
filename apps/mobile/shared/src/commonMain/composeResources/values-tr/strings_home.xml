@@ -569,6 +569,10 @@
     <string name="custom_template_cancel">İptal</string>
     <string name="custom_template_delete_named">Sil: %1$s</string>
     <string name="new_canvas_caption">Sonsuz tuval · %1$s</string>
+    <string name="new_canvas_caption_endless">Sonsuz sayfa · %1$s</string>
+    <string name="new_canvas_growth">Nasıl büyür</string>
+    <string name="new_canvas_every_way">Her yöne</string>
+    <string name="new_canvas_downward">Aşağıya, sabit genişlik</string>
     <string name="new_canvas_tab_paper">Kâğıt</string>
     <string name="new_canvas_preview">Yeni tuvalin önizlemesi</string>
     <string name="paper_light_grey">Açık gri</string>
@@ -644,4 +648,12 @@
     <string name="library_show_inside">%1$s içeriğini göster</string>
     <string name="library_hide_inside">%1$s içeriğini gizle</string>
     <string name="library_column_size">Boyut</string>
+    <string name="prefs_dark_background_title">Koyu arka plan</string>
+    <string name="prefs_dark_background_detail">Koyu temanın arka plan rengi.</string>
+    <string name="dark_background_default">Folio</string>
+    <string name="dark_background_black">Siyah</string>
+    <string name="dark_background_gray">Koyu gri</string>
+    <string name="dark_background_charcoal">Kömür</string>
+    <string name="dark_background_green">Yeşil</string>
+    <string name="dark_background_custom">Özel renk…</string>
 </resources>

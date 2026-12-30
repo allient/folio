@@ -19,6 +19,22 @@ class NewCanvasChoicesTest {
         assertEquals(NewCanvas.spacings.last(), InfinitePaper.parse("inf-dots:white:99")!!.spacing)
     }
 
+    @Test fun anEndlessPageIsAPaperOlderVersionsStillRead() {
+        val paper = InfinitePaper("lines", "beige", 4, fixedWidth = true)
+        assertEquals("inf-lines:beige:4:page", paper.template)
+        assertEquals(paper, InfinitePaper.parse(paper.template))
+        // Changing its paper keeps it an endless page, and an ordinary canvas says nothing new.
+        assertTrue(InfinitePaper.fixedWidth(paper.copy(color = "#102030", spacing = 1).template))
+        assertEquals("inf-lines:beige:4", paper.copy(fixedWidth = false).template)
+        assertTrue(!InfinitePaper.fixedWidth("inf-lines:beige:4") && !InfinitePaper.fixedWidth("blank"))
+    }
+
+    @Test fun whatTurnsOnAnEndlessPageStaysBetweenItsSides() {
+        val line = InkStroke("Pen", 0, 2f, id = "a", points = listOf(InkPoint(.98f, 3f, 1f), InkPoint(.98f, 3.4f, 1f)))
+        val turned = InkSelection.transform(listOf(line), setOf("a"), rotation = 90f, unbounded = true, fixedWidth = true).single().points
+        assertTrue(turned.all { it.x in -.0001f..1.0001f && it.y in 3f..3.4f }, "$turned")
+    }
+
     @Test fun changingTheSpacingKeepsThePatternAndTheColour() {
         val paper = InfinitePaper("graph", "dark", 3)
         assertEquals("inf-graph:dark:5", paper.copy(spacing = 5).template)

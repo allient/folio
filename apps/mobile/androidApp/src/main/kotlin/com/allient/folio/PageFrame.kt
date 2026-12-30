@@ -23,7 +23,7 @@ internal class PageFrame(val aspect: Float, val widthPx: Int)
  * its own [wideAspect].
  */
 @Composable
-internal fun rememberPageFrame(preferences: SharedPreferences, wideAspect: Float?, infinite: Boolean, focusMode: Boolean, inSplitView: Boolean, viewWidth: Int, viewHeight: Int): PageFrame {
+internal fun rememberPageFrame(preferences: SharedPreferences, wideAspect: Float?, infinite: Boolean, focusMode: Boolean, inSplitView: Boolean, viewWidth: Int, viewHeight: Int, endlessPage: Boolean = false): PageFrame {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val reduced = remember(configuration) { context.isReducedWindow() }
@@ -49,7 +49,7 @@ internal fun rememberPageFrame(preferences: SharedPreferences, wideAspect: Float
     val whole = wideAspect != null || (aspect > 0f && !landscape && !reduced && !inSplitView)
     val width = when {
         whole -> (viewHeight / aspect).roundToInt().takeIf { viewHeight > 0 && it < viewWidth } ?: 0
-        !landscape || reduced || infinite -> 0
+        !landscape || reduced || (infinite && !endlessPage) -> 0
         else -> portrait?.second?.takeIf { it > 0 } ?: context.estimatedPortraitPageWidth(viewWidth)
     }
     return PageFrame(aspect, width)

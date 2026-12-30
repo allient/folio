@@ -86,6 +86,14 @@ internal fun PenButtonsSettings(settings: PenButtonSettings, onChange: (PenButto
     }
 }
 
+/** What a double tap with two and with three fingers does. [lasso] is false in the reader, which has none. */
+@Composable
+internal fun FingerTapSettings(settings: PenButtonSettings, onChange: (PenButtonSettings) -> Unit, lasso: Boolean = true) {
+    val actions = PenClickAction.entries.filter { lasso || it != PenClickAction.Lasso }
+    PenChoice(stringResource(R.string.finger_taps_two), "finger-taps-two", settings.twoFingerTaps, actions, { penClickActionLabel(it) }) { onChange(settings.copy(twoFingerTaps = it)) }
+    PenChoice(stringResource(R.string.finger_taps_three), "finger-taps-three", settings.threeFingerTaps, actions, { penClickActionLabel(it) }) { onChange(settings.copy(threeFingerTaps = it)) }
+}
+
 @Composable
 private fun <T> PenChoice(label: String, tag: String, value: T, options: List<T>, name: @Composable (T) -> String, onPick: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }

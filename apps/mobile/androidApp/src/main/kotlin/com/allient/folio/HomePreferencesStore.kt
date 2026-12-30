@@ -27,6 +27,7 @@ internal class HomePreferencesStore(private val context: Context) {
             language = AppLocales.choice(context),
             profession = Professions.stored(preferences.getString(PROFESSION, null)),
             theme = preferences.getString(THEME, null)?.takeIf { it in ThemeModes } ?: defaults.theme,
+            darkBackground = DarkBackground.known(preferences.getString(DARK_BACKGROUND, null)),
             ownColours = InkColours.decode(preferences.getString(OWN_COLOURS, null).orEmpty()),
             recentSearches = RecentSearches.decode(preferences.getString(SEARCHES, null).orEmpty()),
             appLock = AppLock.enabled(context),
@@ -36,7 +37,7 @@ internal class HomePreferencesStore(private val context: Context) {
     fun write(value: HomePreferences) {
         preferences.edit().putString(ACCENT, value.accent).putString(CORNERS, value.corners).putString(VIEW, value.viewMode)
             .putString(SORT, value.sort).putBoolean(FULLSCREEN, value.startFullscreen).putBoolean(INK_SEARCH, value.searchHandwriting).putInt(RETENTION, value.trashRetentionDays)
-            .putString(PROFESSION, value.profession).putString(THEME, value.theme).putString(OWN_COLOURS, InkColours.encode(value.ownColours))
+            .putString(PROFESSION, value.profession).putString(THEME, value.theme).putString(DARK_BACKGROUND, value.darkBackground).putString(OWN_COLOURS, InkColours.encode(value.ownColours))
             .putString(SEARCHES, RecentSearches.encode(value.recentSearches)).apply()
     }
 
@@ -66,6 +67,7 @@ internal class HomePreferencesStore(private val context: Context) {
         const val RETENTION = "trash_retention_days"
         const val PROFESSION = "profession"
         const val THEME = "theme"
+        private const val DARK_BACKGROUND = "dark_background"
         const val WHATS_NEW = "whats_new_seen"
         private const val OWN_COLOURS = "own_colours"
         private const val SEARCHES = "recent_searches"

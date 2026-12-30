@@ -34,6 +34,8 @@ Only paper is white. Everything around it is one neutral grey (charcoal in the d
 
 Some tokens are the same in both themes, because they lie on a page, a picture or black: `Page` and `OnPage` (paper and what is written on it by the interface), `PagePreview`, `PageEdge`, `Stage` and `OnStage` (cropping, full-screen pictures), `Scrim`, `Knob`, `ScrollHandle`, `Favourite`, `ColourWheel`, `Selection`. Use them instead of `Color.White` and `Color.Black`, so the code says which white it means.
 
+**Dark background** (Preferences → Appearance, shown unless the theme is Light): `DarkBackground` (shared) has Folio's charcoal, black, dark gray, charcoal, green and a colour of the person's own (`dark_background` in the home preferences, an id or `#RRGGBB`). It is apart from the accent. `FolioColors.rise` derives every dark surface and line from it, and a picked colour is darkened until light text reads on it (`DarkBackground.own`). Never write a dark surface as a fixed colour in a screen, or it stays charcoal on another background.
+
 ## One theme per activity
 
 `FolioTheme` is the root of every activity's content, and **nothing is composed outside it**. A dialog beside it has Material's own light colours under Folio's text: that made Global curves unreadable in the dark theme (issue #51). What must lie over the whole app goes into `FolioApp`'s `above`. The scheme fills **every** Material role; one left out is Material's own purple, in either theme. A screen that differs passes `dark` or `scheme` to `FolioTheme` (the reader does) and never builds a scheme.

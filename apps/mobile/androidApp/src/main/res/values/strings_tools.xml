@@ -56,8 +56,8 @@
     <string name="tools_eraser_increase">Increase eraser diameter</string>
     <string name="tools_active_layer_only">Active layer only</string>
     <string name="tools_active_layer_only_hint">Off erases across visible, unlocked layers.</string>
-    <string name="tools_auto_deselect_eraser">Auto-deselect Eraser</string>
-    <string name="tools_auto_deselect_eraser_hint">Return to the previous writing brush after erasing.</string>
+    <string name="tools_auto_deselect_eraser">Back to the pen after erasing</string>
+    <string name="tools_auto_deselect_eraser_hint">As soon as you lift the eraser, the pen you had is in use again.</string>
     <string name="tools_erase_current_layer">Erase current layer</string>
     <string name="tools_erase_all_layers">Erase all layers</string>
     <string name="tools_erase_note">Templates are kept. Clear actions can be undone.</string>

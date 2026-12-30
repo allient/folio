@@ -63,6 +63,9 @@ internal data class PenButtonSettings(
     val awayDoubleTap: PenAwayAction = PenAwayAction.SwitchEraser,
     /** A held button set to erase or pan works with the pen just above the screen. */
     val holdWhileHovering: Boolean = false,
+    /** A double tap on the page with two or with three fingers ([fingerTaps]). */
+    val twoFingerTaps: PenClickAction = PenClickAction.Undo,
+    val threeFingerTaps: PenClickAction = PenClickAction.Redo,
 ) {
     /** The hold tool of the button(s) in [buttons] ([MotionEvent.BUTTON_STYLUS_PRIMARY] and/or SECONDARY): the first button wins. */
     fun holdFor(buttons: Int): PenHoldAction = when {
@@ -83,7 +86,8 @@ internal data class PenButtonSettings(
     fun save(preferences: SharedPreferences) {
         preferences.edit().putString(PRIMARY, primaryClick.key).putString(SECONDARY, secondaryClick.key).putString(HOLD, hold.key)
             .putString(AWAY_PRIMARY, awayPrimary.key).putString(AWAY_SECONDARY, awaySecondary.key).putString(AWAY_LONG, awayLong.key)
-            .putString(SECONDARY_HOLD, secondaryHold.key).putString(AWAY_DOUBLE_TAP, awayDoubleTap.key).putBoolean(HOVER, holdWhileHovering).apply()
+            .putString(SECONDARY_HOLD, secondaryHold.key).putString(AWAY_DOUBLE_TAP, awayDoubleTap.key).putBoolean(HOVER, holdWhileHovering)
+            .putString(TWO_FINGERS, twoFingerTaps.key).putString(THREE_FINGERS, threeFingerTaps.key).apply()
     }
 
     companion object {
@@ -96,7 +100,9 @@ internal data class PenButtonSettings(
         private const val SECONDARY_HOLD = "penButtonSecondaryHold"
         private const val AWAY_DOUBLE_TAP = "penAwayDoubleTap"
         private const val HOVER = "penButtonHover"
-        val KEYS = setOf(PRIMARY, SECONDARY, HOLD, AWAY_PRIMARY, AWAY_SECONDARY, AWAY_LONG, SECONDARY_HOLD, AWAY_DOUBLE_TAP, HOVER)
+        private const val TWO_FINGERS = "twoFingerDoubleTap"
+        private const val THREE_FINGERS = "threeFingerDoubleTap"
+        val KEYS = setOf(TWO_FINGERS, THREE_FINGERS, PRIMARY, SECONDARY, HOLD, AWAY_PRIMARY, AWAY_SECONDARY, AWAY_LONG, SECONDARY_HOLD, AWAY_DOUBLE_TAP, HOVER)
         /** A press shorter than this, with the pen never touching the page meanwhile, is a click. */
         const val CLICK_MS = 400L
 
@@ -114,6 +120,8 @@ internal data class PenButtonSettings(
                 PenHoldAction.of(preferences.getString(SECONDARY_HOLD, null), hold),
                 PenAwayAction.of(preferences.getString(AWAY_DOUBLE_TAP, null), defaults.awayDoubleTap),
                 preferences.getBoolean(HOVER, defaults.holdWhileHovering),
+                PenClickAction.of(preferences.getString(TWO_FINGERS, null), defaults.twoFingerTaps),
+                PenClickAction.of(preferences.getString(THREE_FINGERS, null), defaults.threeFingerTaps),
             )
         }
     }

@@ -230,6 +230,8 @@ class ReaderActivity : AppCompatActivity() {
         // Pen buttons, shared with notebooks (Gestures → Pen buttons).
         var penButtons by remember { mutableStateOf(PenButtonSettings.read(editorPrefs)) }
         LaunchedEffect(penButtons) { penButtons.save(editorPrefs) }
+        // The same choice as the notebook's eraser has.
+        var autoReturnToPen by remember { mutableStateOf(editorPrefs.getBoolean("autoReturnToPen", false)) }
         LaunchedEffect(gestures) { gestures.save(settings); setReaderImmersive() }
         BackHandler(enabled = !gestures.back) { chromeVisible = true; panel = "Gestures" }
         var openTabIds by remember {
@@ -634,6 +636,7 @@ class ReaderActivity : AppCompatActivity() {
                             view.setCropSelection(pendingCrop.split(",").mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 4 }?.let { android.graphics.RectF(it[0], it[1], it[2], it[3]) })
                             view.onCrop = { rect -> pendingCrop = "${rect.left},${rect.top},${rect.right},${rect.bottom}" }
                             view.onMarqueeZoom = { pdfZoom = it; tool = "Read" }
+                            view.onEraseFinished = { if (autoReturnToPen) startDrawing(brushState.selected) }
                             view.onErase = { mark -> model.remove(mark); redoInk.clear() }
                             view.onPageTurn = { forward ->
                                 if (forward) page = (page + 1).coerceAtMost(session.pageCount - 1)
@@ -650,7 +653,7 @@ class ReaderActivity : AppCompatActivity() {
                             view.onInk={model.annotate(AnnotationKind.INK,it,color=penBrush.color); redoInk.clear()}; view.onError={model.error=it}
                         },modifier=modifier.clipToBounds())
                         }
-                        Box(Modifier.fillMaxSize().laserPointer(laser, fingerDrawing)) {
+                        Box(Modifier.fillMaxSize().fingerTaps(penButtons) { penClick(it) }.laserPointer(laser, fingerDrawing)) {
                         if (pdfSpread && tool == "Read") {
                             val pager = rememberPagerState(initialPage = page / 2, pageCount = { (session.pageCount + 1) / 2 })
                             LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { page = it * 2 } }
@@ -1036,6 +1039,12 @@ class ReaderActivity : AppCompatActivity() {
                             HorizontalDivider()
                             Row(Modifier.fillMaxWidth().clickable { drawingPopup = "Clear" }.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                                 InkSymbol(InkIcon.Trash, color = MaterialTheme.colorScheme.onSurface); Text(stringResource(R.string.reader_erase_page_ink), Modifier.padding(start = 16.dp))
+                            }
+                            HorizontalDivider()
+                            Box(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                                ToolToggle(stringResource(R.string.tools_auto_deselect_eraser), stringResource(R.string.tools_auto_deselect_eraser_hint), autoReturnToPen) {
+                                    autoReturnToPen = it; editorPrefs.edit().putBoolean("autoReturnToPen", it).apply()
+                                }
                             }
                             if (popup == "Clear") Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(R.string.reader_clear_page_question), Modifier.weight(1f)); TextButton(onClick = { pageInk.forEach(model::remove); redoInk.clear(); drawingPopup = null }) { Text(stringResource(R.string.reader_erase_all)) }
@@ -1612,6 +1621,7 @@ class ReaderActivity : AppCompatActivity() {
                     "Gestures" -> {
                         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                         ReaderGestureToggle(stringResource(R.string.editor_write_with_finger), fingerDrawing, pdf != null, tag = "Write with finger") { fingerDrawing = it }
+                        if (pdf != null) { FingerTapSettings(penButtons, { penButtons = it }, lasso = false); HorizontalDivider() }
                         ReaderGestureToggle(stringResource(R.string.editor_straight_highlighter), straightHighlighter, pdf != null, tag = "Straight highlighter") { straightHighlighter = it }
                         ReaderGestureToggle(stringResource(R.string.reader_hide_bar_writing), gestures.hideBarWhileWriting, pdf != null, tag = "Hide the bar while writing") {
                             gestures = gestures.copy(hideBarWhileWriting = it)

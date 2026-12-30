@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -221,9 +222,25 @@ private fun AccentSwatches(selected: String, onSelect: (String) -> Unit) {
     }
 }
 
+/** The dark theme's background: the ready-made ones, the person's own colour once there is one, and the way to pick another. */
+@Composable
+private fun DarkBackgroundRow(selected: String, colourPicker: ColourPicker?, onSelect: (String) -> Unit) {
+    var picking by remember { mutableStateOf(false) }
+    val own = com.allient.folio.DarkBackground.isOwn(selected)
+    val choices = com.allient.folio.DarkBackground.presets.map { it.first to darkBackgroundName(it.first) } +
+        listOfNotNull((selected to selected).takeIf { own }, ("custom" to stringResource(Res.string.dark_background_custom)).takeIf { colourPicker != null })
+    PreferenceRow(stringResource(Res.string.prefs_dark_background_title), stringResource(Res.string.prefs_dark_background_detail)) {
+        PreferenceSelect(choices, selected, "pref-dark-background", "dark-background", leading = { id ->
+            if (id == "custom") HomeSymbol(Symbol.Plus, Modifier.size(18.dp))
+            else Box(Modifier.size(18.dp).clip(CircleShape).background(com.allient.folio.DarkBackground.colour(id)).border(1.dp, com.allient.folio.FolioColors.SwatchLine, CircleShape))
+        }) { if (it == "custom") picking = true else onSelect(it) }
+    }
+    if (picking) colourPicker?.invoke(com.allient.folio.DarkBackground.colour(selected).toArgb(), { picking = false }) { argb, _ -> picking = false; onSelect(com.allient.folio.DarkBackground.own(argb)) }
+}
+
 @Composable
 internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreferences) -> Unit, version: String, onOpenAbout: () -> Unit, bottomSpace: Dp, onOpenBackup: () -> Unit, onOpenPen: (() -> Unit)? = null, onOpenComputer: (() -> Unit)? = null, onOpenBrowser: (() -> Unit)? = null,
-    onOpenFolderSync: (() -> Unit)? = null, canLock: Boolean = false) {
+    onOpenFolderSync: (() -> Unit)? = null, canLock: Boolean = false, colourPicker: ColourPicker? = null) {
     val style = LocalHomeStyle.current
     var confirmReset by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(HomeBackground).testTag("preferences-screen")) {
@@ -280,6 +297,10 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
                         }) { onChange(value.copy(theme = it)) }
                     }
                     PreferenceDivider()
+                    if (value.theme != "light") {
+                        DarkBackgroundRow(value.darkBackground, colourPicker) { onChange(value.copy(darkBackground = it)) }
+                        PreferenceDivider()
+                    }
                     PreferenceRow(stringResource(Res.string.prefs_accent_title), stringResource(Res.string.prefs_accent_detail),
                         below = { AccentSwatches(value.accent) { onChange(value.copy(accent = it)) } })
                     PreferenceDivider()

@@ -115,7 +115,7 @@ class MainActivity : ComponentActivity() {
      */
     /**
      * Files other apps hand to Folio: "Open with" (ACTION_VIEW) and Share (ACTION_SEND, ACTION_SEND_MULTIPLE, from
-     * Telegram, WhatsApp, Gmail or a file manager). Word and PowerPoint become notebooks; PDF and EPUB open in the reader.
+     * Telegram, WhatsApp, Gmail or a file manager). Word and PowerPoint become notebooks; a `.folio` file comes in as a note, or as a backup once the person says so; PDF and EPUB open in the reader.
      */
     private fun openViewIntent(intent: android.content.Intent) {
         intent.getStringExtra(AppShortcut.EXTRA)?.let { shortcut = it }
@@ -139,7 +139,9 @@ class MainActivity : ComponentActivity() {
         }.getOrNull() ?: uri.lastPathSegment.orEmpty()
         val extension = name.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
         val office = type in NOTEBOOK_ONLY_IMPORTS.values || extension in NOTEBOOK_ONLY_IMPORTS
+        val archive = extension == FolioFormat.EXTENSION || extension == FolioFormat.LEGACY_EXTENSION || type in FolioFormat.archiveFormats
         if (office) ViewModelProvider(this)[NotebookViewModel::class.java].importDocument(uri)
+        else if (archive) ViewModelProvider(this)[NotebookViewModel::class.java].openArchive(uri)
         else ViewModelProvider(this)[ReaderViewModel::class.java].import(uri)
     }
 
@@ -530,7 +532,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onNewBoard = { title -> boardScope.launch { val board = withContext(kotlinx.coroutines.Dispatchers.IO) { boardStore.create(title) }; refreshBoards(); openBoard(board.id) } },
                         onRenameBoard = { id, title -> boardScope.launch { withContext(kotlinx.coroutines.Dispatchers.IO) { boardStore.rename(id, title) }; refreshBoards() } },
                         onDeleteBoard = { id -> boardScope.launch { withContext(kotlinx.coroutines.Dispatchers.IO) { boardStore.delete(id) }; refreshBoards() } },
-                        canvasOpeningZoom = canvasOpeningZoom,
+                        canvasOpeningZoom = canvasOpeningZoom, endlessPage = true,
                         onCanvasOpeningZoom = { canvasOpeningZoom = it; editorPreferences.edit().putFloat("canvas-opening-zoom", it).apply() },
                         onImportPdfNotebook = { folderId -> pendingNotebookFolderId = folderId; importPdfNotebook.launch(arrayOf("application/pdf", "application/epub+zip") + NOTEBOOK_ONLY_IMPORTS.values.distinct() +
                             // Android knows no type for an Anki deck, so files without one of their own can be picked too.
@@ -708,6 +710,10 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     }
                 }
             }
+            if (repository.backupOffer != null) AlertDialog(onDismissRequest = { repository.answerBackupOffer(false) },
+                title = { Text(stringResource(R.string.restore_offer_title)) }, text = { Text(stringResource(R.string.restore_offer_text)) },
+                confirmButton = { TextButton(onClick = { repository.answerBackupOffer(true) }) { Text(stringResource(R.string.restore_password_open)) } },
+                dismissButton = { TextButton(onClick = { repository.answerBackupOffer(false) }) { Text(stringResource(R.string.editor_cancel)) } })
             repository.libraryPasswordPrompt?.let { LibraryPasswordDialog(it.wrong, repository::answerLibraryPassword) }
             repository.officeImportPrompt?.let { OfficeImportDialog(it.landscape, repository::answerOfficeImport) }
             repository.fontDownloadPrompt?.let { prompt -> FontDownloadDialog(prompt, repository::answerFontDownload) }

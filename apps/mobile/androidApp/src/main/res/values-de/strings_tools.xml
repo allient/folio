@@ -56,8 +56,8 @@
     <string name="tools_eraser_increase">Radiererdurchmesser erhöhen</string>
     <string name="tools_active_layer_only">Nur aktive Ebene</string>
     <string name="tools_active_layer_only_hint">Aus: radiert auf allen sichtbaren, nicht gesperrten Ebenen.</string>
-    <string name="tools_auto_deselect_eraser">Radierer automatisch abwählen</string>
-    <string name="tools_auto_deselect_eraser_hint">Nach dem Radieren zum vorherigen Schreibpinsel zurückkehren.</string>
+    <string name="tools_auto_deselect_eraser">Nach dem Radieren zurück zum Stift</string>
+    <string name="tools_auto_deselect_eraser_hint">Sobald du den Radierer abhebst, ist der vorige Stift wieder aktiv.</string>
     <string name="tools_erase_current_layer">Aktuelle Ebene löschen</string>
     <string name="tools_erase_all_layers">Alle Ebenen löschen</string>
     <string name="tools_erase_note">Vorlagen bleiben erhalten. Das Leeren kann rückgängig gemacht werden.</string>

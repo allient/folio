@@ -22,6 +22,7 @@ internal class IosPreferences(private val store: NSUserDefaults = NSUserDefaults
                 else store.integerForKey("trash_retention_days").toInt().takeIf { it in setOf(0, 7, 30) } ?: defaults.trashRetentionDays,
             profession = Professions.stored(store.stringForKey("profession")),
             theme = text("theme", defaults.theme) { it in ThemeModes },
+            darkBackground = DarkBackground.known(store.stringForKey("dark_background")),
             searchHandwriting = store.boolForKey("search_handwriting"),
             ownColours = InkColours.decode(store.stringForKey("own_colours").orEmpty()),
             recentSearches = RecentSearches.decode(store.stringForKey("recent_searches").orEmpty()),
@@ -31,7 +32,7 @@ internal class IosPreferences(private val store: NSUserDefaults = NSUserDefaults
     fun write(value: HomePreferences) {
         store.setObject(value.accent, "accent"); store.setObject(value.corners, "corners"); store.setObject(value.viewMode, "view_mode")
         store.setObject(value.sort, "sort"); store.setInteger(value.trashRetentionDays.toLong(), "trash_retention_days")
-        store.setObject(value.profession, "profession"); store.setObject(value.theme, "theme")
+        store.setObject(value.profession, "profession"); store.setObject(value.theme, "theme"); store.setObject(value.darkBackground, "dark_background")
         store.setBool(value.searchHandwriting, "search_handwriting")
         store.setObject(InkColours.encode(value.ownColours), "own_colours")
         store.setObject(RecentSearches.encode(value.recentSearches), "recent_searches")

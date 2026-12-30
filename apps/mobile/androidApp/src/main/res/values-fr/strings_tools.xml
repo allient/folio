@@ -56,8 +56,8 @@
     <string name="tools_eraser_increase">Augmenter le diamètre de la gomme</string>
     <string name="tools_active_layer_only">Calque actif uniquement</string>
     <string name="tools_active_layer_only_hint">Désactivé, efface sur les calques visibles et déverrouillés.</string>
-    <string name="tools_auto_deselect_eraser">Désélectionner la gomme auto.</string>
-    <string name="tools_auto_deselect_eraser_hint">Revenir au pinceau d\'écriture précédent après avoir effacé.</string>
+    <string name="tools_auto_deselect_eraser">Revenir au stylo après avoir effacé</string>
+    <string name="tools_auto_deselect_eraser_hint">Dès que vous levez la gomme, le stylo utilisé avant revient.</string>
     <string name="tools_erase_current_layer">Effacer le calque actuel</string>
     <string name="tools_erase_all_layers">Effacer tous les calques</string>
     <string name="tools_erase_note">Les modèles sont conservés. Les effacements peuvent être annulés.</string>

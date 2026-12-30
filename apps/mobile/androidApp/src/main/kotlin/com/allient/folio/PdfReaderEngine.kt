@@ -421,6 +421,8 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     /** What the pen's buttons do: holding to erase is applied to the stroke here, clicks go to [onPenButton]. */
     var penButtons = PenButtonSettings()
     var onPenButton: (PenClickAction) -> Unit = {}
+    /** The chosen eraser (not a held pen button) was lifted after erasing over the page. */
+    var onEraseFinished: () -> Unit = {}
     private val penButtonTracker = PenButtonTracker()
     /**
      * Moves the pages by a pen pan (a button held for Pan): set by the continuous list, whose own scrolling is off while a pen
@@ -1365,7 +1367,9 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                         postDelayed({ if (pendingInk.remove(pending)) invalidate() }, 4000)
                         onInk(saved) } catch (error: Exception) { pendingInk.remove(pending); invalidate(); if (error is CancellationException) throw error; onError(error.userMessage(resources, R.string.error_reader_save_ink)) } }
                 }
+                val erased = drawing && this.tool == "Eraser" && tool == "Eraser"
                 selecting = false; draggingHandle = -1; drawing = false; invalidate(); performClick()
+                if (erased) onEraseFinished()
             }
             MotionEvent.ACTION_CANCEL -> { twoFingerTurn = false; gestureToolOverride = null; removeCallbacks(longPress); selectionJob?.cancel(); selecting = false; draggingHandle = -1; drawing = false; clearStroke(); invalidate() }
         }

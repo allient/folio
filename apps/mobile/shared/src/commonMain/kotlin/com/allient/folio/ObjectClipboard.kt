@@ -16,19 +16,21 @@ data class ObjectClipboard(
      * Copies to paste: new ids, on [layerId], stacked at [z], and moved down and right by up to 3% of the page so they
      * don't hide the original. On a page they never move past its right or bottom edge.
      */
-    fun pasted(layerId: String, z: Float, infiniteCanvas: Boolean): ObjectClipboard {
-        fun shift(start: Float, extent: Float) = if (infiniteCanvas) OFFSET else minOf(OFFSET, 1f - (start + extent)).coerceAtLeast(0f)
+    fun pasted(layerId: String, z: Float, infiniteCanvas: Boolean, fixedWidth: Boolean = false): ObjectClipboard {
+        fun shift(start: Float, extent: Float, free: Boolean) = if (free) OFFSET else minOf(OFFSET, 1f - (start + extent)).coerceAtLeast(0f)
+        fun shiftX(start: Float, extent: Float) = shift(start, extent, infiniteCanvas && !fixedWidth)
+        fun shiftY(start: Float, extent: Float) = shift(start, extent, infiniteCanvas)
         return ObjectClipboard(
             images = images.map { it.copy(id = newId(), layerId = layerId, z = z,
-                x = it.x + shift(it.x, it.width), y = it.y + shift(it.y, it.height)) },
+                x = it.x + shiftX(it.x, it.width), y = it.y + shiftY(it.y, it.height)) },
             texts = texts.map { it.copy(id = newId(), layerId = layerId, z = z,
-                x = it.x + shift(it.x, it.boxWidth), y = it.y + shift(it.y, TEXT_HEIGHT)) },
+                x = it.x + shiftX(it.x, it.boxWidth), y = it.y + shiftY(it.y, TEXT_HEIGHT)) },
             strokes = strokes.map { stroke ->
-                val dx = shift(stroke.points.maxOfOrNull { it.x } ?: 0f, 0f); val dy = shift(stroke.points.maxOfOrNull { it.y } ?: 0f, 0f)
+                val dx = shiftX(stroke.points.maxOfOrNull { it.x } ?: 0f, 0f); val dy = shiftY(stroke.points.maxOfOrNull { it.y } ?: 0f, 0f)
                 stroke.copy(id = newId(), layerId = layerId, points = stroke.points.map { it.copy(x = it.x + dx, y = it.y + dy) })
             },
             blocks = blocks.map { it.copy(id = newId(), layerId = layerId, z = z,
-                x = it.x + shift(it.x, it.width), y = it.y + shift(it.y, it.height)) },
+                x = it.x + shiftX(it.x, it.width), y = it.y + shiftY(it.y, it.height)) },
         )
     }
 

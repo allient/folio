@@ -147,6 +147,14 @@
                 <data android:pathPattern=".*\\..*\\.doc" />
                 <data android:pathPattern=".*\\..*\\..*\\.doc" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.doc" />
+                <data android:pathPattern=".*\\.folio" />
+                <data android:pathPattern=".*\\..*\\.folio" />
+                <data android:pathPattern=".*\\..*\\..*\\.folio" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.folio" />
+                <data android:pathPattern=".*\\.knotes" />
+                <data android:pathPattern=".*\\..*\\.knotes" />
+                <data android:pathPattern=".*\\..*\\..*\\.knotes" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.knotes" />
                 <data android:pathPattern=".*\\.apkg" />
                 <data android:pathPattern=".*\\..*\\.apkg" />
                 <data android:pathPattern=".*\\..*\\..*\\.apkg" />
@@ -155,6 +163,21 @@
                 <data android:pathPattern=".*\\..*\\.ppt" />
                 <data android:pathPattern=".*\\..*\\..*\\.ppt" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.ppt" />
+            </intent-filter>
+            <!--
+              Folio's own files (notes and backups). Android knows no type for .folio, so file managers send
+              application/octet-stream, often with an address that is only a number and matches no name pattern: without this
+              filter no app could open a backup. Folio is then also offered for other files of no known type, and says it
+              cannot open them.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/vnd.folio.archive+zip" />
+                <data android:mimeType="application/vnd.knotes.archive+zip" />
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
             <!-- Share (Telegram, WhatsApp, Gmail, file managers): the same files as Open with; several at once import one by one.
                  Only these types, never */* (developer.android.com/training/sharing/receive). -->
@@ -168,6 +191,7 @@
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.presentation" />
                 <data android:mimeType="application/msword" />
                 <data android:mimeType="application/vnd.ms-powerpoint" />
+                <data android:mimeType="application/vnd.folio.archive+zip" />
             </intent-filter>
         </activity>
     </application>

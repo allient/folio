@@ -56,8 +56,8 @@
     <string name="tools_eraser_increase">Silgi çapını büyüt</string>
     <string name="tools_active_layer_only">Yalnızca etkin katman</string>
     <string name="tools_active_layer_only_hint">Kapalıyken görünür ve kilitsiz tüm katmanlarda siler.</string>
-    <string name="tools_auto_deselect_eraser">Silgiyi otomatik bırak</string>
-    <string name="tools_auto_deselect_eraser_hint">Sildikten sonra önceki kaleme döner.</string>
+    <string name="tools_auto_deselect_eraser">Sildikten sonra kaleme dön</string>
+    <string name="tools_auto_deselect_eraser_hint">Silgiyi kaldırdığınızda önceki kaleminiz yeniden seçilir.</string>
     <string name="tools_erase_current_layer">Geçerli katmanı sil</string>
     <string name="tools_erase_all_layers">Tüm katmanları sil</string>
     <string name="tools_erase_note">Şablonlar korunur. Temizleme işlemleri geri alınabilir.</string>

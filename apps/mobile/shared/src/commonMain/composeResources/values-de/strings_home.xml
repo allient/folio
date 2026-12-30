@@ -569,6 +569,10 @@
     <string name="custom_template_cancel">Abbrechen</string>
     <string name="custom_template_delete_named">%1$s löschen</string>
     <string name="new_canvas_caption">Unendliche Leinwand · %1$s</string>
+    <string name="new_canvas_caption_endless">Endlose Seite · %1$s</string>
+    <string name="new_canvas_growth">Wie sie wächst</string>
+    <string name="new_canvas_every_way">In alle Richtungen</string>
+    <string name="new_canvas_downward">Nach unten, feste Breite</string>
     <string name="new_canvas_tab_paper">Papier</string>
     <string name="new_canvas_preview">Vorschau der neuen Leinwand</string>
     <string name="paper_light_grey">Hellgrau</string>
@@ -644,4 +648,12 @@
     <string name="library_show_inside">Inhalt von %1$s anzeigen</string>
     <string name="library_hide_inside">Inhalt von %1$s ausblenden</string>
     <string name="library_column_size">Größe</string>
+    <string name="prefs_dark_background_title">Dunkler Hintergrund</string>
+    <string name="prefs_dark_background_detail">Die Hintergrundfarbe im dunklen Design.</string>
+    <string name="dark_background_default">Folio</string>
+    <string name="dark_background_black">Schwarz</string>
+    <string name="dark_background_gray">Dunkelgrau</string>
+    <string name="dark_background_charcoal">Anthrazit</string>
+    <string name="dark_background_green">Grün</string>
+    <string name="dark_background_custom">Eigene Farbe…</string>
 </resources>

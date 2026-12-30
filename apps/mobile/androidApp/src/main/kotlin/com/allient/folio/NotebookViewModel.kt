@@ -354,6 +354,29 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
         }
     }
 
+    /** A backup of the whole library opened from another app, waiting for the person's word ([answerBackupOffer]). */
+    internal var backupOffer: Uri? by mutableStateOf(null)
+        private set
+
+    /**
+     * A Folio file opened from another app (a tap in a file manager). A note comes in at once, as with + → Import; a backup of
+     * the whole library brings copies of every note, so it is asked first.
+     */
+    fun openArchive(uri: Uri) {
+        worker.execute {
+            val library = files.backupArchiveType(uri) == "library"
+            postMain { if (library) backupOffer = uri else importDocument(uri) }
+        }
+    }
+
+    fun answerBackupOffer(restore: Boolean) {
+        onMain {
+            val uri = backupOffer ?: return@onMain
+            backupOffer = null
+            if (restore) importLibraryDocument(uri)
+        }
+    }
+
     /** The password for [libraryPasswordPrompt]'s backup; null leaves it closed. */
     fun answerLibraryPassword(password: String?) {
         onMain {

@@ -29,6 +29,8 @@
     <string name="app_lock_open">अनलॉक करें</string>
     <string name="app_lock_needs_title">पहले स्क्रीन लॉक सेट करें</string>
     <string name="app_lock_needs_text">Folio इस डिवाइस के फ़िंगरप्रिंट, चेहरे, PIN, पैटर्न या पासवर्ड से खुलता है, और अभी इनमें से कुछ भी सेट नहीं है।</string>
+    <string name="restore_offer_title">यह बैकअप पुनर्स्थापित करें?</string>
+    <string name="restore_offer_text">इसके नोट और फ़ोल्डर आपकी लाइब्रेरी में प्रतियों के रूप में जुड़ेंगे। आपके मौजूदा नोट न बदलेंगे, न हटेंगे।</string>
     <string name="restore_password_title">इस बैकअप पर पासवर्ड है</string>
     <string name="restore_password_label">बैकअप पासवर्ड</string>
     <string name="restore_password_open">पुनर्स्थापित करें</string>

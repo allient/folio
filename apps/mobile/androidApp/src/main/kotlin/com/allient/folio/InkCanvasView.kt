@@ -302,7 +302,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         val top = box.top * zoomValue + panY; val bottom = box.bottom * zoomValue + panY
         if (right > width - margin) panX -= right - width + margin else if (left < margin) panX += margin - left
         if (bottom > height - margin) panY -= bottom - height + margin else if (top < margin) panY += margin - top
-        onZoomChanged(zoomValue); postInvalidateOnAnimation()
+        constrainPan(); onZoomChanged(zoomValue); postInvalidateOnAnimation()
     }
     private val lift = DragLift()
     private val lifting get() = dragBaseline != null || connect.pending
@@ -443,7 +443,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     var layers: List<InkLayer> = listOf(InkLayer(id = "ink", name = "Layer 1"))
         set(value) { if (field != value) { finishGesture(); resetFrontInk(); field = value; contentChanged() } }
     var template: String = "blank"
-        set(value) { if (field != value) { field = value; contentChanged() } }
+        set(value) { if (field != value) { field = value; endlessPage = com.allient.folio.InfinitePaper.fixedWidth(value); updateBaseZoom(); contentChanged() } }
     /** The page's colour ([NotebookPage.paperColor]). */
     var paperColor: String = ""
         set(value) { if (field != value) { field = value; contentChanged() } }
@@ -511,13 +511,13 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 if (blockHandle in setOf(1, 2, 5)) right = (right + dx).coerceAtLeast(left + .04f)
                 if (blockHandle in setOf(0, 1, 6)) top = (top + dy).coerceAtMost(bottom - .03f)
                 if (blockHandle in setOf(2, 3, 7)) bottom = (bottom + dy).coerceAtLeast(top + .03f)
-                if (!infiniteCanvas) { left = left.coerceAtLeast(0f); top = top.coerceAtLeast(0f); right = right.coerceAtMost(1f); bottom = bottom.coerceAtMost(1f) }
+                if (!boundless) { left = left.coerceAtLeast(0f); top = top.coerceAtLeast(0f); right = right.coerceAtMost(1f); if (!endlessPage) bottom = bottom.coerceAtMost(1f) }
                 scaleX = (right - left) / b.width; scaleY = (bottom - top) / b.height; originX = b.x; originY = b.y
                 shiftX = left - b.x; shiftY = top - b.y
                 b.copy(x = left, y = top, width = right - left, height = bottom - top)
             } else {
-                val nx = if (infiniteCanvas) b.x + dx else (b.x + dx).coerceIn(0f, (1f - b.width).coerceAtLeast(0f))
-                val ny = if (infiniteCanvas) b.y + dy else (b.y + dy).coerceIn(0f, (1f - b.height).coerceAtLeast(0f))
+                val nx = if (boundless) b.x + dx else (b.x + dx).coerceIn(0f, (1f - b.width).coerceAtLeast(0f))
+                val ny = if (boundless) b.y + dy else if (endlessPage) (b.y + dy).coerceAtLeast(0f) else (b.y + dy).coerceIn(0f, (1f - b.height).coerceAtLeast(0f))
                 shiftX = nx - b.x; shiftY = ny - b.y
                 b.copy(x = nx, y = ny)
             }
@@ -733,6 +733,14 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     var onSelectionChanged: (Set<String>) -> Unit = {}
     var onZoomChanged: (Float) -> Unit = {}
     var infiniteCanvas: Boolean = false
+    /** An endless page ([InfinitePaper.fixedWidth]): an infinite canvas with a page's two sides and its top. */
+    internal var endlessPage: Boolean = false
+        private set
+    /** Growing every way: nothing holds what is on it. */
+    private val boundless: Boolean get() = infiniteCanvas && !endlessPage
+    private fun keepX(x: Float) = if (boundless) x else x.coerceIn(0f, 1f)
+    private fun keepY(y: Float) = if (boundless) y else if (endlessPage) y.coerceAtLeast(0f) else y.coerceIn(0f, 1f)
+    private fun onPaper(p: Offset) = boundless || (p.x in 0f..1f && p.y >= 0f && (endlessPage || p.y <= 1f))
     var onAddPin: (Offset) -> Unit = {}
     /** When positive, a page is `width * documentAspect` tall instead of filling the view, so a second, differently sized view maps ink uniformly. */
     var documentAspect: Float = 0f
@@ -764,7 +772,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     /** The zoom of the default view: 1, or less when [pageWidthPx] keeps the page narrower than the view. */
     private var baseZoom = 1f
     private fun updateBaseZoom() {
-        val next = if (pageWidthPx > 0 && !infiniteCanvas && width > 0) (pageWidthPx.toFloat() / width).coerceIn(.05f, 1f) else 1f
+        val next = if (pageWidthPx > 0 && !boundless && width > 0) (pageWidthPx.toFloat() / width).coerceIn(.05f, 1f) else 1f
         // Follow the new default only while the user is on the old one, so a zoom they chose is kept.
         if (kotlin.math.abs(zoomValue - baseZoom) < .001f) zoomValue = next
         baseZoom = next
@@ -796,9 +804,9 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         onZoomChanged(zoomValue); postInvalidateOnAnimation()
     }
     private fun clampZoomWindow(box: RectF): RectF {
-        if (infiniteCanvas) return box
+        if (boundless) return box
         val w = box.width().coerceIn(.08f, 1f); val h = w * zoomWindowRatio
-        val left = box.left.coerceIn(0f, (1f - w).coerceAtLeast(0f)); val top = box.top.coerceIn(0f, (1f - h).coerceAtLeast(0f))
+        val left = box.left.coerceIn(0f, (1f - w).coerceAtLeast(0f)); val top = if (endlessPage) box.top.coerceAtLeast(0f) else box.top.coerceIn(0f, (1f - h).coerceAtLeast(0f))
         return RectF(left, top, left + w, top + h)
     }
     private fun handleZoomWindowTouch(event: MotionEvent): Boolean {
@@ -979,11 +987,11 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             3 -> GroupMotion(groupPivot.x, groupPivot.y, radians = kotlin.math.atan2(py - groupPivot.y, px - groupPivot.x) - groupStartAngle)
             else -> {
                 var dx = px - groupStart.x; var dy = py - groupStart.y
-                if (!infiniteCanvas) {
+                if (!boundless) {
                     // The whole group stays on the page, whatever its shape.
                     val lowX = -groupStartBounds.left; val highX = width - groupStartBounds.right
                     val lowY = -groupStartBounds.top; val highY = documentHeight - groupStartBounds.bottom
-                    dx = dx.coerceIn(minOf(lowX, highX), maxOf(lowX, highX)); dy = dy.coerceIn(minOf(lowY, highY), maxOf(lowY, highY))
+                    dx = dx.coerceIn(minOf(lowX, highX), maxOf(lowX, highX)); dy = if (endlessPage) dy.coerceAtLeast(lowY) else dy.coerceIn(minOf(lowY, highY), maxOf(lowY, highY))
                 }
                 GroupMotion(0f, 0f, dx = dx, dy = dy)
             }
@@ -1021,7 +1029,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 if (groupGesture == 0) return false
                 val base = groupBase ?: return true
                 if (groupGesture in 1..3) {
-                    val moved = GroupSelection.apply(base, members, groupMotion(point), width.toFloat(), documentHeight.toFloat(), infiniteCanvas, ::editable)
+                    val moved = GroupSelection.apply(base, members, groupMotion(point), width.toFloat(), documentHeight.toFloat(), infiniteCanvas, endlessPage, ::editable)
                     showGroup(groupLinks?.follow(moved.strokes)?.let { (all, words) ->
                         moved.copy(strokes = all, texts = moved.texts.mapIndexed { i, text -> if (text.id in members.texts) text else words[i] })
                     } ?: moved)
@@ -1057,7 +1065,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     fun deselectObject() { group = null; selectedObjectId = null; selectedBlockId = null; onBlockSelectionChanged(null); onObjectSelectionChanged(null, false); invalidate() }
     val zoom: Float get() = zoomValue
     /** Pages stop at 25 %, or where a low, wide view shows the whole page; the infinite canvas zooms out far enough to see a whole large map (issue #11). */
-    private val minZoom: Float get() = if (infiniteCanvas) MIN_INFINITE_ZOOM else minOf(.25f, baseZoom)
+    private val minZoom: Float get() = if (boundless) MIN_INFINITE_ZOOM else minOf(.25f, baseZoom)
     private var pinchZoom: Float? = null
     /** Where the page is drawn: on whole pixels while it is drawn from a texture (not zoomed in), so its ink stays sharp (issue #33). */
     private fun drawnPan(pan: Float) = if (zoomValue <= 1.01f && pinchZoom == null) kotlin.math.round(pan) else pan
@@ -1106,7 +1114,14 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         constrainPan(); onZoomChanged(zoomValue); postInvalidateOnAnimation()
     }
     private fun constrainPan() {
-        if (infiniteCanvas) return
+        if (boundless) return
+        if (endlessPage) {
+            // Centred while it is narrower than the view, else kept between its sides; it starts at the top and has no end.
+            val pageW = width * zoomValue
+            panX = if (pageW <= width) (width - pageW) / 2f else panX.coerceIn(width - pageW, 0f)
+            panY = panY.coerceAtMost(0f)
+            return
+        }
         if (documentZoom) {
             val pageW = width * zoomValue
             panX = if (pageW <= width) (width - pageW) / 2f else panX.coerceIn(width - pageW, 0f)
@@ -1239,11 +1254,17 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         // Keep the viewport in screen coordinates. Clipping after translate/scale
         // expands the clip with the page, so panned content can paint into the rails.
         canvas.clipRect(0, 0, width, height)
-        if (infiniteCanvas) canvas.drawColor(com.allient.folio.InfinitePaper.parse(template)?.background ?: Color.WHITE)
+        if (infiniteCanvas) canvas.drawColor(if (endlessPage && width * zoomValue < width - 1f) PAGE_DESK_COLOR else com.allient.folio.InfinitePaper.parse(template)?.background ?: Color.WHITE)
         // A page smaller than the view (landscape, zoomed out) sits on a grey desk so its edges show.
         if (!infiniteCanvas && (width * zoomValue < width - 1f || documentHeight * zoomValue < height - 1f)) canvas.drawColor(if (snug) PagePaper.argb(paperColor) else PAGE_DESK_COLOR)
         canvas.translate(drawnPan(panX), drawnPan(panY)); canvas.scale(zoomValue, zoomValue)
-        if (infiniteCanvas) NotebookRenderer.drawInfinitePattern(canvas, template, width.toFloat(), -panX / zoomValue, -panY / zoomValue, (width - panX) / zoomValue, (height - panY) / zoomValue, zoomValue)
+        if (infiniteCanvas) {
+            val top = -panY / zoomValue; val bottom = (height - panY) / zoomValue
+            // An endless page has its paper between its two sides only.
+            if (endlessPage) { canvas.save(); canvas.clipRect(0f, top, width.toFloat(), bottom) }
+            NotebookRenderer.drawInfinitePattern(canvas, template, width.toFloat(), -panX / zoomValue, top, (width - panX) / zoomValue, bottom, zoomValue)
+            if (endlessPage) canvas.restore()
+        }
         // The drag is over: what it moved goes back to its place on the page.
         if (!lifting && lift.active) { cachedPage = null; contentRevision++ }
         if (!lifting) lift.clear()
@@ -1455,7 +1476,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                     pinStart = Offset(event.x, event.y)
                     // A held pen erases when it is asked to; pins are then added in Pan or by a finger that does not write.
                     val erases = holdErases && mode == CanvasMode.Write && (fingerDrawing || isStylus(event.getToolType(0)))
-                    pinPending = mode in listOf(CanvasMode.Write, CanvasMode.Pan) && !brush.eraser && !erases && blankAt(position(event.x, event.y))
+                    pinPending = mode in listOf(CanvasMode.Write, CanvasMode.Pan) && !brush.eraser && !erases && position(event.x, event.y).let { onPaper(it) && blankAt(it) }
                     if (pinPending) postDelayed(addPinRunnable, ViewConfiguration.getLongPressTimeout().toLong())
                 }
                 MotionEvent.ACTION_MOVE -> if ((Offset(event.x, event.y)-pinStart).getDistance() > ViewConfiguration.get(context).scaledTouchSlop) { pinPending = false; removeCallbacks(addPinRunnable) }
@@ -1465,7 +1486,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (mode == CanvasMode.ColorPicker) {
             if (event.actionMasked == MotionEvent.ACTION_UP) {
                 val point = position(event.x, event.y)
-                if (infiniteCanvas || (point.x in 0f..1f && point.y in 0f..1f)) {
+                if (onPaper(point)) {
                     val bitmap = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
                     try {
                         val sampleCanvas = Canvas(bitmap)
@@ -1858,7 +1879,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
      */
     private fun holdLight(point: Offset, raw: Float, eventTime: Long, rawTilt: Float): Boolean {
         if (activePoints.isEmpty() || gestureMode != CanvasMode.Write || activeBrush.eraser) { lightSamples.clear(); return false }
-        val onPage = point.x.isFinite() && point.y.isFinite() && (infiniteCanvas || (point.x in 0f..1f && point.y in 0f..1f))
+        val onPage = point.x.isFinite() && point.y.isFinite() && onPaper(point)
         val soon = lightSamples.isEmpty() || eventTime - lightSamples.first().time <= LIGHT_MS
         if (onPage && soon && raw > threshold) {
             val waiting = lightSamples.toList(); lightSamples.clear()
@@ -1893,7 +1914,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             return
         }
         if ((drawingContact && !light && (raw <= threshold || !raw.isFinite())) || !point.x.isFinite() || !point.y.isFinite() ||
-            (!infiniteCanvas && !movingSelection && (point.x !in 0f..1f || point.y !in 0f..1f))) {
+            (!movingSelection && !onPaper(point))) {
             // A faulty stylus can keep emitting MOVE after lift. Finish this drag once
             // and wait for a new contact instead of turning the remaining MOVE into a lasso.
             if (movingSelection) activePointerId = MotionEvent.INVALID_POINTER_ID
@@ -1956,10 +1977,10 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                         strokes = baseline.map { if (it.id in selectedStrokeIds && editable(it.layerId)) it.copy(points = it.points.map { p ->
                             if (stretchAxis == 1) {
                                 val nx = (stretchPivot + (p.x * width - stretchPivot) * factor) / width
-                                p.copy(x = if (infiniteCanvas) nx else nx.coerceIn(0f, 1f))
+                                p.copy(x = keepX(nx))
                             } else {
                                 val ny = (stretchPivot + (p.y * documentHeight - stretchPivot) * factor) / documentHeight
-                                p.copy(y = if (infiniteCanvas) ny else ny.coerceIn(0f, 1f))
+                                p.copy(y = keepY(ny))
                             }
                         }) else it }.let { followed(plan, it, plain = true) }
                     } else if (rotatingSelection) {
@@ -1969,7 +1990,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                             val rx = p.x * width - rotatePivot.x; val ry = p.y * documentHeight - rotatePivot.y
                             val nx = (rotatePivot.x + rx * cosine - ry * sine) / width
                             val ny = (rotatePivot.y + rx * sine + ry * cosine) / documentHeight
-                            p.copy(x = if (infiniteCanvas) nx else nx.coerceIn(0f, 1f), y = if (infiniteCanvas) ny else ny.coerceIn(0f, 1f))
+                            p.copy(x = keepX(nx), y = keepY(ny))
                         }) else it }.let { followed(plan, it, plain = true) }
                     } else if (resizingSelection) {
                         val current = Offset(point.x * width - resizePivot.x, point.y * documentHeight - resizePivot.y)
@@ -1982,17 +2003,17 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                             else resizePivot.x / (resizePivot.x - minXPx).coerceAtLeast(1f)
                         val yLimit = if (resizePivot.y <= minYPx) (documentHeight - resizePivot.y) / (maxYPx - resizePivot.y).coerceAtLeast(1f)
                             else resizePivot.y / (resizePivot.y - minYPx).coerceAtLeast(1f)
-                        val boundedScale = if (infiniteCanvas) scale else scale.coerceAtMost(minOf(xLimit, yLimit, 20f).coerceAtLeast(.1f))
+                        val boundedScale = if (boundless) scale else if (endlessPage) scale.coerceAtMost(minOf(xLimit, 20f).coerceAtLeast(.1f)) else scale.coerceAtMost(minOf(xLimit, yLimit, 20f).coerceAtLeast(.1f))
                         strokes = baseline.map { if (it.id in selectedStrokeIds && editable(it.layerId)) it.copy(
                             width = (it.width * boundedScale).coerceIn(.01f, 256f),
                             points = it.points.map { p ->
                                 val nx = (resizePivot.x + (p.x * width - resizePivot.x) * boundedScale) / width
                                 val ny = (resizePivot.y + (p.y * documentHeight - resizePivot.y) * boundedScale) / documentHeight
-                                p.copy(x = if (infiniteCanvas) nx else nx.coerceIn(0f,1f), y = if (infiniteCanvas) ny else ny.coerceIn(0f,1f))
+                                p.copy(x = keepX(nx), y = keepY(ny))
                             }) else it }.let { followed(plan, it, plain = true) }
                     } else {
-                        val boundedX = if (infiniteCanvas) dx else dx.coerceIn(-minX, 1f - maxX)
-                        val boundedY = if (infiniteCanvas) dy else dy.coerceIn(-minY, 1f - maxY)
+                        val boundedX = if (boundless) dx else dx.coerceIn(-minX, 1f - maxX)
+                        val boundedY = if (boundless) dy else if (endlessPage) dy.coerceAtLeast(-minY) else dy.coerceIn(-minY, 1f - maxY)
                         var snappedX = boundedX; var snappedY = boundedY
                         snapGuidesX = emptyList(); snapGuidesY = emptyList()
                         // Shapes line up with other shapes: edges and centres snap within 8 dp, with guide lines.
@@ -2002,7 +2023,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                                 val box = floatArrayOf((minX + boundedX) * width, (minY + boundedY) * documentHeight, (maxX + boundedX) * width, (maxY + boundedY) * documentHeight)
                                 val snap = ShapeSnap.snap(box, others, dp(8f))
                                 snappedX = boundedX + snap.dx / width; snappedY = boundedY + snap.dy / documentHeight
-                                if (!infiniteCanvas) { snappedX = snappedX.coerceIn(-minX, 1f - maxX); snappedY = snappedY.coerceIn(-minY, 1f - maxY) }
+                                if (!boundless) { snappedX = snappedX.coerceIn(-minX, 1f - maxX); snappedY = if (endlessPage) snappedY.coerceAtLeast(-minY) else snappedY.coerceIn(-minY, 1f - maxY) }
                                 snapGuidesX = snap.guidesX; snapGuidesY = snap.guidesY
                             }
                         }
@@ -2230,9 +2251,15 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (selectedObjectIsText) {
             textContent = texts.map { text ->
                 if (text.id != selectedObjectId || !editable(text.layerId)) text else {
-                    if (infiniteCanvas && !resizingTextCard) return@map text.copy(x = text.x + dx, y = text.y + dy)
+                    if (boundless && !resizingTextCard) return@map text.copy(x = text.x + dx, y = text.y + dy)
+                    if (endlessPage && !resizingTextCard) {
+                        val bounds = textBounds(text)
+                        val wide = if (text.kind == "plain") bounds.width() / width else text.boxWidth
+                        val rise = if (text.kind == "plain") (text.y - bounds.top / documentHeight).coerceAtLeast(0f) else 0f
+                        return@map text.copy(x = (text.x + dx).coerceIn(0f, (1f - wide).coerceAtLeast(0f)), y = (text.y + dy).coerceAtLeast(rise))
+                    }
                     if (resizingTextCard && text.kind != "plain") return@map text.copy(
-                        boxWidth = (text.boxWidth + dx).coerceIn(.08f, if (infiniteCanvas) 1f else (1f - text.x).coerceAtLeast(.08f)),
+                        boxWidth = (text.boxWidth + dx).coerceIn(.08f, if (boundless) 1f else (1f - text.x).coerceAtLeast(.08f)),
                         size = (text.size + dy * 22f / .055f).coerceIn(14f, 64f))
                     if (text.kind != "plain") return@map text.copy(
                         x = (text.x + dx).coerceIn(0f, (1f - text.boxWidth).coerceAtLeast(0f)),
@@ -2247,8 +2274,9 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         } else {
             imageContent = images.map { image ->
                 if (image.id != selectedObjectId || !editable(image.layerId)) image
-                else if (infiniteCanvas && !resizingImage) image.copy(x = image.x + dx, y = image.y + dy)
-                else if (resizingImage) image.copy(width = (image.width + localDelta(dx, dy, image.rotation).x).coerceIn(.02f, if (infiniteCanvas) 1f else (1f - image.x).coerceAtLeast(.02f)), height = (image.height + localDelta(dx, dy, image.rotation).y).coerceIn(.02f, if (infiniteCanvas) 1f else (1f - image.y).coerceAtLeast(.02f)))
+                else if (boundless && !resizingImage) image.copy(x = image.x + dx, y = image.y + dy)
+                else if (endlessPage && !resizingImage) image.copy(x = (image.x + dx).coerceIn(0f, (1f - image.width).coerceAtLeast(0f)), y = (image.y + dy).coerceAtLeast(0f))
+                else if (resizingImage) image.copy(width = (image.width + localDelta(dx, dy, image.rotation).x).coerceIn(.02f, if (boundless) 1f else (1f - image.x).coerceAtLeast(.02f)), height = (image.height + localDelta(dx, dy, image.rotation).y).coerceIn(.02f, if (infiniteCanvas) 1f else (1f - image.y).coerceAtLeast(.02f)))
                 else image.copy(x = (image.x + dx).coerceIn(0f, (1f - image.width).coerceAtLeast(0f)), y = (image.y + dy).coerceIn(0f, (1f - image.height).coerceAtLeast(0f)))
             }
         }
@@ -2654,10 +2682,10 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         }
         val linked = links(ids, plain = true); val before = texts
         val turned = when (action) {
-            CanvasAction.MirrorX -> InkSelection.transform(strokes, ids, flipX = true, unbounded = infiniteCanvas)
-            CanvasAction.MirrorY -> InkSelection.transform(strokes, ids, flipY = true, unbounded = infiniteCanvas)
-            CanvasAction.RotateLeft -> InkSelection.transform(strokes, ids, rotation = -90f, unbounded = infiniteCanvas)
-            else -> InkSelection.transform(strokes, ids, rotation = 90f, unbounded = infiniteCanvas)
+            CanvasAction.MirrorX -> InkSelection.transform(strokes, ids, flipX = true, unbounded = infiniteCanvas, fixedWidth = endlessPage)
+            CanvasAction.MirrorY -> InkSelection.transform(strokes, ids, flipY = true, unbounded = infiniteCanvas, fixedWidth = endlessPage)
+            CanvasAction.RotateLeft -> InkSelection.transform(strokes, ids, rotation = -90f, unbounded = infiniteCanvas, fixedWidth = endlessPage)
+            else -> InkSelection.transform(strokes, ids, rotation = 90f, unbounded = infiniteCanvas, fixedWidth = endlessPage)
         }
         val (followed, words) = linked.follow(turned)
         changePage(followed, words, selectedStrokeIds)

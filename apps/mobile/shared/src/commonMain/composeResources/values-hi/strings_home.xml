@@ -569,6 +569,10 @@
     <string name="custom_template_cancel">रद्द करें</string>
     <string name="custom_template_delete_named">%1$s हटाएँ</string>
     <string name="new_canvas_caption">अनंत कैनवास · %1$s</string>
+    <string name="new_canvas_caption_endless">अंतहीन पेज · %1$s</string>
+    <string name="new_canvas_growth">कैसे बढ़ता है</string>
+    <string name="new_canvas_every_way">हर दिशा में</string>
+    <string name="new_canvas_downward">नीचे की ओर, तय चौड़ाई</string>
     <string name="new_canvas_tab_paper">कागज़</string>
     <string name="new_canvas_preview">नए कैनवास का पूर्वावलोकन</string>
     <string name="paper_light_grey">हल्का स्लेटी</string>
@@ -644,4 +648,12 @@
     <string name="library_show_inside">%1$s की सामग्री दिखाएँ</string>
     <string name="library_hide_inside">%1$s की सामग्री छिपाएँ</string>
     <string name="library_column_size">आकार</string>
+    <string name="prefs_dark_background_title">गहरी पृष्ठभूमि</string>
+    <string name="prefs_dark_background_detail">गहरी थीम की पृष्ठभूमि का रंग।</string>
+    <string name="dark_background_default">Folio</string>
+    <string name="dark_background_black">काला</string>
+    <string name="dark_background_gray">गहरा स्लेटी</string>
+    <string name="dark_background_charcoal">चारकोल</string>
+    <string name="dark_background_green">हरा</string>
+    <string name="dark_background_custom">अपना रंग…</string>
 </resources>

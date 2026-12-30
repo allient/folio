@@ -29,6 +29,8 @@
     <string name="app_lock_open">Unlock</string>
     <string name="app_lock_needs_title">Set a screen lock first</string>
     <string name="app_lock_needs_text">Folio opens with the fingerprint, face, PIN, pattern or password of this device, and it has none yet.</string>
+    <string name="restore_offer_title">Restore this backup?</string>
+    <string name="restore_offer_text">Its notes and folders are added to your library as copies. Nothing you have is changed or deleted.</string>
     <string name="restore_password_title">This backup has a password</string>
     <string name="restore_password_label">Backup password</string>
     <string name="restore_password_open">Restore</string>

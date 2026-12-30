@@ -82,7 +82,7 @@ internal class NoteAssist(private val context: Context, private val resources: R
     /** Text chosen on a website becomes a text box in the middle of what is on the screen. A long one takes time to lay out. */
     fun addText(text: String, complete: Boolean) {
         val layer = host.layer() ?: return
-        val canvas = host.canvas(); val infinite = host.note().infiniteCanvas; val page = host.page()
+        val canvas = host.canvas(); val page = host.page(); val infinite = host.note().infiniteCanvas && !InfinitePaper.fixedWidth(page.template)
         val shape = canvas?.pageShape ?: 1.6f; val (x, y) = canvas?.shownCenter()?.let { it.x to it.y } ?: (.5f to .5f)
         scope.launch {
             val (box, fits) = withContext(Dispatchers.Default) { webTextBox(text, page, layer, infinite, shape, x, y) }
@@ -179,7 +179,7 @@ internal class NoteAssist(private val context: Context, private val resources: R
         // A word can be written over several layers: with one of them locked or hidden, it stays whole.
         if (!(word.typed?.let { listOf(it.layerId) } ?: word.strokes.mapNotNull { ink[it.id]?.layerId }.distinct()).all(host.editable)) { host.say(resources.getString(R.string.editor_error_choose_layer)); return }
         val others = found.orEmpty().filterNot { it === word }
-        val (changed, letters, rest) = InkSpelling.replace(context, page, word, suggestion, others, host.note().infiniteCanvas, host.canvas()?.pageShape ?: 1.6f)
+        val (changed, letters, rest) = InkSpelling.replace(context, page, word, suggestion, others, host.note().infiniteCanvas && !InfinitePaper.fixedWidth(page.template), host.canvas()?.pageShape ?: 1.6f)
         host.written(letters)
         host.apply(changed)
         found = rest

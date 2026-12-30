@@ -60,7 +60,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - In the page manager, tap **Select** (or long-press a page) to delete several pages at once.
 - Save or share only some pages as a PDF: **Share → Choose pages for a PDF…**, or select them in the page manager.
 - Open a PDF or EPUB as a notebook (**+ → Import as notebook** (PDF, EPUB, Word, PowerPoint)) to write on its pages. A PDF page becomes a picture; an EPUB becomes pages of typed text (images and styling are left out), each chapter starting on a new page.
-- An infinite canvas with pins and a minimap.
+- An infinite canvas with pins and a minimap, or an endless page that grows downward.
 - Layers, lasso, shapes, fill, text, tables, stickers, sticky notes, images, a ruler, a zoom window and voice notes.
 - Hold the pen still at the end of a line or shape to make it neat, and, if you turn it on, scribble over writing to erase it. **Straight highlighter** turns highlighter marks into straight lines with round ends.
 - Light and dark themes (Preferences → Appearance → Theme), following the device by default.

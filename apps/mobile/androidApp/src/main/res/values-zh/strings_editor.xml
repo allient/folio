@@ -542,4 +542,6 @@
     <string name="lecture_silent">此录音中没有听到话语。</string>
     <string name="lecture_stopped_early">在结束前停止了。已写下的内容会保留。</string>
     <string name="lecture_failed">无法转写录音。请保持 Folio 打开并联网以下载语音模型，然后重试。</string>
+    <string name="finger_taps_two">双指双击</string>
+    <string name="finger_taps_three">三指双击</string>
 </resources>

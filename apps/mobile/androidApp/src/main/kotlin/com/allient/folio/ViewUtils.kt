@@ -1,5 +1,6 @@
 package com.allient.folio
 
+import androidx.compose.ui.graphics.toArgb
 import android.os.Build
 
 import android.content.Context
@@ -117,12 +118,11 @@ internal class PinchListAnchor(private val state: androidx.compose.foundation.la
 @androidx.compose.runtime.Composable
 internal fun ThemedWindow(dark: Boolean) {
     val window = (androidx.compose.ui.platform.LocalContext.current as? android.app.Activity)?.window ?: return
-    androidx.compose.runtime.LaunchedEffect(window, dark) {
-        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(if (dark) DARK_WINDOW else LIGHT_WINDOW))
+    androidx.compose.runtime.LaunchedEffect(window, dark, FolioColors.darkBackground) {
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(if (dark) FolioColors.darkBackground.toArgb() else LIGHT_WINDOW))
         androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
     }
 }
 
 // As folio_window in colors.xml: named by theme, since the resource follows the device.
 private const val LIGHT_WINDOW = 0xFFECEEEF.toInt()
-private const val DARK_WINDOW = 0xFF17191B.toInt()

@@ -58,6 +58,13 @@ private fun label(res: StringResource?, fallback: String) = res?.let { stringRes
     "dark" -> stringResource(Res.string.theme_dark)
     else -> stringResource(Res.string.theme_system)
 }
+@Composable internal fun darkBackgroundName(id: String): String = when (id) {
+    "black" -> stringResource(Res.string.dark_background_black)
+    "gray" -> stringResource(Res.string.dark_background_gray)
+    "charcoal" -> stringResource(Res.string.dark_background_charcoal)
+    "green" -> stringResource(Res.string.dark_background_green)
+    else -> stringResource(Res.string.dark_background_default)
+}
 @Composable internal fun sortName(id: String): String = label(sortLabelRes(id), HomeSort.all.firstOrNull { it.first == id }?.second ?: id)
 @Composable internal fun folderStyleName(id: String): String = label(folderStyleRes(id), id)
 @Composable internal fun folderColorName(id: String): String = label(folderColorRes(id), id.replaceFirstChar { it.uppercase() })

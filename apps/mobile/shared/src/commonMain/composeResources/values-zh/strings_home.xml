@@ -552,6 +552,10 @@
     <string name="custom_template_cancel">取消</string>
     <string name="custom_template_delete_named">删除%1$s</string>
     <string name="new_canvas_caption">无限画布 · %1$s</string>
+    <string name="new_canvas_caption_endless">无尽页面 · %1$s</string>
+    <string name="new_canvas_growth">延伸方式</string>
+    <string name="new_canvas_every_way">向各个方向</string>
+    <string name="new_canvas_downward">向下延伸，宽度固定</string>
     <string name="new_canvas_tab_paper">纸张</string>
     <string name="new_canvas_preview">新画布预览</string>
     <string name="paper_light_grey">浅灰</string>
@@ -627,4 +631,12 @@
     <string name="library_show_inside">显示“%1$s”中的内容</string>
     <string name="library_hide_inside">隐藏“%1$s”中的内容</string>
     <string name="library_column_size">大小</string>
+    <string name="prefs_dark_background_title">深色背景</string>
+    <string name="prefs_dark_background_detail">深色主题的背景颜色。</string>
+    <string name="dark_background_default">Folio</string>
+    <string name="dark_background_black">黑色</string>
+    <string name="dark_background_gray">深灰</string>
+    <string name="dark_background_charcoal">炭灰</string>
+    <string name="dark_background_green">绿色</string>
+    <string name="dark_background_custom">自定义颜色…</string>
 </resources>

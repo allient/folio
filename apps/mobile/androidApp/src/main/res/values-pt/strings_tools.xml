@@ -56,8 +56,8 @@
     <string name="tools_eraser_increase">Aumentar o diâmetro da borracha</string>
     <string name="tools_active_layer_only">Somente a camada ativa</string>
     <string name="tools_active_layer_only_hint">Desativado, apaga em todas as camadas visíveis e desbloqueadas.</string>
-    <string name="tools_auto_deselect_eraser">Desmarcar a borracha</string>
-    <string name="tools_auto_deselect_eraser_hint">Volta ao pincel anterior depois de apagar.</string>
+    <string name="tools_auto_deselect_eraser">Voltar à caneta depois de apagar</string>
+    <string name="tools_auto_deselect_eraser_hint">Ao levantar a borracha, a caneta que você usava volta.</string>
     <string name="tools_erase_current_layer">Apagar camada atual</string>
     <string name="tools_erase_all_layers">Apagar todas as camadas</string>
     <string name="tools_erase_note">Os modelos são mantidos. É possível desfazer a limpeza.</string>

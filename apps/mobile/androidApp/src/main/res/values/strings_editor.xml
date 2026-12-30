@@ -551,4 +551,6 @@
     <string name="lecture_silent">No words were heard in this recording.</string>
     <string name="lecture_stopped_early">It stopped before the end. What was written so far is kept.</string>
     <string name="lecture_failed">The recording could not be written out. Keep Folio open and connected to download the speech model, then try again.</string>
+    <string name="finger_taps_two">Double-tap with two fingers</string>
+    <string name="finger_taps_three">Double-tap with three fingers</string>
 </resources>

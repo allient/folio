@@ -26,31 +26,45 @@ object FolioColors {
     /** True while the dark theme is showing. */
     var dark by mutableStateOf(false)
 
+    /** The dark theme's background ([DarkBackground]). [FolioTheme] sets it with [dark]. */
+    var darkBackground by mutableStateOf(DarkBackground.Folio)
+
     private fun pick(light: Long, dark: Long) = Color(if (this.dark) dark else light)
+
+    /** A surface or line: [dark] on Folio's own background, and on another one the same [step] towards white (or, below 0, black). */
+    private fun rise(light: Long, dark: Long, step: Float): Color {
+        if (!this.dark || darkBackground == DarkBackground.Folio) return pick(light, dark)
+        // On black the same steps can hardly be told apart, so they grow as the background gets darker.
+        val brightest = maxOf(darkBackground.red, darkBackground.green, darkBackground.blue)
+        val more = 1f + .8f * (1f - brightest / .1f).coerceIn(0f, 1f)
+        // Nothing is darker than black: there, what lies below the background rises instead.
+        if (step < 0f) return if (brightest < .04f) lerp(darkBackground, Color.White, .11f) else lerp(darkBackground, Color.Black, -step)
+        return lerp(darkBackground, Color.White, step * more)
+    }
 
     // Only paper is white. Everything around it is one neutral grey desk (charcoal in the dark theme), so pages, covers and
     // pens carry the colour. The accent is lifted a little in the dark theme so sage reads on it.
 
     // ---- Surfaces
     /** Screen background (the library, preferences, the area behind sheets). */
-    val Background: Color get() = pick(0xFFECEEEF, 0xFF17191B)
+    val Background: Color get() = rise(0xFFECEEEF, 0xFF17191B, 0f)
     /** The page of a tab on a wide screen, set into the [Background] that the rail and the header share. Not quite white: paper has to stand out on it. */
-    val Sheet: Color get() = pick(0xFFF8F9FA, 0xFF1F2225)
+    val Sheet: Color get() = rise(0xFFF8F9FA, 0xFF1F2225, 0.034f)
     /** Sidebar and navigation backgrounds. */
-    val Sidebar: Color get() = pick(0xFFECEEEF, 0xFF17191B)
+    val Sidebar: Color get() = rise(0xFFECEEEF, 0xFF17191B, 0f)
     /** Cards, sheets, dialogs, panels, menus: white in the light theme, a lighter charcoal in the dark one. */
-    val Surface: Color get() = if (dark) Color(0xFF232629) else Color.White
+    val Surface: Color get() = rise(0xFFFFFFFF, 0xFF232629, .052f)
     /** A panel one step above [Surface] (a field, a chip, a pressed row). */
-    val SurfaceRaised: Color get() = pick(0xFFF3F4F5, 0xFF2B2E31)
+    val SurfaceRaised: Color get() = rise(0xFFF3F4F5, 0xFF2B2E31, 0.086f)
     /** The tile behind a folder, book or template thumbnail. */
-    val Tile: Color get() = pick(0xFFDEE2E4, 0xFF2B2E31)
+    val Tile: Color get() = rise(0xFFDEE2E4, 0xFF2B2E31, 0.086f)
     /** Tint of the accent used for selected rows and soft buttons when the preset's own tint is not at hand. */
-    val AccentSoft: Color get() = pick(0xFFE3EFEA, 0xFF213B35)
+    val AccentSoft: Color get() = if (dark && darkBackground != DarkBackground.Folio) lerp(Surface, Color(0xFF2F7A68), .28f) else pick(0xFFE3EFEA, 0xFF213B35)
     /** The grey desk around a notebook page (the page itself is never this). */
-    val Desk: Color get() = pick(0xFFECEEEF, 0xFF17191B)
+    val Desk: Color get() = rise(0xFFECEEEF, 0xFF17191B, 0f)
 
     /** A chosen row or a pressed key set into the desk. */
-    val Well: Color get() = pick(0xFFDDE1E2, 0xFF0F1112)
+    val Well: Color get() = rise(0xFFDDE1E2, 0xFF0F1112, -0.35f)
     /** The marker yellow that means "you are here": the page a book is open at, the minute a session is in. Paper, so the same in both themes. */
     val Marker = Color(0xFFFFD43B)
     val OnMarker = Color(0xFF1E2B28)
@@ -67,24 +81,24 @@ object FolioColors {
     /** The outline of the pen glyphs. */
     val ToolEdge: Color get() = pick(0xFF303432, 0xFFF0F1F1)
     /** The canvas holder the pens stand in: its top, its front, its holes and its edge. */
-    val HolderTop: Color get() = pick(0xFFF8F9F9, 0xFF43484C)
-    val HolderFront: Color get() = pick(0xFFE6E9EA, 0xFF33373A)
-    val HolderHole: Color get() = pick(0xFFAEB6B9, 0xFF121415)
-    val HolderEdge: Color get() = pick(0xFFC9CFD1, 0xFF565C60)
+    val HolderTop: Color get() = rise(0xFFF8F9F9, 0xFF43484C, 0.19f)
+    val HolderFront: Color get() = rise(0xFFE6E9EA, 0xFF33373A, 0.12f)
+    val HolderHole: Color get() = rise(0xFFAEB6B9, 0xFF121415, -0.2f)
+    val HolderEdge: Color get() = rise(0xFFC9CFD1, 0xFF565C60, 0.27f)
 
     // ---- Lines
-    val Hairline: Color get() = pick(0xFFDADEE0, 0xFF33373A)
+    val Hairline: Color get() = rise(0xFFDADEE0, 0xFF33373A, 0.12f)
     /** Borders stronger than [Hairline]. */
-    val Line: Color get() = pick(0xFFBFC6C8, 0xFF4A4F53)
+    val Line: Color get() = rise(0xFFBFC6C8, 0xFF4A4F53, 0.22f)
     /** Dividers and outlines in the editor and reader chrome. */
-    val ChromeLine: Color get() = pick(0xFFDADEE0, 0xFF33373A)
+    val ChromeLine: Color get() = rise(0xFFDADEE0, 0xFF33373A, 0.12f)
 
     /** The thin ring that shows where a colour swatch ends. */
     val SwatchLine: Color get() = pick(0xFF9A9AA0, 0xFF868C90)
     /** The ring of the chosen colour swatch: blue, so it is told from any ink. */
     val SwatchChosen: Color get() = pick(0xFF1976D2, 0xFF7DB6F2)
     /** The frame of a page on the desk, and the darker one of Page boundary line. */
-    val PageFrame: Color get() = pick(0xFFBFC6C8, 0xFF4A4F53)
+    val PageFrame: Color get() = rise(0xFFBFC6C8, 0xFF4A4F53, 0.22f)
     val PageFrameStrong: Color get() = pick(0xFF8E8E8E, 0xFF868C90)
 
     // ---- Accent

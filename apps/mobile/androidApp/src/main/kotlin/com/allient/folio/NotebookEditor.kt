@@ -378,7 +378,7 @@ internal fun NotebookEditor(
     var drawingViewportHeightPx by remember { mutableIntStateOf(0) }
     // The mini browser beside the note takes a part of the screen too.
     val web = rememberWebPanel(preferences)
-    val pageFrame = rememberPageFrame(preferences, notebook.widePageAspect, notebook.infiniteCanvas, focusMode, inSplitView || web.split, drawingViewportWidthPx, drawingViewportHeightPx)
+    val pageFrame = rememberPageFrame(preferences, notebook.widePageAspect, notebook.infiniteCanvas, focusMode, inSplitView || web.split, drawingViewportWidthPx, drawingViewportHeightPx, endlessPage = InfinitePaper.fixedWidth(page.template))
     val pageAspect = pageFrame.aspect
     // Zoom → Fit replaces the usual width by the one that shows the whole page, or fills the view.
     val pageFit = remember { PageFitChoice(preferences) }
@@ -392,11 +392,13 @@ internal fun NotebookEditor(
     var pinName by remember { mutableStateOf("") }
     var pinMenu by remember { mutableStateOf<String?>(null) }
     val initialPin = remember(notebook.id) { notebook.pins.firstOrNull { it.id == notebook.lastViewedPageId } }
+    // An infinite canvas with a page's width: it grows downward only.
+    val endlessPage = notebook.infiniteCanvas && InfinitePaper.fixedWidth(page.template)
     var canvasOpeningZoom by remember { mutableFloatStateOf(preferences.getFloat("canvas-opening-zoom", 1f)) }
     LaunchedEffect(canvas, initialPin?.id) {
         val view = canvas ?: return@LaunchedEffect
         if (initialPin != null) view.jumpTo(initialPin.x, initialPin.y, initialPin.zoom)
-        else if (notebook.infiniteCanvas && canvasOpeningZoom != 1f) view.post { view.setZoom(canvasOpeningZoom) }
+        else if (notebook.infiniteCanvas && !endlessPage && canvasOpeningZoom != 1f) view.post { view.setZoom(canvasOpeningZoom) }
     }
 
     LaunchedEffect(threshold, pressureCurve, pressureCurveEnabled, velocityCurveEnabled, velocityCurve, tiltCurveEnabled, tiltCurve, profileName, fingerDrawing, railOnRight, toolsAtSide) {
@@ -890,6 +892,7 @@ internal fun NotebookEditor(
         val height = (width * cw * aspect / documentHeight).coerceIn(.04f, 1f)
         var x = viewportCenterX - width / 2f; var y = viewportCenterY - height / 2f
         if (!notebook.infiniteCanvas) { x = x.coerceIn(0f, (1f - width).coerceAtLeast(0f)); y = y.coerceIn(0f, (1f - height).coerceAtLeast(0f)) }
+        else if (endlessPage) { x = x.coerceIn(0f, (1f - width).coerceAtLeast(0f)); y = y.coerceAtLeast(0f) }
         return android.graphics.RectF(x, y, x + width, y + height)
     }
     /** A z just in front of the active layer's items under the ink, so a new sticker or note lands on top of them. */
@@ -1047,7 +1050,7 @@ internal fun NotebookEditor(
     fun transformSelection(scale: Float = 1f, rotation: Float = 0f, flipX: Boolean = false, flipY: Boolean = false) {
         canvas?.flushInput()
         val ids = page.strokes.filter { it.id in selectedIds && editableLayer(it.layerId) }.map { it.id }.toSet()
-        applyPage(page.copy(strokes = InkSelection.transform(page.strokes, ids, scale, rotation, flipX, flipY, unbounded = notebook.infiniteCanvas)))
+        applyPage(page.copy(strokes = InkSelection.transform(page.strokes, ids, scale, rotation, flipX, flipY, unbounded = notebook.infiniteCanvas, fixedWidth = endlessPage)))
     }
     /** Rotates or mirrors the selected image or plain text box. */
     fun transformObject(rotation: Float = 0f, flipX: Boolean = false, flipY: Boolean = false) {
@@ -1063,7 +1066,7 @@ internal fun NotebookEditor(
         val layer = page.layers.firstOrNull { it.id == activeLayer }
         if (layer?.locked == true || layer?.visible == false) { message = resources.getString(R.string.editor_error_choose_layer); return }
         if (!objectClipboard.isEmpty()) {
-            val copies = objectClipboard.pasted(activeLayer, frontUnderInk(), notebook.infiniteCanvas)
+            val copies = objectClipboard.pasted(activeLayer, frontUnderInk(), notebook.infiniteCanvas, endlessPage)
             applyPage(page.copy(images = page.images + copies.images, texts = page.texts + copies.texts, strokes = page.strokes + copies.strokes, blocks = page.blocks + copies.blocks))
             // Several pieces stay together as a group; one is selected on its own, ready to move, resize or rotate.
             if (copies.size > 1) {
@@ -1078,7 +1081,7 @@ internal fun NotebookEditor(
         }
         val points = clipboard.flatMap { it.points }
         if (points.isEmpty()) return
-        val dx = if (notebook.infiniteCanvas) .03f else minOf(.03f, 1f - points.maxOf { it.x }).coerceAtLeast(0f)
+        val dx = if (notebook.infiniteCanvas && !endlessPage) .03f else minOf(.03f, 1f - points.maxOf { it.x }).coerceAtLeast(0f)
         val dy = if (notebook.infiniteCanvas) .03f else minOf(.03f, 1f - points.maxOf { it.y }).coerceAtLeast(0f)
         val copies = clipboard.map { it.copy(id = UUID.randomUUID().toString(), layerId = activeLayer, points = it.points.map { p -> p.copy(x = p.x + dx, y = p.y + dy) }) }
         applyPage(page.copy(strokes = page.strokes + copies)); selectedIds = copies.map { it.id }.toSet(); mode = CanvasMode.Lasso
@@ -1310,9 +1313,9 @@ internal fun NotebookEditor(
                 }
             }
             "zoom" -> {
-                ZoomControls(zoom, if (notebook.infiniteCanvas) MIN_INFINITE_ZOOM else .25f,
-                    if (notebook.infiniteCanvas) CanvasZoomLevels else PageZoomLevels) { canvas?.setZoom(it) }
-                if (notebook.infiniteCanvas) {
+                ZoomControls(zoom, if (notebook.infiniteCanvas && !endlessPage) MIN_INFINITE_ZOOM else .25f,
+                    if (notebook.infiniteCanvas && !endlessPage) CanvasZoomLevels else PageZoomLevels) { canvas?.setZoom(it) }
+                if (notebook.infiniteCanvas && !endlessPage) {
                     // Issue #14: the zoom every canvas opens at (unless it opens on a pin), saved in the editor preferences.
                     HorizontalDivider(Modifier.padding(top = 6.dp), color = ChromeLine)
                     Text(stringResource(R.string.editor_canvas_opening_zoom), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = ChromeInk)
@@ -1375,6 +1378,7 @@ internal fun NotebookEditor(
                 ToolToggle(stringResource(R.string.editor_write_with_finger), "", fingerDrawing, { fingerDrawing = it })
                 ToolToggle(stringResource(R.string.editor_touch_zoom), "", pinchToZoom, { pinchToZoom = it })
                 ToolToggle(stringResource(R.string.editor_swipe_pages), "", horizontalPageSwipe, { horizontalPageSwipe = it })
+                FingerTapSettings(penButtons, { penButtons = it })
                 ToolToggle(stringResource(R.string.editor_long_press_select), "", longPressSelectEnabled, { longPressSelectEnabled = it })
                 ToolToggle(stringResource(R.string.editor_hold_for_shapes), stringResource(R.string.editor_hold_for_shapes_detail), holdForShapes, { holdForShapes = it })
                 HoldGestureSettings(holds, holdForShapes) { holds = it }
@@ -1659,7 +1663,7 @@ internal fun NotebookEditor(
                 "to text" -> {
                     val strokes = page.strokes.filter { it.id in selectedIds && editableLayer(it.layerId) }
                     fun textBox(text: String, below: Boolean, choice: FontChoice) =
-                        handwritingTextBox(context, strokes, text, below, choice, notebook.infiniteCanvas, canvas?.pageShape ?: 1.6f)
+                        handwritingTextBox(context, strokes, text, below, choice, notebook.infiniteCanvas && !endlessPage, canvas?.pageShape ?: 1.6f)
                     ConvertToTextPanel(strokes, page.paperColor,
                         onReplace = { text, choice, asInk ->
                             canvas?.flushInput()
@@ -1676,7 +1680,7 @@ internal fun NotebookEditor(
                             val width = (points.maxOf { it.x } - left).coerceIn(.4f, 1f)
                             val lines = text.count { it == '\n' } + 1
                             val height = ((lines * 12f * 1.35f + 24f) / 600f / (canvas?.pageShape ?: 1.6f)).coerceIn(.05f, 1f)
-                            val x = if (notebook.infiniteCanvas) left else left.coerceIn(0f, 1f - width)
+                            val x = if (notebook.infiniteCanvas && !endlessPage) left else left.coerceIn(0f, 1f - width)
                             val y = if (notebook.infiniteCanvas) top else top.coerceIn(0f, (1f - height).coerceAtLeast(0f))
                             val block = newSticky(x, y, width, height, activeLayer).copy(code = true, fill = CodeFill, text = text, textSize = 12f, z = frontUnderInk())
                             applyPage(page.copy(strokes = page.strokes.filterNot { stroke -> strokes.any { it.id == stroke.id } }, blocks = page.blocks + block))
@@ -1855,7 +1859,7 @@ internal fun NotebookEditor(
                             if (!editableLayer(editingText?.layerId ?: activeLayer)) { message = resources.getString(R.string.editor_error_choose_layer); return@Button }
                             val text = (editingText ?: InkText(text = draft, layerId = activeLayer, y = newTextY)).copy(text = draft, size = size, color = shownColor, font = font, fontFiles = fontFiles, bold = bold, italic = italic, underline = underline, alignment = alignment, lineSpacing = lineSpacing)
                             // Long lines break at the page's edge, like in a text area, so the text stays on the page and selectable.
-                            val fitted = HandwritingLayout.fit(text, if (notebook.infiniteCanvas) .9f else (.97f - text.x).coerceAtLeast(.25f))
+                            val fitted = HandwritingLayout.fit(text, if (notebook.infiniteCanvas && !endlessPage) .9f else (.97f - text.x).coerceAtLeast(.25f))
                             applyPage(page.copy(texts = page.texts.filterNot { it.id == fitted.id } + fitted)); sheet = null
                         }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) { Text(stringResource(R.string.editor_apply_text)) }
                     } else {
@@ -2000,7 +2004,7 @@ internal fun NotebookEditor(
                         // On the right the fast-scroll handle, while it shows, has the edge.
                         .railTabTouch(!focusMode && toolsAtSide && railFold.folded, railOnRight, railFold) { time -> fastScroll.pen.near(time) || (railOnRight && fastScroll.thumb?.isAttached == true) }) {
                     val documentRuler = remember { DocumentRulerState() }
-                    Box(Modifier.fillMaxSize().laserPointer(laser, fingerDrawing).documentRuler(documentRuler, rulerOn && effectivePageLayout == "Scroll", { documentZoom }, penState::blocks)) {
+                    Box(Modifier.fillMaxSize().fingerTaps(penButtons, ::penButton).laserPointer(laser, fingerDrawing).documentRuler(documentRuler, rulerOn && effectivePageLayout == "Scroll", { documentZoom }, penState::blocks)) {
                         if (effectivePageLayout == "Scroll") {
                             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                                 // Pages (not the infinite canvas) share one zoom: each page is drawn pageHeight × zoom tall and the
@@ -2219,7 +2223,7 @@ internal fun NotebookEditor(
                             val sizeOf = { auto: Float ->
                                 if (beautifySize > 0f) beautifySize else HandwritingLayout.steady(auto, beautifyLastSize[0].takeIf { it > 0f }).also { beautifyLastSize[0] = it }
                             }
-                            val typed = handwritingTextBox(context, strokes, text, below = false, fontCovering(context, text, HandFont.saved(context)), notebook.infiniteCanvas, shape, sizeOf)
+                            val typed = handwritingTextBox(context, strokes, text, below = false, fontCovering(context, text, HandFont.saved(context)), notebook.infiniteCanvas && !endlessPage, shape, sizeOf)
                             // With one size for everything, lines also line up on the left edge of the one above.
                             // A word read again with a sign added later takes the place of what it became before ([replacing]).
                             val texts = page.texts.filterNot { it.id in replacing }

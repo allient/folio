@@ -30,6 +30,8 @@
     <string name="app_lock_open">Desbloquear</string>
     <string name="app_lock_needs_title">Primero configura un bloqueo de pantalla</string>
     <string name="app_lock_needs_text">Folio se abre con la huella, la cara, el PIN, el patrón o la contraseña de este dispositivo, y todavía no tiene ninguno.</string>
+    <string name="restore_offer_title">¿Restaurar esta copia?</string>
+    <string name="restore_offer_text">Sus notas y carpetas se añaden a tu biblioteca como copias. No se cambia ni se borra nada de lo que tienes.</string>
     <string name="restore_password_title">Esta copia tiene contraseña</string>
     <string name="restore_password_label">Contraseña de la copia</string>
     <string name="restore_password_open">Restaurar</string>

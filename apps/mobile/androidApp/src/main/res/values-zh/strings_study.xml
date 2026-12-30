@@ -28,6 +28,8 @@
     <string name="app_lock_open">解锁</string>
     <string name="app_lock_needs_title">请先设置屏幕锁定</string>
     <string name="app_lock_needs_text">Folio 使用此设备的指纹、面孔、PIN 码、图案或密码打开，但设备尚未设置任何一种。</string>
+    <string name="restore_offer_title">要恢复此备份吗？</string>
+    <string name="restore_offer_text">其中的笔记和文件夹会以副本形式添加到你的资料库。现有内容不会被更改或删除。</string>
     <string name="restore_password_title">此备份有密码</string>
     <string name="restore_password_label">备份密码</string>
     <string name="restore_password_open">恢复</string>

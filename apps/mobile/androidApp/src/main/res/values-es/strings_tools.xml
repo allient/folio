@@ -56,8 +56,8 @@
     <string name="tools_eraser_increase">Aumentar el diámetro del borrador</string>
     <string name="tools_active_layer_only">Solo la capa activa</string>
     <string name="tools_active_layer_only_hint">Desactivado, borra en todas las capas visibles y desbloqueadas.</string>
-    <string name="tools_auto_deselect_eraser">Deseleccionar el borrador</string>
-    <string name="tools_auto_deselect_eraser_hint">Vuelve al pincel anterior después de borrar.</string>
+    <string name="tools_auto_deselect_eraser">Volver al lápiz después de borrar</string>
+    <string name="tools_auto_deselect_eraser_hint">Al levantar el borrador, vuelve el lápiz que usabas.</string>
     <string name="tools_erase_current_layer">Borrar capa actual</string>
     <string name="tools_erase_all_layers">Borrar todas las capas</string>
     <string name="tools_erase_note">Las plantillas se conservan. Puedes deshacer el borrado.</string>

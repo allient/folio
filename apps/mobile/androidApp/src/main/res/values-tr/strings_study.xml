@@ -29,6 +29,8 @@
     <string name="app_lock_open">Kilidi aç</string>
     <string name="app_lock_needs_title">Önce bir ekran kilidi ayarlayın</string>
     <string name="app_lock_needs_text">Folio bu cihazın parmak izi, yüz, PIN, desen veya parolasıyla açılır; cihazda henüz bunlardan biri yok.</string>
+    <string name="restore_offer_title">Bu yedek geri yüklensin mi?</string>
+    <string name="restore_offer_text">Notları ve klasörleri kitaplığına kopya olarak eklenir. Mevcut hiçbir şey değişmez veya silinmez.</string>
     <string name="restore_password_title">Bu yedek parola korumalı</string>
     <string name="restore_password_label">Yedek parolası</string>
     <string name="restore_password_open">Geri yükle</string>

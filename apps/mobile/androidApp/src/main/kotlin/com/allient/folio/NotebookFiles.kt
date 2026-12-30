@@ -33,6 +33,12 @@ import java.util.zip.Deflater
 import com.github.luben.zstd.ZstdInputStream
 import com.github.luben.zstd.ZstdOutputStream
 
+private const val SHEET_WIDTH = 1200
+private const val SHEET_HEIGHT = 1920
+/** An endless page's picture is at most this many sheets tall (1200 x 7680, about 37 MB). */
+private const val PICTURE_SHEETS = 4
+private const val MAX_SHEETS = 1000
+
 /**
  * Folio's file format. Exports and backups are written as `.folio` with the Folio archive id;
  * archives from before the rename (`.knotes`, `application/vnd.knotes.archive+zip`) still import.
@@ -120,7 +126,12 @@ internal class NotebookFiles(
         try {
             val document = PdfDocument()
             try {
-                note.pages.forEachIndexed { index, page ->
+                val endless = note.endlessPage()
+                if (endless != null) repeat(endless.sheets()) { index ->
+                    val sheet = document.startPage(PdfDocument.PageInfo.Builder(SHEET_WIDTH, SHEET_HEIGHT, index + 1).create())
+                    try { drawEndless(sheet.canvas, endless, index, index + 1, 1f) } finally { document.finishPage(sheet) }
+                }
+                else note.pages.forEachIndexed { index, page ->
                     val (width, height) = exportPageSize(note)
                     val pdfPage = document.startPage(PdfDocument.PageInfo.Builder(width, height, index + 1).create())
                     try { drawExportPage(pdfPage.canvas, note, page) }
@@ -132,13 +143,33 @@ internal class NotebookFiles(
     }
 
     fun exportPng(note: Notebook, page: NotebookPage): File = exportFile(note.title, "png").also { output ->
-        val (width, height) = exportPageSize(note)
+        val sheets = note.endlessPage()?.sheets() ?: 0
+        val (width, height) = if (sheets > 0) SHEET_WIDTH to SHEET_HEIGHT * minOf(sheets, PICTURE_SHEETS) else exportPageSize(note)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         try {
-            drawExportPage(android.graphics.Canvas(bitmap), note, page)
+            // A long page is made smaller to fit: a picture has a largest size, a PDF has as many sheets as it needs.
+            if (sheets > 0) drawEndless(android.graphics.Canvas(bitmap), page, 0, sheets, minOf(1f, PICTURE_SHEETS / sheets.toFloat()))
+            else drawExportPage(android.graphics.Canvas(bitmap), note, page)
             output.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
         } catch (error: Throwable) { output.delete(); throw error }
         finally { bitmap.recycle() }
+    }
+
+    /** The page of an endless page ([InfinitePaper.fixedWidth]), null for every other note. */
+    private fun Notebook.endlessPage() = pages.firstOrNull()?.takeIf { infiniteCanvas && InfinitePaper.fixedWidth(it.template) }
+    /** How many sheets of a page's shape hold what is on it. */
+    private fun NotebookPage.sheets() = kotlin.math.ceil(worldContentBounds(this).bottom - .001f).toInt().coerceIn(1, MAX_SHEETS)
+    /** Sheets [from] until [until] of an endless page one under the other, [scale] times their size and in the middle. */
+    private fun drawEndless(canvas: android.graphics.Canvas, page: NotebookPage, from: Int, until: Int, scale: Float) {
+        canvas.drawColor(InfinitePaper.parse(page.template)?.background ?: Color.WHITE)
+        val factor = SHEET_WIDTH / 600f * scale
+        canvas.save()
+        try {
+            canvas.translate(SHEET_WIDTH * (1f - scale) / 2f, -from * SHEET_HEIGHT * scale); canvas.scale(factor, factor)
+            canvas.clipRect(0f, from * 960f, 600f, until * 960f)
+            NotebookRenderer.drawInfinitePattern(canvas, page.template, 600f, 0f, from * 960f, 600f, until * 960f, factor)
+            NotebookRenderer.drawPage(canvas, page, 600, 960, context.filesDir, drawBackground = false)
+        } finally { canvas.restore() }
     }
 
     /** A page as exports draw it, [scale] times their size. The caller recycles it. */
