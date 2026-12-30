@@ -19,6 +19,7 @@ Folio is a calm, focused notebook for your stylus. Write by hand, sketch on an i
 • Study view: a book and a notebook side by side
 • Export the annotated PDF, or your reading notes as Markdown
 • Open books straight from your file manager or other apps
+• Translate a word or passage of a book on your device, powered by Google Translate (cloud.google.com/translate), or search the web for it beside the page
 
 <b>A library that stays tidy</b>
 • Folders with colours and styles, favourites, recent and search across names, typed text, tags and book titles

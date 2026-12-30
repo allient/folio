@@ -265,7 +265,6 @@ internal fun BoxScope.SpellingLayer(assist: NoteAssist, page: NotebookPage) {
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInWindow() }) {
         if (place != null) Box(Modifier.offset { IntOffset((place.left - origin.x).roundToInt().coerceAtLeast(0), (place.top - origin.y).roundToInt().coerceAtLeast(0)) }
             .size(with(density) { place.width().toDp().coerceAtLeast(1.dp) }, with(density) { place.height().toDp() + 8.dp })) {
-            // No penPressureFilter: it swallows the pen lifting, so a pen tap would never click (see LaserButton).
             DropdownMenu(true, { assist.pick(null) }, Modifier.widthIn(min = 200.dp, max = 320.dp).semantics { testTagsAsResourceId = true }.testTag("spelling-menu")) {
                 Text(word.word, Modifier.padding(horizontal = 12.dp, vertical = 6.dp), fontSize = 13.sp, color = ChromeMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (word.suggestions.isEmpty()) Text(stringResource(R.string.spelling_no_suggestions), Modifier.padding(horizontal = 12.dp, vertical = 12.dp), fontSize = 14.sp, color = ChromeInk)

@@ -312,9 +312,8 @@ internal fun ConvertedSample(text: String, font: FontChoice, ink: Int, paper: St
 /** The full language list: search by native name, name in the app language or tag; recent languages first. */
 @Composable
 internal fun LanguagePickerDialog(selected: String, recent: List<String>, onChoose: (String) -> Unit, onDismiss: () -> Unit,
-    noneLabel: String? = null, onNone: () -> Unit = {}) {
+    noneLabel: String? = null, onNone: () -> Unit = {}, all: List<Pair<String, String>> = HandwritingRecognizer.languages) {
     var query by rememberSaveable { mutableStateOf("") }
-    val all = HandwritingRecognizer.languages
     val matches = remember(query) { all.filter { (tag, name) -> matchesSearch(query, name, localName(tag), tag) } }
     AlertDialog(onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.tools_hw_language_title)) },

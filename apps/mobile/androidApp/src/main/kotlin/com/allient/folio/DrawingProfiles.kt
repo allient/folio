@@ -31,6 +31,12 @@ internal val pressureProfiles = listOf(
     PressureProfile("Firm", 0.16f),
 )
 
+/**
+ * What a new install starts with. Many pens (the Xiaomi Focus Pen Pro, issue #53) write lightly, and with Balanced the first
+ * strokes came out in pieces. It is still above the near-zero pressure some pens report just after they leave the glass.
+ */
+internal val defaultPressureProfile = pressureProfiles.first()
+
 internal enum class CurvePreset(val label: String, val points: List<Offset>) {
     Linear("Linear", listOf(Offset(0f, 0f), Offset(.5f, .5f), Offset(1f, 1f))),
     Exponential("Exponential", listOf(Offset(0f, 0f), Offset(.66f, .33f), Offset(1f, 1f))),

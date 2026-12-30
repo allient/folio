@@ -9,4 +9,13 @@
     <string name="reader_look_up">查词</string>
     <string name="reader_tool_notebook">笔记本</string>
     <string name="reader_tool_listen">朗读</string>
+    <string name="reader_translate">使用 Google 翻译</string>
+    <string name="reader_translate_from">原文语言</string>
+    <string name="reader_translate_to">译文语言</string>
+    <string name="reader_translate_download">下载%1$s（约 %2$d MB）</string>
+    <string name="reader_translate_downloading">正在下载%s…</string>
+    <string name="reader_translate_once">只需下载一次。之后可离线使用，文字不会离开您的设备。</string>
+    <string name="reader_translate_failed">无法翻译这段文字。</string>
+    <string name="reader_translate_note">添加为笔记</string>
+    <string name="reader_translate_about">关于此翻译</string>
 </resources>

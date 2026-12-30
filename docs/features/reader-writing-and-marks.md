@@ -35,7 +35,19 @@ The reader only draws while a pen is picked. In reading mode (no pen chosen) the
 
 Holding a word selects it on the first try, whether or not the reader's bars show: their window covers the page, so it passes a held touch on to the page (`HeldTouch.kt`; taps and drags stay with the bars). EPUBs use the same toolbar as PDFs, straight away and while a handle is moved; Android's own selection menu is kept empty. `ReaderHoldTest` covers both formats.
 
-The selection toolbar is one compact row: grip, highlight, underline (solid, wavy or dashed), color, copy, note, a **More** menu (look up, search in book, share, and remove marks when there are any) and close. Drag the grip to move it; it starts 40 dp clear of the selection handles. **Look up** opens the system's app picker with the dictionary, translation and web search apps on the device (`lookUpIntent`); Folio has no dictionary of its own and sends nothing itself.
+The selection toolbar is one compact row: grip, highlight, underline (solid, wavy or dashed), color, copy, note, **Translate with Google**, **Search the web**, a **More** menu (look up in another app, search in book, share, and remove marks when there are any) and close. In a window under 480 dp, translate and the web lead the More menu. Drag the grip to move it; it starts 40 dp clear of the selection handles. **Look up** opens the system's app picker with the dictionary, translation and web search apps on the device (`lookUpIntent`); Folio has no dictionary of its own and sends nothing itself.
+
+## Translating a passage and searching the web
+
+Select a word or a passage in a PDF or an EPUB, then tap **Translate with Google** on the selection toolbar. The window shows the passage and its translation; the language names at the top change either side, and the choice is kept (the language of a book for that book, the language you read in for all). From there the translation can be copied or added as a note to the passage, and the passage searched on the web.
+
+- It runs on the device with ML Kit. The text is not sent anywhere. Each language other than English needs a model of about 30 MB, downloaded once, only after **Download** is tapped.
+- The language of a long passage is recognized. A word or two is too little to tell, so the book's language is used: the one you corrected, else the one an EPUB declares, else the language of the PDF page.
+- The first language offered is the app's, then the device's, whichever the passage is not in.
+- Lines of a PDF are joined to sentences first, with words cut at the end of a line made whole (`translationText`, shared, at most 3000 characters).
+- It is a machine translation: single words can come out in the wrong sense. Google's terms ask for its badge beside every translation, the words "Translate with Google" on the button and the notice behind the info button; keep all three. The translation is powered by [Google Translate](https://cloud.google.com/translate).
+
+**Search the web** opens the same mini browser notebooks have ([The web beside a note](/features/web-and-spelling/)) beside the page, above it on an upright screen, or as a small window, with the same security rules. Words chosen on a web page can be added as a reading note. A book gives a website no picture of its page and takes no pictures from it.
 
 ## Highlight and underline editor
 

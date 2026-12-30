@@ -19,6 +19,7 @@ O Folio é um caderno calmo e focado para a sua caneta stylus. Escreva à mão, 
 • Modo de estudo: um livro e um caderno lado a lado
 • Exporte o PDF anotado ou suas notas de leitura em Markdown
 • Abra livros direto do seu gerenciador de arquivos ou de outros apps
+• Traduza uma palavra ou um trecho de um livro no seu dispositivo, com a tecnologia do Google Translate (cloud.google.com/translate), ou pesquise na web ao lado da página
 
 <b>Uma biblioteca sempre organizada</b>
 • Pastas com cores e estilos, favoritos, recentes e pesquisa em nomes, texto digitado, tags e títulos de livros

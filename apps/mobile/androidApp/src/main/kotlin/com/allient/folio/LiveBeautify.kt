@@ -254,7 +254,6 @@ internal fun BeautifyButton(on: Boolean, onChange: (Boolean) -> Unit, /** On, bu
                 if (withTimeoutOrNull(READY_WAIT_MS) { ready() } == true) onChange(true) else setup = true
             }
         }, selected = on && !waiting)
-        // No penPressureFilter here, as in the laser menu: it swallows the pen lifting, so a pen tap never clicks.
         DropdownMenu(menu && on, { menu = false }) {
             DropdownMenuItem({
                 Column {

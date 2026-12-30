@@ -9,4 +9,13 @@
     <string name="reader_look_up">Rechercher la définition</string>
     <string name="reader_tool_notebook">Carnet</string>
     <string name="reader_tool_listen">Écouter</string>
+    <string name="reader_translate">Traduire avec Google</string>
+    <string name="reader_translate_from">Traduire de</string>
+    <string name="reader_translate_to">Traduire en</string>
+    <string name="reader_translate_download">Télécharger %1$s (environ %2$d Mo)</string>
+    <string name="reader_translate_downloading">Téléchargement de %s…</string>
+    <string name="reader_translate_once">Une seule fois. Ensuite, cela fonctionne hors connexion et le texte reste sur votre appareil.</string>
+    <string name="reader_translate_failed">Impossible de traduire le passage.</string>
+    <string name="reader_translate_note">Ajouter comme note</string>
+    <string name="reader_translate_about">À propos de cette traduction</string>
 </resources>

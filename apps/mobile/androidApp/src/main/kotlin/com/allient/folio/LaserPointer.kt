@@ -145,7 +145,6 @@ internal fun LaserButton(state: LaserState, onTurnOn: () -> Unit,
     val sign = LocalRailAsSign.current || LocalRailAsIcon.current
     Box {
         button { if (!state.on) { onTurnOn(); state.on = true }; state.menuAtSign = sign || opensAtSign; state.menu = true }
-        // No penPressureFilter here: it swallows the pen lifting (pressure 0), so a pen tap in the menu never clicked.
         DropdownMenu(state.menu && state.on && state.menuAtSign == sign, { state.menu = false }) { LaserOptions(state) { state.menu = false; state.on = false } }
     }
 }

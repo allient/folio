@@ -1,5 +1,9 @@
 package com.allient.folio
 
+/** The note a new install starts with, on the paper of the theme: a white page was blinding on a device in dark mode (issue #53). */
+fun firstNote(title: String, dark: Boolean): Notebook =
+    Notebook(title = title, pages = listOf(NotebookPage(paperColor = PagePaper.stored(NewNoteMemory().startColour(dark)))))
+
 /**
  * What the New note sheet starts with: the last paper colour ("white", "beige", "dark" or "#RRGGBB"), size and orientation, and the
  * saved custom colours ([recents], newest first, shared by the New note sheet, the canvas sheet and the Templates dialog). A custom

@@ -404,7 +404,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         }
     var brush: BrushStyle = brushes[0]
         set(value) { if (field != value) { finishGesture(); resetFrontInk() }; field = value }
-    var threshold: Float = pressureProfiles[1].threshold
+    var threshold: Float = defaultPressureProfile.threshold
     var pressureCurve: ResponseCurve = defaultPressureCurve
     var pressureCurveEnabled: Boolean = true
     var velocityCurveEnabled: Boolean = false

@@ -246,14 +246,14 @@ internal fun NotebookEditor(
     var editingTextId by rememberSaveable { mutableStateOf<String?>(null) }
     // Corner of the tool chip (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right); draggable so it never hides ink.
     var toolChipCorner by remember { mutableIntStateOf(preferences.getInt("tool-chip-corner", 2)) }
-    var threshold by remember { mutableFloatStateOf(preferences.getFloat("threshold", pressureProfiles[1].threshold)) }
+    var threshold by remember { mutableFloatStateOf(preferences.getFloat("threshold", defaultPressureProfile.threshold)) }
     var pressureCurveEnabled by remember { mutableStateOf(preferences.getBoolean("pressureCurveEnabled", true)) }
     var pressureCurve by remember { mutableStateOf(preferences.loadResponseCurve(CurveChannel.Pressure, defaultPressureCurve)) }
     var velocityCurveEnabled by remember { mutableStateOf(preferences.getBoolean("velocityCurveEnabled", false)) }
     var velocityCurve by remember { mutableStateOf(preferences.loadResponseCurve(CurveChannel.Velocity, defaultVelocityCurve, velocityCurveEnabled)) }
     var tiltCurveEnabled by remember { mutableStateOf(preferences.getBoolean("tiltCurveEnabled", false)) }
     var tiltCurve by remember { mutableStateOf(preferences.loadResponseCurve(CurveChannel.Tilt, defaultTiltCurve, tiltCurveEnabled)) }
-    var profileName by remember { mutableStateOf(preferences.getString("profile", "Balanced") ?: "Balanced") }
+    var profileName by remember { mutableStateOf(preferences.getString("profile", null) ?: defaultPressureProfile.name) }
     var fingerDrawing by remember { mutableStateOf(FingerDrawing.read(preferences)) }
     val laser = remember { LaserState(preferences) }
     var penButtons by remember { mutableStateOf(PenButtonSettings.read(preferences)) }

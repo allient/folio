@@ -19,6 +19,7 @@ Folio est un carnet calme et concentré pour votre stylet. Écrivez à la main, 
 • Vue d'étude : un livre et un carnet côte à côte
 • Exportez le PDF annoté, ou vos notes de lecture en Markdown
 • Ouvrez des livres depuis votre gestionnaire de fichiers ou d'autres applis
+• Traduisez un mot ou un passage d’un livre sur votre appareil, avec Google Translate (cloud.google.com/translate), ou cherchez-le sur le web à côté de la page
 
 <b>Une bibliothèque toujours en ordre</b>
 • Dossiers avec couleurs et styles, favoris, récents et recherche dans les noms, le texte saisi, les tags et les titres de livres

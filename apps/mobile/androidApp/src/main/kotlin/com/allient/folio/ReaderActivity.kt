@@ -161,7 +161,8 @@ class ReaderActivity : AppCompatActivity() {
                         StudySessionBar(study, onNext = { studyNext = true; finish() }, Modifier.onSizeChanged { sessionBarHeight = it.height })
                         if (study.run == null) SideEffect { sessionBarHeight = 0 }
                         Box(Modifier.weight(1f)) {
-                            ReaderContent()
+                            val web = rememberWebPanel(remember { getSharedPreferences("editor", MODE_PRIVATE) })
+                            WebSplit(web, Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, onPagePicture = null, onAddPicture = null) { ReaderContent(web) }
                             BrowserShare.current?.let { BrowserShareUi(it, 72.dp) }
                             ComputerLink.current?.let { ComputerLinkUi(it, 72.dp) }
                         }
@@ -208,7 +209,7 @@ class ReaderActivity : AppCompatActivity() {
         model.annotate(kind, if (kind == AnnotationKind.UNDERLINE) JSONObject(selection.anchor).put("underlineStyle", underlineStyle).toString() else selection.anchor, selection.text, note, color)
         selected = null; navigator?.clearSelection()
     }
-    @Composable private fun ReaderContent() {
+    @Composable private fun ReaderContent(web: WebPanelState) {
         val scope = rememberCoroutineScope()
         val doc = model.current
         var panel by rememberSaveable { mutableStateOf<String?>(null) }
@@ -390,6 +391,7 @@ class ReaderActivity : AppCompatActivity() {
         var noteAnchor by rememberSaveable { mutableStateOf<String?>(null) }
         var noteQuote by rememberSaveable { mutableStateOf("") }
         var noteDraft by rememberSaveable { mutableStateOf("") }
+        var translating by rememberSaveable { mutableStateOf<String?>(null) }
         var editingId by rememberSaveable { mutableStateOf<String?>(null) }
         var search by rememberSaveable { mutableStateOf("") }
         var results by remember { mutableStateOf<List<ReaderSearchResult>>(emptyList()) }
@@ -527,6 +529,9 @@ class ReaderActivity : AppCompatActivity() {
         fun editNote(anchor: String, quote: String = "", existing: ReaderAnnotation? = null) {
             noteAnchor = anchor; noteQuote = quote; noteDraft = existing?.note.orEmpty(); editingId = existing?.id
         }
+        // Words chosen on a web page become a reading note on the page of the book.
+        web.onText = { words, _ -> currentAnchor()?.let { editNote(it); noteDraft = words } }
+        fun searchWeb(words: String) { selected = null; navigator?.clearSelection(); chromeVisible = false; panel = null; web.search(words); AppAnalytics.event("reader_passage", "kind" to "web") }
         fun export(kind: String) {
             AppAnalytics.event("book_exported", "format" to kind)
             if (doc == null || exporting) return
@@ -1060,7 +1065,7 @@ class ReaderActivity : AppCompatActivity() {
                 if (textBounds != null) androidx.compose.ui.window.Popup(popupPositionProvider = positionProvider) {
                     Surface(Modifier.widthIn(max = (readerWidth - 24.dp).coerceAtLeast(1.dp)).zIndex(2f),
                         shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shadowElevation = 6.dp) {
-                        ReaderSelectionToolbar(color, pdf != null, overlapping.isNotEmpty(),
+                        ReaderSelectionToolbar(readerWidth >= 480.dp, color, pdf != null, overlapping.isNotEmpty(),
                             onEditMark = overlapping.firstOrNull()?.let { mark ->
                                 { selected = null; navigator?.clearSelection(); editingMark = mark; markKind = mark.kind; color = mark.color; chromeVisible = true }
                             },
@@ -1075,6 +1080,8 @@ class ReaderActivity : AppCompatActivity() {
                                 selected = null; navigator?.clearSelection()
                             },
                             onNote = { editNote(selection.anchor, selection.text) },
+                            onTranslate = { translating = selection.text; AppAnalytics.event("reader_passage", "kind" to "translate") },
+                            onWeb = { searchWeb(selection.text) },
                             onLookUp = { startActivity(lookUpIntent(selection.text, getString(R.string.reader_look_up))) },
                             onSearch = { search = selection.text.take(200); selected = null; navigator?.clearSelection(); panel = "Search" },
                             onShare = {
@@ -1728,6 +1735,12 @@ class ReaderActivity : AppCompatActivity() {
                 }
             }
         } }
+        translating?.let { passage ->
+            TranslationDialog(passage, doc?.id.orEmpty(), bookLanguage = {
+                publication?.metadata?.languages?.firstOrNull() ?: pdf?.let { book -> withContext(Dispatchers.IO) { book.pageText(page) }.take(2_000).takeIf(::tellsItsLanguage)?.let { BookTranslator.identify(it) } }
+            }, onNote = { words -> translating = null; (selected?.anchor ?: currentAnchor())?.let { editNote(it, passage); noteDraft = words } },
+                onWeb = { translating = null; searchWeb(passage) }, onDismiss = { translating = null })
+        }
         noteAnchor?.let { anchor -> AlertDialog(onDismissRequest={noteAnchor=null},title={Text(stringResource(if(editingId==null) R.string.reader_add_reading_note else R.string.reader_edit_note))},text={Column {
             if(noteQuote.isNotBlank())Text(noteQuote,maxLines=3,overflow=TextOverflow.Ellipsis,modifier=Modifier.padding(bottom=12.dp))
             OutlinedTextField(value=noteDraft,onValueChange={noteDraft=it},label={Text(stringResource(R.string.reader_your_note))},minLines=3,maxLines=8)

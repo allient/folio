@@ -9,4 +9,13 @@
     <string name="reader_look_up">Procurar significado</string>
     <string name="reader_tool_notebook">Caderno</string>
     <string name="reader_tool_listen">Ouvir</string>
+    <string name="reader_translate">Traduzir com o Google</string>
+    <string name="reader_translate_from">Traduzir de</string>
+    <string name="reader_translate_to">Traduzir para</string>
+    <string name="reader_translate_download">Baixar %1$s (cerca de %2$d MB)</string>
+    <string name="reader_translate_downloading">Baixando %s…</string>
+    <string name="reader_translate_once">Só uma vez. Depois funciona sem conexão, e o texto não sai do seu dispositivo.</string>
+    <string name="reader_translate_failed">Não foi possível traduzir o trecho.</string>
+    <string name="reader_translate_note">Adicionar como nota</string>
+    <string name="reader_translate_about">Sobre esta tradução</string>
 </resources>

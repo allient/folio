@@ -188,7 +188,6 @@ private fun QuickStyleParts(brush: BrushStyle, width: Boolean, onAll: () -> Unit
     if (brush.onSecond) Swatch(spare, "pen-colour-other", chosen = false, onClick = ::swap)
     Box {
         Swatch(rgb, "pen-colour", chosen = true, opens = true) { choosing = true }
-        // No penPressureFilter here, as in the laser menu: it swallows the pen lifting, so a pen tap never clicks.
         DropdownMenu(choosing, { choosing = false }, Modifier.semantics { testTagsAsResourceId = true }) {
             Column(Modifier.padding(horizontal = 12.dp).width(BarSlot * COLOURS_IN_A_ROW)) {
                 palette.chunked(COLOURS_IN_A_ROW).forEachIndexed { row, colours -> Row {

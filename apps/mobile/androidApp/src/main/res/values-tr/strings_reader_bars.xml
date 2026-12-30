@@ -9,4 +9,13 @@
     <string name="reader_look_up">Sözlükte ara</string>
     <string name="reader_tool_notebook">Defter</string>
     <string name="reader_tool_listen">Dinle</string>
+    <string name="reader_translate">Google ile çevir</string>
+    <string name="reader_translate_from">Kaynak dil</string>
+    <string name="reader_translate_to">Hedef dil</string>
+    <string name="reader_translate_download">%1$s dilini indir (yaklaşık %2$d MB)</string>
+    <string name="reader_translate_downloading">%s indiriliyor…</string>
+    <string name="reader_translate_once">Yalnızca bir kez. Sonra çevrimdışı çalışır ve metin cihazında kalır.</string>
+    <string name="reader_translate_failed">Bölüm çevrilemedi.</string>
+    <string name="reader_translate_note">Not olarak ekle</string>
+    <string name="reader_translate_about">Bu çeviri hakkında</string>
 </resources>

@@ -19,6 +19,7 @@ Folio ist ein ruhiges, fokussiertes Notizbuch für deinen Stift. Schreib von Han
 • Lernansicht: ein Buch und ein Notizbuch nebeneinander
 • Exportiere das kommentierte PDF oder deine Lesenotizen als Markdown
 • Öffne Bücher direkt aus deinem Dateimanager oder anderen Apps
+• Übersetze ein Wort oder eine Stelle aus einem Buch auf deinem Gerät, unterstützt von Google Translate (cloud.google.com/translate), oder suche im Web neben der Seite danach
 
 <b>Eine Bibliothek, die ordentlich bleibt</b>
 • Ordner mit Farben und Stilen, Favoriten, Zuletzt verwendet und Suche in Namen, getipptem Text, Tags und Buchtiteln

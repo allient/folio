@@ -21,8 +21,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.BookOpen
 import com.composables.icons.lucide.GripVertical
+import com.composables.icons.lucide.Languages
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Palette
 
@@ -44,11 +47,12 @@ private const val LOOK_UP_LENGTH = 200
  */
 @Composable
 internal fun ReaderSelectionToolbar(
-    color: Int, supportsLineStyles: Boolean, canRemove: Boolean, modifier: Modifier = Modifier,
+    /** Room for Translate and the web on the bar; in a narrow window they lead the More menu. */
+    roomy: Boolean, color: Int, supportsLineStyles: Boolean, canRemove: Boolean, modifier: Modifier = Modifier,
     onDrag: (Offset) -> Unit = {},
     onEditMark: (() -> Unit)? = null,
     onColor: (Int) -> Unit, onHighlight: () -> Unit, onUnderline: (String) -> Unit,
-    onCopy: () -> Unit, onNote: () -> Unit, onLookUp: () -> Unit, onSearch: () -> Unit, onShare: () -> Unit,
+    onCopy: () -> Unit, onNote: () -> Unit, onTranslate: () -> Unit, onWeb: () -> Unit, onLookUp: () -> Unit, onSearch: () -> Unit, onShare: () -> Unit,
     onRemove: () -> Unit, onDismiss: () -> Unit,
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
@@ -69,7 +73,10 @@ internal fun ReaderSelectionToolbar(
     val moveToolbar = stringResource(R.string.reader_move_toolbar)
     val annotationColor = stringResource(R.string.reader_annotation_color)
     val editHighlight = stringResource(R.string.reader_edit_highlight)
-    Row(modifier.height(44.dp).padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Google asks for these words on what starts its translation.
+    val translate = stringResource(R.string.reader_translate)
+    val web = stringResource(R.string.web_search_web)
+    Row(modifier.semantics { testTagsAsResourceId = true }.height(44.dp).padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         // The popup window moves while it is dragged, so a point measured against it shifts under the finger and the bar jumps
         // between places. The raw screen position of each touch does not depend on the window, so deltas come from that.
         var lastRaw by remember { mutableStateOf<Offset?>(null) }
@@ -113,10 +120,22 @@ internal fun ReaderSelectionToolbar(
         }
         action(InkIcon.Copy, stringResource(R.string.reader_copy), "Copy", action = onCopy)
         action(InkIcon.Rename, stringResource(R.string.reader_add_note), "Add note", action = onNote)
+        if (roomy) {
+            IconButton(onClick = onTranslate, modifier = Modifier.size(40.dp).testTag("reader-selection-translate").semantics { contentDescription = translate }) {
+                LucideGlyph(Lucide.Languages, Modifier.size(20.dp), ink)
+            }
+            action(InkIcon.Globe, web, "Web", action = onWeb)
+        }
         Box {
             action(InkIcon.More, stringResource(R.string.reader_more_selection_actions), "More selection actions") { moreMenu = true }
             DropdownMenu(moreMenu, { moreMenu = false }) {
-                menuItem(InkIcon.Globe, stringResource(R.string.reader_look_up), "Look up") { moreMenu = false; onLookUp() }
+                if (!roomy) {
+                    DropdownMenuItem(text = { Text(translate) }, onClick = { moreMenu = false; onTranslate() }, modifier = Modifier.testTag("reader-selection-translate"),
+                        leadingIcon = { LucideGlyph(Lucide.Languages, Modifier.size(20.dp), ink) })
+                    menuItem(InkIcon.Globe, web, "Web") { moreMenu = false; onWeb() }
+                }
+                DropdownMenuItem(text = { Text(stringResource(R.string.reader_look_up)) }, onClick = { moreMenu = false; onLookUp() }, modifier = Modifier.testTag("reader-selection-look-up"),
+                    leadingIcon = { LucideGlyph(Lucide.BookOpen, Modifier.size(20.dp), ink) })
                 menuItem(InkIcon.Search, stringResource(R.string.reader_search_in_book), "Search in book") { moreMenu = false; onSearch() }
                 menuItem(InkIcon.Share, stringResource(R.string.reader_share), "Share") { moreMenu = false; onShare() }
                 if (canRemove) menuItem(InkIcon.Trash, stringResource(R.string.reader_remove_marks), "Remove marks") { moreMenu = false; onRemove() }

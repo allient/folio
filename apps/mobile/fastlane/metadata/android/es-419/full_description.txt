@@ -19,6 +19,7 @@ Folio es un cuaderno tranquilo y enfocado para tu lápiz óptico. Escribe a mano
 • Vista de estudio: un libro y un cuaderno lado a lado
 • Exporta el PDF anotado o tus notas de lectura en Markdown
 • Abre libros directamente desde tu gestor de archivos u otras apps
+• Traduce una palabra o un pasaje de un libro en tu dispositivo, con la tecnología de Google Translate (cloud.google.com/translate), o búscalo en la web junto a la página
 
 <b>Una biblioteca ordenada</b>
 • Carpetas con colores y estilos, favoritos, recientes y búsqueda por nombre, texto, etiquetas y títulos de libros

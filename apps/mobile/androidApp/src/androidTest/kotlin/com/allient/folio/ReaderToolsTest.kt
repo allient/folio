@@ -7,6 +7,8 @@ import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -70,6 +72,45 @@ class ReaderToolsTest {
 
     @Test fun theDarkBookThemeLeavesAPdfAlone() = themeOver(pdf(), dark = false)
 
+    // A word is too short to tell its language, so the rest of the page does. With the Spanish model on the device it is translated.
+    @Test fun aSelectedWordIsTranslatedOrSearchedOnTheWeb() {
+        val target = settings.getString("translateTarget", null)
+        settings.edit().putString("translateTarget", "es").commit()
+        try {
+            reading(printed("The house stands beside the water and the old garden.")) {
+                selectWord(); picture("bar")
+                click("reader-selection-translate")
+                await("The window opens for English to Spanish") { any { "Translate from: English" in "${it.contentDescription}" } && any { "Translate to: Español" in "${it.contentDescription}" } }
+                await("It is translated, or the model is offered") { shown("translation-result") || shown("translation-download") }
+                picture("before")
+                val load = InstrumentationRegistry.getArguments().getString("download") == "true" && shown("translation-download")
+                if (load) { click("translation-download"); await("The model comes", 60_000) { shown("translation-result") } }
+                assertTrue("The whole word is taken", any { it.text?.toString() in "The house stands beside the water and the old garden.".split(" ") })
+                if (shown("translation-result")) { await("With Google's badge") { shown("translation-badge") }; picture("after") }
+                click("translation-web")
+                await("The web opens beside the book") { shown("web-panel") && !shown("translation") }
+                Thread.sleep(4_000); picture("web")
+                click("action-web-close")
+                await("The book has the room again") { !shown("web-panel") }
+            }
+        } finally { settings.edit().apply { if (target == null) remove("translateTarget") else putString("translateTarget", target) }.commit() }
+    }
+
+    private fun selectWord() {
+        if (shown("reader-contents")) { instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); Thread.sleep(500) }
+        val x = metrics.widthPixels * .35f; val y = metrics.heightPixels * .5f; val start = SystemClock.uptimeMillis()
+        fun touch(action: Int) = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x, y, 0).also { it.source = InputDevice.SOURCE_TOUCHSCREEN; instrumentation.uiAutomation.injectInputEvent(it, true); it.recycle() }
+        touch(MotionEvent.ACTION_DOWN); Thread.sleep(900); touch(MotionEvent.ACTION_UP)
+        await("The word is selected") { shown("reader-selection-highlight") }
+    }
+
+    /** Kept only when asked for with `-e pictures true`, to look at. */
+    private fun picture(name: String) {
+        if (InstrumentationRegistry.getArguments().getString("pictures") != "true") return
+        Thread.sleep(500)
+        File(context.cacheDir, "translate-$name.png").outputStream().use { instrumentation.uiAutomation.takeScreenshot().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     private fun themeOver(file: File, dark: Boolean) {
         val home = HomePreferencesStore(context).read()
         val night = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
@@ -111,8 +152,8 @@ class ReaderToolsTest {
         return automation.windows.any { look(it.root) }
     }
 
-    private fun await(what: String, condition: () -> Boolean) {
-        val deadline = SystemClock.uptimeMillis() + 10_000
+    private fun await(what: String, millis: Long = 10_000, condition: () -> Boolean) {
+        val deadline = SystemClock.uptimeMillis() + millis
         while (!condition()) { assertTrue(what, SystemClock.uptimeMillis() < deadline); Thread.sleep(100) }
     }
 
@@ -138,6 +179,20 @@ class ReaderToolsTest {
         for (line in 0 until 30) page.canvas.drawText("Folioreader holdselects wordsinline number$line", 30f, 60f + line * 28f, Paint().apply { textSize = 24f })
         pdf.finishPage(page)
         file.outputStream().use(pdf::writeTo); pdf.close()
+    }
+
+    /** Written as a book's is. The PDF Android's own [PdfDocument] makes gives every letter as a line of its own. */
+    private fun printed(text: String) = File(directory, "printed.pdf").also { file ->
+        com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(context)
+        com.tom_roush.pdfbox.pdmodel.PDDocument().use { book ->
+            val page = com.tom_roush.pdfbox.pdmodel.PDPage(com.tom_roush.pdfbox.pdmodel.common.PDRectangle(600f, 900f)); book.addPage(page)
+            com.tom_roush.pdfbox.pdmodel.PDPageContentStream(book, page).use { content ->
+                content.beginText(); content.setFont(com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA, 22f); content.setLeading(28f); content.newLineAtOffset(30f, 840f)
+                repeat(29) { content.showText(text); content.newLine() }
+                content.endText()
+            }
+            book.save(file)
+        }
     }
 
     private fun epub() = File(directory, "hold.epub").also { file ->

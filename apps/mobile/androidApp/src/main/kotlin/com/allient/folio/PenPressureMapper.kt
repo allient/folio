@@ -38,7 +38,7 @@ internal class PenPressureMapper(context: Context) {
     init { refresh() }
 
     fun refresh() {
-        threshold = pen.getFloat("threshold", pressureProfiles[1].threshold)
+        threshold = pen.getFloat("threshold", defaultPressureProfile.threshold)
         curve = if (pen.getBoolean("pressureCurveEnabled", true)) pen.loadResponseCurve(CurveChannel.Pressure, defaultPressureCurve) else null
         minPressure = board.getFloat(MIN, DEFAULT_MIN)
         maxPressure = board.getFloat(MAX, 1f).coerceAtLeast(minPressure)

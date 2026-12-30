@@ -9,4 +9,13 @@
     <string name="reader_look_up">Nachschlagen</string>
     <string name="reader_tool_notebook">Notizbuch</string>
     <string name="reader_tool_listen">Anhören</string>
+    <string name="reader_translate">Mit Google übersetzen</string>
+    <string name="reader_translate_from">Übersetzen aus</string>
+    <string name="reader_translate_to">Übersetzen in</string>
+    <string name="reader_translate_download">%1$s herunterladen (etwa %2$d MB)</string>
+    <string name="reader_translate_downloading">%s wird heruntergeladen…</string>
+    <string name="reader_translate_once">Nur einmal. Danach geht es offline, und der Text bleibt auf deinem Gerät.</string>
+    <string name="reader_translate_failed">Die Stelle konnte nicht übersetzt werden.</string>
+    <string name="reader_translate_note">Als Notiz hinzufügen</string>
+    <string name="reader_translate_about">Über diese Übersetzung</string>
 </resources>

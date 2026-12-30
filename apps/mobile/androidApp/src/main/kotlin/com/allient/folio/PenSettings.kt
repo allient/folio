@@ -21,19 +21,22 @@ internal object PenSettings {
     private var listener: SharedPreferences.OnSharedPreferenceChangeListener? = null
 
     /** Contact below this pressure is treated as hovering. Read on every pen touch. */
-    @Volatile var threshold: Float = pressureProfiles[1].threshold
-        private set(value) { field = value; thresholdState.floatValue = value }
+    @Volatile var threshold: Float = defaultPressureProfile.threshold
+        private set(value) { field = value; thresholdState.floatValue = tapThreshold(value) }
 
-    /** The same value for Compose, provided to every screen as LocalPenThreshold. */
-    val thresholdState = mutableFloatStateOf(pressureProfiles[1].threshold)
+    /** What a touch of a button must pass: see [tapThreshold]. */
+    val tap: Float get() = tapThreshold(threshold)
+
+    /** [tap] for Compose, provided to every screen as LocalPenThreshold. */
+    val thresholdState = mutableFloatStateOf(tapThreshold(defaultPressureProfile.threshold))
 
     fun init(context: Context) {
         if (listener != null) return
         val preferences = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-        threshold = preferences.getFloat("threshold", pressureProfiles[1].threshold)
+        threshold = preferences.getFloat("threshold", defaultPressureProfile.threshold)
         // SharedPreferences keeps listeners weakly, so hold the reference here.
         listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
-            if (key == "threshold") threshold = prefs.getFloat("threshold", pressureProfiles[1].threshold)
+            if (key == "threshold") threshold = prefs.getFloat("threshold", defaultPressureProfile.threshold)
         }.also(preferences::registerOnSharedPreferenceChangeListener)
         installDialogFilter()
     }
@@ -69,7 +72,16 @@ private class PenFilteringCallback(private val delegate: android.view.Window.Cal
 }
 
 /**
- * Drops pen contact that is lighter than the global threshold, for any screen: library, reader and
+ * Buttons take a lighter touch than ink does: people tap with less force than they write, and with the ink's threshold a light
+ * pen had to tap a tool three to five times (issue #53). A threshold set above Balanced is for a worn pen and holds everywhere.
+ */
+internal fun tapThreshold(threshold: Float): Float {
+    val (soft, balanced) = pressureProfiles
+    return if (threshold <= balanced.threshold) minOf(threshold, soft.threshold) else threshold
+}
+
+/**
+ * Drops pen contact that is lighter than the global threshold ([tapThreshold]), for any screen: library, reader and
  * notebooks. A touch that starts too lightly is held back and becomes a normal press (ACTION_DOWN)
  * the moment the pen presses firmly enough, so hovering never taps or drags anything.
  */
@@ -83,7 +95,7 @@ internal class PenPressureFilter {
             if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) engaged = false
             return next(event)
         }
-        val firm = event.pressure > PenSettings.threshold
+        val firm = event.pressure > PenSettings.tap
         return when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> { engaged = firm; if (firm) next(event) else true }
             MotionEvent.ACTION_MOVE -> when {
@@ -107,14 +119,14 @@ internal class PenPressureFilter {
 internal fun GlobalPenSettingsDialog(onDismiss: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val preferences = remember { context.getSharedPreferences("editor", Context.MODE_PRIVATE) }
-    var threshold by remember { mutableFloatStateOf(preferences.getFloat("threshold", pressureProfiles[1].threshold)) }
+    var threshold by remember { mutableFloatStateOf(preferences.getFloat("threshold", defaultPressureProfile.threshold)) }
     var pressureEnabled by remember { mutableStateOf(preferences.getBoolean("pressureCurveEnabled", true)) }
     var pressureCurve by remember { mutableStateOf(preferences.loadResponseCurve(CurveChannel.Pressure, defaultPressureCurve)) }
     var velocityEnabled by remember { mutableStateOf(preferences.getBoolean("velocityCurveEnabled", false)) }
     var velocityCurve by remember { mutableStateOf(preferences.loadResponseCurve(CurveChannel.Velocity, defaultVelocityCurve, velocityEnabled)) }
     var tiltEnabled by remember { mutableStateOf(preferences.getBoolean("tiltCurveEnabled", false)) }
     var tiltCurve by remember { mutableStateOf(preferences.loadResponseCurve(CurveChannel.Tilt, defaultTiltCurve, tiltEnabled)) }
-    var profileName by remember { mutableStateOf(preferences.getString("profile", "Balanced") ?: "Balanced") }
+    var profileName by remember { mutableStateOf(preferences.getString("profile", null) ?: defaultPressureProfile.name) }
     fun save() {
         preferences.edit().putFloat("threshold", threshold).putString("profile", profileName)
             .putBoolean("pressureCurveEnabled", pressureEnabled).putResponseCurve(CurveChannel.Pressure, pressureCurve)

@@ -3,7 +3,7 @@ import Landing from '../layouts/Landing.astro';
 import { Box, Container, Stack } from '../components/ui';
 
 const github = 'https://github.com/allient/folio';
-const updated = 'December 27, 2026';
+const updated = 'December 29, 2026';
 ---
 
 <Landing title="Privacy policy · Folio" description="How Folio handles your notes, books and recordings: everything stays on your device.">
@@ -34,10 +34,13 @@ const updated = 'December 27, 2026';
 				<h2>Recordings as text and reading aloud</h2>
 				<p>When you ask Folio to write out a recording, the speech is recognized on your device by Google's on-device speech service (ML Kit). The recording and its text are not sent to us or to Google. The first time you use a language, its speech model is downloaded from Google. Books are read aloud only with voices installed on your device that work offline, so their text is not sent anywhere.</p>
 
+				<h2>Translating a passage of a book</h2>
+				<p>When you select words in a book and tap <em>Translate with Google</em>, they are translated on your device by Google's ML Kit. The words and the translation are not sent to us or to Google. The first time you use a language, its model is downloaded from Google, after you tap <em>Download</em>. If you tap <em>Search the web</em> instead, the words you selected are sent to the search engine chosen in the web panel, like any other search there.</p>
+
 				<h2>Scanning paper</h2>
 				<p><em>Scan paper</em> opens the document scanner of Google Play services, which uses the camera itself and works on your device; Folio does not ask for the camera permission. Google downloads the scanner the first time. Folio receives only the pages you confirm.</p>
 
-				<p>Google's ML Kit may collect technical information about how these features perform, such as the device model and whether a request worked, but not the recordings, scans or text. See <a href="https://developers.google.com/ml-kit/terms">ML Kit's terms</a>.</p>
+				<p>Google's ML Kit may collect technical information about how these features perform, such as the device model and whether a request worked, but not the recordings, scans, passages or text. See <a href="https://developers.google.com/ml-kit/terms">ML Kit's terms</a>.</p>
 
 				<h2>Permissions</h2>
 				<ul>

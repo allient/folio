@@ -273,9 +273,12 @@ private val DividerSize = 24.dp
 private val SmallestWindow = 280.dp
 private val SmallestWindowHeight = 260.dp
 
-/** [note] with the mini browser beside it, above it on a tall screen, or in a small window over it. */
+/**
+ * [note] with the mini browser beside it, above it on a tall screen, or in a small window over it. A book has no page to give
+ * a website and takes no pictures: there [onPagePicture] and [onAddPicture] are null, and neither is offered.
+ */
 @Composable
-internal fun WebSplit(web: WebPanelState, modifier: Modifier, onPagePicture: () -> Unit, onAddPicture: (String) -> Unit, note: @Composable () -> Unit) {
+internal fun WebSplit(web: WebPanelState, modifier: Modifier, onPagePicture: (() -> Unit)?, onAddPicture: ((String) -> Unit)?, note: @Composable () -> Unit) {
     val density = LocalDensity.current
     val rootView = LocalView.current
     var room by remember { mutableStateOf(IntSize.Zero) }
@@ -435,7 +438,6 @@ private fun WebMenu(web: WebPanelState) {
     val context = LocalContext.current
     Box {
         InkToolButton(InkIcon.More, stringResource(R.string.web_more), { menu = true }, buttonSize = 48.dp, tag = "Web more")
-        // No penPressureFilter: it swallows the pen lifting, so a pen tap would never click (see LaserButton).
         DropdownMenu(menu, { menu = false }, Modifier.semantics { testTagsAsResourceId = true }) {
             DropdownMenuItem({ Text(stringResource(R.string.web_open_in_browser)) }, { menu = false; web.address.takeIf(String::isNotEmpty)?.let { openOutside(context, web, it) } },
                 Modifier.testTag("web-open-in-browser"), enabled = web.address.isNotEmpty())
@@ -509,7 +511,7 @@ private fun WebMessage(title: String, detail: String?, action: @Composable () ->
 
 /** What a page asks for and the person decides: a file, a picture for the note, another app. */
 @Composable
-private fun WebDialogs(web: WebPanelState, onPagePicture: () -> Unit, onAddPicture: (String) -> Unit) {
+private fun WebDialogs(web: WebPanelState, onPagePicture: (() -> Unit)?, onAddPicture: ((String) -> Unit)?) {
     val context = LocalContext.current
     // The request the system picker is open for; another website may ask meanwhile.
     var picking by remember { mutableStateOf<WebFileRequest?>(null) }
@@ -524,7 +526,7 @@ private fun WebDialogs(web: WebPanelState, onPagePicture: () -> Unit, onAddPictu
         try { picker.launch(request.params.createIntent()) } catch (_: ActivityNotFoundException) { web.answerFile(null); web.notice = R.string.web_no_app }
     }
     web.fileRequest?.takeIf { !answering }?.let { request ->
-        if (!request.pictures) LaunchedEffect(request) { pick(request) }
+        if (!request.pictures || onPagePicture == null) LaunchedEffect(request) { pick(request) }
         else {
             AlertDialog({ web.answerFile(null) }, modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("web-file"), title = { Text(stringResource(R.string.web_file_title)) }, text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -546,7 +548,8 @@ private fun WebDialogs(web: WebPanelState, onPagePicture: () -> Unit, onAddPictu
             confirmButton = { TextButton({ web.answerMessage(true, words) }, Modifier.testTag("web-message-ok")) { Text(stringResource(android.R.string.ok)) } },
             dismissButton = if (message.kind == WebMessageBox.Kind.Alert) null else { { TextButton({ web.answerMessage(false) }) { Text(stringResource(R.string.editor_cancel)) } } })
     }
-    web.picture?.let { picture ->
+    if (onAddPicture == null) LaunchedEffect(web.picture) { web.picture = null }
+    else web.picture?.let { picture ->
         AlertDialog({ web.picture = null }, modifier = Modifier.semantics { testTagsAsResourceId = true }.testTag("web-picture"), title = { Text(stringResource(R.string.web_picture_title)) },
             text = { Text(stringResource(R.string.web_picture_detail)) },
             confirmButton = { TextButton({ web.picture = null; onAddPicture(picture) }, Modifier.testTag("web-picture-add")) { Text(stringResource(R.string.web_picture_add)) } },
