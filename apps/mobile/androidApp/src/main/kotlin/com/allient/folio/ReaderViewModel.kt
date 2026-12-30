@@ -29,6 +29,8 @@ internal class ReaderViewModel(application: Application) : AndroidViewModel(appl
     var pendingWrites by mutableIntStateOf(0); private set
     /** Set once the reader used the notebook library (study mode), so leaving knows whether to reload it. */
     var notebooksTouched = false
+    /** The way back after a jump and the part of the page being read. */
+    val places = ReadingPlaces()
     init { refresh() }
     fun refresh() = task {
         documents = withContext(Dispatchers.IO) { ReaderWrites.ordered { store.documents() } }

@@ -358,4 +358,21 @@
     <string name="reader_color_deep_blue">Koyu mavi</string>
     <string name="reader_color_deep_purple">Koyu mor</string>
     <string name="reader_color_brown">Kahverengi</string>
+    <string name="reader_previous_chapter">Önceki bölüm</string>
+    <string name="reader_next_chapter">Sonraki bölüm</string>
+    <string name="reader_way_back">Kaldığınız yere dönün (%1$s)</string>
+    <string name="reader_way_forward">Yeniden ileri (%1$s)</string>
+    <string name="reader_parts">Parça parça oku</string>
+    <string name="reader_parts_off">Tüm sayfa</string>
+    <string name="reader_parts_article">Makale</string>
+    <string name="reader_parts_comic">Çizgi roman</string>
+    <string name="reader_parts_custom">Özel…</string>
+    <string name="reader_parts_division">Parçalar</string>
+    <string name="reader_parts_layout">%1$d × %2$d</string>
+    <string name="reader_parts_order">Okuma sırası</string>
+    <string name="reader_parts_use">Kullan</string>
+    <string name="reader_parts_rows">Satırlar, soldan</string>
+    <string name="reader_parts_rows_right">Satırlar, sağdan</string>
+    <string name="reader_parts_columns">Sütunlar, soldan</string>
+    <string name="reader_parts_columns_right">Sütunlar, sağdan</string>
 </resources>

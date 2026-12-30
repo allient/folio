@@ -616,6 +616,10 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     /** Dark pages: the page is drawn inverted with its hues kept (display only); see [readerPageColorFilter]. */
     var nightPages = false
         set(value) { if (field != value) { field = value; updateFilter(); loadImageRegions() } }
+    /** The page is read by parts: a dashed line stands around the one being read ([crop]), whose neighbours show beside it. */
+    var partOutline = false
+        set(value) { if (field != value) { field = value; invalidate() } }
+    private val partPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.GRAY }
     private var pageFilter: ColorMatrixColorFilter? = null
     /** Dark pages with picture colours kept (issue #31): pictures are drawn again over the page through this filter, without the inversion. */
     private var imageFilter: ColorMatrixColorFilter? = null
@@ -1063,6 +1067,11 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
             if (layer != null) canvas.drawBitmap(layer, marksLayerArea.left.toFloat(), marksLayerArea.top.toFloat(), null) else projections.forEach { drawMark(canvas, it, b) }
         }
         pendingInk.forEach { drawMark(canvas, it.projection, b) }
+        if (partOutline) {
+            partPaint.strokeWidth = dp(1f)
+            if (partPaint.pathEffect == null) partPaint.pathEffect = android.graphics.DashPathEffect(floatArrayOf(dp(4f), dp(4f)), 0f)
+            canvas.drawRect(b.left + crop.left * b.width(), b.top + crop.top * b.height(), b.left + crop.right * b.width(), b.top + crop.bottom * b.height(), partPaint)
+        }
         if (selecting || draggingHandle >= 0) {
             paint.color = 0x5576B9EF
             previewGroups.forEach { points ->

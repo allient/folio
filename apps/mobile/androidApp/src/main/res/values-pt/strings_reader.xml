@@ -360,4 +360,21 @@
     <string name="reader_color_deep_blue">Azul-escuro</string>
     <string name="reader_color_deep_purple">Roxo-escuro</string>
     <string name="reader_color_brown">Marrom</string>
+    <string name="reader_previous_chapter">Capítulo anterior</string>
+    <string name="reader_next_chapter">Próximo capítulo</string>
+    <string name="reader_way_back">Voltar para onde você estava (%1$s)</string>
+    <string name="reader_way_forward">Avançar de novo (%1$s)</string>
+    <string name="reader_parts">Ler por partes</string>
+    <string name="reader_parts_off">Página inteira</string>
+    <string name="reader_parts_article">Artigo</string>
+    <string name="reader_parts_comic">Quadrinhos</string>
+    <string name="reader_parts_custom">Personalizar…</string>
+    <string name="reader_parts_division">Partes</string>
+    <string name="reader_parts_layout">%1$d por %2$d</string>
+    <string name="reader_parts_order">Ordem de leitura</string>
+    <string name="reader_parts_use">Usar</string>
+    <string name="reader_parts_rows">Linhas, a partir da esquerda</string>
+    <string name="reader_parts_rows_right">Linhas, a partir da direita</string>
+    <string name="reader_parts_columns">Colunas, a partir da esquerda</string>
+    <string name="reader_parts_columns_right">Colunas, a partir da direita</string>
 </resources>

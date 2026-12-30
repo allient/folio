@@ -19,6 +19,8 @@ internal object ReaderChromeBands {
     /** Fixed strip above the page, so showing the top bar never moves the text. */
     const val PAGE_TOP_DP = 28f
     const val BOTTOM_DP = 65f
+    /** The line with the time and the page, which lies over the page. */
+    const val STATUS_DP = 40f
 }
 
 /** The window is smaller than the display (split screen, freeform, pop-up view). */

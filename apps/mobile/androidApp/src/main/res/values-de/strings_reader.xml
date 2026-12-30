@@ -358,4 +358,21 @@
     <string name="reader_color_deep_blue">Dunkelblau</string>
     <string name="reader_color_deep_purple">Dunkellila</string>
     <string name="reader_color_brown">Braun</string>
+    <string name="reader_previous_chapter">Vorheriges Kapitel</string>
+    <string name="reader_next_chapter">Nächstes Kapitel</string>
+    <string name="reader_way_back">Zurück zur letzten Stelle (%1$s)</string>
+    <string name="reader_way_forward">Wieder vorwärts (%1$s)</string>
+    <string name="reader_parts">In Teilen lesen</string>
+    <string name="reader_parts_off">Ganze Seite</string>
+    <string name="reader_parts_article">Artikel</string>
+    <string name="reader_parts_comic">Comic</string>
+    <string name="reader_parts_custom">Anpassen…</string>
+    <string name="reader_parts_division">Teile</string>
+    <string name="reader_parts_layout">%1$d mal %2$d</string>
+    <string name="reader_parts_order">Lesereihenfolge</string>
+    <string name="reader_parts_use">Verwenden</string>
+    <string name="reader_parts_rows">Zeilen, von links</string>
+    <string name="reader_parts_rows_right">Zeilen, von rechts</string>
+    <string name="reader_parts_columns">Spalten, von links</string>
+    <string name="reader_parts_columns_right">Spalten, von rechts</string>
 </resources>

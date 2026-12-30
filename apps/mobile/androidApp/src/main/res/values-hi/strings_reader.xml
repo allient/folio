@@ -358,4 +358,21 @@
     <string name="reader_color_deep_blue">गहरा नीला</string>
     <string name="reader_color_deep_purple">गहरा बैंगनी</string>
     <string name="reader_color_brown">भूरा</string>
+    <string name="reader_previous_chapter">पिछला अध्याय</string>
+    <string name="reader_next_chapter">अगला अध्याय</string>
+    <string name="reader_way_back">जहाँ थे वहाँ वापस (%1$s)</string>
+    <string name="reader_way_forward">फिर आगे (%1$s)</string>
+    <string name="reader_parts">हिस्सों में पढ़ें</string>
+    <string name="reader_parts_off">पूरा पेज</string>
+    <string name="reader_parts_article">लेख</string>
+    <string name="reader_parts_comic">कॉमिक</string>
+    <string name="reader_parts_custom">अपने अनुसार…</string>
+    <string name="reader_parts_division">हिस्से</string>
+    <string name="reader_parts_layout">%1$d गुणा %2$d</string>
+    <string name="reader_parts_order">पढ़ने का क्रम</string>
+    <string name="reader_parts_use">इस्तेमाल करें</string>
+    <string name="reader_parts_rows">पंक्तियाँ, बाएँ से</string>
+    <string name="reader_parts_rows_right">पंक्तियाँ, दाएँ से</string>
+    <string name="reader_parts_columns">कॉलम, बाएँ से</string>
+    <string name="reader_parts_columns_right">कॉलम, दाएँ से</string>
 </resources>

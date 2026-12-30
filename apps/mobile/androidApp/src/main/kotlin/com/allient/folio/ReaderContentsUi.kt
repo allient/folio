@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
@@ -66,13 +67,13 @@ internal fun flattenContents(entries: List<ReaderContentsEntry>): List<ReaderCon
     entries.flatMap { listOf(it) + flattenContents(it.children) }
 
 /**
- * One page that has handwriting, as a grid cell: a picture of the page with its ink on top, the page number and a delete
+ * One page as a grid cell: a picture of the page with its ink on top, the page number and, for handwriting, a delete
  * button. The grid is lazy, so only the rows on screen render their pages, one at a time on a worker.
  */
 @Composable
-internal fun HandwritingPageCell(
+internal fun PageCell(
     session: PdfReaderSession, page: Int, anchors: List<String>, colors: List<Int>, current: Boolean,
-    modifier: Modifier, onOpen: () -> Unit, onDelete: () -> Unit,
+    modifier: Modifier, tag: String, onOpen: () -> Unit, onDelete: (() -> Unit)? = null,
 ) {
     val key = "${System.identityHashCode(session)}:$page:${anchors.size}:${colors.hashCode()}"
     val thumbnail by produceState<ImageBitmap?>(HandwritingThumbnails.get(key), key) {
@@ -87,7 +88,7 @@ internal fun HandwritingPageCell(
             }
         }
     }
-    Column(modifier.clickable(onClick = onOpen).testTag("reader-handwriting-page-$page"), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.clickable(onClick = onOpen).testTag(tag).semantics { selected = current }, horizontalAlignment = Alignment.CenterHorizontally) {
         val picture = thumbnail
         Surface(
             Modifier.fillMaxWidth().aspectRatio(picture?.let { it.width.toFloat() / it.height } ?: .72f),
@@ -101,7 +102,7 @@ internal fun HandwritingPageCell(
             Text(stringResource(R.string.reader_page_number, page + 1), Modifier.weight(1f).padding(start = 4.dp), fontSize = 13.sp, maxLines = 1,
                 fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal)
             val delete = stringResource(R.string.reader_delete)
-            IconButton(onClick = onDelete, Modifier.semantics { contentDescription = delete }) { Icon(Lucide.Trash2, null, Modifier.size(20.dp)) }
+            if (onDelete != null) IconButton(onClick = onDelete, Modifier.semantics { contentDescription = delete }) { Icon(Lucide.Trash2, null, Modifier.size(20.dp)) }
         }
     }
 }

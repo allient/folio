@@ -355,4 +355,21 @@
     <string name="reader_color_deep_blue">深蓝色</string>
     <string name="reader_color_deep_purple">深紫色</string>
     <string name="reader_color_brown">棕色</string>
+    <string name="reader_previous_chapter">上一章</string>
+    <string name="reader_next_chapter">下一章</string>
+    <string name="reader_way_back">返回之前的位置（%1$s）</string>
+    <string name="reader_way_forward">再次前进（%1$s）</string>
+    <string name="reader_parts">分块阅读</string>
+    <string name="reader_parts_off">整页</string>
+    <string name="reader_parts_article">文章</string>
+    <string name="reader_parts_comic">漫画</string>
+    <string name="reader_parts_custom">自定义…</string>
+    <string name="reader_parts_division">分块</string>
+    <string name="reader_parts_layout">%1$d × %2$d</string>
+    <string name="reader_parts_order">阅读顺序</string>
+    <string name="reader_parts_use">使用</string>
+    <string name="reader_parts_rows">按行，从左</string>
+    <string name="reader_parts_rows_right">按行，从右</string>
+    <string name="reader_parts_columns">按列，从左</string>
+    <string name="reader_parts_columns_right">按列，从右</string>
 </resources>

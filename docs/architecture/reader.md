@@ -176,7 +176,7 @@ Measured in the emulator (150-page book, steady scroll): with preload 66 of 85 p
 
 ## Contents panel and toolbar
 
-The Contents panel (TOC, Bookmarks, Annotations, Handwriting) stays open while you pick a chapter, page, bookmark or note, so you can browse; tapping the page closes it. Its header reverses the order, switches between side panel and full width, and (for books with sections) opens or closes every section. One filter field searches the tab you are on: chapter titles, bookmark titles, note and quoted text, or the words of your handwriting.
+The Contents panel (TOC, Pages for a PDF, Bookmarks, Annotations, Handwriting) stays open while you pick a chapter, page, bookmark or note, so you can browse; tapping the page closes it. Its header reverses the order, switches between side panel and full width, and (for books with sections) opens or closes every section. One filter field searches the tab you are on: chapter titles, bookmark titles, note and quoted text, or the words of your handwriting.
 
 - **Annotations** are one line each with the marked words, the date and the page; long text is cut at three lines (eight in full width).
 - **Bookmarks** are titled with the chapter they are in; the pencil renames one, and an empty name goes back to the chapter.
@@ -189,3 +189,10 @@ Single-page reading also preloads: once a page shows, `PdfPageReaderView.prerend
 ## Sharp pages when zoomed
 
 A page is kept as one picture of at most 2560 px. When the zoom shows more pixels than that, the reader draws only the part on screen again at its real size, shortly after the page stops moving, and lays it over the picture. While a pinch or a pan runs, the last part and the softer picture show. The extra memory is never more than one screen.
+
+## Moving through a book
+
+- **The way back.** Every jump (a chapter, the slider, a page typed or picked, a search result, a bookmark, a link) first notes where the person was: `leavePlace()` in `ReaderActivity`, kept in `ReadingTrail` (shared, 30 places) per book by `ReadingPlaces` in `ReaderViewModel`, only while the reader is open. A new way to jump in a PDF goes through `goToPage`; one in an EPUB calls `leavePlace()` before `navigator.go`. Turning a page is no jump.
+- **Chapters.** `ReaderWayBar`, a row above the foot bar, has the way back and forward at its ends and the chapter between the arrows to the one before and after it; it shows only when the book has chapters or there is somewhere to go back to. PDFs use the pages of the outline; EPUBs count their files (a place is twice the file's number, plus one past its start), because the position of an anchor inside a file is not known.
+- **Pages** (`PagesGrid`) is a tab of Contents with every page in small, open at the one being read. Its cells and their cache are those of Handwriting (`PageCell`). Over the whole width, picking a page closes the panel.
+- **Read by parts** (Display → Page, PDF): `PageParts` (shared) divides what the page holds (its content box, or the crop) into columns and rows and gives their order. Article is two by two down the columns, Comic two by two along the rows from the right, Custom has its own dialog (`PartsDialog`) where the lines are dragged on the page. `PageParts.steps` makes the screens: a part fills the width, and one taller than the view is read in windows that overlap by 8 % (up to a quarter taller it is shown whole, a little smaller). The page view gets the step as its crop, not clipped, with a dashed line around it (`partOutline`). `turnPage` is the one way a page is turned: a side tap, a swipe or a pen key goes to the next part and after the last one to the next page. The division is kept per book (`parts.<id>` in `reader-preferences`), and it works on one page at a time: the scrolling and two-page views put it aside.

@@ -1,5 +1,6 @@
 package com.allient.folio
 
+import com.composables.icons.lucide.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,6 +60,42 @@ internal fun ReaderPlaceBar(
 private fun PageNumber(page: Int, pageCount: Int, label: String, onClick: () -> Unit) =
     Box(Modifier.widthIn(min = 52.dp).height(48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick).testTag("reader-go-to-page").semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
         Text("${page + 1} / $pageCount", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = ChromeInk, maxLines = 1)
+    }
+
+/**
+ * Moving through the book, above the row with the page: back to where the person was before a jump and forward again,
+ * and the chapter with the one before and after it. [back] and [ahead] name those places (a page, a part read); null when there is none.
+ */
+@Composable
+internal fun ReaderWayBar(chapter: String, chapters: Boolean, back: String?, ahead: String?, onWay: (forward: Boolean) -> Unit, onPrevious: (() -> Unit)?, onNext: (() -> Unit)?, onContents: () -> Unit) =
+    Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 8.dp).testTag("reader-way"), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.widthIn(min = 76.dp)) { back?.let { WayButton(it, forward = false) { onWay(false) } } }
+        if (!chapters) Spacer(Modifier.weight(1f)) else {
+            LucideButton(Lucide.ChevronFirst, stringResource(R.string.reader_previous_chapter), "reader-previous-chapter", onPrevious)
+            Text(chapter, Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onContents).padding(vertical = 12.dp).testTag("reader-chapter"),
+                fontSize = 14.sp, fontWeight = FontWeight.Medium, color = ChromeInk, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            LucideButton(Lucide.ChevronLast, stringResource(R.string.reader_next_chapter), "reader-next-chapter", onNext)
+        }
+        Box(Modifier.widthIn(min = 76.dp), contentAlignment = Alignment.CenterEnd) { ahead?.let { WayButton(it, forward = true) { onWay(true) } } }
+    }
+
+@Composable
+private fun WayButton(place: String, forward: Boolean, onClick: () -> Unit) {
+    val label = stringResource(if (forward) R.string.reader_way_forward else R.string.reader_way_back, place)
+    Row(Modifier.height(48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp)
+        .testTag(if (forward) "reader-way-forward" else "reader-way-back").semantics(mergeDescendants = true) { contentDescription = label },
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (!forward) LucideGlyph(Lucide.CornerUpLeft, Modifier.size(20.dp), FolioColors.SageStrong)
+        Text(place, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = FolioColors.SageStrong, maxLines = 1)
+        if (forward) LucideGlyph(Lucide.CornerUpRight, Modifier.size(20.dp), FolioColors.SageStrong)
+    }
+}
+
+/** Off (dimmed) while [onClick] is null. */
+@Composable
+private fun LucideButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tag: String, onClick: (() -> Unit)?) =
+    Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled = onClick != null, role = Role.Button) { onClick?.invoke() }.testTag(tag).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+        LucideGlyph(icon, Modifier.size(22.dp), if (onClick != null) ChromeInk else ChromeInk.copy(alpha = .3f))
     }
 
 /** The one row under the page: the contents, where you are, and how the page looks. [progress] is an EPUB's part read (it has no pages). */

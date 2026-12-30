@@ -105,6 +105,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 **Read with a pen in hand**
 - Open PDF and EPUB books, from the library or from other apps.
 - Optional folder mosaics with note, canvas and book previews: folder options → Edit folder → Mosaic.
+- Find your way in a book: go back to where you were after a jump, step from chapter to chapter, see every page in small, and read papers and comics part by part, enlarged and in order.
 - Write on PDF pages with every pen you saved in the notebook (colours and widths included), straight from the top bar with one tap. Your pens are shared between the reader and notebooks.
 - Highlight, underline, add notes and bookmarks. Long-press a word (finger or stylus) to select it and drag the large handles to extend; the selection toolbar can be dragged out of the way.
 - Marks as highlight, solid, wavy or dashed underline, light text on colour, or a cover that hides the words until you tap it, each with its own colour. Tap a mark to change it.
