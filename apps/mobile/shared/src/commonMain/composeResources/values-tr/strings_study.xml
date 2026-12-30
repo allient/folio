@@ -2,6 +2,7 @@
 <resources>
     <string name="sidebar_today">Çalışma</string>
     <string name="nav_library">Kitaplık</string>
+    <string name="nav_backups">Yedekler</string>
     <string name="nav_search">Ara</string>
     <string name="home_page_chip">Sayfa %1$d</string>
     <string name="home_page_of">/ %1$d</string>

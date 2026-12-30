@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -63,69 +64,77 @@ private fun PageNumber(page: Int, pageCount: Int, label: String, onClick: () -> 
     }
 
 /**
- * Moving through the book, above the row with the page: back to where the person was before a jump and forward again,
- * and the chapter with the one before and after it. [back] and [ahead] name those places (a page, a part read); null when there is none.
+ * After a jump, over the page: the way back to where the person was reading, and forward again once they went back. In words,
+ * and only then: two arrows with a number each said nothing. [back] and [ahead] name the places (a page, a part read).
  */
 @Composable
-internal fun ReaderWayBar(chapter: String, chapters: Boolean, back: String?, ahead: String?, onWay: (forward: Boolean) -> Unit, onPrevious: (() -> Unit)?, onNext: (() -> Unit)?, onContents: () -> Unit) =
-    Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 8.dp).testTag("reader-way"), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.widthIn(min = 76.dp)) { back?.let { WayButton(it, forward = false) { onWay(false) } } }
-        if (!chapters) Spacer(Modifier.weight(1f)) else {
-            LucideButton(Lucide.ChevronFirst, stringResource(R.string.reader_previous_chapter), "reader-previous-chapter", onPrevious)
-            Text(chapter, Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onContents).padding(vertical = 12.dp).testTag("reader-chapter"),
-                fontSize = 14.sp, fontWeight = FontWeight.Medium, color = ChromeInk, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            LucideButton(Lucide.ChevronLast, stringResource(R.string.reader_next_chapter), "reader-next-chapter", onNext)
-        }
-        Box(Modifier.widthIn(min = 76.dp), contentAlignment = Alignment.CenterEnd) { ahead?.let { WayButton(it, forward = true) { onWay(true) } } }
-    }
-
-@Composable
-private fun WayButton(place: String, forward: Boolean, onClick: () -> Unit) {
-    val label = stringResource(if (forward) R.string.reader_way_forward else R.string.reader_way_back, place)
-    Row(Modifier.height(48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp)
-        .testTag(if (forward) "reader-way-forward" else "reader-way-back").semantics(mergeDescendants = true) { contentDescription = label },
-        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (!forward) LucideGlyph(Lucide.CornerUpLeft, Modifier.size(20.dp), FolioColors.SageStrong)
-        Text(place, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = FolioColors.SageStrong, maxLines = 1)
-        if (forward) LucideGlyph(Lucide.CornerUpRight, Modifier.size(20.dp), FolioColors.SageStrong)
+internal fun ReaderWay(back: String?, ahead: String?, pages: Boolean, onWay: (forward: Boolean) -> Unit) {
+    if (back == null && ahead == null) return
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).testTag("reader-way"), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        back?.let { WayButton(stringResource(if (pages) R.string.reader_back_to_page else R.string.reader_back_to, it), forward = false) { onWay(false) } }
+        ahead?.let { WayButton(stringResource(if (pages) R.string.reader_forward_to_page else R.string.reader_forward_to, it), forward = true) { onWay(true) } }
     }
 }
 
-/** Off (dimmed) while [onClick] is null. */
 @Composable
-private fun LucideButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tag: String, onClick: (() -> Unit)?) =
-    Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled = onClick != null, role = Role.Button) { onClick?.invoke() }.testTag(tag).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-        LucideGlyph(icon, Modifier.size(22.dp), if (onClick != null) ChromeInk else ChromeInk.copy(alpha = .3f))
+private fun WayButton(label: String, forward: Boolean, onClick: () -> Unit) =
+    Surface(onClick, Modifier.testTag(if (forward) "reader-way-forward" else "reader-way-back"), shape = CircleShape, color = FolioColors.Surface, border = androidx.compose.foundation.BorderStroke(1.dp, ChromeLine), shadowElevation = 4.dp) {
+        Row(Modifier.height(48.dp).padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!forward) LucideGlyph(Lucide.Undo2, Modifier.size(20.dp), FolioColors.SageStrong)
+            Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = ChromeInk, maxLines = 1)
+            if (forward) LucideGlyph(Lucide.Redo2, Modifier.size(20.dp), FolioColors.SageStrong)
+        }
     }
 
-/** The one row under the page: the contents, where you are, and how the page looks. [progress] is an EPUB's part read (it has no pages). */
+/**
+ * Under the page: the contents and how the page looks at the ends, and between them where you are: the [chapter] and the
+ * page over the line they are on. [progress] is an EPUB's part read (it has no pages).
+ */
 @Composable
 internal fun ReaderFootBar(
-    panel: String, page: Float, pageCount: Int, progress: Float?, onScrub: (Float) -> Unit, onScrubbed: () -> Unit, onStep: (Int) -> Unit, canStep: Boolean, onJump: () -> Unit,
+    chapter: String, onChapter: () -> Unit, panel: String, page: Float, pageCount: Int, progress: Float?, onScrub: (Float) -> Unit, onScrubbed: () -> Unit, onStep: (Int) -> Unit, canStep: Boolean, onJump: () -> Unit,
     onContents: () -> Unit, onDisplay: () -> Unit,
     /** An EPUB's own slider over its reading positions; null until they are known. */
     onProgress: ((Float) -> Unit)? = null, onProgressed: () -> Unit = {},
 ) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val compact = maxWidth < 600.dp
-    Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    val shown = page.toInt().coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+    Row(Modifier.fillMaxWidth().height(ReaderFootHeight).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         InkRailButton(InkIcon.ReaderTabList, stringResource(R.string.reader_contents), onContents, tag = "reader-contents")
-        val shown = page.toInt().coerceIn(0, (pageCount - 1).coerceAtLeast(0))
-        if (!compact) InkToolButton(InkIcon.Previous, stringResource(R.string.reader_previous_page), { onStep(-1) }, Modifier.actionTag("Previous page"), enabled = canStep && (progress != null || shown > 0), buttonSize = 48.dp)
-        if (progress == null) {
-            val last = (pageCount - 1).coerceAtLeast(1)
-            val label = stringResource(R.string.reader_page_of, shown + 1, pageCount)
-            ThinSlider(page.coerceIn(0f, last.toFloat()), 0f..last.toFloat(), onScrub, Modifier.weight(1f).padding(horizontal = 8.dp).testTag("reader-progress").semantics { contentDescription = label }, enabled = pageCount > 1, onDone = onScrubbed)
-        } else if (onProgress != null) {
-            val label = stringResource(R.string.reader_percent_read, readerPercent(progress.toDouble()))
-            ThinSlider(progress.coerceIn(0f, 1f), 0f..1f, onProgress, Modifier.weight(1f).padding(horizontal = 8.dp).testTag("epub-progress").semantics { contentDescription = label }, onDone = onProgressed)
+        if (!compact) InkToolButton(InkIcon.Previous, stringResource(R.string.reader_previous_page), { onStep(-1) }, Modifier.padding(horizontal = 4.dp).actionTag("Previous page"), enabled = canStep && (progress != null || shown > 0), buttonSize = 48.dp)
+        Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+            // The words stand close to the line; the taps they take reach up to the edge of the bar.
+            Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (chapter.isBlank()) Spacer(Modifier.weight(1f))
+                else FootWords(chapter, Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = stringResource(R.string.reader_contents), onClick = onChapter).testTag("reader-chapter"))
+                if (progress == null) {
+                    val label = stringResource(R.string.reader_page_of, shown + 1, pageCount)
+                    FootWords("${shown + 1} / $pageCount", Modifier.widthIn(min = 48.dp).clickable(role = Role.Button, onClick = onJump).testTag("reader-go-to-page").semantics { contentDescription = label }, end = true)
+                } else FootWords(readerPercent(progress.toDouble()), Modifier.widthIn(min = 48.dp), end = true)
+            }
+            if (progress == null) {
+                val last = (pageCount - 1).coerceAtLeast(1)
+                val label = stringResource(R.string.reader_page_of, shown + 1, pageCount)
+                ThinSlider(page.coerceIn(0f, last.toFloat()), 0f..last.toFloat(), onScrub, Modifier.fillMaxWidth().testTag("reader-progress").semantics { contentDescription = label }, enabled = pageCount > 1, onDone = onScrubbed)
+            } else if (onProgress != null) {
+                val label = stringResource(R.string.reader_percent_read, readerPercent(progress.toDouble()))
+                ThinSlider(progress.coerceIn(0f, 1f), 0f..1f, onProgress, Modifier.fillMaxWidth().testTag("epub-progress").semantics { contentDescription = label }, onDone = onProgressed)
+            } else Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) {
+                LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().testTag("reader-progress"), trackColor = FolioColors.Well, gapSize = 0.dp, drawStopIndicator = {})
+            }
         }
-        else LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.weight(1f).padding(horizontal = 12.dp).testTag("reader-progress"), trackColor = FolioColors.Well, gapSize = 0.dp, drawStopIndicator = {})
-        if (!compact) InkToolButton(InkIcon.Next, stringResource(R.string.reader_next_page), { onStep(1) }, Modifier.actionTag("Next page"), enabled = canStep && (progress != null || shown < pageCount - 1), buttonSize = 48.dp)
-        if (progress == null) PageNumber(shown, pageCount, stringResource(R.string.reader_page_of, shown + 1, pageCount), onJump)
-        else Text(readerPercent(progress.toDouble()), Modifier.widthIn(min = 44.dp), fontSize = 14.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
-        InkRailButton(InkIcon.ReaderFormat, stringResource(R.string.reader_display), onDisplay, selected = panel in ReaderPanels, tag = "reader-format")
+        if (!compact) InkToolButton(InkIcon.Next, stringResource(R.string.reader_next_page), { onStep(1) }, Modifier.padding(horizontal = 4.dp).actionTag("Next page"), enabled = canStep && (progress != null || shown < pageCount - 1), buttonSize = 48.dp)
+        InkRailButton(InkIcon.Tools, stringResource(R.string.reader_display), onDisplay, selected = panel in ReaderPanels, tag = "reader-format")
     }
 }
+
+/** With the line above it this is [ReaderChromeBands.BOTTOM_DP]. */
+private val ReaderFootHeight = 96.dp
+
+@Composable
+private fun FootWords(words: String, modifier: Modifier, end: Boolean = false) =
+    Text(words, Modifier.fillMaxHeight().then(modifier).wrapContentHeight(Alignment.Bottom), fontSize = 14.sp, fontWeight = if (end) FontWeight.SemiBold else FontWeight.Normal, color = if (end) ChromeInk else ChromeMuted,
+        textAlign = if (end) TextAlign.End else TextAlign.Start, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 /** A slider that stays a line until it is held: the page is the picture here, not the control. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -151,23 +160,26 @@ internal fun ThinSlider(value: Float, range: ClosedFloatingPointRange<Float>, on
 /** What Display holds, in its own order. The ids are the reader's tab ids. */
 internal val ReaderPanels = listOf("Format", "Contrast", "Split View")
 
-/** The Display card: it stands over the bar at the right, so the page it changes stays in sight. */
+/** The Display card: it stands over the bar in the middle, so the page it changes stays in sight. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReaderDisplayCard(panel: String, onPanel: (String) -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
-    Surface(modifier.widthIn(max = 520.dp).fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = FolioColors.Surface, border = androidx.compose.foundation.BorderStroke(1.dp, ChromeLine), shadowElevation = 8.dp) {
+    Surface(modifier.widthIn(max = 520.dp).fillMaxWidth().testTag("reader-display"), shape = RoundedCornerShape(20.dp), color = FolioColors.Surface, border = androidx.compose.foundation.BorderStroke(1.dp, ChromeLine), shadowElevation = 8.dp) {
         Column {
-            Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // Material's primary tabs; their line goes on under the close button.
+                val chosen = ReaderPanels.indexOf(panel).coerceAtLeast(0)
+                PrimaryTabRow(chosen, Modifier.weight(1f), containerColor = Color.Transparent, contentColor = FolioColors.SageStrong, divider = {},
+                    indicator = { TabRowDefaults.PrimaryIndicator(Modifier.tabIndicatorOffset(chosen, matchContentSize = true), width = Dp.Unspecified, color = FolioColors.SageStrong) }) {
                     ReaderPanels.forEach { id ->
                         val on = id == panel
-                        Box(Modifier.testTag("reader-panel-${stableControlSlug(id)}").height(48.dp).clickable(interactionSource = null, indication = null, role = Role.Tab) { onPanel(id) }.semantics { selected = on; role = Role.Tab }, contentAlignment = Alignment.Center) {
-                            Text(readerTabLabel(id), Modifier.background(if (on) FolioColors.Well else Color.Transparent, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 8.dp),
-                                fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) ChromeInk else ChromeMuted, maxLines = 1)
-                        }
+                        Tab(on, { onPanel(id) }, Modifier.testTag("reader-panel-${stableControlSlug(id)}"), selectedContentColor = FolioColors.SageStrong, unselectedContentColor = ChromeMuted,
+                            text = { Text(readerTabLabel(id), fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) })
                     }
                 }
-                InkToolButton(InkIcon.Close, stringResource(R.string.reader_close_display), onClose, Modifier.testTag("reader-close-display"), buttonSize = 48.dp)
+                InkToolButton(InkIcon.Close, stringResource(R.string.reader_close_display), onClose, Modifier.padding(horizontal = 4.dp).testTag("reader-close-display"), buttonSize = 48.dp)
             }
+            HorizontalDivider(color = ChromeLine)
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 16.dp), content = content)
         }
     }

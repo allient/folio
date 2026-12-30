@@ -33,6 +33,7 @@ class TranslationTextTest {
         assertEquals("es", translationTarget("en", null, listOf("en", "es")))
         assertEquals("fr", translationTarget("en", "fr", listOf("en", "es")))
         assertEquals("es", translationTarget("fr", "fr", listOf("es", "en")))
+        assertEquals("en", translationTarget("es", "es", listOf("es")))
         assertNull(translationTarget("en", null, listOf("en", "en")))
     }
 

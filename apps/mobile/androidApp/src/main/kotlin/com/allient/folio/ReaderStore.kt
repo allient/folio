@@ -43,6 +43,9 @@ internal class ReaderStore(private val context: Context) : Closeable {
     fun annotations(id: String): List<ReaderAnnotation> = buildList {
         helper.readableDatabase.forEachPayload("annotations", "document_id = ? ORDER BY created_at", arrayOf(id)) { add(readAnnotation(it)) }
     }
+    /** Highlights, underlines and notes in every book. The kind stands before the anchor, so the points of the ink are not read. */
+    fun markCount(): Int = helper.readableDatabase.rawQuery("SELECT COUNT(*) FROM annotations WHERE instr(substr(payload, 1, 400), '\"kind\":\"INK\"') = 0 " +
+        "AND instr(substr(payload, 1, 400), '\"kind\":\"BOOKMARK\"') = 0", null).use { if (it.moveToFirst()) it.getInt(0) else 0 }
     /**
      * The marks of a book one at a time, and in [ink] the pages that have ink. Ink is known by how its JSON starts, so the
      * thousands of numbers of its points are never read here.
@@ -89,6 +92,12 @@ internal class ReaderStore(private val context: Context) : Closeable {
             put("id", annotation.id); put("document_id", annotation.documentId); put("payload", ReaderJson.annotation(annotation)); put("created_at", annotation.createdAt)
         }, SQLiteDatabase.CONFLICT_REPLACE).also { check(it != -1L) { "Could not save annotation" } }
         changed(annotation.documentId, marks = true, if (annotation.kind == AnnotationKind.INK) annotation.page else -1)
+    }
+    /** Takes [removed] off a book and adds [added], both or neither. */
+    fun replaceAnnotations(removed: List<ReaderAnnotation>, added: List<ReaderAnnotation>) {
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try { added.forEach(::saveAnnotation); removed.forEach { deleteAnnotation(it.id) }; db.setTransactionSuccessful() } finally { db.endTransaction() }
     }
     fun deleteAnnotation(id: String) {
         val book = helper.readableDatabase.rawQuery("SELECT document_id FROM annotations WHERE id = ?", arrayOf(id)).use { if (it.moveToFirst()) it.getString(0) else null }

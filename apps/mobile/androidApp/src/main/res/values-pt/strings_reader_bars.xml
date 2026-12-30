@@ -10,6 +10,7 @@
     <string name="reader_tool_listen">Ouvir</string>
     <string name="reader_translate">Traduzir com o Google</string>
     <string name="reader_translate_from">Traduzir de</string>
+    <string name="reader_translate_auto">Detectar automaticamente</string>
     <string name="reader_translate_to">Traduzir para</string>
     <string name="reader_translate_download">Baixar %1$s (cerca de %2$d MB)</string>
     <string name="reader_translate_downloading">Baixando %s…</string>

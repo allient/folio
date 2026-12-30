@@ -35,7 +35,11 @@ internal enum class CanvasAction(val icon: InkIcon) {
 }
 
 internal enum class CanvasMode { Write, Lasso, MoveSelection, Shape, Pan, FreeZoom, Fill, Objects, ColorPicker, ZoomWindow, Cover }
-internal enum class LassoKind { Smart, Freeform, Rectangle }
+/** Smart takes whole strokes, Freeform (**Exact area**) just what is in the loop, cutting the ink that crosses it. */
+internal enum class LassoKind { Smart, Freeform, Rectangle;
+    fun save(preferences: android.content.SharedPreferences) = preferences.edit().putString("lassoKind", name).apply()
+    companion object { fun saved(preferences: android.content.SharedPreferences) = entries.firstOrNull { it.name == preferences.getString("lassoKind", "") } ?: Smart }
+}
 internal enum class EraserMode(val label: String) { Pixel("Pixel Eraser"), Stroke("Stroke Eraser"), Lasso("Lasso Eraser") }
 
 /** A second finger this soon after the first makes the gesture a pinch or a scroll, whatever the first one did. */
@@ -429,7 +433,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         set(value) { if (field != value) { field = value; postInvalidateOnAnimation() } }
     var fillColor: Int = Color.BLACK
     var onColorPicked: (Int) -> Unit = {}
-    var lassoKind: LassoKind = LassoKind.Freeform
+    var lassoKind: LassoKind = LassoKind.Smart
         set(value) { if (field != value) finishGesture(); field = value }
     var eraserMode: EraserMode = EraserMode.Stroke
         set(value) { if (field != value) finishGesture(); field = value }
@@ -731,6 +735,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     var selectedStrokeIds: Set<String> = emptySet()
         set(value) { if (field != value) { field = value; postInvalidateOnAnimation() } }
     var onSelectionChanged: (Set<String>) -> Unit = {}
+    /** The ids of pieces a lasso cut out of older ink: they are not newly written. */
+    var onStrokesCut: (List<String>) -> Unit = {}
     var onZoomChanged: (Float) -> Unit = {}
     var infiniteCanvas: Boolean = false
     /** An endless page ([InfinitePaper.fixedWidth]): an infinite canvas with a page's two sides and its top. */
@@ -2562,13 +2568,14 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 .filter { (if (erase) canErase(it) else editable(it.layerId)) && InkGeometry.intersects(it, polygon) }
             // What the loop was drawn inside of (a filled box, a picture) is taken only when nothing else is in the loop, and
             // of the rest what lies mostly inside it.
-            val within = InkGeometry.lassoed(found.filterNot { InkGeometry.surrounds(it, polygon) }, polygon)
+            val exact = !erase && gestureMode == CanvasMode.Lasso && lassoKind == LassoKind.Freeform
+            val within = if (exact) takeExactly(found, polygon) else InkGeometry.lassoed(found.filterNot { InkGeometry.surrounds(it, polygon) }, polygon)
             // Several items of any kind are one selection; a single object or only ink keeps its own selection.
             val objects = if (!erase && gestureMode == CanvasMode.Lasso) objectsInLasso(polygon, besides = within.isNotEmpty()) else null
             val ids = when {
                 // Around an object, a stroke that only passes through the loop (the box it stands in) is not meant either.
                 objects != null && objects.count > 0 -> within.filter { InkGeometry.mostlyInside(it, polygon) }
-                within.isEmpty() -> found
+                within.isEmpty() -> if (exact) emptyList() else found
                 else -> within
             }.map { it.id }.toSet()
             if (objects != null && objects.count > 0 && ids.size + objects.count >= 2) { selectGroup(objects.copy(strokes = ids)); lasso.clear(); return }
@@ -2579,6 +2586,23 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             else if (!erase) { selectedStrokeIds = ids; onSelectionChanged(ids) }
         }
         lasso.clear()
+    }
+    /** The free lasso takes just what is in the loop: ink that crosses its line is cut there, and the rest stays. */
+    private fun takeExactly(found: List<InkStroke>, polygon: List<Offset>): List<InkStroke> {
+        val taken = mutableListOf<InkStroke>()
+        val parted = java.util.IdentityHashMap<InkStroke, List<InkStroke>>()
+        for (stroke in found) {
+            if (!InkGeometry.cuttable(stroke)) { if (!InkGeometry.surrounds(stroke, polygon) && InkGeometry.mostlyInside(stroke, polygon)) taken += stroke; continue }
+            val (inside, outside) = InkGeometry.cut(stroke, polygon)
+            taken += inside
+            if (inside.isNotEmpty() && outside.isNotEmpty()) parted[stroke] = outside + inside
+        }
+        if (parted.isNotEmpty()) {
+            onStrokesCut(parted.values.flatten().map { it.id })
+            strokes = strokes.flatMap { parted[it] ?: listOf(it) }
+            onStrokesChanged(strokes)
+        }
+        return taken
     }
     private fun publishEdits() {
         val previous = editBaseline

@@ -10,6 +10,7 @@
     <string name="reader_tool_listen">朗读</string>
     <string name="reader_translate">使用 Google 翻译</string>
     <string name="reader_translate_from">原文语言</string>
+    <string name="reader_translate_auto">自动检测</string>
     <string name="reader_translate_to">译文语言</string>
     <string name="reader_translate_download">下载%1$s（约 %2$d MB）</string>
     <string name="reader_translate_downloading">正在下载%s…</string>

@@ -30,6 +30,11 @@ internal object FolioFilledIcons {
         solid("M18.6 7a3.3 3.3 0 1 1-6.6 0a3.3 3.3 0 1 1 6.6 0M11.8 17a3.3 3.3 0 1 1-6.6 0a3.3 3.3 0 1 1 6.6 0")
     } }
 
+    val Backup: ImageVector by lazy { icon("backup-filled") {
+        // The shield with its mark left open.
+        solid("M12 3.5l7.5 2.5v5.5c0 4.5-3 7.5-7.5 9c-4.5-1.5-7.5-4.5-7.5-9V6zM9.44 11.56L11.04 13.16L12.91 10.92L14.29 12.08L11.16 15.84L8.16 12.84zM16.6 9.2a1.4 1.4 0 1 0-2.8 0a1.4 1.4 0 1 0 2.8 0")
+    } }
+
     private fun icon(name: String, draw: ImageVector.Builder.() -> Unit) = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply(draw).build()
     private fun ImageVector.Builder.solid(path: String, rounding: Float = 0f, alpha: Float = 1f) {
         addPath(PathParser().parsePathString(path).toNodes(), PathFillType.EvenOdd, fill = mask, fillAlpha = alpha,

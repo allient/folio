@@ -35,7 +35,7 @@ class ReaderNavigationTest {
     private lateinit var directory: File
     private val settings get() = context.getSharedPreferences("reader-preferences", Context.MODE_PRIVATE)
     private var saved: Map<String, *> = emptyMap<String, Any>()
-    private val keys = listOf("splitActive", "pdfScroll", "pdfSpread", "pdfCrop", "pdfContentFit", "pdfFitWidth", "pdfMargin", "pdfZoom", "pdfRtl", "gestureTapZones", "hiddenBarTools")
+    private val keys = listOf("splitActive", "pdfScroll", "pdfSpread", "pdfCrop", "pdfContentFit", "pdfFitWidth", "pdfMargin", "pdfZoom", "pdfRtl", "gestureTapZones", "hiddenBarTools", "pdfScrollZoom", "epubMargins", "gestureStatus", "pdfNight", "pdfDarken")
 
     @Before fun setUp() {
         directory = File(context.cacheDir, "reader-navigation").apply { deleteRecursively(); mkdirs() }
@@ -50,29 +50,34 @@ class ReaderNavigationTest {
         }.commit()
     }
 
-    @Test fun chaptersAndTheWayBackInAPdf() = reading(paper()) {
-        assertTrue("Nothing to go back to yet", !shown("reader-way-back"))
-        click("reader-next-chapter"); at(11)
-        click("reader-next-chapter"); at(21)
-        picture("way")
-        click("reader-way-back"); at(11)
+    @Test fun jumpsAndTheWayBackInAPdf() = reading(paper()) {
+        assertTrue("Nothing to go back to yet", !shown("reader-way")); picture("bar")
+        await("The chapter stands over the line") { said("reader-chapter", "A quiet beginning") }
+        jump(11); jump(21); await("Its chapter") { said("reader-chapter", "What follows from it") }
+        picture("way"); await("It says where it goes") { any { it.text?.toString() == context.getString(R.string.reader_back_to_page, "11") } }
+        click("reader-way-back"); at(11); picture("way-both")
         click("reader-way-back"); at(1)
         assertTrue("The trail ends where it began", !shown("reader-way-back"))
         click("reader-way-forward"); at(11)
-        click("reader-previous-chapter"); at(1)
+        jump(1)
         await("A new jump forgets what was ahead") { shown("reader-way-back") && !shown("reader-way-forward") }
         if (shown("action-next-page")) { click("action-next-page"); at(2) } // A phone has no room for it.
         click("reader-way-back"); at(11)
+        click("reader-chapter"); await("The chapter opens the contents") { shown("action-close-contents") }
     }
 
-    @Test fun chaptersAndTheWayBackInAnEpub() = reading(epub()) {
+    @Test fun jumpsAndTheWayBackInAnEpub() = reading(epub()) {
+        fun open(chapter: String) { click("reader-contents"); Thread.sleep(700); click(chapter); Thread.sleep(700); click("action-close-contents"); await("Chapter $chapter") { said("reader-chapter", chapter) } }
         await("The first chapter") { said("reader-chapter", "One") }
-        click("reader-next-chapter"); await("The second chapter") { said("reader-chapter", "Two") }
-        click("reader-next-chapter"); await("The third chapter") { said("reader-chapter", "Three") }
-        picture("epub")
+        open("Two"); open("Three"); picture("epub")
         click("reader-way-back"); await("Back in the second") { said("reader-chapter", "Two") }
         click("reader-way-forward"); await("Forward again") { said("reader-chapter", "Three") }
-        click("reader-previous-chapter"); await("The one before") { said("reader-chapter", "Two") }
+    }
+
+    /** The line under the page, taken to [page]. */
+    private fun jump(page: Int) {
+        await("The line moves") { any { it.viewIdResourceName?.endsWith("reader-progress") == true && it.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id, android.os.Bundle().apply { putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, page - 1f) }) } }
+        at(page); Thread.sleep(300)
     }
 
     @Test fun aPageIsFoundAmongAllInSmall() = reading(paper()) {
@@ -89,9 +94,10 @@ class ReaderNavigationTest {
     // As in NeoReader: down the left column, down the right one, then the next page; the left side goes back the same way.
     @Test fun anArticleIsReadPartByPart() = reading(paper()) { book ->
         click("reader-format"); await("The row shows") { shown("reader-parts-article") }; picture("row")
-        click("reader-parts-article"); Thread.sleep(500)
+        click("reader-parts-article"); await("The page shows") { shown("parts-page") }; picture("article")
+        click("parts-close"); await("The x leaves it as it was") { !shown("parts-page") }; assertEquals(null, settings.getString("parts.${book.id}", null))
+        click("reader-parts-article"); click("parts-done"); Thread.sleep(500)
         assertEquals("0.5|0.5|Columns", settings.getString("parts.${book.id}", null))
-        click("reader-close-display"); tap(.5f, .5f)
         await("The first part") { status() == "1/30 (1/4)" }; Thread.sleep(1_000); picture("part-1")
         for (step in 2..4) { tap(.95f, .5f); await("Part $step") { status() == "1/30 ($step/4)" }; if (step < 4) { Thread.sleep(700); picture("part-$step") } }
         tap(.95f, .5f); await("The next page from its first part") { status() == "2/30 (1/4)" }
@@ -99,6 +105,25 @@ class ReaderNavigationTest {
         tap(.5f, .5f); click("reader-format"); click("reader-parts-off"); click("reader-close-display"); tap(.5f, .5f)
         await("The whole page again") { status() == "1/30" }
         assertEquals(null, settings.getString("parts.${book.id}", null))
+    }
+
+    // As in NeoReader: what is read is framed on the page, by its corners, for every page or for each side.
+    @Test fun whatIsReadIsFramedOnThePage() = reading(paper()) { book ->
+        fun kept() = com.allient.folio.reader.PageParts.of(settings.getString("parts.${book.id}", null))!!
+        click("reader-format"); click("reader-parts-comic"); await("The page shows") { shown("parts-page") }; Thread.sleep(1_000); picture("comic"); val page = bounds("parts-page")
+        // The words start 5 % in or more: the corner is taken from where it stands, up at the left, to a fifth and a quarter of the page.
+        val frame = PdfReaderSession(File(book.path)).use { it.contentBounds(0) }
+        drag(page.left + page.width() * frame.left, page.top + page.height() * frame.top, page.left + page.width() * .3f, page.top + page.height() * .25f); picture("framed")
+        click("parts-done"); await("The first part") { status().startsWith("1/30 (1/") }
+        val area = kept().area!!; assertEquals(.3f, area.left, .03f); assertEquals(.25f, area.top, .03f); assertEquals("The far corner stays", frame.right, area.right, .01f); assertEquals("RowsFromRight", kept().order.name)
+        Thread.sleep(700); picture("framed-part")
+        tap(.5f, .5f); click("reader-format"); click("reader-parts-custom"); click("reader-parts-area-sides"); await("Both sides show") { shown("parts-page-beside") }; Thread.sleep(500); picture("sides")
+        val beside = bounds("parts-page-beside")
+        drag(beside.left + beside.width() * area.left, beside.exactCenterY() * 1.02f, beside.left + beside.width() * .15f, beside.exactCenterY() * 1.02f)
+        click("parts-done"); Thread.sleep(500)
+        assertEquals("The odd pages keep theirs", area.left, kept().areaOn(0)!!.left, .002f); assertEquals(.15f, kept().areaOn(1)!!.left, .03f)
+        tap(.5f, .5f); click("reader-format"); click("reader-parts-custom"); click("parts-reset"); click("parts-done"); Thread.sleep(500)
+        assertEquals("0.5||Columns", settings.getString("parts.${book.id}", null))
     }
 
     @Test fun ownPartsAreChosenOnThePage() = reading(paper()) { book ->
@@ -112,7 +137,6 @@ class ReaderNavigationTest {
         click("parts-done"); Thread.sleep(500)
         val stored = com.allient.folio.reader.PageParts.of(settings.getString("parts.${book.id}", null))!!
         assertEquals(1, stored.across.size); assertTrue("The line moved: ${stored.across}", stored.across[0] in .2f..0.45f); assertEquals("RowsFromRight", stored.order.name)
-        click("reader-close-display"); tap(.5f, .5f)
         await("A tall column is read in windows") { Regex("1/30 \\(1/[4-9]\\)").matches(status()) }
         Thread.sleep(700); picture("column")
     }
@@ -127,6 +151,10 @@ class ReaderNavigationTest {
         click("reader-search-list"); await("The list is still there") { shown("reader-result-3") }
         click("reader-result-1"); await("The first page") { status() == "1/30" && said("reader-search-place", "2 of 60") }
         click("reader-search-close"); await("It ends") { !shown("reader-search-bar") }
+        if (!shown("reader-search")) { tap(.5f, .5f); await("The bars show") { shown("reader-search") } }
+        click("reader-search"); await("What was found is still there") { shown("reader-result-0") }; picture("search-clear")
+        click("reader-search-clear"); await("The X empties it") { !shown("reader-result-0") && !shown("reader-search-clear") && shown("reader-search-field") }
+        click("reader-panel-close"); await("The panel closes and the bars are back") { !shown("reader-search-field") && shown("reader-search") }
         find("nothing like this"); await("Nothing") { any { it.text?.toString() == "0 matches" } || !shown("reader-result-0") }
     }
 
@@ -147,14 +175,14 @@ class ReaderNavigationTest {
     }
 
     @Test fun aWordFoundByPartsShowsItsPart() = reading(paper()) {
-        click("reader-format"); click("reader-parts-article"); click("reader-close-display")
+        click("reader-format"); click("reader-parts-article"); click("parts-done"); Thread.sleep(500)
         find("Right column of page 3, line number 40"); click("reader-result-0")
         await("The lower part of the right column") { status() == "3/30 (4/4)" }
     }
 
     @Test fun tapsDoWhatThePersonChose() {
         // Gestures has to be in sight, at any width of the bar.
-        settings.edit().putStringSet("hiddenBarTools", setOf("Doc", "Laser", "Notebook", "Note", "Select", "Listen", "Eraser", "Undo/Redo")).commit()
+        settings.edit().putStringSet("hiddenBarTools", setOf("Laser", "Notebook", "Note", "Select", "Listen", "Eraser", "Undo/Redo")).commit()
         tapsAreChosen()
     }
 
@@ -171,9 +199,180 @@ class ReaderNavigationTest {
         assertEquals("PMNMMNPMN", settings.getString("gestureTapZones", null))
         tap(.5f, .5f); tap(.1f, .5f); await("The left shows the bars now") { shown("reader-gestures") }
         gestures(); click("tap-zones-sides"); leave(); assertEquals("", settings.getString("gestureTapZones", null))
+        gestures(); click("reader-gesture-side-gestures"); picture("gestures-reading"); leave(); tap(.5f, .5f)
+        tap(.95f, .5f); Thread.sleep(600); assertEquals("Taps turn nothing while they are off", "2/30", status())
+        tap(.5f, .5f); gestures(); click("reader-gesture-side-gestures"); leave()
         tap(.5f, .5f); await("Read") { status() == "2/30" }
         tap(.5f, .08f); assertEquals("Folio's own way does nothing there", "2/30", status())
         tap(.05f, .5f); await("The side goes back") { status() == "1/30" }
+    }
+
+    // As in NeoReader: Fit Width fills the screen from the top, and a tap shows the next screen of the page before the next page.
+    @Test fun aPageOfFitWidthIsReadScreenByScreen() = looking(fit = true, width = true) {
+        val first = screen("screen-1"); assertTrue("Words at the top: ${first.top}", first.atTop)
+        val onPageOne = steps("1/30"); assertTrue("The page has more than one screen", onPageOne > 1)
+        Thread.sleep(700); val second = screen("screen-page-2"); assertTrue("The next page starts at its top: ${second.top}", second.atTop)
+        tap(.05f, .5f); assertEquals("1/30", status()); Thread.sleep(700); screen("screen-back")
+        for (i in 2..onPageOne) { tap(.05f, .5f); assertEquals("1/30", status()) }
+        Thread.sleep(400); val again = screen("screen-start"); assertEquals("Back at the start", first.top.toFloat(), again.top.toFloat(), 3f)
+        tap(.05f, .5f); assertEquals("Nothing before the first page", "1/30", status())
+    }
+
+    @Test fun aZoomedPageIsReadScreenByScreenToo() = looking(zoom = 1.5f) {
+        screen("zoom-1")
+        assertTrue("The page has more than one screen", steps("1/30") > 1)
+        Thread.sleep(700); screen("zoom-page-2")
+        tap(.05f, .5f); assertEquals("1/30", status()); tap(.05f, .5f); assertEquals("And up in it", "1/30", status())
+    }
+
+    @Test fun fitScreenShowsTheWholePageFromTheTop() = looking(fit = true) {
+        val shown = screen("fit-screen"); assertTrue("Words at the top: ${shown.top}", shown.atTop)
+        tap(.95f, .5f); await("One page at a time") { status() == "2/30" }; tap(.05f, .5f); await("And back") { status() == "1/30" }
+    }
+
+    @Test fun aWordFoundIsBroughtOnTheScreen() = looking(fit = true, width = true) {
+        find("Sentence 39 of page 3"); click("reader-result-0"); await("Its page") { status() == "3/30" }; Thread.sleep(1_200)
+        assertTrue("The mark is in sight", yellow(screen("screen-hit").picture))
+    }
+
+    @Test fun aTapScrollsByAScreen() = looking(fit = true, width = true, scroll = true) {
+        tap(.95f, .5f); Thread.sleep(700); screen("scroll-2"); assertEquals("Still in the first page", "1/30", status())
+        steps("1/30")
+    }
+
+    @Test fun anEpubStartsAtTheTop() = reading(epub()) {
+        click("reader-format"); picture("epub-format"); click("reader-close-display"); tap(.5f, .5f); Thread.sleep(1_200); screen("epub-top")
+        tap(.95f, .5f); Thread.sleep(900)
+        val shown = screen("epub-page-2"); assertTrue("Words at the top: ${shown.top}", shown.atTop)
+    }
+
+    /** The prose, seen as these choices of Display show it, with the bars away. */
+    private fun looking(fit: Boolean = false, width: Boolean = false, scroll: Boolean = false, zoom: Float = 1f, block: () -> Unit) {
+        settings.edit().putBoolean("pdfContentFit", fit).putBoolean("pdfFitWidth", width).putBoolean("pdfScroll", scroll).putFloat("pdfZoom", zoom).putFloat("pdfScrollZoom", 1f).commit()
+        reading(prose()) { tap(.5f, .5f); await("The line under the page") { status() == "1/30" }; Thread.sleep(1_000); block() }
+    }
+
+    // The buttons of Display, Page, pressed one after another; a red box on the page tells what each did to it.
+    @Test fun everyWayToSeeAPageGoesAndComesBack() = reading(prose(box = 300f)) {
+        tap(.5f, .5f); Thread.sleep(700); val whole = red("format-whole")
+        press("reader-zoom-in"); assertEquals("A quarter bigger", whole.width() * 1.25f, red("format-in").width().toFloat(), 4f)
+        press("reader-zoom-out"); assertEquals("As it was", whole, red("format-out")); press("reader-zoom-out"); assertEquals("Never smaller than the page", whole, red("format-out-2"))
+        press("reader-fit-screen"); val fitted = red("format-fit-screen"); assertTrue("Without its margins it is bigger", fitted.width() > whole.width())
+        press("reader-fit-width"); val wide = (1..4).firstNotNullOfOrNull { box("format-fit-width") ?: null.also { tap(.95f, .5f); Thread.sleep(500) } }
+        assertEquals("On a screen of the same page", "1/30", status()); assertTrue("The words fill the width: $wide", wide!!.width() >= fitted.width())
+        press("reader-reset"); assertEquals("Reset is the page as it is", whole, red("format-reset"))
+        arm("reader-marquee-crop"); around(whole); click("Apply crop"); assertTrue("Only the area shows", red("format-crop").width() > whole.width() * 2)
+        tap(.95f, .5f); await("In every page") { status() == "2/30" }; assertTrue(red("format-crop-2").width() > whole.width() * 2)
+        press("reader-reset"); assertEquals(whole, red("format-crop-reset"))
+        press("reader-ltr"); tap(.95f, .5f); await("Two pages on") { status() == "3/30" || status() == "4/30" }; val left = status()
+        press("reader-rtl"); tap(.05f, .5f); await("The left side goes on") { status() != left }; tap(.95f, .5f); await("The right side goes back") { status() == left }
+        press("reader-single-page"); assertEquals(whole, red("format-single"))
+    }
+
+    @Test fun anAreaChosenFillsTheScreenInOnePageAndInTwo() = reading(prose(box = 300f)) { areaFills("reader-single-page"); areaFills("reader-ltr") }
+
+    @Test fun anAreaChosenFillsTheScreenInTheScroll() = reading(prose(box = 300f)) { areaFills("reader-scrolling-view") }
+
+    // The screen then begins in the page before.
+    @Test fun anAreaAtThePagesTopFillsTheScreenInTheScroll() = reading(prose(box = 600f)) { areaFills("reader-scrolling-view") }
+
+    @Test fun backLeavesTheChoiceOfAnArea() = reading(prose(box = 300f)) {
+        tap(.5f, .5f); Thread.sleep(700); val whole = red("area-whole")
+        arm("reader-marquee-zoom"); instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+        await("The bars are back") { shown("reader-format") }; click("reader-close-display"); tap(.5f, .5f); Thread.sleep(500)
+        around(whole); assertEquals("A drag is a drag again", whole.width(), red("area-back").width())
+    }
+
+    private fun areaFills(view: String) {
+        press(view, "reader-reset"); tap(.95f, .5f); Thread.sleep(700)
+        arm("reader-marquee-zoom"); Thread.sleep(700); val before = red("$view-armed"); around(before)
+        Thread.sleep(700); val after = red("$view-area"); val shot = instrumentation.uiAutomation.takeScreenshot()
+        assertTrue("$view: it is bigger: $before, $after", after.width() > before.width() * 2)
+        assertEquals("$view: in the middle: $after", shot.width / 2f, after.exactCenterX(), shot.width * .02f); assertEquals("$view: in the middle: $after", shot.height / 2f, after.exactCenterY(), shot.height * .03f)
+        tap(.5f, .5f); await("The bars alone") { shown("reader-format") }; assertTrue("The card does not come back with them", !shown("reader-close-display")); tap(.5f, .5f)
+    }
+    private fun arm(id: String) { if (!shown("reader-format")) { tap(.5f, .5f); await("The bars show") { shown("reader-format") } }; click("reader-format"); reach(id); Thread.sleep(1_200) }
+    private fun press(vararg ids: String) {
+        if (!shown("reader-format")) { tap(.5f, .5f); await("The bars show") { shown("reader-format") } }
+        click("reader-format"); ids.forEach { reach(it); Thread.sleep(300) }; click("reader-close-display"); Thread.sleep(300); tap(.5f, .5f); Thread.sleep(900)
+    }
+    /** A button of the Display card, which scrolls where the screen is low. */
+    private fun reach(id: String) {
+        await("The card shows") { shown("reader-close-display") }; Thread.sleep(400)
+        for (action in listOf(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) for (i in 1..4) {
+            if (shown(id)) break
+            any { it.isScrollable && it.performAction(action) }; Thread.sleep(500)
+        }
+        click(id)
+    }
+    private fun around(box: android.graphics.Rect) = drag(box.left - 20f, box.top - 20f, box.right + 20f, box.bottom + 20f)
+    private fun red(name: String) = box(name) ?: throw AssertionError("$name: the box is not in sight")
+    private fun box(name: String): android.graphics.Rect? {
+        picture(name); Thread.sleep(500)
+        val shot = instrumentation.uiAutomation.takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+        val row = IntArray(shot.width); val box = android.graphics.Rect(shot.width, shot.height, 0, 0)
+        for (y in 0 until shot.height) { shot.getPixels(row, 0, shot.width, 0, y, shot.width, 1); for (x in row.indices) { val c = row[x]; if ((c shr 16 and 255) > 180 && (c shr 8 and 255) < 60 && (c and 255) < 60) box.union(x, y) } }
+        return box.takeUnless { it.isEmpty }
+    }
+
+    @Test fun theDisplayCardStandsInTheMiddle() = reading(paper()) {
+        click("reader-format"); await("The card shows") { shown("reader-display") }; picture("display")
+        val card = android.graphics.Rect(); any { (it.viewIdResourceName?.endsWith("reader-display") == true).also { found -> if (found) it.getBoundsInScreen(card) } }
+        assertEquals("As much room at both sides: $card", card.left.toFloat(), (context.resources.displayMetrics.widthPixels - card.right).toFloat(), 2f)
+        click("reader-panel-contrast")
+        for ((name, kept) in listOf("dark" to "on", "sepia" to "sepia", "light" to "off")) { click("reader-$name"); Thread.sleep(700); picture("display-$name"); assertEquals(kept, settings.getString("pdfNight", null))
+            val paper = instrumentation.uiAutomation.takeScreenshot().let { it.getPixel(it.width / 2, it.height / 6) and 0xFFFFFF }
+            assertTrue("$name shows on the page: ${Integer.toHexString(paper)}", when (name) { "dark" -> paper and 255 < 64; "sepia" -> paper == 0xF4E8D0; else -> paper == 0xFFFFFF }) }
+        click("reader-page-theme-auto"); Thread.sleep(300); assertEquals("auto", settings.getString("pdfNight", null)); click("reader-panel-split-view"); picture("display-split")
+        tap(.5f, .2f); await("A tap on the page puts it away") { !shown("reader-display") }
+    }
+
+    // Each page has other margins, so Fit Width trims and draws each at another size: what was prepared must be for that size.
+    @Test fun aPageTurnedShowsAtOnce() { for (night in listOf("light", "dark")) {
+        settings.edit().putBoolean("pdfContentFit", true).putBoolean("pdfFitWidth", true).putString("pdfNight", night).putInt("pdfDarken", 12).commit()
+        reading(prose(uneven = true)) {
+            tap(.5f, .5f); Thread.sleep(2_000)
+            val blank = turned(12) { tap(.95f, .5f); Thread.sleep(if (it % 4 == 0) 900 else 350) }
+            android.util.Log.i("FMT", "$night: frames without a picture, page by page: $blank")
+            assertTrue("$night: no page is blank before it shows: $blank", blank.values.all { it == 0 })
+        }
+    } }
+
+    /** For each page [turn] shows, the frames drawn before its picture was there. */
+    private fun turned(times: Int, turn: (Int) -> Unit): Map<Int, Int> {
+        val blank = sortedMapOf<Int, Int>(); var on = true
+        fun find(view: android.view.View): PdfPageReaderView? = view as? PdfPageReaderView ?: (view as? android.view.ViewGroup)?.let { group -> (0 until group.childCount).firstNotNullOfOrNull { find(group.getChildAt(it)) } }
+        fun field(name: String) = PdfPageReaderView::class.java.getDeclaredField(name).apply { isAccessible = true }
+        val picture = field("bitmap"); val left = field("leaving"); val number = field("page")
+        instrumentation.runOnMainSync {
+            val activity = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).first()
+            val view = find(activity.window.decorView)!!
+            view.viewTreeObserver.addOnDrawListener { if (on) { val page = number.getInt(view) + 1; blank[page] = (blank[page] ?: 0) + if (picture.get(view) == null && left.get(view) == null) 1 else 0 } }
+        }
+        repeat(times) { turn(it) }; on = false
+        return blank
+    }
+
+    private class Screen(val picture: android.graphics.Bitmap, val top: Int) { val atTop get() = top < 40 * InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density }
+
+    /** The screen as it is, with the first row that holds words. */
+    private fun screen(name: String): Screen {
+        picture(name)
+        val shot = instrumentation.uiAutomation.takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+        val row = IntArray(shot.width)
+        val top = (0 until shot.height).first { y -> shot.getPixels(row, 0, shot.width, 0, y, shot.width, 1); row.count { android.graphics.Color.luminance(it) < .25f } > 6 }
+        return Screen(shot, top)
+    }
+
+    private fun yellow(shot: android.graphics.Bitmap): Boolean {
+        val pixels = IntArray(shot.width * shot.height); shot.getPixels(pixels, 0, shot.width, 0, 0, shot.width, shot.height)
+        return pixels.count { (it shr 16 and 255) > 200 && (it shr 8 and 255) > 180 && (it and 255) < 190 } > 200
+    }
+
+    /** Taps forward until the page turns and says how many screens the page had. */
+    private fun steps(page: String): Int {
+        for (count in 1..12) { tap(.95f, .5f); if (status() != page) return count; Thread.sleep(300); picture("step-$count") }
+        throw AssertionError("The page never turns")
     }
 
     @Test fun aCoverStandsAloneInTwoPages() = reading(paper()) { book ->
@@ -250,9 +449,9 @@ class ReaderNavigationTest {
 
     private fun click(id: String) {
         var node: AccessibilityNodeInfo? = null
-        await("$id is there") { any { (it.viewIdResourceName?.endsWith(id) == true).also { found -> if (found) node = it } } }
+        await("$id is there") { any { (it.viewIdResourceName?.endsWith(id) == true || it.text?.toString() == id).also { found -> if (found) node = it } } }
         // A row of a menu has its tag on the box around it.
-        val target = node!!.let { found -> if (found.isClickable) found else (0 until found.childCount).mapNotNull(found::getChild).firstOrNull { it.isClickable } ?: found }
+        val target = node!!.let { found -> if (found.isClickable) found else (0 until found.childCount).mapNotNull(found::getChild).firstOrNull { it.isClickable } ?: found.parent?.takeIf { it.isClickable } ?: found }
         assertTrue("$id takes a tap", target.performAction(AccessibilityNodeInfo.ACTION_CLICK))
     }
 
@@ -283,6 +482,23 @@ class ReaderNavigationTest {
         } finally {
             runBlocking { ReaderWrites.ordered { store.deleteDocument(book.id) } }
             store.close()
+        }
+    }
+
+    /** Thirty pages of prose in large letters, with the margins of a printed book, and a red [box] so high in each. */
+    private fun prose(box: Float? = null, uneven: Boolean = false) = File(directory, "prose.pdf").also { file ->
+        com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(context)
+        PDDocument().use { book ->
+            for (number in 1..30) {
+                val page = PDPage(PDRectangle(432f, 648f)); book.addPage(page)
+                PDPageContentStream(book, page).use { content ->
+                    if (box != null) { content.setNonStrokingColor(230, 20, 20); content.addRect(150f, box, 60f, 40f); content.fill(); content.setNonStrokingColor(0, 0, 0) }
+                    content.beginText(); content.setFont(PDType1Font.TIMES_ROMAN, 11f); content.setLeading(13f); content.newLineAtOffset(72f, 575f)
+                    for (line in 1..40) { content.showText("Sentence $line of page $number goes on to the end of its line${if (uneven) " and then".repeat(number % 3) else ""}."); content.newLine() }
+                    content.endText()
+                }
+            }
+            book.save(file)
         }
     }
 

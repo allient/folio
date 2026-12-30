@@ -19,6 +19,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -46,62 +48,99 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
-/** Display → Page: whether a page is read whole or by parts. */
+/** The ways to read a page by parts, and what each starts from. The names are kept while the dialog is open. */
+internal enum class PartsMode(val preset: PageParts) { Article(PageParts.Article), Comic(PageParts.Comic), Custom(PageParts.even(2, 1, PartOrder.Columns)) }
+
+/** Display → Page: whether a page is read whole or by parts. Each way opens the page first, to frame what is read. */
 @Composable
-internal fun ReaderPartsRow(parts: PageParts?, onUse: (PageParts?) -> Unit, onCustom: () -> Unit) = ReaderFormatRow(stringResource(R.string.reader_parts)) {
-    val known = parts == PageParts.Article || parts == PageParts.Comic
-    ReaderAction(InkIcon.Paper, stringResource(R.string.reader_parts_off), Modifier.width(90.dp), active = parts == null, tag = "Parts Off") { onUse(null) }
-    ReaderAction(InkIcon.PartsColumns, stringResource(R.string.reader_parts_article), Modifier.width(90.dp), active = parts == PageParts.Article, tag = "Parts Article") { onUse(PageParts.Article) }
-    ReaderAction(InkIcon.PartsRowsFromRight, stringResource(R.string.reader_parts_comic), Modifier.width(90.dp), active = parts == PageParts.Comic, tag = "Parts Comic") { onUse(PageParts.Comic) }
-    ReaderAction(InkIcon.Table, stringResource(R.string.reader_parts_custom), Modifier.width(110.dp), active = parts != null && !known, tag = "Parts Custom") { onCustom() }
+internal fun ReaderPartsRow(parts: PageParts?, onWhole: () -> Unit, onOpen: (PartsMode) -> Unit) = ReaderFormatRow(stringResource(R.string.reader_parts)) {
+    val mode = parts?.let { now -> PartsMode.entries.first { it == PartsMode.Custom || now.isKind(it.preset) } }
+    ReaderAction(InkIcon.Paper, stringResource(R.string.reader_parts_off), Modifier.width(ReaderFormatCell), active = parts == null, tag = "Parts Off", onClick = onWhole)
+    ReaderAction(InkIcon.PartsColumns, stringResource(R.string.reader_parts_article), Modifier.width(ReaderFormatCell), active = mode == PartsMode.Article, tag = "Parts Article") { onOpen(PartsMode.Article) }
+    ReaderAction(InkIcon.PartsRowsFromRight, stringResource(R.string.reader_parts_comic), Modifier.width(ReaderFormatCell), active = mode == PartsMode.Comic, tag = "Parts Comic") { onOpen(PartsMode.Comic) }
+    ReaderAction(InkIcon.Table, stringResource(R.string.reader_parts_custom), Modifier.width(ReaderFormatCell), active = mode == PartsMode.Custom, tag = "Parts Custom") { onOpen(PartsMode.Custom) }
 }
 
 private val OrderIcons = listOf(PartOrder.Rows to InkIcon.PartsRows, PartOrder.RowsFromRight to InkIcon.PartsRowsFromRight,
     PartOrder.Columns to InkIcon.PartsColumns, PartOrder.ColumnsFromRight to InkIcon.PartsColumnsFromRight)
 
-/** The person's own division: the page with its parts numbered, their lines to drag, and under it the divisions and the orders. */
+/** The page as a picture and what it holds. */
 @Composable
-internal fun PartsDialog(session: PdfReaderSession, page: Int, crop: RectF?, parts: PageParts?, onDone: (PageParts) -> Unit, onDismiss: () -> Unit) {
-    var stored by rememberSaveable { mutableStateOf((parts ?: PageParts.even(2, 1, PartOrder.Columns)).stored()) }
-    val shown = PageParts.of(stored) ?: PageParts.Article
-    val picture by produceState<Pair<ImageBitmap, PartBox>?>(null, session, page) {
-        value = withContext(Dispatchers.IO) {
-            try {
-                val frame = crop ?: session.contentBounds(page)
-                val rendered = session.render(page, 700)
-                // Pdfium leaves what the page does not paint clear: on white paper it is the page.
-                val paper = android.graphics.Bitmap.createBitmap(rendered.width, rendered.height, android.graphics.Bitmap.Config.ARGB_8888)
-                android.graphics.Canvas(paper).apply { drawColor(android.graphics.Color.WHITE); drawBitmap(rendered, 0f, 0f, null) }
-                rendered.recycle()
-                paper.asImageBitmap() to PartBox(frame.left, frame.top, frame.right, frame.bottom)
-            } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { null } catch (_: OutOfMemoryError) { null }
-        }
+private fun pagePicture(session: PdfReaderSession, page: Int, crop: RectF?) = produceState<Pair<ImageBitmap, PartBox>?>(null, session, page) {
+    value = withContext(Dispatchers.IO) {
+        try {
+            val frame = crop ?: session.contentBounds(page)
+            val rendered = session.render(page, 1000)
+            // Pdfium leaves what the page does not paint clear: on white paper it is the page.
+            val paper = android.graphics.Bitmap.createBitmap(rendered.width, rendered.height, android.graphics.Bitmap.Config.ARGB_8888)
+            android.graphics.Canvas(paper).apply { drawColor(android.graphics.Color.WHITE); drawBitmap(rendered, 0f, 0f, null) }
+            rendered.recycle()
+            paper.asImageBitmap() to frame.toPartBox()
+        } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { null } catch (_: OutOfMemoryError) { null }
     }
+}
+
+/** The page with its parts numbered, the frame around them and their lines to drag; [PartsMode.Custom] adds the divisions, the orders and an area for each side. */
+@Composable
+internal fun PartsDialog(session: PdfReaderSession, page: Int, crop: RectF?, mode: PartsMode, parts: PageParts?, onDone: (PageParts) -> Unit, onDismiss: () -> Unit) {
+    val start = remember(mode) { parts?.takeIf { mode == PartsMode.Custom || it.isKind(mode.preset) } ?: mode.preset.copy(area = parts?.area, evenArea = parts?.evenArea) }
+    var stored by rememberSaveable(mode) { mutableStateOf(start.stored()) }
+    val shown = PageParts.of(stored) ?: mode.preset
+    val other = if (page + 1 < session.pageCount) page + 1 else page - 1
+    val apart = shown.evenArea != null && other >= 0
+    val picture by pagePicture(session, page, crop)
+    val beside by pagePicture(session, other.coerceAtLeast(0), crop)
+    val title = stringResource(when (mode) { PartsMode.Article -> R.string.reader_parts_article; PartsMode.Comic -> R.string.reader_parts_comic; PartsMode.Custom -> R.string.reader_parts })
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
         FolioDialogSurface(Modifier.padding(16.dp).widthIn(max = 560.dp).fillMaxWidth().semantics { testTagsAsResourceId = true }.testTag("reader-parts-dialog")) {
-            Column(Modifier.padding(vertical = 16.dp)) {
-                Text(stringResource(R.string.reader_parts), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleMedium)
+            Column {
+                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    InkToolButton(InkIcon.Close, stringResource(R.string.tools_close_named, title), onDismiss, Modifier.testTag("parts-close"), buttonSize = 48.dp)
+                }
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                    Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).heightIn(min = 160.dp), contentAlignment = Alignment.Center) {
-                        picture?.let { (image, frame) -> PartsPicture(image, frame, shown) { stored = it.stored() } }
-                    }
-                    ReaderFormatRow(stringResource(R.string.reader_parts_division)) {
-                        PageParts.Layouts.forEach { (columns, rows) ->
-                            val on = shown.columns == columns && shown.rows == rows
-                            val label = stringResource(R.string.reader_parts_layout, columns, rows)
-                            DivisionButton(columns, rows, on, label) { stored = PageParts.even(columns, rows, shown.order).stored() }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp).heightIn(min = 160.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                        val sides = if (apart) listOf(page to picture, other to beside).sortedBy { it.first } else listOf(page to picture)
+                        sides.forEach { (index, side) ->
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                side?.let { (image, content) ->
+                                    PartsPicture(image, shown.areaOn(index) ?: content, shown, if (mode == PartsMode.Custom) .4f else .62f, if (index == page) "parts-page" else "parts-page-beside") { next, area ->
+                                        stored = (if (area == null) next else next.framed(index, area)).stored()
+                                    }
+                                }
+                                if (apart) Text("${index + 1}", Modifier.padding(top = 4.dp), fontSize = 13.sp, color = ChromeMuted)
+                            }
                         }
                     }
-                    ReaderFormatRow(stringResource(R.string.reader_parts_order)) {
-                        OrderIcons.forEach { (order, icon) ->
-                            InkToolButton(icon, orderLabel(order), { stored = shown.copy(order = order).stored() },
-                                Modifier.padding(end = 4.dp).testTag("parts-order-${order.name}"), selected = shown.order == order, buttonSize = 48.dp)
+                    if (mode == PartsMode.Custom) {
+                        if (other >= 0) ReaderFormatRow(stringResource(R.string.reader_parts_area)) {
+                            ReaderAction(InkIcon.Paper, stringResource(R.string.reader_parts_area_same), Modifier.width(120.dp), active = !apart, tag = "Parts Area Same") { stored = shown.copy(evenArea = null).stored() }
+                            ReaderAction(InkIcon.SplitAnother, stringResource(R.string.reader_parts_area_sides), Modifier.width(120.dp), active = apart, enabled = picture != null && beside != null, tag = "Parts Area Sides") {
+                                // Each side starts from the area there is, or from what its own page holds.
+                                fun of(index: Int) = shown.areaOn(index) ?: (if (index == page) picture else beside)!!.second
+                                val (odd, even) = if (page % 2 == 0) page to other else other to page
+                                if (!apart) stored = shown.copy(area = of(odd), evenArea = of(even)).stored()
+                            }
+                        }
+                        ReaderFormatRow(stringResource(R.string.reader_parts_division)) {
+                            PageParts.Layouts.forEach { (columns, rows) ->
+                                val on = shown.columns == columns && shown.rows == rows
+                                val label = stringResource(R.string.reader_parts_layout, columns, rows)
+                                DivisionButton(columns, rows, on, label) { stored = PageParts.even(columns, rows, shown.order).copy(area = shown.area, evenArea = shown.evenArea).stored() }
+                            }
+                        }
+                        ReaderFormatRow(stringResource(R.string.reader_parts_order)) {
+                            OrderIcons.forEach { (order, icon) ->
+                                InkToolButton(icon, orderLabel(order), { stored = shown.copy(order = order).stored() },
+                                    Modifier.padding(end = 4.dp).testTag("parts-order-${order.name}"), selected = shown.order == order, buttonSize = 48.dp)
+                            }
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onDismiss) { Text(stringResource(R.string.reader_cancel)) }
-                    TextButton({ onDone(shown) }, Modifier.testTag("parts-done")) { Text(stringResource(R.string.reader_parts_use)) }
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
+                    TextButton({ stored = mode.preset.stored() }, Modifier.testTag("parts-reset"), enabled = shown != mode.preset) { Text(stringResource(R.string.reader_reset)) }
+                    Spacer(Modifier.width(8.dp))
+                    Button({ onDone(shown) }, Modifier.testTag("parts-done")) { Text(stringResource(R.string.reader_parts_use)) }
                 }
             }
         }
@@ -131,41 +170,63 @@ private fun DivisionButton(columns: Int, rows: Int, on: Boolean, label: String, 
     }
 }
 
-/** The page with what is read of it lit, the lines between its parts and their numbers. A line is dragged where the page has its own gap. */
+/** The frame's edges and the lines in it, along one direction: which one is nearest to [at], within [reach] of it. 0 and the last are the edges. */
+private fun nearest(lines: List<Float>, from: Float, length: Float, at: Float, reach: Float): Int? =
+    lines.indices.minByOrNull { abs(from + lines[it] * length - at) }?.takeIf { abs(from + lines[it] * length - at) <= reach }
+
+/**
+ * The page with what is read of it lit, the lines between its parts and their numbers. An edge of the frame or a line is
+ * dragged by itself, a corner or a crossing both ways. [onChange] gets the lines and, when the frame moved, its new place.
+ */
 @Composable
-private fun PartsPicture(image: ImageBitmap, frame: PartBox, parts: PageParts, onChange: (PageParts) -> Unit) {
+private fun PartsPicture(image: ImageBitmap, area: PartBox, parts: PageParts, high: Float, tag: String, onChange: (PageParts, PartBox?) -> Unit) {
     val latest by rememberUpdatedState(parts)
+    val frame by rememberUpdatedState(area)
+    val change by rememberUpdatedState(onChange)
     val measurer = rememberTextMeasurer()
     val accent = FolioColors.SageStrong; val onAccent = FolioColors.OnAccent; val shade = FolioColors.Ink
     // On a phone everything under the page stays in sight too.
-    val tallest = with(androidx.compose.ui.platform.LocalDensity.current) { (androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height * .4f).toDp() }.coerceIn(160.dp, 400.dp)
+    val tallest = with(androidx.compose.ui.platform.LocalDensity.current) { (androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height * high).toDp() }.coerceIn(160.dp, 640.dp)
     Box(Modifier.heightIn(max = tallest).aspectRatio(image.width.toFloat() / image.height, matchHeightConstraintsFirst = true).border(1.dp, ChromeLine)) {
         Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-        Canvas(Modifier.fillMaxSize().testTag("parts-page").pointerInput(frame) {
-            var held: Pair<Boolean, Int>? = null
+        Canvas(Modifier.fillMaxSize().testTag(tag).pointerInput(Unit) {
+            var column: Int? = null; var row: Int? = null
             var at = Offset.Zero
             detectDragGestures(onDragStart = { start ->
                 at = start
-                val x = (start.x / size.width - frame.left) / frame.width; val y = (start.y / size.height - frame.top) / frame.height
-                val across = latest.across.withIndex().minByOrNull { abs(it.value - x) }?.let { (true to it.index) to abs(it.value - x) * frame.width * size.width }
-                val down = latest.down.withIndex().minByOrNull { abs(it.value - y) }?.let { (false to it.index) to abs(it.value - y) * frame.height * size.height }
-                held = listOfNotNull(across, down).minByOrNull { it.second }?.takeIf { it.second <= 28.dp.toPx() }?.first
-            }, onDragEnd = { held = null }, onDragCancel = { held = null }) { change, amount ->
-                val (sideways, index) = held ?: return@detectDragGestures
-                change.consume(); at += amount
-                onChange(if (sideways) latest.withAcross(index, (at.x / size.width - frame.left) / frame.width) else latest.withDown(index, (at.y / size.height - frame.top) / frame.height))
+                val reach = 28.dp.toPx() / size.width; val reachDown = 28.dp.toPx() / size.height
+                val x = start.x / size.width; val y = start.y / size.height
+                val near = x in frame.left - reach..frame.right + reach && y in frame.top - reachDown..frame.bottom + reachDown
+                column = if (near) nearest(listOf(0f) + latest.across + 1f, frame.left, frame.width, x, reach) else null
+                row = if (near) nearest(listOf(0f) + latest.down + 1f, frame.top, frame.height, y, reachDown) else null
+            }) { touch, amount ->
+                if (column == null && row == null) return@detectDragGestures
+                touch.consume(); at += amount
+                val x = at.x / size.width; val y = at.y / size.height
+                val left = when (column) { 0 -> true; latest.columns -> false; else -> null }; val top = when (row) { 0 -> true; latest.rows -> false; else -> null }
+                val moved = if (left != null || top != null) frame.dragged(left, top, x, y) else null
+                var next = latest
+                column?.takeIf { left == null }?.let { next = next.withAcross(it - 1, (x - frame.left) / frame.width) }
+                row?.takeIf { top == null }?.let { next = next.withDown(it - 1, (y - frame.top) / frame.height) }
+                change(next, moved)
             }
         }) {
-            val left = frame.left * size.width; val top = frame.top * size.height
-            val right = frame.right * size.width; val bottom = frame.bottom * size.height
-            val veil = shade.copy(alpha = .28f)
+            val left = area.left * size.width; val top = area.top * size.height
+            val right = area.right * size.width; val bottom = area.bottom * size.height
+            val veil = shade.copy(alpha = .45f)
             drawRect(veil, Offset.Zero, Size(size.width, top)); drawRect(veil, Offset(0f, bottom), Size(size.width, size.height - bottom))
             drawRect(veil, Offset(0f, top), Size(left, bottom - top)); drawRect(veil, Offset(right, top), Size(size.width - right, bottom - top))
-            val line = 2.dp.toPx()
-            drawRect(accent, Offset(left, top), Size(right - left, bottom - top), style = Stroke(line))
-            parts.across.forEach { val x = left + (right - left) * it; drawLine(accent, Offset(x, top), Offset(x, bottom), line) }
-            parts.down.forEach { val y = top + (bottom - top) * it; drawLine(accent, Offset(left, y), Offset(right, y), line) }
-            parts.boxes(frame).forEachIndexed { index, box ->
+            val line = 1.5.dp.toPx(); val dashes = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
+            val xs = (listOf(0f) + parts.across + 1f).map { left + (right - left) * it }; val ys = (listOf(0f) + parts.down + 1f).map { top + (bottom - top) * it }
+            xs.forEach { drawLine(accent, Offset(it, top), Offset(it, bottom), line, pathEffect = dashes) }
+            ys.forEach { drawLine(accent, Offset(left, it), Offset(right, it), line, pathEffect = dashes) }
+            // Where a finger takes hold: every corner and crossing.
+            val arm = minOf(12.dp.toPx(), (right - left) / parts.columns / 3, (bottom - top) / parts.rows / 3); val thick = 4.dp.toPx()
+            xs.forEach { x -> ys.forEach { y ->
+                drawLine(accent, Offset((x - arm).coerceAtLeast(left), y), Offset((x + arm).coerceAtMost(right), y), thick, StrokeCap.Square)
+                drawLine(accent, Offset(x, (y - arm).coerceAtLeast(top)), Offset(x, (y + arm).coerceAtMost(bottom)), thick, StrokeCap.Square)
+            } }
+            parts.boxes(area).forEachIndexed { index, box ->
                 val centre = Offset((box.left + box.right) / 2 * size.width, (box.top + box.bottom) / 2 * size.height)
                 drawCircle(accent, 13.dp.toPx(), centre)
                 val words = measurer.measure("${index + 1}", TextStyle(onAccent, 14.sp, FontWeight.SemiBold))

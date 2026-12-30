@@ -199,5 +199,6 @@ In the PDF reader, hold a word and drag to select text, then drag either selecti
 
 Reader Normal mode has neither fit control selected. Fit Screen and Fit Width detect the
 visible PDF content on a worker and trim blank margins (including scanned pages). Fit Screen
-fits that content within the viewport; Fit Width fills its width. Reset clears fitting and
+fits that content within the viewport; Fit Width fills its width. A page taller
+than the screen is read screen by screen: a tap shows the next lines, and the page turns at its end. Reset clears fitting and
 manual crop and returns to Normal. Reset Zoom clears zoom while retaining crop/fit settings.

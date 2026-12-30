@@ -16,9 +16,7 @@ internal fun View.dp(value: Float): Float = value * resources.displayMetrics.den
  */
 internal object ReaderChromeBands {
     const val TOP_DP = 85f
-    /** Fixed strip above the page, so showing the top bar never moves the text. */
-    const val PAGE_TOP_DP = 28f
-    const val BOTTOM_DP = 65f
+    const val BOTTOM_DP = 97f
     /** The line with the time and the page, which lies over the page. */
     const val STATUS_DP = 40f
 }

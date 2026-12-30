@@ -21,6 +21,6 @@ fun tellsItsLanguage(text: String): Boolean = text.count(Char::isLetter) >= 40
 
 /**
  * The language to translate to from [source]: the one chosen last, else the first of [own] (the app's, then the device's) that
- * the text is not already in. Null when there is none: the person reads a book in their only language, so they are asked.
+ * the text is not already in, else English. Null for a book in English read by a person with no other language: they are asked.
  */
-fun translationTarget(source: String, chosen: String?, own: List<String>): String? = (listOfNotNull(chosen) + own).firstOrNull { it != source }
+fun translationTarget(source: String, chosen: String?, own: List<String>): String? = (listOfNotNull(chosen) + own + "en").firstOrNull { it != source }

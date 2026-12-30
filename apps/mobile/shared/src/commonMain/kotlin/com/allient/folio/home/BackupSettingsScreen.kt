@@ -24,8 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import knotes.shared.generated.resources.*
@@ -65,11 +67,12 @@ internal val BackupOk: Color get() = com.allient.folio.FolioColors.Sage
 internal val BackupWarn: Color get() = com.allient.folio.FolioColors.Attention
 internal val BackupOff: Color get() = com.allient.folio.FolioColors.Idle
 
+/** The backup page: with [onBack] a screen of its own, without it a tab of the library, whose bar needs [bottomSpace] at the end. */
 @Composable
-fun BackupSettingsScreen(state: BackupSettingsUi, onBack: () -> Unit, onEnabled: (Boolean) -> Unit,
+fun BackupSettingsScreen(state: BackupSettingsUi, onBack: (() -> Unit)?, onEnabled: (Boolean) -> Unit,
                          onChooseFolder: () -> Unit, onBackUpNow: () -> Unit, onRestore: () -> Unit,
                          onExportBackup: () -> Unit = {}, onRestoreVersion: (String) -> Unit = {}, onKeep: (Int) -> Unit = {},
-                         onDeleteVersion: (String) -> Unit = {}, onPassword: (String?) -> Unit = {}) {
+                         onDeleteVersion: (String) -> Unit = {}, onPassword: (String?) -> Unit = {}, bottomSpace: Dp = 40.dp) {
     val style = LocalHomeStyle.current
     val busy = state.running || state.choosingFolder
     var settingPassword by remember { mutableStateOf(false) }
@@ -103,13 +106,18 @@ fun BackupSettingsScreen(state: BackupSettingsUi, onBack: () -> Unit, onEnabled:
             dismissButton = { TextButton(onClick = { confirmRestore = null }) { Text(stringResource(Res.string.home_cancel)) } })
     }
     Column(Modifier.fillMaxSize().testTag("backup-settings-screen").background(HomeBackground)) {
-        // Same header as the library's Trash, Preferences and About screens.
-        Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.testTag("backup-settings-back")) { HomeIconButton(Symbol.Back, stringResource(Res.string.home_back), false, onBack, tag = "back") }
-            Text(stringResource(Res.string.backup_settings_title), Modifier.padding(start = 4.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = HomeInk)
+        if (onBack == null) Row(Modifier.fillMaxWidth().height(HeaderHeight).padding(horizontal = if (LocalRail.current) 26.dp else 28.dp), verticalAlignment = Alignment.CenterVertically) {
+            PageMark(Modifier.padding(end = 12.dp))
+            Text(stringResource(Res.string.nav_backups), Modifier.semantics { heading() }, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-.5).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = HomeInk)
+        } else {
+            // Same header as the library's Trash, Preferences and About screens.
+            Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.testTag("backup-settings-back")) { HomeIconButton(Symbol.Back, stringResource(Res.string.home_back), false, onBack, tag = "back") }
+                Text(stringResource(Res.string.backup_settings_title), Modifier.padding(start = 4.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = HomeInk)
+            }
+            HorizontalDivider(color = HomeHairline)
         }
-        HorizontalDivider(color = HomeHairline)
-        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 40.dp),
+        PageSheet { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = bottomSpace),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
                 BackupStatusPanel(state, busy, onBackUpNow)
@@ -179,7 +187,7 @@ fun BackupSettingsScreen(state: BackupSettingsUi, onBack: () -> Unit, onEnabled:
                     }
                 }
             }
-        }
+        } }
     }
 }
 

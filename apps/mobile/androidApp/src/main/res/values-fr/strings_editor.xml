@@ -83,7 +83,7 @@
     <string name="editor_clear_layers_detail">L\'écriture manuscrite, le texte et les images seront supprimés. Les modèles de page sont conservés et vous pouvez annuler cette action.</string>
     <string name="editor_clear_layer">Effacer le calque</string>
     <string name="editor_lasso_smart">Lasso intelligent</string>
-    <string name="editor_lasso_freehand">Main levée</string>
+    <string name="editor_lasso_freehand">Zone exacte</string>
     <string name="editor_lasso_rectangle">Rectangle</string>
     <string name="editor_select_all">Tout sélectionner</string>
     <string name="editor_lasso_auto_switch">Revenir au stylo</string>
@@ -308,7 +308,7 @@
     <string name="editor_chip_filled">Plein</string>
     <string name="editor_chip_outline">Contour</string>
     <string name="editor_chip_rectangle_selection">Sélection rectangulaire</string>
-    <string name="editor_chip_freehand_lasso">Lasso à main levée</string>
+    <string name="editor_chip_freehand_lasso">Lasso de zone exacte</string>
     <string name="editor_tool_options_description">Options de l\'outil. Faites glisser pour déplacer vers un autre coin</string>
     <string name="editor_clear_clipboard">Vider le presse-papiers</string>
     <string name="editor_card_date">Marqueur de date</string>

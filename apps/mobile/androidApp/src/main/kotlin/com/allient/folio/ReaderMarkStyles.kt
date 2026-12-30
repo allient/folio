@@ -70,7 +70,28 @@ internal fun epubDecoration(mark: ReaderAnnotation, open: Boolean): Decoration.S
     else -> EpubMark(style, mark.color, open)
 }
 
+/** The bubble at the end of a passage that has a note, in a book that flows. */
+internal class EpubNote(val color: Int) : Decoration.Style {
+    override fun equals(other: Any?) = other is EpubNote && other.color == color
+    override fun hashCode() = color
+    override fun describeContents() = 0
+    override fun writeToParcel(dest: Parcel, flags: Int) = dest.writeInt(color)
+    companion object {
+        @JvmField val CREATOR = object : Parcelable.Creator<EpubNote> {
+            override fun createFromParcel(source: Parcel) = EpubNote(source.readInt())
+            override fun newArray(size: Int) = arrayOfNulls<EpubNote>(size)
+        }
+    }
+}
+
 internal fun epubMarkTemplates(): HtmlDecorationTemplates = HtmlDecorationTemplates.defaultTemplates(alpha = .3).apply {
+    // Every line of the passage gets the element, in the order they are read; only the last one shows its bubble.
+    set(EpubNote::class, HtmlDecorationTemplate(HtmlDecorationTemplate.Layout.BOXES, HtmlDecorationTemplate.Width.WRAP, element = { decoration ->
+        val color = (decoration.style as EpubNote).color
+        "<div class=\"folio-note\"><b data-activable=\"1\"><i style=\"background:%s;color:%s\"></i></b></div>".format("#%06X".format(color and 0xFFFFFF), "#%06X".format(wordsOn(color) and 0xFFFFFF))
+    }, stylesheet = ".folio-note b{display:none}.folio-note:last-child b{display:block;position:absolute;right:-18px;top:-16px;width:36px;height:36px}" +
+        ".folio-note i{position:absolute;left:10px;top:10px;width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:1px solid currentColor}" +
+        ".folio-note i::after{content:'';position:absolute;left:5.8px;top:5.8px;width:2.4px;height:2.4px;border-radius:50%;background:currentColor;box-shadow:-3.6px 0 currentColor,3.6px 0 currentColor}"))
     set(EpubMark::class, HtmlDecorationTemplate(HtmlDecorationTemplate.Layout.BOXES, HtmlDecorationTemplate.Width.WRAP, element = { decoration ->
         val mark = decoration.style as EpubMark
         val color = "#%06X".format(mark.color and 0xFFFFFF)

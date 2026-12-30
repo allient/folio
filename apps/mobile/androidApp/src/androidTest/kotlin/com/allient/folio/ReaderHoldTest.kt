@@ -48,6 +48,20 @@ class ReaderHoldTest {
         assertTrue("Nothing is selected", !toolbar())
     }
 
+    /** Holding a bare part of a page once opened a dialog about OCR in books that need none. */
+    @Test fun holdingBetweenTheWordsSaysNothing() = reading(pdf(words = 4)) {
+        touch(900); Thread.sleep(1_500)
+        assertTrue("No word, no toolbar", !toolbar())
+        assertTrue("Nothing to recognize either", !shown("reader-page-is-picture") && !any { it.text?.toString() == context.getString(R.string.reader_dismiss) })
+    }
+
+    @Test fun aPageWithoutWordsOffersToRecognizeIt() = reading(pdf(words = 0)) {
+        touch(900)
+        await("The bars offer it") { shown("reader-page-is-picture") }
+        assertTrue("With its button", any { it.text?.toString() == context.getString(R.string.reader_recognize) })
+        if (InstrumentationRegistry.getArguments().getString("pictures") == "true") File(context.cacheDir, "translate-nav-picture-page.png").outputStream().use { instrumentation.uiAutomation.takeScreenshot().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     private fun holdSelects() {
         touch(900)
         await("The toolbar opens") { toolbar() }
@@ -59,7 +73,7 @@ class ReaderHoldTest {
     private fun touch(ms: Long) {
         val down = SystemClock.uptimeMillis()
         listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
-            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, metrics.widthPixels * .4f, metrics.heightPixels * .45f, 0)
+            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, metrics.widthPixels * .4f, metrics.heightPixels * .465f, 0) // On a line: WebView selects nothing between two.
             event.source = InputDevice.SOURCE_TOUCHSCREEN
             instrumentation.uiAutomation.injectInputEvent(event, true); event.recycle()
             if (action == MotionEvent.ACTION_DOWN) Thread.sleep(ms)
@@ -97,10 +111,11 @@ class ReaderHoldTest {
         }
     }
 
-    private fun pdf() = File(directory, "hold.pdf").also { file ->
+    private fun pdf(words: Int = 30) = File(directory, "hold.pdf").also { file ->
         val pdf = PdfDocument()
         val page = pdf.startPage(PdfDocument.PageInfo.Builder(600, 900, 1).create())
-        for (line in 0 until 30) page.canvas.drawText("Folioreader holdselects wordsinline number$line", 30f, 60f + line * 28f, Paint().apply { textSize = 24f })
+        if (words == 0) page.canvas.drawRect(100f, 100f, 500f, 700f, Paint().apply { color = 0xFF88AACC.toInt() })
+        for (line in 0 until words) page.canvas.drawText("Folioreader holdselects wordsinline number$line", 30f, 60f + line * 28f, Paint().apply { textSize = 24f })
         pdf.finishPage(page)
         file.outputStream().use(pdf::writeTo); pdf.close()
     }

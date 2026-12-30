@@ -786,6 +786,23 @@ class InkCanvasViewTest {
         send(MotionEvent.ACTION_UP, at.last().first, at.last().second, 0f, finger = true)
     }
 
+    @Test fun theExactAreaLassoCutsWhatCrossesTheLoopAndSmartDoesNot() = onCanvas { canvas ->
+        val written = line().copy(points = listOf(InkPoint(.1f, .5f, .5f), InkPoint(.5f, .5f, .5f, 20), InkPoint(.9f, .5f, .5f, 40)))
+        fun loop(kind: LassoKind) {
+            canvas.selectedStrokeIds = emptySet(); canvas.strokes = listOf(written); canvas.mode = CanvasMode.Lasso; canvas.fingerDrawing = true; canvas.lassoKind = kind
+            canvas.loop(300f to 700f, 1100f to 700f, 1100f to 1200f, 300f to 1200f, 300f to 700f)
+        }
+        loop(LassoKind.Smart)
+        assertEquals(listOf(written), canvas.strokes); assertEquals(setOf("line"), canvas.selectedStrokeIds)
+        var saved: List<InkStroke>? = null; var cut: List<String> = emptyList()
+        canvas.onStrokesChanged = { saved = it }; canvas.onStrokesCut = { cut = it }
+        loop(LassoKind.Freeform)
+        assertEquals("the part inside is a stroke of its own", canvas.strokes, saved); assertTrue(canvas.strokes.size > 1)
+        assertEquals(canvas.strokes.map { it.id }.toSet(), cut.toSet())
+        val taken = canvas.strokes.single { it.id in canvas.selectedStrokeIds }
+        assertTrue(taken.points.minOf { it.x } > .15f); assertEquals(.1f, canvas.strokes.minOf { s -> s.points.minOf { it.x } }, 1e-4f)
+    }
+
     @Test fun aLoopAroundDotsInABoxTakesTheDotsAndNotTheBox() = onCanvas { canvas ->
         for (filled in listOf(false, true)) {
             canvas.dotsInABox(filled)

@@ -242,10 +242,13 @@ internal fun readerBrushes(presets: List<BrushStyle>, selected: BrushStyle): Lis
 
 /** The reading-mode switch before the pens: marked while no pen or eraser is active; tapping it while writing returns to reading. */
 @Composable internal fun ReaderReadAction(active: Boolean, onClick: () -> Unit) =
-    InkRailButton(InkIcon.Visibility, stringResource(R.string.reader_read), onClick, active, tag = "reader-read")
+    InkRailButton(InkIcon.ReaderRead, stringResource(R.string.reader_read), onClick, active, tag = "reader-read")
 
 /** A thin vertical line that sets the pens section apart from the other buttons of the bar. */
 @Composable internal fun ReaderBarDivider() = ChromeDivider()
+
+/** One width for every button of the Display card, so its rows stand in columns: five of them fill the card. */
+internal val ReaderFormatCell = 99.dp
 
 @Composable internal fun ReaderFormatRow(label: String, content: @Composable RowScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {

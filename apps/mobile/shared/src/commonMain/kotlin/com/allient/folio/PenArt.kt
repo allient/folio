@@ -166,41 +166,43 @@ fun EraserArt(modifier: Modifier = Modifier) = Spacer(modifier.drawWithCache {
     }
 })
 
-/** One of the pens in [PenCupArt], drawn upright and turned about a point inside the cup. */
-private class CupPen(val turn: Float, val x: Float, vararg val parts: Pair<String, Color>)
+/** One of the pens in [PenCupArt], drawn upright about x = 0 and turned about a point low in the cup. A part without a colour is dark hair. */
+private class CupPen(val x: Float, val turn: Float, vararg val parts: Pair<String, Color?>)
 
-/** A round brush standing at [x]: its wooden handle, the metal band and the hairs, [wide] and [high]. */
-private fun cupBrush(turn: Float, x: Float, wide: Float, high: Float, wood: Long, hairs: Long, tips: Long): CupPen {
-    val half = wide / 2; val band = 24f
-    return CupPen(turn, x, box(x - 2.6f, band + 6f, 5.2f, 44f) to Color(wood), "M${x - half * .8f},${band - 3f} H${x + half * .8f} L${x + 3f},${band + 9f} H${x - 3f} Z" to Color(0xFFB9C0C3),
-        "M${x - half * .8f},${band - 2f} C${x - half * 1.3f},${band - high * .5f} ${x - half * .8f},${band - high} $x,${band - high} C${x + half * .8f},${band - high} ${x + half * 1.3f},${band - high * .5f} ${x + half * .8f},${band - 2f} Z" to Color(hairs),
-        "M${x - half * .86f},${band - high * .55f} C${x - half * .9f},${band - high * .9f} ${x - half * .4f},${band - high} $x,${band - high} C${x + half * .4f},${band - high} ${x + half * .9f},${band - high * .9f} ${x + half * .86f},${band - high * .55f} Z" to Color(tips))
-}
+private fun cupHandle(half: Float, top: Float) = "M${-half},$top H$half V72 H${-half} Z"
+private fun cupBand(half: Float, foot: Float, top: Float) = "M${-half},$top H$half L$foot,${top + 11} H${-foot} Z" to Color(0xFFC3CACD)
+private val CupSlate = Color(0xFF7D888D)
 
+/** Side by side and leaning only a little, so each one is seen whole. */
 private val CupPens = listOf(
-    cupBrush(-13f, 43f, 9f, 17f, 0xFFCDB899, 0xFFE2C48F, 0xFFF0DDB6),
-    cupBrush(14f, 57f, 9f, 18f, 0xFFD9A35F, 0xFFC78A45, 0xFF7A4E30),
-    cupBrush(-27f, 38f, 12f, 19f, 0xFFB79C7C, 0xFF9A623A, 0xFF5E3A26),
-    cupBrush(28f, 62f, 11f, 20f, 0xFFCDB899, 0xFF4A352B, 0xFF2E211B),
-    cupBrush(0f, 50f, 14f, 22f, 0xFFD18A3A, 0xFF7A4E30, 0xFF4A3024),
+    CupPen(34f, -15f, cupHandle(3f, 28f) to CupSlate, cupBand(4.2f, 3.2f, 20f), "M-4.2,21 C-7.5,14 -5,7 1.5,2 C2,8 7,14 4.2,21 Z" to null),
+    CupPen(42f, -7f, cupHandle(3.2f, 30f) to Color(0xFF4F8574), cupBand(5f, 3.4f, 21f), "M-5,22 L-6.4,8 Q0,4.5 6.4,8 L5,22 Z" to Color(0xFF8B969B)),
+    CupPen(50f, 0f, cupHandle(2.6f, 26f) to CupSlate, cupBand(3.4f, 2.8f, 16f), "M-3.4,17 L-4.4,3 H4.4 L3.4,17 Z" to null),
+    CupPen(58f, 7f, cupHandle(4.6f, 16f) to Color(0xFFE9B63C), "M1.4,16 H4.6 V72 H1.4 Z" to Color(0xFFCC9726), "M-4.6,16.5 L0,3 L4.6,16.5 Z" to Color(0xFFF0D9B5), "M-1.8,8.2 L0,3 L1.8,8.2 Z" to null),
+    CupPen(66f, 15f, cupHandle(3f, 28f) to CupSlate, cupBand(4.6f, 3.2f, 20f), "M-4.6,21 C-9,15 -7.5,5 0,4 C7.5,5 9,15 4.6,21 Z" to null),
 )
 
-/** Stoneware: off-white with a darker edge, so it stands on a white bar, and speckles. */
-private val Cup = listOf(
-    "M25,51 Q25,47 29,47 H71 Q75,47 75,51 V84 Q75,100 60,100 H40 Q25,100 25,84 Z" to Color(0xFFBDBBB5),
-    "M27,51 Q27,49 29,49 H71 Q73,49 73,51 V84 Q73,98 60,98 H40 Q27,98 27,84 Z" to Color(0xFFF1F0EC),
-    "M65,49 H71 Q73,49 73,51 V84 Q73,98 60,98 H56 Q65,96 65,84 Z" to Color(0xFFDCDAD4),
-) + listOf(Triple(34f, 58f, 2f), Triple(45f, 64f, 1.6f), Triple(58f, 56f, 1.8f), Triple(67f, 67f, 1.7f), Triple(37f, 75f, 1.7f), Triple(52f, 77f, 2.1f), Triple(62f, 84f, 1.7f), Triple(41f, 88f, 1.8f), Triple(52f, 92f, 1.5f))
-    .map { (x, y, r) -> "M${x - r},$y A$r,$r 0 1 1 ${x + r},$y A$r,$r 0 1 1 ${x - r},$y Z" to Color(0xFF5B5853) }
-
-/** A speckled cup full of brushes: all the pens, to put in order. */
+/** A plain cup of brushes and a pencil, of the same canvas as [PenHolder]: all the pens, to put in order. */
 @Composable
 fun PenCupArt(modifier: Modifier = Modifier) = Spacer(modifier.drawWithCache {
     val unit = size.minDimension / 100f
     // The shapes are turned, not the canvas, as in [EraserArt].
-    fun placed(data: String, turn: Float, x: Float) = PathParser().parsePathString(data).toPath().also {
-        it.transform(Matrix().apply { scale(unit, unit); translate(x, 72f); rotateZ(turn); translate(-x, -72f) })
+    fun shape(data: String, x: Float = 0f, turn: Float = 0f) = PathParser().parsePathString(data).toPath().also {
+        it.transform(Matrix().apply { scale(unit, unit); translate(x, 66f); rotateZ(turn); translate(0f, -66f) })
     }
-    val shapes = CupPens.flatMap { pen -> pen.parts.map { (data, color) -> placed(data, pen.turn, pen.x) to color } } + Cup.map { (data, color) -> placed(data, 0f, 50f) to color }
-    onDrawBehind { shapes.forEach { (path, color) -> drawPath(path, color) } }
+    val hair = if (FolioColors.dark) Color(0xFF9AA5AA) else Color(0xFF3B4246)
+    val pens = CupPens.flatMap { pen -> pen.parts.map { (data, color) -> shape(data, pen.x, pen.turn) to (color ?: hair) } }
+    // The pens go into the cup: inside it they show down to its near edge.
+    val open = shape("M-20,-20 H120 V50 H74 A24,4.6 0 0 1 26,50 H-20 Z")
+    val back = shape("M23,50 A27,6.5 0 1 1 77,50 A27,6.5 0 1 1 23,50 Z"); val hole = shape("M26,50 A24,4.6 0 1 1 74,50 A24,4.6 0 1 1 26,50 Z")
+    val body = shape("M23,50 A27,6.5 0 0 0 77,50 L73.5,92 Q73,98 67,98 H33 Q27,98 26.5,92 Z")
+    val rim = shape("M23,50 A27,6.5 0 0 0 77,50 L76.4,58 A27,6.5 0 0 1 23.6,58 Z")
+    val shade = shape("M64,55.6 Q72,54 77,50 L73.5,92 Q73,98 67,98 H61 Z"); val line = shape("M23.6,58 A27,6.5 0 0 0 76.4,58")
+    onDrawBehind {
+        drawPath(back, FolioColors.HolderEdge); drawPath(hole, FolioColors.HolderHole)
+        clipPath(open) { pens.forEach { (path, color) -> drawPath(path, color) } }
+        drawPath(body, FolioColors.HolderFront); drawPath(rim, FolioColors.HolderTop); drawPath(shade, FolioColors.HolderEdge, alpha = .45f)
+        drawPath(line, FolioColors.HolderEdge, style = Stroke(2f * unit))
+        drawPath(body, FolioColors.HolderEdge, style = Stroke(2.6f * unit, join = StrokeJoin.Round))
+    }
 })

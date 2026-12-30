@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- The space over and under a page of an EPUB: Readium's own 40 dp left the first line far from the top. -->
+    <dimen name="readium_navigator_epub_vertical_padding" tools:override="true">8dp</dimen>
+</resources>

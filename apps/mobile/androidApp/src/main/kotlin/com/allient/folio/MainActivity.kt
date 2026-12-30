@@ -318,7 +318,6 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
         if (previousNotebookId != null && previousNotebookId != openNotebookId) LocalBackupScheduler.soon(context)
         previousNotebookId = openNotebookId
     }
-    LaunchedEffect(showSettings) { if (showSettings) backup.refreshVersions() }
     fun openBackupFolderPicker(enable: Boolean) {
         enableAfterFolderChoice = enable
         chooseBackupFolder.launch(LocalBackupStore.initialFolder(backup.state.folderUri))
@@ -401,6 +400,33 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     BackHandler(enabled = showSettings && !importing) { showSettings = false }
     BackHandler(enabled = showFolderSync && !importing) { showFolderSync = false }
 
+    // The backup page: a tab of the library, and a screen of its own when the reminder opens it.
+    var backupTab by remember { mutableStateOf(false) }
+    val backupPage: @Composable ((() -> Unit)?, androidx.compose.ui.unit.Dp) -> Unit = { onBack, bottomSpace ->
+        DisposableEffect(Unit) { backupTab = true; backup.refreshVersions(); onDispose { backupTab = false } }
+        val settings = backup.state
+        com.allient.folio.home.BackupSettingsScreen(
+            state = com.allient.folio.home.BackupSettingsUi(
+                enabled = settings.enabled, folder = settings.folderName?.label(resources),
+                status = backupStatus(resources, settings.mostRecentBackup, backup.versions),
+                keep = settings.keep, keepOptions = BackupRetention.LIMITS, protected = backup.protected, protecting = backup.protecting, shortestPassword = SealedBackup.SHORTEST_PASSWORD,
+                lastFile = settings.mostRecentFile, running = backup.running, choosingFolder = backup.choosingFolder,
+                error = backup.folderError ?: BackupProblems.message(resources, settings), savingNotes = repository.isSaving,
+                versions = backup.versions.map { com.allient.folio.home.BackupVersionUi(it.id, backupDate(resources, it.createdAt), formatBackupSize(resources, it.size)) },
+            ),
+            onBack = onBack, bottomSpace = bottomSpace,
+            onKeep = backup::keepBackups,
+            onDeleteVersion = backup::deleteVersion, onPassword = backup::setPassword,
+            onEnabled = { if (it) openBackupFolderPicker(true) else backup.disable() },
+            onChooseFolder = { openBackupFolderPicker(settings.enabled) },
+            onBackUpNow = backup::backUpNow,
+            onRestore = { importDocument.launch(arrayOf("*/*")) },
+            onExportBackup = ::exportFullLibraryBackup,
+            // Uses the regular library import, which merges copies and never erases.
+            onRestoreVersion = { id -> repository.importLibraryDocument(Uri.parse(id)) },
+        )
+    }
+
     // The opening animation plays only on a fresh start: when Android brings the app back (the activity is restored, or a new one is
     // made in a process that already showed it) the screen is the finished mark with no sequence.
     var loadingPlayed by rememberSaveable { mutableStateOf(false) }
@@ -423,29 +449,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     onChooseFolder = { chooseSyncFolder.launch(LocalBackupStore.initialFolder(FolderSyncStore(context).folder?.toString())) },
                     onSyncNow = { folderSync.sync(asked = true) })
                 showComputer -> ComputerLinkScreen(computerLink) { showComputer = false }
-                showSettings -> {
-                    val settings = backup.state
-                    com.allient.folio.home.BackupSettingsScreen(
-                        state = com.allient.folio.home.BackupSettingsUi(
-                            enabled = settings.enabled, folder = settings.folderName?.label(resources),
-                            status = backupStatus(resources, settings.mostRecentBackup, backup.versions),
-                            keep = settings.keep, keepOptions = BackupRetention.LIMITS, protected = backup.protected, protecting = backup.protecting, shortestPassword = SealedBackup.SHORTEST_PASSWORD,
-                            lastFile = settings.mostRecentFile, running = backup.running, choosingFolder = backup.choosingFolder,
-                            error = backup.folderError ?: BackupProblems.message(resources, settings), savingNotes = repository.isSaving,
-                            versions = backup.versions.map { com.allient.folio.home.BackupVersionUi(it.id, backupDate(resources, it.createdAt), formatBackupSize(resources, it.size)) },
-                        ),
-                        onBack = { showSettings = false },
-                        onKeep = backup::keepBackups,
-                        onDeleteVersion = backup::deleteVersion, onPassword = backup::setPassword,
-                        onEnabled = { if (it) openBackupFolderPicker(true) else backup.disable() },
-                        onChooseFolder = { openBackupFolderPicker(settings.enabled) },
-                        onBackUpNow = backup::backUpNow,
-                        onRestore = { importDocument.launch(arrayOf("*/*")) },
-                        onExportBackup = ::exportFullLibraryBackup,
-                        // Uses the regular library import, which merges copies and never erases.
-                        onRestoreVersion = { id -> repository.importLibraryDocument(Uri.parse(id)) },
-                    )
-                }
+                showSettings -> backupPage({ showSettings = false }, 40.dp)
                 current == null && reviewing != null -> Column(Modifier.fillMaxSize()) {
                     StudySessionBar(study, onNext = ::openStep)
                     val run = study.run
@@ -640,6 +644,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             }
                         } },
                         onOpenSettings = { showSettings = true },
+                        backups = { bottomSpace -> backupPage(null, bottomSpace) },
                         canLock = true,
                         onOpenPenSettings = { showPenSettings = true },
                         onOpenComputer = { showComputer = true },
@@ -745,7 +750,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                 } },
                 confirmButton = { Button(onClick = { showSmartBackupGuide = false; openBackupFolderPicker(true) }, Modifier.testTag("smart-backup-choose-folder")) { Text(stringResource(R.string.main_choose_folder)) } },
                 dismissButton = { TextButton(onClick = { showSmartBackupGuide = false }) { Text(stringResource(R.string.main_not_now)) } })
-            if (!showSettings) backup.folderError?.let { message ->
+            if (!backupTab) backup.folderError?.let { message ->
                 AlertDialog(onDismissRequest = { backup.clearFolderError() }, title = { Text(stringResource(R.string.main_smart_backups)) }, text = { Text(message) },
                     confirmButton = { TextButton(onClick = { backup.clearFolderError(); showSmartBackupGuide = true }) { Text(stringResource(R.string.main_try_again)) } },
                     dismissButton = { TextButton(onClick = { backup.clearFolderError() }) { Text(stringResource(R.string.main_close)) } })

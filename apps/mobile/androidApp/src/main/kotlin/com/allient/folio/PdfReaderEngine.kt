@@ -1,5 +1,6 @@
 package com.allient.folio
 
+import androidx.compose.ui.geometry.Offset
 import android.content.Context
 import android.graphics.*
 import android.os.ParcelFileDescriptor
@@ -8,6 +9,9 @@ import com.allient.folio.reader.*
 import io.legere.pdfiumandroid.PdfiumCore
 import kotlinx.coroutines.*
 import org.json.JSONArray
+import com.allient.folio.reader.LineSpan
+import com.allient.folio.reader.ScreenSteps
+import com.allient.folio.reader.linesOfInk
 import org.json.JSONObject
 import java.io.Closeable
 import java.io.File
@@ -16,6 +20,8 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.suspendCoroutine
 
+/** Chinese, Japanese, Thai, Lao, Khmer and Burmese put no space between words, so a range there ends where the finger is. */
+private fun writtenWithoutSpaces(c: Char) = c in '\u0E00'..'\u0EFF' || c in '\u1000'..'\u109F' || c in '\u1780'..'\u17FF' || c in '\u3000'..'\u30FF' || c in '\u3400'..'\u9FFF' || c in '\uF900'..'\uFAFF'
 internal data class PdfSelection(val anchor: String, val text: String)
 /** Anchors share original PDF page coordinates, including OCR and cropped viewports. */
 internal fun overlappingPdfMarks(selection: PdfSelection, marks: List<ReaderAnnotation>): List<ReaderAnnotation> {
@@ -261,9 +267,15 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
             fun position(point: PointF) = p.mapDeviceCoordsToPage(0, 0, 10000, 10000, 0, (point.x * 10000).toInt(), (point.y * 10000).toInt())
             val first = position(start); val last = position(end)
             val tolerance = max(p.getPageWidthPoint(), p.getPageHeightPoint()) * .025
-            var from = text.textPageGetCharIndexAtPos(first.x.toDouble(), first.y.toDouble(), tolerance, tolerance)
-            var to = text.textPageGetCharIndexAtPos(last.x.toDouble(), last.y.toDouble(), tolerance, tolerance)
-            if (from < 0) return@use null
+            fun at(point: PointF, reach: Double) = text.textPageGetCharIndexAtPos(point.x.toDouble(), point.y.toDouble(), reach, reach)
+            var from = at(first, tolerance)
+            var to = at(last, tolerance)
+            if (from < 0 && to < 0) return@use null
+            // One end on the words and the other in a margin or between two lines: the words nearest to it.
+            val anywhere = 2.0 * max(p.getPageWidthPoint(), p.getPageHeightPoint())
+            if (from < 0) from = at(first, anywhere)
+            if (to < 0) to = at(last, anywhere)
+            if (from < 0) from = to
             if (to < 0) to = from
             if (from > to) { val swap = from; from = to; to = swap }
             val count = text.textPageCountChars()
@@ -273,11 +285,15 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
                 to = from
                 while (from > 0 && !text.textPageGetUnicode(from - 1).isWhitespace()) from--
                 while (to + 1 < count && !text.textPageGetUnicode(to + 1).isWhitespace()) to++
+            } else {
+                // Whole words, except in the scripts written without spaces.
+                fun inWord(index: Int) = text.textPageGetUnicode(index).let { !it.isWhitespace() && !writtenWithoutSpaces(it) }
+                if (inWord(from)) while (from > 0 && inWord(from - 1)) from--
+                if (inWord(to)) while (to + 1 < count && inWord(to + 1)) to++
             }
             val length = (to - from + 1).coerceAtMost(50000)
-            val rects = JSONArray()
-            val rectCount = text.textPageCountRects(from, length)
-            for (r in 0 until rectCount) text.textPageGetRect(r)?.let { rect -> rects.put(JSONArray(listOf(rect.left, rect.top, rect.right, rect.bottom))) }
+            val boxes = (0 until text.textPageCountRects(from, length)).mapNotNull { text.textPageGetRect(it) }
+            val rects = JSONArray(joinLineRects(boxes).map { JSONArray(listOf(it.left, it.top, it.right, it.bottom)) })
             if (rects.length() == 0) return@use null
             PdfSelection(JSONObject().put("page", page).put("rects", rects).toString(), text.textPageGetText(from, length).orEmpty())
         } }
@@ -307,8 +323,10 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
                 val json = JSONObject(anchor)
                 if (json.has("rects")) {
                     val rects = json.getJSONArray("rects")
-                    (0 until rects.length()).map { index -> val r = rects.getJSONArray(index)
-                        listOf(map(r.getDouble(0), r.getDouble(1)), map(r.getDouble(2), r.getDouble(3))) }
+                    // One even band per line: PDFs that place their letters one by one gave a box for each, with gaps between them.
+                    joinLineRects((0 until rects.length()).map { index -> rects.getJSONArray(index).let { r ->
+                        RectF(r.getDouble(0).toFloat(), r.getDouble(1).toFloat(), r.getDouble(2).toFloat(), r.getDouble(3).toFloat()) } })
+                        .map { r -> listOf(map(r.left.toDouble(), r.top.toDouble()), map(r.right.toDouble(), r.bottom.toDouble())) }
                 } else if (json.has("points")) {
                     val points = json.getJSONArray("points")
                     listOf((0 until points.length()).map { index -> val pt = points.getJSONArray(index); map(pt.getDouble(0), pt.getDouble(1)) })
@@ -365,13 +383,13 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     /** A handle was let go: the same passage, longer or shorter. */
     var onSelectionMoved: (PdfSelection) -> Unit = { onSelection(it) }
     /** A tap on a marked passage while reading; false leaves the tap to the page. */
-    var onMarkTap: (ReaderAnnotation) -> Boolean = { false }
+    /** A tap on a mark, or on the bubble of its note. */
+    var onMarkTap: (ReaderAnnotation, note: Boolean) -> Boolean = { _, _ -> false }
     /** Covered passages that are being shown. */
     var openCovers: Set<String> = emptySet()
         set(value) { if (field != value) { field = value; marksLayerFor = null; invalidate() } }
     var onSelectionBounds: (anchor: String, boundsInWindow: RectF) -> Unit = { _, _ -> }
     var onInk: (String) -> Unit = {}
-    var onErase: (ReaderAnnotation) -> Unit = {}
     var onPageTurn: (forward: Boolean) -> Unit = {}
     /** The crop a page will have once shown (the manual crop, or its trimmed content with Fit Screen / Fit Width; null: the whole page). */
     var cropFor: suspend (Int) -> RectF? = { null }
@@ -394,7 +412,6 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         // Two pages ahead and one behind, in the direction of the last turn (as the scrolling list does).
         val order = listOf(index + turnDirection, index + 2 * turnDirection, index - turnDirection)
         neighboursJob = scope.launch {
-            delay(120)
             current.retainAdjustments(adjustments)
             // Only as many pages as the cache holds together with this one: a page wider than usual (Fit Width) weighs about 12 MB,
             // and preloading more would push out the pages being preloaded, so they would be lost after a turn or two.
@@ -407,12 +424,14 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                 try {
                     val ratio = current.knownAspect(next) ?: withContext(Dispatchers.IO) { current.aspect(next) }
                     val box = cropFor(next) ?: RectF(0f, 0f, 1f, 1f)
-                    val visible = pdfVisibleWidth(width.toFloat(), height.toFloat(), 24f + dp(displayMargin), ratio, box.width(), box.height(), fitWidth, zoom)
+                    val visible = pdfVisibleWidth(width.toFloat(), roomFor(box), inset, ratio, box.width(), box.height(), fitWidth, zoom)
                     val key = pdfRenderKeyWidth(pdfPageWidth(visible, box.width()))
                     val cost = key.toLong() * (key / ratio).toLong() * 4
                     if (cost > budget) return@launch
                     budget -= cost
                     if (current.cachedSharp(next, key, adjustments) == null) withContext(Dispatchers.IO) { current.renderAdjusted(next, key, adjustments) }
+                    // A dark page also waits for where its pictures are.
+                    if (darkImages && current.knownImageRegions(next) == null) withContext(Dispatchers.IO) { current.imageRegions(next) }
                 } catch (cancelled: CancellationException) { throw cancelled }
                 catch (error: OutOfMemoryError) { PdfPageCache.clearAll(); return@launch }
                 catch (error: Exception) { /* the page reports its own failure when it shows */ }
@@ -568,11 +587,96 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     }
     var onZoomChange: (Float) -> Unit = {}
     var onCrop: (RectF) -> Unit = {}
-    var onMarqueeZoom: (Float) -> Unit = {}
+    /** The zoom that fills the screen with the chosen area, and the same area as a place in the continuous list. */
+    var onMarqueeZoom: (Float, ListSpot) -> Unit = { _, _ -> }
     private var cropSelection: RectF? = null
     private var cropHandle = -1
     fun setCropSelection(rect: RectF?) { if (cropSelection != rect) { cropSelection = rect; invalidate() } }
-    private var resetToTop = false
+    /** The place the page still has to be moved to once its shape is known. */
+    private var landing: Landing? = null
+    /** Where this page opened, for when its measured content arrives after it; null once the person has moved it. */
+    private var arrival: Landing? = Landing.Top
+    var landingFor: (Int) -> Landing = { Landing.Top }
+    val shownPage: Int get() = page
+    /** The room at the foot of the view under the line with the time and the page. */
+    var foot = 0f
+        set(value) { if (field != value) { field = value; clampPan(); scheduleRender(); invalidate() } }
+    /** Where the reading goes on in the screen shown, as a fraction of the page; and whether a step put the page there. */
+    private var readingMark = Float.NaN
+    private var settled = true
+    /** The page is enlarged and may be taller than the screen, so it is read screen by screen. */
+    private val enlarged get() = !documentZoom && !scrolling && (fitWidth || zoom > 1.01f)
+    private val inset get() = 24f + dp(displayMargin)
+    /** The gap over the first line of a trimmed page; a page with its margins needs none. */
+    private val edge get() = if (crop.width() < 1f || crop.height() < 1f) inset / 2 else 0f
+    /** The height a page is fitted into: a trimmed page ends in text, so it stays clear of the line at the foot. */
+    private fun roomFor(box: RectF?) = if (!documentZoom && box != null && (box.width() < 1f || box.height() < 1f)) height - foot else height.toFloat()
+    /** The lines of the page: those of its text, or of its picture when it is a scan. */
+    private suspend fun findLines(shown: Bitmap) {
+        lineSpans = if (textLines.isNotEmpty()) textLines.map { LineSpan(it.bounds.top, it.bounds.bottom) } else {
+            val paper = matte; val box = RectF(crop)
+            withContext(Dispatchers.Default) { linesOfInk(inkRows(shown, paper, box)) }
+        }
+    }
+    private fun screens(b: RectF) = ScreenSteps(crop.top, crop.bottom, (height - foot - 2 * edge) / b.height(), lineSpans)
+    private var lineSpans = emptyList<LineSpan>()
+    /** The part of the page at the top of the screen when it was last drawn. */
+    private var shownTop = Float.NaN
+
+    /** Shows the next screen of this page, or the one before; false when there is none. */
+    fun step(forward: Boolean): Boolean {
+        // The shape is enough: a quick tap on a page still being drawn must not skip the rest of it.
+        if (!enlarged || session?.knownAspect(page) == null || height <= 0) return false
+        val b = bounds(); val h = b.height()
+        val top = ((edge - b.top) / h).coerceIn(crop.top, crop.bottom)
+        val next = screens(b).let { if (forward) it.forward(top) else it.back(top) } ?: return false
+        arrival = null
+        moveTo(Landing(next.top)); readingMark = next.mark; settled = true
+        invalidate(); accessibility.invalidateRoot()
+        return true
+    }
+    /** Brings the line at [y] in sight, if it is not. */
+    fun reveal(y: Float) {
+        // Kept until the page has its final shape: its measured content may arrive after this.
+        val place = Landing.show(y); arrival = place
+        if (!enlarged || height <= 0) return
+        if (landing != null || bitmap == null) { landing = place; moveTo(place); return }
+        val b = bounds(); val at = b.top + y * b.height()
+        val end = screens(b).forward((edge - b.top) / b.height())?.mark ?: 1f
+        if (at >= edge && at <= height - foot - dp(12f) && y < end - .002f) return
+        moveTo(place); readingMark = Float.NaN; settled = true; invalidate()
+    }
+    private fun moveTo(place: Landing) {
+        panY = 0f
+        val b = bounds()
+        panY = edge + place.inset * (height - foot) - place.at * b.height() - b.top
+        clampPan()
+    }
+    /** The person moved the page by hand: nothing is covered or marked until the next step. */
+    private fun unsettle() { arrival = null; if (settled || !readingMark.isNaN()) { settled = false; readingMark = Float.NaN; invalidate() } }
+    /**
+     * A line that shows only in part waits for the next screen: the page ends above it with a dashed line. On the last
+     * screen of a page the dashed line stands where the reading goes on.
+     */
+    private fun drawScreenEnd(canvas: Canvas, b: RectF) {
+        if (tool != "Read" || !enlarged || !settled || bitmap == null || selecting || draggingHandle >= 0 || selectionHandles().isNotEmpty()) return
+        val top = (edge - b.top) / b.height(); val foot = height - foot
+        val steps = screens(b); val end = steps.forward(top)?.let { (b.top + it.mark * b.height()).coerceAtMost(foot + minOf(dp(8f), this.foot)) }
+        val start = steps.firstWhole(top)?.let { b.top + it * b.height() }
+        partPaint.strokeWidth = dp(1f)
+        if (partPaint.pathEffect == null) partPaint.pathEffect = DashPathEffect(floatArrayOf(dp(4f), dp(4f)), 0f)
+        paint.style = Paint.Style.FILL; paint.color = matte; paint.colorFilter = pageFilter
+        if (start != null) canvas.drawRect(0f, 0f, width.toFloat(), start, paint)
+        if (end != null) {
+            canvas.drawRect(0f, end, width.toFloat(), height.toFloat(), paint)
+            canvas.drawLine(0f, end, width.toFloat(), end, partPaint)
+        }
+        paint.colorFilter = null
+        if (!readingMark.isNaN()) {
+            val y = b.top + readingMark * b.height()
+            if (y > edge + foot * .06f && y < (end ?: foot) - dp(8f)) canvas.drawLine(0f, y, width.toFloat(), y, partPaint)
+        }
+    }
     private var topAligned = false
     private var fitWidth = false
     private var crop = RectF(0f, 0f, 1f, 1f)
@@ -603,16 +707,23 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         if (clipToCrop != clipCrop) { clipToCrop = clipCrop; invalidate() }
         topAligned = alignTop; fitWidth = widthFit; crop.set(next); scrolling = continuous; rtl = rightToLeft
         if (enhancement != textEnhancement) { enhancement = textEnhancement; updateFilter() }
-        if (changed) { resetToTop = widthFit; panX = 0f; panY = 0f; scheduleRender(); invalidate() }
+        if (changed) {
+            // A page zoomed in keeps its sideways place when it turns; a change of layout starts over.
+            if (arrival == null) { arrival = Landing.Top; panX = 0f }
+            landing = arrival; panY = 0f; settled = true; readingMark = Float.NaN; scheduleRender(); invalidate()
+        }
     }
     private fun updateFilter() {
-        pageFilter = readerPageColorFilter(displayContrast, displayBrightness, enhancement, nightPages)
+        pageFilter = readerPageColorFilter(displayContrast, displayBrightness, enhancement, nightPages, sepiaPages)
         imageFilter = if (darkImages) readerPageColorFilter(displayContrast, displayBrightness, enhancement) else null
         invalidate()
     }
     /** Dark pages: the page is drawn inverted with its hues kept (display only); see [readerPageColorFilter]. */
     var nightPages = false
         set(value) { if (field != value) { field = value; updateFilter(); loadImageRegions() } }
+    /** White paper shown as sepia. */
+    var sepiaPages = false
+        set(value) { if (field != value) { field = value; updateFilter() } }
     /** The page is read by parts: a dashed line stands around the one being read ([crop]), whose neighbours show beside it. */
     var partOutline = false
         set(value) { if (field != value) { field = value; invalidate() } }
@@ -652,30 +763,68 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         val agree = corners.all { c -> (0..2).all { shift -> kotlin.math.abs(((c shr (shift * 8)) and 255) - ((first shr (shift * 8)) and 255)) <= 6 } }
         return if (agree && (first ushr 24) == 255) first else Color.WHITE
     }
-    private val erasedInGesture = mutableSetOf<String>()
     fun setDisplay(scale: Float, margin: Float, contrast: Float, brightness: Float) {
         if (documentZoom) { if (displayZoom != scale) { displayZoom = scale; scheduleRender() } }
-        else if (displayZoom != scale) { displayZoom = scale; zoom = scale; panX = 0f; panY = 0f; resetToTop = fitWidth; scheduleRender() }
+        else if (displayZoom != scale) {
+            // The buttons enlarge the page around the line at the top of the screen, so the reading place stays.
+            if (width > 0 && bitmap != null) landing = Landing((edge - bounds().top) / bounds().height()) else landing = arrival
+            displayZoom = scale; zoom = scale; panX = 0f; panY = 0f; settled = true; readingMark = Float.NaN; scheduleRender(); invalidate()
+        }
         if (displayMargin != margin) { displayMargin = margin; invalidate() }
         if (displayContrast != contrast || displayBrightness != brightness) {
             displayContrast = contrast; displayBrightness = brightness
             updateFilter()
         }
     }
+    /** The kind of eraser, and how wide it is on the screen in pixels. */
+    var eraserMode = EraserMode.Stroke
+    var eraserWidth = 0f
+    /** The ink a gesture of the eraser took, and the pieces it left. */
+    var onInkErased: (removed: List<ReaderAnnotation>, left: List<ReaderAnnotation>) -> Unit = { _, _ -> }
+    private val eraser = ReaderInkEraser()
+    /** The marks as they are saved; [projections] shows them as the eraser leaves them. */
+    private var placed: List<Projection> = emptyList()
+    /** Erased but still among [annotations] until the change is written, and pieces that are not there yet. */
+    private val erasedMarks = HashSet<String>()
+    private var newPieces: List<Projection> = emptyList()
+    private fun inkOf(mark: Projection) = mark.stroke ?: ReaderInkEraser.plain(mark.annotation, mark.groups.firstOrNull().orEmpty(), mark.inkWidth, aspect)
+    private fun pieceOf(mark: Projection, piece: InkStroke, whole: InkStroke, anchor: String = ""): Projection = Projection(
+        mark.annotation.copy(id = piece.id, anchor = anchor), listOf(piece.points.map { PointF(it.x, it.y / ReaderInk.strokeY(1f, aspect)) }), mark.inkWidth,
+        if (mark.stroke == null) null else ReaderInkEraser.timed(piece, whole))
+    @androidx.annotation.VisibleForTesting internal fun showsMarks() = bitmap != null && placed.isNotEmpty()
+    private fun showErased() {
+        projections = placed.flatMap { mark -> eraser.cuts[mark.annotation.id]?.let { cut -> cut.pieces.map { pieceOf(mark, it, cut.whole) } } ?: listOf(mark) }
+        invalidate()
+    }
     private fun eraseAt(x: Float, y: Float) {
-        val point = normalize(x, y)
-        val tolerance = dp(16f) / bounds().width()
-        projections.filter { it.annotation.kind == AnnotationKind.INK && it.annotation.id !in erasedInGesture }.forEach { projection ->
-            val hit = projection.groups.any { points ->
-                points.zipWithNext().any { (a, b) ->
-                    val dx = b.x - a.x; val dy = b.y - a.y
-                    val length = dx * dx + dy * dy
-                    val t = if (length == 0f) 0f else (((point.x - a.x) * dx + (point.y - a.y) * dy) / length).coerceIn(0f, 1f)
-                    hypot(point.x - a.x - t * dx, point.y - a.y - t * dy) < tolerance + projection.inkWidth / 2
-                }
-            }
-            if (hit) { erasedInGesture.add(projection.annotation.id); onErase(projection.annotation) }
-        }
+        val b = bounds()
+        if (b.isEmpty) return
+        val height = ReaderInk.strokeHeight(b.width())
+        val to = Offset((x - b.left) / b.width(), (y - b.top) / height)
+        if (eraserMode == EraserMode.Lasso) { eraser.loop += to; invalidate(); return }
+        val radius = if (eraserWidth > 0f) eraserWidth / 2f else dp(16f)
+        var changed = false
+        for (mark in placed) if (mark.annotation.kind == AnnotationKind.INK && mark.groups.firstOrNull().orEmpty().size > 1)
+            if (eraser.sweep(mark.annotation, to, radius, b.width(), height, eraserMode == EraserMode.Stroke) { inkOf(mark) }) changed = true
+        eraser.moved(to)
+        if (changed) showErased() else invalidate()
+    }
+    /** The gesture ended: what it changed is told once, so Undo takes it back as one step. */
+    private fun finishErasing(cancelled: Boolean = false) {
+        if (eraser.last == null && eraser.loop.isEmpty() && eraser.cuts.isEmpty()) return
+        if (cancelled || eraser.loop.isEmpty()) eraser.loop.clear() else eraser.closeLoop(placed.filter { it.annotation.kind == AnnotationKind.INK && it.groups.firstOrNull().orEmpty().size > 1 }.map { it.annotation to inkOf(it) })
+        val cuts = eraser.cuts.toMap()
+        eraser.clear(); invalidate()
+        if (cuts.isEmpty()) return
+        val left = mutableListOf<Projection>()
+        placed = placed.flatMap { mark -> cuts[mark.annotation.id]?.let { cut ->
+            cut.pieces.map { pieceOf(mark, it, cut.whole, ReaderInkEraser.anchor(mark.annotation.anchor, it)) }.also { left += it } } ?: listOf(mark) }
+        projections = placed
+        // Known already, so their saved copies show without being read again.
+        projectionCache = projectionCache + left.associateBy { it.annotation }
+        erasedMarks += cuts.keys
+        newPieces = newPieces.filter { it.annotation.id !in cuts } + left
+        onInkErased(cuts.values.map { it.mark }, left.map { it.annotation })
     }
     private var panX = 0f
     private var panY = 0f
@@ -699,7 +848,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     private var twoFingerY = 0f
     private val longPress = Runnable {
         if (drawing && tool == "Read") {
-            selecting = true
+            selecting = true; preview = null; previewGroups = emptyList()
             parent?.requestDisallowInterceptTouchEvent(true)
             performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
             updateSelection(start, start)
@@ -708,26 +857,36 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     private fun updateSelection(from: PointF, to: PointF, publish: Boolean = false, moved: Boolean = false) {
         val current = session ?: return
         val index = page
-        selectionJob?.cancel()
+        selectionAsked = SelectionAsk(from, to, publish, moved)
+        // A drag asks faster than the page answers. The answer being worked out is always shown and then only the newest
+        // question is taken: starting over at each move showed nothing until the finger stood still.
+        if (selectionJob?.isActive == true) return
         selectionJob = scope.launch {
-            try {
-                val result = withContext(Dispatchers.IO) {
-                    val selection = current.select(index, from, to)
-                    selection to selection?.let { current.project(index, it.anchor) }.orEmpty()
+            while (true) {
+                val ask = selectionAsked ?: break
+                selectionAsked = null
+                try {
+                    val result = withContext(Dispatchers.IO) {
+                        val selection = current.select(index, ask.from, ask.to)
+                        selection to selection?.let { current.project(index, it.anchor) }.orEmpty()
+                    }
+                    // Over a part without words the selection stays as it was.
+                    if (result.first != null && result.first != preview) { preview = result.first; previewGroups = result.second; invalidate() }
+                    selectionFrom = ask.from; selectionTo = ask.to
+                    if (ask.publish) { val now = preview; if (!ask.moved) onSelection(now) else if (now != null) onSelectionMoved(now) }
+                } catch (error: Exception) {
+                    if (error is CancellationException) throw error
+                    onError(error.userMessage(resources, R.string.error_reader_select_text))
                 }
-                preview = result.first; previewGroups = result.second
-                selectionFrom = from; selectionTo = to
-                invalidate()
-                if (publish) { val now = preview; if (moved && now != null) onSelectionMoved(now) else onSelection(now) }
-            } catch (error: Exception) {
-                if (error is CancellationException) throw error
-                onError(error.userMessage(resources, R.string.error_reader_select_text))
             }
         }
     }
+    private class SelectionAsk(val from: PointF, val to: PointF, val publish: Boolean, val moved: Boolean)
+    private var selectionAsked: SelectionAsk? = null
+    private fun dropSelectionJob() { selectionAsked = null; selectionJob?.cancel(); selectionJob = null }
     /** Selection handles are a stem plus a large dot below the text, so they are easy to see and grab with a finger or stylus. */
     private val handleDrop get() = dp(16f)
-    private val handleRadius get() = dp(13f)
+    private val handleRadius get() = dp(10f)
     private fun selectionHandles(): List<PointF> {
         val groups = if (selecting || draggingHandle >= 0) previewGroups else projections.firstOrNull { it.annotation.id == "selection" }?.groups.orEmpty()
         if (groups.isEmpty()) return emptyList()
@@ -826,7 +985,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
             val fx = detector.focusX - width / 2f; val fy = detector.focusY - height / 2f
             panX = fx - (fx - panX) * ratio
             panY = fy - (fy - panY) * ratio
-            zoom = next; clampPan(); invalidate(); return true
+            zoom = next; clampPan(); unsettle(); invalidate(); return true
         }
         override fun onScaleEnd(detector: ScaleGestureDetector) { if (!documentZoom) { displayZoom = zoom; onZoomChange(zoom); scheduleRender() } }
     })
@@ -836,28 +995,43 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
     }
     override fun dispatchHoverEvent(event: MotionEvent): Boolean = accessibility.dispatchHoverEvent(event) || super.dispatchHoverEvent(event)
+    /** The page just turned away from and where it lay: it stays in sight until the next one is ready, never a blank page. */
+    private var leaving: Pair<Bitmap, RectF>? = null
     fun show(session: PdfReaderSession, page: Int, annotations: List<ReaderAnnotation>) {
         val pageChanged = this.session !== session || this.page != page
         if (pageChanged) {
-            removeCallbacks(longPress); selectionJob?.cancel(); selecting = false; draggingHandle = -1; preview = null; previewGroups = emptyList()
-            this.session = session; this.page = page; bitmap = null; dropDetail(); imageRegionsJob?.cancel(); imageRegions = session.knownImageRegions(page) ?: emptyList(); projections = emptyList(); projectionCache = emptyMap(); pendingInk.clear(); textLines = emptyList(); accessibility.invalidateRoot(); clearStroke(); zoom = displayZoom; panX = 0f; panY = 0f
+            removeCallbacks(longPress); dropSelectionJob(); selecting = false; draggingHandle = -1; preview = null; previewGroups = emptyList()
+            leaving = if (documentZoom || this.session !== session) null else bitmap?.let { it to RectF(bounds()) } ?: leaving
+            this.session = session; this.page = page; bitmap = null; dropDetail(); imageRegionsJob?.cancel(); imageRegions = session.knownImageRegions(page) ?: emptyList(); projections = emptyList(); placed = emptyList(); eraser.clear(); erasedMarks.clear(); newPieces = emptyList(); projectionCache = emptyMap(); pendingInk.clear(); textLines = emptyList(); accessibility.invalidateRoot(); clearStroke(); zoom = displayZoom; panY = 0f; lineSpans = emptyList()
+            if (zoom <= 1.01f) panX = 0f
+            arrival = landingFor(page); landing = arrival; settled = true; readingMark = Float.NaN
             // Where the marks and ink go is worked out at the same time as the page renders, not after it, so they
             // appear together with the page instead of a moment later.
             this.annotations = annotations; updateProjections(); scheduleRender()
         } else if (this.annotations != annotations) { this.annotations = annotations; updateProjections() }
     }
     private fun bounds(): RectF {
-        val inset = 24f + dp(displayMargin)
-        val fitHeight = if (documentZoom && documentBaseHeight > 0f) documentBaseHeight else height.toFloat()
+        val room = roomFor(crop)
+        val fitHeight = if (documentZoom && documentBaseHeight > 0f) documentBaseHeight else room
         // The same function sizes the pages the list preloads (PdfRenderSize.kt), so they are rendered at the width asked for here.
         val visibleWidth = pdfVisibleWidth(width.toFloat(), fitHeight, inset, aspect, crop.width(), crop.height(), fitWidth, zoom)
         val w = pdfPageWidth(visibleWidth, crop.width())
         val h = w / aspect
         val left = (width - visibleWidth) / 2 + panX - crop.left * w
         // In document zoom the page sits where it will once the list has resized this view, so a pinch frame never jumps.
-        val boxHeight = if (documentZoom && documentBaseHeight > 0f) documentBaseHeight * zoom else height.toFloat()
+        val boxHeight = if (documentZoom && documentBaseHeight > 0f) documentBaseHeight * zoom else room
         val top = (if (topAligned && h * crop.height() < boxHeight - inset) inset / 2 else (boxHeight - h * crop.height()) / 2) + panY - crop.top * h
         return pageBounds.apply { set(left, top, left + w, top + h) }
+    }
+    /** Where [area] of this page fills the screen in the continuous list, whose pages are measured from the width. */
+    private fun listSpot(area: RectF): ListSpot {
+        val base = if (fitWidth) fitWidthSlotHeight(width.toFloat(), inset, aspect, crop.width(), crop.height()) else width / aspect
+        fun visible(zoom: Float) = pdfVisibleWidth(width.toFloat(), base, inset, aspect, crop.width(), crop.height(), fitWidth, zoom)
+        val whole = pdfPageWidth(visible(1f), crop.width())
+        val zoom = min(width / (area.width() * whole), height / (area.height() * whole / aspect)).coerceIn(.1f, PdfScrollZoom.LARGEST)
+        val shown = visible(zoom); val w = pdfPageWidth(shown, crop.width()); val h = w / aspect; val slot = base * zoom
+        val top = (if (topAligned && h * crop.height() < slot - inset) inset / 2 else (slot - h * crop.height()) / 2) - crop.top * h
+        return ListSpot(zoom, shown / 2 + (crop.left - area.centerX()) * w, (top + area.centerY() * h - height / 2f).toInt())
     }
     /** Keeps a zoomed page covering the view: it can be panned to its edges, never off screen. */
     private fun clampPan() {
@@ -865,16 +1039,39 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         panX = 0f; panY = 0f
         val b = bounds()
         val limitX = ((b.width() * crop.width() - width) / 2f).coerceAtLeast(0f)
-        val limitY = ((b.height() * crop.height() - height) / 2f).coerceAtLeast(0f)
-        zoom = saved; panX = pannedX.coerceIn(-limitX, limitX); panY = if (documentZoom) 0f else pannedY.coerceIn(-limitY, limitY)
+        zoom = saved; panX = pannedX.coerceIn(-limitX, limitX)
+        // The page's first line stops at the top of the screen and its last one above the line at the foot.
+        val content = b.height() * crop.height(); val rest = b.top + crop.top * b.height()
+        val highest = height - foot - edge - content
+        panY = if (documentZoom || !enlarged || highest >= edge) 0f else pannedY.coerceIn(highest - rest, edge - rest)
     }
     private fun normalize(x: Float, y: Float): PointF { val b = bounds(); return PointF(((x - b.left) / b.width()).coerceIn(0f, 1f), ((y - b.top) / b.height()).coerceIn(0f, 1f)) }
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         // In document zoom the size follows every pinch frame: render once it settles.
         if (documentZoom) { clampPan(); scheduleRender(debounceMillis = 150); return }
-        resetToTop = fitWidth; clampPan(); scheduleRender()
+        // The reading place stays when the room changes (a bar over the page, split screen, a turned device).
+        if (oldh > 0 && bitmap != null && !shownTop.isNaN() && enlarged && arrival == null) landing = Landing(shownTop) else landing = arrival ?: Landing.Top
+        settled = true; readingMark = Float.NaN
+        clampPan(); scheduleRender()
+    }
+    private var arranging = false
+    private var renderAsked = false
+    /** The place of the page is not known yet (its content is being measured): nothing is rendered for a size that is wrong. */
+    private var unmeasured = false
+    /**
+     * Shows a page together with its layout: [block] sets all of it and the picture is asked for once, at the end. Asking after
+     * each step looked for the new page at the size of the last one, so a page prepared ahead was not found, a blank one
+     * showed, and a picture nobody needed was rendered and pushed the prepared ones out of the cache.
+     */
+    fun arrange(block: () -> Unit, measured: () -> Boolean) {
+        arranging = true
+        try { block() } finally { arranging = false }
+        val waited = unmeasured; unmeasured = !measured()
+        if (!unmeasured && (renderAsked || waited)) scheduleRender()
     }
     private fun scheduleRender(debounceMillis: Long = 0) {
+        if (arranging || unmeasured) { renderJob?.cancel(); renderAsked = true; return }
+        renderAsked = false
         val current = session ?: return
         if (width <= 0 || height <= 0) return
         val index = page
@@ -886,10 +1083,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                 if (debounceMillis > 0) delay(debounceMillis)
                 val ratio = current.knownAspect(index) ?: withContext(Dispatchers.IO) { current.aspect(index) }
                 aspect = ratio
-                if (resetToTop && !documentZoom) {
-                    panY = ((bounds().height() * crop.height() - height) / 2f).coerceAtLeast(0f)
-                    resetToTop = false
-                }
+                landing?.let { landing = null; if (!documentZoom) moveTo(it) }
                 val target = pdfRenderKeyWidth(bounds().width())
                 var rendered = current.cachedSharp(index, target, adjustments)
                 if (rendered == null) {
@@ -901,16 +1095,17 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                 if (annotations.any { it.page == index }) projectionJob?.join()
                 // With picture colours kept, the page waits for where its pictures are, so they never flash inverted.
                 if (darkImages) imageRegions = current.knownImageRegions(index) ?: withContext(Dispatchers.IO) { current.imageRegions(index) }
-                ensureActive(); bitmap = rendered; matte = pageMatte(rendered); invalidate()
+                ensureActive(); bitmap = rendered; leaving = null; matte = pageMatte(rendered); invalidate()
                 prerenderNeighbours()
                 textLines = withContext(Dispatchers.IO) { current.textLines(index) }
+                if (enlarged) { findLines(rendered); invalidate() }
                 contentDescription = "PDF page ${index+1}. ${if(textLines.isEmpty()) "Scanned page. Use Recognize text to enable highlighting." else "${textLines.size} text passages. Select a passage to annotate."}"
                 accessibility.invalidateRoot()
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (error: Exception) { onError(error.userMessage(resources, R.string.error_reader_render_page)) }
+            catch (error: Exception) { leaving = null; invalidate(); onError(error.userMessage(resources, R.string.error_reader_render_page)) }
             catch (error: OutOfMemoryError) {
                 // A page too big for this device's memory must not close the reader (and, with a saved zoom, every reopen).
-                bitmap = null; invalidate(); PdfPageCache.clearAll()
+                bitmap = null; leaving = null; invalidate(); PdfPageCache.clearAll()
                 AppAnalytics.recordError(error, "reader-page")
                 onError(resources.getString(R.string.error_reader_page_memory))
             }
@@ -936,11 +1131,32 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                     }.toMap()
                     records.associateWith { known[it] ?: fresh.getValue(it) }
                 }
-                projectionCache = next; projections = records.map { next.getValue(it) }
+                projectionCache = next
+                val ids = records.mapTo(HashSet()) { it.id }
+                placed = records.mapNotNull { if (it.id in erasedMarks) null else next.getValue(it) } + newPieces.filter { it.annotation.id !in ids }
+                // Once a change is written nothing has to be remembered of it.
+                erasedMarks.retainAll(ids); newPieces = newPieces.filter { it.annotation.id !in ids }
+                showErased()
                 pendingInk.removeAll { pending -> pending.anchor?.let { saved -> records.any { it.anchor == saved } } == true }
                 invalidate() }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) { onError(error.userMessage(resources, R.string.error_reader_annotations)) }
+        }
+    }
+    private val eraserPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.rgb(47, 122, 104) }
+    /** The loop of the lasso eraser, or how much of the page the others take. */
+    private fun drawEraser(canvas: Canvas, b: RectF) {
+        if (eraser.loop.isEmpty() && eraser.last == null) return
+        val height = ReaderInk.strokeHeight(b.width())
+        eraserPaint.strokeWidth = dp(1.5f)
+        if (eraser.loop.isNotEmpty()) {
+            eraserPaint.pathEffect = android.graphics.DashPathEffect(floatArrayOf(dp(6f), dp(4f)), 0f)
+            val path = android.graphics.Path()
+            eraser.loop.forEachIndexed { index, p -> val x = b.left + p.x * b.width(); val y = b.top + p.y * height; if (index == 0) path.moveTo(x, y) else path.lineTo(x, y) }
+            canvas.drawPath(path, eraserPaint)
+        } else eraser.last?.let {
+            eraserPaint.pathEffect = null
+            canvas.drawCircle(b.left + it.x * b.width(), b.top + it.y * height, if (eraserWidth > 0f) eraserWidth / 2f else dp(16f), eraserPaint)
         }
     }
     private fun clipPage(canvas: Canvas, b: RectF) {
@@ -961,7 +1177,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         } catch (_: OutOfMemoryError) { return null }
         layer.eraseColor(Color.TRANSPARENT)
         val target = Canvas(layer); target.translate(-visible.left.toFloat(), -visible.top.toFloat()); clipPage(target, b)
-        projections.forEach { drawMark(target, it, b) }
+        projections.forEach { drawMark(target, it, b) }; projections.forEach { drawNote(target, it, b) }
         marksLayer = layer; marksLayerFor = projections; marksLayerBounds.set(b); marksLayerArea.set(visible)
         return layer
     }
@@ -972,6 +1188,24 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         android.graphics.ColorMatrixColorFilter((row(16) + row(8) + row(0) + listOf(0f, 0f, 0f, 1f, 0f)).toFloatArray())
     }
     /** The marked passage at a point of the view or a finger's breadth from it, the nearest first and then the newest. */
+    /** Where the bubble of a passage with a note stands: at the end of its last line, never off the page. */
+    private fun noteSpot(mark: Projection, b: RectF): PointF? {
+        if (mark.annotation.note.isBlank() || mark.annotation.kind != AnnotationKind.HIGHLIGHT && mark.annotation.kind != AnnotationKind.UNDERLINE) return null
+        val last = mark.groups.filter { it.isNotEmpty() }.maxByOrNull { points -> points.maxOf { it.y } } ?: return null
+        val edge = dp(NOTE_RADIUS + 1)
+        return PointF(min(b.left + last.maxOf { it.x } * b.width() + dp(2f), b.right - edge), max(b.top + last.minOf { it.y } * b.height(), b.top + edge))
+    }
+    private fun noteAt(x: Float, y: Float): ReaderAnnotation? {
+        val b = bounds()
+        return projections.mapNotNull { mark -> noteSpot(mark, b)?.let { mark.annotation to hypot(it.x - x, it.y - y) } }.minByOrNull { it.second }?.takeIf { it.second <= dp(18f) }?.first
+    }
+    private fun drawNote(canvas: Canvas, mark: Projection, b: RectF) {
+        val spot = noteSpot(mark, b) ?: return
+        val words = wordsOn(mark.annotation.color)
+        paint.style = Paint.Style.FILL; paint.color = mark.annotation.color or 0xFF000000.toInt(); canvas.drawCircle(spot.x, spot.y, dp(NOTE_RADIUS), paint)
+        paint.color = words; for (dot in -1..1) canvas.drawCircle(spot.x + dot * dp(3.6f), spot.y, dp(1.2f), paint)
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = dp(1f); canvas.drawCircle(spot.x, spot.y, dp(NOTE_RADIUS), paint); paint.style = Paint.Style.FILL
+    }
     private fun markAt(x: Float, y: Float): ReaderAnnotation? {
         val b = bounds()
         return projections.filter { it.annotation.id != "selection" && it.annotation.id != "read-aloud" && (it.annotation.kind == AnnotationKind.HIGHLIGHT || it.annotation.kind == AnnotationKind.UNDERLINE) }.asReversed()
@@ -1044,6 +1278,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         // What shows around a page that does not fill the view is the page's own edge colour, through the same filter as the page
         // (a book page on #F8F8F8 would otherwise end in a white band, and dark pages would end in white).
         paint.style = Paint.Style.FILL; paint.color = matte; paint.colorFilter = pageFilter; canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint); paint.colorFilter = null
+        leaving?.takeIf { bitmap == null }?.let { (picture, place) -> paint.alpha = 255; paint.colorFilter = pageFilter; canvas.drawBitmap(picture, null, place, paint); paint.colorFilter = null; canvas.restoreToCount(checkpoint); return }
         // The blank page shown while the next one renders goes through the page filter too: in dark pages it is dark, never a white flash.
         val b = bounds(); paint.color = Color.WHITE; paint.colorFilter = pageFilter; canvas.drawRect(b, paint); paint.colorFilter = null
         val pageClip = canvas.save()
@@ -1061,9 +1296,12 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         // come from one cached image, so each pen move costs the same however many marks the page holds.
         if (bitmap != null) {
             val layer = if (stroke.isNotEmpty()) marksLayer(b) else null
-            if (layer != null) canvas.drawBitmap(layer, marksLayerArea.left.toFloat(), marksLayerArea.top.toFloat(), null) else projections.forEach { drawMark(canvas, it, b) }
+            if (layer != null) canvas.drawBitmap(layer, marksLayerArea.left.toFloat(), marksLayerArea.top.toFloat(), null) else { projections.forEach { drawMark(canvas, it, b) }; projections.forEach { drawNote(canvas, it, b) } }
         }
         pendingInk.forEach { drawMark(canvas, it.projection, b) }
+        drawEraser(canvas, b)
+        shownTop = (edge - b.top) / b.height()
+        drawScreenEnd(canvas, b)
         if (partOutline) {
             partPaint.strokeWidth = dp(1f)
             if (partPaint.pathEffect == null) partPaint.pathEffect = android.graphics.DashPathEffect(floatArrayOf(dp(4f), dp(4f)), 0f)
@@ -1135,10 +1373,10 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
             // "Work while hovering": a held button set to erase or pan works without the nib on the screen (pen tools only).
             val hover = if (penOnly && !penInContact) penButtonTracker.hoverHoldAt(event, penButtons) else PenHoldAction.None
             if (hover != PenHoldAction.Pan) penPanning = false
-            if (hover != PenHoldAction.Erase) hoverErasing = false
+            if (hover != PenHoldAction.Erase && hoverErasing) { hoverErasing = false; finishErasing() }
             when (hover) {
                 PenHoldAction.Pan -> { if (penPanning) penPanTo(event.rawX, event.rawY) else { penPanning = true; penPanLast.set(event.rawX, event.rawY) }; return true }
-                PenHoldAction.Erase -> { if (!hoverErasing) { hoverErasing = true; erasedInGesture.clear() }; eraseAt(event.x, event.y); return true }
+                PenHoldAction.Erase -> { if (!hoverErasing) { hoverErasing = true; eraser.clear() }; eraseAt(event.x, event.y); return true }
                 else -> {}
             }
         }
@@ -1219,7 +1457,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
             if (!fingerDrawing && (tool == "Pen" || tool == "Eraser") && !FingerDrawing.isPen(event, 0)) "Pan" else null
         // Pen buttons: a click runs its action; a button held as the pen touches down erases with this stroke (pen tool only).
         if (FingerDrawing.isPen(event, 0)) {
-            if (event.actionMasked == MotionEvent.ACTION_DOWN) { keepPenKeys(); hoverErasing = false; penPanning = false }
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) { keepPenKeys(); if (hoverErasing) { hoverErasing = false; finishErasing() }; penPanning = false }
             penButtonTracker.update(event, penButtons)?.let(onPenButton)
             if (event.actionMasked == MotionEvent.ACTION_DOWN && (tool == "Pen" || tool == "Eraser")) when (penButtonTracker.holdAt(event, penButtons)) {
                 PenHoldAction.Erase -> if (tool == "Pen") gestureToolOverride = "Eraser"
@@ -1258,6 +1496,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                     // Grabbing a selection handle only moves the handle, even for a stylus that would otherwise write.
                     gestureToolOverride = "Read"; clearStroke()
                     val groups = projections.firstOrNull { it.annotation.id == "selection" }?.groups.orEmpty()
+                    preview = null; previewGroups = groups // What is selected stays in sight until the first move.
                     if (groups.isNotEmpty()) {
                         selectionFrom = PointF(groups.first().minOf { it.x }, groups.first().map { it.y }.average().toFloat())
                         selectionTo = PointF(groups.last().maxOf { it.x }, groups.last().map { it.y }.average().toFloat())
@@ -1270,9 +1509,9 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                     val corners = listOf(PointF(rect.left, rect.top), PointF(rect.right, rect.top), PointF(rect.right, rect.bottom), PointF(rect.left, rect.bottom))
                     cropHandle = corners.indexOfFirst { hypot(event.x - b.left - it.x * b.width(), event.y - b.top - it.y * b.height()) < dp(28f) }
                 }
-                parent?.requestDisallowInterceptTouchEvent(!scrolling || (tool != "Read" && tool != "Pan") || (zoom > 1f && !documentZoom)); previous = PointF(event.x,event.y); gestureStartX = event.x; gestureStartY = event.y; downAt = event.eventTime; start = normalize(event.x,event.y); drawing = true; if (tool == "Pen" && draggingHandle < 0) startStroke(start, event); if (tool == "Eraser") { erasedInGesture.clear(); eraseWaiting = documentZoom && !FingerDrawing.isPen(event, 0); if (!eraseWaiting && !restartAtMove) eraseAt(event.x, event.y) }; return true }
+                parent?.requestDisallowInterceptTouchEvent(!scrolling || (tool != "Read" && tool != "Pan") || (zoom > 1f && !documentZoom)); previous = PointF(event.x,event.y); gestureStartX = event.x; gestureStartY = event.y; downAt = event.eventTime; start = normalize(event.x,event.y); drawing = true; if (tool == "Pen" && draggingHandle < 0) startStroke(start, event); if (tool == "Eraser") { eraser.clear(); eraseWaiting = documentZoom && !FingerDrawing.isPen(event, 0); if (!eraseWaiting && !restartAtMove) eraseAt(event.x, event.y) }; return true }
             MotionEvent.ACTION_POINTER_DOWN -> {
-                removeCallbacks(longPress); selecting = false; draggingHandle = -1; selectionJob?.cancel(); drawing = false; clearStroke()
+                removeCallbacks(longPress); selecting = false; draggingHandle = -1; dropSelectionJob(); drawing = false; clearStroke(); finishErasing(cancelled = true)
                 // In a scrolling book the list handles two fingers (penDocumentScroll).
                 twoFingerTurn = !documentZoom && event.pointerCount == 2 && (tool == "Pen" || tool == "Eraser")
                 if (twoFingerTurn) { twoFingerX = (event.getX(0) + event.getX(1)) / 2f; twoFingerY = (event.getY(0) + event.getY(1)) / 2f }
@@ -1302,6 +1541,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                     }
                     if ((tool == "Read" || tool == "Pan") && gestures.slide && !selecting && draggingHandle < 0 && (zoom > 1f || fitWidth)) {
                         panX += event.x - previous.x
+                        if (hypot(event.x - gestureStartX, event.y - gestureStartY) > android.view.ViewConfiguration.get(context).scaledTouchSlop) unsettle()
                         if (documentZoom) { clampPan(); invalidate(); onDocumentZoom(zoom, panX, 0f) } else { panY += event.y - previous.y; clampPan() }
                     }
                     if (tool == "Pen" && drawing && stroke.size < 10000) {
@@ -1342,7 +1582,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                 val held = event.eventTime - downAt >= android.view.ViewConfiguration.getLongPressTimeout()
                 val point = normalize(event.x,event.y)
                 // While writing or erasing, a short touch (the dot of an "i", a full stop) is ink, never a page tap that opens the menu or turns the page.
-                val markTapped = isTap && !held && tool == "Read" && !twoFingerTurn && markAt(event.x, event.y)?.let(onMarkTap) == true
+                val markTapped = isTap && !held && tool == "Read" && !twoFingerTurn && (noteAt(event.x, event.y)?.let { onMarkTap(it, true) } ?: markAt(event.x, event.y)?.let { onMarkTap(it, false) }) == true
                 val pageTapHandled = markTapped || isTap && !held && tool != "Pen" && tool != "Eraser" && tool != "Pan" && shownPart().let { shown -> pageTap(event.x, event.y, shown) }
                 if (!pageTapHandled && drawing && (tool == "Select" || (gestures.clickLongPress && tool == "Read" && held && isTap))) {
                     val end = normalize(event.x,event.y); val beginning = start
@@ -1379,7 +1619,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                             panX = (panX - focusX) * next / zoom
                             panY = (panY - focusY) * next / zoom
                             zoom = next; displayZoom = next; clampPan(); scheduleRender()
-                            onMarqueeZoom(next)
+                            onMarqueeZoom(next, listSpot(rect))
                         }
                     }
                 }
@@ -1415,10 +1655,10 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                         onInk(saved) } catch (error: Exception) { pendingInk.remove(pending); invalidate(); if (error is CancellationException) throw error; onError(error.userMessage(resources, R.string.error_reader_save_ink)) } }
                 }
                 val erased = drawing && this.tool == "Eraser" && tool == "Eraser"
-                selecting = false; draggingHandle = -1; drawing = false; invalidate(); performClick()
+                selecting = false; draggingHandle = -1; drawing = false; finishErasing(); invalidate(); performClick()
                 if (erased) onEraseFinished()
             }
-            MotionEvent.ACTION_CANCEL -> { twoFingerTurn = false; gestureToolOverride = null; removeCallbacks(longPress); selectionJob?.cancel(); selecting = false; draggingHandle = -1; drawing = false; clearStroke(); invalidate() }
+            MotionEvent.ACTION_CANCEL -> { twoFingerTurn = false; gestureToolOverride = null; removeCallbacks(longPress); dropSelectionJob(); selecting = false; draggingHandle = -1; drawing = false; clearStroke(); finishErasing(cancelled = true); invalidate() }
         }
         return true
     }
@@ -1429,6 +1669,9 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         // Compose can detach and re-attach the same view; a cancelled scope would leave the page blank.
         if (!scope.isActive) { scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate); scheduleRender(); updateProjections() }
     }
-    override fun onDetachedFromWindow() { removeCallbacks(longPress); fingerGesture?.recycle(); fingerGesture = null; penInContact = false; penState.fingers -= this; if (penState.contact === this) penState.contact = null; fingerBlocked = false; viewTreeObserver.removeOnPreDrawListener(watchDetail); scope.cancel(); bitmap = null; dropDetail(); clearStroke(); ink.release()
+    override fun onDetachedFromWindow() { removeCallbacks(longPress); fingerGesture?.recycle(); fingerGesture = null; penInContact = false; penState.fingers -= this; if (penState.contact === this) penState.contact = null; fingerBlocked = false; viewTreeObserver.removeOnPreDrawListener(watchDetail); scope.cancel(); bitmap = null; leaving = null; dropDetail(); clearStroke(); ink.release()
         projectionCache = emptyMap(); marksLayer?.recycle(); marksLayer = null; marksLayerFor = null; super.onDetachedFromWindow() }
 }
+
+/** The bubble of a note, in dp. */
+private const val NOTE_RADIUS = 8f

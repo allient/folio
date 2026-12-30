@@ -110,6 +110,8 @@ class ReaderActivity : AppCompatActivity() {
     private var themeName by mutableStateOf("Light")
     private var scroll by mutableStateOf(false)
     private var lineHeight by mutableDoubleStateOf(1.5)
+    /** The space beside the words of an EPUB; 1 is the book's usual one. */
+    private var epubMargins by mutableDoubleStateOf(1.0)
     private val penFilter = PenPressureFilter()
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean = penFilter.dispatch(event) { super.dispatchTouchEvent(it) }
 
@@ -126,6 +128,7 @@ class ReaderActivity : AppCompatActivity() {
         themeName = settings.getString("theme", "Light") ?: "Light"
         scroll = settings.getBoolean("scroll", false)
         lineHeight = settings.getFloat("lineHeight", 1.5f).toDouble()
+        epubMargins = settings.getFloat("epubMargins", 1f).toDouble()
         requestedOrientation = readerOrientation(settings.getInt("readerLandscape", 0))
         model = ViewModelProvider(this)[ReaderViewModel::class.java]
         lifecycleScope.launch {
@@ -193,10 +196,10 @@ class ReaderActivity : AppCompatActivity() {
             else show(WindowInsetsCompat.Type.systemBars())
         }
     }
-    private fun preferences() = EpubPreferences(fontSize = fontScale, theme = when (themeName) { "Dark" -> Theme.DARK; "Sepia" -> Theme.SEPIA; else -> Theme.LIGHT }, scroll = scroll, lineHeight = lineHeight)
+    private fun preferences() = EpubPreferences(fontSize = fontScale, theme = when (themeName) { "Dark" -> Theme.DARK; "Sepia" -> Theme.SEPIA; else -> Theme.LIGHT }, scroll = scroll, lineHeight = lineHeight, pageMargins = epubMargins)
     private fun applyPreferences() {
         navigator?.submitPreferences(preferences())
-        settings.edit().putFloat("fontScale",fontScale.toFloat()).putString("theme",themeName).putBoolean("scroll",scroll).putFloat("lineHeight", lineHeight.toFloat()).apply()
+        settings.edit().putFloat("fontScale",fontScale.toFloat()).putString("theme",themeName).putBoolean("scroll",scroll).putFloat("lineHeight", lineHeight.toFloat()).putFloat("epubMargins", epubMargins.toFloat()).apply()
     }
     private fun currentAnchor(): String? = if (pdf != null) JSONObject().put("page",page).toString() else navigator?.currentLocator?.value?.toJSON()?.toString()
     /** [searchQuote] is set for search results only, so the match opens as a selection; saved marks just open their page. */
@@ -266,7 +269,7 @@ class ReaderActivity : AppCompatActivity() {
         // Contents panel: full width or a side panel, the order of every list, the text filter, the kind filter of Annotations and the page whose handwriting is about to be deleted.
         var contentsFull by rememberSaveable { mutableStateOf(false) }
         // Top-bar tools the person turned off in More → Customize toolbar (ids: Eraser, Laser, History, Bookmark, Gestures, Doc). They show in More instead.
-        var hiddenBarTools by remember { mutableStateOf(settings.getStringSet("hiddenBarTools", null)?.toSet() ?: setOf("Doc")) }
+        var hiddenBarTools by remember { mutableStateOf(settings.getStringSet("hiddenBarTools", null)?.toSet() ?: emptySet()) }
         var barToolOrder by remember { mutableStateOf(savedBarToolOrder(settings.getString("barToolOrder", "").orEmpty())) }
         fun setBarTool(id: String, shown: Boolean) { hiddenBarTools = if (shown) hiddenBarTools - id else hiddenBarTools + id; settings.edit().putStringSet("hiddenBarTools", hiddenBarTools).apply() }
         var contentsReverse by rememberSaveable { mutableStateOf(false) }
@@ -290,12 +293,6 @@ class ReaderActivity : AppCompatActivity() {
             convert(publication?.tableOfContents.orEmpty().ifEmpty { publication?.readingOrder.orEmpty() }) to targets
         }
         val outline = if (pdf != null) pdfContents else epubContents.first
-        // An EPUB's chapters are its files: a place is twice the file's number, one more once past its start, as the shared steps count.
-        val epubFiles = remember(publication) { publication?.readingOrder.orEmpty().map { it.url().removeFragment().toString() } }
-        val chapters = remember(publication, pdfContents, pdf) {
-            if (pdf != null) chapterStarts(pdfContents)
-            else epubContents.second.values.map { epubFiles.indexOf(it.url().removeFragment().toString()) }.filter { it >= 0 }.distinct().sorted().map { it * 2 }
-        }
         val activeChapter = if (pdf != null) currentReaderChapter(pdfContents, page) else null
         var drawingToolbar by rememberSaveable { mutableStateOf(false) }
         var drawingPopup by rememberSaveable { mutableStateOf<String?>(null) }
@@ -306,6 +303,7 @@ class ReaderActivity : AppCompatActivity() {
         // Continuous scroll: the zoom while a pinch runs (pdfZoom is saved when it ends) and the pan every page shares (issue #13).
         var pdfLiveZoom by remember { mutableFloatStateOf(pdfZoom) }
         var pdfPanX by remember { mutableFloatStateOf(0f) }
+        val listOffset = remember { intArrayOf(0) } // Where the list starts in its page, after an area of it was chosen.
         var pdfMargin by rememberSaveable { mutableFloatStateOf(settings.getFloat("pdfMargin", 0f).coerceIn(0f, 16f)) }
         var pdfContrast by rememberSaveable { mutableFloatStateOf(settings.getFloat("pdfContrast", 1f)) }
         var pdfBrightness by rememberSaveable { mutableFloatStateOf(settings.getFloat("pdfBrightness", 0f)) }
@@ -344,7 +342,9 @@ class ReaderActivity : AppCompatActivity() {
                 .putBoolean("pdfContentFit", pdfContentFit).putBoolean("pdfFitWidth", pdfFitWidth).putFloat("pdfEnhancement", pdfEnhancement)
                 .putString("pdfCrop", pdfCrop).putBoolean("splitHorizontal", splitHorizontal).apply()
         }
-        val redoInk = remember { mutableStateListOf<ReaderAnnotation>() }
+        val inkHistory = remember { ReaderInkHistory() }
+        var eraserMode by remember { mutableStateOf(EraserMode.entries.firstOrNull { it.name == settings.getString("eraserMode", "") } ?: EraserMode.Stroke) }
+        var eraserMm by remember { mutableFloatStateOf(settings.getFloat("eraserMm", READER_ERASER_MM)) }
         var bottomChromeHeight by remember { mutableIntStateOf(0) }
         var topChromeHeight by remember { mutableIntStateOf(0) }
         // Where the selection popup sits, so page taps and swipes underneath it are left to the popup.
@@ -361,6 +361,8 @@ class ReaderActivity : AppCompatActivity() {
         val readerSlots = readerBrushes(brushState.presets, brushState.selected)
         // Drawing keeps only the reader top bar on screen (no floating bar); the rest of the chrome hides so the page takes ink.
         var readerNotice by remember { mutableStateOf<String?>(null) }
+        /** A page without words the person tried to select on: the bars offer to recognize it. */
+        var picturePage by remember { mutableIntStateOf(-1) }
         // Picking a pen keeps the bar on screen, unless "Hide the bar while writing" is on: then it hides and a finger tap in
         // the middle of the page shows or hides it. Tapping the selected pen again deselects it and shows the controls.
         var drawingBarShown by remember { mutableStateOf(false) }
@@ -387,7 +389,9 @@ class ReaderActivity : AppCompatActivity() {
             tool = "Read"; drawingToolbar = false; drawingPopup = null; drawingBarShown = false; chromeVisible = true
         }
         fun toggleEraser() {
-            if (tool == "Eraser") stopDrawing() else { laser.on = false; tool = "Eraser"; drawingToolbar = true; chromeVisible = false; drawingBarShown = true; drawingPopup = "Eraser" }
+            // As the pens and the notebook: a tap uses it, another opens what can be changed.
+            if (tool == "Eraser") drawingPopup = if (drawingPopup == null) "Eraser" else null
+            else { laser.on = false; tool = "Eraser"; drawingToolbar = true; chromeVisible = false; drawingBarShown = true; drawingPopup = null }
         }
         // The laser keeps the bar in the page's own window, as the pens do: the controls window would take its strokes.
         var laserUsed by remember { mutableStateOf(false) }
@@ -413,9 +417,17 @@ class ReaderActivity : AppCompatActivity() {
         // A PDF read by parts: one page alone, so not in the scrolling view nor with two pages.
         val byParts = remember(intent.getStringExtra("documentId")) { PartsReading(settings, intent.getStringExtra("documentId"), model.places) }
         val partsOn = pdf != null && byParts.parts != null && !pdfScroll && !pdfSpread && !tool.startsWith("Marquee")
-        var partsDialog by rememberSaveable { mutableStateOf(false) }
+        var partsDialog by rememberSaveable { mutableStateOf<PartsMode?>(null) }
+        val screens = remember { PageScreens() }
         fun turnPage(forward: Boolean) {
             val session = pdf ?: return
+            val alone = !partsOn && !(pdfSpread && tool == "Read")
+            // An enlarged page is read to its end first, and the page before opens at its last screen.
+            if (alone && !pdfList) { if (screens.step(page, forward)) return; if (!forward && page > 0) screens.open(page - 1, Landing.End) }
+            val list = pdfListHolder[0]
+            if (pdfList && list != null) { scope.launch {
+                if (!list.scrollScreen(page, forward, ReaderChromeBands.STATUS_DP * resources.displayMetrics.density)) page = (page + if (forward) 1 else -1).coerceIn(0, session.pageCount - 1)
+            }; return }
             page = if (partsOn) byParts.turn(session, page, cropRect, forward) else if (pdfSpread && tool == "Read") Spreads(session.pageCount, pdfCover).turn(page, forward)
                 else (page + if (forward) 1 else -1).coerceIn(0, session.pageCount - 1)
         }
@@ -459,7 +471,7 @@ class ReaderActivity : AppCompatActivity() {
         val nav = navigator
         val currentLocator by produceState<Locator?>(null, nav) { nav?.currentLocator?.collect { value = it } }
         val studyNotebook = (linkedNote ?: studyNotebookId)?.let { id -> notebookRepository.notebooks.firstOrNull { it.id == id && it.deletedAt == 0L } }
-        BackHandler(enabled = tool == "MarqueeCrop") { pendingCrop = ""; tool = "Read"; chromeVisible = true }
+        BackHandler(enabled = tool.startsWith("Marquee")) { pendingCrop = ""; tool = "Read"; chromeVisible = true }
         BackHandler(enabled = selected != null) { selected = null; navigator?.clearSelection() }
         BackHandler(enabled = search.open >= 0 && !chromeVisible && panel == null) { search.close() }
         BackHandler(enabled=studyMode) { studyMode=false }
@@ -482,7 +494,7 @@ class ReaderActivity : AppCompatActivity() {
             when (val action = gestures.tapZones.at(x / width, y / height, pdfRtl)) {
                 TapAction.Menu -> chromeVisible = true
                 TapAction.Next, TapAction.Previous -> {
-                    if (!gestures.sides || !gestures.clickLongPress) return false
+                    if (!gestures.sides) return false
                     val forward = action == TapAction.Next
                     if (pdf != null) turnPage(forward) else if (forward) nav?.goForward(true) else nav?.goBackward(true)
                 }
@@ -545,7 +557,10 @@ class ReaderActivity : AppCompatActivity() {
             pdf?.let { model.position(JSONObject().put("page",page).toString(), if (it.pageCount <= 1) 1.0 else page.toDouble() / (it.pageCount - 1)) }
         }
         LaunchedEffect(nav, model.annotations, passage.openCovers) {
-            nav?.applyDecorations(model.annotations.filter { it.kind == AnnotationKind.HIGHLIGHT || it.kind == AnnotationKind.UNDERLINE }.mapNotNull { a ->
+            val marks = model.annotations.filter { it.kind == AnnotationKind.HIGHLIGHT || it.kind == AnnotationKind.UNDERLINE }
+            // First, so that a tap on a bubble is not taken by the mark under it.
+            nav?.applyDecorations(marks.filter { it.note.isNotBlank() }.mapNotNull { a -> Locator.fromJSON(JSONObject(a.anchor))?.let { Decoration(a.id, it, EpubNote(a.color)) } }, "notes")
+            nav?.applyDecorations(marks.mapNotNull { a ->
                 Locator.fromJSON(JSONObject(a.anchor))?.let { locator -> Decoration(a.id, locator, epubDecoration(a, a.id in passage.openCovers)) }
             }, "annotations")
         }
@@ -554,12 +569,12 @@ class ReaderActivity : AppCompatActivity() {
             navigator?.clearSelection()
             passage.work(words, mark); selected = words; chromeVisible = false
         }
-        /** A tap on a mark: a covered passage is shown or hidden, any other opens the bar. */
-        fun tapMark(mark: ReaderAnnotation): Boolean {
+        /** A tap on a mark: a covered passage is shown or hidden, any other opens the bar, as the bubble of a [note] does. */
+        fun tapMark(mark: ReaderAnnotation, note: Boolean = false): Boolean {
             // What is read aloud or was searched for is painted as a mark, and is none.
             if (laser.on || passage.justLeft(mark) || model.annotations.none { it.id == mark.id }) return false
             if (selected != null && passage.mark(selected, model.annotations)?.id == mark.id) return false
-            if (mark.markStyle == MarkStyle.Cover) { selected = null; passage.toggleCover(mark) } else openMark(mark)
+            if (mark.markStyle == MarkStyle.Cover && !note) { selected = null; passage.toggleCover(mark) } else openMark(mark)
             return true
         }
         DisposableEffect(nav) {
@@ -572,12 +587,12 @@ class ReaderActivity : AppCompatActivity() {
                         passage.tap?.cancel()
                         val location = IntArray(2).also { nav?.view?.getLocationInWindow(it) }
                         selectionTextBounds = passageOf(mark).anchor to androidx.compose.ui.geometry.Rect(rect.left + location[0], rect.top + location[1], rect.right + location[0], rect.bottom + location[1])
-                        tapMark(mark)
+                        tapMark(mark, event.group == "notes")
                     }
                     return true
                 }
             }
-            nav?.addDecorationListener("annotations", listener)
+            nav?.addDecorationListener("notes", listener); nav?.addDecorationListener("annotations", listener)
             onDispose { nav?.removeDecorationListener(listener) }
         }
         fun editNote(anchor: String, quote: String = "", existing: ReaderAnnotation? = null) {
@@ -658,7 +673,8 @@ class ReaderActivity : AppCompatActivity() {
             val paneWidth = maxWidth
             val paneHeight = maxHeight
             Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().padding(top = ReaderChromeBands.PAGE_TOP_DP.dp)) {
+            val pageTop = readerPageTop()
+            Box(Modifier.fillMaxSize().padding(top = pageTop)) {
             when {
                     engineLoading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                     engineError != null -> Column(Modifier.align(Alignment.Center).padding(28.dp)) { Text(stringResource(R.string.reader_error_open_title),style=MaterialTheme.typography.titleLarge); Text(engineError.orEmpty(),Modifier.padding(top=12.dp)); TextButton(onClick={finish()}) { Text(stringResource(R.string.reader_back_to_library)) } }
@@ -670,18 +686,21 @@ class ReaderActivity : AppCompatActivity() {
                         @Composable fun PdfPage(index: Int, modifier: Modifier, baseHeightPx: Float = 0f, onDocumentZoom: ((Float, Float, Float) -> Unit)? = null) {
                         // Parts divide what the page holds, not its margins, and need its shape.
                         val measured = pdfContentFit || partsOn
-                        val fittedContent by produceState<android.graphics.RectF?>(session.knownContentBounds(index).takeIf { measured }, session, index, measured) {
-                            value = session.knownContentBounds(index).takeIf { measured && session.knownAspect(index) != null }
-                            if (measured && value == null) {
-                                try { value = withContext(Dispatchers.IO) { session.aspect(index); session.contentBounds(index) } }
+                        // Kept by page: a state that outlived the turn gave the next page the last one's margins for a moment.
+                        var fittedContent by remember(session, index, measured) { mutableStateOf(session.knownContentBounds(index).takeIf { measured && session.knownAspect(index) != null }) }
+                        var unfitted by remember(session, index, measured) { mutableStateOf(false) }
+                        LaunchedEffect(session, index, measured) {
+                            if (measured && fittedContent == null) {
+                                try { fittedContent = withContext(Dispatchers.IO) { session.aspect(index); session.contentBounds(index) } }
                                 catch (cancelled: CancellationException) { throw cancelled }
-                                catch (error: Exception) { model.error = error.userMessage(resources, R.string.reader_error_fit) }
+                                catch (error: Exception) { unfitted = true; model.error = error.userMessage(resources, R.string.reader_error_fit) }
                             }
                         }
                         val part = if (partsOn && fittedContent != null) byParts.step(session, index, cropRect)?.first?.box?.toRectF() else null
-                        AndroidView(factory={PdfPageReaderView(it)},update={ view ->
+                        AndroidView(factory={PdfPageReaderView(it)},update={ view -> view.arrange({
                             view.penState = penState
-                            view.show(session,index,records); view.tool=tool; view.chromeVisible=chromeVisible; view.brush=penBrush; view.inkColor=penBrush.color
+                            view.landingFor = screens::landing
+                            view.show(session,index,records); view.tool=tool; view.eraserMode = eraserMode; view.eraserWidth = eraserMm / 25.4f * resources.displayMetrics.xdpi; view.chromeVisible=chromeVisible; view.brush=penBrush; view.inkColor=penBrush.color
                             view.cropFor = { neighbour ->
                                 if (partsOn) try {
                                     withContext(Dispatchers.IO) { session.aspect(neighbour); session.contentBounds(neighbour) }
@@ -696,9 +715,11 @@ class ReaderActivity : AppCompatActivity() {
                             view.setLayout(part == null && pdfContentFit && pdfFitWidth, part ?: cropRect ?: fittedContent.takeIf { pdfContentFit }, pdfEnhancement, pdfList || (pdfSpread && tool == "Read"), pdfRtl,
                                 alignTop = part == null && pdfContentFit && cropRect == null, clipCrop = part == null && cropRect != null)
                             view.partOutline = part != null
+                            view.foot = if (part == null && onDocumentZoom == null && showProgress) ReaderChromeBands.STATUS_DP * view.resources.displayMetrics.density else 0f
+                            if (onDocumentZoom == null && !(pdfSpread && tool == "Read")) screens.use(view)
                             // Selecting text while scrolling shows one page alone, whose own 1 is the whole page.
                             view.setDisplay(if (onDocumentZoom == null) pdfZoom.coerceAtLeast(1f) else pdfZoom, pdfMargin, pdfContrast, pdfBrightness)
-                            view.nightPages = nightPages
+                            view.nightPages = nightPages; view.sepiaPages = pdfNight == "sepia"
                             view.keepImageColours = pdfNightImages
                             view.setImageAdjustments(imageAdjustments)
                             view.documentZoom = onDocumentZoom != null
@@ -717,9 +738,13 @@ class ReaderActivity : AppCompatActivity() {
                             view.onZoomChange = { pdfZoom = if (it <= 1f) zoomState.smallest else it }
                             view.setCropSelection(pendingCrop.split(",").mapNotNull { it.toFloatOrNull() }.takeIf { it.size == 4 }?.let { android.graphics.RectF(it[0], it[1], it[2], it[3]) })
                             view.onCrop = { rect -> pendingCrop = "${rect.left},${rect.top},${rect.right},${rect.bottom}" }
-                            view.onMarqueeZoom = { pdfZoom = it; tool = "Read" }
+                            view.onMarqueeZoom = { zoom, spot ->
+                                pdfSpread = false // The area is of one page, so that page is shown alone.
+                                if (pdfScroll) { listOffset[0] = spot.offset; pdfPanX = spot.panX; pdfZoom = spot.zoom; pdfLiveZoom = pdfZoom } else pdfZoom = zoom
+                                tool = "Read"; readerTab = "Progress"
+                            }
                             view.onEraseFinished = { if (autoReturnToPen) startDrawing(brushState.selected) }
-                            view.onErase = { mark -> model.remove(mark); redoInk.clear() }
+                            view.onInkErased = { removed, left -> inkHistory.did(removed, left); model.replace(removed, left) }
                             view.onPageTurn = { forward ->
                                 turnPage(forward)
                                 selected = null
@@ -735,7 +760,7 @@ class ReaderActivity : AppCompatActivity() {
                                 if (selected?.anchor == anchor) selectionTextBounds = anchor to androidx.compose.ui.geometry.Rect(rect.left, rect.top, rect.right, rect.bottom)
                             }
                             view.openCovers = passage.openCovers
-                            view.onMarkTap = { mark -> tapMark(mark) }
+                            view.onMarkTap = { mark, note -> tapMark(mark, note) }
                             view.onSelectionMoved = { moved ->
                                 val mark = passage.mark(selected, model.annotations)
                                 selected = moved; chromeVisible = false
@@ -744,9 +769,15 @@ class ReaderActivity : AppCompatActivity() {
                             view.onSelection={selection -> selected=selection
                                 // Words nobody can see are not selected one by one: a long press on a cover is for the cover.
                                 if (selection != null) overlappingPdfMarks(selection, model.annotations).firstOrNull { it.markStyle == MarkStyle.Cover && it.id !in passage.openCovers }?.let(::openMark)
-                                if(selection != null) chromeVisible=false; if(selection==null) { model.error=getString(R.string.reader_error_no_text); tool="Read"; chromeVisible=true }}
-                            view.onInk={model.annotate(AnnotationKind.INK,it,color=penBrush.color); redoInk.clear()}; view.onError={model.error=it}
-                        },modifier=modifier.clipToBounds())
+                                if(selection != null) chromeVisible=false;
+                                // Between the words of a page nothing happens. A page without any is a picture: its words can be recognized first.
+                                if (selection == null) scope.launch {
+                                    val words = try { withContext(Dispatchers.IO) { session.textLines(index).isNotEmpty() } } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) { true }
+                                    if (!words) { picturePage = index; tool = "Read"; chromeVisible = true }
+                                }
+                            }
+                            view.onInk={ anchor -> model.annotate(AnnotationKind.INK,anchor,color=penBrush.color)?.let { inkHistory.did(emptyList(), listOf(it)) } }; view.onError={model.error=it}
+                        }) { !measured || fittedContent != null || unfitted || (cropRect != null && !partsOn) } },modifier=modifier.clipToBounds())
                         }
                         Box(Modifier.fillMaxSize().fingerTaps(penButtons) { penClick(it) }.laserPointer(laser, fingerDrawing)) {
                         if (pdfSpread && tool == "Read") {
@@ -757,7 +788,9 @@ class ReaderActivity : AppCompatActivity() {
                             LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { page = spreads.first(it) } }
                             LaunchedEffect(page) { if (pager.currentPage != spreads.of(page)) pager.scrollToPage(spreads.of(page)) }
                             HorizontalPager(pager, Modifier.fillMaxSize(), reverseLayout = pdfRtl, userScrollEnabled = gestures.slide) { spread ->
-                                Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.outlineVariant), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                                val fold = MaterialTheme.colorScheme.outlineVariant
+                                // The line where the pages meet is drawn over them: a gap there took no taps.
+                                Row(Modifier.fillMaxSize().drawWithContent { drawContent(); drawLine(fold, androidx.compose.ui.geometry.Offset(size.width / 2, 0f), androidx.compose.ui.geometry.Offset(size.width / 2, size.height), 1.dp.toPx()) }) {
                                     val pair = spreads.pages(spread).let { if (pdfRtl) it.reversed() else it }
                                     pair.forEachIndexed { side, index ->
                                         if (index != null) PdfPage(index, Modifier.weight(1f).fillMaxHeight())
@@ -769,10 +802,11 @@ class ReaderActivity : AppCompatActivity() {
                                 }
                             }
                             }
-                        } else if (pdfList && !measureWholePage(session, page, zoomState, paneWidth, paneHeight - ReaderChromeBands.PAGE_TOP_DP.dp) { pdfLiveZoom = pdfZoom }) {
+                        } else if (pdfList && !measureWholePage(session, page, zoomState, paneWidth, paneHeight - pageTop) { pdfLiveZoom = pdfZoom }) {
                             // The first page's shape is a moment away: nothing is drawn at a zoom that would change at once.
                         } else if (pdfList) {
-                            val listState = rememberLazyListState(initialFirstVisibleItemIndex = page)
+                            val listState = rememberLazyListState(page, listOffset[0].coerceAtLeast(0))
+                            LaunchedEffect(listState) { if (listOffset[0] < 0) listState.scrollToItem(page, listOffset[0]); listOffset[0] = 0 }
                             pdfListHolder[0] = listState
                             var fastScrolling by remember { mutableStateOf(false) }
                             fun mostVisiblePage(): Int {
@@ -860,9 +894,9 @@ class ReaderActivity : AppCompatActivity() {
                                 onTurn = { forward -> page = (page + if (forward != pdfRtl) 1 else -1).coerceIn(0, session.pageCount - 1) }
                             )), state = listState, userScrollEnabled = gestures.slide && tool == "Read") {
                                 items(session.pageCount) { index ->
-                                    var ratio by remember(session, index) { mutableFloatStateOf(.707f) }
+                                    var ratio by remember(session, index) { mutableFloatStateOf(session.knownAspect(index) ?: .707f) }
                                     // With Fit Width the page is trimmed to its content and scaled up to the width: the slot must be as tall as that.
-                                    var fitted by remember(session, index, pdfContentFit, pdfFitWidth) { mutableStateOf<android.graphics.RectF?>(null) }
+                                    var fitted by remember(session, index, pdfContentFit, pdfFitWidth) { mutableStateOf(if (pdfContentFit && pdfFitWidth && cropRect == null) session.knownContentBounds(index) else null) }
                                     LaunchedEffect(session, index, pdfContentFit, pdfFitWidth) {
                                         ratio = withContext(Dispatchers.IO) { session.aspect(index) }
                                         fitted = if (pdfContentFit && pdfFitWidth && cropRect == null) {
@@ -887,7 +921,7 @@ class ReaderActivity : AppCompatActivity() {
                                 }
                             }
                             // Below the writing bar, which covers the top of the page, and above the status line.
-                            val coveredTop = if (drawingToolbar && drawingBarShown) with(density) { topChromeHeight.toDp() } - ReaderChromeBands.PAGE_TOP_DP.dp else 0.dp
+                            val coveredTop = if (drawingToolbar && drawingBarShown) with(density) { topChromeHeight.toDp() } - pageTop else 0.dp
                             FastScrollHandle(fastScroll, listState, Modifier.padding(top = coveredTop.coerceAtLeast(0.dp) + 8.dp, bottom = 40.dp), onDragging = { dragging -> if (dragging) leavePlace(); fastScrolling = dragging })
                             }
                         } else {
@@ -896,10 +930,10 @@ class ReaderActivity : AppCompatActivity() {
                             val underBar = drawingToolbar && drawingBarShown && !gestures.hideBarWhileWriting
                             val room = with(androidx.compose.ui.platform.LocalDensity.current) {
                                 val inset = 24f + pdfMargin * density
-                                (paneWidth.toPx() - inset).coerceAtLeast(1f) / ((paneHeight - ReaderChromeBands.PAGE_TOP_DP.dp - ReaderChromeBands.STATUS_DP.dp).toPx() - inset).coerceAtLeast(1f)
+                                (paneWidth.toPx() - inset).coerceAtLeast(1f) / ((paneHeight - pageTop - ReaderChromeBands.STATUS_DP.dp).toPx() - inset).coerceAtLeast(1f)
                             }
                             SideEffect { byParts.viewAspect = room }
-                            PdfPage(page, Modifier.fillMaxSize().padding(top = if (underBar) (PlaceBarHeight + EditorBarHeight + 1.dp - ReaderChromeBands.PAGE_TOP_DP.dp) else 0.dp,
+                            PdfPage(page, Modifier.fillMaxSize().padding(top = if (underBar) (PlaceBarHeight + EditorBarHeight + 1.dp - pageTop) else 0.dp,
                                 bottom = if (partsOn) ReaderChromeBands.STATUS_DP.dp else 0.dp)) // The end of a part is text, not a margin the line below may cover.
                         }
                         }
@@ -951,7 +985,8 @@ class ReaderActivity : AppCompatActivity() {
                                 }
                             }
                         }
-                    },modifier=Modifier.fillMaxSize().clipToBounds().pointerInput(scroll,nav,chromeVisible,gestures) {
+                    // The words start at the top and end above the line with the time and the place (R.dimen.readium_navigator_epub_vertical_padding is in both).
+                    },modifier=Modifier.fillMaxSize().padding(bottom = if (showProgress) ReaderChromeBands.STATUS_DP.dp - androidx.compose.ui.res.dimensionResource(R.dimen.readium_navigator_epub_vertical_padding) else 0.dp).clipToBounds().pointerInput(scroll,nav,chromeVisible,gestures) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             var handled = false
@@ -996,17 +1031,17 @@ class ReaderActivity : AppCompatActivity() {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.reader_marquee_crop), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                         TextButton(onClick = { pendingCrop = ""; tool = "Read"; chromeVisible = true }) { Text(stringResource(R.string.reader_cancel)) }
-                        TextButton(enabled = pendingCrop.isNotBlank(), onClick = { pdfCrop = pendingCrop; pdfContentFit = false; zoomState.rest(fitWidth = false); pdfFitWidth = false; pendingCrop = ""; tool = "Read" }) {
+                        TextButton(enabled = pendingCrop.isNotBlank(), onClick = { pdfCrop = pendingCrop; pdfContentFit = false; zoomState.rest(fitWidth = false); pdfFitWidth = false; pendingCrop = ""; tool = "Read"; readerTab = "Progress" }) {
                             InkSymbol(InkIcon.Saved, Modifier.size(24.dp)); Text(stringResource(R.string.reader_apply_crop))
                         }
                     }
                 }
             }
             if (voice.open && !chromeVisible) ReadAloudBar(voice, ::openVoiceSettings, Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 40.dp).zIndex(3f))
-            ReadAloudFollower(voice, page, { page = it }, pdfListHolder)
+            ReadAloudFollower(voice, page, { page = it }, pdfListHolder, screens.takeUnless { pdfList || pdfSpread || partsOn })
             if (search.open >= 0 && !chromeVisible && panel == null && selected == null) BookSearchBar(search, { panel = "Search" }, (if (search.atFoot) Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(12.dp)
                 else Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = if (voice.open) 104.dp else 40.dp)).zIndex(3f))
-            SearchFollower(search, page, { page = it }, if (pdfScroll) pdfListHolder else arrayOfNulls(1), byParts.takeIf { partsOn }, cropRect)
+            SearchFollower(search, page, { page = it }, if (pdfScroll) pdfListHolder else arrayOfNulls(1), byParts.takeIf { partsOn }, cropRect, screens.takeUnless { pdfList || pdfSpread || partsOn })
             if (!chromeVisible && showProgress && selected == null) {
                 ReaderStatusLine(
                     position = if (pdf != null) "${page + 1}/${pdf!!.pageCount}" + (if (partsOn) byParts.step(pdf!!, page, cropRect)?.let { " (${it.second})" }.orEmpty() else "") else readerPercent(epubProgress),
@@ -1018,17 +1053,17 @@ class ReaderActivity : AppCompatActivity() {
             val pageInk = model.annotations.filter { it.kind == AnnotationKind.INK && it.page == page }
             // In continuous scroll the last stroke may be on a neighbour of the current page: Undo takes the newest on screen.
             val undoPages = if (pdfList && pagesOnScreen.isNotEmpty()) pagesOnScreen else listOf(page)
-            fun lastInk() = model.annotations.lastOrNull { it.kind == AnnotationKind.INK && it.page in undoPages }
+            fun allInk() = model.annotations.filter { it.kind == AnnotationKind.INK }
             fun undoInk() { scope.launch {
                 // Undo stays enabled while a stroke is still being saved; it simply waits for the save, so the button never blinks.
                 snapshotFlow { model.pendingWrites }.first { it == 0 }
-                lastInk()?.let { redoInk.add(it); model.remove(it) }
+                inkHistory.undo(undoPages, allInk())?.let { model.replace(removed = it.added, added = it.removed) }
             } }
             fun penEraser() { tool = "Eraser"; drawingToolbar = true; chromeVisible = false; drawingBarShown = true }
             var previousTool by remember { mutableStateOf<String?>(null) }
             var currentTool by remember { mutableStateOf(tool) }
             LaunchedEffect(tool) { if (tool != currentTool) { previousTool = currentTool; currentTool = tool } }
-            fun redoLastInk() { if (redoInk.isNotEmpty()) scope.launch { snapshotFlow { model.pendingWrites }.first { it == 0 }; if (redoInk.isNotEmpty()) model.save(redoInk.removeAt(redoInk.lastIndex)) } }
+            fun redoLastInk() { if (inkHistory.canRedo) scope.launch { snapshotFlow { model.pendingWrites }.first { it == 0 }; inkHistory.redo()?.let { model.replace(it.removed, it.added) } } }
             SideEffect {
                 penClick = { action ->
                     if (pdf != null) when (action) {
@@ -1112,11 +1147,10 @@ class ReaderActivity : AppCompatActivity() {
                         if ("History" !in hiddenBarTools && (drawing || !compactReader)) {
                             val historySlot = if (compactReader) 48.dp else HistorySlot
                             ReaderBarDivider()
-                            InkToolButton(InkIcon.Undo, stringResource(R.string.reader_undo), { undoInk() }, Modifier.testTag("reader-undo"), enabled = drawing && lastInk() != null, buttonSize = historySlot, iconSize = BarIcon)
-                            InkToolButton(InkIcon.Redo, stringResource(R.string.reader_redo), { redoLastInk() }, Modifier.testTag("reader-redo"), enabled = drawing && redoInk.isNotEmpty(), buttonSize = historySlot, iconSize = BarIcon)
+                            InkToolButton(InkIcon.Undo, stringResource(R.string.reader_undo), { undoInk() }, Modifier.testTag("reader-undo"), enabled = drawing && inkHistory.canUndo(undoPages, allInk()), buttonSize = historySlot, iconSize = BarIcon)
+                            InkToolButton(InkIcon.Redo, stringResource(R.string.reader_redo), { redoLastInk() }, Modifier.testTag("reader-redo"), enabled = drawing && inkHistory.canRedo, buttonSize = historySlot, iconSize = BarIcon)
                         }
                     }
-                    val docAction: @Composable () -> Unit = { if ("Doc" !in hiddenBarTools) InkRailButton(InkIcon.LinkFile, stringResource(R.string.reader_doc), { panel = "Books" }, tag = "reader-doc") }
                     val gesturesAction: @Composable () -> Unit = { if ("Gestures" !in hiddenBarTools) InkRailButton(InkIcon.Hand, stringResource(R.string.reader_gestures), { panel = "Gestures" }, tag = "reader-gestures") }
                     // The tools in the order set in More → Customize toolbar (drag to reorder); the bookmark keeps its place in the row above.
                     // What is done with the book, for an EPUB too: on its pages a pen cannot write, so its notebook stands beside it.
@@ -1125,14 +1159,13 @@ class ReaderActivity : AppCompatActivity() {
                         "Note" -> InkRailButton(InkIcon.Rename, stringResource(R.string.reader_kind_note), { currentAnchor()?.let { editNote(it) } }, tag = "reader-note")
                         "Select" -> InkRailButton(InkIcon.Text, stringResource(R.string.reader_select), { selectText() }, tool == "Select", tag = "reader-select")
                         "Listen" -> InkRailButton(InkIcon.Listen, stringResource(R.string.reader_tool_listen), { readAloud() }, tag = "reader-listen")
-                        "Export" -> InkRailButton(InkIcon.Share, stringResource(R.string.reader_more_export), { if (!exporting && model.pendingWrites == 0) export("notes") }, tag = "reader-export")
                     } }
                     barToolOrder.filter { pdf != null || it !in PDF_BAR_TOOLS }.forEach { id ->
                         key(id) {
                             when (id) {
-                                "Notebook", "Note", "Select", "Listen", "Export" -> bookAction(id)
+                                "Notebook", "Note", "Select", "Listen" -> bookAction(id)
                                 "Eraser" -> eraser(); "Laser" -> laserAction(); "History" -> history()
-                                "Gestures" -> gesturesAction(); "Doc" -> docAction()
+                                "Gestures" -> gesturesAction()
                             }
                         }
                     }
@@ -1155,8 +1188,9 @@ class ReaderActivity : AppCompatActivity() {
                                 InkToolButton(InkIcon.Close, stringResource(R.string.reader_close_eraser_options), { drawingPopup = null }, Modifier.actionTag("Close eraser options"), buttonSize = 48.dp)
                             }
                             HorizontalDivider()
-                            Row(Modifier.fillMaxWidth().clickable { tool = "Eraser"; drawingPopup = null }.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                                InkSymbol(InkIcon.Eraser, color = MaterialTheme.colorScheme.onSurface); Text(stringResource(R.string.reader_stroke_eraser), Modifier.padding(start = 16.dp))
+                            Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                EraserKinds(eraserMode, eraserMm, 1f, 20f, onMode = { eraserMode = it; settings.edit().putString("eraserMode", it.name).apply() },
+                                    onWidth = { eraserMm = it; settings.edit().putFloat("eraserMm", it).apply() })
                             }
                             HorizontalDivider()
                             Row(Modifier.fillMaxWidth().clickable { drawingPopup = "Clear" }.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1169,7 +1203,7 @@ class ReaderActivity : AppCompatActivity() {
                                 }
                             }
                             if (popup == "Clear") Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.reader_clear_page_question), Modifier.weight(1f)); TextButton(onClick = { pageInk.forEach(model::remove); redoInk.clear(); drawingPopup = null }) { Text(stringResource(R.string.reader_erase_all)) }
+                                Text(stringResource(R.string.reader_clear_page_question), Modifier.weight(1f)); TextButton(onClick = { inkHistory.did(pageInk, emptyList()); model.replace(pageInk, emptyList()); drawingPopup = null }) { Text(stringResource(R.string.reader_erase_all)) }
                             }
                         }
                     }
@@ -1231,7 +1265,7 @@ class ReaderActivity : AppCompatActivity() {
                                 val next = toolbarDrag + androidx.compose.ui.unit.IntOffset(delta.x.toInt(), delta.y.toInt())
                                 toolbarDrag = draggedToolbarPosition(toolbarGeometry.base, next, toolbarGeometry.window, toolbarGeometry.toolbar, margin) - toolbarGeometry.base
                             },
-                            onDismiss = { leave() },
+                            onDismiss = { leave() }, note = mark?.note.orEmpty(),
                             linkLabel = link?.let { target -> linkLabel(target, { id -> model.documents.firstOrNull { it.id == id && it.deletedAt == 0L }?.title }, { id -> notebookRepository.notebooks.firstOrNull { it.id == id && it.deletedAt == 0L }?.title }) },
                             onOpenLink = { link?.let(::openLink) },
                             onUnlink = { mark?.let { put(marked(selection, it.documentId, it, it.markStyle ?: MarkStyle.Highlight, it.color, link = null)) } },
@@ -1348,64 +1382,70 @@ class ReaderActivity : AppCompatActivity() {
             topChrome()
             if (tool == "Select" && pdf != null && selected == null) Text(stringResource(R.string.reader_hint_select),Modifier.padding(horizontal=16.dp,vertical=4.dp),style=MaterialTheme.typography.bodySmall)
             if (chromeVisible && tool == "Pen" && !drawingToolbar && pdf != null) Text(stringResource(R.string.reader_hint_pen),Modifier.padding(horizontal=16.dp,vertical=4.dp),style=MaterialTheme.typography.bodySmall)
+            if (chromeVisible && pdf != null && picturePage == page) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("reader-page-is-picture"), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.reader_page_is_picture), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { if (!recognizing) { picturePage = -1; recognizeScannedPage() } }) { Text(stringResource(R.string.reader_recognize)) }
+                TextButton(onClick = { picturePage = -1 }) { Text(stringResource(R.string.reader_dismiss)) }
+            }
             if (chromeVisible) readerNotice?.let { notice -> Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically) { Text(notice,Modifier.weight(1f),style=MaterialTheme.typography.bodySmall);TextButton(onClick={readerNotice=null}){Text(stringResource(R.string.reader_dismiss))} } }
             }
             if (chromeVisible && selected == null && readerTab != "Contents") Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = paneHeight * .65f).onSizeChanged { bottomChromeHeight = it.height }.zIndex(1f)) {
-            if (readerTab in ReaderPanels) Row(Modifier.weight(1f, fill = false).fillMaxWidth()) {
+            if (readerTab in ReaderPanels) Box(Modifier.weight(1f, fill = false).fillMaxWidth(), contentAlignment = Alignment.Center) {
             // Beside the card is the page: a tap there puts the card away.
-            if (readerWidth > 640.dp) Spacer(Modifier.weight(1f).fillMaxHeight().clickable(interactionSource = null, indication = null) { readerTab = "Progress" })
+            Spacer(Modifier.matchParentSize().clickable(interactionSource = null, indication = null) { readerTab = "Progress" })
             ReaderDisplayCard(readerTab, { readerTab = it }, { readerTab = "Progress" }, Modifier.padding(12.dp)) {
             when (readerTab) {
                 "Format" -> {
                     if (pdf != null) {
                         ReaderFormatRow(stringResource(R.string.reader_page_display)) {
-                            ReaderAction(InkIcon.Paper, stringResource(R.string.reader_single_page), Modifier.width(90.dp), active = !pdfScroll && !pdfSpread, tag = "Single-page") { pdfScroll = false; pdfSpread = false }
-                            ReaderAction(InkIcon.ReaderScroll, stringResource(R.string.reader_scrolling_view), Modifier.width(100.dp), active = pdfScroll, tag = "Scrolling View") { pdfScroll = true; pdfSpread = false; pdfLiveZoom = pdfZoom }
-                            ReaderAction(InkIcon.ReaderLtr, stringResource(R.string.reader_ltr), Modifier.width(72.dp), active = pdfSpread && !pdfRtl, tag = "LTR") { pdfRtl = false; pdfSpread = true; pdfScroll = false; pdfZoom = 1f }
-                            ReaderAction(InkIcon.ReaderRtl, stringResource(R.string.reader_rtl), Modifier.width(72.dp), active = pdfSpread && pdfRtl, tag = "RTL") { pdfRtl = true; pdfSpread = true; pdfScroll = false; pdfZoom = 1f }
-                            if (pdfSpread) ReaderAction(InkIcon.ReaderBookCover, stringResource(R.string.reader_cover_alone), Modifier.width(100.dp), active = pdfCover, tag = "Cover alone") {
+                            ReaderAction(InkIcon.Paper, stringResource(R.string.reader_single_page), Modifier.width(ReaderFormatCell), active = !pdfScroll && !pdfSpread, tag = "Single-page") { pdfScroll = false; pdfSpread = false }
+                            ReaderAction(InkIcon.ReaderScroll, stringResource(R.string.reader_scrolling_view), Modifier.width(ReaderFormatCell), active = pdfScroll, tag = "Scrolling View") { pdfScroll = true; pdfSpread = false; pdfLiveZoom = pdfZoom }
+                            ReaderAction(InkIcon.ReaderLtr, stringResource(R.string.reader_ltr), Modifier.width(ReaderFormatCell), active = pdfSpread && !pdfRtl, tag = "LTR") { pdfRtl = false; pdfSpread = true; pdfScroll = false; pdfZoom = 1f }
+                            ReaderAction(InkIcon.ReaderRtl, stringResource(R.string.reader_rtl), Modifier.width(ReaderFormatCell), active = pdfSpread && pdfRtl, tag = "RTL") { pdfRtl = true; pdfSpread = true; pdfScroll = false; pdfZoom = 1f }
+                            if (pdfSpread) ReaderAction(InkIcon.ReaderBookCover, stringResource(R.string.reader_cover_alone), Modifier.width(ReaderFormatCell), active = pdfCover, tag = "Cover alone") {
                                 pdfCover = !pdfCover; settings.edit().putBoolean("cover.${doc?.id}", pdfCover).apply()
                             }
                         }
-                        ReaderPartsRow(byParts.parts.takeIf { !pdfScroll && !pdfSpread }, { next -> byParts.use(next); if (next != null) { pdfScroll = false; pdfSpread = false; pdfZoom = 1f } }, { partsDialog = true })
+                        ReaderPartsRow(byParts.parts.takeIf { !pdfScroll && !pdfSpread }, { byParts.use(null) }, { partsDialog = it })
                         ReaderFormatRow(stringResource(R.string.reader_zoom)) {
-                            ReaderAction(InkIcon.ZoomIn, stringResource(R.string.reader_zoom_in), Modifier.width(90.dp), tag = "Zoom In") { pdfZoom = (pdfZoom + .25f).coerceAtMost(4f) }
-                            ReaderAction(InkIcon.ZoomOut, stringResource(R.string.reader_zoom_out), Modifier.width(90.dp), tag = "Zoom Out") { pdfZoom = (pdfZoom - .25f).coerceAtLeast(zoomState.smallest) }
-                            ReaderAction(InkIcon.MarqueeZoom, stringResource(R.string.reader_marquee_zoom), Modifier.width(110.dp), tag = "Marquee Zoom") { tool = "MarqueeZoom"; chromeVisible = false; readerNotice = getString(R.string.reader_marquee_zoom_hint) }
-                            if (pdfZoom != zoomState.resting(pdfContentFit && pdfFitWidth)) ReaderAction(InkIcon.Rotate, stringResource(R.string.reader_reset_zoom), Modifier.width(90.dp), tag = "Reset Zoom") { pdfZoom = zoomState.resting(pdfContentFit && pdfFitWidth) }
+                            ReaderAction(InkIcon.ZoomIn, stringResource(R.string.reader_zoom_in), Modifier.width(ReaderFormatCell), tag = "Zoom In") { pdfZoom = (pdfZoom + .25f).coerceAtMost(4f) }
+                            ReaderAction(InkIcon.ZoomOut, stringResource(R.string.reader_zoom_out), Modifier.width(ReaderFormatCell), tag = "Zoom Out") { pdfZoom = (pdfZoom - .25f).coerceAtLeast(zoomState.smallest) }
+                            ReaderAction(InkIcon.MarqueeZoom, stringResource(R.string.reader_marquee_zoom), Modifier.width(ReaderFormatCell), tag = "Marquee Zoom") { tool = "MarqueeZoom"; chromeVisible = false; readerNotice = getString(R.string.reader_marquee_zoom_hint) }
+                            if (pdfZoom != zoomState.resting(pdfContentFit && pdfFitWidth)) ReaderAction(InkIcon.Rotate, stringResource(R.string.reader_reset_zoom), Modifier.width(ReaderFormatCell), tag = "Reset Zoom") { pdfZoom = zoomState.resting(pdfContentFit && pdfFitWidth) }
                         }
                         ReaderFormatRow(stringResource(R.string.reader_crop)) {
                             if (cropRect == null) {
-                                ReaderAction(InkIcon.Expand, stringResource(R.string.reader_fit_screen), Modifier.width(90.dp), active = pdfContentFit && !pdfFitWidth, tag = "Fit Screen") { pdfContentFit = true; pdfFitWidth = false; zoomState.rest(fitWidth = false) }
-                                ReaderAction(InkIcon.FitWidth, stringResource(R.string.reader_fit_width), Modifier.width(90.dp), active = pdfContentFit && pdfFitWidth, tag = "Fit Width") { pdfContentFit = true; pdfFitWidth = true; zoomState.rest(fitWidth = true) }
+                                ReaderAction(InkIcon.Expand, stringResource(R.string.reader_fit_screen), Modifier.width(ReaderFormatCell), active = pdfContentFit && !pdfFitWidth, tag = "Fit Screen") { pdfContentFit = true; pdfFitWidth = false; zoomState.rest(fitWidth = false) }
+                                ReaderAction(InkIcon.FitWidth, stringResource(R.string.reader_fit_width), Modifier.width(ReaderFormatCell), active = pdfContentFit && pdfFitWidth, tag = "Fit Width") { pdfContentFit = true; pdfFitWidth = true; zoomState.rest(fitWidth = true) }
                             }
-                            ReaderAction(InkIcon.Crop, stringResource(R.string.reader_marquee_crop), Modifier.width(110.dp), tag = "Marquee Crop") { pendingCrop = ""; tool = "MarqueeCrop"; pdfScroll = false; chromeVisible = false }
-                            ReaderAction(InkIcon.Rotate, stringResource(R.string.reader_reset), Modifier.width(72.dp), tag = "Reset") { pdfCrop = ""; pdfContentFit = false; pdfFitWidth = false; zoomState.rest(fitWidth = false); pdfMargin = 0f }
+                            ReaderAction(InkIcon.Crop, stringResource(R.string.reader_marquee_crop), Modifier.width(ReaderFormatCell), tag = "Marquee Crop") { pendingCrop = ""; tool = "MarqueeCrop"; pdfScroll = false; chromeVisible = false }
+                            ReaderAction(InkIcon.Rotate, stringResource(R.string.reader_reset), Modifier.width(ReaderFormatCell), tag = "Reset") { pdfCrop = ""; pdfContentFit = false; pdfFitWidth = false; zoomState.rest(fitWidth = false); pdfMargin = 0f }
                         }
                         ReaderSettingRow(stringResource(R.string.reader_margin), pdfMargin, 0f..16f) { pdfMargin = it.roundToInt().toFloat() }
                         ReaderSettingRow(stringResource(R.string.reader_text_enhancement), pdfEnhancement, 0f..17f) { pdfEnhancement = it.roundToInt().toFloat() }
                     } else {
                         ReaderSettingRow(stringResource(R.string.reader_text_size), (fontScale * 100).toFloat(), 70f..200f) { fontScale = it / 100.0; applyPreferences() }
                         ReaderSettingRow(stringResource(R.string.reader_line_spacing), (lineHeight * 100).toFloat(), 120f..220f) { lineHeight = it / 100.0; applyPreferences() }
+                        ReaderSettingRow(stringResource(R.string.reader_margin), (epubMargins * 100).toFloat(), 0f..200f) { epubMargins = it / 100.0; applyPreferences() }
                         Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.reader_continuous_scrolling), Modifier.weight(1f)); Switch(scroll, { scroll = it; applyPreferences() }) }
                     }
                 }
                 "Contrast" -> {
-                    ReaderThemeRow(themeName) { themeName = it; applyPreferences() }
-                    if (pdf != null) {
+                    // A PDF's page has its own choice, which may follow the app; an EPUB's is the book's page colour.
+                    if (pdf == null) ReaderThemeRow(themeName) { themeName = it; applyPreferences() }
+                    else {
+                        ReaderThemeRow(if (nightPages) "Dark" else if (pdfNight == "sepia") "Sepia" else "Light") { pdfNight = when (it) { "Dark" -> "on"; "Sepia" -> "sepia"; else -> "off" } }
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val follow = stringResource(R.string.reader_page_theme_auto)
+                            Text(follow, Modifier.weight(1f), fontSize = 14.sp)
+                            Switch(pdfNight == "auto", { pdfNight = if (it) "auto" else if (nightPages) "on" else "off" }, modifier = Modifier.testTag("reader-page-theme-auto").semantics { contentDescription = follow })
+                        }
                         ReaderContrastRow(stringResource(R.string.reader_embolden), pdfEmbolden, 5, "bold", tag = "Embolden") { pdfEmbolden = it }
                         ReaderContrastRow(stringResource(R.string.reader_sharpen), pdfSharpen, 5, "sharpen", tag = "Sharpen Img") { pdfSharpen = it }
                         ReaderContrastRow(stringResource(R.string.reader_watermark_bleaching), pdfBleach, 100, "bleach", tag = "Watermark Bleaching") { pdfBleach = it }
                         ReaderContrastRow(stringResource(R.string.reader_dark_color_enhancement), pdfDarken, 100, "dark", tag = "Dark Color Enhancement") { pdfDarken = it }
                         ReaderBrightnessRow(stringResource(R.string.reader_brightness), pdfBrightness) { pdfBrightness = it }
-                        // Page theme, as in desktop PDF readers: the page follows the app theme, or stays light, or turns dark.
-                        Text(stringResource(R.string.reader_page_theme), Modifier.padding(start = 20.dp, top = 12.dp), style = MaterialTheme.typography.titleSmall)
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-                            listOf("auto" to stringResource(R.string.reader_page_theme_auto), "off" to readerThemeLabel("Light"), "on" to readerThemeLabel("Dark")).forEach { (id, label) ->
-                                FilterChip(pdfNight == id, { pdfNight = id }, { Text(label) }, Modifier.padding(end = 8.dp).testTag("reader-page-theme-$id"))
-                            }
-                        }
-                        if (pdfNight != "off") Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (nightPages) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
                             val keepImages = stringResource(R.string.reader_keep_image_colours)
                             Text(keepImages, Modifier.weight(1f), fontSize = 14.sp)
                             Switch(pdfNightImages, { pdfNightImages = it }, modifier = Modifier.testTag("reader-keep-image-colours").semantics { contentDescription = keepImages })
@@ -1422,24 +1462,23 @@ class ReaderActivity : AppCompatActivity() {
                     }
                 }
                 "Split View" -> {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-                        ReaderAction(InkIcon.SplitCurrent, stringResource(R.string.reader_split_current_doc), Modifier.width(100.dp), active = studyMode && splitContent == "Current Doc", enabled = doc != null && !engineLoading, tag = "Current Doc") {
+                    // Wider columns than the other tab's: the names are longer, and four fill the card.
+                    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp).horizontalScroll(rememberScrollState())) {
+                        ReaderAction(InkIcon.SplitCurrent, stringResource(R.string.reader_split_current_doc), Modifier.width(120.dp), active = studyMode && splitContent == "Current Doc", enabled = doc != null && !engineLoading, tag = "Current Doc") {
                             splitContent = "Current Doc"; splitDocumentId = doc?.id; splitStartPage = page; studyMode = true; chromeVisible = false
                         }
-                        ReaderAction(InkIcon.SplitAnother, stringResource(R.string.reader_split_another_doc), Modifier.width(100.dp), active = studyMode && splitContent == "Another Doc", tag = "Another Doc") { panel = "Split document" }
-                        ReaderAction(InkIcon.SplitHandwriting, stringResource(R.string.reader_split_handwritten_notes), Modifier.width(130.dp), active = studyMode && splitContent == "Handwritten Notes", enabled = !engineLoading, tag = "Handwritten Notes") { chromeVisible = false; openStudyMode() }
-                        ReaderAction(InkIcon.SplitText, stringResource(R.string.reader_split_text_notes), Modifier.width(100.dp), active = studyMode && splitContent == "Text Notes", enabled = doc != null, tag = "Text Notes") { splitContent = "Text Notes"; studyMode = true; chromeVisible = false }
-                    }
+                        ReaderAction(InkIcon.SplitAnother, stringResource(R.string.reader_split_another_doc), Modifier.width(120.dp), active = studyMode && splitContent == "Another Doc", tag = "Another Doc") { panel = "Split document" }
+                        ReaderAction(InkIcon.SplitHandwriting, stringResource(R.string.reader_split_handwritten_notes), Modifier.width(120.dp), active = studyMode && splitContent == "Handwritten Notes", enabled = !engineLoading, tag = "Handwritten Notes") { chromeVisible = false; openStudyMode() }
+                        ReaderAction(InkIcon.SplitText, stringResource(R.string.reader_split_text_notes), Modifier.width(120.dp), active = studyMode && splitContent == "Text Notes", enabled = doc != null, tag = "Text Notes") { splitContent = "Text Notes"; studyMode = true; chromeVisible = false }
                     }
                     ReaderFormatRow(stringResource(R.string.reader_split_style)) {
-                        ReaderAction(InkIcon.SplitHorizontal, stringResource(R.string.reader_horizontal), Modifier.width(110.dp), active = splitHorizontal, tag = "Horizontal") { splitHorizontal = true }
-                        ReaderAction(InkIcon.SplitVertical, stringResource(R.string.reader_vertical), Modifier.width(110.dp), active = !splitHorizontal, tag = "Vertical") { splitHorizontal = false }
+                        ReaderAction(InkIcon.SplitHorizontal, stringResource(R.string.reader_horizontal), Modifier.width(120.dp), active = splitHorizontal, tag = "Horizontal") { splitHorizontal = true }
+                        ReaderAction(InkIcon.SplitVertical, stringResource(R.string.reader_vertical), Modifier.width(120.dp), active = !splitHorizontal, tag = "Vertical") { splitHorizontal = false }
                     }
                     ReaderFormatRow(stringResource(R.string.reader_landscape_orientation)) {
                         listOf(Triple("Auto", R.string.reader_landscape_auto, 0), Triple("Landscape left", R.string.reader_landscape_left, 1),
                             Triple("Landscape right", R.string.reader_landscape_right, 2)).forEach { (tag, label, value) ->
-                            ReaderAction(if (value == 2) InkIcon.LandscapeRight else InkIcon.LandscapeLeft, stringResource(label), Modifier.width(110.dp), active = landscapeDirection == value, enabled = value == 0 || supportsLandscapeLock(), tag = tag) {
+                            ReaderAction(if (value == 2) InkIcon.LandscapeRight else InkIcon.LandscapeLeft, stringResource(label), Modifier.width(120.dp), active = landscapeDirection == value, enabled = value == 0 || supportsLandscapeLock(), tag = tag) {
                                 landscapeDirection = value
                                 settings.edit().putInt("readerLandscape", value).apply()
                                 requestedOrientation = readerOrientation(value)
@@ -1455,17 +1494,11 @@ class ReaderActivity : AppCompatActivity() {
             }
             if (voice.open) ReadAloudBar(voice, ::openVoiceSettings, Modifier.align(Alignment.CenterHorizontally).padding(12.dp))
             if (search.open >= 0) BookSearchBar(search, { panel = "Search" }, Modifier.align(Alignment.CenterHorizontally).padding(12.dp))
-            HorizontalDivider(color = ChromeLine)
             val trail = model.places.trail(doc?.id)
-            val file = if (pdf == null) currentLocator?.let { epubFiles.indexOf(it.href.removeFragment().toString()) } ?: -1 else 0
-            val place = if (pdf != null) page else if (file < 0) null else file * 2 + if ((currentLocator?.locations?.progression ?: 0.0) > .005) 1 else 0
-            fun toChapter(start: Int) { selected = null; if (pdf != null) goToPage(start) else publication?.readingOrder?.getOrNull(start / 2)?.let { leavePlace(); nav?.go(it) } }
-            if (chapters.size > 1 || trail.back.isNotEmpty() || trail.ahead.isNotEmpty()) Box(Modifier.background(MaterialTheme.colorScheme.surface)) {
-                ReaderWayBar((activeChapter?.title ?: currentLocator?.title).orEmpty(), chapters.size > 1, placeLabel(trail.back.lastOrNull()), placeLabel(trail.ahead.lastOrNull()), ::walkPlaces,
-                    place?.let { previousChapter(chapters, it) }?.let { start -> { toChapter(start) } }, place?.let { nextChapter(chapters, it) }?.let { start -> { toChapter(start) } }, { contentsTab = "TOC"; readerTab = "Contents" })
-            }
+            ReaderWay(placeLabel(trail.back.lastOrNull()), placeLabel(trail.ahead.lastOrNull()), pdf != null, ::walkPlaces)
+            HorizontalDivider(color = ChromeLine)
             Box(Modifier.background(MaterialTheme.colorScheme.surface)) {
-                ReaderFootBar(readerTab, if (pdf != null) scrubPage.roundToInt().toFloat() else 0f, pdf?.pageCount ?: 0, if (pdf == null) (if (epubScrubbing) epubScrub else epubProgress.toFloat()) else null,
+                ReaderFootBar((activeChapter?.title ?: currentLocator?.title).orEmpty(), { contentsTab = "TOC"; readerTab = "Contents" }, readerTab, if (pdf != null) scrubPage.roundToInt().toFloat() else 0f, pdf?.pageCount ?: 0, if (pdf == null) (if (epubScrubbing) epubScrub else epubProgress.toFloat()) else null,
                     // While the slider is dragged the number follows the finger; the page itself changes when it is let go.
                     onScrub = { scrubPage = it }, onScrubbed = { goToPage(scrubPage.roundToInt()) },
                     onStep = { by ->
@@ -1746,7 +1779,10 @@ class ReaderActivity : AppCompatActivity() {
         } }
         panel?.let { active -> ModalBottomSheet(onDismissRequest={search.leaveList();panel=null}, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = active in setOf("Gestures", "Search", "Books"))) {
             Column(Modifier.semantics { testTagsAsResourceId = true }.fillMaxWidth().padding(horizontal=24.dp).padding(bottom=24.dp).heightIn(max=600.dp)) {
-                Text(readerPanelTitle(active),style=MaterialTheme.typography.headlineSmall,modifier=Modifier.padding(bottom=16.dp))
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(readerPanelTitle(active), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+                    InkToolButton(InkIcon.Close, stringResource(R.string.tools_close), { search.leaveList(); panel = null }, Modifier.testTag("reader-panel-close"), buttonSize = 48.dp)
+                }
                 when(active) {
                     "Split document" -> LazyColumn {
                         val choices = model.documents.filter { it.deletedAt == 0L && it.id != doc?.id }
@@ -1767,24 +1803,30 @@ class ReaderActivity : AppCompatActivity() {
                     "Books" -> BooksPanel(model.documents.filter { it.deletedAt == 0L }, doc, pdf?.pageCount, model.pendingWrites > 0) { switchBook(it) }
                     "Gestures" -> {
                         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                        ReaderGestureToggle(stringResource(R.string.editor_write_with_finger), fingerDrawing, pdf != null, tag = "Write with finger") { fingerDrawing = it }
-                        if (pdf != null) { FingerTapSettings(penButtons, { penButtons = it }, lasso = false); HorizontalDivider() }
-                        ReaderGestureToggle(stringResource(R.string.editor_straight_highlighter), straightHighlighter, pdf != null, tag = "Straight highlighter") { straightHighlighter = it }
-                        ReaderGestureToggle(stringResource(R.string.reader_hide_bar_writing), gestures.hideBarWhileWriting, pdf != null, tag = "Hide the bar while writing") {
-                            gestures = gestures.copy(hideBarWhileWriting = it)
-                            if (!it && drawingToolbar) drawingBarShown = true
-                        }
-                        TapZonesRow(gestures.tapZones) { gestures = gestures.copy(tapZones = it, sides = true, clickLongPress = true) }
-                        ReaderGestureToggle(stringResource(R.string.reader_gesture_click), gestures.clickLongPress, tag = "Click / Long Press") { gestures = gestures.copy(clickLongPress = it) }
-                        ReaderGestureToggle(stringResource(R.string.reader_gesture_slide), gestures.slide, tag = "Slide / Drag the page") { gestures = gestures.copy(slide = it) }
-                        ReaderGestureToggle(stringResource(R.string.reader_gesture_pinch), gestures.pinch, pdf != null, tag = "Pinch-to-zoom") { gestures = gestures.copy(pinch = it) }
-                        ReaderGestureToggle(stringResource(R.string.reader_gesture_system_bars), gestures.systemBars, tag = "System Bar Gestures") { gestures = gestures.copy(systemBars = it) }
-                        ReaderGestureToggle(stringResource(R.string.reader_gesture_bottom), gestures.bottom, tag = "Bottom Gestures") { gestures = gestures.copy(bottom = it) }
+                        ToolGroup(R.string.reader_gestures_reading, first = true)
+                        TapZonesRow(gestures.tapZones) { gestures = gestures.copy(tapZones = it, sides = true) }
                         ReaderGestureToggle(stringResource(R.string.reader_gesture_sides), gestures.sides, tag = "Side Gestures") { gestures = gestures.copy(sides = it) }
+                        ReaderGestureToggle(stringResource(R.string.reader_gesture_slide), gestures.slide, tag = "Slide / Drag the page") { gestures = gestures.copy(slide = it) }
+                        if (pdf != null) {
+                            ReaderGestureToggle(stringResource(R.string.reader_gesture_pinch), gestures.pinch, tag = "Pinch-to-zoom") { gestures = gestures.copy(pinch = it) }
+                            // An EPUB's page is a web page, which always selects a held word.
+                            ReaderGestureToggle(stringResource(R.string.reader_gesture_click), gestures.clickLongPress, tag = "Click / Long Press") { gestures = gestures.copy(clickLongPress = it) }
+                        }
+                        ReaderGestureToggle(stringResource(R.string.reader_gesture_bottom), gestures.bottom, tag = "Bottom Gestures") { gestures = gestures.copy(bottom = it) }
+                        ReaderGestureToggle(stringResource(R.string.reader_gesture_system_bars), gestures.systemBars, tag = "System Bar Gestures") { gestures = gestures.copy(systemBars = it) }
                         ReaderGestureToggle(stringResource(R.string.reader_gesture_back), gestures.back, tag = "Back Button") { gestures = gestures.copy(back = it) }
-                        if (pdf != null) PenButtonsSettings(penButtons, { penButtons = it }, Modifier.padding(vertical = 8.dp))
-                        Text(stringResource(R.string.reader_gestures_help), Modifier.padding(vertical = 12.dp), fontSize = 12.sp)
-                        ReaderGestureToggle(stringResource(R.string.reader_show_footer), showProgress, tag = "Show reading footer") { showProgress = it }
+                        if (pdf != null) {
+                            Spacer(Modifier.height(12.dp))
+                            ToolGroup(R.string.reader_gestures_writing)
+                            ReaderGestureToggle(stringResource(R.string.editor_write_with_finger), fingerDrawing, tag = "Write with finger") { fingerDrawing = it }
+                            FingerTapSettings(penButtons, { penButtons = it }, lasso = false); HorizontalDivider()
+                            ReaderGestureToggle(stringResource(R.string.editor_straight_highlighter), straightHighlighter, tag = "Straight highlighter") { straightHighlighter = it }
+                            ReaderGestureToggle(stringResource(R.string.reader_hide_bar_writing), gestures.hideBarWhileWriting, tag = "Hide the bar while writing") {
+                                gestures = gestures.copy(hideBarWhileWriting = it)
+                                if (!it && drawingToolbar) drawingBarShown = true
+                            }
+                            PenButtonsSettings(penButtons, { penButtons = it }, Modifier.padding(vertical = 8.dp))
+                        }
                         }
                     }
                     "More" -> Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
@@ -1796,7 +1838,7 @@ class ReaderActivity : AppCompatActivity() {
                         if ("Bookmark" in hiddenBarTools && currentAnchor() != null) ToolAction(InkIcon.ReaderBookmark, stringResource(if (bookmark != null) R.string.reader_remove_bookmark else R.string.reader_bookmark), more = false) { toggleBookmark(); panel = null }
                         if (pdf != null && "Select" in hiddenBarTools) ToolAction(InkIcon.Text, stringResource(R.string.reader_select), more = false) { selectText() }
                         if (pdf != null) ToolAction(InkIcon.Search, stringResource(if (recognizing) R.string.reader_recognizing else R.string.reader_recognize_scanned), more = false) { if (!recognizing) recognizeScannedPage() }
-                        if ("Doc" in hiddenBarTools) Box(Modifier.testTag("reader-open-another")) { ToolAction(InkIcon.LinkFile, stringResource(R.string.reader_open_another), more = false) { panel = "Books" } }
+                        Box(Modifier.testTag("reader-open-another")) { ToolAction(InkIcon.LinkFile, stringResource(R.string.reader_open_another), more = false) { panel = "Books" } }
                         ToolGroup(R.string.reader_more_export)
                         ToolAction(InkIcon.Share, stringResource(R.string.reader_export_reading_notes), more = false) { if (canExport) { export("notes"); panel = null } }
                         if (pdf != null) ToolAction(InkIcon.ReaderHighlight, stringResource(R.string.reader_export_annotated_pdf), more = false) { if (canExport) { export("pdf"); panel = null } }
@@ -1812,12 +1854,13 @@ class ReaderActivity : AppCompatActivity() {
                         if (pdf != null) ToolAction(InkIcon.Pen, stringResource(R.string.reader_pen_settings_named, brushState.selected.label), more = false) { panel = "Pen settings" }
                         Box(Modifier.testTag("reader-customize-toolbar")) { ToolAction(InkIcon.Tools, stringResource(R.string.reader_customize_toolbar), more = false) { panel = "Customize toolbar" } }
                         ReaderGestureToggle(stringResource(R.string.reader_show_book_tabs), showBookTabs, tag = "Show book tabs") { showBookTabs = it; settings.edit().putBoolean("showBookTabs", it).apply() }
+                        ReaderGestureToggle(stringResource(R.string.reader_show_footer), showProgress, tag = "Show reading footer") { showProgress = it }
                     }
                     "Customize toolbar" -> {
                         Text(stringResource(R.string.reader_customize_toolbar_hint), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 8.dp))
                         val labels = mapOf("Eraser" to R.string.reader_eraser, "Laser" to R.string.tools_laser_short, "History" to R.string.reader_undo_redo,
-                            "Bookmark" to R.string.reader_bookmark, "Gestures" to R.string.reader_gestures, "Doc" to R.string.reader_doc,
-                            "Notebook" to R.string.reader_tool_notebook, "Note" to R.string.reader_kind_note, "Select" to R.string.reader_select, "Listen" to R.string.reader_tool_listen, "Export" to R.string.reader_more_export)
+                            "Bookmark" to R.string.reader_bookmark, "Gestures" to R.string.reader_gestures,
+                            "Notebook" to R.string.reader_tool_notebook, "Note" to R.string.reader_kind_note, "Select" to R.string.reader_select, "Listen" to R.string.reader_tool_listen)
                         val rows = barToolOrder.filter { pdf != null || it !in PDF_BAR_TOOLS }
                         ReorderableToolList(barToolOrder, rows, { barToolOrder = it }, { settings.edit().putString("barToolOrder", barToolOrder.joinToString(",")).apply() }) { id ->
                             Text(stringResource(labels.getValue(id)), Modifier.weight(1f), fontSize = 14.sp)
@@ -1895,7 +1938,9 @@ class ReaderActivity : AppCompatActivity() {
                     passage.work(words, linked); model.save(linked); navigator?.clearSelection(); passage.window = null
                 }, onDismiss = { passage.window = null })
         }
-        if (partsDialog) pdf?.let { session -> PartsDialog(session, page, cropRect, byParts.parts, { parts -> partsDialog = false; byParts.use(parts); pdfScroll = false; pdfSpread = false; pdfZoom = 1f }) { partsDialog = false } }
+        partsDialog?.let { mode -> pdf?.let { session -> PartsDialog(session, page, cropRect, mode, byParts.parts, { parts ->
+            partsDialog = null; byParts.use(parts); pdfScroll = false; pdfSpread = false; pdfZoom = 1f; readerTab = "Progress"; chromeVisible = false // Straight to the first part.
+        }) { partsDialog = null } } }
         if(jumpDialog)AlertDialog(onDismissRequest={jumpDialog=false},title={Text(stringResource(R.string.reader_go_to_page))},text={OutlinedTextField(value=pageDraft,onValueChange={pageDraft=it.filter(Char::isDigit)},label={Text(stringResource(R.string.reader_page_range, pdf?.pageCount ?: 0))},singleLine=true)},confirmButton={TextButton(onClick={goToPage(pageDraft.toInt()-1);selected=null;jumpDialog=false},enabled=pageDraft.toIntOrNull()?.let { it in 1..(pdf?.pageCount?:0) }==true){Text(stringResource(R.string.reader_go))}},dismissButton={TextButton(onClick={jumpDialog=false}){Text(stringResource(R.string.reader_cancel))}})
         model.error?.let { message -> AlertDialog(onDismissRequest={model.error=null},title={Text(stringResource(R.string.reader_title))},text={Text(message)},confirmButton={TextButton(onClick={model.error=null}){Text(stringResource(R.string.reader_ok))}}) }
         if(exporting)BasicAlertDialog(onDismissRequest={}) { Surface { Column(Modifier.padding(24.dp)) { Row(verticalAlignment=Alignment.CenterVertically) { CircularProgressIndicator();Text(exportProgress?.let { stringResource(R.string.reader_preparing_export_page,it.first,it.second) } ?: stringResource(R.string.reader_preparing_export),Modifier.padding(start=16.dp)) }
@@ -1917,9 +1962,10 @@ class ReaderActivity : AppCompatActivity() {
      * Keeps the sentence being read in sight, unless the person has turned to another page meanwhile. The reading stops
      * when the reader leaves the screen, and the screen stays on while it goes on.
      */
-    @Composable private fun ReadAloudFollower(voice: ReadAloud, page: Int, onPage: (Int) -> Unit, list: Array<androidx.compose.foundation.lazy.LazyListState?>) {
+    @Composable private fun ReadAloudFollower(voice: ReadAloud, page: Int, onPage: (Int) -> Unit, list: Array<androidx.compose.foundation.lazy.LazyListState?>, screens: PageScreens?) {
         val view = LocalView.current
-        DisposableEffect(voice.playing) { view.keepScreenOn = voice.playing; onDispose { view.keepScreenOn = false } }
+        DisposableEffect(voice.playing) { view.keepScreenOn = voice.playing; listening = voice.playing; onDispose { view.keepScreenOn = false; listening = false } }
+        LaunchedEffect(model.current?.id) { recordReading() }
         DisposableEffect(voice) {
             val watch = androidx.lifecycle.LifecycleEventObserver { _, event -> if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) voice.pause() }
             lifecycle.addObserver(watch)
@@ -1938,15 +1984,16 @@ class ReaderActivity : AppCompatActivity() {
             }
             if (now?.anchor == null || (last != null && last.part != shown && now.part != shown)) return@LaunchedEffect
             if (shown != now.part) onPage(now.part)
-            val state = list[0] ?: return@LaunchedEffect
+            val state = list[0]
             val session = pdf ?: return@LaunchedEffect
+            if (state == null && screens == null) return@LaunchedEffect
             val top = withContext(Dispatchers.IO) { session.project(now.part, now.anchor) }.flatten().minOfOrNull { it.y } ?: return@LaunchedEffect
-            state.showLine(now.part, top)
+            if (screens != null) screens.reveal(now.part, top) else state?.showLine(now.part, top)
         }
     }
 
     /** Takes the book to the result being looked at and marks it, in the view the book is read in. */
-    @Composable private fun SearchFollower(search: BookSearch, page: Int, onPage: (Int) -> Unit, list: Array<androidx.compose.foundation.lazy.LazyListState?>, parts: PartsReading?, crop: android.graphics.RectF?) {
+    @Composable private fun SearchFollower(search: BookSearch, page: Int, onPage: (Int) -> Unit, list: Array<androidx.compose.foundation.lazy.LazyListState?>, parts: PartsReading?, crop: android.graphics.RectF?, screens: PageScreens?) {
         val shown by rememberUpdatedState(page)
         LaunchedEffect(search.open, navigator) {
             val hit = search.hit
@@ -1963,7 +2010,7 @@ class ReaderActivity : AppCompatActivity() {
             val middle = withContext(Dispatchers.IO) { if (parts != null) { session.aspect(hit.page); session.contentBounds(hit.page) }; session.middleOf(hit) }
             search.atFoot = middle != null && parts == null && list[0] == null && middle.y > .75f
             if (middle == null) return@LaunchedEffect
-            if (parts != null) parts.show(session, hit.page, crop, middle.x, middle.y) else list[0]?.showLine(hit.page, middle.y)
+            if (parts != null) parts.show(session, hit.page, crop, middle.x, middle.y) else if (screens != null) screens.reveal(hit.page, middle.y) else list[0]?.showLine(hit.page, middle.y)
         }
     }
 
@@ -1976,7 +2023,39 @@ class ReaderActivity : AppCompatActivity() {
         pdf?.let { model.position(JSONObject().put("page", page).toString(), if (it.pageCount <= 1) 1.0 else page.toDouble() / (it.pageCount - 1)) }
         navigator?.currentLocator?.value?.let { locator -> model.position(locator.toJSON().toString(), locator.locations.totalProgression ?: locator.locations.progression ?: 0.0) }
     }
-    override fun onPause() { releasePenKeys(); saveReadingPosition(); super.onPause() }
+    override fun onPause() { releasePenKeys(); saveReadingPosition(); recordReading(leaving = true); super.onPause() }
+    override fun onResume() {
+        super.onResume()
+        readingClock.start(android.os.SystemClock.elapsedRealtime())
+        readingTicks = lifecycleScope.launch { while (true) { delay(READING_TICK_MS); recordReading() } }
+    }
+    override fun onUserInteraction() { super.onUserInteraction(); readingClock.touch(android.os.SystemClock.elapsedRealtime()) }
+
+    // Reading time for a statistics page to come (ReadingStatistics): on the device only.
+    private val readingClock = ReadingClock()
+    private var readingTicks: Job? = null
+    /** The book the running time belongs to, and whether it is being read aloud: then nobody has to touch the screen. */
+    private var readingBook: ReaderDocument? = null
+    private var listening = false
+    private fun recordReading(leaving: Boolean = false) {
+        if (!::model.isInitialized) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (listening) readingClock.touch(now)
+        val millis = if (leaving) { readingTicks?.cancel(); readingClock.stop(now) } else readingClock.take(now)
+        val before = readingBook; readingBook = model.current
+        // Time before a book was there (it was loading) belongs to none.
+        val book = before ?: return
+        if (millis <= 0) return
+        val here = book.id == model.current?.id
+        val pages = pdf?.pageCount
+        val progress = when { !here -> book.progress; pages != null -> if (pages <= 1) 1.0 else page.toDouble() / (pages - 1); else -> epubProgress }
+        val atEnd = here && if (pages != null) page >= pages - 1 else progress >= EPUB_END
+        val time = ReadingTime(book, studyToday(), System.currentTimeMillis(), millis, progress, atEnd)
+        val app = applicationContext
+        ReaderWrites.scope.launch {
+            try { ReadingStatistics(app).use { it.add(time) } } catch (error: Exception) { if (error is CancellationException) throw error; AppAnalytics.recordFailure(error, "reading_statistics") }
+        }
+    }
     // Low memory: the page caches are the first thing to give back (they refill by themselves when the reader needs pages).
     override fun onTrimMemory(level: Int) { super.onTrimMemory(level); if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) PdfPageCache.clearAll() }
     override fun onLowMemory() { super.onLowMemory(); PdfPageCache.clearAll() }
@@ -2057,7 +2136,12 @@ class ReaderActivity : AppCompatActivity() {
 })
 
 /** The top-bar tools in the saved order (comma separated ids); an id missing from it goes where it is by default, so a new tool is never lost. */
-private val DEFAULT_BAR_TOOLS = listOf("Eraser", "History", "Bookmark", "Laser", "Notebook", "Note", "Select", "Listen", "Gestures", "Export", "Doc")
+/** How often reading time is written down, and how far into an EPUB its last page begins. */
+private const val READING_TICK_MS = 30_000L
+private const val EPUB_END = .98
+/** As wide as the reader's eraser always was (32 dp). */
+private const val READER_ERASER_MM = 5.1f
+private val DEFAULT_BAR_TOOLS = listOf("Eraser", "History", "Bookmark", "Laser", "Notebook", "Note", "Select", "Listen", "Gestures")
 /** Those that need a PDF: an EPUB has no pages to write on or select in this way. */
 private val PDF_BAR_TOOLS = setOf("Eraser", "Laser", "History", "Select")
 private fun savedBarToolOrder(saved: String): List<String> {

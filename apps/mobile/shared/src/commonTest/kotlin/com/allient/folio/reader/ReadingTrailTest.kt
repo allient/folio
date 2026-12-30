@@ -29,17 +29,4 @@ class ReadingTrailTest {
         assertEquals(ReadingTrail.LONGEST, trail.back.size)
         assertEquals("99", trail.back.last())
     }
-
-    @Test fun chaptersAreFoundFromAnyPage() {
-        val starts = chapterStarts(listOf(
-            ReaderContentsEntry("a", "One", 4, listOf(ReaderContentsEntry("b", "Section", 7), ReaderContentsEntry("c", "Same page", 4))),
-            ReaderContentsEntry("d", "No page"), ReaderContentsEntry("e", "Two", 20)))
-        assertEquals(listOf(4, 7, 20), starts)
-        assertNull(previousChapter(starts, 4))
-        assertEquals(7, previousChapter(starts, 12))
-        assertEquals(4, previousChapter(starts, 7))
-        assertEquals(4, nextChapter(starts, 0))
-        assertEquals(20, nextChapter(starts, 7))
-        assertNull(nextChapter(starts, 20))
-    }
 }

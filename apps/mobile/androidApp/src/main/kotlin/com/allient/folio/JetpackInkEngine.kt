@@ -84,7 +84,7 @@ internal class JetpackInkEngine {
                 "Highlighter" -> if (roundHighlighter(style.variant)) StockBrushes.marker(StockBrushes.MarkerVersion.V1)
                     else StockBrushes.highlighter(version = StockBrushes.HighlighterVersion.V1)
                 else -> StockBrushes.pressurePen(StockBrushes.PressurePenVersion.V1)
-            }, colorIntArgb = style.color, size = style.width.coerceAtLeast(.1f), epsilon = .1f,
+            }, colorIntArgb = style.color, size = style.width.coerceAtLeast(.1f), epsilon = OUTLINE_DETAIL,
         ).also { brushes.put(key, it) }
     }
 
@@ -312,6 +312,12 @@ internal class JetpackInkEngine {
     fun release() { clearLive(); live = InProgressStroke(); passCache.evictAll(); brushes.evictAll() }
 
     companion object {
+        /**
+         * How far an outline may be from the true curve, in page units (a page is 600 wide). At .1 the curves of small
+         * letters were polygons once zoomed in (issue #28); .04 is under half a pixel at 500 % and costs about 15 % more memory.
+         */
+        private const val OUTLINE_DETAIL = .04f
+
         /** Variant of a highlighter stroke made straight (Straight highlighter, or held still): drawn with round ends. */
         const val STRAIGHT_HIGHLIGHTER = "straight"
         /** The Round highlighter preset: a round tip, as a felt-tip gel highlighter (the other presets keep the chisel tip). */

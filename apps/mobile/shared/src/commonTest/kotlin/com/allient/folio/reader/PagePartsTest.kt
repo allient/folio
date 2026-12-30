@@ -56,6 +56,24 @@ class PagePartsTest {
         assertEquals(0, upright.indexOf(PartPlace(0)))
     }
 
+    @Test fun anAreaIsFramedForEveryPageOrForEachSide() {
+        val odd = PartBox(.1f, .2f, .8f, .9f); val even = PartBox(.2f, .2f, .9f, .9f)
+        assertNull(PageParts.Comic.areaOn(0)); assertEquals("0.5|0.5|RowsFromRight", PageParts.Comic.stored())
+        val one = PageParts.Comic.framed(3, odd)
+        assertEquals(odd, one.areaOn(0)); assertEquals(odd, one.areaOn(1)); assertEquals(one, PageParts.of(one.stored()))
+        val apart = one.copy(evenArea = even)
+        assertEquals(odd, apart.areaOn(2)); assertEquals(even, apart.areaOn(3)); assertEquals(apart, PageParts.of(apart.stored()))
+        assertEquals(odd, apart.framed(1, odd).areaOn(1)); assertEquals(even, apart.framed(0, even).areaOn(0)); assertTrue(apart.isKind(PageParts.Comic))
+        listOf("0.5|0.5|Rows|0.1,0.2,0.8", "0.5|0.5|Rows|0.8,0.2,0.1,0.9", "0.5|0.5|Rows|-1,0,1,1", "0.5|0.5|Rows|a,0,1,1").forEach { assertNull(PageParts.of(it), it) }
+    }
+
+    @Test fun aDraggedAreaStaysOnThePageAndOpen() {
+        val box = PartBox(.2f, .2f, .8f, .8f)
+        assertEquals(PartBox(0f, .3f, .8f, .8f), box.dragged(left = true, top = true, -.4f, .3f))
+        assertEquals(PartBox(.2f, .2f, .2f + PartBox.LEAST, 1f), box.dragged(left = false, top = false, .1f, 3f))
+        assertEquals(PartBox(.2f, .5f, .8f, .8f), box.dragged(null, top = true, .9f, .5f))
+    }
+
     @Test fun aMovedLineKeepsClearOfTheOthers() {
         val parts = PageParts.even(3, 2, PartOrder.Rows)
         assertEquals(.4f, parts.withAcross(0, .4f).across[0])

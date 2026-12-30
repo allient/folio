@@ -2,6 +2,7 @@
 <resources>
     <string name="sidebar_today">Lernen</string>
     <string name="nav_library">Bibliothek</string>
+    <string name="nav_backups">Backups</string>
     <string name="nav_search">Suchen</string>
     <string name="home_page_chip">Seite %1$d</string>
     <string name="home_page_of">von %1$d</string>

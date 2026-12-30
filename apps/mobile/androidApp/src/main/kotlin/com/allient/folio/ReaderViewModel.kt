@@ -96,9 +96,18 @@ internal class ReaderViewModel(application: Application) : AndroidViewModel(appl
         }) { store.saveAnnotation(annotation) }
     }
     fun remove(annotation: ReaderAnnotation) { write(local = { list -> list.filterNot { it.id == annotation.id } }) { store.deleteAnnotation(annotation.id) } }
-    fun annotate(kind: AnnotationKind, anchor: String, quote: String = "", note: String = "", color: Int = 0xFFFFD85A.toInt()) {
-        val id = current?.id ?: return
-        save(ReaderAnnotation(UUID.randomUUID().toString(), id, kind, anchor, quote, note, color, System.currentTimeMillis()))
+    fun annotate(kind: AnnotationKind, anchor: String, quote: String = "", note: String = "", color: Int = 0xFFFFD85A.toInt()): ReaderAnnotation? {
+        val id = current?.id ?: return null
+        return ReaderAnnotation(UUID.randomUUID().toString(), id, kind, anchor, quote, note, color, System.currentTimeMillis()).also(::save)
+    }
+    /** Ink erased, or a change of it taken back: one write. */
+    fun replace(removed: List<ReaderAnnotation>, added: List<ReaderAnnotation>) {
+        if (removed.isEmpty() && added.isEmpty()) return
+        val gone = removed.mapTo(HashSet()) { it.id }
+        write(local = { list ->
+            list.filterTo(ArrayList()) { mark -> mark.id !in gone && added.none { it.id == mark.id } }
+                .apply { for (mark in added) add(indexOfLast { it.createdAt <= mark.createdAt } + 1, mark) }
+        }) { store.replaceAnnotations(removed, added) }
     }
     fun position(anchor: String, progress: Double) {
         val id = current?.id ?: return

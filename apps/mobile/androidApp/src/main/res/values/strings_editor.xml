@@ -83,7 +83,7 @@
     <string name="editor_clear_layers_detail">Handwriting, text and images will be removed. Page templates are kept, and you can undo this action.</string>
     <string name="editor_clear_layer">Clear layer</string>
     <string name="editor_lasso_smart">Smart lasso</string>
-    <string name="editor_lasso_freehand">Freehand</string>
+    <string name="editor_lasso_freehand">Exact area</string>
     <string name="editor_lasso_rectangle">Rectangle</string>
     <string name="editor_select_all">Select all</string>
     <string name="editor_lasso_auto_switch">Auto-switch to pen</string>
@@ -307,7 +307,7 @@
     <string name="editor_chip_filled">Filled</string>
     <string name="editor_chip_outline">Outline</string>
     <string name="editor_chip_rectangle_selection">Rectangle selection</string>
-    <string name="editor_chip_freehand_lasso">Freehand lasso</string>
+    <string name="editor_chip_freehand_lasso">Exact area lasso</string>
     <string name="editor_tool_options_description">Tool options. Drag to move to another corner</string>
     <string name="editor_clear_clipboard">Clear clipboard</string>
     <string name="editor_card_date">Date marker</string>

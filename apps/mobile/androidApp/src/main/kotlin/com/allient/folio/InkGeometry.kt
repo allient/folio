@@ -72,6 +72,61 @@ internal object InkGeometry {
     fun lassoed(touched: List<InkStroke>, polygon: List<Offset>): List<InkStroke> =
         if (touched.size < 2) touched else touched.filter { mostlyInside(it, polygon) }.ifEmpty { touched }
 
+    /** Whether [cut] can part [stroke]: a line of ink. Fills, stamps and arrows are taken whole or not at all. */
+    fun cuttable(stroke: InkStroke) = !stroke.filled && !ShapeConnections.isConnector(stroke) && !SolidPen.isCoded(stroke)
+
+    /**
+     * [stroke] parted where it crosses the line of [polygon]: what lies inside, then what lies outside, each piece in the
+     * order it was written. A stroke that does not cross comes back whole on its side.
+     */
+    fun cut(stroke: InkStroke, polygon: List<Offset>): Pair<List<InkStroke>, List<InkStroke>> {
+        val points = stroke.points
+        val inside = mutableListOf<List<InkPoint>>(); val outside = mutableListOf<List<InkPoint>>()
+        if (points.size < 2) return if (points.isNotEmpty() && contains(Offset(points[0].x, points[0].y), polygon)) listOf(stroke) to emptyList() else emptyList<InkStroke>() to listOf(stroke)
+        val left = polygon.minOf { it.x }; val right = polygon.maxOf { it.x }; val top = polygon.minOf { it.y }; val bottom = polygon.maxOf { it.y }
+        // Plain numbers: a big loop over a full page tests every point of the ink against every point of the loop.
+        val count = polygon.size
+        val xs = FloatArray(count + 1) { polygon[it % count].x }; val ys = FloatArray(count + 1) { polygon[it % count].y }
+        // The side stays the same until the line is met, so it is worked out only there.
+        var met = true
+        var piece = mutableListOf<InkPoint>(); var within: Boolean? = null
+        fun finish() { if (piece.size > 1) (if (within == true) inside else outside) += piece; piece = mutableListOf() }
+        val at = ArrayList<Float>()
+        for (index in 0 until points.lastIndex) {
+            val a = points[index]; val b = points[index + 1]
+            at.clear(); at += 0f
+            var check = met; met = false
+            val lowX = min(a.x, b.x); val highX = max(a.x, b.x); val lowY = min(a.y, b.y); val highY = max(a.y, b.y)
+            if (highX >= left && lowX <= right && highY >= top && lowY <= bottom) for (i in 0 until count) {
+                val px = xs[i]; val py = ys[i]; val qx = xs[i + 1]; val qy = ys[i + 1]
+                if (max(px, qx) < lowX || min(px, qx) > highX || max(py, qy) < lowY || min(py, qy) > highY) continue
+                check = true; met = true
+                val dx = b.x - a.x; val dy = b.y - a.y; val ex = qx - px; val ey = qy - py
+                val cross = dx * ey - dy * ex
+                if (cross == 0f) continue
+                val t = ((px - a.x) * ey - (py - a.y) * ex) / cross
+                val u = ((px - a.x) * dy - (py - a.y) * dx) / cross
+                if (t > 0f && t < 1f && u in 0f..1f) at += t
+            }
+            at += 1f; at.sort()
+            fun point(t: Float) = when (t) { 0f -> a; 1f -> b; else -> InkPoint(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.pressure + (b.pressure - a.pressure) * t,
+                a.elapsedMillis + ((b.elapsedMillis - a.elapsedMillis) * t).toLong()) }
+            for (i in 0 until at.lastIndex) {
+                val from = at[i]; val to = at[i + 1]
+                if (to <= from) continue
+                val middle = (from + to) / 2f
+                val side = if (!check && within != null) within == true else contains(Offset(a.x + (b.x - a.x) * middle, a.y + (b.y - a.y) * middle), polygon)
+                if (side != within) { finish(); within = side; piece += point(from) } else if (piece.isEmpty()) piece += point(from)
+                piece += point(to)
+            }
+        }
+        finish()
+        if (inside.isEmpty()) return emptyList<InkStroke>() to listOf(stroke)
+        if (outside.isEmpty()) return listOf(stroke) to emptyList()
+        fun made(pieces: List<List<InkPoint>>) = pieces.map { stroke.copy(id = UUID.randomUUID().toString(), points = it) }
+        return made(inside) to made(outside)
+    }
+
     /** Whether more than half of the stroke's length lies inside [polygon], told by [INSIDE_SAMPLES] places along it. */
     fun mostlyInside(stroke: InkStroke, polygon: List<Offset>): Boolean {
         val points = stroke.points

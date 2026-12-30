@@ -83,7 +83,7 @@
     <string name="editor_clear_layers_detail">हैंडराइटिंग, टेक्स्ट और इमेज हटा दिए जाएंगे। पेज टेम्पलेट बने रहेंगे, और आप इस कार्रवाई को पूर्ववत कर सकते हैं।</string>
     <string name="editor_clear_layer">लेयर साफ़ करें</string>
     <string name="editor_lasso_smart">स्मार्ट लैसो</string>
-    <string name="editor_lasso_freehand">फ़्रीहैंड</string>
+    <string name="editor_lasso_freehand">सटीक हिस्सा</string>
     <string name="editor_lasso_rectangle">आयत</string>
     <string name="editor_select_all">सभी चुनें</string>
     <string name="editor_lasso_auto_switch">अपने-आप पेन पर जाएं</string>
@@ -307,7 +307,7 @@
     <string name="editor_chip_filled">भरा हुआ</string>
     <string name="editor_chip_outline">रूपरेखा</string>
     <string name="editor_chip_rectangle_selection">आयताकार चयन</string>
-    <string name="editor_chip_freehand_lasso">फ़्रीहैंड लैसो</string>
+    <string name="editor_chip_freehand_lasso">सटीक हिस्से का लैसो</string>
     <string name="editor_tool_options_description">टूल के विकल्प। दूसरे कोने में ले जाने के लिए खींचें</string>
     <string name="editor_clear_clipboard">क्लिपबोर्ड साफ़ करें</string>
     <string name="editor_card_date">तारीख मार्कर</string>

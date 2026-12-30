@@ -17,16 +17,3 @@ data class ReadingTrail(val back: List<String> = emptyList(), val ahead: List<St
 
     companion object { const val LONGEST = 30 }
 }
-
-/** The pages chapters and sections start on, in order. */
-fun chapterStarts(entries: List<ReaderContentsEntry>): List<Int> {
-    val pages = mutableSetOf<Int>()
-    fun visit(nodes: List<ReaderContentsEntry>) { nodes.forEach { entry -> entry.pageIndex?.let(pages::add); visit(entry.children) } }
-    visit(entries)
-    return pages.sorted()
-}
-
-/** The start of the chapter being read or, already on it, of the one before. */
-fun previousChapter(starts: List<Int>, place: Int): Int? = starts.lastOrNull { it < place }
-
-fun nextChapter(starts: List<Int>, place: Int): Int? = starts.firstOrNull { it > place }

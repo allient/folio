@@ -7,7 +7,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -73,7 +75,7 @@ internal val SelectionBarWidth = 44.dp * 9 + 8.dp
 internal fun ReaderSelectionToolbar(
     style: MarkStyle?, colorOf: (MarkStyle) -> Int, onStyle: (MarkStyle) -> Unit, onColor: (MarkStyle, Int) -> Unit,
     canRemove: Boolean, onRemove: () -> Unit, actions: PassageActions, onDrag: (Offset) -> Unit, onDismiss: () -> Unit,
-    modifier: Modifier = Modifier, linkLabel: String? = null, onOpenLink: () -> Unit = {}, onUnlink: () -> Unit = {},
+    modifier: Modifier = Modifier, note: String = "", linkLabel: String? = null, onOpenLink: () -> Unit = {}, onUnlink: () -> Unit = {},
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
     var colors by remember(style) { mutableStateOf(false) }
@@ -86,6 +88,12 @@ internal fun ReaderSelectionToolbar(
     @Composable fun RowScope.glyph(icon: ImageVector, label: String, tag: String, action: () -> Unit) =
         place(label, tag, action = action) { LucideGlyph(icon, Modifier.size(20.dp), ink) }
     Column(modifier.semantics { testTagsAsResourceId = true }.padding(4.dp)) {
+        if (note.isNotBlank()) {
+            val edit = stringResource(R.string.reader_edit_note)
+            Text(note, Modifier.fillMaxWidth().heightIn(max = 180.dp).clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = edit, role = Role.Button, onClick = actions.note)
+                .testTag("reader-selection-note").verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 12.dp), color = ink, fontSize = 16.sp, lineHeight = 22.sp)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
         if (linkLabel != null) {
             Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onOpenLink, Modifier.weight(1f).testTag("reader-selection-open-link")) {
@@ -110,7 +118,7 @@ internal fun ReaderSelectionToolbar(
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
             symbol(InkIcon.Copy, stringResource(R.string.reader_copy), "copy", action = actions.copy)
-            symbol(InkIcon.Rename, stringResource(R.string.reader_add_note), "add-note", action = actions.note)
+            symbol(InkIcon.Rename, stringResource(if (note.isBlank()) R.string.reader_add_note else R.string.reader_edit_note), "add-note", action = actions.note)
             // Google asks for these words on what starts its translation.
             glyph(Lucide.Languages, stringResource(R.string.reader_translate), "translate", actions.translate)
             symbol(InkIcon.Globe, stringResource(R.string.web_search_web), "web", action = actions.web)

@@ -83,7 +83,7 @@
     <string name="editor_clear_layers_detail">A escrita à mão, o texto e as imagens serão removidos. Os modelos de página são mantidos e você pode desfazer esta ação.</string>
     <string name="editor_clear_layer">Limpar camada</string>
     <string name="editor_lasso_smart">Laço inteligente</string>
-    <string name="editor_lasso_freehand">À mão livre</string>
+    <string name="editor_lasso_freehand">Área exata</string>
     <string name="editor_lasso_rectangle">Retângulo</string>
     <string name="editor_select_all">Selecionar tudo</string>
     <string name="editor_lasso_auto_switch">Voltar à caneta</string>
@@ -308,7 +308,7 @@
     <string name="editor_chip_filled">Preenchida</string>
     <string name="editor_chip_outline">Contorno</string>
     <string name="editor_chip_rectangle_selection">Seleção retangular</string>
-    <string name="editor_chip_freehand_lasso">Laço à mão livre</string>
+    <string name="editor_chip_freehand_lasso">Laço de área exata</string>
     <string name="editor_tool_options_description">Opções da ferramenta. Arraste para mover para outro canto</string>
     <string name="editor_clear_clipboard">Limpar área de transferência</string>
     <string name="editor_card_date">Marcador de data</string>

@@ -308,7 +308,7 @@ internal fun NotebookEditor(
         preferences.edit().putBoolean("holdForShapes", holdForShapes).putBoolean("straightHighlighter", straightHighlighter).apply()
     }
     var autoReturnToPen by remember { mutableStateOf(preferences.getBoolean("autoReturnToPen", false)) }
-    var lassoKind by remember { mutableStateOf(LassoKind.Freeform) }
+    var lassoKind by remember { mutableStateOf(LassoKind.saved(preferences)) }
     var lassoAutoSwitch by remember { mutableStateOf(false) }
     var shapeFilled by remember { mutableStateOf(preferences.getBoolean("shapeFilled", false)) }
     var shapeFillColor by remember { mutableIntStateOf(preferences.getInt("shapeFillColor", 0xFFE5EFEC.toInt())) }
@@ -1587,7 +1587,7 @@ internal fun NotebookEditor(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             LassoKind.entries.forEach { kind -> DrawingChoice(when (kind) { LassoKind.Smart -> stringResource(R.string.editor_lasso_smart); LassoKind.Freeform -> stringResource(R.string.editor_lasso_freehand); LassoKind.Rectangle -> stringResource(R.string.editor_lasso_rectangle) }, kind == lassoKind, {
-                                canvas?.flushInput(); lassoKind = kind; mode = CanvasMode.Lasso; selectedIds = emptySet(); sheet = null
+                                canvas?.flushInput(); lassoKind = kind; kind.save(preferences); mode = CanvasMode.Lasso; selectedIds = emptySet(); sheet = null
                             }, Modifier.weight(1f), tag = when (kind) { LassoKind.Smart -> "Smart lasso"; LassoKind.Freeform -> "Freehand"; LassoKind.Rectangle -> "Rectangle" }) { InkSymbol(if (kind == LassoKind.Rectangle) InkIcon.RectangleSelect else InkIcon.Lasso) } }
                         }
                         ToolAction(InkIcon.Layers, stringResource(R.string.editor_select_all)) {
@@ -1930,7 +1930,7 @@ internal fun NotebookEditor(
         // Last in the order it stands at the foot, where it never scrolls away; moved up, it goes with the others.
         val hideAtFoot = railOrder.lastOrNull() == HideTools && HideTools in toolbarTools
         val items = railItems(all = false).filterNot { hideAtFoot && it.id == HideTools }
-        Column(Modifier.width(57.dp).fillMaxHeight().background(FolioColors.Surface)) {
+        Column(Modifier.width(RailWidth).fillMaxHeight().background(FolioColors.Surface)) {
             ReorderableRail(railOrder, items, { railOrder = it }, { saveRailOrder(preferences, railOrder) }) {
                 InkRailButton(InkIcon.ToolCase, stringResource(R.string.editor_all_tools_short), { openToolPanel("all tools") }, sheet == "all tools", tag = "rail-tools")
                 if (hideAtFoot) FoldRail(railOnRight, railFold)
@@ -2087,6 +2087,7 @@ internal fun NotebookEditor(
                                                 if (model.id == page.id) applyPage(changed) else replacePage(changed)
                                                 if (model.id != page.id) { touchedPage = index; pageIndex = index }
                                             },
+                                            onStrokesCut = { beautifyHandled += it },
                                             onSelection = { ids ->
                                                 if (ids.isNotEmpty()) { touchedPage = index; pageIndex = index }
                                                 selectedIds = ids
@@ -2204,6 +2205,7 @@ internal fun NotebookEditor(
                                         view.onCoverRefused = { message = resources.getString(R.string.editor_error_choose_layer) }
                                         // Live erasing and drags are published once at gesture completion.
                                         if (!view.hasPendingEdits) { view.texts = page.texts; view.images = page.images; view.blocks = page.blocks; view.strokes = page.strokes }
+                                        view.onStrokesCut = { beautifyHandled += it }
                                         view.selectedStrokeIds = selectedIds; view.onSelectionChanged = { ids ->
                                             selectedIds = ids
                                             if (ids.isEmpty() && mode == CanvasMode.MoveSelection) mode = CanvasMode.Lasso
@@ -2578,6 +2580,7 @@ private fun NotebookPageCanvas(
     onCanvas: (InkCanvasView) -> Unit,
     onPageChange: (NotebookPage) -> Unit,
     onSelection: (Set<String>) -> Unit,
+    onStrokesCut: (List<String>) -> Unit,
     onObjectSelection: (String?, Boolean) -> Unit,
     /** Scroll layout's shared zoom: (page height / width, zoom, horizontal offset), or null for a page with its own zoom. */
     documentViewport: Triple<Float, Float, Float>? = null,
@@ -2638,7 +2641,7 @@ private fun NotebookPageCanvas(
                 view.onVerticalFingerScrollEnd = onVerticalFingerScrollEnd
                 if (!view.hasPendingEdits) { view.texts = model.texts; view.images = model.images; view.blocks = model.blocks; view.strokes = model.strokes }
                 view.selectedStrokeIds = selectedIds
-                view.onSelectionChanged = { onSelection(it) }
+                view.onStrokesCut = onStrokesCut; view.onSelectionChanged = { onSelection(it) }
                 view.onZoomChanged = { onZoom(view, it) }
                 view.studying = studying; view.revealedCovers = revealedCovers; view.onCoverTapped = onCoverTapped; view.onCoverRefused = onCoverRefused; view.currentCover = currentCover; view.drawingScale = drawingScale
             },

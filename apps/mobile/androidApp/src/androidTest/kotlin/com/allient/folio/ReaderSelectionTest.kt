@@ -30,6 +30,31 @@ class ReaderSelectionTest {
         assertEquals(listOf("highlight", "underline"), overlappingPdfMarks(selection, marks).map { it.id })
     }
 
+    /** A PDF that places its letters one by one, as justified books do: whole words, and one even band per line. */
+    @Test fun aRangeTakesWholeWordsAndOneBandPerLine() {
+        val file = File.createTempFile("letters-", ".pdf", InstrumentationRegistry.getInstrumentation().targetContext.cacheDir)
+        val document = PdfDocument()
+        val lines = listOf("The markets have undergone a paradigm", "shift and have migrated in just a few")
+        try {
+            val page = document.startPage(PdfDocument.PageInfo.Builder(600, 900, 1).create())
+            val paint = Paint().apply { textSize = 24f }
+            lines.forEachIndexed { row, line -> var x = 40f; line.forEach { page.canvas.drawText(it.toString(), x, 180f + row * 34, paint); x += paint.measureText(it.toString()) + .6f } }
+            document.finishPage(page)
+            file.outputStream().use(document::writeTo)
+        } finally { document.close() }
+        try { PdfReaderSession(file).use { session ->
+            val (first, second) = session.textLines(0).map { it.bounds }
+            fun at(line: RectF, part: Float) = android.graphics.PointF(line.left + line.width() * part, line.centerY())
+            val selection = session.select(0, at(first, .55f), at(second, .33f))!! // Inside "undergone" and "have".
+            assertEquals("undergone a paradigm shift and have", selection.text.replace(Regex("\\s+"), " ").trim())
+            assertEquals("One band per line", 2, session.project(0, selection.anchor).size)
+            val beyond = session.select(0, at(first, .55f), android.graphics.PointF(.99f, first.centerY()))!!
+            assertEquals("A finger past the end of the line keeps it", "undergone a paradigm", beyond.text.replace(Regex("\\s+"), " ").trim())
+            val letters = org.json.JSONArray((0 until 4).map { org.json.JSONArray(listOf(40 + it * 12, 700, 50 + it * 12, 680 + it % 2 * 4)) })
+            assertEquals("Marks made before are one band too", 1, session.project(0, org.json.JSONObject().put("page", 0).put("rects", letters).toString()).size)
+        } } finally { file.delete() }
+    }
+
     @Test fun holdThenDragSelectsTextWithoutTurningOrPanningThePage() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val file = File.createTempFile("selection-", ".pdf", instrumentation.targetContext.cacheDir)

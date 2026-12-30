@@ -43,10 +43,10 @@ internal class PartsReading(private val settings: SharedPreferences, private val
     /** The steps of [page], inside [crop] or else its content; empty until the page has been measured. */
     fun steps(session: PdfReaderSession, page: Int, crop: RectF?): List<PartStep> {
         val division = parts ?: return emptyList()
-        val frame = crop ?: session.knownContentBounds(page) ?: return emptyList()
+        val frame = division.areaOn(page) ?: (crop ?: session.knownContentBounds(page))?.toPartBox() ?: return emptyList()
         val aspect = session.knownAspect(page) ?: return emptyList()
         if (viewAspect <= 0f) return emptyList()
-        return division.steps(PartBox(frame.left, frame.top, frame.right, frame.bottom), aspect, viewAspect)
+        return division.steps(frame, aspect, viewAspect)
     }
 
     private fun placeOn(page: Int) = places.part.takeIf { it.page == page } ?: PartPlace(page)
@@ -76,4 +76,5 @@ internal class PartsReading(private val settings: SharedPreferences, private val
     }
 }
 
+internal fun RectF.toPartBox() = PartBox(left, top, right, bottom)
 internal fun PartBox.toRectF() = RectF(left, top, right, bottom)

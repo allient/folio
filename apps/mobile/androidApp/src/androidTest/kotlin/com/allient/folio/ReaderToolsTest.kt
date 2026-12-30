@@ -51,6 +51,7 @@ class ReaderToolsTest {
 
     @Test fun anEpubHasABarOfItsOwnWithoutPens() = reading(epub()) {
         for (tool in listOf("reader-notebook", "reader-note", "reader-listen")) await("$tool shows") { shown(tool) }
+        assertTrue("Books and Export are in More", !shown("reader-doc") && !shown("reader-export"))
         assertTrue("An EPUB page has no pens", !shown("reader-read") && !shown("reader-select"))
     }
 
@@ -81,6 +82,7 @@ class ReaderToolsTest {
                 selectWord(); picture("bar")
                 click("reader-selection-translate")
                 await("The window opens for English to Spanish") { any { "Translate from: English" in "${it.contentDescription}" } && any { "Translate to: Español" in "${it.contentDescription}" } }
+                assertTrue("It says that it found the language itself", any { "English (detected)" in "${it.contentDescription}" })
                 await("It is translated, or the model is offered") { shown("translation-result") || shown("translation-download") }
                 picture("before")
                 val load = InstrumentationRegistry.getArguments().getString("download") == "true" && shown("translation-download")
@@ -134,6 +136,25 @@ class ReaderToolsTest {
             await("It is kept, and the cover stays") { marks().single().let { it.link == "https://example.com" && it.markStyle == MarkStyle.Cover } }
             await("The bar offers it") { shown("reader-selection-open-link") }; picture("link-${book.format}")
             click("reader-selection-remove-marks"); await("It is taken off") { marks().isEmpty() }
+        } finally { store.close() }
+    }
+
+    @Test fun aNoteOfAPdfIsReadWhereItStands() = noteOf(printed("The house stands beside the water and the old garden."))
+
+    @Test fun aNoteOfAnEpubIsReadWhereItStands() = noteOf(epub((1..60).joinToString(" ", "<p>", "</p>") { "Everysentencewithnumber$it sayssomethingdifferent$it aboutwhatstands$it writtenhere$it." }))
+
+    /** The passage gets a bubble; a tap shows what was written, over the bar. */
+    private fun noteOf(file: File) = reading(file) { book ->
+        val store = ReaderStore(context)
+        try {
+            selectWord(); click("reader-selection-add-note")
+            await("The note is written") { any { it.isEditable && it.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, android.os.Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "Ask about this") }) } }
+            Thread.sleep(300)
+            any { node -> (node.text?.toString() == context.getString(R.string.reader_save_note)).also { if (it) (if (node.isClickable) node else node.parent).performAction(AccessibilityNodeInfo.ACTION_CLICK) } }
+            await("It is kept") { runBlocking { store.annotations(book.id) }.singleOrNull()?.note == "Ask about this" }
+            Thread.sleep(900); assertTrue("Only the bubble", !shown("reader-selection-note")); picture("bubble-${book.format}")
+            tapWord(); await("The note shows") { shown("reader-selection-note") && any { it.text?.toString() == "Ask about this" } }; picture("note-${book.format}")
+            click("reader-selection-note"); await("A tap on it edits it") { any { it.isEditable && it.text?.toString() == "Ask about this" } }
         } finally { store.close() }
     }
 

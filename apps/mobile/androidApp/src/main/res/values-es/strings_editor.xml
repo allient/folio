@@ -83,7 +83,7 @@
     <string name="editor_clear_layers_detail">Se quitarán la escritura a mano, el texto y las imágenes. Las plantillas de página se conservan y puedes deshacer esta acción.</string>
     <string name="editor_clear_layer">Borrar capa</string>
     <string name="editor_lasso_smart">Lazo inteligente</string>
-    <string name="editor_lasso_freehand">A mano alzada</string>
+    <string name="editor_lasso_freehand">Área exacta</string>
     <string name="editor_lasso_rectangle">Rectángulo</string>
     <string name="editor_select_all">Seleccionar todo</string>
     <string name="editor_lasso_auto_switch">Volver a la pluma</string>
@@ -308,7 +308,7 @@
     <string name="editor_chip_filled">Con relleno</string>
     <string name="editor_chip_outline">Contorno</string>
     <string name="editor_chip_rectangle_selection">Selección rectangular</string>
-    <string name="editor_chip_freehand_lasso">Lazo a mano alzada</string>
+    <string name="editor_chip_freehand_lasso">Lazo de área exacta</string>
     <string name="editor_tool_options_description">Opciones de la herramienta. Arrastra para moverlas a otra esquina</string>
     <string name="editor_clear_clipboard">Vaciar portapapeles</string>
     <string name="editor_card_date">Marca de fecha</string>

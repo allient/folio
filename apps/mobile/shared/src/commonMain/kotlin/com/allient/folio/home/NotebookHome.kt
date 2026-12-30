@@ -56,6 +56,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.allient.folio.InfinitePaper
@@ -99,7 +100,7 @@ internal enum class Symbol(val icon: ImageVector) {
     ImportBook(FolioIcons.Book), ImportAsNotebook(FolioIcons.Import), ImportBackup(FolioIcons.Backup), FolioDrop(Lucide.MonitorSmartphone), Cover(Lucide.BookImage),
 }
 /** The screens that keep the tabs beside or under them. */
-private val mainScreens = setOf("home", "search", "today", "trash", "preferences", "about")
+private val mainScreens = setOf("home", "search", "today", "trash", "backups", "preferences", "about")
 private val segments = listOf("all" to Res.string.home_segment_all, "notes" to Res.string.home_segment_notes, "canvas" to Res.string.home_segment_canvas, "books" to Res.string.home_segment_books)
 
 private sealed interface Entry { val key: String; val title get() = ""; val changed get() = 0L; val created get() = 0L; val opened get() = 0L; val type get() = "" }
@@ -139,6 +140,8 @@ fun NotebookHome(
     onCopy: (String) -> Unit,
     onExport: (String, String) -> Unit,
     onOpenSettings: () -> Unit = {},
+    /** The backup page as a tab of its own, given the room its end needs; without it (iPad) [onOpenSettings] opens the page. */
+    backups: (@Composable (Dp) -> Unit)? = null,
     /** Whether the host has an app lock to switch on (not on iPad). */
     canLock: Boolean = false,
     /** Opens the host's pen pressure settings; the Preferences screen hides the row when null. */
@@ -415,7 +418,7 @@ fun NotebookHome(
         LaunchedEffect(screen, viewName, folderId, tag, segment, preferences.viewMode, bottomBar) { barScroll.show() }
         // Read only while drawing: the slide composes and lays out nothing.
         val barSlide = animateFloatAsState(if (bottomBar && barScroll.hidden) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "bar-slide")
-        val tabs = HomeTab.shown(today != null)
+        val tabs = HomeTab.shown(today != null, backups != null)
         val onTab: (HomeTab) -> Unit = { tab -> go(tab.id) }
         val currentTab = HomeTab.of(screen, favorites)
         CompositionLocalProvider(LocalRail provides railShown) {
@@ -424,7 +427,8 @@ fun NotebookHome(
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 if (screen == "home" && !rail) banner?.invoke()
                 Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(barScroll)) {
-                when (if (screen == "today" && today == null) "home" else screen) {
+                when (if (screen == "today" && today == null || screen == "backups" && backups == null) "home" else screen) {
+                    "backups" -> backups?.invoke(bottomSpace)
                     "today" -> if (today != null) TodayScreen(today, liveNotes, liveBooks, folders, thumbnail, bookCover,
                         onExam = { id, day -> onSettingsChange(settings.copy(folders = settings.folders.map { if (it.id == id) it.copy(exam = day) else it })) },
                         bottomSpace = bottomSpace)
@@ -485,7 +489,7 @@ fun NotebookHome(
                             else -> settings.folders.firstOrNull { it.id == item.id }?.let { FolderArtwork(it.color, it.style, Modifier.fillMaxWidth(.85f).aspectRatio(1.35f)) }
                         }
                     }, onBack = { changeScreen("home") }, onRestore = { onRestore(it.kind, it.id) }, onDelete = { onDeleteForever(it.kind, setOf(it.id)) }, onEmpty = onEmptyTrash, bottomSpace = bottomSpace)
-                    "preferences" -> PreferencesScreen(preferences, onPreferencesChange, version = appVersion, onOpenAbout = { changeScreen("about") }, bottomSpace = bottomSpace, onOpenBackup = onOpenSettings, onOpenFolderSync = onOpenFolderSync, canLock = canLock, onOpenPen = onOpenPenSettings, onOpenComputer = onOpenComputer, onOpenBrowser = onOpenBrowser, colourPicker = coverPicker)
+                    "preferences" -> PreferencesScreen(preferences, onPreferencesChange, version = appVersion, onOpenAbout = { changeScreen("about") }, bottomSpace = bottomSpace, onOpenBackup = if (backups != null) ({ go("backups") }) else onOpenSettings, onOpenFolderSync = onOpenFolderSync, canLock = canLock, onOpenPen = onOpenPenSettings, onOpenComputer = onOpenComputer, onOpenBrowser = onOpenBrowser, colourPicker = coverPicker)
                     "about" -> AboutScreen(appVersion, bottomSpace, onBack = { changeScreen("preferences") })
                     else -> Column(Modifier.fillMaxSize()) {
                         val kinds = (if (onOpenBoard != null) segments + ("boards" to Res.string.home_segment_live) else segments).map { (id, label) -> id to stringResource(label) }
@@ -554,7 +558,8 @@ fun NotebookHome(
                                             DropdownMenuItem(text = { Text(stringResource(Res.string.template_hub_title)) }, modifier = Modifier.testTag("home-template-hub"), onClick = { menu = false; changeScreen("hub") })
                                             DropdownMenuItem(text = { Text(stringResource(Res.string.home_import_document)) }, onClick = { menu = false; onImport() })
                                             DropdownMenuItem(text = { Text(stringResource(Res.string.home_export_library)) }, modifier = Modifier.testTag("home-export-library-backup"), onClick = { menu = false; onExportLibraryBackup() })
-                                            DropdownMenuItem(text = { Text(stringResource(Res.string.backup_settings_title)) }, modifier = Modifier.testTag("home-settings"), onClick = { menu = false; onOpenSettings() })
+                                            // The backup page has a tab where the host gives it.
+                                            if (backups == null) DropdownMenuItem(text = { Text(stringResource(Res.string.backup_settings_title)) }, modifier = Modifier.testTag("home-settings"), onClick = { menu = false; onOpenSettings() })
                                         }
                                         DropdownMenu(sortMenu, { sortMenu = false }, modifier = Modifier.penPressureFilter()) {
                                             Text(stringResource(Res.string.home_sort_by), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 12.sp, color = Muted)

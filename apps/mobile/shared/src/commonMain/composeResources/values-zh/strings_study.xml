@@ -2,6 +2,7 @@
 <resources>
     <string name="sidebar_today">学习</string>
     <string name="nav_library">资料库</string>
+    <string name="nav_backups">备份</string>
     <string name="nav_search">搜索</string>
     <string name="home_page_chip">第 %1$d 页</string>
     <string name="home_page_of">共 %1$d 页</string>

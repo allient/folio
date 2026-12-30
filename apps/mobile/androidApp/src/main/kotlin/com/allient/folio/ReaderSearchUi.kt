@@ -60,7 +60,9 @@ internal class BookSearch {
     private var book: String? = null
 
     /** Another book has nothing to do with what was found in the last one. */
-    fun use(id: String) { if (book != id) { book = id; close(); results = emptyList(); query = "" } }
+    fun use(id: String) { if (book != id) { book = id; clear() } }
+    /** Nothing asked and nothing found, also in the middle of a search. */
+    fun clear() { close(); results = emptyList(); query = "" }
 
     /** [find] gives what it finds to its argument, which says whether there is room for more. */
     fun start(scope: CoroutineScope, onError: (Exception) -> Unit, find: suspend (String, (List<ReaderSearchResult>) -> Boolean) -> Unit) {
@@ -81,17 +83,26 @@ internal class BookSearch {
     fun close() { open = -1; followed = -1; atFoot = false; stop() }
     /** The list was put away: nobody waits for the rest of it, unless they are going through it. */
     fun leaveList() { if (open < 0) stop() }
-    private fun stop() { runs++; job?.cancel(); job = null; searching = false }
+    /** What was found so far stays. */
+    fun stop() { runs++; job?.cancel(); job = null; searching = false }
 
     companion object { const val MOST = 300 }
 }
 
 @Composable
 internal fun ColumnScope.BookSearchPanel(search: BookSearch, onSearch: () -> Unit, onOpen: (Int) -> Unit) {
-    OutlinedTextField(search.query, { search.query = it }, Modifier.fillMaxWidth().testTag("reader-search-field"), label = { Text(stringResource(R.string.reader_search_document)) }, singleLine = true,
+    OutlinedTextField(search.query, { if (it.isEmpty()) search.clear() else search.query = it }, Modifier.fillMaxWidth().testTag("reader-search-field"), label = { Text(stringResource(R.string.reader_search_document)) }, singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-        trailingIcon = { InkToolButton(InkIcon.Search, stringResource(R.string.reader_find), onSearch, Modifier.testTag("reader-search-find"), enabled = search.query.trim().length >= 2, buttonSize = 48.dp) })
-    if (search.searching) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
+        trailingIcon = {
+            Row {
+                if (search.query.isNotEmpty()) InkToolButton(InkIcon.Close, stringResource(R.string.search_clear), search::clear, Modifier.testTag("reader-search-clear"), buttonSize = 48.dp)
+                InkToolButton(InkIcon.Search, stringResource(R.string.reader_find), onSearch, Modifier.testTag("reader-search-find"), enabled = search.query.trim().length >= 2, buttonSize = 48.dp)
+            }
+        })
+    if (search.searching) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        LinearProgressIndicator(Modifier.weight(1f))
+        TextButton(search::stop, Modifier.padding(start = 8.dp).testTag("reader-search-stop")) { Text(stringResource(R.string.timer_stop)) }
+    }
     val count = search.results.size
     if (count > 0 || search.searching) Text(if (count >= BookSearch.MOST) stringResource(R.string.reader_search_matches_capped, count, BookSearch.MOST) else pluralStringResource(R.plurals.reader_search_matches, count, count),
         Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -61,7 +61,6 @@ internal enum class InkIcon(val path: String) {
     SplitVertical("M3 3 H21 V10 H3 Z M3 14 H21 V21 H3 Z"),
     LandscapeLeft("M3 4 H21 V20 H3 Z M8 8 V16 M8 12 H17 M17 10 V14"),
     LandscapeRight("M3 4 H21 V20 H3 Z M16 8 V16 M7 12 H16 M7 10 V14"),
-    ReaderFormat("M3 21 L10 3 H14 L21 21 H17 L15 16 H9 L7 21 Z M10 12 H14 L12 6 Z"),
     ReaderScroll("M4 2 V7 Q4 9 7 9 H17 Q20 9 20 7 V2 M4 22 V17 Q4 15 7 15 H17 Q20 15 20 17 V22"),
     /** A page alone at the right, beside the place of one that is not there. */
     ReaderBookCover("M12 3 H21 V21 H12 Z M15 8 H18 M5 3 H3 V5 M3 10 V14 M3 19 V21 H5 M8 3 H9 M8 21 H9"),
@@ -155,6 +154,8 @@ internal enum class InkIcon(val path: String) {
     // Tilted paint pail with a clear open rim, handle, and falling drop.
     Fill("M16.56 8.94 L7.62 0 L6.21 1.41 L8.59 3.79 L3.44 8.94 C2.85 9.53 2.85 10.48 3.44 11.06 L8.94 16.56 C9.53 17.15 10.48 17.15 11.06 16.56 L16.56 11.06 C17.15 10.48 17.15 9.53 16.56 8.94 Z M5.21 10 L10 5.21 L14.79 10 Z M20 12 C20 12 17.5 15 17.5 16.5 C17.5 19.8 22.5 19.8 22.5 16.5 C22.5 15 20 12 20 12 Z"),
     Eyedropper("M14 3 L21 10 M16 2 L22 8 L18 12 L12 6 Z M13 7 L3 17 V21 H7 L17 11 M5 17 L7 19"),
+    /** An open book (Lucide): an eye beside pens said "show or hide". */
+    ReaderRead("M12 7 V21 M3 4 H8 L12 7 L16 4 H21 V18 H15 L12 21 L9 18 H3 Z"),
     Visibility("M2 12 C5 5 19 5 22 12 C19 19 5 19 2 12 Z M12 9 A3 3 0 1 0 12 15 A3 3 0 1 0 12 9"),
     VisibilityOff("M3 3 L21 21 M10 6 C14 5 19 7 22 12 C21 14 20 15 18 16 M6 7 C4 8 3 10 2 12 C5 18 12 20 17 18 M10 10 A3 3 0 0 0 14 14"),
     // Study: a mortarboard; covers: a dashed box with a pointer; practice: a tap; cards: a stack. Lucide draws them (see [lucide]).
@@ -196,6 +197,7 @@ internal enum class InkIcon(val path: String) {
 internal val InkIcon.lucide: ImageVector?
     get() = when (this) {
         InkIcon.Back -> FolioIcons.Back
+        InkIcon.ReaderRead -> Lucide.BookOpen
         InkIcon.Previous -> Lucide.ChevronLeft
         InkIcon.Next -> Lucide.ChevronRight
         InkIcon.Close -> FolioIcons.Close
@@ -341,6 +343,9 @@ internal val LocalRailAsIcon = androidx.compose.runtime.staticCompositionLocalOf
 /** The test tag of a rail button. Study keeps the tag it had with the old eye icon, because saved flows and tests use it. */
 private fun InkIcon.railTag() = "rail-" + if (this == InkIcon.Study) "visibilityoff" else name.lowercase(Locale.ROOT)
 
+/** How wide the tools at the side stand; a longer name is cut. */
+internal val RailWidth = 48.dp
+
 @Composable
 internal fun InkRailButton(icon: InkIcon, label: String, onClick: () -> Unit, selected: Boolean = false, tag: String = icon.railTag(),
     /** Drawn instead of [icon], such as the chosen shape. */ symbol: @Composable (Color) -> Unit = { InkSymbol(icon, color = it) }) {
@@ -351,7 +356,7 @@ internal fun InkRailButton(icon: InkIcon, label: String, onClick: () -> Unit, se
     val after = LocalAfterRailTool.current
     val tile = LocalRailAsTile.current
     Column(
-        Modifier.testTag(tag).then(if (tile) Modifier.fillMaxWidth().height(76.dp) else Modifier.width(56.dp).height(51.dp)).clip(RoundedCornerShape(12.dp))
+        Modifier.testTag(tag).then(if (tile) Modifier.fillMaxWidth().height(76.dp) else Modifier.width(RailWidth).height(51.dp)).clip(RoundedCornerShape(12.dp))
             .clickable(role = Role.Button) { onClick(); after() }
             .semantics(mergeDescendants = true) { contentDescription = label; this.selected = selected }
             // The mark of the chosen one keeps off the edges of its bar; the whole button takes the tap.

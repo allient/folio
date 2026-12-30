@@ -103,6 +103,8 @@ internal fun TranslationDialog(passage: String, bookId: String, bookLanguage: su
     val text = remember(passage) { translationText(passage) }
     var source by rememberSaveable { mutableStateOf<String?>(null) }
     var target by rememberSaveable { mutableStateOf<String?>(null) }
+    /** Folio told the language of the passage; false once the person said it. */
+    var detected by rememberSaveable { mutableStateOf(true) }
     var result by rememberSaveable { mutableStateOf<String?>(null) }
     var missing by remember { mutableStateOf(emptyList<String>()) }
     var problem by remember { mutableStateOf<Int?>(null) }
@@ -114,8 +116,10 @@ internal fun TranslationDialog(passage: String, bookId: String, bookLanguage: su
     LaunchedEffect(source, target, attempt) {
         try {
             val from = source ?: run {
-                val found = (if (tellsItsLanguage(text)) BookTranslator.identify(text) else null)
-                    ?: BookTranslator.known(settings.getString(SOURCE + bookId, null)) ?: BookTranslator.known(bookLanguage()) ?: BookTranslator.identify(text) ?: TranslateLanguage.ENGLISH
+                val told = if (tellsItsLanguage(text)) BookTranslator.identify(text) else null
+                val said = if (told == null) BookTranslator.known(settings.getString(SOURCE + bookId, null)) else null
+                detected = said == null
+                val found = told ?: said ?: BookTranslator.known(bookLanguage()) ?: BookTranslator.identify(text) ?: TranslateLanguage.ENGLISH
                 target = translationTarget(found, BookTranslator.known(settings.getString(TARGET, null)), BookTranslator.own())
                 source = found
                 return@LaunchedEffect
@@ -145,7 +149,7 @@ internal fun TranslationDialog(passage: String, bookId: String, bookLanguage: su
             Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        LanguageButton(source, stringResource(R.string.reader_translate_from), "translation-from", Modifier.weight(1f, fill = false), download == null) { picking = "from" }
+                        LanguageButton(source, stringResource(R.string.reader_translate_from), "translation-from", Modifier.weight(1f, fill = false), download == null, detected) { picking = "from" }
                         LucideGlyph(Lucide.ArrowRight, Modifier.padding(horizontal = 2.dp).size(18.dp), MaterialTheme.colorScheme.onSurfaceVariant)
                         LanguageButton(target, stringResource(R.string.reader_translate_to), "translation-to", Modifier.weight(1f, fill = false), download == null) { picking = "to" }
                     }
@@ -199,18 +203,21 @@ internal fun TranslationDialog(passage: String, bookId: String, bookLanguage: su
     }
     picking?.let { side ->
         val own = remember { (listOfNotNull(source, target) + BookTranslator.own()).distinct() }
-        LanguagePickerDialog((if (side == "from") source else target).orEmpty(), own, { tag ->
+        LanguagePickerDialog((if (side == "from") source.takeIf { !detected } else target).orEmpty(), own, { tag ->
             picking = null
-            if (side == "from") { source = tag; settings.edit().putString(SOURCE + bookId, tag).apply() }
+            if (side == "from") { source = tag; detected = false; settings.edit().putString(SOURCE + bookId, tag).apply() }
             else { target = tag; settings.edit().putString(TARGET, tag).apply() }
             again()
-        }, { picking = null }, all = BookTranslator.languages)
+        }, { picking = null }, noneLabel = if (side == "from") stringResource(R.string.reader_translate_auto) else null, onNone = {
+            picking = null; source = null; settings.edit().remove(SOURCE + bookId).apply()
+            again()
+        }, all = BookTranslator.languages)
     }
 }
 
 @Composable
-private fun LanguageButton(tag: String?, label: String, id: String, modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
-    val name = tag?.let { BookTranslator.nativeName(it) } ?: "\u2026"
+private fun LanguageButton(tag: String?, label: String, id: String, modifier: Modifier, enabled: Boolean, detected: Boolean = false, onClick: () -> Unit) {
+    val name = tag?.let { BookTranslator.nativeName(it) }?.let { if (detected) stringResource(R.string.tools_hw_detected, it) else it } ?: "\u2026"
     TextButton(onClick, modifier.heightIn(min = 48.dp).testTag(id).semantics { contentDescription = "$label: $name" }, enabled = enabled) {
         Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp)
     }

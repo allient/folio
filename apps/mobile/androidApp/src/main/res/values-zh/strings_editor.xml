@@ -83,7 +83,7 @@
     <string name="editor_clear_layers_detail">手写内容、文本和图片将被移除。页面模板会保留，此操作可以撤销。</string>
     <string name="editor_clear_layer">清除图层</string>
     <string name="editor_lasso_smart">智能套索</string>
-    <string name="editor_lasso_freehand">自由形状</string>
+    <string name="editor_lasso_freehand">精确区域</string>
     <string name="editor_lasso_rectangle">矩形</string>
     <string name="editor_select_all">全选</string>
     <string name="editor_lasso_auto_switch">自动切换回笔</string>
@@ -306,7 +306,7 @@
     <string name="editor_chip_filled">填充</string>
     <string name="editor_chip_outline">轮廓</string>
     <string name="editor_chip_rectangle_selection">矩形选区</string>
-    <string name="editor_chip_freehand_lasso">自由套索</string>
+    <string name="editor_chip_freehand_lasso">精确区域套索</string>
     <string name="editor_tool_options_description">工具选项。拖动可移到其他角落</string>
     <string name="editor_clear_clipboard">清除剪贴板</string>
     <string name="editor_card_date">日期标记</string>

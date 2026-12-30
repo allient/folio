@@ -40,8 +40,8 @@ internal class PdfPageCache(val maxBytes: Int) {
 
     companion object {
         const val SHARP_CAP_BYTES = 64 * 1024 * 1024
-        /** Pages at reading size: at most 64 MB (the four pages of the single-page window, which weigh about 12 MB each with Fit Width on a tablet, or the preload window of the list) and 1/10 of the heap limit. */
-        val sharp: PdfPageCache by lazy { PdfPageCache(minOf(SHARP_CAP_BYTES.toLong(), Runtime.getRuntime().maxMemory() / 10).toInt()) }
+        /** Pages at reading size: at most 64 MB (the four pages of the single-page window, which weigh about 12 MB each with Fit Width on a tablet, or the preload window of the list) and 1/8 of the heap limit: at 1/10 a tablet with 512 MB refused the pages with wide margins, whose trimmed picture weighs 27 MB. */
+        val sharp: PdfPageCache by lazy { PdfPageCache(minOf(SHARP_CAP_BYTES.toLong(), Runtime.getRuntime().maxMemory() / 8).toInt()) }
         fun clearAll() { sharp.clear() }
 
         /** Every cached bitmap is dropped at once: used when memory is low, a page failed for lack of it, or a book closes. */

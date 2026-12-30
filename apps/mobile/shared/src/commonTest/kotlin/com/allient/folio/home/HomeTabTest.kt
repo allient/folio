@@ -9,7 +9,10 @@ import kotlin.test.assertTrue
 
 class HomeTabTest {
     @Test fun searchIsAPageAndFavoritesATab() =
-        assertEquals(listOf("home", "favorites", "today", "preferences"), HomeTab.shown(study = true).map { it.id })
+        assertEquals(listOf("home", "favorites", "today", "backups", "preferences"), HomeTab.shown(study = true, backups = true).map { it.id })
+
+    @Test fun aHostWithoutABackupPageHasNoTabForIt() =
+        assertEquals(listOf("home", "favorites", "preferences"), HomeTab.shown(study = false, backups = false).map { it.id })
 
     @Test fun aPageLightsTheTabItWasOpenedFrom() {
         for (page in listOf("home", "search", "trash")) {
@@ -17,6 +20,7 @@ class HomeTabTest {
             assertEquals(HomeTab.Favorites, HomeTab.of(page, favorites = true), page)
         }
         assertEquals(HomeTab.Preferences, HomeTab.of("about", favorites = true))
+        assertEquals(HomeTab.Backups, HomeTab.of("backups", favorites = true))
         assertEquals(HomeTab.Study, HomeTab.of("today", favorites = true))
     }
 

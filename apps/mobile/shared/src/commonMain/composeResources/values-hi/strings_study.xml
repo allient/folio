@@ -2,6 +2,7 @@
 <resources>
     <string name="sidebar_today">पढ़ाई</string>
     <string name="nav_library">लाइब्रेरी</string>
+    <string name="nav_backups">बैकअप</string>
     <string name="nav_search">खोजें</string>
     <string name="home_page_chip">पेज %1$d</string>
     <string name="home_page_of">/ %1$d</string>
