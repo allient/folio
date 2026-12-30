@@ -47,7 +47,9 @@ internal object ReaderExport {
                     require(index in 0 until document.numberOfPages) { "Invalid annotation page" }
                     val page = document.getPage(index)
                     var inkStroke:FloatArray?=null;var inkWidth=0f
-                    val rgb = PDColor(floatArrayOf((a.color shr 16 and 255)/255f,(a.color shr 8 and 255)/255f,(a.color and 255)/255f),PDDeviceRGB.INSTANCE)
+                    // A PDF has no mark that hides or recolours its words, and a dark highlight would make them unreadable: those are written as a pale one.
+                    val color = if (a.markStyle == MarkStyle.Inverse || a.markStyle == MarkStyle.Cover) androidx.core.graphics.ColorUtils.blendARGB(a.color, 0xFFFFFFFF.toInt(), .7f) else a.color
+                    val rgb = PDColor(floatArrayOf((color shr 16 and 255)/255f,(color shr 8 and 255)/255f,(color and 255)/255f),PDDeviceRGB.INSTANCE)
                     val annotation: PDAnnotation = when(a.kind) {
                         AnnotationKind.HIGHLIGHT, AnnotationKind.UNDERLINE -> {
                             val boxes=anchor.optJSONArray("rects") ?: return@forEach

@@ -84,6 +84,12 @@ internal class SpokenEpub(private val publication: Publication, private val star
     }
 }
 
+/** A passage alone, as part [at] of its book. */
+internal class SpokenPassage(private val whole: SpokenBook, private val at: Int, private val lines: List<SpokenLine>) : SpokenBook {
+    override val language: String? get() = whole.language
+    override suspend fun part(index: Int): List<SpokenLine>? = lines.takeIf { index == at }
+}
+
 /**
  * Reads a book aloud with the voices installed on the device. Only offline voices are used, so the words of a book never
  * leave it: a voice that needs the network is never picked, even when it is the only one for the language.
@@ -106,6 +112,10 @@ internal class ReadAloud(context: Context, private val scope: CoroutineScope) {
     var playing by mutableStateOf(false); private set
     var line by mutableStateOf<SpokenLine?>(null); private set
     var problem by mutableStateOf<Problem?>(null); private set
+    /** A passage has been read to its end; [goOn] reads the book from there. */
+    var passageRead by mutableStateOf(false); private set
+    private var passage = ""
+    private var whole: SpokenBook? = null
     var speed by mutableFloatStateOf(settings.getFloat("readAloudSpeed", 1f)); private set
     /** The language a missing voice was looked for in. */
     var language by mutableStateOf(""); private set
@@ -118,13 +128,24 @@ internal class ReadAloud(context: Context, private val scope: CoroutineScope) {
     }
     private val focusChange = AudioManager.OnAudioFocusChangeListener { change -> if (change < 0) scope.launch { pause() } }
 
-    fun start(source: SpokenBook, part: Int) {
+    /** Reads from [part] on, after the words of [after] when they are given. */
+    fun start(source: SpokenBook, part: Int, after: String = "") {
         close(); book = source; open = true; playing = true
         job = scope.launch {
             if (!prepare(source, part)) return@launch
-            enter(part, first = true)
+            val next = if (after.isEmpty()) 0 else source.part(part)?.let { found -> afterPassage(found.map { it.text }, after) to found.size }?.let { (at, size) -> if (at < size) at else -1 } ?: 0
+            if (next < 0) enter(part + 1, first = true) else enter(part, first = true, from = next)
         }
     }
+
+    /** Reads only the words of [text], which stand in [part] of [source] at [anchor] or [locator]. */
+    fun startPassage(source: SpokenBook, part: Int, text: String, anchor: String? = null, locator: Locator? = null) {
+        val lines = SpokenText.sentences(text).map { SpokenLine(it.text, part, anchor, locator) }
+        start(SpokenPassage(source, part, lines), part)
+        whole = source; passage = text
+    }
+
+    fun goOn() { val source = whole ?: return; val part = lines.getOrNull(at)?.part ?: return; start(source, part, passage) }
 
     /** The voice for the book's language. False when there is none, which [problem] then says. */
     private suspend fun prepare(source: SpokenBook, part: Int): Boolean {
@@ -147,13 +168,13 @@ internal class ReadAloud(context: Context, private val scope: CoroutineScope) {
     private fun fail(what: Problem) { problem = what; playing = false; line = null }
 
     /** Goes to a part, over those with nothing to read, and speaks its first sentence (its last one going back). */
-    private suspend fun enter(part: Int, first: Boolean, last: Boolean = false) {
+    private suspend fun enter(part: Int, first: Boolean, last: Boolean = false, from: Int = 0) {
         val source = book ?: return
         var index = part
         while (true) {
             val found = source.part(index)
-            if (found == null) { if (first && line == null) fail(Problem.NoText) else { pause(); if (!last) at = lines.lastIndex.coerceAtLeast(0) }; return }
-            if (found.isNotEmpty()) { lines = found; at = if (last) found.lastIndex else 0; break }
+            if (found == null) { if (first && line == null) fail(Problem.NoText) else { pause(); if (!last && whole != null) passageRead = true; if (!last) at = lines.lastIndex.coerceAtLeast(0) }; return }
+            if (found.isNotEmpty()) { lines = found; at = if (last) found.lastIndex else if (index == part) from.coerceIn(found.indices) else 0; break }
             index += if (last) -1 else 1
         }
         speak()
@@ -161,7 +182,7 @@ internal class ReadAloud(context: Context, private val scope: CoroutineScope) {
 
     private fun speak() {
         val now = lines.getOrNull(at) ?: return
-        line = now
+        line = now; passageRead = false
         if (!playing) return
         if (!takeFocus()) { playing = false; return }
         if (engine?.speak(now.text, TextToSpeech.QUEUE_FLUSH, null, "${++utterance}") != TextToSpeech.SUCCESS) pause()
@@ -188,7 +209,7 @@ internal class ReadAloud(context: Context, private val scope: CoroutineScope) {
     fun close() {
         open = false; playing = false; job?.cancel(); utterance++
         engine?.let { it.stop(); it.shutdown() }; engine = null
-        book = null; lines = emptyList(); at = 0; line = null; problem = null; giveFocus()
+        book = null; lines = emptyList(); at = 0; line = null; problem = null; passageRead = false; whole = null; passage = ""; giveFocus()
     }
 
     private val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
@@ -233,10 +254,11 @@ internal fun ReadAloudBar(voice: ReadAloud, onVoices: () -> Unit, modifier: Modi
             if (problem == ReadAloud.Problem.NoVoice) TextButton(onVoices, Modifier.testTag("read-aloud-voices")) { Text(stringResource(R.string.read_aloud_voices)) }
             InkToolButton(InkIcon.Close, stringResource(R.string.read_aloud_close), voice::close, Modifier.testTag("read-aloud-close"), buttonSize = 48.dp)
         } else Row(Modifier.padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            InkToolButton(InkIcon.Previous, stringResource(R.string.read_aloud_back), { voice.step(-1) }, Modifier.testTag("read-aloud-back"), enabled = voice.line != null, buttonSize = 48.dp)
+            if (voice.passageRead) TextButton(voice::goOn, Modifier.height(48.dp).testTag("read-aloud-go-on")) { Text(stringResource(R.string.read_aloud_go_on)) }
+            else InkToolButton(InkIcon.Previous, stringResource(R.string.read_aloud_back), { voice.step(-1) }, Modifier.testTag("read-aloud-back"), enabled = voice.line != null, buttonSize = 48.dp)
             InkToolButton(if (voice.playing) InkIcon.Pause else InkIcon.Play, stringResource(if (voice.playing) R.string.editor_pause else R.string.editor_play), voice::toggle,
                 Modifier.testTag("read-aloud-play"), buttonSize = 48.dp)
-            InkToolButton(InkIcon.Next, stringResource(R.string.read_aloud_next), { voice.step(1) }, Modifier.testTag("read-aloud-next"), enabled = voice.line != null, buttonSize = 48.dp)
+            InkToolButton(InkIcon.Next, stringResource(R.string.read_aloud_next), { voice.step(1) }, Modifier.testTag("read-aloud-next"), enabled = voice.line != null && !voice.passageRead, buttonSize = 48.dp)
             SpeedButton(voice.speed, voice::faster, "read-aloud-speed")
             InkToolButton(InkIcon.Close, stringResource(R.string.read_aloud_close), voice::close, Modifier.testTag("read-aloud-close"), buttonSize = 48.dp)
         }

@@ -106,8 +106,9 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Open PDF and EPUB books, from the library or from other apps.
 - Optional folder mosaics with note, canvas and book previews: folder options → Edit folder → Mosaic.
 - Write on PDF pages with every pen you saved in the notebook (colours and widths included), straight from the top bar with one tap. Your pens are shared between the reader and notebooks.
-- Highlight, underline, add notes and bookmarks. Long-press a word (finger or stylus) to select it and drag the large handles to extend; the selection toolbar is one small row you can drag out of the way.
-- 11 highlight colours plus a custom colour picker. Long-press a word inside a saved mark, then tap the palette button to change its type or colour (with a live preview) or delete it.
+- Highlight, underline, add notes and bookmarks. Long-press a word (finger or stylus) to select it and drag the large handles to extend; the selection toolbar can be dragged out of the way.
+- Marks as highlight, solid, wavy or dashed underline, light text on colour, or a cover that hides the words until you tap it, each with its own colour. Tap a mark to change it.
+- Listen to a passage alone, link it to a page, a website, another book or a note, make a quote card of it, or look a word up in StarDict dictionaries you add, all on the device.
 - Adjust PDF text weight, sharpness, pale backgrounds and dark tones; keep time, battery and reading position in view.
 - Dark PDF pages that keep photos and figures in their own colours (Display → Colors → Page theme → Keep picture colours).
 - Select a word and look it up with the dictionary, translator or web search app you choose.
@@ -192,7 +193,7 @@ or text notes, with side-by-side or stacked panes and saved landscape orientatio
 
 In the PDF reader your saved pens (several highlighters in different colours, pens, pencils) stand in the bar above the page: tap one to write with it (the bar stays with undo and redo, or hides if you turn on Gestures → Hide the bar while writing, and then a finger tap in the middle shows it), and tap the pen in use again for its settings (type, size, colour, pressure). **Read** (or Back) returns to reading. Pens are shared with the notebook editor. The bar also has the eraser (single strokes or the whole page), undo and redo. Nothing is drawn unless a pen is picked.
 
-In the PDF reader, hold a word and drag to select text, then drag either selection handle to adjust the passage. The selection toolbar offers highlight colors, solid/dashed/wavy underlines, notes, copy, share and Remove marks. Long-press an existing mark to edit its color or delete it. Scanned pages need OCR first.
+In the PDF reader, hold a word and drag to select text, then drag either selection handle to adjust the passage. The selection toolbar marks the passage (tap a second time on a style for its colors) and has copy, note, translate, web, listen, search, dictionary, quote card and link. Tap a mark to change or remove it. Scanned pages need OCR first.
 
 Reader Normal mode has neither fit control selected. Fit Screen and Fit Width detect the
 visible PDF content on a worker and trim blank margins (including scanned pages). Fit Screen

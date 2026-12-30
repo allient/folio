@@ -1,6 +1,6 @@
 ---
 title: Reader pens, selection and marks
-description: Writing in the PDF reader with the notebook's pens, the selection toolbar, word and stylus selection, and the highlight and underline editor.
+description: Writing in the PDF reader with the notebook's pens, the selection toolbar, word and stylus selection, marks, links, quote cards and dictionaries.
 ---
 
 The PDF reader writes and selects the way the notebook does.
@@ -31,11 +31,31 @@ The reader only draws while a pen is picked. In reading mode (no pen chosen) the
 
 - **Long press** a word (finger or stylus) to select it, then drag the handles to extend. The handles are a stem with a large dot and a 40 dp grab area. With the stylus, hold still slightly longer than with a finger, so pauses while writing do not select.
 - Touching a handle with the stylus only moves the handle; it never draws.
-- A long press never opens the mark editor. When the selection touches a saved mark, the toolbar shows a **palette** button for it.
+- A tap on a saved mark opens the same toolbar for it. A long press inside a mark selects the word, except on covered text, where it opens the toolbar of the cover.
 
 Holding a word selects it on the first try, whether or not the reader's bars show: their window covers the page, so it passes a held touch on to the page (`HeldTouch.kt`; taps and drags stay with the bars). EPUBs use the same toolbar as PDFs, straight away and while a handle is moved; Android's own selection menu is kept empty. `ReaderHoldTest` covers both formats.
 
-The selection toolbar is one compact row: grip, highlight, underline (solid, wavy or dashed), color, copy, note, **Translate with Google**, **Search the web**, a **More** menu (look up in another app, search in book, share, and remove marks when there are any) and close. In a window under 480 dp, translate and the web lead the More menu. Drag the grip to move it; it starts 40 dp clear of the selection handles. **Look up** opens the system's app picker with the dictionary, translation and web search apps on the device (`lookUpIntent`); Folio has no dictionary of its own and sends nothing itself.
+The selection toolbar has two rows, on tablets and phones alike. Drag the grip to move it; it starts 40 dp clear of the selection handles.
+
+**Marks:** highlight, underline (solid, wavy or dashed), light text on color, and cover, then remove and close.
+
+- One tap marks the passage and the toolbar stays: a tap on another style changes that mark at once, and a second tap on the style in use opens its colors. Each style remembers its own color. Selecting never marks anything by itself.
+- In a PDF the handles stay too, so the mark can be made longer or shorter.
+- **Cover** hides the words, for studying: a tap shows them, the next tap hides them again. Holding it opens the toolbar.
+
+**Actions:** copy, note, translate, web, listen, search in the book, dictionary, quote card and link.
+
+- **Listen** reads only the passage, with an offline voice as always. When it ends, **Continue** goes on with the book from there.
+- **Link** ties the passage to a page of the book, a website, another book or a note. An unmarked passage gets a line under it. The link then stands on top of the mark's toolbar: a tap opens it, books and notes beside the page and websites in the mini browser.
+- **Quote card** draws the passage as a picture in five designs, with the book's cover, title and author on or off, to save or share. The passage can be shared as text there too.
+
+### Dictionaries
+
+**Dictionary** looks a word up without a connection, in dictionaries you add. Folio brings none: choose **Add dictionary** and a StarDict dictionary, as a ZIP or as its `.ifo`, `.idx` and `.dict` (or `.dict.dz`) files together. Free ones exist for many languages. Archives in other formats (`.tar.bz2`, `.7z`) must be unpacked first. English word endings are tried too (*studies* finds *study*). The speaker says the word, and **Another app** hands it to a dictionary app on the device. Dictionaries are not part of backups.
+
+### How marks are kept
+
+A mark keeps its look in optional fields of its anchor, written only when set: `underlineStyle` (`wavy`, `dashed`), `markStyle` (`inverse`, `cover`) and `link` (`page:4`, `book:…`, `note:…` or a web address; anything else is ignored, `PassageLink`). Versions that do not know `markStyle` show a highlight. An exported PDF has no such marks, so both are written as a pale highlight that leaves the words readable. Code: `ReaderMarkStyles.kt` (styles, and their drawing in EPUBs), `ReaderPassage.kt`, `ReaderCard.kt`, `StarDictionaries.kt`.
 
 ## Translating a passage and searching the web
 
@@ -48,10 +68,6 @@ Select a word or a passage in a PDF or an EPUB, then tap **Translate with Google
 - It is a machine translation: single words can come out in the wrong sense. Google's terms ask for its badge beside every translation, the words "Translate with Google" on the button and the notice behind the info button; keep all three. The translation is powered by [Google Translate](https://cloud.google.com/translate).
 
 **Search the web** opens the same mini browser notebooks have ([The web beside a note](/features/web-and-spelling/)) beside the page, above it on an upright screen, or as a small window, with the same security rules. Words chosen on a web page can be added as a reading note. A book gives a website no picture of its page and takes no pictures from it.
-
-## Highlight and underline editor
-
-Choose the type, see a live preview, pick one of 11 colors or a custom color (the notebook's color picker), then **Save** or **Delete**. The first four colors are the original palette, so existing marks keep their swatch.
 
 ## Bars and icons
 

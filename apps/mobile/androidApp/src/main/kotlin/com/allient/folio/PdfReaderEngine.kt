@@ -269,6 +269,9 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
             if (from > to) { val swap = from; from = to; to = swap }
             val count = text.textPageCountChars()
             if (from == to) {
+                // Held on the space between two words: the one before it, never both.
+                while (from > 0 && text.textPageGetUnicode(from).isWhitespace()) from--
+                to = from
                 while (from > 0 && !text.textPageGetUnicode(from - 1).isWhitespace()) from--
                 while (to + 1 < count && !text.textPageGetUnicode(to + 1).isWhitespace()) to++
             }
@@ -362,6 +365,13 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     /** Active notebook brush for new strokes; null keeps the plain [inkColor]/[inkWidth] polyline pen. Eraser styles are ignored. */
     var brush: BrushStyle? = null
     var onSelection: (PdfSelection?) -> Unit = {}
+    /** A handle was let go: the same passage, longer or shorter. */
+    var onSelectionMoved: (PdfSelection) -> Unit = { onSelection(it) }
+    /** A tap on a marked passage while reading; false leaves the tap to the page. */
+    var onMarkTap: (ReaderAnnotation) -> Boolean = { false }
+    /** Covered passages that are being shown. */
+    var openCovers: Set<String> = emptySet()
+        set(value) { if (field != value) { field = value; marksLayerFor = null; invalidate() } }
     var onSelectionBounds: (anchor: String, boundsInWindow: RectF) -> Unit = { _, _ -> }
     var onInk: (String) -> Unit = {}
     var onErase: (ReaderAnnotation) -> Unit = {}
@@ -694,7 +704,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
             updateSelection(start, start)
         }
     }
-    private fun updateSelection(from: PointF, to: PointF, publish: Boolean = false) {
+    private fun updateSelection(from: PointF, to: PointF, publish: Boolean = false, moved: Boolean = false) {
         val current = session ?: return
         val index = page
         selectionJob?.cancel()
@@ -707,7 +717,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                 preview = result.first; previewGroups = result.second
                 selectionFrom = from; selectionTo = to
                 invalidate()
-                if (publish) onSelection(preview)
+                if (publish) { val now = preview; if (moved && now != null) onSelectionMoved(now) else onSelection(now) }
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 onError(error.userMessage(resources, R.string.error_reader_select_text))
@@ -954,9 +964,25 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         marksLayer = layer; marksLayerFor = projections; marksLayerBounds.set(b); marksLayerArea.set(visible)
         return layer
     }
+    private val recolours = HashMap<Int, android.graphics.ColorMatrixColorFilter>()
+    private fun recoloured(paper: Int) = recolours.getOrPut(paper) {
+        val words = wordsOn(paper)
+        fun row(shift: Int): List<Float> { val from = (words shr shift and 255).toFloat(); val by = ((paper shr shift and 255) - from) / 255f; return listOf(.2126f * by, .7152f * by, .0722f * by, 0f, from) }
+        android.graphics.ColorMatrixColorFilter((row(16) + row(8) + row(0) + listOf(0f, 0f, 0f, 1f, 0f)).toFloatArray())
+    }
+    /** The marked passage at a point of the view or a finger's breadth from it, the nearest first and then the newest. */
+    private fun markAt(x: Float, y: Float): ReaderAnnotation? {
+        val b = bounds()
+        return projections.filter { it.annotation.id != "selection" && it.annotation.id != "read-aloud" && (it.annotation.kind == AnnotationKind.HIGHLIGHT || it.annotation.kind == AnnotationKind.UNDERLINE) }.asReversed()
+            .map { mark -> mark to (mark.groups.minOfOrNull { points ->
+                val dx = maxOf(b.left + points.minOf { it.x } * b.width() - x, 0f, x - b.left - points.maxOf { it.x } * b.width())
+                val dy = maxOf(b.top + points.minOf { it.y } * b.height() - y, 0f, y - b.top - points.maxOf { it.y } * b.height())
+                hypot(dx, dy)
+            } ?: Float.MAX_VALUE) }.minByOrNull { it.second }?.takeIf { it.second <= dp(10f) }?.first?.annotation
+    }
     private fun drawMark(canvas: Canvas, projection: Projection, b: RectF) {
         val (annotation, groups, inkWidth, brushStroke) = projection
-        if (annotation.id == "selection" && (selecting || draggingHandle >= 0)) return
+        if (annotation.id == "selection" && (selecting || draggingHandle >= 0 || annotation.color == 0)) return
         paint.color = annotation.color
         if (brushStroke != null) {
             val inkClip = canvas.save(); canvas.translate(b.left, b.top)
@@ -990,7 +1016,21 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                     }
                 }
             }
-            else { paint.alpha = 90; canvas.drawRect(annotationBounds, paint); paint.alpha = 255 }
+            else when (annotation.markStyle) {
+                MarkStyle.Cover -> {
+                    val round = dp(3f); annotationBounds.inset(-dp(2f), -dp(2f))
+                    if (annotation.id in openCovers) { paint.style = Paint.Style.STROKE; paint.strokeWidth = dp(1.5f) }
+                    canvas.drawRoundRect(annotationBounds, round, round, paint); paint.style = Paint.Style.FILL
+                }
+                MarkStyle.Inverse -> bitmap?.let { shown ->
+                    // The page once more, with its white turned to the colour and its black to the words' colour, whatever the page theme.
+                    annotationBounds.inset(-dp(2f), -dp(1.5f))
+                    val clip = canvas.save(); canvas.clipRect(annotationBounds)
+                    paint.colorFilter = recoloured(annotation.color); paint.color = Color.BLACK; drawPage(canvas, shown, b); paint.colorFilter = null
+                    canvas.restoreToCount(clip)
+                }
+                else -> { paint.alpha = 90; canvas.drawRect(annotationBounds, paint); paint.alpha = 255 }
+            }
         }
     }
     override fun onDraw(canvas: Canvas) {
@@ -1280,7 +1320,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                 if ((selecting && hypot(event.x - gestureStartX, event.y - gestureStartY) > dp(18f)) || draggingHandle >= 0) {
                     val point = normalize(event.x, event.y - if (draggingHandle >= 0) handleDrop else 0f)
                     updateSelection(if (draggingHandle == 0) point else if (draggingHandle == 1) selectionFrom else start,
-                        if (draggingHandle == 0) selectionTo else point, publish = true)
+                        if (draggingHandle == 0) selectionTo else point, publish = true, moved = draggingHandle >= 0)
                     selecting = false; draggingHandle = -1; drawing = false
                     return true
                 }
@@ -1296,7 +1336,8 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                 val held = event.eventTime - downAt >= android.view.ViewConfiguration.getLongPressTimeout()
                 val point = normalize(event.x,event.y)
                 // While writing or erasing, a short touch (the dot of an "i", a full stop) is ink, never a page tap that opens the menu or turns the page.
-                val pageTapHandled = isTap && !held && tool != "Pen" && tool != "Eraser" && tool != "Pan" && shownPart().let { shown -> pageTap(event.x, event.y, shown) }
+                val markTapped = isTap && !held && tool == "Read" && !twoFingerTurn && markAt(event.x, event.y)?.let(onMarkTap) == true
+                val pageTapHandled = markTapped || isTap && !held && tool != "Pen" && tool != "Eraser" && tool != "Pan" && shownPart().let { shown -> pageTap(event.x, event.y, shown) }
                 if (!pageTapHandled && drawing && (tool == "Select" || (gestures.clickLongPress && tool == "Read" && held && isTap))) {
                     val end = normalize(event.x,event.y); val beginning = start
                     val longPressSelect = tool == "Read" && held && isTap

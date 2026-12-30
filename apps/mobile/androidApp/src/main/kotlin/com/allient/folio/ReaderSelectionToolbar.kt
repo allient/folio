@@ -2,32 +2,47 @@ package com.allient.folio
 
 import android.app.SearchManager
 import android.content.Intent
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInteropFilter
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.BookOpen
+import androidx.compose.ui.unit.sp
+import com.composables.icons.lucide.BookA
 import com.composables.icons.lucide.GripVertical
 import com.composables.icons.lucide.Languages
+import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Palette
+import com.composables.icons.lucide.Quote
+import com.composables.icons.lucide.Unlink
 
 /**
  * Looks [text] up with the apps on the device: a dictionary, a translator or a web search. Folio has no dictionary of its
@@ -41,106 +56,107 @@ internal fun lookUpIntent(text: String, title: String): Intent {
 }
 private const val LOOK_UP_LENGTH = 200
 
+/** What can be done with a passage, beside marking it. */
+internal class PassageActions(
+    val copy: () -> Unit, val note: () -> Unit, val translate: () -> Unit, val web: () -> Unit, val listen: () -> Unit,
+    val search: () -> Unit, val lookUp: () -> Unit, val card: () -> Unit, val link: () -> Unit,
+)
+
+/** The widest the bar gets: nine places of 44 dp. On a narrow phone they share what there is. */
+internal val SelectionBarWidth = 44.dp * 9 + 8.dp
+
 /**
- * One compact row: a grip to move the bar, the marks you use most, and a menu for the rest. It stays small so the
- * selection handles around the passage remain reachable, and it can be dragged out of the way.
+ * Two rows for a passage: how it is marked, and what else to do with it. [style] is the mark it has; a tap on another
+ * changes it at once and the bar stays, a second tap on the same opens its colours. The grip moves the bar out of the way.
  */
 @Composable
 internal fun ReaderSelectionToolbar(
-    /** Room for Translate and the web on the bar; in a narrow window they lead the More menu. */
-    roomy: Boolean, color: Int, supportsLineStyles: Boolean, canRemove: Boolean, modifier: Modifier = Modifier,
-    onDrag: (Offset) -> Unit = {},
-    onEditMark: (() -> Unit)? = null,
-    onColor: (Int) -> Unit, onHighlight: () -> Unit, onUnderline: (String) -> Unit,
-    onCopy: () -> Unit, onNote: () -> Unit, onTranslate: () -> Unit, onWeb: () -> Unit, onLookUp: () -> Unit, onSearch: () -> Unit, onShare: () -> Unit,
-    onRemove: () -> Unit, onDismiss: () -> Unit,
+    style: MarkStyle?, colorOf: (MarkStyle) -> Int, onStyle: (MarkStyle) -> Unit, onColor: (MarkStyle, Int) -> Unit,
+    canRemove: Boolean, onRemove: () -> Unit, actions: PassageActions, onDrag: (Offset) -> Unit, onDismiss: () -> Unit,
+    modifier: Modifier = Modifier, linkLabel: String? = null, onOpenLink: () -> Unit = {}, onUnlink: () -> Unit = {},
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
-    var colorMenu by remember { mutableStateOf(false) }
-    var underlineMenu by remember { mutableStateOf(false) }
-    var moreMenu by remember { mutableStateOf(false) }
-    // [tag] is the English name behind the stable test tag; [label] is the translated description.
-    @Composable fun action(icon: InkIcon, label: String, tag: String, enabled: Boolean = true, action: () -> Unit) {
-        IconButton(onClick = action, enabled = enabled, modifier = Modifier.size(40.dp).testTag("reader-selection-${stableControlSlug(tag)}")
-            .semantics { contentDescription = label }) {
-            InkSymbol(icon, Modifier.size(20.dp), if (enabled) ink else ink.copy(alpha = .3f))
+    var colors by remember(style) { mutableStateOf(false) }
+    @Composable fun RowScope.place(label: String, tag: String, enabled: Boolean = true, chosen: Boolean = false, action: () -> Unit, icon: @Composable () -> Unit) =
+        Box(Modifier.weight(1f).fillMaxHeight().padding(2.dp).clip(RoundedCornerShape(10.dp)).background(if (chosen) FolioColors.Sage.copy(alpha = .16f) else Color.Transparent)
+            .clickable(enabled = enabled, role = Role.Button, onClick = action).testTag("reader-selection-$tag").semantics { contentDescription = label; if (chosen) selected = true },
+            contentAlignment = Alignment.Center) { icon() }
+    @Composable fun RowScope.symbol(icon: InkIcon, label: String, tag: String, enabled: Boolean = true, action: () -> Unit) =
+        place(label, tag, enabled, action = action) { InkSymbol(icon, Modifier.size(20.dp), if (enabled) ink else ink.copy(alpha = .3f)) }
+    @Composable fun RowScope.glyph(icon: ImageVector, label: String, tag: String, action: () -> Unit) =
+        place(label, tag, action = action) { LucideGlyph(icon, Modifier.size(20.dp), ink) }
+    Column(modifier.semantics { testTagsAsResourceId = true }.padding(4.dp)) {
+        if (linkLabel != null) {
+            Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onOpenLink, Modifier.weight(1f).testTag("reader-selection-open-link")) {
+                    LucideGlyph(Lucide.Link, Modifier.size(18.dp), MaterialTheme.colorScheme.primary)
+                    Text(linkLabel, Modifier.padding(start = 8.dp).weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp)
+                }
+                val unlink = stringResource(R.string.reader_link_remove)
+                IconButton(onUnlink, Modifier.testTag("reader-selection-unlink").semantics { contentDescription = unlink }) { LucideGlyph(Lucide.Unlink, Modifier.size(18.dp), ink) }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+        Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+            Grip(onDrag, Modifier.weight(1f).fillMaxHeight(), ink)
+            MarkStyle.entries.forEach { option ->
+                place(stringResource(option.label), if (option.kind == com.allient.folio.reader.AnnotationKind.UNDERLINE) (if (option == MarkStyle.Solid) "underline" else "${option.id}-underline") else option.id,
+                    chosen = option == style, action = { if (option == style) colors = !colors else onStyle(option) }) { MarkGlyph(option, Color(colorOf(option)), ink, Modifier.size(24.dp)) }
+            }
+            symbol(InkIcon.Trash, stringResource(R.string.reader_remove_marks), "remove-marks", canRemove, onRemove)
+            symbol(InkIcon.Close, stringResource(R.string.reader_dismiss_selection), "dismiss-selection", action = onDismiss)
+        }
+        if (colors && style != null) ReaderColors(colorOf(style), Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp).testTag("reader-selection-colors"), swatch = 34, deep = style != MarkStyle.Highlight) { onColor(style, it) }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+            symbol(InkIcon.Copy, stringResource(R.string.reader_copy), "copy", action = actions.copy)
+            symbol(InkIcon.Rename, stringResource(R.string.reader_add_note), "add-note", action = actions.note)
+            // Google asks for these words on what starts its translation.
+            glyph(Lucide.Languages, stringResource(R.string.reader_translate), "translate", actions.translate)
+            symbol(InkIcon.Globe, stringResource(R.string.web_search_web), "web", action = actions.web)
+            symbol(InkIcon.Listen, stringResource(R.string.reader_tool_listen), "listen", action = actions.listen)
+            symbol(InkIcon.Search, stringResource(R.string.reader_search_in_book), "search-in-book", action = actions.search)
+            glyph(Lucide.BookA, stringResource(R.string.reader_dictionary), "look-up", actions.lookUp)
+            glyph(Lucide.Quote, stringResource(R.string.reader_card), "card", actions.card)
+            glyph(Lucide.Link, stringResource(R.string.reader_link), "link", actions.link)
         }
     }
-    @Composable fun menuItem(icon: InkIcon, label: String, tag: String, enabled: Boolean = true, action: () -> Unit) {
-        DropdownMenuItem(text = { Text(label) }, enabled = enabled, onClick = action, modifier = Modifier.testTag("reader-selection-${stableControlSlug(tag)}"),
-            leadingIcon = { InkSymbol(icon, Modifier.size(20.dp), if (enabled) ink else ink.copy(alpha = .3f)) })
-    }
-    val moveToolbar = stringResource(R.string.reader_move_toolbar)
-    val annotationColor = stringResource(R.string.reader_annotation_color)
-    val editHighlight = stringResource(R.string.reader_edit_highlight)
-    // Google asks for these words on what starts its translation.
-    val translate = stringResource(R.string.reader_translate)
-    val web = stringResource(R.string.web_search_web)
-    Row(modifier.semantics { testTagsAsResourceId = true }.height(44.dp).padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        // The popup window moves while it is dragged, so a point measured against it shifts under the finger and the bar jumps
-        // between places. The raw screen position of each touch does not depend on the window, so deltas come from that.
-        var lastRaw by remember { mutableStateOf<Offset?>(null) }
-        Box(Modifier.width(26.dp).fillMaxHeight().testTag("reader-selection-move").semantics { contentDescription = moveToolbar }
-            .pointerInteropFilter { event ->
-                when (event.actionMasked) {
-                    android.view.MotionEvent.ACTION_DOWN -> { lastRaw = Offset(event.rawX, event.rawY); true }
-                    android.view.MotionEvent.ACTION_MOVE -> {
-                        val now = Offset(event.rawX, event.rawY)
-                        lastRaw?.let { before -> if (now != before) onDrag(now - before) }
-                        lastRaw = now; true
-                    }
-                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> { lastRaw = null; true }
-                    else -> true
-                }
-            }, contentAlignment = Alignment.Center) {
-            LucideGlyph(Lucide.GripVertical, Modifier.size(18.dp), ink.copy(alpha = .45f))
+}
+
+/**
+ * The popup window moves while it is dragged, so a point measured against it shifts under the finger and the bar jumps
+ * between places. The raw screen position of each touch does not depend on the window, so deltas come from that.
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@Composable private fun Grip(onDrag: (Offset) -> Unit, modifier: Modifier, ink: Color) {
+    val label = stringResource(R.string.reader_move_toolbar)
+    var last by remember { mutableStateOf<Offset?>(null) }
+    Box(modifier.testTag("reader-selection-move").semantics { contentDescription = label }.pointerInteropFilter { event ->
+        when (event.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> last = Offset(event.rawX, event.rawY)
+            android.view.MotionEvent.ACTION_MOVE -> { val now = Offset(event.rawX, event.rawY); last?.let { before -> if (now != before) onDrag(now - before) }; last = now }
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> last = null
         }
-        action(InkIcon.ReaderHighlight, stringResource(R.string.reader_highlight), "Highlight", action = onHighlight)
-        Box {
-            action(InkIcon.ReaderUnderline, stringResource(R.string.reader_underline), "Underline") { if (supportsLineStyles) underlineMenu = true else onUnderline("solid") }
-            DropdownMenu(underlineMenu, { underlineMenu = false }) {
-                menuItem(InkIcon.ReaderUnderline, stringResource(R.string.reader_solid_underline), "Solid underline") { underlineMenu = false; onUnderline("solid") }
-                menuItem(InkIcon.ReaderWavy, stringResource(R.string.reader_wavy_underline), "Wavy underline") { underlineMenu = false; onUnderline("wavy") }
-                menuItem(InkIcon.ReaderDashed, stringResource(R.string.reader_dashed_underline), "Dashed underline") { underlineMenu = false; onUnderline("dashed") }
-            }
+        true
+    }, contentAlignment = Alignment.Center) { LucideGlyph(Lucide.GripVertical, Modifier.size(18.dp), ink.copy(alpha = .45f)) }
+}
+
+/** An A marked the way the passage will be, in the colour it will have. */
+@Composable internal fun MarkGlyph(style: MarkStyle, color: Color, ink: Color, modifier: Modifier = Modifier) = Canvas(modifier) {
+    scale(size.width / 24f, Offset.Zero) {
+        val box = Size(20f, 20f); val at = Offset(2f, 2f); val round = CornerRadius(4f)
+        if (style.kind == com.allient.folio.reader.AnnotationKind.HIGHLIGHT) {
+            drawRoundRect(color.copy(alpha = if (style == MarkStyle.Highlight) .75f else 1f), at, box, round)
+            if (style != MarkStyle.Highlight) drawRoundRect(ink.copy(alpha = .3f), at, box, round, style = Stroke(1f))
         }
-        Box {
-            IconButton(onClick = { colorMenu = true }, modifier = Modifier.size(40.dp).testTag("reader-selection-color").semantics { contentDescription = annotationColor }) {
-                Box(Modifier.size(20.dp).background(Color(color), RoundedCornerShape(5.dp)).border(1.dp, ink.copy(alpha = .5f), RoundedCornerShape(5.dp)))
-            }
-            DropdownMenu(colorMenu, { colorMenu = false }) {
-                ReaderColors(color, Modifier.width(236.dp).padding(horizontal = 12.dp, vertical = 8.dp), swatch = 34) { onColor(it); colorMenu = false }
-            }
+        val letter = when (style) { MarkStyle.Cover -> null; MarkStyle.Inverse -> Color(wordsOn(color.value.shr(32).toInt())); MarkStyle.Highlight -> FolioColors.OnPage; else -> ink }
+        val foot = if (style.kind == com.allient.folio.reader.AnnotationKind.HIGHLIGHT) 18f else 16f
+        letter?.let { drawPath(Path().apply { moveTo(7f, foot); lineTo(12f, foot - 12f); lineTo(17f, foot); moveTo(8.8f, foot - 4f); lineTo(15.2f, foot - 4f) }, it, style = Stroke(1.7f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+        when (style) {
+            MarkStyle.Solid -> drawLine(color, Offset(4f, 21f), Offset(20f, 21f), 2.2f, StrokeCap.Round)
+            MarkStyle.Dashed -> drawLine(color, Offset(4f, 21f), Offset(20f, 21f), 2.2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 2f)))
+            MarkStyle.Wavy -> drawPath(Path().apply { moveTo(3f, 21f); for (i in 0..2) { val x = 3f + i * 6f; quadraticTo(x + 1.5f, 18f, x + 3f, 21f); quadraticTo(x + 4.5f, 24f, x + 6f, 21f) } }, color, style = Stroke(1.9f, cap = StrokeCap.Round))
+            else -> Unit
         }
-        // A long press selects a word even inside a saved mark; this opens that mark's editor (type, color, delete).
-        onEditMark?.let { edit ->
-            IconButton(onClick = edit, modifier = Modifier.size(40.dp).testTag("reader-selection-edit-mark").semantics { contentDescription = editHighlight }) {
-                LucideGlyph(Lucide.Palette, Modifier.size(20.dp), ink)
-            }
-        }
-        action(InkIcon.Copy, stringResource(R.string.reader_copy), "Copy", action = onCopy)
-        action(InkIcon.Rename, stringResource(R.string.reader_add_note), "Add note", action = onNote)
-        if (roomy) {
-            IconButton(onClick = onTranslate, modifier = Modifier.size(40.dp).testTag("reader-selection-translate").semantics { contentDescription = translate }) {
-                LucideGlyph(Lucide.Languages, Modifier.size(20.dp), ink)
-            }
-            action(InkIcon.Globe, web, "Web", action = onWeb)
-        }
-        Box {
-            action(InkIcon.More, stringResource(R.string.reader_more_selection_actions), "More selection actions") { moreMenu = true }
-            DropdownMenu(moreMenu, { moreMenu = false }) {
-                if (!roomy) {
-                    DropdownMenuItem(text = { Text(translate) }, onClick = { moreMenu = false; onTranslate() }, modifier = Modifier.testTag("reader-selection-translate"),
-                        leadingIcon = { LucideGlyph(Lucide.Languages, Modifier.size(20.dp), ink) })
-                    menuItem(InkIcon.Globe, web, "Web") { moreMenu = false; onWeb() }
-                }
-                DropdownMenuItem(text = { Text(stringResource(R.string.reader_look_up)) }, onClick = { moreMenu = false; onLookUp() }, modifier = Modifier.testTag("reader-selection-look-up"),
-                    leadingIcon = { LucideGlyph(Lucide.BookOpen, Modifier.size(20.dp), ink) })
-                menuItem(InkIcon.Search, stringResource(R.string.reader_search_in_book), "Search in book") { moreMenu = false; onSearch() }
-                menuItem(InkIcon.Share, stringResource(R.string.reader_share), "Share") { moreMenu = false; onShare() }
-                if (canRemove) menuItem(InkIcon.Trash, stringResource(R.string.reader_remove_marks), "Remove marks") { moreMenu = false; onRemove() }
-            }
-        }
-        action(InkIcon.Close, stringResource(R.string.reader_dismiss_selection), "Dismiss selection", action = onDismiss)
     }
 }

@@ -204,11 +204,6 @@ class ReaderActivity : AppCompatActivity() {
         if (pdf != null) { page = JSONObject(anchor).getInt("page").coerceIn(0,pdf!!.pageCount - 1); if (searchQuote != null && JSONObject(anchor).has("rects")) selected = PdfSelection(anchor, searchQuote) }
         else Locator.fromJSON(JSONObject(anchor))?.let { navigator?.go(it) }
     }
-    private fun saveSelection(kind: AnnotationKind, color: Int, note: String = "", underlineStyle: String = "solid") {
-        val selection = selected ?: return
-        model.annotate(kind, if (kind == AnnotationKind.UNDERLINE) JSONObject(selection.anchor).put("underlineStyle", underlineStyle).toString() else selection.anchor, selection.text, note, color)
-        selected = null; navigator?.clearSelection()
-    }
     @Composable private fun ReaderContent(web: WebPanelState) {
         val scope = rememberCoroutineScope()
         val doc = model.current
@@ -329,7 +324,6 @@ class ReaderActivity : AppCompatActivity() {
         var selectionBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
         var selectionTextBounds by remember { mutableStateOf<Pair<String, androidx.compose.ui.geometry.Rect>?>(null) }
         var tool by rememberSaveable { mutableStateOf("Read") }
-        var color by rememberSaveable { mutableIntStateOf(0xFFFFD85A.toInt()) }
         val brushState = rememberBrushPresetsState(editorPrefs)
         // Restores the reader's last pen once per loaded preset state (rotation and relaunch keep it).
         val restoredBrush = remember(brushState) { settings.getString("reader-selected-brush", null)?.let { id -> brushState.presets.firstOrNull { it.presetId == id } ?: brushes.firstOrNull { !it.eraser && it.presetId == id } }?.also { brushState.selected = it } }
@@ -388,8 +382,9 @@ class ReaderActivity : AppCompatActivity() {
         val pdfListHolder = remember { arrayOfNulls<androidx.compose.foundation.lazy.LazyListState>(1) }
         val pdfHandleHolder = remember { arrayOfNulls<FastScrollState>(1) }
         var pagesOnScreen by remember { mutableStateOf(emptyList<Int>()) }
-        var editingMark by remember { mutableStateOf<ReaderAnnotation?>(null) }
-        var markKind by remember { mutableStateOf(AnnotationKind.HIGHLIGHT) }
+        val passage = remember { PassageState() }
+        // A note opened by a link stands beside the book without becoming the book's own notebook.
+        var linkedNote by rememberSaveable { mutableStateOf<String?>(null) }
         var noteAnchor by rememberSaveable { mutableStateOf<String?>(null) }
         var noteQuote by rememberSaveable { mutableStateOf("") }
         var noteDraft by rememberSaveable { mutableStateOf("") }
@@ -430,14 +425,15 @@ class ReaderActivity : AppCompatActivity() {
         }
         val nav = navigator
         val currentLocator by produceState<Locator?>(null, nav) { nav?.currentLocator?.collect { value = it } }
-        val studyNotebook = studyNotebookId?.let { id -> notebookRepository.notebooks.firstOrNull { it.id == id && it.deletedAt == 0L } }
+        val studyNotebook = (linkedNote ?: studyNotebookId)?.let { id -> notebookRepository.notebooks.firstOrNull { it.id == id && it.deletedAt == 0L } }
         BackHandler(enabled = tool == "MarqueeCrop") { pendingCrop = ""; tool = "Read"; chromeVisible = true }
         BackHandler(enabled = selected != null) { selected = null; navigator?.clearSelection() }
         BackHandler(enabled=studyMode) { studyMode=false }
+        LaunchedEffect(studyMode) { if (!studyMode) linkedNote = null }
         BackHandler(enabled = laser.on) { laser.on = false }
         BackHandler(enabled = drawingToolbar && !studyMode) { drawingToolbar = false; drawingPopup = null; tool = "Read" }
         fun handlePageTap(x: Float, y: Float, width: Float, height: Float): Boolean {
-            if (selected != null) { selected = null; navigator?.clearSelection(); return true }
+            if (selected != null) { passage.leave(); selected = null; navigator?.clearSelection(); return true }
             if (drawingToolbar || laser.on) return false
             if (chromeVisible) {
                 // The native PDF/EPUB view fills the screen beneath the Compose controls.
@@ -462,6 +458,7 @@ class ReaderActivity : AppCompatActivity() {
             return false
         }
         fun openStudyMode() {
+            linkedNote = null
             splitContent = "Handwritten Notes"
             val source = doc ?: return
             scope.launch {
@@ -514,15 +511,36 @@ class ReaderActivity : AppCompatActivity() {
             scrubPage = page.toFloat()
             pdf?.let { model.position(JSONObject().put("page",page).toString(), if (it.pageCount <= 1) 1.0 else page.toDouble() / (it.pageCount - 1)) }
         }
-        LaunchedEffect(nav,model.annotations) {
+        LaunchedEffect(nav, model.annotations, passage.openCovers) {
             nav?.applyDecorations(model.annotations.filter { it.kind == AnnotationKind.HIGHLIGHT || it.kind == AnnotationKind.UNDERLINE }.mapNotNull { a ->
-                Locator.fromJSON(JSONObject(a.anchor))?.let { locator -> Decoration(a.id, locator, if (a.kind == AnnotationKind.UNDERLINE) Decoration.Style.Underline(a.color) else Decoration.Style.Highlight(a.color)) }
+                Locator.fromJSON(JSONObject(a.anchor))?.let { locator -> Decoration(a.id, locator, epubDecoration(a, a.id in passage.openCovers)) }
             }, "annotations")
+        }
+        fun openMark(mark: ReaderAnnotation) {
+            val words = passageOf(mark)
+            navigator?.clearSelection()
+            passage.work(words, mark); selected = words; chromeVisible = false
+        }
+        /** A tap on a mark: a covered passage is shown or hidden, any other opens the bar. */
+        fun tapMark(mark: ReaderAnnotation): Boolean {
+            if (laser.on || passage.justLeft(mark)) return false
+            if (selected != null && passage.mark(selected, model.annotations)?.id == mark.id) return false
+            if (mark.markStyle == MarkStyle.Cover) { selected = null; passage.toggleCover(mark) } else openMark(mark)
+            return true
         }
         DisposableEffect(nav) {
             val listener = object : org.readium.r2.navigator.DecorableNavigator.Listener {
                 override fun onDecorationActivated(event: org.readium.r2.navigator.DecorableNavigator.OnActivatedEvent): Boolean {
-                    panel = "Annotations"; return true
+                    val mark = model.annotations.firstOrNull { it.id == event.decoration.id } ?: return false
+                    val rect = event.rect ?: return false
+                    // The page calls this on a thread of its own.
+                    runOnUiThread {
+                        passage.tap?.cancel()
+                        val location = IntArray(2).also { nav?.view?.getLocationInWindow(it) }
+                        selectionTextBounds = passageOf(mark).anchor to androidx.compose.ui.geometry.Rect(rect.left + location[0], rect.top + location[1], rect.right + location[0], rect.bottom + location[1])
+                        tapMark(mark)
+                    }
+                    return true
                 }
             }
             nav?.addDecorationListener("annotations", listener)
@@ -534,6 +552,26 @@ class ReaderActivity : AppCompatActivity() {
         // Words chosen on a web page become a reading note on the page of the book.
         web.onText = { words, _ -> currentAnchor()?.let { editNote(it); noteDraft = words } }
         fun searchWeb(words: String) { selected = null; navigator?.clearSelection(); chromeVisible = false; panel = null; web.search(words); AppAnalytics.event("reader_passage", "kind" to "web") }
+        fun openLink(link: PassageLink) {
+            when (link) {
+                is PassageLink.Page -> {
+                    val target = link.page
+                    if (pdf != null) { selected = null; page = target.coerceIn(0, pdf!!.pageCount - 1) }
+                    else epubPositions.getOrNull(target)?.let { selected = null; navigator?.go(it) }
+                }
+                is PassageLink.Web -> when (val address = webLink(link.address)) {
+                    is WebLink.Open -> { selected = null; web.go(link.address) }
+                    is WebLink.Upgrade -> { selected = null; web.go(address.address) }
+                    else -> Unit
+                }
+                is PassageLink.Book -> if (model.documents.any { it.id == link.id && it.deletedAt == 0L }) {
+                    selected = null; splitDocumentId = link.id; splitStartPage = 0; splitContent = "Another Doc"; studyMode = true
+                }
+                is PassageLink.Note -> if (notebookRepository.notebooks.any { it.id == link.id && it.deletedAt == 0L }) {
+                    selected = null; linkedNote = link.id; splitContent = "Handwritten Notes"; studyMode = true
+                }
+            }
+        }
         fun export(kind: String) {
             AppAnalytics.event("book_exported", "format" to kind)
             if (doc == null || exporting) return
@@ -592,7 +630,7 @@ class ReaderActivity : AppCompatActivity() {
                     engineError != null -> Column(Modifier.align(Alignment.Center).padding(28.dp)) { Text(stringResource(R.string.reader_error_open_title),style=MaterialTheme.typography.titleLarge); Text(engineError.orEmpty(),Modifier.padding(top=12.dp)); TextButton(onClick={finish()}) { Text(stringResource(R.string.reader_back_to_library)) } }
                     pdf != null -> {
                         val session = pdf!!
-                        val records = model.annotations + listOfNotNull(selected?.let { ReaderAnnotation("selection",doc!!.id,AnnotationKind.HIGHLIGHT,it.anchor,color=0xFF76B9EF.toInt(),createdAt=0) },
+                        val records = model.annotations + listOfNotNull(selected?.let { ReaderAnnotation("selection",doc!!.id,AnnotationKind.HIGHLIGHT,it.anchor,color=if (passage.mark(it, model.annotations) != null) 0 else 0xFF76B9EF.toInt(),createdAt=0) },
                             voice.line?.anchor?.let { ReaderAnnotation("read-aloud", doc!!.id, AnnotationKind.HIGHLIGHT, it, color = 0xFFF2C230.toInt(), createdAt = 0) })
                         @Composable fun PdfPage(index: Int, modifier: Modifier, baseHeightPx: Float = 0f, onDocumentZoom: ((Float, Float, Float) -> Unit)? = null) {
                         val fittedContent by produceState<android.graphics.RectF?>(session.knownContentBounds(index).takeIf { pdfContentFit }, session, index, pdfContentFit) {
@@ -649,7 +687,17 @@ class ReaderActivity : AppCompatActivity() {
                             view.onSelectionBounds = { anchor, rect ->
                                 if (selected?.anchor == anchor) selectionTextBounds = anchor to androidx.compose.ui.geometry.Rect(rect.left, rect.top, rect.right, rect.bottom)
                             }
-                            view.onSelection={selection -> selected=selection; if(selection != null) chromeVisible=false; if(selection==null) { model.error=getString(R.string.reader_error_no_text); tool="Read"; chromeVisible=true }}
+                            view.openCovers = passage.openCovers
+                            view.onMarkTap = { mark -> tapMark(mark) }
+                            view.onSelectionMoved = { moved ->
+                                val mark = passage.mark(selected, model.annotations)
+                                selected = moved; chromeVisible = false
+                                if (mark != null) marked(moved, mark.documentId, mark, mark.markStyle ?: MarkStyle.Highlight, mark.color).let { model.save(it); passage.work(moved, it) }
+                            }
+                            view.onSelection={selection -> selected=selection
+                                // Words nobody can see are not selected one by one: a long press on a cover is for the cover.
+                                if (selection != null) overlappingPdfMarks(selection, model.annotations).firstOrNull { it.markStyle == MarkStyle.Cover && it.id !in passage.openCovers }?.let(::openMark)
+                                if(selection != null) chromeVisible=false; if(selection==null) { model.error=getString(R.string.reader_error_no_text); tool="Read"; chromeVisible=true }}
                             view.onInk={model.annotate(AnnotationKind.INK,it,color=penBrush.color); redoInk.clear()}; view.onError={model.error=it}
                         },modifier=modifier.clipToBounds())
                         }
@@ -808,6 +856,10 @@ class ReaderActivity : AppCompatActivity() {
                                 val words = PdfSelection(selection.locator.toJSON().toString(), selection.locator.text.highlight.orEmpty())
                                 selectionTextBounds = words.anchor to androidx.compose.ui.geometry.Rect(rect.left + location[0], rect.top + location[1], rect.right + location[0], rect.bottom + location[1])
                                 selected = words; chromeVisible = false
+                                fun near(mark: ReaderAnnotation) = Locator.fromJSON(JSONObject(mark.anchor))?.let { it.href == selection.locator.href && kotlin.math.abs((it.locations.progression ?: 0.0) - (selection.locator.locations.progression ?: 0.0)) < .02 } == true
+                                model.annotations.firstOrNull { it.markStyle == MarkStyle.Cover && it.id !in passage.openCovers && words.text.trim() in it.quote && near(it) }?.let { cover ->
+                                    selectionTextBounds = passageOf(cover).anchor to selectionTextBounds!!.second; openMark(cover)
+                                }
                             }
                             var showing: kotlinx.coroutines.Job? = null
                             fun follow(wait: Long) { showing?.cancel(); showing = scope.launch { delay(wait); showSelection() } }
@@ -816,12 +868,13 @@ class ReaderActivity : AppCompatActivity() {
                                 // Called again each time a handle is moved.
                                 override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean { menu.clear(); follow(80); return true }
                                 // A tap elsewhere ends the selection, and the toolbar with it; it stays while words are still selected.
-                                override fun onDestroyActionMode(mode: ActionMode) { if (selected != null) follow(150) }
+                                // A passage that has become a mark keeps its toolbar without them.
+                                override fun onDestroyActionMode(mode: ActionMode) { if (selected != null && passage.mark(selected, model.annotations) == null) follow(150) }
                                 override fun onActionItemClicked(mode: ActionMode, item: MenuItem) = false
                             }
                             val factory=EpubNavigatorFactory(publication!!).createFragmentFactory(
                                 initialLocator=doc?.locator?.takeIf { it.isNotBlank() }?.let { Locator.fromJSON(JSONObject(it)) },
-                                initialPreferences=preferences(),configuration=EpubNavigatorFragment.Configuration(selectionActionModeCallback=callback),
+                                initialPreferences=preferences(),configuration=EpubNavigatorFragment.Configuration(decorationTemplates=epubMarkTemplates(),selectionActionModeCallback=callback),
                                 listener=object:EpubNavigatorFragment.Listener {
                                     override fun onExternalLinkActivated(url: org.readium.r2.shared.util.AbsoluteUrl) {
                                         val uri=android.net.Uri.parse(url.toString())
@@ -860,7 +913,12 @@ class ReaderActivity : AppCompatActivity() {
                                     // Letting go after holding a word is no tap: it would end the selection it just made.
                                     // Nor is a touch that was called off, which arrives already consumed ([HeldTouch.cancel]).
                                     val held = change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis
-                                    if (!turnedPage && !held && !change.isConsumed && horizontal < 18.dp.toPx() && vertical < 18.dp.toPx() &&
+                                    val tapped = !turnedPage && !held && !change.isConsumed && horizontal < 18.dp.toPx() && vertical < 18.dp.toPx()
+                                    if (tapped && selected == null && !chromeVisible && model.annotations.any { it.kind == AnnotationKind.HIGHLIGHT || it.kind == AnnotationKind.UNDERLINE }) {
+                                        // The page itself knows whether there is a mark under the finger, and says so a moment later.
+                                        val x = down.position.x; val y = down.position.y; val width = size.width.toFloat(); val height = size.height.toFloat()
+                                        passage.tap?.cancel(); passage.tap = scope.launch { delay(220); handlePageTap(x, y, width, height) }
+                                    } else if (tapped &&
                                         handlePageTap(down.position.x, down.position.y, size.width.toFloat(), size.height.toFloat())
                                     ) change.consume()
                                     handled = true
@@ -1072,33 +1130,47 @@ class ReaderActivity : AppCompatActivity() {
                     }
                 }
                 if (textBounds != null) androidx.compose.ui.window.Popup(popupPositionProvider = positionProvider) {
-                    Surface(Modifier.widthIn(max = (readerWidth - 24.dp).coerceAtLeast(1.dp)).zIndex(2f),
-                        shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shadowElevation = 6.dp) {
-                        ReaderSelectionToolbar(readerWidth >= 480.dp, color, pdf != null, overlapping.isNotEmpty(),
-                            onEditMark = overlapping.firstOrNull()?.let { mark ->
-                                { selected = null; navigator?.clearSelection(); editingMark = mark; markKind = mark.kind; color = mark.color; chromeVisible = true }
-                            },
+                    Surface(Modifier.width(minOf(readerWidth - 24.dp, SelectionBarWidth).coerceAtLeast(1.dp)).zIndex(2f),
+                        shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shadowElevation = 6.dp) {
+                        val mark = passage.mark(selection, model.annotations)
+                        val link = mark?.link?.let(PassageLink::of)
+                        fun leave() { selected = null; navigator?.clearSelection() }
+                        fun put(changed: ReaderAnnotation) { passage.work(selection, changed); model.save(changed); navigator?.clearSelection() }
+                        // Colours are read again whenever one is chosen.
+                        var chosen by remember { mutableIntStateOf(0) }
+                        ReaderSelectionToolbar(mark?.markStyle, colorOf = { style -> chosen; if (mark != null && style == mark.markStyle) mark.color else style.color(settings) },
+                            onStyle = { style -> put(marked(selection, doc?.id.orEmpty(), mark, style, style.color(settings))) },
+                            onColor = { style, value -> style.rememberColor(settings, value); chosen++; put(marked(selection, doc?.id.orEmpty(), mark, style, value)) },
+                            canRemove = mark != null || overlapping.isNotEmpty(),
+                            onRemove = { if (mark != null) model.remove(mark) else overlapping.forEach(model::remove); leave() },
+                            actions = PassageActions(
+                                copy = {
+                                    getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(getString(R.string.reader_clip_passage), selection.text))
+                                    leave()
+                                },
+                                note = { editNote(selection.anchor, selection.text, mark) },
+                                translate = { translating = selection.text; AppAnalytics.event("reader_passage", "kind" to "translate") },
+                                web = { searchWeb(selection.text) },
+                                listen = {
+                                    AppAnalytics.event("reader_passage", "kind" to "listen")
+                                    val book = publication; val session = pdf
+                                    if (session != null) voice.startPassage(SpokenPdf(session), page, selection.text, anchor = selection.anchor)
+                                    else if (book != null) Locator.fromJSON(JSONObject(selection.anchor))?.let { voice.startPassage(SpokenEpub(book, it), 0, selection.text, locator = it) }
+                                    leave()
+                                },
+                                search = { search = selection.text.take(200); leave(); panel = "Search" },
+                                lookUp = { passage.window = "word"; AppAnalytics.event("reader_passage", "kind" to "dictionary") },
+                                card = { passage.window = "card"; AppAnalytics.event("reader_passage", "kind" to "card") },
+                                link = { passage.window = "link" },
+                            ),
                             onDrag = { delta ->
                                 val next = toolbarDrag + androidx.compose.ui.unit.IntOffset(delta.x.toInt(), delta.y.toInt())
                                 toolbarDrag = draggedToolbarPosition(toolbarGeometry.base, next, toolbarGeometry.window, toolbarGeometry.toolbar, margin) - toolbarGeometry.base
                             },
-                            onColor = { color = it }, onHighlight = { saveSelection(AnnotationKind.HIGHLIGHT, color) },
-                            onUnderline = { style -> saveSelection(AnnotationKind.UNDERLINE, color, underlineStyle = style) },
-                            onCopy = {
-                                getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(getString(R.string.reader_clip_passage), selection.text))
-                                selected = null; navigator?.clearSelection()
-                            },
-                            onNote = { editNote(selection.anchor, selection.text) },
-                            onTranslate = { translating = selection.text; AppAnalytics.event("reader_passage", "kind" to "translate") },
-                            onWeb = { searchWeb(selection.text) },
-                            onLookUp = { startActivity(lookUpIntent(selection.text, getString(R.string.reader_look_up))) },
-                            onSearch = { search = selection.text.take(200); selected = null; navigator?.clearSelection(); panel = "Search" },
-                            onShare = {
-                                val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, selection.text)
-                                startActivity(Intent.createChooser(intent, getString(R.string.reader_share_passage)))
-                            },
-                            onRemove = { overlapping.forEach(model::remove); selected = null },
-                            onDismiss = { selected = null; navigator?.clearSelection() },
+                            onDismiss = { leave() },
+                            linkLabel = link?.let { target -> linkLabel(target, { id -> model.documents.firstOrNull { it.id == id && it.deletedAt == 0L }?.title }, { id -> notebookRepository.notebooks.firstOrNull { it.id == id && it.deletedAt == 0L }?.title }) },
+                            onOpenLink = { link?.let(::openLink) },
+                            onUnlink = { mark?.let { put(marked(selection, it.documentId, it, it.markStyle ?: MarkStyle.Highlight, it.color, link = null)) } },
                         )
                     }
                 }
@@ -1570,7 +1642,7 @@ class ReaderActivity : AppCompatActivity() {
                         onNavigateNotebook={id, pageId ->
                             notebookRepository.notebooks.firstOrNull { it.id == id && it.deletedAt == 0L }?.let { target ->
                                 notebookRepository.markOpened(id, pageId)
-                                studyNotebookId = id
+                                if (linkedNote != null) linkedNote = id else studyNotebookId = id
                             }
                         },
                         onNotebookChange={changed -> notebookRepository.saveNotes(notebookRepository.notebooks.map { if(it.id==changed.id) changed else it })},
@@ -1746,9 +1818,7 @@ class ReaderActivity : AppCompatActivity() {
             }
         } }
         translating?.let { passage ->
-            TranslationDialog(passage, doc?.id.orEmpty(), bookLanguage = {
-                publication?.metadata?.languages?.firstOrNull() ?: pdf?.let { book -> withContext(Dispatchers.IO) { book.pageText(page) }.take(2_000).takeIf(::tellsItsLanguage)?.let { BookTranslator.identify(it) } }
-            }, onNote = { words -> translating = null; (selected?.anchor ?: currentAnchor())?.let { editNote(it, passage); noteDraft = words } },
+            TranslationDialog(passage, doc?.id.orEmpty(), bookLanguage = ::bookLanguage, onNote = { words -> translating = null; (selected?.anchor ?: currentAnchor())?.let { editNote(it, passage); noteDraft = words } },
                 onWeb = { translating = null; searchWeb(passage) }, onDismiss = { translating = null })
         }
         noteAnchor?.let { anchor -> AlertDialog(onDismissRequest={noteAnchor=null},title={Text(stringResource(if(editingId==null) R.string.reader_add_reading_note else R.string.reader_edit_note))},text={Column {
@@ -1757,17 +1827,33 @@ class ReaderActivity : AppCompatActivity() {
         }},confirmButton={TextButton(onClick={
             val existing=model.annotations.firstOrNull { it.id==editingId }
             if(existing!=null)model.save(existing.copy(note=noteDraft,updatedAt=System.currentTimeMillis()))
-            else model.annotate(if(noteQuote.isBlank())AnnotationKind.NOTE else AnnotationKind.HIGHLIGHT,anchor,noteQuote,noteDraft,color)
+            else model.annotate(if(noteQuote.isBlank())AnnotationKind.NOTE else AnnotationKind.HIGHLIGHT,anchor,noteQuote,noteDraft,MarkStyle.Highlight.color(settings))
             noteAnchor=null;selected=null;navigator?.clearSelection()
         },enabled=noteDraft.isNotBlank()){Text(stringResource(R.string.reader_save_note))}},dismissButton={TextButton(onClick={noteAnchor=null}){Text(stringResource(R.string.reader_cancel))}}) }
-        editingMark?.let { mark -> ReaderMarkEditor(mark, markKind, color,
-            onKind = { markKind = it }, onColor = { color = it },
-            onSave = { model.save(mark.copy(kind = markKind, color = color, updatedAt = System.currentTimeMillis())); editingMark = null },
-            onDelete = { model.remove(mark); editingMark = null }, onCancel = { editingMark = null }) }
+        PassageWindows(passage, doc)
+        if (passage.window == "word") selected?.let { words ->
+            WordDialog(words.text, bookLanguage = ::bookLanguage, onTranslate = { word -> passage.window = null; translating = word },
+                onOtherApp = { word -> startActivity(lookUpIntent(word, getString(R.string.reader_look_up))) }, onDismiss = { passage.window = null })
+        }
+        if (passage.window == "link") selected?.let { words ->
+            val mark = passage.mark(words, model.annotations)
+            LinkDialog(mark?.link?.let(PassageLink::of), pdf?.pageCount ?: epubPositions.size, model.documents.filter { it.deletedAt == 0L && it.id != doc?.id }.map { it.id to it.title },
+                notebookRepository.notebooks.filter { it.deletedAt == 0L }.sortedByDescending { it.updatedAt }.map { it.id to it.title }, onLink = { link ->
+                    val style = mark?.markStyle ?: MarkStyle.Solid
+                    val linked = marked(words, doc?.id.orEmpty(), mark, style, mark?.color ?: style.color(settings), link.stored())
+                    passage.work(words, linked); model.save(linked); navigator?.clearSelection(); passage.window = null
+                }, onDismiss = { passage.window = null })
+        }
         if(jumpDialog)AlertDialog(onDismissRequest={jumpDialog=false},title={Text(stringResource(R.string.reader_go_to_page))},text={OutlinedTextField(value=pageDraft,onValueChange={pageDraft=it.filter(Char::isDigit)},label={Text(stringResource(R.string.reader_page_range, pdf?.pageCount ?: 0))},singleLine=true)},confirmButton={TextButton(onClick={page=pageDraft.toInt()-1;selected=null;jumpDialog=false},enabled=pageDraft.toIntOrNull()?.let { it in 1..(pdf?.pageCount?:0) }==true){Text(stringResource(R.string.reader_go))}},dismissButton={TextButton(onClick={jumpDialog=false}){Text(stringResource(R.string.reader_cancel))}})
         model.error?.let { message -> AlertDialog(onDismissRequest={model.error=null},title={Text(stringResource(R.string.reader_title))},text={Text(message)},confirmButton={TextButton(onClick={model.error=null}){Text(stringResource(R.string.reader_ok))}}) }
         if(exporting)BasicAlertDialog(onDismissRequest={}) { Surface { Column(Modifier.padding(24.dp)) { Row(verticalAlignment=Alignment.CenterVertically) { CircularProgressIndicator();Text(exportProgress?.let { stringResource(R.string.reader_preparing_export_page,it.first,it.second) } ?: stringResource(R.string.reader_preparing_export),Modifier.padding(start=16.dp)) }
             if(exportProgress!=null) TextButton(onClick={exportJob?.cancel()},modifier=Modifier.align(Alignment.End).testTag("export-cancel")) { Text(stringResource(R.string.reader_cancel_export)) } } } }
+    }
+    /** What the book is written in: as it says itself, or as its page reads. */
+    private suspend fun bookLanguage(): String? = publication?.metadata?.languages?.firstOrNull()
+        ?: pdf?.let { book -> withContext(Dispatchers.IO) { book.pageText(page) }.take(2_000).takeIf(::tellsItsLanguage)?.let { BookTranslator.identify(it) } }
+    @Composable private fun PassageWindows(passage: PassageState, doc: com.allient.folio.reader.ReaderDocument?) {
+        if (passage.window == "card") selected?.let { CardDialog(it.text, doc?.title.orEmpty(), doc?.author.orEmpty(), doc?.coverPath.orEmpty()) { passage.window = null } }
     }
     /** Android's own voice settings, where a voice for another language can be added. */
     private fun openVoiceSettings() {

@@ -96,12 +96,97 @@ class ReaderToolsTest {
         } finally { settings.edit().apply { if (target == null) remove("translateTarget") else putString("translateTarget", target) }.commit() }
     }
 
-    private fun selectWord() {
+    @Test fun aPassageOfAPdfIsMarkedChangedAndTakenOff() = marksOf(printed("The house stands beside the water and the old garden."))
+
+    @Test fun aPassageOfAnEpubIsMarkedChangedAndTakenOff() = marksOf(epub((1..60).joinToString(" ", "<p>", "</p>") { "Everysentencewithnumber$it sayssomethingdifferent$it aboutwhatstands$it writtenhere$it." }))
+
+    /** One tap marks and the bar stays, so the next tap changes that mark; nothing is marked before. */
+    private fun marksOf(file: File) = reading(file) { book ->
+        val store = ReaderStore(context)
+        fun marks() = runBlocking { store.annotations(book.id) }
+        try {
+            selectWord()
+            assertTrue("Nothing is marked by selecting", marks().isEmpty())
+            click("reader-selection-underline")
+            await("The word is underlined") { marks().singleOrNull()?.markStyle == MarkStyle.Solid }
+            val first = marks().single()
+            for ((tag, style) in listOf("wavy-underline" to MarkStyle.Wavy, "dashed-underline" to MarkStyle.Dashed, "inverse" to MarkStyle.Inverse, "cover" to MarkStyle.Cover, "highlight" to MarkStyle.Highlight)) {
+                Thread.sleep(400); click("reader-selection-$tag")
+                await("It is now $style") { marks().singleOrNull()?.markStyle == style }
+                assertEquals("The same mark", first.id, marks().single().id); assertEquals(first.quote, marks().single().quote)
+                picture("$tag-${book.format}")
+            }
+            assertTrue("No trace of the styles before", "Style" !in marks().single().anchor)
+            click("reader-selection-highlight"); await("A second tap shows its colours") { shown("reader-selection-colors") }
+            picture("colours-${book.format}")
+            click("reader-selection-dismiss-selection"); await("The bar is gone") { !shown("reader-selection-copy") }
+            Thread.sleep(600); tapWord(); await("A tap on the mark brings it back") { shown("reader-selection-copy") }
+            click("reader-selection-cover"); await("Covered") { marks().single().markStyle == MarkStyle.Cover }
+            click("reader-selection-dismiss-selection"); Thread.sleep(700)
+            tapWord(); Thread.sleep(900); assertTrue("A tap on a cover only shows the words", !shown("reader-selection-copy") && !shown("reader-contents")); picture("shown-${book.format}")
+            tapWord(); Thread.sleep(700); selectWord("reader-selection-remove-marks")
+            assertEquals("Holding a cover is for the whole of it", first.quote, marks().single().quote)
+            click("reader-selection-link"); await("The link window") { shown("passage-link") }
+            any { node -> (node.viewIdResourceName?.endsWith("link-tab-web") == true).also { if (it) node.performAction(AccessibilityNodeInfo.ACTION_CLICK) } }
+            await("An address") { shown("link-address") }
+            any { node -> (node.viewIdResourceName?.endsWith("link-address") == true).also { if (it) node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, android.os.Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "example.com") }) } }
+            Thread.sleep(300); click("link-save")
+            await("It is kept, and the cover stays") { marks().single().let { it.link == "https://example.com" && it.markStyle == MarkStyle.Cover } }
+            await("The bar offers it") { shown("reader-selection-open-link") }; picture("link-${book.format}")
+            click("reader-selection-remove-marks"); await("It is taken off") { marks().isEmpty() }
+        } finally { store.close() }
+    }
+
+    @Test fun aLinkOpensAnotherBookBesideThisOne() {
+        val store = ReaderStore(context); val other = runBlocking { store.importDocument(Uri.fromFile(pdf())) }
+        try {
+            reading(printed("The house stands beside the water and the old garden.")) { book ->
+                selectWord(); click("reader-selection-link"); await("The link window") { shown("passage-link") }
+                click("link-tab-book"); await("The other books are offered") { shown("link-choice") }
+                click("link-choice")
+                await("The passage is underlined and linked") { runBlocking { store.annotations(book.id) }.singleOrNull()?.let { it.markStyle == MarkStyle.Solid && it.link != null } == true }
+                click("reader-selection-open-link"); await("The bar closes for the book beside it") { !shown("reader-selection-copy") }
+                Thread.sleep(2_000); picture("beside")
+            }
+        } finally { runBlocking { ReaderWrites.ordered { store.deleteDocument(other.id) } }; store.close() }
+    }
+
+    @Test fun aPassageBecomesACard() = reading(printed("The house stands beside the water and the old garden.")) {
+        selectWord(); click("reader-selection-card"); await("The card is drawn") { shown("card-picture") }
+        for (design in CardDesign.entries) { click("card-design-${design.name.lowercase()}"); Thread.sleep(300); picture("card-${design.name}") }
+        click("action-close-card"); await("Back at the passage") { shown("reader-selection-copy") }
+    }
+
+    @Test fun theDictionaryOffersToAddOne() = reading(printed("The house stands beside the water and the old garden.")) {
+        selectWord(); click("reader-selection-look-up"); await("The window") { shown("dictionary-word") }
+        assertTrue("With the word", any { it.viewIdResourceName?.endsWith("dictionary-word") == true && it.text?.toString() in "The house stands beside the water and the old garden".split(" ") })
+        if (StarDictionaries(context).all().isEmpty()) await("Nothing to look in yet") { shown("dictionary-add") }
+        picture("dictionary")
+    }
+
+    @Test fun aPassageIsReadAlone() = reading(printed("The house stands beside the water and the old garden.")) {
+        selectWord(); click("reader-selection-listen")
+        await("The player") { shown("read-aloud") }
+        // Without an offline voice the player says so instead.
+        await("It stops after the word and offers to go on, or has no voice", 25_000) { shown("read-aloud-go-on") || shown("read-aloud-voices") }
+        picture("listen")
+        if (shown("read-aloud-go-on")) { click("read-aloud-go-on"); await("The book goes on") { !shown("read-aloud-go-on") && shown("read-aloud-back") } }
+        click("read-aloud-close")
+    }
+
+    private fun tapWord() {
+        val x = metrics.widthPixels * .35f; val y = metrics.heightPixels * .5f; val start = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            instrumentation.uiAutomation.injectInputEvent(MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x, y, 0).also { it.source = InputDevice.SOURCE_TOUCHSCREEN }, true); Thread.sleep(60)
+        }
+    }
+
+    private fun selectWord(expect: String = "reader-selection-highlight") {
         if (shown("reader-contents")) { instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); Thread.sleep(500) }
         val x = metrics.widthPixels * .35f; val y = metrics.heightPixels * .5f; val start = SystemClock.uptimeMillis()
         fun touch(action: Int) = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x, y, 0).also { it.source = InputDevice.SOURCE_TOUCHSCREEN; instrumentation.uiAutomation.injectInputEvent(it, true); it.recycle() }
         touch(MotionEvent.ACTION_DOWN); Thread.sleep(900); touch(MotionEvent.ACTION_UP)
-        await("The word is selected") { shown("reader-selection-highlight") }
+        await("The word is selected") { shown(expect) }
     }
 
     /** Kept only when asked for with `-e pictures true`, to look at. */
@@ -157,14 +242,14 @@ class ReaderToolsTest {
         while (!condition()) { assertTrue(what, SystemClock.uptimeMillis() < deadline); Thread.sleep(100) }
     }
 
-    private fun reading(file: File, block: () -> Unit) {
+    private fun reading(file: File, block: (com.allient.folio.reader.ReaderDocument) -> Unit) {
         val store = ReaderStore(context)
         val book = runBlocking { store.importDocument(Uri.fromFile(file)) }
         try {
             ActivityScenario.launch<ReaderActivity>(Intent(context, ReaderActivity::class.java).putExtra("documentId", book.id).putExtra("showReaderControls", true)).use {
                 await("The bars show") { shown("reader-contents") }
                 Thread.sleep(2_000)
-                block()
+                block(book)
                 it.onActivity { activity -> assertEquals(false, activity.isFinishing) }
             }
         } finally {
@@ -195,8 +280,7 @@ class ReaderToolsTest {
         }
     }
 
-    private fun epub() = File(directory, "hold.epub").also { file ->
-        val words = (1..60).joinToString(" ", "<p>", "</p>") { "Holding any of these words selects the word under the finger, and nothing else on the page." } // One paragraph: no gap under the finger
+    private fun epub(words: String = (1..60).joinToString(" ", "<p>", "</p>") { "Holding any of these words selects the word under the finger, and nothing else on the page." }) = File(directory, "hold.epub").also { file -> // One paragraph: no gap under the finger
         ZipOutputStream(file.outputStream()).use { zip ->
             val type = "application/epub+zip".toByteArray()
             zip.putNextEntry(ZipEntry("mimetype").apply { method = ZipEntry.STORED; size = type.size.toLong(); crc = CRC32().apply { update(type) }.value })
