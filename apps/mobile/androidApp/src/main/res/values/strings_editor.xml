@@ -308,8 +308,6 @@
     <string name="editor_chip_outline">Outline</string>
     <string name="editor_chip_rectangle_selection">Rectangle selection</string>
     <string name="editor_chip_freehand_lasso">Freehand lasso</string>
-    <string name="editor_chip_active_layer">Active layer</string>
-    <string name="editor_chip_editable_layers">Editable layers</string>
     <string name="editor_tool_options_description">Tool options. Drag to move to another corner</string>
     <string name="editor_clear_clipboard">Clear clipboard</string>
     <string name="editor_card_date">Date marker</string>

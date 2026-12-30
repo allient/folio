@@ -308,8 +308,6 @@
     <string name="editor_chip_outline">रूपरेखा</string>
     <string name="editor_chip_rectangle_selection">आयताकार चयन</string>
     <string name="editor_chip_freehand_lasso">फ़्रीहैंड लैसो</string>
-    <string name="editor_chip_active_layer">सक्रिय लेयर</string>
-    <string name="editor_chip_editable_layers">बदली जा सकने वाली लेयर</string>
     <string name="editor_tool_options_description">टूल के विकल्प। दूसरे कोने में ले जाने के लिए खींचें</string>
     <string name="editor_clear_clipboard">क्लिपबोर्ड साफ़ करें</string>
     <string name="editor_card_date">तारीख मार्कर</string>

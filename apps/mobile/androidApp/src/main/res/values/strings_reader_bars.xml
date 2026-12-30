@@ -7,4 +7,6 @@
     <string name="reader_more_tools">Tools and gestures</string>
     <string name="reader_doc_info">Book details</string>
     <string name="reader_look_up">Look up</string>
+    <string name="reader_tool_notebook">Notebook</string>
+    <string name="reader_tool_listen">Listen</string>
 </resources>

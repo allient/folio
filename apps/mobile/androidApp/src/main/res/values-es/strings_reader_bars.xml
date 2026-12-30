@@ -7,4 +7,6 @@
     <string name="reader_more_tools">Herramientas y gestos</string>
     <string name="reader_doc_info">Detalles del libro</string>
     <string name="reader_look_up">Buscar significado</string>
+    <string name="reader_tool_notebook">Cuaderno</string>
+    <string name="reader_tool_listen">Escuchar</string>
 </resources>

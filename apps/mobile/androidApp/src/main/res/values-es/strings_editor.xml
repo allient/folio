@@ -309,8 +309,6 @@
     <string name="editor_chip_outline">Contorno</string>
     <string name="editor_chip_rectangle_selection">Selección rectangular</string>
     <string name="editor_chip_freehand_lasso">Lazo a mano alzada</string>
-    <string name="editor_chip_active_layer">Capa activa</string>
-    <string name="editor_chip_editable_layers">Capas editables</string>
     <string name="editor_tool_options_description">Opciones de la herramienta. Arrastra para moverlas a otra esquina</string>
     <string name="editor_clear_clipboard">Vaciar portapapeles</string>
     <string name="editor_card_date">Marca de fecha</string>

@@ -230,7 +230,8 @@ internal fun LiveBeautify(
 
 /** The rail button, like the laser's: one tap turns Beautify on, another offers the font and the way off. */
 @Composable
-internal fun BeautifyButton(on: Boolean, onChange: (Boolean) -> Unit, ink: Boolean, onInk: (Boolean) -> Unit, size: Float, onSize: (Float) -> Unit) {
+internal fun BeautifyButton(on: Boolean, onChange: (Boolean) -> Unit, /** On, but another tool has the page: a tap goes back to writing. */ waiting: Boolean, ink: Boolean, onInk: (Boolean) -> Unit, size: Float, onSize: (Float) -> Unit,
+    /** Only one of the buttons on the screen looks whether the language is there. */ checks: Boolean = true) {
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
@@ -245,14 +246,14 @@ internal fun BeautifyButton(on: Boolean, onChange: (Boolean) -> Unit, ink: Boole
     var setup by rememberSaveable { mutableStateOf(false) }
     suspend fun ready() = try { HandwritingRecognizer.isDownloaded(HandwritingRecognizer.language(context)) } catch (error: CancellationException) { throw error } catch (_: Exception) { false }
     // Left on, but the language is not on this device.
-    LaunchedEffect(Unit) { if (on && !ready()) setup = true }
+    LaunchedEffect(Unit) { if (checks && on && !ready()) setup = true }
     Box {
         InkRailButton(InkIcon.Beautify, stringResource(R.string.editor_beautify_short), {
-            if (on) { face = HandFont.saved(context); menu = true } else scope.launch {
+            if (waiting) onChange(true) else if (on) { face = HandFont.saved(context); menu = true } else scope.launch {
                 // On a new install ML Kit takes seconds to answer the first time: the window opens meanwhile, so the tap is never silent.
                 if (withTimeoutOrNull(READY_WAIT_MS) { ready() } == true) onChange(true) else setup = true
             }
-        }, selected = on)
+        }, selected = on && !waiting)
         // No penPressureFilter here, as in the laser menu: it swallows the pen lifting, so a pen tap never clicks.
         DropdownMenu(menu && on, { menu = false }) {
             DropdownMenuItem({

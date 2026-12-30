@@ -3,7 +3,9 @@ package com.allient.folio
 import androidx.compose.ui.geometry.Offset
 
 internal data class BrushStyle(val name: String, val width: Float, val color: Int, val eraser: Boolean = false, val sensitivity: Float = .5f, val presetId: String = name, val label: String = name,
-    val texture: Float = .65f, val grain: Float = 1f, val angle: Float = 0f, val variant: String = "")
+    val texture: Float = .65f, val grain: Float = 1f, val angle: Float = 0f, val variant: String = "",
+    /** The pen's other colour (RGB), one tap away; null until one is chosen. [onSecond]: the colour in use is the second of the two. */
+    val spare: Int? = null, val onSecond: Boolean = false)
 internal data class PressureProfile(val name: String, val threshold: Float)
 
 internal val brushes = listOf(

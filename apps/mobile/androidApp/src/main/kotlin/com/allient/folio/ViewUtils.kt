@@ -109,3 +109,20 @@ internal class PinchListAnchor(private val state: androidx.compose.foundation.la
         state.requestScrollToItem(index, kotlin.math.round(pendingOffset).toInt())
     }
 }
+
+/**
+ * Android's part of the window in Folio's theme, which may not be the device's: what shows behind the content before it is
+ * drawn or while the window changes size, and the icons of the system bars.
+ */
+@androidx.compose.runtime.Composable
+internal fun ThemedWindow(dark: Boolean) {
+    val window = (androidx.compose.ui.platform.LocalContext.current as? android.app.Activity)?.window ?: return
+    androidx.compose.runtime.LaunchedEffect(window, dark) {
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(if (dark) DARK_WINDOW else LIGHT_WINDOW))
+        androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
+    }
+}
+
+// As folio_window in colors.xml: named by theme, since the resource follows the device.
+private const val LIGHT_WINDOW = 0xFFECEEEF.toInt()
+private const val DARK_WINDOW = 0xFF17191B.toInt()

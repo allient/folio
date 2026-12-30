@@ -30,6 +30,7 @@ class RailFoldTest : WebPanelScreen() {
             val narrow = pages().first().width; val all = bounds(node("rail-add")!!)
             assertNotNull(node("rail-lasso")); assertNull("Nothing on the page while the rail shows", node("rail-unfold"))
             assertTrue("Tools is the last thing in the bar", all.right > context.resources.displayMetrics.widthPixels * .97f)
+            assertTrue("Hide is the last thing on the rail, under Tools", bounds(node("rail-fold")!!).top >= bounds(node("rail-tools")!!).bottom)
             tap("rail-tools"); await("the tools from the rail") { node("more-tools") != null }; back()
             tap("rail-fold"); await("the rail folded") { node("rail-lasso") == null && node("rail-unfold") != null }; Thread.sleep(600)
             assertTrue("The page takes the room", pages().first().width > narrow)

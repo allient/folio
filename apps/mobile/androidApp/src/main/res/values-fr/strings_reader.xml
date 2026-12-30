@@ -44,7 +44,6 @@
     <string name="reader_read">Lire</string>
     <string name="reader_read_mode_description">Mode lecture, poser le stylo</string>
     <string name="reader_brush_description">%1$s, %2$s. Touchez à nouveau pour les réglages du stylo</string>
-    <string name="reader_pen_edit_hint">Touchez à nouveau le stylo sélectionné pour le modifier.</string>
     <string name="reader_eraser">Gomme</string>
     <string name="reader_undo">Annuler</string>
     <string name="reader_redo">Rétablir</string>

@@ -4,7 +4,6 @@
     <!-- The same, under its icon in the side rail: 8 letters at most. -->
     <string name="editor_all_tools_short">工具</string>
     <string name="editor_quick_width">线宽 %1$d，共 3 种</string>
-    <string name="editor_quick_colour">颜色 %1$d</string>
     <string name="editor_tools_write">书写与绘画</string>
     <string name="editor_tools_add">添加到页面</string>
     <string name="editor_tools_page">页面与视图</string>
@@ -17,4 +16,13 @@
     <string name="editor_tools_side">在侧边显示工具</string>
     <string name="editor_hide_tools">隐藏工具</string>
     <string name="editor_show_tools">显示工具</string>
+    <!-- The kinds of eraser, beside its picture. -->
+    <string name="editor_eraser_pixel">像素</string>
+    <string name="editor_eraser_stroke">笔画</string>
+    <string name="editor_eraser_lasso">套索</string>
+    <string name="editor_edit_pens">编辑画笔</string>
+    <string name="editor_remove_pen">移除%1$s</string>
+    <string name="editor_add_pen">添加画笔</string>
+    <string name="editor_rail_hide">隐藏</string>
+    <string name="editor_rail_show">显示</string>
 </resources>

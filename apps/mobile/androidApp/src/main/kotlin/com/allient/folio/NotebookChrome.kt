@@ -124,6 +124,12 @@ internal enum class InkIcon(val path: String) {
     Screen("M4 3 H20 A2 2 0 0 1 22 5 V15 A2 2 0 0 1 20 17 H4 A2 2 0 0 1 2 15 V5 A2 2 0 0 1 4 3 M8 21 H16 M12 17 V21"),
     Web("M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2 M2 12 H22 M12 2 C7 7 7 17 12 22 C17 17 17 7 12 2"),
     WebSplit("M3 4 H21 V20 H3 Z M12 4 V20"),
+    Check("M5 12 L10 17 L20 7"),
+    PanelLeftClose("M3 3 H21 V21 H3 Z M9 3 V21 M16 9 L13 12 L16 15"),
+    PanelLeftOpen("M3 3 H21 V21 H3 Z M9 3 V21 M14 9 L17 12 L14 15"),
+    PanelRightClose("M3 3 H21 V21 H3 Z M15 3 V21 M8 9 L11 12 L8 15"),
+    PanelRightOpen("M3 3 H21 V21 H3 Z M15 3 V21 M10 9 L7 12 L10 15"),
+    MoveSideways("M3 12 H21 M7 8 L3 12 L7 16 M17 8 L21 12 L17 16"),
     ToolCase("M3 8 H21 V20 H3 Z M9 8 V4 H15 V8 M3 13 H21"),
     WebWindow("M3 4 H21 V20 H3 Z M12 12 H18 V17 H12 Z"),
     WebStop("M6 6 H18 V18 H6 Z"),
@@ -211,6 +217,12 @@ internal val InkIcon.lucide: ImageVector?
         InkIcon.Redo -> FolioIcons.Redo
         InkIcon.Web -> FolioIcons.Globe
         InkIcon.WebSplit -> Lucide.Columns2
+        InkIcon.MoveSideways -> Lucide.MoveHorizontal
+        InkIcon.Check -> Lucide.Check
+        InkIcon.PanelLeftClose -> Lucide.PanelLeftClose
+        InkIcon.PanelLeftOpen -> Lucide.PanelLeftOpen
+        InkIcon.PanelRightClose -> Lucide.PanelRightClose
+        InkIcon.PanelRightOpen -> Lucide.PanelRightOpen
         InkIcon.ToolCase -> Lucide.ToolCase
         InkIcon.WebWindow -> Lucide.PictureInPicture2
         InkIcon.Forward -> Lucide.ArrowRight
@@ -314,11 +326,22 @@ internal val LocalAfterRailTool = androidx.compose.runtime.staticCompositionLoca
 /** True in the All tools panel, where each tool is a tile instead of a button of the bar. */
 internal val LocalRailAsTile = androidx.compose.runtime.staticCompositionLocalOf { false }
 
+/** True for the tools that are on, shown in the pen bar while their own buttons are at the side: an icon alone, lit. */
+internal val LocalRailAsSign = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** True in the toolbar of Focus mode: an icon alone, lit while its tool is on. */
+internal val LocalRailAsIcon = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 /** The test tag of a rail button. Study keeps the tag it had with the old eye icon, because saved flows and tests use it. */
 private fun InkIcon.railTag() = "rail-" + if (this == InkIcon.Study) "visibilityoff" else name.lowercase(Locale.ROOT)
 
 @Composable
-internal fun InkRailButton(icon: InkIcon, label: String, onClick: () -> Unit, selected: Boolean = false, tag: String = icon.railTag()) {
+internal fun InkRailButton(icon: InkIcon, label: String, onClick: () -> Unit, selected: Boolean = false, tag: String = icon.railTag(),
+    /** Drawn instead of [icon], such as the chosen shape. */ symbol: @Composable (Color) -> Unit = { InkSymbol(icon, color = it) }) {
+    val sign = LocalRailAsSign.current
+    val lit = sign || selected
+    if (sign || LocalRailAsIcon.current) return Box(Modifier.testTag(tag.replace("rail-", if (sign) "on-" else "focus-")).size(if (sign) BarSlot else 44.dp).clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
+        .semantics { contentDescription = label; this.selected = selected }.padding(3.dp).background(if (lit) FolioColors.AccentSoft else Color.Transparent, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) { symbol(if (lit) FolioColors.SageStrong else ChromeInk) }
     val after = LocalAfterRailTool.current
     val tile = LocalRailAsTile.current
     Column(
@@ -331,57 +354,18 @@ internal fun InkRailButton(icon: InkIcon, label: String, onClick: () -> Unit, se
         verticalArrangement = if (tile) Arrangement.spacedBy(5.dp) else Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) {
         if (tile) Spacer(Modifier.height(8.dp))
-        InkSymbol(icon)
+        symbol(ChromeInk)
         // A tight line height keeps the label right under the icon.
         Text(label, Modifier.padding(horizontal = 1.dp), color = ChromeInk, textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontSize = if (tile) 12.sp else 10.5.sp, lineHeight = if (tile) 15.sp else 13.sp, maxLines = if (tile) 2 else 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
+/** The width of a [ChromeDivider] and what is around it. */
+internal val ChromeDividerRoom = 7.dp
+
 @Composable
 internal fun ChromeDivider() {
     Box(Modifier.padding(horizontal = 3.dp).width(1.dp).height(24.dp).background(ChromeLine))
-}
-
-@Composable
-internal fun BrushPreset(name: String, width: Float, color: Int, selected: Boolean, scale: Float = 1f, id: String = name, glyph: String = name, verticalDrag: Boolean = false,
-    onClick: () -> Unit, onReorderDrag: (String, Float) -> Unit = { _, _ -> }, onReorderStart: () -> Unit = {}, onReorderEnd: () -> Unit = {},
-    onLongPress: (() -> Unit)? = null, lifted: Boolean = false, reorderable: Boolean = true, modifier: Modifier = Modifier) {
-    val currentId by androidx.compose.runtime.rememberUpdatedState(id)
-    val currentClick by androidx.compose.runtime.rememberUpdatedState(onClick)
-    val currentDrag by androidx.compose.runtime.rememberUpdatedState(onReorderDrag)
-    val currentStart by androidx.compose.runtime.rememberUpdatedState(onReorderStart)
-    val currentEnd by androidx.compose.runtime.rememberUpdatedState(onReorderEnd)
-    val currentLongPress by androidx.compose.runtime.rememberUpdatedState(onLongPress)
-    var dragging by remember { mutableStateOf(false) }
-    // Long press lifts the pen: let go where it is to open its settings, or move it to reorder (issue #12).
-    val raised = dragging || lifted
-    val lift by androidx.compose.animation.core.animateFloatAsState(if (raised) 1.15f else 1f, label = "pen lift")
-    val widthText = stringResource(R.string.tools_decimal, width)
-    val description = stringResource(R.string.tools_brush_preset_description, name, widthText)
-    Box(
-        Modifier.testTag("preset-${stableControlSlug(id)}").width((32 * scale).dp).height(32.dp).clip(RoundedCornerShape(8.dp))
-            .then(if (!reorderable) Modifier else Modifier.pointerInput(Unit) { var draggedId = ""; var moved = 0f; detectDragGesturesAfterLongPress(
-                onDragStart = { draggedId = currentId; moved = 0f; dragging = true; currentStart() },
-                // Letting go is reported as a cancel when the tap handler takes the finger-up, so both open the settings.
-                onDragEnd = { dragging = false; currentEnd(); if (moved < viewConfiguration.touchSlop) currentLongPress?.invoke() },
-                onDragCancel = { dragging = false; currentEnd(); if (moved < viewConfiguration.touchSlop) currentLongPress?.invoke() },
-            ) { change, drag -> change.consume(); moved += drag.getDistance(); currentDrag(draggedId, if (verticalDrag) drag.y else drag.x) } })
-            .graphicsLayer { scaleX = lift; scaleY = lift }
-            .background(if (raised) FolioColors.AccentSoft else if (selected) FolioColors.ChromeLine else Color.Transparent)
-            // No shadow: drawn after the clip it stayed inside the button and showed as a dark square around the pen.
-            .then(if (raised) Modifier.border(1.5.dp, FolioColors.SageStrong, RoundedCornerShape(8.dp)) else Modifier)
-            .then(modifier)
-            // No press/hover/focus overlay: it could stay on a pen and look like a second selection.
-            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = { if (!raised) currentClick() })
-            .semantics { contentDescription = description; this.selected = selected },
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically)) {
-            Text(widthText, fontSize = 7.sp, lineHeight = 8.sp, color = ChromeMuted)
-            BrushGlyph(glyph, color, Modifier.width((17 * scale).dp).height((19 * scale).dp))
-        }
-        if (raised) Text(if (verticalDrag) "⇅" else "⇆", Modifier.align(Alignment.TopEnd).padding(end = 1.dp), color = FolioColors.SageStrong, fontSize = 9.sp)
-    }
 }
 
 @Composable
@@ -415,7 +399,7 @@ internal fun <T> reorderByDrag(items: List<T>, fromId: String, direction: Int, i
 }
 
 /** Fades the start/end edge of a horizontal list when more items can scroll in from that side. */
-internal fun Modifier.horizontalFadeEdges(state: androidx.compose.foundation.lazy.LazyListState, enabled: Boolean, fade: Dp = 10.dp): Modifier =
+internal fun Modifier.horizontalFadeEdges(state: androidx.compose.foundation.gestures.ScrollableState, enabled: Boolean, fade: Dp = 10.dp): Modifier =
     if (!enabled) this else graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.drawWithContent {
         drawContent()
         val width = fade.toPx()

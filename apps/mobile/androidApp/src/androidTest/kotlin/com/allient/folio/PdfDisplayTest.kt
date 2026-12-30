@@ -52,6 +52,48 @@ class PdfDisplayTest {
         }
     }
 
+    // Issue #54: the page's picture has at most 2560 px, so a zoomed page was that picture stretched.
+    @Test fun aZoomedPageShowsThePartOnScreenAtItsRealSize() {
+        val context = instrumentation.targetContext
+        val file = File.createTempFile("pdf-detail-", ".pdf", context.cacheDir)
+        val document = PdfDocument()
+        val page = document.startPage(PdfDocument.PageInfo.Builder(600, 900, 1).create())
+        for (line in 0 until 300) page.canvas.drawRect(0f, line * 3f, 600f, line * 3f + 1.5f, android.graphics.Paint().apply { color = android.graphics.Color.BLACK })
+        document.finishPage(page); file.outputStream().use(document::writeTo); document.close()
+        val session = PdfReaderSession(file)
+        try {
+            androidx.test.core.app.ActivityScenario.launch(PenButtonTestActivity::class.java).use { scenario ->
+                lateinit var view: PdfPageReaderView
+                scenario.onActivity { view = PdfPageReaderView(it); it.setContentView(view); view.show(session, 0, emptyList()); view.setDisplay(4f, 0f, 1f, 0f) }
+                // The share of pixels that are neither black nor white: the blur at every line's edge.
+                fun soft(): Float {
+                    var share = 1f
+                    onMain {
+                        val shot = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+                        view.draw(android.graphics.Canvas(shot))
+                        val column = IntArray(shot.height); shot.getPixels(column, 0, 1, shot.width / 2, 0, 1, shot.height); shot.recycle()
+                        if (column.any { android.graphics.Color.red(it) < 40 }) share = column.count { android.graphics.Color.red(it) in 40..215 } / column.size.toFloat()
+                    }
+                    return share
+                }
+                val end = System.currentTimeMillis() + 8000
+                val whole = PdfPageReaderView::class.java.getDeclaredField("bitmap").apply { isAccessible = true }
+                val part = PdfPageReaderView::class.java.getDeclaredField("detail").apply { isAccessible = true }
+                while (part.get(view) == null && System.currentTimeMillis() < end) Thread.sleep(50)
+                val detail = part.get(view) as android.graphics.Bitmap?
+                assertNotNull("The part on screen is drawn", detail)
+                assertTrue("Never more than the screen", detail!!.width <= view.width && detail.height <= view.height)
+                val sharp = soft()
+                onMain { part.set(view, null) }
+                val stretched = soft()
+                assertTrue("Lines are sharper: $sharp against $stretched (page picture ${(whole.get(view) as android.graphics.Bitmap).width} px)", sharp < stretched * .75f)
+                onMain { view.setDisplay(1f, 0f, 1f, 0f) }
+                Thread.sleep(600)
+                assertNull("At rest the page's own picture is enough", part.get(view))
+            }
+        } finally { session.close(); file.delete() }
+    }
+
     @Test fun blankPageContentFitKeepsFullPage() = withPage(drawContent = false) { view ->
         assertEquals(RectF(0f, 0f, 1f, 1f), view.session!!.contentBounds(0))
     }

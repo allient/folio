@@ -211,7 +211,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     fun openBoard(id: String) = boardScreen.launch(android.content.Intent(context, LiveBoardActivity::class.java).putExtra(LiveBoardActivity.EXTRA_BOARD_ID, id))
     fun openReader(id: String) {
         // A book opens with its bars showing, so what can be done is seen; a tap on the page puts them away. In a session the page comes first.
-        readBook.launch(android.content.Intent(context, ReaderActivity::class.java).putExtra("documentId", id).putExtra("showReaderControls", study.run == null))
+        readBook.launch(android.content.Intent(context, ReaderActivity::class.java).putExtra("documentId", id).putExtra("format", reader.documents.firstOrNull { it.id == id }?.format).putExtra("showReaderControls", study.run == null))
     }
     LaunchedEffect(reader.importedId) {
         reader.importedId?.let { id -> reader.importedId = null; openReader(id) }
@@ -407,6 +407,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     // The mark finishes writing itself even when the library is ready sooner (issue #16), then fades out over it; a touch skips it.
     var openingDone by remember { mutableStateOf(!animateLoading) }
     FolioTheme(homePreferences) {
+        ThemedWindow(folioDark(homePreferences))
         Surface(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout).semantics { testTagsAsResourceId = true }, color = FolioColors.Background) {
             when {
                 repository.loading -> Unit
@@ -655,7 +656,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         ownTemplates = ownFlow.api,
                         newNoteMemory = paperStore.read(), onNewNoteMemory = { change -> paperStore.update(change) },
                         colourPicker = { initial, onDismiss, onApply -> BrushColorPicker(initial, onDismiss, {}, paper = true, onNamedApply = onApply) },
-                        coverPicker = { initial, onDismiss, onApply -> BrushColorPicker(initial, onDismiss, { onApply(it, "") }, opacityKept = false) },
+                        coverPicker = { initial, onDismiss, onApply -> BrushColorPicker(initial, onDismiss, { onApply(it, "") }) },
                         ownCovers = remember(coverFlow.items) { com.allient.folio.home.OwnCovers(coverFlow.items.mapNotNull { coverFlow.templates.find(it.id)?.path }, onAdd = { coverFlow.api.onAdd(it, NewNotePage.DEFAULT_SIZE, false) },
                             onDelete = { coverFlow.api.onDelete(java.io.File(it).name) }) },
                         coverPicture = { path, modifier -> CoverPicture(path, modifier) },

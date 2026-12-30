@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.platform.testTag
 import java.util.UUID
 
@@ -52,7 +53,8 @@ internal class BrushPresetStore(private val prefs: SharedPreferences) {
                 type.copy(width = item.getDouble("width").toFloat().coerceIn(BrushCatalog.widthRange(type.name)), color = item.getInt("color"),
                     sensitivity = item.optDouble("sensitivity", .5).toFloat().coerceIn(0f, 1f), presetId = item.getString("id"), label = item.optString("label", type.name),
                     texture = item.optDouble("texture", .65).toFloat(), grain = item.optDouble("grain", 1.0).toFloat(),
-                    angle = item.optDouble("angle", 0.0).toFloat(), variant = item.optString("variant", ""))
+                    angle = item.optDouble("angle", 0.0).toFloat(), variant = item.optString("variant", ""),
+                    spare = if (item.has("spare")) item.getInt("spare") and 0xFFFFFF else null, onSecond = item.optBoolean("onSecond"))
             }.distinctBy { it.presetId }.ifEmpty { first }
         }.getOrDefault(legacy)
         val ids = (0 until options.size).mapNotNull { prefs.getString("brush-preset-id-$it", null) }
@@ -67,6 +69,7 @@ internal class BrushPresetStore(private val prefs: SharedPreferences) {
             putString("brush-presets-v2", org.json.JSONArray().apply { options.forEach { brush -> put(org.json.JSONObject().apply {
                 put("id", brush.presetId); put("type", brush.name); put("label", brush.label); put("width", brush.width); put("color", brush.color); put("sensitivity", brush.sensitivity)
                 put("texture", brush.texture); put("grain", brush.grain); put("angle", brush.angle); put("variant", brush.variant)
+                brush.spare?.let { put("spare", it); put("onSecond", brush.onSecond) }
             }) } }.toString())
             options.forEach { putFloat("brush-${it.name}-width", it.width); putInt("brush-${it.name}-color", it.color) }
             presets.forEachIndexed { index, brush -> putString("brush-preset-id-$index", brush.presetId); putString("brush-preset-$index", brush.name) }
@@ -89,6 +92,9 @@ internal class BrushPresetsState(private val store: BrushPresetStore) {
         presets = presets.map { if (it.presetId == brush.presetId) brush else it }
     }
 
+    /** Changes a pen without putting it in use. */
+    fun change(brush: BrushStyle) { val inUse = selected; update(brush); if (inUse.presetId != brush.presetId) selected = inUse }
+
     /** Adds an independent copy of [source], selects it and returns it. */
     fun add(source: BrushStyle): BrushStyle {
         val added = source.copy(presetId = UUID.randomUUID().toString(), label = "${source.name} ${options.count { it.name == source.name } + 1}")
@@ -97,12 +103,21 @@ internal class BrushPresetsState(private val store: BrushPresetStore) {
     }
 
     /** Deletes the selected preset; returns false (and changes nothing) when it is the last one. */
-    fun delete(): Boolean {
-        if (options.size <= 1) return false
-        options = options.filterNot { it.presetId == selected.presetId }; presets = presets.filterNot { it.presetId == selected.presetId }
-        selected = presets.firstOrNull() ?: options.first()
+    fun delete(): Boolean = remove(selected.presetId)
+
+    /** Takes pen [id] off the bar. The pen in use stays in use unless it is that one. */
+    fun remove(id: String): Boolean {
+        if (options.size <= 1 || options.none { it.presetId == id }) return false
+        options = options.filterNot { it.presetId == id }; presets = presets.filterNot { it.presetId == id }
+        if (options.none { it.presetId == selected.presetId } && !selected.eraser) selected = presets.firstOrNull() ?: options.first()
         return true
     }
+
+    /** Puts another pen at the end of the bar, like [source] or the one in use, without changing what is in use. */
+    fun addCopy(source: BrushStyle? = null) { val inUse = selected; add(source ?: if (inUse.eraser) presets.first() else inUse); selected = inUse }
+
+    /** The bar's pens in the order of [ids]. */
+    fun arrange(ids: List<String>) { presets = presets.sortedBy { ids.indexOf(it.presetId) } }
 
     /** Moves preset [id] one slot in [direction] on the bar; false when it is already at that end. */
     fun move(id: String, direction: Int): Boolean {
@@ -114,7 +129,7 @@ internal class BrushPresetsState(private val store: BrushPresetStore) {
 
     fun restore(restored: List<BrushStyle>) {
         options = restored; presets = restored
-        selected = restored.firstOrNull { it.presetId == selected.presetId } ?: restored.first()
+        if (!selected.eraser) selected = restored.firstOrNull { it.presetId == selected.presetId } ?: restored.first()
     }
 
     fun save() = store.save(options, presets)
@@ -130,14 +145,14 @@ internal fun rememberBrushPresetsState(prefs: SharedPreferences, key: Any? = nul
 
 /**
  * The pens standing in the top bar: at most [maxVisible]; when there are more, half of the next one shows at a faded edge
- * and the strip scrolls. A long press lifts a pen: letting go opens its [settings] (like the reader),
+ * and the strip scrolls; [edit] stands after the last one. A long press lifts a pen: letting go opens its [settings] (like the reader),
  * moving it reorders. Tapping the selected preset again (when [reselectOpensSettings]) also toggles the settings.
  */
 @Composable
 internal fun BrushPresetBar(
     presets: List<BrushStyle>, selectedId: String, highlighted: Boolean, reselectOpensSettings: Boolean, maxVisible: Int,
     settingsOpen: Boolean, onSettingsOpenChange: (Boolean) -> Unit, onSelect: (BrushStyle) -> Unit,
-    onMove: (id: String, direction: Int) -> Boolean, modifier: Modifier = Modifier,
+    onMove: (id: String, direction: Int) -> Boolean, edit: @Composable () -> Unit, modifier: Modifier = Modifier,
     settings: @Composable () -> Unit,
 ) {
     Box(modifier) {
@@ -176,26 +191,27 @@ internal fun BrushPresetBar(
                 listState.animateScrollToItem((index - 2).coerceAtLeast(0))
         }
         val scrollable = listState.canScrollBackward || listState.canScrollForward
-        LazyRow(Modifier.width(if (presets.size > maxVisible) PenSlot * maxVisible + PenSlot / 2 else PenSlot * presets.size).height(EditorBarHeight).horizontalFadeEdges(listState, scrollable, fade = 18.dp).then(reorder),
+        LazyRow(Modifier.width(penStrip(presets.size, maxVisible)).height(EditorBarHeight).horizontalFadeEdges(listState, scrollable, fade = 18.dp).then(reorder),
             state = listState, userScrollEnabled = liftedId == null) {
             items(presets, key = { it.presetId }) { brush ->
-                PenPreset(brush, highlighted && selectedId == brush.presetId, lifted = liftedId == brush.presetId, modifier = Modifier.animateItem()) {
+                PenPreset(brush, highlighted && selectedId == brush.presetId, lifted = liftedId == brush.presetId, modifier = Modifier.animateItem(), first = brush === presets.first(), last = brush === presets.last()) {
                     if (selectedId == brush.presetId && reselectOpensSettings) onSettingsOpenChange(!settingsOpen) else onSelect(brush)
                 }
             }
+            item(key = "edit") { edit() }
         }
         DropdownMenu(settingsOpen, onDismissRequest = { onSettingsOpenChange(false) },
-            modifier = Modifier.penPressureFilter().width(400.dp).heightIn(max = 900.dp)) { settings() }
+            modifier = Modifier.semantics { testTagsAsResourceId = true }.penPressureFilter().width(400.dp).heightIn(max = 900.dp)) { settings() }
     }
 }
 
 /** One pen of the bar. Its width and type are read out, not printed: the drawing and its colour tell pens apart. */
 @Composable
-private fun PenPreset(brush: BrushStyle, inUse: Boolean, lifted: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun PenPreset(brush: BrushStyle, inUse: Boolean, lifted: Boolean, modifier: Modifier, first: Boolean, last: Boolean, onClick: () -> Unit) {
     val description = stringResource(R.string.tools_brush_preset_description, brush.name, stringResource(R.string.tools_decimal, brush.width))
     // No press, hover or focus overlay: it could stay on a pen and look like a second selection.
     StandingPen(brush.name, Color(brush.color), inUse, lifted, modifier.testTag("preset-${stableControlSlug(brush.presetId)}")
-        .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick).semantics { contentDescription = description; selected = inUse })
+        .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick).semantics { contentDescription = description; selected = inUse }, first, last)
 }
 
 /** Ends a long press on the strip: let go without moving, it picks that pen and opens its settings. */

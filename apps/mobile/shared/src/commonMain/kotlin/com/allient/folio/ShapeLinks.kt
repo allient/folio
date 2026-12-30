@@ -72,9 +72,9 @@ class ShapeLinks(
     /** The shape a tip at [at] holds, if any. */
     fun holding(at: Offset): Holding { val shape = holder(at)?.let(baseline::get); return Holding(shape, endOf(at, shape)) }
 
-    private fun bends(connector: InkStroke) = ShapeConnections.bends(connector, width, height)
+    private fun bends(connector: InkStroke, from: ShapeConnections.End, to: ShapeConnections.End) = ShapeConnections.bends(connector, from.at, to.at, width, height)
     private fun line(connector: InkStroke, style: ConnectorStyle, from: ShapeConnections.End, to: ShapeConnections.End) =
-        ShapeConnections.route(style, from, to, width / 600f, bends(connector))
+        ShapeConnections.route(style, from, to, width / 600f, bends(connector, from, to))
 
     private fun labels(connector: InkStroke, style: ConnectorStyle): List<Label> {
         if (texts.isEmpty()) return emptyList()
@@ -104,7 +104,9 @@ class ShapeLinks(
         val labels = labels(connector, before)
         val a = ShapeConnections.start(connector, width, height); val b = ShapeConnections.end(connector, width, height)
         return ShapeConnections.draw(connector, style, endOf(a, holder(a)?.let(baseline::get)), endOf(b, holder(b)?.let(baseline::get)),
-            width, height, unbounded, labels.map { gap(boundsOf(it.text)) }, bends(connector))
+            width, height, unbounded, labels.map { gap(boundsOf(it.text)) },
+            // Corners mean nothing to a line that goes another way.
+            if (before.path == style.path) ShapeConnections.bends(connector, width, height) else emptyList())
     }
 
     private fun gap(box: Rect) = box.inflate(3f * width / 600f)
@@ -135,7 +137,7 @@ class ShapeLinks(
                     placed[label.text.id] = center
                     gap(box.translate(center - box.center))
                 }
-                ShapeConnections.draw(link.stroke, style, from, to, width, height, unbounded, gaps, bends(link.stroke))
+                ShapeConnections.draw(link.stroke, style, from, to, width, height, unbounded, gaps, bends(link.stroke, from, to))
             }
         }
         return strokes to if (placed.isEmpty()) texts else texts.map { text ->

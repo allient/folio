@@ -7,4 +7,6 @@
     <string name="reader_more_tools">टूल और जेस्चर</string>
     <string name="reader_doc_info">किताब की जानकारी</string>
     <string name="reader_look_up">अर्थ देखें</string>
+    <string name="reader_tool_notebook">नोटबुक</string>
+    <string name="reader_tool_listen">सुनें</string>
 </resources>

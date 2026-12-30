@@ -4,7 +4,6 @@
     <!-- The same, under its icon in the side rail: 8 letters at most. -->
     <string name="editor_all_tools_short">टूल</string>
     <string name="editor_quick_width">लाइन की मोटाई %1$d / 3</string>
-    <string name="editor_quick_colour">रंग %1$d</string>
     <string name="editor_tools_write">लिखें और बनाएँ</string>
     <string name="editor_tools_add">पेज में जोड़ें</string>
     <string name="editor_tools_page">पेज और दृश्य</string>
@@ -17,4 +16,13 @@
     <string name="editor_tools_side">टूल किनारे पर दिखाएँ</string>
     <string name="editor_hide_tools">टूल छिपाएँ</string>
     <string name="editor_show_tools">टूल दिखाएँ</string>
+    <!-- The kinds of eraser, beside its picture. -->
+    <string name="editor_eraser_pixel">पिक्सेल</string>
+    <string name="editor_eraser_stroke">स्ट्रोक</string>
+    <string name="editor_eraser_lasso">लासो</string>
+    <string name="editor_edit_pens">पेन संपादित करें</string>
+    <string name="editor_remove_pen">%1$s हटाएँ</string>
+    <string name="editor_add_pen">पेन जोड़ें</string>
+    <string name="editor_rail_hide">छिपाएँ</string>
+    <string name="editor_rail_show">दिखाएँ</string>
 </resources>

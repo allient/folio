@@ -3,11 +3,9 @@ package com.allient.folio
 import android.content.SharedPreferences
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -50,13 +48,12 @@ internal class RailFold(private val preferences: SharedPreferences) {
 @Composable
 internal fun rememberRailFold(preferences: SharedPreferences) = remember(preferences) { RailFold(preferences) }
 
-/** At the foot of the rail, over Tools: a low strip with an arrow that folds the rail away. [RailTab] brings it back. */
+/** A tool like the others, so it can be moved or left out: folds the rail away. In Tools it also brings the rail back, as [RailTab] does. */
 @Composable
-internal fun FoldRail(onRight: Boolean, onFold: () -> Unit) {
-    val label = stringResource(R.string.editor_hide_tools)
-    Box(Modifier.testTag("rail-fold").fillMaxWidth().height(28.dp).clickable(role = Role.Button, onClick = onFold).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-        InkSymbol(if (onRight) InkIcon.Next else InkIcon.Previous, Modifier.size(14.dp), ChromeMuted)
-    }
+internal fun FoldRail(onRight: Boolean, fold: RailFold) {
+    val folded = fold.folded
+    InkRailButton(if (onRight) { if (folded) InkIcon.PanelRightOpen else InkIcon.PanelRightClose } else if (folded) InkIcon.PanelLeftOpen else InkIcon.PanelLeftClose,
+        stringResource(if (folded) R.string.editor_rail_show else R.string.editor_rail_hide), { fold.folded = !folded }, tag = "rail-fold")
 }
 
 /**
@@ -71,7 +68,7 @@ internal fun RailTab(onRight: Boolean, fold: RailFold, modifier: Modifier) {
         contentAlignment = if (onRight) Alignment.CenterEnd else Alignment.CenterStart) {
         // Pushed a little over the edge, so its outline is open on that side.
         Box(Modifier.offset(x = if (onRight) 1.dp else (-1).dp).width(18.dp).height(48.dp).background(FolioColors.Surface, shape).border(1.dp, ChromeLine, shape), contentAlignment = Alignment.Center) {
-            InkSymbol(if (onRight) InkIcon.Previous else InkIcon.Next, Modifier.size(14.dp), ChromeMuted)
+            InkSymbol(if (onRight) InkIcon.Previous else InkIcon.Next, Modifier.size(14.dp), ChromeInk)
         }
     }
 }

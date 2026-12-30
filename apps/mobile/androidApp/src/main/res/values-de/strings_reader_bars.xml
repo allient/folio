@@ -7,4 +7,6 @@
     <string name="reader_more_tools">Werkzeuge und Gesten</string>
     <string name="reader_doc_info">Buchdetails</string>
     <string name="reader_look_up">Nachschlagen</string>
+    <string name="reader_tool_notebook">Notizbuch</string>
+    <string name="reader_tool_listen">Anhören</string>
 </resources>

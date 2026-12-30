@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -218,7 +219,7 @@ internal fun readerBrushes(presets: List<BrushStyle>, selected: BrushStyle): Lis
         if (!placed) { placed = true; return@LaunchedEffect }
         if (target() >= 0 && slots.any { it.brush.presetId == brushes.selected.presetId }) scroll.animateScrollTo(target())
     }
-    Row(Modifier.widthIn(max = if (slots.size > visible) PenSlot * visible + PenSlot / 2 else PenSlot * visible).horizontalScroll(scroll)) {
+    Row(Modifier.width(penStrip(slots.size, visible)).horizontalFadeEdges(scroll, scroll.canScrollBackward || scroll.canScrollForward, fade = 18.dp).horizontalScroll(scroll)) {
         slots.forEach { slot ->
             val active = drawing && slot.brush.presetId == brushes.selected.presetId
             val description = stringResource(R.string.reader_brush_description, slot.label, slot.brush.label)
@@ -226,15 +227,16 @@ internal fun readerBrushes(presets: List<BrushStyle>, selected: BrushStyle): Lis
                 StandingPen(slot.brush.name, Color(slot.brush.color), active, modifier = Modifier.testTag("reader-brush-${stableControlSlug(slot.label)}")
                     .combinedClickable(interactionSource = null, indication = null, role = Role.Button, onClick = { if (active) onSettings(true) else onBrush(slot.brush) },
                         onLongClick = { onBrush(slot.brush); onSettings(true) })
-                    .semantics { contentDescription = description; selected = active })
+                    .semantics { contentDescription = description; selected = active }, first = slot === slots.first(), last = slot === slots.last())
                 DropdownMenu(settings && slot.brush.presetId == brushes.selected.presetId, onDismissRequest = { onSettings(false) },
-                    modifier = Modifier.penPressureFilter().width(400.dp).heightIn(max = 900.dp)) {
+                    modifier = Modifier.semantics { testTagsAsResourceId = true }.penPressureFilter().width(400.dp).heightIn(max = 900.dp)) {
                     BrushSettings(brushes.selected, brushes.options, onBrushChange,
                         onAdd = { val added = brushes.add(brushes.selected); onBrush(added); onSettings(true) },
-                        onDelete = { if (brushes.delete()) { onBrush(brushes.selected); onSettings(false) } }, editHint = stringResource(R.string.reader_pen_edit_hint))
+                        onDelete = { if (brushes.delete()) { onBrush(brushes.selected); onSettings(false) } })
                 }
             }
         }
+        EditPensButton(brushes)
     }
 }
 

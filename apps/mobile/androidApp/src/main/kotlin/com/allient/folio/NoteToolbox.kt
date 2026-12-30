@@ -1,5 +1,13 @@
 package com.allient.folio
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -42,26 +50,17 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import kotlin.math.roundToInt
 
-private val toolboxTools = linkedMapOf(
-    "Undo" to InkIcon.Undo, "Redo" to InkIcon.Redo, "Eraser" to InkIcon.Eraser,
-    "Shapes" to InkIcon.Shapes, "Lasso" to InkIcon.Lasso, "Layers" to InkIcon.Layers,
-    "Templates" to InkIcon.Template, "Pressure" to InkIcon.Pressure, "Zoom" to InkIcon.Zoom,
-    "Text" to InkIcon.Text, "Insert" to InkIcon.Insert, "Page +" to InkIcon.AddPage,
-    "Pages" to InkIcon.PageGrid, "Share" to InkIcon.Share, "Gestures" to InkIcon.Hand,
-    "Table" to InkIcon.Table, "Stickers" to InkIcon.Sticker, "Sticky" to InkIcon.Sticky, "Ruler" to InkIcon.Ruler, "Laser" to InkIcon.Laser,
-)
+/** Every tool the toolbar can hold, by the id it has in the side rail; undo, redo and the eraser are its own. */
+internal val ToolboxTools = listOf("Undo", "Redo", "Eraser", "Lasso", "Shapes", "Fill", "Laser", "Ruler", "Beautify", "Text", "Insert", "Sticky", "Table", "Stickers", "Stamps", "Pages", "Page +",
+    "Template", "Layers", "Zoom", "Page layout", "Share", "Study", "Timer", "Web", "Gestures", "Pressure")
 private val defaultTools = listOf("Undo", "Redo", "Eraser")
+/** On an infinite canvas these stand in for tools of pages. */
+private val OnCanvas = mapOf("Pages" to "Pins", "Template" to "Paper")
 
-/** Tool ids are saved in preferences and sent to the editor; only their labels are translated. */
-@StringRes private fun toolLabel(tool: String): Int = when (tool) {
-    "Undo" -> R.string.tools_tool_undo; "Redo" -> R.string.tools_tool_redo; "Eraser" -> R.string.tools_tool_eraser
-    "Shapes" -> R.string.tools_tool_shapes; "Lasso" -> R.string.tools_tool_lasso; "Layers" -> R.string.tools_tool_layers
-    "Templates" -> R.string.tools_tool_templates; "Pressure" -> R.string.tools_tool_pressure; "Zoom" -> R.string.tools_tool_zoom
-    "Text" -> R.string.tools_tool_text; "Insert" -> R.string.tools_tool_insert; "Page +" -> R.string.tools_tool_add_page
-    "Pages" -> R.string.tools_tool_pages; "Share" -> R.string.tools_tool_share; "Gestures" -> R.string.tools_tool_gestures
-    "Table" -> R.string.tools_tool_table; "Stickers" -> R.string.tools_tool_stickers; "Sticky" -> R.string.tools_tool_sticky
-    "Laser" -> R.string.tools_laser
-    else -> R.string.tools_tool_ruler
+@Composable
+private fun toolLabel(tool: String): String = when (tool) {
+    "Undo" -> stringResource(R.string.tools_tool_undo); "Redo" -> stringResource(R.string.tools_tool_redo); "Eraser" -> stringResource(R.string.tools_tool_eraser)
+    else -> toolbarToolLabel(tool)
 }
 
 /** Built-in toolboxes keep their English names in preferences; names the user typed are shown as saved. */
@@ -73,9 +72,14 @@ private fun toolboxName(name: String): String = builtInToolboxes[name]?.let { st
 
 /** The floating toolbar's row (horizontal) or column (vertical); both scroll when the screen is too small. */
 @Composable
-private fun ToolboxBar(vertical: Boolean, content: @Composable () -> Unit) {
-    if (vertical) Column(Modifier.padding(horizontal = 2.dp, vertical = 4.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) { content() }
-    else Row(Modifier.padding(horizontal = 4.dp, vertical = 2.dp).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) { content() }
+private fun ToolboxBar(vertical: Boolean, /** Always in sight, however many tools there are. */ end: @Composable () -> Unit, content: @Composable () -> Unit) {
+    if (vertical) Column(Modifier.width(UprightBar).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) { content() }
+        end()
+    } else Row(Modifier.height(EditorBarHeight).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) { content() }
+        end()
+    }
 }
 
 /** The edge the floating toolbar sticks to. */
@@ -92,21 +96,18 @@ private fun dockAt(finger: Offset, area: Offset, zone: Float): ToolbarDock? = li
 /** Canvas input is never captured by the toolbar's drag handle. Positions stay within the viewport. */
 @Composable
 internal fun NoteToolbox(
-    brushes: List<BrushStyle>, selected: BrushStyle, onBrush: (BrushStyle) -> Unit,
-    onExit: () -> Unit, onAction: (String) -> Unit, canUndo: Boolean, canRedo: Boolean,
-    onRestoreBrushes: (List<BrushStyle>) -> Unit,
-    brushSettings: @Composable () -> Unit,
-    widthMillimetres: (BrushStyle) -> Float,
-    laserButton: @Composable () -> Unit,
-    // While the laser is on it is the tool in use, so no pen shows as selected.
-    laserOn: Boolean,
+    brushes: List<BrushStyle>, selected: BrushStyle,
+    /** The pen, or the eraser, has the page, and not another tool. */ writing: Boolean, erasing: Boolean,
+    onBrush: (BrushStyle) -> Unit, onBrushChange: (BrushStyle) -> Unit, onExit: () -> Unit, undo: (() -> Unit)?, redo: (() -> Unit)?, onEraser: () -> Unit,
+    items: List<RailItem>, allOpen: Boolean, onAll: () -> Unit,
+    onRestoreBrushes: (List<BrushStyle>) -> Unit, brushSettings: @Composable () -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("note-toolbox", Context.MODE_PRIVATE) }
     var scenario by remember { mutableStateOf(prefs.getString("scenario", "Default") ?: "Default") }
     var names by remember { mutableStateOf((listOf("Default", "Meeting", "Sketching", "Journaling") + prefs.getStringSet("names", emptySet()).orEmpty().sorted()).distinct()) }
-    fun toolsFor(name: String): List<String> = prefs.getString("tools-$name", null)?.split('|')?.filter { it in toolboxTools }
-        ?: when (name) { "Meeting" -> listOf("Undo", "Redo", "Lasso", "Text", "Pages"); "Sketching" -> listOf("Undo", "Redo", "Eraser", "Layers", "Shapes"); "Journaling" -> listOf("Undo", "Eraser", "Templates", "Page +"); else -> defaultTools }
+    fun toolsFor(name: String): List<String> = prefs.getString("tools-$name", null)?.split('|')?.map { if (it == "Templates") "Template" else it }?.filter { it in ToolboxTools }
+        ?: when (name) { "Meeting" -> listOf("Undo", "Redo", "Lasso", "Text", "Pages"); "Sketching" -> listOf("Undo", "Redo", "Eraser", "Layers", "Shapes"); "Journaling" -> listOf("Undo", "Eraser", "Template", "Page +"); else -> defaultTools }
     var tools by remember { mutableStateOf(toolsFor(scenario)) }
     var brushNames by remember { mutableStateOf(prefs.getString("brushes-$scenario", null)?.split('|')?.filter { name -> brushes.any { it.presetId == name } } ?: brushes.map { it.presetId }) }
     var knownBrushIds by remember { mutableStateOf(brushes.map { it.presetId }.toSet()) }
@@ -186,7 +187,30 @@ internal fun NoteToolbox(
             .then(if (vertical) Modifier.heightIn(max = maxHeight) else Modifier.widthIn(max = maxWidth)).onSizeChanged { barWidth = it.width; barHeight = it.height },
             shape = RoundedCornerShape(if (vertical) 24.dp else 28.dp), color = FolioColors.Surface, shadowElevation = 4.dp,
             border = androidx.compose.foundation.BorderStroke(1.dp, ChromeLine)) {
-            ToolboxBar(vertical) {
+            // Its size is the person's: everything in it grows or shrinks together.
+            CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale), LocalRailAsIcon provides true) { ToolboxBar(vertical, end = {
+                Box {
+                    InkToolButton(InkIcon.More, stringResource(R.string.tools_more_toolbar_options), { panel = "more" }, tag = "More toolbar options")
+                    DropdownMenu(panel == "more", { panel = null }, modifier = Modifier.semantics { testTagsAsResourceId = true }) {
+                        // The toolbars there are, then what can be done with this one.
+                        names.forEach { name -> DropdownMenuItem(text = { Text(toolboxName(name)) }, trailingIcon = if (name == scenario) ({ InkSymbol(InkIcon.Check, Modifier.size(18.dp), FolioColors.SageStrong) }) else null, onClick = {
+                            saveBrushes(scenario); val restored = restoreBrushes(name)
+                            scenario = name; tools = toolsFor(name)
+                            brushNames = prefs.getString("brushes-$name", null)?.split('|')?.filter { n -> brushes.any { it.presetId == n } } ?: brushes.map { it.presetId }
+                            persist(); onRestoreBrushes(restored); panel = null
+                        }) }
+                        DropdownMenuItem(text = { Text(stringResource(R.string.tools_save_new_toolbox)) }, onClick = { newName = ""; panel = "new" })
+                        HorizontalDivider(color = ChromeLine)
+                        DropdownMenuItem(text = { Text(stringResource(R.string.tools_customize_toolbar)) }, onClick = { panel = "customize" }, modifier = Modifier.testTag("toolbox-customize"))
+                        DropdownMenuItem(text = { Text(stringResource(if (vertical) R.string.tools_horizontal_toolbar else R.string.tools_vertical_toolbar)) }, onClick = {
+                            position = placed(); floatingVertical = !vertical; dock = null
+                            prefs.edit().putFloat("x", position.x).putFloat("y", position.y).putBoolean("vertical", floatingVertical).remove("dock").apply(); panel = null
+                        }, modifier = Modifier.testTag("toolbox-turn"))
+                        DropdownMenuItem(text = { Text(stringResource(R.string.tools_reset_toolbar_position)) }, onClick = { position = Offset(-1f, 0f); floatingVertical = false; dock = ToolbarDock.Bottom; prefs.edit().remove("x").remove("y").remove("vertical").remove("dock").apply(); panel = null })
+                    }
+                }
+                InkToolButton(InkIcon.ToolCase, stringResource(R.string.editor_all_tools), onAll, Modifier.testTag("focus-tools"), selected = allOpen)
+            }) {
                 val dragDescription = stringResource(R.string.tools_drag_toolbar)
                 Box(Modifier.then(if (vertical) Modifier.width(44.dp).height(24.dp) else Modifier.width(24.dp).height(44.dp)).semantics { contentDescription = dragDescription }
                     .pointerInput(Unit) {
@@ -212,10 +236,10 @@ internal fun NoteToolbox(
                             dropTarget = dockAt(finger, currentArea, snapZone)
                         }
                     }, contentAlignment = Alignment.Center) { Text("⠿", color = ChromeMuted) }
+                @Composable fun Line() = if (vertical) HorizontalDivider(Modifier.padding(vertical = 4.dp).width(24.dp), color = ChromeLine) else ChromeDivider()
                 InkToolButton(InkIcon.Collapse, stringResource(R.string.tools_exit_full_screen), onExit, tag = "Exit full screen")
-                // Marks where the pens start; the matching line after them is below.
-                if (vertical) HorizontalDivider(Modifier.padding(vertical = 3.dp).width(24.dp), color = ChromeLine) else ChromeDivider()
-                // At most five brushes are visible; extra presets scroll inside this strip only.
+                Line()
+                // Five pens and, when there are more, half of the next one; the rest scroll inside this strip only.
                 // In the toolbox's own order, which a drag changes.
                 val shown = brushNames.mapNotNull { name -> brushes.firstOrNull { it.presetId == name } }.distinctBy { it.presetId }
                 val brushListState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -264,82 +288,65 @@ internal fun NoteToolbox(
                         }
                     }
                 }
+                val fromRight = dock == ToolbarDock.Right
                 val brushItem: @Composable (BrushStyle, Modifier) -> Unit = { brush, itemModifier ->
-                    BrushPreset(brushLabel(brush), widthMillimetres(brush), brush.color, !laserOn && !selected.eraser && selected.presetId == brush.presetId, scale = scale,
-                        id = brush.presetId, glyph = brush.label, verticalDrag = vertical, onClick = {
-                        if (!laserOn && !selected.eraser && selected.presetId == brush.presetId) panel = "brush" else onBrush(brush)
-                    }, lifted = liftedId == brush.presetId, reorderable = false, modifier = itemModifier)
+                    val inUse = writing && selected.presetId == brush.presetId
+                    val description = stringResource(R.string.tools_brush_preset_description, brushLabel(brush), stringResource(R.string.tools_decimal, brush.width))
+                    val touch = itemModifier.testTag("preset-${stableControlSlug(brush.presetId)}").clickable(interactionSource = null, indication = null, role = Role.Button) { if (inUse) panel = "brush" else onBrush(brush) }
+                        .semantics { contentDescription = description; this.selected = inUse }
+                    if (vertical) LyingPen(brush.name, Color(brush.color), inUse, liftedId == brush.presetId, fromRight, touch, first = brush === shown.first(), last = brush === shown.last())
+                    else StandingPen(brush.name, Color(brush.color), inUse, liftedId == brush.presetId, touch, first = brush === shown.first(), last = brush === shown.last())
                 }
-                if (vertical) androidx.compose.foundation.lazy.LazyColumn(Modifier.width((32f * scale).dp).height((36f * shown.size.coerceIn(1, 5) - 4f).dp).then(reorder),
-                    state = brushListState, userScrollEnabled = shown.size > 5 && liftedId == null, verticalArrangement = Arrangement.spacedBy(4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally) { items(shown, key = { it.presetId }) { brushItem(it, Modifier.animateItem()) } }
-                else androidx.compose.foundation.lazy.LazyRow(Modifier.width(((32f * scale + 4f) * shown.size.coerceIn(1, 5) - 4f).dp).height(36.dp)
-                    .horizontalFadeEdges(brushListState, shown.size > 5).then(reorder),
-                    state = brushListState, userScrollEnabled = shown.size > 5 && liftedId == null, horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically) { items(shown, key = { it.presetId }) { brushItem(it, Modifier.animateItem()) } }
-                if (vertical) HorizontalDivider(Modifier.padding(vertical = 3.dp).width(24.dp), color = ChromeLine) else ChromeDivider()
-                tools.forEach { tool -> if (tool == "Laser") laserButton() else InkToolButton(toolboxTools.getValue(tool), stringResource(toolLabel(tool)), { onAction(tool) },
-                    enabled = when(tool) { "Undo" -> canUndo; "Redo" -> canRedo; else -> true }, tag = tool) }
-                Box {
-                    InkToolButton(InkIcon.More, stringResource(R.string.tools_more_toolbar_options), { panel = "more" }, tag = "More toolbar options")
-                    DropdownMenu(panel == "more", { panel = null }, modifier = Modifier.penPressureFilter()) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.tools_brush_options)) }, onClick = { panel = "brush" })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.tools_customize_toolbar)) }, onClick = { panel = "customize" })
-                        DropdownMenuItem(text = { Text(stringResource(if (vertical) R.string.tools_horizontal_toolbar else R.string.tools_vertical_toolbar)) }, onClick = {
-                            position = placed(); floatingVertical = !vertical; dock = null
-                            prefs.edit().putFloat("x", position.x).putFloat("y", position.y).putBoolean("vertical", floatingVertical).remove("dock").apply(); panel = null
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.tools_reset_toolbar_position)) }, onClick = { position = Offset(-1f, 0f); floatingVertical = false; dock = ToolbarDock.Bottom; prefs.edit().remove("x").remove("y").remove("vertical").remove("dock").apply(); panel = null })
-                    }
-                }
-                Box {
-                    InkToolButton(InkIcon.Tools, stringResource(R.string.tools_toolbox_named, toolboxName(scenario)), { panel = "toolbox" }, tag = "ToolBox: $scenario")
-                    DropdownMenu(panel == "toolbox", { panel = null }, modifier = Modifier.penPressureFilter()) {
-                        names.forEach { name -> DropdownMenuItem(text = { Text(if (name == scenario) "✓ ${toolboxName(name)}" else toolboxName(name)) }, onClick = {
-                            saveBrushes(scenario); val restored = restoreBrushes(name)
-                            scenario = name; tools = toolsFor(name)
-                            brushNames = prefs.getString("brushes-$name", null)?.split('|')?.filter { n -> brushes.any { it.presetId == n } } ?: brushes.map { it.presetId }
-                            persist(); onRestoreBrushes(restored); panel = null
-                        }) }
-                        DropdownMenuItem(text = { Text(stringResource(R.string.tools_save_new_toolbox)) }, onClick = { newName = ""; panel = "new" })
-                    }
-                }
-            }
+                val slots = if (shown.size > 5) 5.5f else shown.size.coerceAtLeast(1).toFloat()
+                if (vertical) androidx.compose.foundation.lazy.LazyColumn(Modifier.width(UprightBar).height(LyingSlot * slots).then(reorder),
+                    state = brushListState, userScrollEnabled = liftedId == null) { items(shown, key = { it.presetId }) { brushItem(it, Modifier.animateItem()) } }
+                else androidx.compose.foundation.lazy.LazyRow(Modifier.width(PenSlot * slots).height(EditorBarHeight).horizontalFadeEdges(brushListState, shown.size > 5, fade = 18.dp).then(reorder),
+                    state = brushListState, userScrollEnabled = liftedId == null) { items(shown, key = { it.presetId }) { brushItem(it, Modifier.animateItem()) } }
+                Line()
+                // As in the top bar: the eraser beside the pens, then what the pen in use is set to.
+                if ("Eraser" in tools) BarEraser(erasing, "Eraser", onClick = onEraser)
+                if (writing) QuickStyle(selected, upright = vertical, onAll = { panel = "brush" }, onChange = onBrushChange)
+                Line()
+                tools.forEach { tool -> key(tool) { when (tool) {
+                    "Eraser" -> {}
+                    "Undo" -> InkToolButton(InkIcon.Undo, toolLabel(tool), { undo?.invoke() }, enabled = undo != null, tag = tool)
+                    "Redo" -> InkToolButton(InkIcon.Redo, toolLabel(tool), { redo?.invoke() }, enabled = redo != null, tag = tool)
+                    else -> (items.firstOrNull { it.id == tool } ?: items.firstOrNull { it.id == OnCanvas[tool] })?.content?.invoke()
+                } } }
+            } }
         }
     }
-    if (panel == "brush") ToolDialog(stringResource(R.string.tools_brush_options), { panel = null }, expanded = true, tag = "Brush options") { brushSettings() }
+    if (panel == "brush") ToolDialog(stringResource(R.string.tools_brush_options), { panel = null }, tall = true, tag = "Brush options") { brushSettings() }
     if (panel == "new") AlertDialog(onDismissRequest = { panel = null }, title = { Text(stringResource(R.string.tools_save_toolbox)) }, text = {
         OutlinedTextField(newName, { newName = it }, label = { Text(stringResource(R.string.tools_name)) }, singleLine = true)
     }, confirmButton = { TextButton(enabled = newName.trim().isNotEmpty() && newName.trim() !in names, onClick = {
         scenario = newName.trim(); saveBrushes(scenario); names = names + scenario; prefs.edit().putStringSet("names", names.toSet()).apply(); persist(); panel = null
     }) { Text(stringResource(R.string.tools_save)) } }, dismissButton = { TextButton(onClick = { panel = null }) { Text(stringResource(R.string.tools_cancel)) } })
-    if (panel == "customize") AlertDialog(onDismissRequest = { panel = null }, title = { Text(stringResource(R.string.tools_customize_toolbar_named, toolboxName(scenario))) }, text = {
-        Column(Modifier.heightIn(max = 520.dp).verticalScrollCompat()) {
-            Text(stringResource(R.string.tools_size), fontSize = 13.sp)
-            Slider(scale, { scale = it; persist() }, valueRange = .8f..1.2f)
-            Text(stringResource(R.string.tools_brushes), fontSize = 14.sp)
-            brushes.forEach { brush -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(brush.presetId in brushNames, { checked -> brushNames = if (checked) brushNames + brush.presetId else brushNames - brush.presetId; persist() })
-                BrushGlyph(brush.name, brush.color, Modifier.size(22.dp, 26.dp)); Text(brushLabel(brush), Modifier.padding(start = 8.dp), fontSize = 13.sp)
-            } }
-            Text(stringResource(R.string.tools_tools_reorder), fontSize = 14.sp)
-            (tools + toolboxTools.keys.filterNot { it in tools }).forEach { tool -> Row(verticalAlignment = Alignment.CenterVertically) {
-                val label = stringResource(toolLabel(tool))
-                Checkbox(tool in tools, { checked -> tools = if (checked) tools + tool else tools - tool; persist() })
-                Text(label, Modifier.weight(1f), fontSize = 13.sp)
-                if (tool in tools) {
-                    val upDescription = stringResource(R.string.tools_move_tool_up, label)
-                    val downDescription = stringResource(R.string.tools_move_tool_down, label)
-                    TextButton(enabled = tools.indexOf(tool) > 0, onClick = { val list = tools.toMutableList(); val i = list.indexOf(tool); list.add(i - 1, list.removeAt(i)); tools = list; persist() },
-                        modifier = Modifier.semantics { contentDescription = upDescription }) { Text("↑") }
-                    TextButton(enabled = tools.indexOf(tool) < tools.lastIndex, onClick = { val list = tools.toMutableList(); val i = list.indexOf(tool); list.add(i + 1, list.removeAt(i)); tools = list; persist() },
-                        modifier = Modifier.semantics { contentDescription = downDescription }) { Text("↓") }
-                }
-            } }
-            Text(stringResource(R.string.tools_always_available), fontSize = 11.sp, color = ChromeMuted)
+    if (panel == "customize") ToolDialog(stringResource(R.string.tools_customize_toolbar_named, toolboxName(scenario)), { panel = null }, tall = true, tag = "Customize toolbar", footer = {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton({ tools = defaultTools; brushNames = brushes.map { it.presetId }; scale = 1f; persist() }) { Text(stringResource(R.string.tools_reset)) }
+            TextButton({ panel = null }) { Text(stringResource(R.string.tools_done)) }
         }
-    }, confirmButton = { TextButton(onClick = { panel = null }) { Text(stringResource(R.string.tools_done)) } }, dismissButton = { TextButton(onClick = { tools = defaultTools; brushNames = brushes.map { it.presetId }; scale = 1f; persist() }) { Text(stringResource(R.string.tools_reset)) } })
+    }) {
+        Text(stringResource(R.string.tools_size), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = ChromeInk)
+        LineSlider(scale, .8f..1.2f, stringResource(R.string.tools_size)) { scale = it; persist() }
+        ToolboxChoices(stringResource(R.string.tools_brushes), brushNames, brushes.map { it.presetId }, { brushNames = it }, ::persist) { id ->
+            brushes.firstOrNull { it.presetId == id }?.let { BrushGlyph(it.name, it.color, Modifier.size(24.dp, 34.dp)); brushLabel(it) }.orEmpty()
+        }
+        ToolboxChoices(stringResource(R.string.tools_tools), tools, ToolboxTools, { tools = it }, ::persist) { toolLabel(it) }
+    }
 }
 
+/** What the toolbar holds, dragged by the grip into its order, and under it what it could hold. [face] draws the picture of one, if any, and gives its name. */
 @Composable
-private fun Modifier.verticalScrollCompat(): Modifier = this.verticalScroll(rememberScrollState())
+private fun ToolboxChoices(title: String, chosen: List<String>, all: List<String>, onChosen: (List<String>) -> Unit, onSave: () -> Unit, face: @Composable (String) -> String) {
+    @Composable fun RowScope.Choice(id: String) {
+        val name = face(id)
+        Text(name, Modifier.weight(1f).padding(start = 8.dp), fontSize = 14.sp, color = ChromeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Switch(id in chosen, { on -> onChosen(if (on) chosen + id else chosen - id); onSave() }, Modifier.testTag("toolbox-has-${stableControlSlug(id)}").semantics { contentDescription = name })
+    }
+    Text(title, Modifier.padding(top = 8.dp), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = ChromeInk)
+    val present = chosen.filter { it in all }
+    ReorderableToolList(present, present, onChosen, onSave) { Choice(it) }
+    all.filterNot { it in chosen }.forEach { id -> key(id) { Row(Modifier.fillMaxWidth().height(52.dp).padding(start = 44.dp), verticalAlignment = Alignment.CenterVertically) { Choice(id) } } }
+}

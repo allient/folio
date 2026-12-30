@@ -12,7 +12,11 @@ import kotlin.math.sqrt
 import kotlin.math.sin
 
 /** The way a connector goes from one end to the other. */
-enum class ConnectorPath { Straight, Elbow, Curved }
+enum class ConnectorPath {
+    Straight, Elbow, Curved,
+    /** Through the points it was drawn or dragged by, smooth or, with sharp corners, straight from one to the next. Versions up to 1.0.66 show it as plain ink. */
+    Free
+}
 
 /** What is drawn on a connector's tip. The names are stored in [InkStroke.variant]. */
 enum class ConnectorEnd(val solid: Boolean = false) {
@@ -63,6 +67,7 @@ object ShapeConnections {
     /** Room a line keeps from a shape before it turns, in page units (600 across). */
     private const val STUB = 30f
     private const val CORNER = 12f
+    private const val SMOOTH_STEPS = 14
     /** The least a line moved by hand keeps from a shape. */
     private const val LEAST = 14f
 
@@ -94,6 +99,17 @@ object ShapeConnections {
     fun bends(stroke: InkStroke, width: Float, height: Float): List<Offset> =
         List(bendCount(stroke)) { stroke.points[2 + it].let { p -> Offset(p.x * width, p.y * height) } }
 
+    /**
+     * The points between the ends of [connector] for ends at [from] and [to]. Those of a free line go along with the end
+     * that moves, the nearer the more, so it keeps its shape; the runs of a line with right angles stay where they are.
+     */
+    fun bends(connector: InkStroke, from: Offset, to: Offset, width: Float, height: Float): List<Offset> {
+        val own = bends(connector, width, height)
+        if (own.isEmpty() || style(connector)?.path != ConnectorPath.Free) return own
+        val first = from - start(connector, width, height); val last = to - end(connector, width, height)
+        return own.mapIndexed { i, p -> val t = (i + 1f) / (own.size + 1f); p + first * (1 - t) + last * t }
+    }
+
     /** One end of a connector: where it is and, when it holds a shape, the side it leaves from and the shape's box. */
     data class End(val at: Offset, val side: ShapeSide? = null, val box: Rect? = null)
 
@@ -111,10 +127,10 @@ object ShapeConnections {
         fun add(p: Offset, code: Float) { val k = kept(p); out += InkPoint(k.x / width, k.y / height, code) }
         fun run(points: List<Offset>) = points.forEachIndexed { i, p -> add(p, if (i == 0) SolidPen.LIFT else SolidPen.EDGE) }
         add(line.first(), SolidPen.LIFT); add(line.last(), SolidPen.LIFT)
-        val corners = own?.let { it.subList(1, it.lastIndex) }.orEmpty()
+        val corners = if (style.path == ConnectorPath.Free) given else own?.let { it.subList(1, it.lastIndex) }.orEmpty()
         corners.forEach { add(it, SolidPen.LIFT) }
-        val startHead = head(style.start, line, head)
-        val endHead = head(style.end, line.asReversed(), head)
+        val startHead = head(style.start, line, head, from.side == null)
+        val endHead = head(style.end, line.asReversed(), head, to.side == null)
         val shown = cut(cut(line, startHead.covers).asReversed(), endHead.covers).asReversed()
         val pieces = visible(shown, gaps)
         // A line without tips that its words cover whole is drawn under them: with nothing drawn it would be lost.
@@ -130,8 +146,8 @@ object ShapeConnections {
 
     private class Head(val outline: List<Offset>, val covers: Float)
 
-    /** The tip drawn at the first point of [line], [size] pixels long, and how much of the line it covers. */
-    private fun head(kind: ConnectorEnd, line: List<Offset>, size: Float): Head {
+    /** The tip drawn at the first point of [line], [size] pixels long, and how much of the line it covers. A bar at a [loose] end closes the line; at a shape it stands before the border, to be seen. */
+    private fun head(kind: ConnectorEnd, line: List<Offset>, size: Float, loose: Boolean): Head {
         if (kind == ConnectorEnd.None || size < .01f) return Head(emptyList(), 0f)
         val tip = line.first()
         val back = at(line, size) - tip
@@ -146,7 +162,7 @@ object ShapeConnections {
             ConnectorEnd.Circle, ConnectorEnd.CircleOpen -> Head((0..20).map { i ->
                 val a = (i * 2 * PI / 20).toFloat(); p(.38f - .38f * cos(a), .38f * sin(a))
             }, size * .76f)
-            ConnectorEnd.Bar -> Head(listOf(p(.35f, .5f), p(.35f, -.5f)), 0f)
+            ConnectorEnd.Bar -> (if (loose) 0f else .35f).let { Head(listOf(p(it, .5f), p(it, -.5f)), 0f) }
         }
     }
 
@@ -156,6 +172,7 @@ object ShapeConnections {
         val a = from.at; val b = to.at
         return when (style.path) {
             ConnectorPath.Straight -> listOf(a, b)
+            ConnectorPath.Free -> (listOf(a) + bends + b).let { if (style.rounded) smooth(it) else it }
             ConnectorPath.Elbow -> corners(from, to, bends, unit).let { if (style.rounded) rounded(it, CORNER * unit) else it }
             ConnectorPath.Curved -> {
                 val (sa, sb) = sides(from, to)
@@ -176,6 +193,28 @@ object ShapeConnections {
             return if (abs(dx) >= abs(dy)) { if (dx >= 0) ShapeSide.Right else ShapeSide.Left } else if (dy >= 0) ShapeSide.Down else ShapeSide.Up
         }
         return (from.side ?: towards(from.at, to.at)) to (to.side ?: towards(to.at, from.at))
+    }
+
+    /** A smooth line through [points] (centripetal Catmull-Rom, which makes no loops of its own). */
+    fun smooth(points: List<Offset>): List<Offset> {
+        if (points.size < 3) return points
+        // Past each end it goes on bending as it did, or the first and last stretch would be straight.
+        fun beyond(a: Offset, b: Offset, c: Offset) = a * 2f - b + (a - b * 2f + c) * .5f
+        val all = listOf(beyond(points[0], points[1], points[2])) + points + beyond(points[points.lastIndex], points[points.lastIndex - 1], points[points.lastIndex - 2])
+        val out = ArrayList<Offset>(); out += points[0]
+        for (i in 1 until all.size - 2) {
+            fun gap(p: Offset, q: Offset) = sqrt((q - p).getDistance()).coerceAtLeast(.01f)
+            val a = gap(all[i - 1], all[i]); val b = gap(all[i], all[i + 1]); val c = gap(all[i + 1], all[i + 2])
+            // The same curve as a cubic with its two handles.
+            val p = all[i]; val q = all[i + 1]
+            val leave = ((p - all[i - 1]) / a - (q - all[i - 1]) / (a + b) + (q - p) / b) * b
+            val arrive = ((q - p) / b - (all[i + 2] - p) / (b + c) + (all[i + 2] - q) / c) * b
+            for (step in 1..SMOOTH_STEPS) {
+                val t = step / SMOOTH_STEPS.toFloat(); val t2 = t * t; val t3 = t2 * t
+                out += p * (2 * t3 - 3 * t2 + 1) + leave * (t3 - 2 * t2 + t) + q * (3 * t2 - 2 * t3) + arrive * (t3 - t2)
+            }
+        }
+        return out
     }
 
     /** The ends and corners of a line with right angles: by [bends] when they still make sense, else its own way. */

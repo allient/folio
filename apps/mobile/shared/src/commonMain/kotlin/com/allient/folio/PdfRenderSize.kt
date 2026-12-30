@@ -18,6 +18,10 @@ fun pdfPageWidth(visibleWidth: Float, cropWidth: Float): Float = visibleWidth / 
 
 /**
  * The width a page is rendered at and cached under: rounded to a multiple of 16 so a one-pixel difference in layout
- * still finds the cached bitmap.
+ * still finds the cached bitmap. Never more than [PDF_PAGE_MAX_WIDTH]: past it a zoomed page keeps the same picture, and the
+ * reader draws the part on screen again at its real size (issue #54).
  */
-fun pdfRenderKeyWidth(pageWidth: Float): Int = (((pageWidth / 16f).roundToInt()) * 16).coerceAtLeast(16)
+fun pdfRenderKeyWidth(pageWidth: Float): Int = (((pageWidth / 16f).roundToInt()) * 16).coerceIn(16, PDF_PAGE_MAX_WIDTH)
+
+/** The widest picture kept of a whole PDF page. */
+const val PDF_PAGE_MAX_WIDTH = 2560

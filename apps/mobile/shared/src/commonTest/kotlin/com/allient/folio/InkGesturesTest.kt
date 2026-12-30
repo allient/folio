@@ -101,9 +101,9 @@ class InkGesturesTest {
     // Issue #45: an arrow drawn without lifting the pen.
     @Test fun aShaftWithAHeadIsAnArrow() {
         val arrow = assertNotNull(recognizeArrow(drawn(100f to 100f, 500f to 106f, 440f to 60f, 500f to 106f, 440f to 150f), 40f))
-        assertEquals(4, arrow.size)
-        assertEquals(arrow[1], arrow[3], "Levelled")
-        assertTrue(arrow[2] > arrow[0], "It points where it was drawn to")
+        assertEquals(ConnectorPath.Straight, arrow.path)
+        assertEquals(arrow.from.y, arrow.to.y, "Levelled")
+        assertTrue(arrow.to.x > arrow.from.x, "It points where it was drawn to")
         assertNotNull(recognizeArrow(drawn(500f to 500f, 200f to 200f, 215f to 260f, 200f to 200f, 260f to 215f), 40f), "Slanted, to the upper left")
         assertNotNull(recognizeArrow(drawn(100f to 100f, 500f to 100f, 440f to 60f, 440f to 140f, 500f to 100f), 40f), "A closed head")
     }

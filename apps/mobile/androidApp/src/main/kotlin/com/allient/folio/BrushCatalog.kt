@@ -81,7 +81,8 @@ internal object BrushCatalog {
         val plain = rgb(brush.color) in plainInks && (rgb(preset.color) in plainInks || preset.name == "Highlighter")
         val usual = (forType(brush.name).firstOrNull { it.variant == brush.variant } ?: default(brush.name)).color ushr 24
         val alpha = (brush.color ushr 24).takeIf { brush.name == preset.name && it != usual } ?: (preset.color ushr 24)
-        return preset.copy(presetId = brush.presetId, color = (alpha shl 24) or rgb(if (plain) preset.color else brush.color))
+        return preset.copy(presetId = brush.presetId, color = (alpha shl 24) or rgb(if (plain) preset.color else brush.color),
+            spare = brush.spare, onSecond = brush.onSecond)
     }
 
     /** Translated name of a brush type. [name] is the stored id ("Fountain pen") and is never translated itself. */

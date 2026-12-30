@@ -45,22 +45,29 @@ private const val OrderKey = "railOrder"
 
 /** Every rail button in default order, including those a notebook or the user's settings hide. */
 private val RailIds = listOf("Lasso", "Shapes", "Text", "Insert", "Web", "Sticky", "Study", "Stamps", "Stickers", "Table", "Ruler", "Laser", "Beautify", "Fill", "Timer",
-    "Template", "Paper", "Pins", "Pan", "Layers", "Zoom", "Page layout", "Pages", "Page +", "Share", "Gestures", "Pressure")
+    "Template", "Paper", "Pins", "Pan", "Layers", "Zoom", "Page layout", "Pages", "Page +", "Share", "Gestures", "Pressure", HideTools)
+
+/** Folds the side rail away. Last, until the person moves it. */
+internal const val HideTools = "Hide tools"
 
 /**
  * The tools the bar shows. A new bar is short and follows the person's field ([Professions.toolbar]); a bar saved before a
  * tool existed gets it once, then follows the user's choice.
  */
 internal fun initialToolbarTools(saved: Set<String>?, blocksAdded: Boolean, laserAdded: Boolean, pagesAdded: Boolean, studyAdded: Boolean = true,
-                                 stampsAdded: Boolean = true, profession: String = Professions.UNSET, beautifyAdded: Boolean = true): Set<String> {
-    if (saved == null) return Professions.toolbar(profession).toSet()
+                                 stampsAdded: Boolean = true, profession: String = Professions.UNSET, beautifyAdded: Boolean = true, hideAdded: Boolean = true): Set<String> {
+    if (saved == null) return Professions.toolbar(profession).toSet() + HideTools
     return (if (blocksAdded) saved else saved + setOf("Table", "Stickers", "Sticky", "Ruler"))
         .let { if (laserAdded) it else it + "Laser" }.let { if (pagesAdded) it else it + "Pages" }
         .let { if (studyAdded) it else it + "Study" }.let { if (stampsAdded) it else it + "Stamps" }
-        .let { if (beautifyAdded) it else it + "Beautify" }
+        .let { if (beautifyAdded) it else it + "Beautify" }.let { if (hideAdded) it else it + HideTools }
 }
 
-internal fun readRailOrder(preferences: SharedPreferences): List<String> = mergedOrder(preferences.getString(OrderKey, null)?.split('|').orEmpty(), RailIds)
+internal fun readRailOrder(preferences: SharedPreferences): List<String> {
+    val saved = preferences.getString(OrderKey, null)?.split('|').orEmpty()
+    val order = mergedOrder(saved, RailIds)
+    return if (HideTools in saved) order else order - HideTools + HideTools
+}
 
 internal fun saveRailOrder(preferences: SharedPreferences, order: List<String>) = preferences.edit().putString(OrderKey, order.joinToString("|")).apply()
 

@@ -60,7 +60,7 @@ A book can hold thousands of ink strokes, each stored as one annotation row whos
 - EPUB page turns by horizontal swipe in paged mode, with arrows retained as an accessible alternative; continuous mode remains vertically scrollable.
 - Study view splits reading from the full Knotes notebook editor. It creates a saved notebook for the current book and seeds its page with the book title, page/progress reference, and selected passage when available.
 - Search within a document with cancellable queries and bounded result lists.
-- **More → Read aloud** for PDF and EPUB with the device's offline voices ([details](/features/scan-listen-and-transcribe/)).
+- **Listen** in the bar for PDF and EPUB with the device's offline voices ([details](/features/scan-listen-and-transcribe/)).
 - Markdown note export and annotated PDF sharing.
 - Android Open With handling for PDF/EPUB content URIs (Word and PowerPoint files from Open With, including legacy .doc/.ppt, become notebooks instead).
 
@@ -181,7 +181,11 @@ The Contents panel (TOC, Bookmarks, Annotations, Handwriting) stays open while y
 - **Annotations** are one line each with the marked words, the date and the page; long text is cut at three lines (eight in full width).
 - **Bookmarks** are titled with the chapter they are in; the pencil renames one, and an empty name goes back to the chapter.
 - **Handwriting** is a lazy grid of page thumbnails with your ink drawn over each, so a book with ink on hundreds of pages renders only what is on screen. Typing a word reads the ink on device with ML Kit Digital Ink (the model Convert to text uses; it downloads once) and keeps the text in a cache outside backups, one file per book (`reader-ink-text`), read again only for pages whose ink changed.
-- **Bars:** two rows above the page (where you are; for PDFs, what you write with) and one below it (Contents, the page slider, the page number, Display). More → Customize toolbar hides and reorders Eraser, Undo/Redo, Bookmark, Laser, Gestures and Doc; Gestures and Doc start hidden, and hidden tools are in More.
+- **Bars:** two rows above the page (where you are; then the pens of a PDF and the tools for the book: Notebook, Note, Select, Listen, Gestures, Export) and one below it (Contents, the page slider, the page number, Display). More → Customize toolbar hides and reorders those tools; Doc starts hidden, and hidden tools are in More. The pages of an EPUB cannot be written on: **Notebook** opens a notebook of its own beside the book, for handwriting.
 - **Display** is a card over the bottom bar with Page (one page, scrolling, two pages, fit, crop), Colors (page theme, contrast, brightness, bolder text) and Split view, so the page stays in sight while it changes.
 
 Single-page reading also preloads: once a page shows, `PdfPageReaderView.prerenderNeighbours` renders two pages ahead and one behind in the direction of the last turn, one at a time, at the width and crop their own view will ask for; a new page cancels the rest. A swipe then finds the page in the cache instead of showing a blank one.
+
+## Sharp pages when zoomed
+
+A page is kept as one picture of at most 2560 px. When the zoom shows more pixels than that, the reader draws only the part on screen again at its real size, shortly after the page stops moving, and lays it over the picture. While a pinch or a pan runs, the last part and the softer picture show. The extra memory is never more than one screen.

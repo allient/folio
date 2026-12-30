@@ -127,6 +127,22 @@ internal fun ShapeGrid(kinds: List<ShapeKind>, chosen: ShapeKind?, onChange: (Sh
     }
 }
 
+/** [shape] as a small outline. */
+@Composable
+internal fun ShapeGlyph(shape: ShapeKind, modifier: Modifier, color: Color) {
+    Canvas(modifier) {
+        val points = ShapeGeometry.coded(shape, Offset(.1f, .1f), Offset(.9f, .9f), size.width, size.height, arrowHeadSize = size.minDimension * .35f)
+        val edges = Path(); val hidden = Path()
+        points.zipWithNext { (from, _), (to, code) ->
+            if (code == SolidPen.EDGE || code == SolidPen.HIDDEN) (if (code == SolidPen.EDGE) edges else hidden).apply {
+                moveTo(from.x * size.width, from.y * size.height); lineTo(to.x * size.width, to.y * size.height)
+            }
+        }
+        drawPath(edges, color, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(hidden, color.copy(alpha = .45f), style = Stroke(1.dp.toPx(), cap = StrokeCap.Round))
+    }
+}
+
 @Composable
 private fun ShapeCell(shape: ShapeKind, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val label = stringResource(shape.labelRes)
@@ -134,17 +150,7 @@ private fun ShapeCell(shape: ShapeKind, selected: Boolean, modifier: Modifier, o
         shape = RoundedCornerShape(10.dp), color = if (selected) FolioColors.AccentSoft else FolioColors.SurfaceRaised,
         border = BorderStroke(1.dp, if (selected) FolioColors.SageStrong else ChromeLine)) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(26.dp, 22.dp)) {
-                val points = ShapeGeometry.coded(shape, Offset(.1f, .1f), Offset(.9f, .9f), size.width, size.height, arrowHeadSize = size.minDimension * .35f)
-                val edges = Path(); val hidden = Path()
-                points.zipWithNext { (from, _), (to, code) ->
-                    if (code == SolidPen.EDGE || code == SolidPen.HIDDEN) (if (code == SolidPen.EDGE) edges else hidden).apply {
-                        moveTo(from.x * size.width, from.y * size.height); lineTo(to.x * size.width, to.y * size.height)
-                    }
-                }
-                drawPath(edges, ChromeInk, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                drawPath(hidden, ChromeInk.copy(alpha = .45f), style = Stroke(1.dp.toPx(), cap = StrokeCap.Round))
-            }
+            ShapeGlyph(shape, Modifier.size(26.dp, 22.dp), ChromeInk)
         }
     }
 }

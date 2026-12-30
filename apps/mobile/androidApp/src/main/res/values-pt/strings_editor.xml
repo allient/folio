@@ -309,8 +309,6 @@
     <string name="editor_chip_outline">Contorno</string>
     <string name="editor_chip_rectangle_selection">Seleção retangular</string>
     <string name="editor_chip_freehand_lasso">Laço à mão livre</string>
-    <string name="editor_chip_active_layer">Camada ativa</string>
-    <string name="editor_chip_editable_layers">Camadas editáveis</string>
     <string name="editor_tool_options_description">Opções da ferramenta. Arraste para mover para outro canto</string>
     <string name="editor_clear_clipboard">Limpar área de transferência</string>
     <string name="editor_card_date">Marcador de data</string>

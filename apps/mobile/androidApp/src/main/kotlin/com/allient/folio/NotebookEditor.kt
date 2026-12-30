@@ -277,10 +277,11 @@ internal fun NotebookEditor(
     var toolbarTools by remember {
         mutableStateOf(initialToolbarTools(preferences.getStringSet("toolbarTools", null)?.toSet(), preferences.getBoolean("toolbarBlockToolsAdded", false),
             preferences.getBoolean("toolbarLaserAdded", false), preferences.getBoolean("toolbarPagesAdded", false), preferences.getBoolean("toolbarStudyAdded", false),
-            preferences.getBoolean("toolbarStampsAdded", false), HomePreferencesStore.profession(context), preferences.getBoolean("toolbarBeautifyAdded", false)))
+            preferences.getBoolean("toolbarStampsAdded", false), HomePreferencesStore.profession(context), preferences.getBoolean("toolbarBeautifyAdded", false), preferences.getBoolean("toolbarHideAdded", false)))
     }
     var mode by remember { mutableStateOf(CanvasMode.Write) }
     var shape by remember { mutableStateOf(ShapeKind.Rectangle) }
+    var shapePicked by remember { mutableStateOf(false) }
     var rulerOn by remember { mutableStateOf(false) }
     var selectedBlockId by remember { mutableStateOf<String?>(null) }
     var tableDraft by remember { mutableStateOf(TableDraft()) }
@@ -413,7 +414,7 @@ internal fun NotebookEditor(
     LaunchedEffect(horizontalPageSwipe, longPressSelectEnabled) {
         preferences.edit().putBoolean("horizontalPageSwipe", horizontalPageSwipe).putBoolean("longPressSelectEnabled", longPressSelectEnabled).apply()
     }
-    LaunchedEffect(toolbarTools) { preferences.edit().putStringSet("toolbarTools", toolbarTools).putBoolean("toolbarBlockToolsAdded", true).putBoolean("toolbarLaserAdded", true).putBoolean("toolbarPagesAdded", true).putBoolean("toolbarStudyAdded", true).putBoolean("toolbarStampsAdded", true).putBoolean("toolbarBeautifyAdded", true).apply() }
+    LaunchedEffect(toolbarTools) { preferences.edit().putStringSet("toolbarTools", toolbarTools).putBoolean("toolbarBlockToolsAdded", true).putBoolean("toolbarLaserAdded", true).putBoolean("toolbarPagesAdded", true).putBoolean("toolbarStudyAdded", true).putBoolean("toolbarStampsAdded", true).putBoolean("toolbarBeautifyAdded", true).putBoolean("toolbarHideAdded", true).apply() }
     LaunchedEffect(eraserMode, eraserWidth, eraseActiveLayerOnly, autoReturnToPen) {
         preferences.edit().putString("eraserMode", eraserMode.name).putFloat("eraserWidth", eraserWidth)
             .putBoolean("eraseActiveLayerOnly", eraseActiveLayerOnly).putBoolean("autoReturnToPen", autoReturnToPen).apply()
@@ -425,7 +426,10 @@ internal fun NotebookEditor(
             .putBoolean("shapeFilled", shapeFilled).putInt("shapeFillColor", shapeFillColor)
             .putBoolean("shapeBorderNone", shapeBorderNone).apply()
     }
-    LaunchedEffect(selectedBrush) { if (!selectedBrush.eraser) previousPen = selectedBrush }
+    LaunchedEffect(selectedBrush, brushState.options) {
+        if (!selectedBrush.eraser) previousPen = selectedBrush
+        else if (brushState.options.none { it.presetId == previousPen.presetId }) previousPen = brushState.presets.first()
+    }
     LaunchedEffect(selectedIds.isEmpty(), mode) {
         if (selectedIds.isEmpty() && mode == CanvasMode.MoveSelection) mode = CanvasMode.Lasso
     }
@@ -1138,7 +1142,13 @@ internal fun NotebookEditor(
 
     val dialog = sheet
     /** Every tool the bar can hold; with [all], also the ones the person has not put on it (shown under More). */
-    fun railItems(all: Boolean): List<RailItem> {
+    /** Back to the pen, whatever tool was in use: only one of them has the page. */
+    fun writeAgain() { canvas?.flushInput(); if (selectedBrush.eraser) selectedBrush = previousPen; mode = CanvasMode.Write; selectedIds = emptySet() }
+    fun startLaser() { writeAgain(); sheet = null; showBrush = false }
+    // Beautify works on what a pen writes: with the laser, the eraser or another tool it waits, and does not show as on.
+    val beautifying = beautify && mode == CanvasMode.Write && !selectedBrush.eraser && !laser.on
+    fun startBeautify() { laser.on = false; writeAgain(); if (!beautify) setBeautify(true) }
+    fun railItems(all: Boolean, signs: Boolean = false): List<RailItem> {
         fun has(id: String) = all || id in toolbarTools
         return buildList {
             if (has("Template") && !notebook.infiniteCanvas) add(RailItem("Template") { InkRailButton(InkIcon.Template, stringResource(R.string.editor_rail_template), { openToolPanel("templates") }) })
@@ -1146,14 +1156,15 @@ internal fun NotebookEditor(
             if (notebook.infiniteCanvas) add(RailItem("Pins") { InkRailButton(InkIcon.Tag, stringResource(R.string.editor_rail_pins), { sheet = "pins" }) })
             if (notebook.infiniteCanvas) add(RailItem("Pan") { InkRailButton(InkIcon.Hand, stringResource(R.string.editor_rail_pan), { canvas?.flushInput(); mode = if (mode == CanvasMode.Pan) CanvasMode.Write else CanvasMode.Pan }, mode == CanvasMode.Pan) })
             if (has("Layers")) add(RailItem("Layers") { InkRailButton(InkIcon.Layers, stringResource(R.string.editor_rail_layers), { openToolPanel("layers") }) })
-            if (has("Shapes")) add(RailItem("Shapes", active = mode == CanvasMode.Shape) { InkRailButton(InkIcon.Shapes, stringResource(R.string.editor_rail_shapes), { canvas?.flushInput(); laser.endFor("shapes"); if (mode == CanvasMode.Shape) sheet = "shapes" else { mode = CanvasMode.Shape; if (selectedBrush.eraser) selectedBrush = previousPen; selectedIds = emptySet() } }, mode == CanvasMode.Shape) })
+            if (has("Shapes")) add(RailItem("Shapes", active = mode == CanvasMode.Shape) { InkRailButton(InkIcon.Shapes, stringResource(R.string.editor_rail_shapes), { canvas?.flushInput(); laser.endFor("shapes"); if (mode == CanvasMode.Shape) sheet = "shapes" else { mode = CanvasMode.Shape; if (selectedBrush.eraser) selectedBrush = previousPen; selectedIds = emptySet() } }, mode == CanvasMode.Shape,
+                symbol = { if (!all && (shapePicked || mode == CanvasMode.Shape)) ShapeGlyph(shape, Modifier.size(22.dp, 20.dp), it) else InkSymbol(InkIcon.Shapes, color = it) }) })
             if (has("Lasso")) add(RailItem("Lasso", active = mode == CanvasMode.Lasso) { InkRailButton(InkIcon.Lasso, stringResource(R.string.editor_rail_lasso), {
                     canvas?.flushInput(); laser.endFor("lasso")
                     if (mode == CanvasMode.Lasso) sheet = "lasso" else { mode = CanvasMode.Lasso; selectedIds = emptySet() }
                 }, mode == CanvasMode.Lasso) })
             if (has("Fill")) add(RailItem("Fill", active = mode == CanvasMode.Fill) { InkRailButton(InkIcon.Fill, stringResource(R.string.editor_rail_fill), { canvas?.flushInput(); laser.endFor("fill"); if (selectedIds.isNotEmpty()) { mode = CanvasMode.Fill; sheet = "selection style" } else if (mode == CanvasMode.Fill) sheet = "fill" else mode = CanvasMode.Fill }, mode == CanvasMode.Fill) })
-            if (has("Laser")) add(RailItem("Laser", active = laser.on) { LaserButton(laser, { canvas?.flushInput(); sheet = null; showBrush = false }) })
-            if (has("Beautify")) add(RailItem("Beautify", active = beautify) { BeautifyButton(beautify, ::setBeautify, beautifyInk, ::setBeautifyInk, beautifySize, ::setBeautifySize) })
+            if (has("Laser")) add(RailItem("Laser", active = laser.on) { LaserButton(laser, ::startLaser, opensAtSign = all && toolsAtSide) })
+            if (has("Beautify")) add(RailItem("Beautify", active = beautifying) { BeautifyButton(beautify, { if (it) startBeautify() else setBeautify(false) }, waiting = beautify && !beautifying, ink = beautifyInk, onInk = ::setBeautifyInk, size = beautifySize, onSize = ::setBeautifySize, checks = signs || !toolsAtSide) })
             if (has("Pressure")) add(RailItem("Pressure") { InkRailButton(InkIcon.Pressure, stringResource(R.string.editor_rail_pressure), { openToolPanel("pressure") }) })
             if (has("Gestures")) add(RailItem("Gestures") { InkRailButton(InkIcon.Hand, stringResource(R.string.editor_rail_gestures), { openToolPanel("gestures") }) })
             if (has("Table")) add(RailItem("Table") { InkRailButton(InkIcon.Table, stringResource(R.string.editor_rail_table), { openToolPanel("table") }) })
@@ -1172,9 +1183,10 @@ internal fun NotebookEditor(
                 }) })
             if (has("Insert")) add(RailItem("Insert") { InkRailButton(InkIcon.Insert, stringResource(R.string.editor_rail_insert), { openToolPanel("insert") }) })
             if (has("Web")) add(RailItem("Web", active = web.open) { InkRailButton(InkIcon.Web, stringResource(R.string.web_tool), { canvas?.flushInput(); sheet = null; if (web.open) web.close() else web.show() }, web.open) })
-            if (has("Pages") && !notebook.infiniteCanvas) add(RailItem("Pages") { InkRailButton(InkIcon.PageGrid, stringResource(R.string.tools_tool_pages), { canvas?.flushInput(); showPages = true }) })
+            if (has("Pages") && !notebook.infiniteCanvas) add(RailItem("Pages") { InkRailButton(InkIcon.PageGrid, stringResource(R.string.tools_tool_pages), { canvas?.flushInput(); focusMode = false; showPages = true }) })
             if (has("Page +") && !notebook.infiniteCanvas) add(RailItem("Page +") { InkRailButton(InkIcon.AddPage, stringResource(R.string.editor_rail_page_add), { openToolPanel("page+") }) })
             if (has("Share")) add(RailItem("Share") { InkRailButton(InkIcon.Share, stringResource(R.string.editor_rail_share), { openToolPanel("share & export") }) })
+            if (toolsAtSide && has(HideTools)) add(RailItem(HideTools) { FoldRail(railOnRight, railFold) })
         }
     }
     // The later sheets are a lambda of their own: all of them in one pass the JVM's 64 KB method limit.
@@ -1384,8 +1396,8 @@ internal fun NotebookEditor(
                 })
                 // Listed in the bar's own order: drag a grip here, or long-press the bar, to rearrange both.
                 Text(stringResource(R.string.editor_toolbar_reorder_hint), fontSize = 12.sp, color = ChromeMuted)
-                val tools = listOf("Template", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Beautify", "Pressure", "Gestures", "Table", "Stickers", "Stamps", "Sticky", "Study", "Timer", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Web", "Pages", "Page +", "Share")
-                    .sortedBy { railOrder.indexOf(it) }
+                val tools = listOf("Template", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Beautify", "Pressure", "Gestures", "Table", "Stickers", "Stamps", "Sticky", "Study", "Timer", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Web", "Pages", "Page +", "Share", HideTools)
+                    .filter { it != HideTools || toolsAtSide }.sortedBy { railOrder.indexOf(it) }
                 ReorderableToolList(railOrder, tools, { railOrder = it }, { saveRailOrder(preferences, railOrder) }) { tool ->
                     Text(toolbarToolLabel(tool), Modifier.weight(1f), fontSize = 14.sp)
                     Switch(checked = tool in toolbarTools, onCheckedChange = { checked -> toolbarTools = if (checked) toolbarTools + tool else toolbarTools - tool; if (tool == "Laser" && !checked) laser.on = false; if (tool == "Beautify" && !checked) setBeautify(false); if (tool == "Study" && !checked) { endReview(); if (mode == CanvasMode.Cover) mode = CanvasMode.Write } })
@@ -1426,7 +1438,7 @@ internal fun NotebookEditor(
                     action("Recordings", InkIcon.Microphone, R.string.editor_recordings) { sheet = "recordings" },
                     action("Spelling", InkIcon.Spelling, R.string.spelling_check) { sheet = null; assist.checkSpelling() },
                     action("Drawing scale", InkIcon.Dimension, R.string.editor_drawing_scale) { sheet = "drawing scale" },
-                ), beautify, { setBeautify(!beautify); sheet = null }, onChosen = { if (sheet == "all tools") sheet = null })
+                ), beautifying, { if (beautifying) setBeautify(false) else startBeautify(); sheet = null }, onChosen = { if (sheet == "all tools") sheet = null })
             }
             "clear page", "delete page" -> {
                 Text(if (dialog == "clear page") stringResource(R.string.editor_clear_page_question) else stringResource(R.string.editor_delete_page_question), fontSize = 14.sp)
@@ -1525,7 +1537,7 @@ internal fun NotebookEditor(
                     val shapeMinMm = brushWidthMillimetres(.5f, drawingViewportWidthPx, panelXdpi)
                     val shapeMaxMm = brushWidthMillimetres(32f, drawingViewportWidthPx, panelXdpi)
                     ShapeChoices(shape) { kind ->
-                        canvas?.flushInput(); shape = kind; mode = CanvasMode.Shape
+                        canvas?.flushInput(); shape = kind; shapePicked = true; mode = CanvasMode.Shape
                         if (selectedBrush.eraser) selectedBrush = previousPen
                         selectedIds = emptySet()
                     }
@@ -1911,11 +1923,13 @@ internal fun NotebookEditor(
     ) }
 
     @Composable fun Rail() {
-        val items = railItems(all = false)
+        // Last in the order it stands at the foot, where it never scrolls away; moved up, it goes with the others.
+        val hideAtFoot = railOrder.lastOrNull() == HideTools && HideTools in toolbarTools
+        val items = railItems(all = false).filterNot { hideAtFoot && it.id == HideTools }
         Column(Modifier.width(57.dp).fillMaxHeight().background(FolioColors.Surface)) {
             ReorderableRail(railOrder, items, { railOrder = it }, { saveRailOrder(preferences, railOrder) }) {
-                FoldRail(railOnRight) { railFold.folded = true }
                 InkRailButton(InkIcon.ToolCase, stringResource(R.string.editor_all_tools_short), { openToolPanel("all tools") }, sheet == "all tools", tag = "rail-tools")
+                if (hideAtFoot) FoldRail(railOnRight, railFold)
             }
         }
     }
@@ -1949,11 +1963,18 @@ internal fun NotebookEditor(
             undo = if (undoStack.isNotEmpty()) ::undo else null, redo = if (redoStack.isNotEmpty()) ::redo else null,
             onEraser = { laser.on = false; if (selectedBrush.eraser && mode == CanvasMode.Write) sheet = "eraser" else selectEraser() },
             scribbleSign = { ScribbleSign(scribble, undoStack.lastOrNull(), ::undo, tag = english.getString(R.string.editor_scribble_erase)) },
-            tools = if (toolsAtSide) null else railItems(all = false), order = railOrder, allOpen = sheet == "all tools", onAll = { openToolPanel("all tools") }, onBrush = ::updateBrush,
-            options = activeToolLabel(mode, selectedBrush.eraser, shape, shapeFilled, lassoKind, eraserMode, eraseActiveLayerOnly), optionsColour = if (mode == CanvasMode.Fill) fillColor else null, onOptions = { sheet = activeToolSheet(mode) }) { pens ->
+            scribbling = scribble.on, on = if (toolsAtSide) railItems(all = true, signs = true).filter { it.active && it.id !in PageModes } else emptyList(),
+            optionsIcon = when (mode) {
+                CanvasMode.Shape -> { { ShapeGlyph(shape, Modifier.size(22.dp, 20.dp), FolioColors.SageStrong) } }
+                CanvasMode.Lasso, CanvasMode.MoveSelection -> { { InkSymbol(InkIcon.Lasso, Modifier.size(20.dp), FolioColors.SageStrong) } }
+                CanvasMode.Fill -> { { InkSymbol(InkIcon.Fill, Modifier.size(20.dp), FolioColors.SageStrong) } }
+                else -> null
+            },
+            tools = if (toolsAtSide) null else railItems(all = false), order = railOrder, allOpen = sheet == "all tools", onAll = { openToolPanel("all tools") }, onBrush = ::updateBrush, onPenSettings = { sheet = null; showBrush = true },
+            options = activeToolLabel(mode, selectedBrush.eraser, shape, shapeFilled, lassoKind, eraserMode, short = LocalConfiguration.current.screenWidthDp < 840), optionsColour = if (mode == CanvasMode.Fill) fillColor else null, onOptions = { sheet = activeToolSheet(mode) }) { pens ->
             BrushPresetBar(brushState.presets, selectedBrush.presetId, highlighted = !laser.on && !selectedBrush.eraser && mode == CanvasMode.Write && sheet == null,
                     reselectOpensSettings = mode == CanvasMode.Write && !laser.on, maxVisible = pens, settingsOpen = showBrush, onSettingsOpenChange = { showBrush = it },
-                    onSelect = { brush -> laser.on = false; selectedBrush = brush; mode = CanvasMode.Write; selectedIds = emptySet() }, onMove = brushState::move) {
+                    onSelect = { brush -> laser.on = false; selectedBrush = brush; mode = CanvasMode.Write; selectedIds = emptySet() }, onMove = brushState::move, edit = { EditPensButton(brushState) }) {
                     BrushSettings(selectedBrush, brushState.options, ::updateBrush, ::addBrush, ::deleteBrush, ::pickPageColor)
                 }
         }
@@ -2313,7 +2334,7 @@ internal fun NotebookEditor(
                         }
                     }
                     // The bar shows these where it has room; a phone and focus mode keep them in a corner of the page.
-                    val toolLabel = activeToolLabel(mode, selectedBrush.eraser, shape, shapeFilled, lassoKind, eraserMode, eraseActiveLayerOnly)
+                    val toolLabel = activeToolLabel(mode, selectedBrush.eraser, shape, shapeFilled, lassoKind, eraserMode)
                     if (toolLabel != null && (focusMode || LocalConfiguration.current.screenWidthDp < 600)) {
                         val toolOptionsLabel = stringResource(R.string.editor_tool_options_description)
                         var chipDrag by remember { mutableStateOf(Offset.Zero) }
@@ -2391,28 +2412,15 @@ internal fun NotebookEditor(
                     }
                     if (!focusMode && toolsAtSide && railFold.folded) RailTab(railOnRight, railFold, Modifier.align(if (railOnRight) Alignment.BottomEnd else Alignment.BottomStart).padding(bottom = TabBottom))
                     if (focusMode) {
-                        NoteToolbox(brushState.options, selectedBrush, { brush -> laser.on = false; selectedBrush = brush; mode = CanvasMode.Write; selectedIds = emptySet() },
-                            onExit = { focusMode = false }, canUndo = undoStack.isNotEmpty(), canRedo = redoStack.isNotEmpty(),
-                            onAction = { tool -> when (tool) {
-                                "Undo" -> undo(); "Redo" -> redo()
-                                "Eraser" -> { laser.on = false; if (selectedBrush.eraser) sheet = "eraser" else selectEraser() }
-                                // Same as the side rail: Lasso opens its options on a second tap, Shapes switches to drawing shapes.
-                                "Lasso" -> { canvas?.flushInput(); laser.on = false; if (mode == CanvasMode.Lasso) sheet = "lasso" else { mode = CanvasMode.Lasso; selectedIds = emptySet() } }
-                                "Shapes" -> { canvas?.flushInput(); laser.on = false; mode = CanvasMode.Shape; if (selectedBrush.eraser) selectedBrush = previousPen; selectedIds = emptySet(); sheet = "shapes" }
-                                "Page +" -> addPage()
-                                "Sticky" -> addStickyNote()
-                                "Ruler" -> { canvas?.flushInput(); rulerOn = !rulerOn }
-                                "Pages" -> { if (notebook.infiniteCanvas) sheet = "pins" else { focusMode = false; showPages = true } }
-                                else -> openToolPanel(when (tool) { "Templates" -> "templates"; "Share" -> "share & export"; else -> tool.lowercase(Locale.ROOT) })
-                            } }, onRestoreBrushes = brushState::restore,
-                            brushSettings = { BrushSettings(selectedBrush, brushState.options, ::updateBrush, ::addBrush, ::deleteBrush, ::pickPageColor) },
-                            widthMillimetres = { it.width },
-                            laserOn = laser.on,
-                            laserButton = {
-                                LaserButton(laser, { canvas?.flushInput(); sheet = null; showBrush = false }) { onClick ->
-                                    InkToolButton(InkIcon.Laser, stringResource(R.string.tools_laser), onClick, selected = laser.on, tag = "Laser pointer")
-                                }
-                            })
+                        val pageLabel = stringResource(R.string.editor_rail_page_add)
+                        NoteToolbox(brushState.options, selectedBrush, writing = mode == CanvasMode.Write && !selectedBrush.eraser && !laser.on, erasing = mode == CanvasMode.Write && selectedBrush.eraser && !laser.on,
+                            onBrush = { brush -> laser.on = false; selectedBrush = brush; mode = CanvasMode.Write; selectedIds = emptySet() }, onBrushChange = ::updateBrush,
+                            onExit = { focusMode = false }, undo = if (undoStack.isNotEmpty()) ::undo else null, redo = if (redoStack.isNotEmpty()) ::redo else null,
+                            onEraser = { laser.on = false; if (selectedBrush.eraser && mode == CanvasMode.Write) sheet = "eraser" else selectEraser() },
+                            // The rail's own buttons, so each works and is set here as it is there.
+                            items = railItems(all = true, signs = true).map { if (it.id == "Page +") RailItem(it.id) { InkRailButton(InkIcon.AddPage, pageLabel, ::addPage) } else it },
+                            allOpen = sheet == "all tools", onAll = { openToolPanel("all tools") }, onRestoreBrushes = brushState::restore,
+                            brushSettings = { BrushSettings(selectedBrush, brushState.options, ::updateBrush, ::addBrush, ::deleteBrush, ::pickPageColor) })
                     }
                     if (recording) Surface(Modifier.align(Alignment.BottomCenter).padding(12.dp).widthIn(max = 420.dp).fillMaxWidth(),
                         color = FolioColors.Surface, shape = RoundedCornerShape(16.dp), shadowElevation = 6.dp,
@@ -2874,7 +2882,7 @@ private fun editorSheetTitle(sheet: String): String = when (sheet) {
 
 /** Display name of a toolbar tool; [tool] is the English identifier stored in the `toolbarTools` preference. */
 @Composable
-private fun toolbarToolLabel(tool: String): String = when (tool) {
+internal fun toolbarToolLabel(tool: String): String = when (tool) {
     "Template" -> stringResource(R.string.editor_rail_template)
     "Layers" -> stringResource(R.string.editor_rail_layers)
     "Shapes" -> stringResource(R.string.editor_rail_shapes)
@@ -2899,6 +2907,7 @@ private fun toolbarToolLabel(tool: String): String = when (tool) {
     "Web" -> stringResource(R.string.web_tool)
     "Page +" -> stringResource(R.string.editor_rail_page_add)
     "Share" -> stringResource(R.string.editor_rail_share)
+    HideTools -> stringResource(R.string.editor_hide_tools)
     else -> tool
 }
 

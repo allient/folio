@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -30,6 +31,9 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 
+/** What lies behind a panel is dimmed by Material's 32 %. Android's own 60 % and more turned a white page nearly black, as if the theme had changed. */
+private const val PANEL_DIM = .32f
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun ToolDialog(title: String, onDismiss: () -> Unit, expanded: Boolean = false,
@@ -44,7 +48,7 @@ internal fun ToolDialog(title: String, onDismiss: () -> Unit, expanded: Boolean 
                         tag: String = title,
                         content: @Composable ColumnScope.() -> Unit) {
     val availableHeight = LocalConfiguration.current.screenHeightDp.dp * .94f
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = !(expanded || flush))) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = !(expanded || flush), scrimAlpha = PANEL_DIM)) {
         FolioDialogSurface(modifier = Modifier.semantics { testTagsAsResourceId = true }) {
             Column(Modifier.widthIn(max = if (flush) 580.dp else if (expanded) 500.dp else 440.dp)
                 .then(if (expanded || flush) Modifier.fillMaxWidth(.94f).height(availableHeight)
@@ -55,7 +59,7 @@ internal fun ToolDialog(title: String, onDismiss: () -> Unit, expanded: Boolean 
                     InkToolButton(InkIcon.Close, stringResource(R.string.tools_close_named, title), onDismiss, tag = "Close $tag")
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(ChromeLine))
-                Column(Modifier.weight(1f, fill = expanded || flush || fixedHeight != null).fillMaxWidth().then(if (flush) Modifier else if (fixedHeight != null) Modifier.padding(18.dp) else Modifier.verticalScroll(rememberScrollState()).padding(18.dp)), verticalArrangement = Arrangement.spacedBy(if (flush) 0.dp else 12.dp), content = content)
+                Column(Modifier.weight(1f, fill = expanded || flush || fixedHeight != null).fillMaxWidth().then(if (flush) Modifier else if (fixedHeight != null) Modifier.padding(18.dp) else Modifier.verticalScroll(key(tag) { rememberScrollState() }).padding(18.dp)), verticalArrangement = Arrangement.spacedBy(if (flush) 0.dp else 12.dp), content = content)
                 footer?.let {
                     Box(Modifier.fillMaxWidth().height(1.dp).background(ChromeLine))
                     Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) { it() }

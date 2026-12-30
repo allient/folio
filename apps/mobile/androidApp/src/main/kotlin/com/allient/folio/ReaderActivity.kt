@@ -148,9 +148,12 @@ class ReaderActivity : AppCompatActivity() {
         }
         setContent {
             val appStyle = HomePreferencesStore(this).read()
-            val dark = folioDark(appStyle) || themeName == "Dark"
+            // The Dark page colour is an EPUB's: a PDF has its own Page theme, and its screen follows the app.
+            val epub = (model.current?.format ?: intent.getStringExtra("format")) == "epub"
+            val dark = folioDark(appStyle) || (epub && themeName == "Dark")
             // In the light theme the reader's controls are ink, not the accent.
             FolioTheme(appStyle, dark, { if (dark) this else copy(primary = FolioColors.Ink, secondary = FolioColors.Muted, tertiary = primary) }) {
+                ThemedWindow(dark)
                 androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue) {
                     val study = StudyStore.get(this)
                     Column(Modifier.fillMaxSize().background(FolioColors.Background)) {
@@ -238,7 +241,7 @@ class ReaderActivity : AppCompatActivity() {
             if (id == doc?.id) return
             saveReadingPosition()
             panel = null
-            intent.putExtra("documentId", id).putExtra("showReaderControls", true)
+            intent.putExtra("documentId", id).putExtra("format", openBooks.firstOrNull { it.id == id }?.format).putExtra("showReaderControls", true)
             recreate()
         }
         var contentsTab by rememberSaveable { mutableStateOf("TOC") }
@@ -246,7 +249,7 @@ class ReaderActivity : AppCompatActivity() {
         // Contents panel: full width or a side panel, the order of every list, the text filter, the kind filter of Annotations and the page whose handwriting is about to be deleted.
         var contentsFull by rememberSaveable { mutableStateOf(false) }
         // Top-bar tools the person turned off in More → Customize toolbar (ids: Eraser, Laser, History, Bookmark, Gestures, Doc). They show in More instead.
-        var hiddenBarTools by remember { mutableStateOf(settings.getStringSet("hiddenBarTools", null)?.toSet() ?: setOf("Gestures", "Doc")) }
+        var hiddenBarTools by remember { mutableStateOf(settings.getStringSet("hiddenBarTools", null)?.toSet() ?: setOf("Doc")) }
         var barToolOrder by remember { mutableStateOf(savedBarToolOrder(settings.getString("barToolOrder", "").orEmpty())) }
         fun setBarTool(id: String, shown: Boolean) { hiddenBarTools = if (shown) hiddenBarTools - id else hiddenBarTools + id; settings.edit().putStringSet("hiddenBarTools", hiddenBarTools).apply() }
         var contentsReverse by rememberSaveable { mutableStateOf(false) }
@@ -352,6 +355,8 @@ class ReaderActivity : AppCompatActivity() {
                 settings.edit().putBoolean("drawBarHint", true).apply()
             }
         }
+        /** Puts the pen down and lets a finger or the pen mark words by dragging over them. */
+        fun selectText() { laser.on = false; tool = "Select"; drawingToolbar = false; drawingPopup = null; drawingBarShown = false; chromeVisible = false; panel = null }
         fun stopDrawing() {
             laser.on = false
             barHandoff = drawingBarShown && pdf != null
@@ -410,11 +415,14 @@ class ReaderActivity : AppCompatActivity() {
         var landscapeDirection by rememberSaveable { mutableIntStateOf(if (supportsLandscapeLock()) settings.getInt("readerLandscape", 0) else 0) }
         var splitNoteDraft by rememberSaveable(doc?.id) { mutableStateOf(settings.getString("split-note-draft.${doc?.id}", "") ?: "") }
         var studyMode by rememberSaveable { mutableStateOf(settings.getBoolean("splitActive", false) && settings.getString("splitOwner", null) == intent.getStringExtra("documentId")) }
-        var studyNotebookId by rememberSaveable { mutableStateOf(settings.getString("splitNotebookId", null)) }
+        // Each book has its own notebook: with one id for all of them, the notes on a book went into the notebook of the one read before it.
+        // Not saved with the screen, which stays when another book is opened in it.
+        val studyBook = intent.getStringExtra("documentId")
+        var studyNotebookId by remember { mutableStateOf(settings.getString("splitNotebook.$studyBook", null) ?: settings.getString("splitNotebookId", null).takeIf { settings.getString("splitOwner", null) == studyBook }) }
         LaunchedEffect(studyMode, splitContent, splitDocumentId, splitStartPage, studyNotebookId) {
             settings.edit().putBoolean("splitActive", studyMode).putString("splitOwner", intent.getStringExtra("documentId"))
                 .putString("splitContent", splitContent).putString("splitDocumentId", splitDocumentId)
-                .putInt("splitStartPage", splitStartPage).putString("splitNotebookId", studyNotebookId).apply()
+                .putInt("splitStartPage", splitStartPage).putString("splitNotebookId", studyNotebookId).apply { if (studyNotebookId != null) putString("splitNotebook.$studyBook", studyNotebookId) }.apply()
         }
         val nav = navigator
         val currentLocator by produceState<Locator?>(null, nav) { nav?.currentLocator?.collect { value = it } }
@@ -945,17 +953,22 @@ class ReaderActivity : AppCompatActivity() {
                 marked = if ("Bookmark" in hiddenBarTools) null else bookmark != null, canMark = currentAnchor() != null, onMark = { toggleBookmark() },
                 // EPUBs have no ink: their notes entry opens the highlights and notes list.
                 onNotes = if (pdf == null) ({ panel = "Annotations" }) else null, onSearch = { panel = "Search" }, onMore = { panel = "More" })
-            if (pdf != null) BoxWithConstraints(Modifier.fillMaxWidth().height(EditorBarHeight).background(FolioColors.Surface)) {
+            if (doc != null) BoxWithConstraints(Modifier.fillMaxWidth().height(EditorBarHeight).background(FolioColors.Surface)) {
                 val roomy = maxWidth >= 1080.dp
-                Row(Modifier.fillMaxSize().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                val penCount = if (roomy) MOST_PENS else pensShown(maxWidth - 135.dp)
+                Row(Modifier.fillMaxSize().padding(start = 4.dp, end = 4.dp, top = EditorBarTop), verticalAlignment = Alignment.CenterVertically) {
+                if (pdf != null) {
                 // Always there, so nothing shifts when a pen is picked: marked while reading, it puts the pen down.
                 ReaderReadAction(active = !drawing && !laser.on) { laser.on = false; if (drawing) stopDrawing() }
                 ReaderBarDivider()
-                ReaderBrushButtons(readerSlots, brushState, drawing = tool == "Pen", visible = if (roomy) 6 else if (compactReader) 3 else 4,
+                ReaderBrushButtons(readerSlots, brushState, drawing = tool == "Pen", visible = penCount,
                     onBrush = ::startDrawing, onBrushChange = { brush -> brushState.update(brush); tool = "Pen" }, settings = brushMenu, onSettings = { brushMenu = it })
-                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                }
+                // Where the tools don't all fit, a faded edge says that there are more.
+                val tools = rememberScrollState()
+                Row(Modifier.weight(1f).horizontalFadeEdges(tools, tools.canScrollBackward || tools.canScrollForward, fade = 24.dp).horizontalScroll(tools), verticalAlignment = Alignment.CenterVertically) {
                     val eraser: @Composable () -> Unit = {
-                        if (pdf != null && "Eraser" !in hiddenBarTools) StandingEraser(tool == "Eraser", "reader eraser") { toggleEraser() }
+                        if (pdf != null && "Eraser" !in hiddenBarTools) { ReaderBarDivider(); BarEraser(tool == "Eraser", "reader eraser", if (compactReader) 48.dp else BarSlot) { toggleEraser() } }
                     }
                     // After the bookmark. Turning it on puts the pen down: the laser reads, it never marks the book.
                     val laserAction: @Composable () -> Unit = {
@@ -967,24 +980,34 @@ class ReaderActivity : AppCompatActivity() {
                     // is picked; phones are too narrow for that and show them only while writing.
                     val history: @Composable () -> Unit = {
                         if ("History" !in hiddenBarTools && (drawing || !compactReader)) {
+                            val historySlot = if (compactReader) 48.dp else HistorySlot
                             ReaderBarDivider()
-                            InkToolButton(InkIcon.Undo, stringResource(R.string.reader_undo), { undoInk() }, Modifier.testTag("reader-undo"), enabled = drawing && lastInk() != null, buttonSize = 48.dp)
-                            InkToolButton(InkIcon.Redo, stringResource(R.string.reader_redo), { redoLastInk() }, Modifier.testTag("reader-redo"), enabled = drawing && redoInk.isNotEmpty(), buttonSize = 48.dp)
+                            InkToolButton(InkIcon.Undo, stringResource(R.string.reader_undo), { undoInk() }, Modifier.testTag("reader-undo"), enabled = drawing && lastInk() != null, buttonSize = historySlot, iconSize = BarIcon)
+                            InkToolButton(InkIcon.Redo, stringResource(R.string.reader_redo), { redoLastInk() }, Modifier.testTag("reader-redo"), enabled = drawing && redoInk.isNotEmpty(), buttonSize = historySlot, iconSize = BarIcon)
                         }
                     }
                     val docAction: @Composable () -> Unit = { if ("Doc" !in hiddenBarTools) InkRailButton(InkIcon.LinkFile, stringResource(R.string.reader_doc), { panel = "Document" }, tag = "reader-doc") }
                     val gesturesAction: @Composable () -> Unit = { if ("Gestures" !in hiddenBarTools) InkRailButton(InkIcon.Hand, stringResource(R.string.reader_gestures), { panel = "Gestures" }, tag = "reader-gestures") }
                     // The tools in the order set in More → Customize toolbar (drag to reorder); the bookmark keeps its place in the row above.
-                    barToolOrder.forEach { id ->
+                    // What is done with the book, for an EPUB too: on its pages a pen cannot write, so its notebook stands beside it.
+                    val bookAction: @Composable (String) -> Unit = { id -> if (id !in hiddenBarTools) when (id) {
+                        "Notebook" -> InkRailButton(InkIcon.SplitHandwriting, stringResource(R.string.reader_tool_notebook), { if (studyMode) studyMode = false else { chromeVisible = false; openStudyMode() } }, studyMode && splitContent == "Handwritten Notes", tag = "reader-notebook")
+                        "Note" -> InkRailButton(InkIcon.Rename, stringResource(R.string.reader_kind_note), { currentAnchor()?.let { editNote(it) } }, tag = "reader-note")
+                        "Select" -> InkRailButton(InkIcon.Text, stringResource(R.string.reader_select), { selectText() }, tool == "Select", tag = "reader-select")
+                        "Listen" -> InkRailButton(InkIcon.Listen, stringResource(R.string.reader_tool_listen), { readAloud() }, tag = "reader-listen")
+                        "Export" -> InkRailButton(InkIcon.Share, stringResource(R.string.reader_more_export), { if (!exporting && model.pendingWrites == 0) export("notes") }, tag = "reader-export")
+                    } }
+                    barToolOrder.filter { pdf != null || it !in PDF_BAR_TOOLS }.forEach { id ->
                         key(id) {
                             when (id) {
+                                "Notebook", "Note", "Select", "Listen", "Export" -> bookAction(id)
                                 "Eraser" -> eraser(); "Laser" -> laserAction(); "History" -> history()
                                 "Gestures" -> gesturesAction(); "Doc" -> docAction()
                             }
                         }
                     }
                 }
-                if (drawing && tool == "Pen" && !compactReader) QuickStyle(brushState.selected, roomy, if (roomy) 5 else 3, { brushState.update(it) })
+                if (drawing && tool == "Pen" && !compactReader) QuickStyle(brushState.selected, onAll = { brushMenu = true }) { brushState.update(it) }
                 }
             }
             HorizontalDivider()
@@ -1067,11 +1090,12 @@ class ReaderActivity : AppCompatActivity() {
 
             if (panel == null && chromeVisible && selected == null) Dialog(
                 onDismissRequest = { chromeVisible = false; selected = null },
-                properties = DialogProperties(usePlatformDefaultWidth = false),
+                // No dim from the first frame on: taken off only once the window exists, it can show for a moment as a dark page.
+                properties = DialogProperties(usePlatformDefaultWidth = false, scrimAlpha = 0f),
             ) {
                 val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
                 SideEffect {
-                    dialogWindow?.setDimAmount(0f); dialogWindow?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                    dialogWindow?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
                     // No zoom/fade on this window: the top bar also exists in the main window while writing, and the two
                     // copies would show through each other as a flicker.
                     dialogWindow?.setWindowAnimations(0)
@@ -1569,7 +1593,7 @@ class ReaderActivity : AppCompatActivity() {
                     "Pen settings" -> Column(Modifier.verticalScroll(rememberScrollState())) {
                         Text(stringResource(R.string.reader_pen_settings_hint), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodySmall)
                         BrushSettings(brushState.selected, brushState.options, { brush -> brushState.update(brush) },
-                            onAdd = { brushState.add(brushState.selected) }, onDelete = { brushState.delete() }, editHint = stringResource(R.string.reader_pen_edit_hint))
+                            onAdd = { brushState.add(brushState.selected) }, onDelete = { brushState.delete() })
                     }
                     "Document" -> {
                         Text(doc?.title.orEmpty(), style = MaterialTheme.typography.titleMedium)
@@ -1601,13 +1625,13 @@ class ReaderActivity : AppCompatActivity() {
                     "More" -> Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                         val canExport = !exporting && model.pendingWrites == 0
                         ToolGroup(R.string.reader_more_book, first = true)
-                        ToolAction(InkIcon.Rename, stringResource(R.string.reader_add_note_here), more = false) { currentAnchor()?.let { editNote(it) }; panel = null }
-                        Box(Modifier.testTag("reader-read-aloud")) { ToolAction(InkIcon.Listen, stringResource(R.string.read_aloud), more = false) { readAloud() } }
+                        if ("Note" in hiddenBarTools) ToolAction(InkIcon.Rename, stringResource(R.string.reader_add_note_here), more = false) { currentAnchor()?.let { editNote(it) }; panel = null }
+                        if ("Listen" in hiddenBarTools) Box(Modifier.testTag("reader-read-aloud")) { ToolAction(InkIcon.Listen, stringResource(R.string.read_aloud), more = false) { readAloud() } }
                         ToolAction(InkIcon.SplitHorizontal, stringResource(R.string.reader_tab_split_view), more = false) { panel = null; chromeVisible = true; readerTab = "Split View" }
                         if ("Bookmark" in hiddenBarTools && currentAnchor() != null) ToolAction(InkIcon.ReaderBookmark, stringResource(if (bookmark != null) R.string.reader_remove_bookmark else R.string.reader_bookmark), more = false) { toggleBookmark(); panel = null }
-                        if (pdf != null) ToolAction(InkIcon.Text, stringResource(R.string.reader_select), more = false) { tool = "Select"; panel = null; chromeVisible = false }
+                        if (pdf != null && "Select" in hiddenBarTools) ToolAction(InkIcon.Text, stringResource(R.string.reader_select), more = false) { selectText() }
                         if (pdf != null) ToolAction(InkIcon.Search, stringResource(if (recognizing) R.string.reader_recognizing else R.string.reader_recognize_scanned), more = false) { if (!recognizing) recognizeScannedPage() }
-                        if ("Doc" in hiddenBarTools || pdf == null) ToolAction(InkIcon.LinkFile, stringResource(R.string.reader_doc_info), more = false) { panel = "Document" }
+                        if ("Doc" in hiddenBarTools) ToolAction(InkIcon.LinkFile, stringResource(R.string.reader_doc_info), more = false) { panel = "Document" }
                         ToolGroup(R.string.reader_more_export)
                         ToolAction(InkIcon.Share, stringResource(R.string.reader_export_reading_notes), more = false) { if (canExport) { export("notes"); panel = null } }
                         if (pdf != null) ToolAction(InkIcon.ReaderHighlight, stringResource(R.string.reader_export_annotated_pdf), more = false) { if (canExport) { export("pdf"); panel = null } }
@@ -1619,7 +1643,7 @@ class ReaderActivity : AppCompatActivity() {
                         // What is turned off in the top bar shows here instead, so nothing becomes unreachable.
                         if (pdf != null && "Eraser" in hiddenBarTools) ToolAction(InkIcon.Eraser, stringResource(R.string.reader_eraser), more = false) { panel = null; toggleEraser() }
                         if (pdf != null && "Laser" in hiddenBarTools) ToolAction(InkIcon.Laser, stringResource(R.string.tools_laser_short), more = false) { panel = null; laser.on = !laser.on; if (laser.on) { tool = "Read"; drawingToolbar = false; drawingPopup = null; drawingBarShown = false; chromeVisible = false; selected = null } }
-                        if ("Gestures" in hiddenBarTools || pdf == null) ToolAction(InkIcon.Hand, stringResource(R.string.reader_gestures), more = false) { panel = "Gestures" }
+                        if ("Gestures" in hiddenBarTools) ToolAction(InkIcon.Hand, stringResource(R.string.reader_gestures), more = false) { panel = "Gestures" }
                         if (pdf != null) ToolAction(InkIcon.Pen, stringResource(R.string.reader_pen_settings_named, brushState.selected.label), more = false) { panel = "Pen settings" }
                         Box(Modifier.testTag("reader-customize-toolbar")) { ToolAction(InkIcon.Tools, stringResource(R.string.reader_customize_toolbar), more = false) { panel = "Customize toolbar" } }
                         ReaderGestureToggle(stringResource(R.string.reader_show_book_tabs), showBookTabs, tag = "Show book tabs") { showBookTabs = it; settings.edit().putBoolean("showBookTabs", it).apply() }
@@ -1627,8 +1651,9 @@ class ReaderActivity : AppCompatActivity() {
                     "Customize toolbar" -> {
                         Text(stringResource(R.string.reader_customize_toolbar_hint), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 8.dp))
                         val labels = mapOf("Eraser" to R.string.reader_eraser, "Laser" to R.string.tools_laser_short, "History" to R.string.reader_undo_redo,
-                            "Bookmark" to R.string.reader_bookmark, "Gestures" to R.string.reader_gestures, "Doc" to R.string.reader_doc)
-                        val rows = barToolOrder.filter { pdf != null || it !in setOf("Eraser", "Laser", "History") }
+                            "Bookmark" to R.string.reader_bookmark, "Gestures" to R.string.reader_gestures, "Doc" to R.string.reader_doc,
+                            "Notebook" to R.string.reader_tool_notebook, "Note" to R.string.reader_kind_note, "Select" to R.string.reader_select, "Listen" to R.string.reader_tool_listen, "Export" to R.string.reader_more_export)
+                        val rows = barToolOrder.filter { pdf != null || it !in PDF_BAR_TOOLS }
                         ReorderableToolList(barToolOrder, rows, { barToolOrder = it }, { settings.edit().putString("barToolOrder", barToolOrder.joinToString(",")).apply() }) { id ->
                             Text(stringResource(labels.getValue(id)), Modifier.weight(1f), fontSize = 14.sp)
                             Switch(id !in hiddenBarTools, { setBarTool(id, it) }, Modifier.testTag("reader-bar-$id"))
@@ -1851,7 +1876,9 @@ class ReaderActivity : AppCompatActivity() {
 })
 
 /** The top-bar tools in the saved order (comma separated ids); an id missing from it goes where it is by default, so a new tool is never lost. */
-private val DEFAULT_BAR_TOOLS = listOf("Eraser", "History", "Bookmark", "Laser", "Gestures", "Doc")
+private val DEFAULT_BAR_TOOLS = listOf("Eraser", "History", "Bookmark", "Laser", "Notebook", "Note", "Select", "Listen", "Gestures", "Export", "Doc")
+/** Those that need a PDF: an EPUB has no pages to write on or select in this way. */
+private val PDF_BAR_TOOLS = setOf("Eraser", "Laser", "History", "Select")
 private fun savedBarToolOrder(saved: String): List<String> {
     val known = saved.split(",").filter { it in DEFAULT_BAR_TOOLS }.distinct()
     return known + DEFAULT_BAR_TOOLS.filter { it !in known }

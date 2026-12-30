@@ -308,8 +308,6 @@
     <string name="editor_chip_outline">Umriss</string>
     <string name="editor_chip_rectangle_selection">Rechteckauswahl</string>
     <string name="editor_chip_freehand_lasso">Freihand-Lasso</string>
-    <string name="editor_chip_active_layer">Aktive Ebene</string>
-    <string name="editor_chip_editable_layers">Bearbeitbare Ebenen</string>
     <string name="editor_tool_options_description">Werkzeugoptionen. Ziehen, um in eine andere Ecke zu verschieben</string>
     <string name="editor_clear_clipboard">Zwischenablage leeren</string>
     <string name="editor_card_date">Datumsmarke</string>

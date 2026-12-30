@@ -54,19 +54,20 @@ import com.composables.icons.lucide.Lucide
 import java.util.Locale
 import kotlin.math.roundToInt
 
+/** The inks every pen offers. */
+internal val InkPalette = listOf(0xFF252525, 0xFF555555, 0xFF888888, 0xFFBBBBBB, 0xFFFFFFFF, 0xFFB33E3E, 0xFF446C50, 0xFF345C91,
+    0xFF7BB9B2, 0xFF9966A1, 0xFFB9916B, 0xFFEAC243, 0xFF344F41, 0xFF68537E, 0xFF76A9C0, 0xFFC48787)
+
 /** Brush preset editor (type, variant, size, opacity, pressure, texture, colour); [onPickFromPage] null hides page picking. */
 @Composable
 internal fun BrushSettings(brush: BrushStyle, presets: List<BrushStyle>, onChange: (BrushStyle) -> Unit,
-    onAdd: () -> Unit, onDelete: () -> Unit, onPickFromPage: (((Int) -> Unit) -> Unit)? = null,
-    editHint: String = stringResource(R.string.brush_edit_hint_default)) {
-    val widthPx = brush.width
+    onAdd: () -> Unit, onDelete: () -> Unit, onPickFromPage: (((Int) -> Unit) -> Unit)? = null) {
     val label = brushLabel(brush)
     // "Paint brush" is the stored type id; only the text shown is translated.
     val paint = brush.name == "Paint brush"
     var moreOpen by remember { mutableStateOf(false) }
     var showColorPicker by remember(brush.presetId) { mutableStateOf(false) }
-    val palette = listOf(0xFF252525, 0xFF555555, 0xFF888888, 0xFFBBBBBB, 0xFFFFFFFF, 0xFFB33E3E, 0xFF446C50, 0xFF345C91,
-        0xFF7BB9B2, 0xFF9966A1, 0xFFB9916B, 0xFFEAC243, 0xFF344F41, 0xFF68537E, 0xFF76A9C0, 0xFFC48787)
+    val palette = InkPalette
     val context = LocalContext.current
     val myColours = remember(context) { InkColourStore(context) }
     /** Gives the brush [color], keeping its opacity; [own] also adds it after the palette. */
@@ -75,8 +76,8 @@ internal fun BrushSettings(brush: BrushStyle, presets: List<BrushStyle>, onChang
         onChange(brush.copy(color = (brush.color and 0xFF000000.toInt()) or (color and 0xFFFFFF)))
     }
     if (showColorPicker) BrushColorPicker(brush.color, { showColorPicker = false }, { color ->
-        choose(color, own = true); showColorPicker = false
-    }, onPickFromPage?.let { pick -> { showColorPicker = false; pick { choose(it, own = true) } } })
+        myColours.add(color, palette.map { it.toInt() }); onChange(brush.copy(color = color)); showColorPicker = false
+    }, onPickFromPage?.let { pick -> { showColorPicker = false; pick { choose(it, own = true) } } }, opacity = true)
     val styles = BrushCatalog.forType(brush.name)
     val opacity = android.graphics.Color.alpha(brush.color) * 100 / 255
     val pressure = BrushCatalog.pressureResponsive(brush.name)
@@ -89,15 +90,15 @@ internal fun BrushSettings(brush: BrushStyle, presets: List<BrushStyle>, onChang
                         val chosen = brush.name == type.name
                         val typeName = brushTypeLabel(type.name)
                         val typeDescription = stringResource(R.string.brush_type_description, typeName)
-                        Column(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(6.dp))
+                        Column(Modifier.weight(1f).height(58.dp).clip(RoundedCornerShape(10.dp))
                             .background(if (chosen) FolioColors.AccentSoft else FolioColors.SurfaceRaised)
-                            .border(if (chosen) 2.dp else 1.dp, if (chosen) FolioColors.SageStrong else ChromeLine, RoundedCornerShape(6.dp))
+                            .border(if (chosen) 2.dp else 1.dp, if (chosen) FolioColors.SageStrong else ChromeLine, RoundedCornerShape(10.dp))
                             .selectable(selected = chosen, role = Role.RadioButton,
                                 onClick = { onChange(BrushCatalog.switchTo(brush, BrushCatalog.default(type.name))) })
                             .semantics { contentDescription = typeDescription }.padding(horizontal = 1.dp, vertical = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center) {
-                             BrushGlyph(type.name, brush.color, Modifier.size(16.dp, 20.dp))
+                             BrushGlyph(type.name, brush.color, Modifier.size(20.dp, 30.dp))
                              Text(typeName,fontSize = 8.sp, maxLines = 2, lineHeight = 9.sp, textAlign = TextAlign.Center)
                         }
                     }
@@ -110,15 +111,7 @@ internal fun BrushSettings(brush: BrushStyle, presets: List<BrushStyle>, onChang
             Box(Modifier.weight(1f)) { BrushPreview(brush) }
             InkToolButton(InkIcon.Add, stringResource(R.string.brush_add), onAdd, buttonSize = 48.dp, tag = "Add brush preset")
         }
-        val range = BrushCatalog.widthRange(brush.name)
-        val step = BrushCatalog.widthStep(brush.name)
-        fun setWidth(value: Float) = onChange(brush.copy(width = ((value / step).roundToInt() * step).coerceIn(range)))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            InkToolButton(InkIcon.Previous, stringResource(R.string.brush_decrease_width), { setWidth(widthPx - step) }, Modifier.offset(x = (-10).dp), buttonSize = 44.dp, enabled = widthPx > range.start, tag = "Decrease brush width")
-            VariableWidthSlider(widthPx.coerceIn(range), range.start, range.endInclusive, Modifier.weight(1f).height(44.dp)) { setWidth(it) }
-            InkToolButton(InkIcon.Next, stringResource(R.string.brush_increase_width), { setWidth(widthPx + step) }, buttonSize = 44.dp, enabled = widthPx < range.endInclusive, tag = "Increase brush width")
-            Text(stringResource(R.string.brush_px, widthPx), fontSize = 12.sp, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.width(48.dp))
-        }
+        PenWidth(brush, onChange)
         palette.chunked(8).forEach { row -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             row.forEach { value ->
                 val ink = (value.toInt() and 0x00FFFFFF) or (brush.color and 0xFF000000.toInt())
@@ -163,14 +156,25 @@ internal fun BrushSettings(brush: BrushStyle, presets: List<BrushStyle>, onChang
                 Text(if (natural) stringResource(R.string.brush_texture_angle_value, angle) else stringResource(R.string.brush_nib_angle_value, angle), fontSize = 11.sp)
                 LineSlider(brush.angle, -90f..90f, stringResource(R.string.brush_angle)) { onChange(brush.copy(angle = it)) }
             }
-            Text(stringResource(if (pressure) R.string.brush_pressure_hint else R.string.brush_constant_width), fontSize = 11.sp, lineHeight = 14.sp, color = ChromeMuted)
-            Text(stringResource(R.string.brush_sizes_note), fontSize = 11.sp, lineHeight = 14.sp, color = ChromeMuted)
-            Text(stringResource(R.string.brush_edit_hint, editHint), fontSize = 11.sp, lineHeight = 14.sp, color = ChromeMuted)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PenAction(InkIcon.Rotate, stringResource(R.string.brush_action_reset), stringResource(R.string.brush_reset), "Reset brush to preset defaults", Modifier.weight(1f)) { onChange(BrushCatalog.reset(brush)) }
                 PenAction(InkIcon.Trash, stringResource(R.string.brush_action_delete), stringResource(R.string.brush_delete), "Delete brush preset", Modifier.weight(1f), presets.size > 1, onDelete)
             }
         }
+    }
+}
+
+/** The width of a pen, by the slider or a step at a time. */
+@Composable
+internal fun PenWidth(brush: BrushStyle, onChange: (BrushStyle) -> Unit) {
+    val range = BrushCatalog.widthRange(brush.name)
+    val step = BrushCatalog.widthStep(brush.name)
+    fun setWidth(value: Float) = onChange(brush.copy(width = ((value / step).roundToInt() * step).coerceIn(range)))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        InkToolButton(InkIcon.Previous, stringResource(R.string.brush_decrease_width), { setWidth(brush.width - step) }, Modifier.offset(x = (-10).dp), buttonSize = 44.dp, enabled = brush.width > range.start, tag = "Decrease brush width")
+        VariableWidthSlider(brush.width.coerceIn(range), range.start, range.endInclusive, Modifier.weight(1f).height(44.dp)) { setWidth(it) }
+        InkToolButton(InkIcon.Next, stringResource(R.string.brush_increase_width), { setWidth(brush.width + step) }, buttonSize = 44.dp, enabled = brush.width < range.endInclusive, tag = "Increase brush width")
+        Text(stringResource(R.string.brush_px, brush.width), fontSize = 12.sp, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.width(48.dp))
     }
 }
 

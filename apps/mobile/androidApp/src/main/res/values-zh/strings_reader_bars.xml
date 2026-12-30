@@ -7,4 +7,6 @@
     <string name="reader_more_tools">工具与手势</string>
     <string name="reader_doc_info">图书信息</string>
     <string name="reader_look_up">查词</string>
+    <string name="reader_tool_notebook">笔记本</string>
+    <string name="reader_tool_listen">朗读</string>
 </resources>

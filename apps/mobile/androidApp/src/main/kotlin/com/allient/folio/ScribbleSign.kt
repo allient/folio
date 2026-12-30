@@ -76,7 +76,7 @@ internal fun ScribbleSign(scribble: ScribbleErase, edits: Any?, onUndo: () -> Un
     var menu by remember { mutableStateOf(false) }
     Box {
         InkToolButton(InkIcon.Scribble, stringResource(R.string.editor_scribble_on), { scribble.close(understood = true); menu = true }, tag = tag,
-            buttonSize = 48.dp, tint = MaterialTheme.colorScheme.primary)
+            buttonSize = BarSlot, iconSize = BarIcon, tint = MaterialTheme.colorScheme.primary)
         DropdownMenu(menu, { menu = false }, Modifier.semantics { testTagsAsResourceId = true }) {
             Column(Modifier.widthIn(max = 280.dp).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.editor_scribble_on), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = ChromeInk)

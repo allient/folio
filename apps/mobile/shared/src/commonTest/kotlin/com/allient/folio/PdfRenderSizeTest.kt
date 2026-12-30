@@ -20,5 +20,6 @@ class PdfRenderSizeTest {
     @Test fun keyWidthsWithinEightPixelsShareAKey() {
         assertEquals(976, pdfRenderKeyWidth(976f)); assertEquals(976, pdfRenderKeyWidth(980f)); assertEquals(976, pdfRenderKeyWidth(971f))
         assertEquals(992, pdfRenderKeyWidth(985f)); assertEquals(16, pdfRenderKeyWidth(1f))
+        assertEquals(PDF_PAGE_MAX_WIDTH, pdfRenderKeyWidth(9000f), "a zoomed page keeps the picture it has")
     }
 }

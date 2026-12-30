@@ -24,22 +24,7 @@
     <string name="tools_tool_undo">Annuler</string>
     <string name="tools_tool_redo">Rétablir</string>
     <string name="tools_tool_eraser">Gomme</string>
-    <string name="tools_tool_shapes">Formes</string>
-    <string name="tools_tool_lasso">Lasso</string>
-    <string name="tools_tool_layers">Calques</string>
-    <string name="tools_tool_templates">Modèles</string>
-    <string name="tools_tool_pressure">Pression</string>
-    <string name="tools_tool_zoom">Zoom</string>
-    <string name="tools_tool_text">Texte</string>
-    <string name="tools_tool_insert">Insérer</string>
-    <string name="tools_tool_add_page">Page +</string>
     <string name="tools_tool_pages">Pages</string>
-    <string name="tools_tool_share">Partager</string>
-    <string name="tools_tool_gestures">Gestes</string>
-    <string name="tools_tool_table">Tableau</string>
-    <string name="tools_tool_stickers">Stickers</string>
-    <string name="tools_tool_sticky">Mémo</string>
-    <string name="tools_tool_ruler">Règle</string>
     <string name="tools_toolbox_default">Par défaut</string>
     <string name="tools_toolbox_meeting">Réunion</string>
     <string name="tools_toolbox_sketching">Croquis</string>
@@ -52,15 +37,11 @@
     <string name="tools_horizontal_toolbar">Barre d\'outils horizontale</string>
     <string name="tools_vertical_toolbar">Barre d\'outils verticale</string>
     <string name="tools_reset_toolbar_position">Réinitialiser la position de la barre</string>
-    <string name="tools_toolbox_named">Boîte à outils : %1$s</string>
     <string name="tools_save_new_toolbox">Enregistrer comme nouvelle boîte à outils…</string>
     <string name="tools_save_toolbox">Enregistrer la boîte à outils</string>
     <string name="tools_customize_toolbar_named">Personnaliser la barre d\'outils · %1$s</string>
     <string name="tools_brushes">Pinceaux</string>
-    <string name="tools_tools_reorder">Outils · utilisez les flèches pour réorganiser</string>
-    <string name="tools_always_available">Quitter le plein écran, Plus et Boîte à outils restent toujours disponibles.</string>
-    <string name="tools_move_tool_up">Monter %1$s</string>
-    <string name="tools_move_tool_down">Descendre %1$s</string>
+    <string name="tools_tools">Outils</string>
     <string name="tools_brush_preset_description">%1$s, épaisseur %2$s. Appuyez longuement pour les réglages, ou appuyez longuement et faites glisser pour réorganiser</string>
     <string name="tools_decimal">%1$.1f</string>
     <string name="tools_no_fill">Sans remplissage</string>
@@ -148,8 +129,6 @@
     <string name="tools_hw_search_languages">Rechercher une langue</string>
     <string name="tools_hw_recent">Récentes</string>
     <string name="tools_hw_no_language_match">Aucune langue ne correspond à « %1$s ».</string>
-    <string name="brush_edit_hint_default">Appuyez longuement sur un stylo, ou touchez à nouveau celui qui est sélectionné, pour le modifier. Appuyez longuement et faites glisser pour réorganiser.</string>
-    <string name="brush_edit_hint">%1$s + crée un préréglage indépendant.</string>
     <string name="brush_title_width">%1$s · %2$s</string>
     <string name="brush_px">%1$.1f px</string>
     <string name="brush_reset">Rétablir les valeurs du préréglage</string>
@@ -168,8 +147,6 @@
     <string name="brush_opacity_description">Opacité du pinceau</string>
     <string name="brush_pressure_response">Réponse à la pression</string>
     <string name="brush_pressure_sensitivity">Sensibilité à la pression de %1$s</string>
-    <string name="brush_pressure_hint">Plus la valeur est élevée, plus une pression légère donne un trait épais. Courbes : Pression dans la boîte à outils.</string>
-    <string name="brush_constant_width">Pointe à épaisseur constante : la pression ne modifie pas ce pinceau.</string>
     <string name="brush_dryness_value">Sécheresse · %1$d %%</string>
     <string name="brush_grain_strength_value">Intensité du grain · %1$d %%</string>
     <string name="brush_grain_strength">Intensité du grain</string>
@@ -179,16 +156,12 @@
     <string name="brush_texture_angle_value">Angle de la texture · %1$d°</string>
     <string name="brush_nib_angle_value">Angle de la plume · %1$d°</string>
     <string name="brush_angle">Angle</string>
-    <string name="brush_sizes_note" formatted="false">Les tailles sont en px du canevas à 100 % de zoom. Les pinceaux à pression tracent jusqu\'à environ 2× à pleine pression.</string>
     <string name="brush_ink_color">Couleur d\'encre %1$s</string>
     <string name="brush_numbered">%1$s %2$d</string>
-    <string name="brush_saturation_hint">Faites glisser pour choisir la saturation et la luminosité</string>
     <string name="brush_saturation_description">Saturation et luminosité de la couleur</string>
-    <string name="brush_hue">Teinte</string>
     <string name="brush_hue_description">Teinte de la couleur</string>
     <string name="brush_hex_color">Couleur hexadécimale</string>
     <string name="brush_hex_error">Saisissez six chiffres hexadécimaux, par exemple 345C91.</string>
-    <string name="brush_opacity_kept">L\'opacité reste inchangée.</string>
     <string name="brush_use_color">Utiliser la couleur</string>
     <string name="brush_type_pen">Stylo</string>
     <string name="brush_type_pencil">Crayon</string>
@@ -549,6 +522,7 @@
     <string name="connect_path_straight">Droit</string>
     <string name="connect_path_elbow">Avec angles</string>
     <string name="connect_path_curved">Courbe</string>
+    <string name="connect_path_free">Comme dessiné</string>
     <string name="connect_corners_sharp">Angles vifs</string>
     <string name="connect_corners_round">Angles arrondis</string>
     <string name="connect_tip_start">Pointe de départ</string>
@@ -566,4 +540,8 @@
     <string name="connect_is_default">Les nouvelles flèches seront comme celle-ci</string>
     <string name="connect_words_arrow">Texte sur la flèche</string>
     <string name="connect_words_shape">Texte dans la forme</string>
+    <string name="brush_width_now">Épaisseur : %1$s</string>
+    <string name="brush_all_settings">Tous les réglages du stylo</string>
+    <string name="brush_colour_grid">Grille</string>
+    <string name="brush_colour_spectrum">Spectre</string>
 </resources>

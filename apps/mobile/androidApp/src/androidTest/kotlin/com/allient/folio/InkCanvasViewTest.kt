@@ -112,6 +112,61 @@ class InkCanvasViewTest {
         assertEquals("Its tip", 900f / 1200f, arrow.points.maxOf { it.x }, .01f)
     }
 
+    private fun InkCanvasView.pen(vararg at: Pair<Float, Float>, held: Boolean = false) {
+        send(MotionEvent.ACTION_DOWN, at[0].first, at[0].second, .5f)
+        for ((p, q) in at.toList().zipWithNext()) for (step in 1..12) send(MotionEvent.ACTION_MOVE, p.first + (q.first - p.first) * step / 12f, p.second + (q.second - p.second) * step / 12f, .5f)
+        if (held) snapHeldShape()
+        send(MotionEvent.ACTION_UP, at.last().first, at.last().second, 0f)
+    }
+
+    // Issue #56: the line first and then its head, or the head first, in two strokes.
+    @Test fun aHeldHeadJoinsTheLineWrittenJustBefore() = onCanvas { canvas ->
+        val head = arrayOf(620f to 440f, 700f to 500f, 620f to 560f)
+        for (headFirst in listOf(false, true)) {
+            canvas.strokes = emptyList(); canvas.holdForShapes = true
+            canvas.brush = BrushStyle("Pen", 3f, android.graphics.Color.BLUE)
+            var saves = 0; canvas.onStrokesChanged = { saves++ }
+            if (headFirst) { canvas.pen(*head); canvas.pen(200f to 500f, 700f to 500f, held = true) } else { canvas.pen(200f to 500f, 700f to 500f); canvas.pen(*head, held = true) }
+            val arrow = canvas.strokes.single()
+            assertEquals("One arrow, the line gone into it", "shape-v1", arrow.engine); assertEquals(android.graphics.Color.BLUE, arrow.color)
+            assertEquals("The join is one change", 2, saves)
+            assertEquals(700f / 1200f, arrow.points.maxOf { it.x }, .01f)
+        }
+    }
+
+    @Test fun aHeldLineOfAnotherColourStaysApart() = onCanvas { canvas ->
+        canvas.holdForShapes = true
+        canvas.brush = BrushStyle("Pen", 3f, android.graphics.Color.BLUE); canvas.pen(200f to 500f, 700f to 500f)
+        canvas.brush = BrushStyle("Pen", 3f, android.graphics.Color.RED); canvas.pen(620f to 440f, 700f to 500f, 620f to 560f, held = true)
+        assertEquals(2, canvas.strokes.size)
+    }
+
+    // Issue #56: they became straight arrows, boxes or nothing.
+    @Test fun aHeldBentArrowKeepsItsWayAndItsPointsCanBeMoved() = listOf(false, true).forEach { infinite -> onCanvas { canvas ->
+        canvas.infiniteCanvas = infinite; canvas.holdForShapes = true
+        canvas.brush = BrushStyle("Pen", 3f, android.graphics.Color.BLUE)
+        val curve = Array(25) { val a = Math.PI * (1 + it / 24.0); (600f + 300f * kotlin.math.cos(a).toFloat()) to (800f + 300f * kotlin.math.sin(a).toFloat()) }
+        canvas.pen(*curve, 840f to 730f, 900f to 800f, 960f to 730f, held = true)
+        val arrow = canvas.strokes.single()
+        val style = ShapeConnections.style(arrow)!!
+        assertEquals(ConnectorPath.Free, style.path); assertEquals(ConnectorEnd.Arrow, style.end); assertEquals(ConnectorEnd.None, style.start)
+        val way = ShapeConnections.bends(arrow, 1200f, 1920f)
+        assertTrue("It goes over the top, not straight", way.any { it.y < 540f })
+        canvas.mode = CanvasMode.Lasso; canvas.selectedStrokeIds = setOf(arrow.id)
+        val top = way.minBy { it.y }
+        canvas.send(MotionEvent.ACTION_DOWN, top.x, top.y, .5f)
+        for (step in 1..8) canvas.send(MotionEvent.ACTION_MOVE, top.x, top.y - step * 15f, .5f)
+        canvas.send(MotionEvent.ACTION_UP, top.x, top.y - 120f, 0f)
+        val moved = ShapeConnections.bends(canvas.strokes.single(), 1200f, 1920f)
+        assertEquals("The point that was dragged", top.y - 120f, moved.minOf { it.y }, 2f); assertEquals(way.size, moved.size)
+    } }
+
+    @Test fun aHeldLineWithABarStaysABar() = onCanvas { canvas ->
+        canvas.holdForShapes = true; canvas.brush = BrushStyle("Pen", 3f, android.graphics.Color.BLUE)
+        canvas.pen(200f to 500f, 700f to 500f, 700f to 420f, 700f to 580f, held = true)
+        assertEquals(ConnectorEnd.Bar, ShapeConnections.style(canvas.strokes.single())!!.end)
+    }
+
     private fun InkCanvasView.holdAndDrag(jitter: Float = 0f) {
         send(MotionEvent.ACTION_DOWN, 300f, 300f, .5f)
         send(MotionEvent.ACTION_MOVE, 300f + jitter, 300f, .5f)

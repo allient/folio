@@ -65,6 +65,7 @@ internal class ConnectPage(val page: NotebookPage, val height: Float, private va
 
     /** The runs of an arrow with corners that are long enough to be moved, each with a handle beside the words on it. */
     private fun runs(c: InkStroke, perPoint: Float): List<ConnectHandle> {
+        if (ShapeConnections.style(c)?.path == ConnectorPath.Free) return bends(c).mapIndexed { i, p -> fraction("run", p, i) }
         if (ShapeConnections.style(c)?.path != ConnectorPath.Elbow) return emptyList()
         val links = links()
         val words = links.labelsOf(c).map { box(it).inflate(8f * perPoint) }
@@ -97,13 +98,14 @@ internal class ConnectPage(val page: NotebookPage, val height: Float, private va
         val links = links()
         if (part == "run") {
             val from = links.holding(start(stroke)).end; val to = links.holding(end(stroke)).end
+            if (style.path == ConnectorPath.Free) return draw(stroke, style, from, to, bends(stroke).mapIndexed { i, p -> if (i == run) at else p }) to null
             return draw(stroke, style, from, to, ShapeConnections.bent(from, to, corners(stroke, links), run, at, 6f * perPoint, 1f)) to null
         }
         val still = links.holding(if (part == "start") end(stroke) else start(stroke))
         val target = target(at, still.shape?.id, REACH * perPoint)
         val moved = endAt(at, target)
         val (from, to) = if (part == "start") moved to still.end else still.end to moved
-        return draw(stroke, style, from, to, bends(stroke)) to target
+        return draw(stroke, style, from, to, ShapeConnections.bends(stroke, from.at, to.at, width, height)) to target
     }
 
     fun shown(target: InkStroke, x: Float, y: Float): ConnectTarget {

@@ -1,5 +1,7 @@
 package com.allient.folio
 
+import androidx.core.graphics.withTranslation
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.Canvas
@@ -71,10 +73,9 @@ internal fun NotebookPageThumbnail(page: NotebookPage, modifier: Modifier = Modi
         val cancel = NotebookImageStore.preload(page.images, filesDir, maxPixels = 256 * 1024) { loadedImages = it }
         onDispose(cancel)
     }
-    var box by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    var box by remember { mutableStateOf(IntSize.Zero) }
     // A wide page keeps its shape inside the box: as wide as fits, centred on the grey desk.
-    val width = if (box.width <= 0 || box.height <= 0) 0 else if (pageAspect != null) minOf(box.width, (box.height / pageAspect).toInt()).coerceAtLeast(1) else box.width
-    val height = if (width == 0) 0 else if (pageAspect != null) (width * pageAspect).toInt().coerceAtLeast(1) else box.height
+    val (width, height) = pageIn(box, pageAspect)
     // Drawn once off the main thread (after its images loaded), then reused while the tile scrolls in and out of view.
     val imagesReady = imagePaths.isEmpty() || loadedImages.keys.containsAll(imagePaths)
     var drawn by remember { mutableStateOf<Triple<NotebookPage, IntArray, android.graphics.Bitmap>?>(null) }
@@ -84,17 +85,27 @@ internal fun NotebookPageThumbnail(page: NotebookPage, modifier: Modifier = Modi
         if (!imagesReady) kotlinx.coroutines.delay(1500)
         drawn = Triple(page, intArrayOf(width, height), ThumbnailCache.render(page, width, height, filesDir, loadedImages))
     }
-    Canvas(modifier.background(if (pageAspect != null) FolioColors.Desk else FolioColors.Page).then(if (bordered) Modifier.border(1.dp, ChromeLine) else Modifier)
-        .onSizeChanged { box = it }) {
-        if (width <= 0 || height <= 0) return@Canvas
-        val left = (size.width.toInt() - width) / 2f; val top = (size.height.toInt() - height) / 2f
-        val bitmap = ThumbnailCache.page(page, width, height) ?: drawn?.takeIf { it.first === page && it.second[0] == width && it.second[1] == height }?.third
+    // Until the picture is ready the paper and its ruling show, in their own colours; ink never, as each stroke builds a mesh.
+    val paper = remember(page) { page.copy(strokes = emptyList(), texts = emptyList(), images = emptyList(), blocks = emptyList()) }
+    Canvas(modifier.background(if (pageAspect != null) FolioColors.Desk else if (page.template.startsWith("inf-")) FolioColors.Page else Color(PagePaper.argb(page.paperColor)))
+        .then(if (bordered) Modifier.border(1.dp, ChromeLine) else Modifier).onSizeChanged { box = it }) {
+        // By the size drawn at, never by [box]: that is known a frame late, and a blank frame at each folder opened was a white flash (issue #55).
+        val (w, h) = pageIn(IntSize(size.width.toInt(), size.height.toInt()), pageAspect)
+        if (w <= 0 || h <= 0) return@Canvas
+        val left = (size.width.toInt() - w) / 2f; val top = (size.height.toInt() - h) / 2f
+        val bitmap = ThumbnailCache.page(page, w, h) ?: drawn?.takeIf { it.first === page && it.second[0] == w && it.second[1] == h }?.third
         drawIntoCanvas { canvas ->
-            // Until the picture is ready only the paper shows: drawing the page here would block the main thread.
             if (bitmap != null) canvas.nativeCanvas.drawBitmap(bitmap, left, top, null)
-            else canvas.nativeCanvas.drawRect(left, top, left + width, top + height, android.graphics.Paint().apply { color = PagePaper.argb(page.paperColor) })
+            else canvas.nativeCanvas.withTranslation(left, top) { clipRect(0, 0, w, h); NotebookRenderer.drawPage(this, paper, w, h, allowImageDecode = false) }
         }
     }
+}
+
+/** The size of a page in [box]: all of it, or with [aspect] (a wide page) as wide as fits. */
+private fun pageIn(box: IntSize, aspect: Float?): IntSize {
+    if (box.width <= 0 || box.height <= 0) return IntSize.Zero
+    val width = if (aspect != null) minOf(box.width, (box.height / aspect).toInt()).coerceAtLeast(1) else box.width
+    return IntSize(width, if (aspect != null) (width * aspect).toInt().coerceAtLeast(1) else box.height)
 }
 
 @Composable

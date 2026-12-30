@@ -42,7 +42,7 @@ internal class ConnectTool(private val view: InkCanvasView) {
     /** How new connectors look; the person's own default once they set one. */
     var defaultStyle: ConnectorStyle
         get() = preferences.getString(DEFAULT_STYLE, null)?.let(ConnectorStyle::decode) ?: ConnectorStyle()
-        set(value) { preferences.edit().putString(DEFAULT_STYLE, value.encode()).apply() }
+        set(value) { preferences.edit().putString(DEFAULT_STYLE, (if (value.path == ConnectorPath.Free) value.copy(path = ConnectorPath.Curved) else value).encode()).apply() }
 
     // ---- What is selected ----
 
@@ -73,6 +73,8 @@ internal class ConnectTool(private val view: InkCanvasView) {
 
     /** The runs of the selected connector with corners that can be moved, by index, with the place of their handle. */
     private fun runHandles(c: InkStroke): List<Pair<Int, Offset>> {
+        // A free line is moved by the points it goes through.
+        if (ShapeConnections.style(c)?.path == ConnectorPath.Free) return ShapeConnections.bends(c, width, height).mapIndexed { i, p -> i to p }
         if (ShapeConnections.style(c)?.path != ConnectorPath.Elbow) return emptyList()
         val links = view.links(emptySet()); val corners = corners(c, links)
         val words = if (view.texts.isEmpty()) emptyList() else links.labelsOf(c).map { view.textBox(it).inflate(8f * d) }
@@ -182,7 +184,9 @@ internal class ConnectTool(private val view: InkCanvasView) {
             if (current.run >= 0) {
                 val links = view.links(emptySet())
                 val from = links.holding(ShapeConnections.start(c, width, height)).end; val to = links.holding(ShapeConnections.end(c, width, height)).end
-                val bends = ShapeConnections.bent(from, to, corners(c, links), current.run, current.handle + (current.at - current.from), 6f * d, unit)
+                val place = current.handle + (current.at - current.from)
+                if (style.path == ConnectorPath.Free) return draw(c, style, from, to, ShapeConnections.bends(c, width, height).mapIndexed { i, p -> if (i == current.run) place else p }) to null
+                val bends = ShapeConnections.bent(from, to, corners(c, links), current.run, place, 6f * d, unit)
                 return draw(c, style, from, to, bends) to null
             }
             val still = if (current.movesStart) ShapeConnections.end(c, width, height) else ShapeConnections.start(c, width, height)
@@ -190,7 +194,7 @@ internal class ConnectTool(private val view: InkCanvasView) {
             val target = target(current.at, holder.shape)
             val moved = endAt(current.at, target)
             val (from, to) = if (current.movesStart) moved to holder.end else holder.end to moved
-            return draw(c, style, from, to, ShapeConnections.bends(c, width, height)) to target
+            return draw(c, style, from, to, ShapeConnections.bends(c, from.at, to.at, width, height)) to target
         }
         val shape = current.shape ?: return null
         val target = target(current.at, shape)
@@ -256,6 +260,31 @@ internal class ConnectTool(private val view: InkCanvasView) {
         if (a == null && b == null) return null
         if ((from - to).getDistance() < 12f * d) return null
         return draw(look(), style, a ?: ShapeConnections.End(from), b ?: ShapeConnections.End(to))
+    }
+
+    /**
+     * The arrow a person drew ([drawn], page pixels) and held, neat, in the look of the pen. A straight one is the Shapes
+     * tool's; the others are connectors, so their points can be moved, and all of them hold the shapes they start or end by.
+     */
+    fun held(drawn: DrawnArrow, look: () -> InkStroke): InkStroke {
+        val kind = when {
+            drawn.path != ConnectorPath.Straight -> null
+            drawn.start == ConnectorEnd.Arrow && drawn.end == ConnectorEnd.Arrow -> ShapeKind.DoubleArrow
+            drawn.start == ConnectorEnd.Arrow && drawn.end == ConnectorEnd.None || drawn.start == ConnectorEnd.None && drawn.end == ConnectorEnd.Arrow -> ShapeKind.Arrow
+            else -> null
+        }
+        if (kind != null) {
+            val (a, b) = if (drawn.end == ConnectorEnd.None) drawn.to to drawn.from else drawn.from to drawn.to
+            joined(kind, a, b, look)?.let { return it }
+            val outline = ShapeGeometry.coded(kind, Offset(a.x / width, a.y / height), Offset(b.x / width, b.y / height), width, height, unbounded = view.infiniteCanvas)
+            return look().copy(points = outline.map { (at, code) -> InkPoint(at.x, at.y, code) }, engine = "shape-v1", brush = "Fineliner")
+        }
+        fun end(at: Offset) = target(at, null)?.let { ShapeConnections.endAt(it, ShapeConnections.nearestSide(it, at, width, height), width, height) }
+            ?.takeIf { (it.at - at).getDistance() <= SNAP * d } ?: ShapeConnections.End(at)
+        val a = end(drawn.from); val b = end(drawn.to)
+        // Its points go along with an end that jumped to a shape.
+        val via = drawn.via.mapIndexed { i, p -> val t = (i + 1f) / (drawn.via.size + 1f); if (drawn.path == ConnectorPath.Free) p + (a.at - drawn.from) * (1 - t) + (b.at - drawn.to) * t else p }
+        return draw(look(), ConnectorStyle(drawn.path, drawn.start, drawn.end, drawn.rounded), a, b, via)
     }
 
     // ---- Taps ----

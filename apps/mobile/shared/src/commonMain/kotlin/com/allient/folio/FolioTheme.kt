@@ -16,6 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import com.allient.folio.home.AccentPreset
 import com.allient.folio.home.AccentPresets
 import com.allient.folio.home.HomePreferences
@@ -95,9 +98,13 @@ fun folioShapes(corners: String): Shapes = when (corners) {
 @Composable
 fun FolioTheme(preferences: HomePreferences, dark: Boolean = folioDark(preferences), scheme: ColorScheme.() -> ColorScheme = { this }, content: @Composable () -> Unit) {
     val accent = folioAccent(preferences.accent)
-    // Set before the content reads it, so the first frame is already in the right theme; kept in step afterwards.
+    // Set before the content reads it, so the first frame is already in the right theme; kept in step afterwards, but only by
+    // the screen in front: the colours are one for the whole app, and two screens with different themes (the library under a
+    // dark book) kept changing them back and forth, which showed as flashes of the other theme.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val inFront = lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
     remember(dark) { FolioColors.dark = dark }
-    SideEffect { if (FolioColors.dark != dark) FolioColors.dark = dark }
+    SideEffect { if (inFront && lifecycle.currentState == Lifecycle.State.RESUMED && FolioColors.dark != dark) FolioColors.dark = dark }
     MaterialTheme(colorScheme = folioColorScheme(accent, dark).scheme(), shapes = folioShapes(preferences.corners), typography = folioTypography()) {
         CompositionLocalProvider(LocalHomeStyle provides homeStyle(preferences, dark), content = content)
     }

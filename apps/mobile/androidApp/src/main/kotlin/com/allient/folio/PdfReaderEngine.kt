@@ -237,11 +237,23 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
         ensureOpen()
         return document.openPage(page)!!.use { p ->
             val aspect = p.getPageWidthPoint().toDouble() / p.getPageHeightPoint().coerceAtLeast(1)
-            val w = min(width.coerceIn(if (config == Bitmap.Config.ARGB_8888) 64 else 16, 2560), (4096 * aspect).toInt().coerceAtLeast(64))
+            val w = min(width.coerceIn(if (config == Bitmap.Config.ARGB_8888) 64 else 16, PDF_PAGE_MAX_WIDTH), (4096 * aspect).toInt().coerceAtLeast(64))
             val h = (w / aspect).toInt().coerceIn(1, 4096)
             val bitmap = Bitmap.createBitmap(w, h, config)
             try { p.renderPageBitmap(bitmap, 0, 0, w, h, renderAnnot = true); bitmap } catch (error: Throwable) { bitmap.recycle(); throw error }
         }
+    }
+    /** The part of a page that shows on screen, when the whole page would be [pageWidth] by [pageHeight] px: [area] is in those pixels. */
+    suspend fun renderPart(page: Int, pageWidth: Int, pageHeight: Int, area: Rect, adjustments: ReaderImageAdjustments): Bitmap {
+        val part = synchronized(this) {
+            ensureOpen()
+            document.openPage(page)!!.use { p ->
+                val bitmap = Bitmap.createBitmap(area.width(), area.height(), Bitmap.Config.ARGB_8888)
+                try { p.renderPageBitmap(bitmap, -area.left, -area.top, pageWidth, pageHeight, renderAnnot = true); bitmap } catch (error: Throwable) { bitmap.recycle(); throw error }
+            }
+        }
+        try { adjustReaderImage(part, adjustments) } catch (error: Throwable) { part.recycle(); throw error }
+        return part
     }
     @Synchronized fun select(page: Int, start: PointF, end: PointF): PdfSelection? {
         ensureOpen()
@@ -335,6 +347,9 @@ internal class PdfReaderSession(file: File, password: String? = null) : Closeabl
     @Synchronized override fun close() { if (!closed) { closed = true; PdfPageCache.sharp.clearOwner(cacheOwner); images.close(); try { document.close() } finally { descriptor.close() } } }
     companion object { private val nextCacheOwner = java.util.concurrent.atomic.AtomicLong() }
 }
+
+/** How long a zoomed page must stand still before the part on screen is drawn at its real size. */
+private const val DETAIL_WAIT_MS = 90L
 
 /** Bounded bitmap rendering off the main thread, with page-space selection and stylus strokes. */
 internal class PdfPageReaderView(context: Context) : View(context), PenPage {
@@ -490,8 +505,57 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         val pixelsChanged = imageAdjustments.copy(smoothing = value.smoothing) != value
         imageAdjustments = value
         paint.isFilterBitmap = value.smoothing
-        if (pixelsChanged) scheduleRender(100)
+        if (pixelsChanged) { dropDetail(); scheduleRender(100) }
         invalidate()
+    }
+    /**
+     * The part of the page on screen at its real size, drawn over the page's picture when that has fewer pixels than the
+     * screen shows (issue #54). [detailPlace] is where it lies, in parts of the page, so it follows a pan or a pinch until
+     * the next one is ready.
+     */
+    private var detail: Bitmap? = null
+    private val detailPlace = RectF()
+    private var detailJob: Job? = null
+    private val detailBounds = RectF()
+    private val detailArea = Rect()
+    private val shownArea = Rect()
+    // Before each frame, because a page also moves with the list around it, which tells the view nothing.
+    private val watchDetail = android.view.ViewTreeObserver.OnPreDrawListener { followDetail(); true }
+    private fun dropDetail() { detailJob?.cancel(); detail = null; detailBounds.setEmpty() }
+    private fun followDetail() {
+        val current = session ?: return
+        val whole = bitmap ?: return
+        if (width <= 0 || height <= 0) return
+        val b = bounds()
+        if (b.width() <= whole.width * 1.05f) { if (!detailBounds.isEmpty) dropDetail(); return }
+        if (!getLocalVisibleRect(shownArea)) { if (!detailBounds.isEmpty) dropDetail(); return }
+        if (b == detailBounds && shownArea == detailArea) return
+        detailBounds.set(b); detailArea.set(shownArea)
+        detailJob?.cancel()
+        val index = page; val adjustments = imageAdjustments
+        val pageWidth = b.width().roundToInt(); val pageHeight = b.height().roundToInt()
+        val area = Rect(shownArea).apply { offset(-b.left.roundToInt(), -b.top.roundToInt()) }
+        if (!area.intersect(0, 0, pageWidth, pageHeight)) return
+        detailJob = scope.launch {
+            try {
+                delay(DETAIL_WAIT_MS)
+                val part = withContext(Dispatchers.IO) { current.renderPart(index, pageWidth, pageHeight, area, adjustments) }
+                ensureActive()
+                detail = part
+                detailPlace.set(area.left / pageWidth.toFloat(), area.top / pageHeight.toFloat(), area.right / pageWidth.toFloat(), area.bottom / pageHeight.toFloat())
+                invalidate()
+            } catch (cancelled: CancellationException) { throw cancelled }
+            // The page's own picture still shows, only softer.
+            catch (error: Exception) { AppAnalytics.recordError(error, "reader-detail") }
+            catch (_: OutOfMemoryError) { detail = null }
+        }
+    }
+    private fun drawPage(canvas: Canvas, whole: Bitmap, b: RectF) {
+        canvas.drawBitmap(whole, null, b, paint)
+        detail?.let { part ->
+            imageRect.set(b.left + detailPlace.left * b.width(), b.top + detailPlace.top * b.height(), b.left + detailPlace.right * b.width(), b.top + detailPlace.bottom * b.height())
+            canvas.drawBitmap(part, null, imageRect, paint)
+        }
     }
     var onZoomChange: (Float) -> Unit = {}
     var onCrop: (RectF) -> Unit = {}
@@ -763,7 +827,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         val pageChanged = this.session !== session || this.page != page
         if (pageChanged) {
             removeCallbacks(longPress); selectionJob?.cancel(); selecting = false; draggingHandle = -1; preview = null; previewGroups = emptyList()
-            this.session = session; this.page = page; bitmap = null; imageRegionsJob?.cancel(); imageRegions = session.knownImageRegions(page) ?: emptyList(); projections = emptyList(); projectionCache = emptyMap(); pendingInk.clear(); textLines = emptyList(); accessibility.invalidateRoot(); clearStroke(); zoom = displayZoom; panX = 0f; panY = 0f
+            this.session = session; this.page = page; bitmap = null; dropDetail(); imageRegionsJob?.cancel(); imageRegions = session.knownImageRegions(page) ?: emptyList(); projections = emptyList(); projectionCache = emptyMap(); pendingInk.clear(); textLines = emptyList(); accessibility.invalidateRoot(); clearStroke(); zoom = displayZoom; panX = 0f; panY = 0f
             // Where the marks and ink go is worked out at the same time as the page renders, not after it, so they
             // appear together with the page instead of a moment later.
             this.annotations = annotations; updateProjections(); scheduleRender()
@@ -941,13 +1005,13 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         val b = bounds(); paint.color = Color.WHITE; paint.colorFilter = pageFilter; canvas.drawRect(b, paint); paint.colorFilter = null
         val pageClip = canvas.save()
         clipPage(canvas, b)
-        bitmap?.let { paint.alpha = 255; paint.colorFilter = pageFilter; canvas.drawBitmap(it, null, b, paint); paint.colorFilter = null }
+        bitmap?.let { paint.alpha = 255; paint.colorFilter = pageFilter; drawPage(canvas, it, b); paint.colorFilter = null }
         bitmap?.takeIf { darkImages && imageRegions.isNotEmpty() }?.let { shown ->
             imagePath.rewind()
             imageRegions.forEach { r -> imageRect.set(b.left + r.left * b.width(), b.top + r.top * b.height(), b.left + r.right * b.width(), b.top + r.bottom * b.height()); imagePath.addRect(imageRect, Path.Direction.CW) }
             val pictures = canvas.save()
             canvas.clipPath(imagePath)
-            paint.colorFilter = imageFilter; canvas.drawBitmap(shown, null, b, paint); paint.colorFilter = null
+            paint.colorFilter = imageFilter; drawPage(canvas, shown, b); paint.colorFilter = null
             canvas.restoreToCount(pictures)
         }
         // Marks wait for the page image, so they never show on a blank page ahead of it. While a stroke is written they
@@ -1310,9 +1374,10 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     override fun performClick(): Boolean { super.performClick(); return true }
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        viewTreeObserver.addOnPreDrawListener(watchDetail)
         // Compose can detach and re-attach the same view; a cancelled scope would leave the page blank.
         if (!scope.isActive) { scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate); scheduleRender(); updateProjections() }
     }
-    override fun onDetachedFromWindow() { removeCallbacks(longPress); fingerGesture?.recycle(); fingerGesture = null; penInContact = false; penState.fingers -= this; if (penState.contact === this) penState.contact = null; fingerBlocked = false; scope.cancel(); bitmap = null; clearStroke(); ink.release()
+    override fun onDetachedFromWindow() { removeCallbacks(longPress); fingerGesture?.recycle(); fingerGesture = null; penInContact = false; penState.fingers -= this; if (penState.contact === this) penState.contact = null; fingerBlocked = false; viewTreeObserver.removeOnPreDrawListener(watchDetail); scope.cancel(); bitmap = null; dropDetail(); clearStroke(); ink.release()
         projectionCache = emptyMap(); marksLayer?.recycle(); marksLayer = null; marksLayerFor = null; super.onDetachedFromWindow() }
 }

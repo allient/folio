@@ -90,10 +90,10 @@ abstract class WebPanelScreen {
         return found
     }
 
-    internal fun notebook(layout: String, pages: List<NotebookPage> = List(3) { NotebookPage(texts = listOf(InkText(text = "$it", x = .05f, y = .02f, size = 12f))) }, block: () -> Unit) {
+    internal fun notebook(layout: String, pages: List<NotebookPage> = List(3) { NotebookPage(texts = listOf(InkText(text = "$it", x = .05f, y = .02f, size = 12f))) }, infinite: Boolean = false, block: () -> Unit) {
         val storage = NotebookStorage(context)
         storage.save(storage.load().filterNot { it.id == id } + Notebook(id = id, title = "Web panel probe", updatedAt = System.currentTimeMillis() + 100_000,
-            pages = pages))
+            pages = pages, infiniteCanvas = infinite))
         editor.edit().putString("pageLayout", layout).commit()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             screen = scenario

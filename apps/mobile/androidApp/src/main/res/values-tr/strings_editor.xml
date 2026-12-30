@@ -308,8 +308,6 @@
     <string name="editor_chip_outline">Dış çizgi</string>
     <string name="editor_chip_rectangle_selection">Dikdörtgen seçim</string>
     <string name="editor_chip_freehand_lasso">Serbest kement</string>
-    <string name="editor_chip_active_layer">Etkin katman</string>
-    <string name="editor_chip_editable_layers">Düzenlenebilir katmanlar</string>
     <string name="editor_tool_options_description">Araç seçenekleri. Başka bir köşeye taşımak için sürükleyin</string>
     <string name="editor_clear_clipboard">Panoyu temizle</string>
     <string name="editor_card_date">Tarih kartı</string>

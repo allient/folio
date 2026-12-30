@@ -4,7 +4,6 @@
     <!-- The same, under its icon in the side rail: 8 letters at most. -->
     <string name="editor_all_tools_short">Recursos</string>
     <string name="editor_quick_width">Espessura %1$d de 3</string>
-    <string name="editor_quick_colour">Cor %1$d</string>
     <string name="editor_tools_write">Escrever e desenhar</string>
     <string name="editor_tools_add">Adicionar à página</string>
     <string name="editor_tools_page">Páginas e exibição</string>
@@ -17,4 +16,13 @@
     <string name="editor_tools_side">Mostrar as ferramentas na lateral</string>
     <string name="editor_hide_tools">Ocultar as ferramentas</string>
     <string name="editor_show_tools">Mostrar as ferramentas</string>
+    <!-- The kinds of eraser, beside its picture. -->
+    <string name="editor_eraser_pixel">Pixel</string>
+    <string name="editor_eraser_stroke">Traço</string>
+    <string name="editor_eraser_lasso">Laço</string>
+    <string name="editor_edit_pens">Editar canetas</string>
+    <string name="editor_remove_pen">Remover %1$s</string>
+    <string name="editor_add_pen">Adicionar caneta</string>
+    <string name="editor_rail_hide">Ocultar</string>
+    <string name="editor_rail_show">Mostrar</string>
 </resources>

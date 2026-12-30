@@ -307,8 +307,6 @@
     <string name="editor_chip_outline">轮廓</string>
     <string name="editor_chip_rectangle_selection">矩形选区</string>
     <string name="editor_chip_freehand_lasso">自由套索</string>
-    <string name="editor_chip_active_layer">当前图层</string>
-    <string name="editor_chip_editable_layers">可编辑图层</string>
     <string name="editor_tool_options_description">工具选项。拖动可移到其他角落</string>
     <string name="editor_clear_clipboard">清除剪贴板</string>
     <string name="editor_card_date">日期标记</string>

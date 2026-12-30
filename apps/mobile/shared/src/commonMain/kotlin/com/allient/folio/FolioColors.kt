@@ -66,6 +66,11 @@ object FolioColors {
     val Disabled: Color get() = pick(0xFFC2C7C9, 0xFF646A6E)
     /** The outline of the pen glyphs. */
     val ToolEdge: Color get() = pick(0xFF303432, 0xFFF0F1F1)
+    /** The canvas holder the pens stand in: its top, its front, its holes and its edge. */
+    val HolderTop: Color get() = pick(0xFFF8F9F9, 0xFF43484C)
+    val HolderFront: Color get() = pick(0xFFE6E9EA, 0xFF33373A)
+    val HolderHole: Color get() = pick(0xFFAEB6B9, 0xFF121415)
+    val HolderEdge: Color get() = pick(0xFFC9CFD1, 0xFF565C60)
 
     // ---- Lines
     val Hairline: Color get() = pick(0xFFDADEE0, 0xFF33373A)

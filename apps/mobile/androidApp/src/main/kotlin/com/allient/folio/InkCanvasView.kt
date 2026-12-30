@@ -41,6 +41,10 @@ internal enum class EraserMode(val label: String) { Pixel("Pixel Eraser"), Strok
 /** A second finger this soon after the first makes the gesture a pinch or a scroll, whatever the first one did. */
 private const val PINCH_JOIN_MS = 200L
 private const val SHAPE_MIN_DP = 48f
+/** An arrow shows what it is by its head, so it may be smaller than the other shapes. */
+private const val ARROW_MIN_DP = 32f
+/** How long after a line its head may be drawn, to the end of the hold. */
+private const val HEAD_AFTER_MS = 5_000L
 /** A light touch in a stroke this short, and above this part of the pressure threshold, does not end it. */
 private const val LIGHT_MS = 120L
 private const val LIGHT_PART = .25f
@@ -174,6 +178,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private var fingerStroke = false
     /** Small finger strokes and when they ended, so a pen landing right after can take them back as palm marks. */
     private val recentFingerStrokes = ArrayDeque<Pair<String, Long>>()
+    /** The stroke the pen wrote last and when it was finished ([headlessBefore]). */
+    private var lastWritten: Pair<String, Long>? = null
     private var activeBrush = brushes[0]
     private var gestureMode = CanvasMode.Write
     private var shapeStart: Offset? = null
@@ -768,7 +774,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     val tallestLetter: Float get() = tallestLetter(documentHeight / resources.displayMetrics.density, zoomValue)
     /** The page's height over its width, as drawn. */
     val pageShape: Float get() = if (width > 0 && documentHeight > 0) documentHeight.toFloat() / width else 1.6f
-    private val documentHeight: Int get() = if (infiniteCanvas) (width * 1.6f).toInt().coerceAtLeast(1) else if (documentAspect > 0f) (width * documentAspect).toInt().coerceAtLeast(1) else height
+    internal val documentHeight: Int get() = if (infiniteCanvas) (width * 1.6f).toInt().coerceAtLeast(1) else if (documentAspect > 0f) (width * documentAspect).toInt().coerceAtLeast(1) else height
 
     // --- Zoom window: a draggable box on the page whose contents are written in a magnified panel (see docs/ruler-and-zoom-window.md). ---
     /** Page-normalised box; its height tracks [zoomWindowRatio] (box height / width) so it matches the panel's shape. */
@@ -1447,7 +1453,9 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     pinStart = Offset(event.x, event.y)
-                    pinPending = mode in listOf(CanvasMode.Write, CanvasMode.Pan) && !brush.eraser && blankAt(position(event.x, event.y))
+                    // A held pen erases when it is asked to; pins are then added in Pan or by a finger that does not write.
+                    val erases = holdErases && mode == CanvasMode.Write && (fingerDrawing || isStylus(event.getToolType(0)))
+                    pinPending = mode in listOf(CanvasMode.Write, CanvasMode.Pan) && !brush.eraser && !erases && blankAt(position(event.x, event.y))
                     if (pinPending) postDelayed(addPinRunnable, ViewConfiguration.getLongPressTimeout().toLong())
                 }
                 MotionEvent.ACTION_MOVE -> if ((Offset(event.x, event.y)-pinStart).getDistance() > ViewConfiguration.get(context).scaledTouchSlop) { pinPending = false; removeCallbacks(addPinRunnable) }
@@ -1731,7 +1739,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 // never start an ink segment (even for taps or vertical drags).
                 if (horizontalSwipeTracking) return true
                 if (gestureMode == CanvasMode.Pan) return true
-                if (!pinPending && longPressSelectEnabled && fingerDrawing && !stylus && !mouse && event.pointerCount == 1 && gestureMode == CanvasMode.Write && !activeBrush.eraser) {
+                if (!pinPending && !holdErases && longPressSelectEnabled && fingerDrawing && !stylus && !mouse && event.pointerCount == 1 && gestureMode == CanvasMode.Write && !activeBrush.eraser) {
                     longPressPickerPending = true
                     longPressPickerStart = Offset(event.getX(index), event.getY(index))
                     postDelayed(longPressPickerRunnable, ViewConfiguration.getLongPressTimeout().toLong())
@@ -2314,28 +2322,30 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     internal fun snapHeldShape() {
         if (activePointerId == MotionEvent.INVALID_POINTER_ID || gestureMode != CanvasMode.Write || activeBrush.eraser || activePoints.isEmpty()) return
         val drawn = pagePixels(activePoints)
-        val arrow = if (activeBrush.name == "Highlighter") null else recognizeArrow(drawn, dp(SHAPE_MIN_DP) / zoomValue)
-        val outline = arrow ?: recognizeShape(drawn, dp(SHAPE_MIN_DP) / zoomValue) ?: return
+        val least = dp(ARROW_MIN_DP) / zoomValue
+        val earlier = headlessBefore()
+        val arrow = if (activeBrush.name == "Highlighter") null else recognizeArrow(drawn, least)
+        // The line and its head may be two strokes: then the one before becomes part of the arrow.
+        val both = if (arrow != null || activeBrush.name == "Highlighter" || earlier == null) null else recognizeArrow(drawn, least, pagePixels(earlier.points))
+        val outline = if (arrow != null || both != null) FloatArray(0) else recognizeShape(drawn, dp(SHAPE_MIN_DP) / zoomValue) ?: return
         // A highlighter stays a highlighter: a line keeps its colour and width, made straight; other shapes stay ink.
         if (activeBrush.name == "Highlighter" && outline.size != 4) return
         val pressures = activePoints.map { it.pressure }
         discardLiveStroke()
         val points = List(outline.size / 2) { InkPoint(outline[it * 2] / width, outline[it * 2 + 1] / documentHeight, SolidPen.EDGE) }
         val shape = if (activeBrush.name == "Highlighter") highlighterLine(outline, pressures.average().toFloat())
-            else if (arrow != null) heldArrow(arrow) else makeStroke(points).copy(engine = "shape-v1", brush = "Fineliner")
-        strokes = strokes + shape; onStrokesChanged(strokes)
+            else (arrow ?: both)?.let { neat -> connect.held(neat) { makeStroke(emptyList()).copy(variant = "") } } ?: makeStroke(points).copy(engine = "shape-v1", brush = "Fineliner")
+        strokes = (if (both != null) strokes.filterNot { it.id == earlier!!.id } else strokes) + shape; lastWritten = shape.id to android.os.SystemClock.uptimeMillis(); onStrokesChanged(strokes)
         if (fingerStroke) rememberFingerStroke(shape)
         // The gesture is over: further movement before the pen lifts draws nothing.
         finishGesture()
     }
-    /** The Shapes tool's own arrow along [line] (page pixels), holding the shapes it starts or ends at, as if drawn with that tool. */
-    private fun heldArrow(line: FloatArray): InkStroke {
-        val from = Offset(line[0], line[1]); val to = Offset(line[2], line[3])
-        val plain = makeStroke(emptyList()).copy(variant = "")
-        connect.joined(ShapeKind.Arrow, from, to) { plain }?.let { return it }
-        val outline = ShapeGeometry.coded(ShapeKind.Arrow, Offset(from.x / width, from.y / documentHeight), Offset(to.x / width, to.y / documentHeight),
-            width.toFloat(), documentHeight.toFloat(), unbounded = infiniteCanvas)
-        return plain.copy(points = outline.map { (at, code) -> InkPoint(at.x, at.y, code) }, engine = "shape-v1", brush = "Fineliner")
+    /** The stroke written just before this one, by the same pen, if it can be the line or the head of an arrow. */
+    private fun headlessBefore(): InkStroke? {
+        val last = strokes.lastOrNull() ?: return null
+        val (id, ended) = lastWritten ?: return null
+        val plain = last.brush != "Highlighter" && last.points.size > 1 && last.variant.isEmpty().or(last.engine != "shape-v1") && !last.filled && last.points.drop(1).none { it.pressure == SolidPen.LIFT && last.engine == "shape-v1" }
+        return last.takeIf { it.id == id && plain && it.color == activeBrush.color && it.layerId == activeLayerId && editable(it.layerId) && android.os.SystemClock.uptimeMillis() - ended <= HEAD_AFTER_MS }
     }
     /** With Straight highlighter on, a nearly straight highlighter mark as a straight one (null when it is not one). */
     private fun straightHighlight(stroke: InkStroke): InkStroke? {
@@ -2395,7 +2405,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             if (Build.VERSION.SDK_INT >= 29 && frontInk?.hasActive == true) frontInk?.finish(committed)
             else ink.finish(committed)
             activePoints.clear()
-            strokes = strokes + committed; onStrokesChanged(strokes)
+            strokes = strokes + committed; lastWritten = committed.id to android.os.SystemClock.uptimeMillis(); onStrokesChanged(strokes)
             if (fingerStroke) rememberFingerStroke(committed)
         }
     }

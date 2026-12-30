@@ -4,7 +4,6 @@
     <!-- The same, under its icon in the side rail: 8 letters at most. -->
     <string name="editor_all_tools_short">Araçlar</string>
     <string name="editor_quick_width">Çizgi kalınlığı %1$d / 3</string>
-    <string name="editor_quick_colour">Renk %1$d</string>
     <string name="editor_tools_write">Yazma ve çizim</string>
     <string name="editor_tools_add">Sayfaya ekle</string>
     <string name="editor_tools_page">Sayfalar ve görünüm</string>
@@ -17,4 +16,13 @@
     <string name="editor_tools_side">Araçları yan tarafta göster</string>
     <string name="editor_hide_tools">Araçları gizle</string>
     <string name="editor_show_tools">Araçları göster</string>
+    <!-- The kinds of eraser, beside its picture. -->
+    <string name="editor_eraser_pixel">Piksel</string>
+    <string name="editor_eraser_stroke">Çizgi</string>
+    <string name="editor_eraser_lasso">Kement</string>
+    <string name="editor_edit_pens">Kalemleri düzenle</string>
+    <string name="editor_remove_pen">%1$s kalemini kaldır</string>
+    <string name="editor_add_pen">Kalem ekle</string>
+    <string name="editor_rail_hide">Gizle</string>
+    <string name="editor_rail_show">Göster</string>
 </resources>

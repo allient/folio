@@ -95,7 +95,7 @@ class FolioColorsTest {
     fun everyTokenChangesWithTheTheme() {
         fun tokens() = listOf(FolioColors.Background, FolioColors.Sheet, FolioColors.Sidebar, FolioColors.Surface, FolioColors.SurfaceRaised, FolioColors.Tile,
             FolioColors.AccentSoft, FolioColors.Desk, FolioColors.Well, FolioColors.Ink, FolioColors.Muted, FolioColors.Hairline, FolioColors.Line, FolioColors.ChromeLine, FolioColors.Online, FolioColors.Offline,
-            FolioColors.Disabled, FolioColors.ToolEdge, FolioColors.SwatchLine, FolioColors.SwatchChosen, FolioColors.PageFrame, FolioColors.PageFrameStrong, FolioColors.SageText,
+            FolioColors.Disabled, FolioColors.ToolEdge, FolioColors.HolderTop, FolioColors.HolderFront, FolioColors.HolderHole, FolioColors.HolderEdge, FolioColors.SwatchLine, FolioColors.SwatchChosen, FolioColors.PageFrame, FolioColors.PageFrameStrong, FolioColors.SageText,
             FolioColors.OnInkAccent, FolioColors.DangerStrong, FolioColors.Recording, FolioColors.Attention, FolioColors.Idle, FolioColors.FavouriteSoft)
         FolioColors.dark = false; val light = tokens()
         FolioColors.dark = true; val dark = tokens()

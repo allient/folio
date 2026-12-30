@@ -150,11 +150,11 @@ private fun Choice(label: String, tag: String, chosen: Boolean, modifier: Modifi
 }
 
 /** A small connector drawn by the page's own code, so a choice looks like its result. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.connector(style: ConnectorStyle, from: Offset, to: Offset) {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.connector(style: ConnectorStyle, from: Offset, to: Offset, via: List<Offset> = emptyList()) {
     fun end(at: Offset, side: ShapeSide) = ShapeConnections.End(Offset(at.x * size.width, at.y * size.height), side)
     // Drawn as on a page 600 units wide whose unit is one dp here, then scaled to fractions of this box.
     val page = 300.dp.toPx()
-    val stroke = ShapeConnections.draw(InkStroke("Fineliner", 0, 3f, emptyList()), style, end(from, ShapeSide.Right), end(to, ShapeSide.Left), page, page, true)
+    val stroke = ShapeConnections.draw(InkStroke("Fineliner", 0, 3f, emptyList()), style, end(from, ShapeSide.Right), end(to, ShapeSide.Left), page, page, true, bends = via.map { Offset(it.x * size.width, it.y * size.height) })
     outline(stroke.points.map { Offset(it.x * page / size.width, it.y * page / size.height) to it.pressure }, 1.6.dp.toPx())
 }
 
@@ -162,6 +162,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.connector(style: Co
     ConnectorPath.Straight -> R.string.connect_path_straight
     ConnectorPath.Elbow -> R.string.connect_path_elbow
     ConnectorPath.Curved -> R.string.connect_path_curved
+    ConnectorPath.Free -> R.string.connect_path_free
 }
 
 @get:StringRes private val ConnectorEnd.label get() = when (this) {
@@ -189,13 +190,14 @@ private fun ConnectorSheet(stroke: InkStroke, style: ConnectorStyle, canvas: () 
     ToolDialog(stringResource(R.string.connect_style_title), onDismiss, tag = "Arrow style") {
         Heading(stringResource(R.string.connect_path))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ConnectorPath.entries.forEach { path ->
+            // An arrow drawn by hand can also stay as it was drawn.
+            ConnectorPath.entries.filter { it != ConnectorPath.Free || style.path == it }.forEach { path ->
                 val options = if (path == ConnectorPath.Elbow) listOf(false, true) else listOf(style.rounded)
                 options.forEach { round ->
                     val next = style.copy(path = path, rounded = round)
                     val label = if (path == ConnectorPath.Elbow) stringResource(if (round) R.string.connect_corners_round else R.string.connect_corners_sharp) else stringResource(path.label)
                     Choice(label, "connector-path-${path.name.lowercase()}" + if (path == ConnectorPath.Elbow) (if (round) "-round" else "-sharp") else "", style.path == path && (path != ConnectorPath.Elbow || style.rounded == round),
-                        Modifier.weight(1f), { set(next) }) { connector(ConnectorStyle(path, ConnectorEnd.None, ConnectorEnd.None, round), Offset(.05f, .1f), Offset(.95f, .9f)) }
+                        Modifier.weight(1f), { set(next) }) { connector(ConnectorStyle(path, ConnectorEnd.None, ConnectorEnd.None, round), Offset(.05f, .1f), Offset(.95f, .9f), if (path == ConnectorPath.Free) listOf(Offset(.45f, .15f), Offset(.3f, .75f)) else emptyList()) }
                 }
             }
         }

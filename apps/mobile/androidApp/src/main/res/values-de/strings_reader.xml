@@ -44,7 +44,6 @@
     <string name="reader_read">Lesen</string>
     <string name="reader_read_mode_description">Lesemodus, Stift ablegen</string>
     <string name="reader_brush_description">%1$s, %2$s. Erneut tippen für Stifteinstellungen</string>
-    <string name="reader_pen_edit_hint">Tippe erneut auf den ausgewählten Stift, um ihn zu bearbeiten.</string>
     <string name="reader_eraser">Radierer</string>
     <string name="reader_undo">Rückgängig</string>
     <string name="reader_redo">Wiederholen</string>
