@@ -127,12 +127,13 @@ class FolioArchives(private val media: String, private val scratch: String) {
             if (!entries.keys.all(ArchivePaths::isSafe)) throw ArchiveException("The file is damaged")
 
             var total = 0L
+            var allowed = limits.totalBytes
             fun copy(name: String, to: Path, limit: Long): Path {
                 val entry = entries[name] ?: throw ArchiveException("The file is damaged: $name is missing")
                 val raw: Source = zip.source(entry)
                 (if (name.endsWith(".zst")) raw.zstdDecompress() else raw).use { source ->
                     files.sink(to).use { sink ->
-                        total += copyBounded(source, sink, minOf(limit, limits.totalBytes - total)) { throw ArchiveException("The file is too large to import") }
+                        total += copyBounded(source, sink, minOf(limit, allowed - total)) { throw ArchiveException("The file is too large to import") }
                     }
                 }
                 return to
@@ -145,6 +146,7 @@ class FolioArchives(private val media: String, private val scratch: String) {
                 throw ArchiveException("This Folio file is from a version this app can't read")
             }
 
+            if (manifest.optString("archiveType") == "library") allowed = limits.libraryBytes
             val assets = mutableMapOf<String, String>()
             fun asset(name: String): String = assets.getOrPut(name) {
                 if (!name.startsWith("assets/") || name !in entries) throw ArchiveException("The file is damaged: a picture is missing")

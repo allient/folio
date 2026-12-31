@@ -145,7 +145,7 @@ class BackupStreamingTest {
         val note = Notebook(title = "Limits", pages = listOf(NotebookPage(strokes = listOf(stroke(2_000)))))
         val archive = files.exportBackup(note)
         val library = files.exportLibraryBackup(listOf(note), LibrarySettings())
-        listOf(BackupLimits(pageChars = 10_000), BackupLimits(totalBytes = 20_000), BackupLimits(metadataBytes = 100)).forEach { limits ->
+        listOf(BackupLimits(pageChars = 10_000), BackupLimits(totalBytes = 20_000, libraryBytes = 20_000), BackupLimits(metadataBytes = 100)).forEach { limits ->
             val small = NotebookFiles(context, limits)
             listOf<() -> Unit>({ small.exportBackup(note) }, { small.exportLibraryBackup(listOf(note), LibrarySettings()) },
                 { small.importBackup(Uri.fromFile(archive)) }, { small.importLibraryBackup(Uri.fromFile(library)) }).forEach { action ->
@@ -154,6 +154,17 @@ class BackupStreamingTest {
         }
         assertEquals(emptyList<String>(), leftovers())
         assertEquals("failed exports leave nothing", 2, File(context.cacheDir, "exports").listFiles()!!.size)
+    }
+
+    /** A library over the limit of one notebook is backed up, checked and restored (Crashlytics, 1.0.66). */
+    @Test
+    fun aLibraryMayBeLargerThanOneNotebook() {
+        val notes = List(3) { Notebook(id = "n$it", title = "Note $it", pages = listOf(NotebookPage(id = "p$it", strokes = listOf(stroke(300))))) }
+        val one = NotebookStorage.serializeNotebook(notes[0]).length.toLong()
+        val small = NotebookFiles(context, BackupLimits(totalBytes = one * 3 / 2, libraryBytes = one * 6))
+        val archive = small.exportLibraryBackup(notes, LibrarySettings())
+        assertEquals(listOf("Note 0", "Note 1", "Note 2"), small.importLibraryBackup(Uri.fromFile(archive)).notebooks.map { it.title }.sorted())
+        assertEquals(emptyList<String>(), leftovers())
     }
 
     @Test

@@ -133,17 +133,15 @@ class BackupSnapshotTest {
         assertEquals(2, storage.load().single().pages.size)
     }
 
-    /** Saves from another connection keep working while a backup copies; a backup that never gets a still moment fails. */
+    /** Someone who never stops writing gets a backup too (Crashlytics, 1.0.66), and all of it is of one moment. */
     @Test
-    fun savesNeverFailAndABackupThatCannotGetAConsistentCopyFails() {
-        val previous = File(folder, "Folio-Backup-20200101-000000-000.folio").apply { writeText("previous") }
-        storage.save(listOf(note("a", pages = 40, points = 200)))
+    fun aLibraryThatKeepsChangingIsBackedUpAsItWasAtOneMoment() {
+        fun moving(seed: Int) = listOf(note("a", pages = 40, points = 200, seed = seed), note("b", pages = 1 + seed % 3, seed = seed))
+        storage.save(moving(0))
         var seed = 0
-        try { run(onRowCopied = { storage.save(listOf(note("a", pages = 40, points = 200, seed = ++seed))) }); fail("Saved a moving library") }
-        catch (expected: java.io.IOException) {}
-        assertTrue(seed > 1)
-        assertEquals(listOf(previous.name), folder.list()!!.toList())
-        assertNull(store.read().signature)
+        val saved = run(onRowCopied = { storage.save(moving(++seed)) }) as LocalBackupRunner.Outcome.Saved
+        assertTrue(seed > 40)
+        assertOneMoment(File(saved.version.id), ::moving)
         assertNoSnapshotLeft()
 
         var failure: Throwable? = null
@@ -151,13 +149,20 @@ class BackupSnapshotTest {
         val running = java.util.concurrent.atomic.AtomicBoolean(true)
         val writer = Thread {
             val own = NotebookStorage(context)
-            try { own.load(); while (running.get()) { own.save(listOf(note("a", pages = 40, points = 200, seed = ++saves))); Thread.sleep(5) } }
+            try { own.load(); while (running.get()) { own.save(moving(++saves)); Thread.sleep(5) } }
             catch (error: Throwable) { failure = error } finally { own.close() }
         }.apply { start() }
-        try { repeat(5) { try { run() } catch (expected: java.io.IOException) {} } }
+        try { repeat(5) { assertOneMoment(File((run() as LocalBackupRunner.Outcome.Saved).version.id), ::moving) } }
         finally { running.set(false); writer.join() }
         assertNull(failure)
         assertTrue(saves > 0)
+    }
+
+    private fun assertOneMoment(archive: File, library: (Int) -> List<Notebook>) {
+        val restored = restore(archive)
+        val seeds = restored.map { it.title.substringAfter(' ').toInt() }.distinct()
+        assertEquals("every notebook of one save", 1, seeds.size)
+        assertEquals(content(library(seeds.single())), content(restored))
     }
 
     @Test

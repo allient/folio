@@ -26,7 +26,7 @@
     <string name="error_restore_memory">Bu yedeği geri yüklemek için yeterli bellek yok. Diğer uygulamaları kapatıp tekrar deneyin.</string>
     <string name="error_backup_attachment_too_large">Eklerden biri 128 MiB yedekleme sınırından büyük.</string>
     <string name="error_backup_attachment_too_large_named">Eklerden biri 128 MiB yedekleme sınırından büyük: %1$s</string>
-    <string name="error_backup_too_large">Yedek, 2 GiB sınırından büyük.</string>
+    <string name="error_backup_too_large">Yedek çok büyük.</string>
     <string name="error_backup_unsupported">Bu yedek biçimi, Folio\'nun bu sürümünde desteklenmiyor.</string>
     <string name="error_backup_not_library">Bu, desteklenen bir Folio kitaplık yedeği değil.</string>
     <string name="error_backup_is_library">Bu, kitaplığın tamamının yedeği olduğu için tek bir defter olarak içe aktarılamaz.</string>
@@ -94,4 +94,7 @@
     <string name="error_template_page">Buraya şablon eklenemez: içe aktarılan sayfa resmi şablonu gizler veya sayfada zaten 10 katman var.</string>
     <string name="error_custom_template_limit">En fazla %1$d şablonunuz olabilir. Yenisini eklemek için birini silin.</string>
     <string name="error_custom_cover_limit">En fazla %1$d kapağınız olabilir. Yenisini eklemek için birini silin.</string>
+    <string name="error_backup_too_long">Yedekleme çok uzun sürdüğü için Android durdurdu. Tamamlamak için “Şimdi yedekle” düğmesine dokunun.</string>
+    <string name="backup_channel">Yedekler</string>
+    <string name="backup_running">Kitaplığınız yedekleniyor</string>
 </resources>

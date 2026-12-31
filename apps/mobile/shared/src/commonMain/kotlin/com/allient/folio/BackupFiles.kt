@@ -11,6 +11,8 @@ object BackupSizes {
     const val MAX_METADATA_BYTES = 32L * 1024 * 1024
     const val MAX_ASSET_BYTES = 128L * 1024 * 1024
     const val MAX_BACKUP_BYTES = 2048L * 1024 * 1024
+    /** A whole library: pictures of pages and recordings add up, and a library over the limit could not be backed up at all. */
+    const val MAX_LIBRARY_BYTES = 16L * 1024 * 1024 * 1024
 }
 
 /**
@@ -22,8 +24,10 @@ data class BackupLimits(
     val pageChars: Long = 128L * 1024 * 1024,
     /** JSON of `library.json` without annotations, of a manifest, and of a notebook's own fields (without its pages). */
     val metadataBytes: Long = BackupSizes.MAX_METADATA_BYTES,
-    /** All uncompressed notebook JSON, metadata and attachments of one archive together. */
+    /** All uncompressed notebook JSON, metadata and attachments of one notebook's archive together. */
     val totalBytes: Long = BackupSizes.MAX_BACKUP_BYTES,
+    /** The same of a whole library. */
+    val libraryBytes: Long = BackupSizes.MAX_LIBRARY_BYTES,
     /** JSON characters of one reader annotation; the app's own limits allow about 13 million when every one is escaped. */
     val annotationChars: Long = 16L * 1024 * 1024,
     /** JSON characters of one reader book's own fields. */

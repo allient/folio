@@ -1,22 +1,30 @@
 package com.allient.folio
 
 import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.ServiceInfo
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.viewModelScope
 import androidx.work.*
+import androidx.work.ForegroundInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -213,8 +221,9 @@ internal object BackupRetention {
     const val WEEKS = 4
     const val MONTHS = 6
     const val MAX_KEPT = RECENT + DAYS + WEEKS + MONTHS
-    const val DEFAULT_KEPT = 3
-    val LIMITS = listOf(DEFAULT_KEPT, 10, MAX_KEPT)
+    /** Each one is a whole library, which can take gigabytes. */
+    const val DEFAULT_KEPT = 2
+    val LIMITS = listOf(DEFAULT_KEPT, 3, 10, MAX_KEPT)
 
     fun keep(versions: List<BackupVersion>, now: Long, zone: TimeZone = TimeZone.getDefault(), protect: Set<String> = emptySet(), limit: Int = MAX_KEPT): Set<String> {
         val complete = versions.filterNot { it.partial }.sortedWith(compareByDescending<BackupVersion> { it.createdAt }.thenByDescending { it.name })
@@ -609,7 +618,37 @@ internal object LocalBackupScheduler {
 
 /** Durable, off-UI-thread backups. Disabling or replacing a folder cancels partial copies. */
 class LocalBackupWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
-    override suspend fun doWork(): Result = backupMutex.withLock { withContext(Dispatchers.IO) {
+    override suspend fun doWork(): Result {
+        // Asked for by the person ("Back up now"): with a notification it may take as long as a library of gigabytes needs.
+        // Google Play allows that only for what the person starts, so automatic backups stay ordinary work.
+        if (inputData.getBoolean("force", false)) {
+            // Refused when a retry starts with Folio in the background: it then runs as ordinary work.
+            try { setForeground(getForegroundInfo()) } catch (error: IllegalStateException) {
+                if (error is CancellationException) throw error
+                android.util.Log.w("Folio", "Backup without a notification", error)
+            }
+        }
+        return backUp()
+    }
+
+    override suspend fun getForegroundInfo(): ForegroundInfo {
+        val resources = AppLocales.resources(applicationContext)
+        if (Build.VERSION.SDK_INT >= 26) NotificationManagerCompat.from(applicationContext)
+            .createNotificationChannel(NotificationChannel(CHANNEL, resources.getString(R.string.backup_channel), NotificationManager.IMPORTANCE_LOW))
+        val notification = NotificationCompat.Builder(applicationContext, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(0xFF2F7A68.toInt())
+            .setContentTitle(resources.getString(R.string.backup_running))
+            .setContentIntent(PendingIntent.getActivity(applicationContext, 0,
+                Intent(applicationContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE))
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setProgress(0, 0, true)
+            .setOngoing(true)
+            .build()
+        return if (Build.VERSION.SDK_INT >= 29) ForegroundInfo(NOTIFICATION, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else ForegroundInfo(NOTIFICATION, notification)
+    }
+
+    private suspend fun backUp(): Result = backupMutex.withLock { withContext(Dispatchers.IO) {
         val store = LocalBackupStore(applicationContext)
         val settings = store.read()
         if (!settings.enabled || settings.folderUri == null) return@withContext Result.success()
@@ -624,7 +663,10 @@ class LocalBackupWorker(context: Context, parameters: WorkerParameters) : Corout
             Result.success()
         } catch (cancelled: CancellationException) {
             // Settings changed mid-copy: the new settings schedule their own backup, so this run just ends.
-            if (isActive) Result.success() else throw cancelled
+            if (isActive) return@withContext Result.success()
+            // Android's time was up. Said in Backup settings, where "Back up now" has no such limit.
+            if (Build.VERSION.SDK_INT >= 31 && stopReason == WorkInfo.STOP_REASON_TIMEOUT) store.error(settings, "Android stopped the backup because it took too long.", BackupProblems.TOO_LONG)
+            throw cancelled
         } catch (error: Exception) {
             android.util.Log.w("Folio", "Smart backup failed", error)
             AppAnalytics.recordFailure(error, "smart-backup")
@@ -636,6 +678,8 @@ class LocalBackupWorker(context: Context, parameters: WorkerParameters) : Corout
 
     companion object {
         private val backupMutex = Mutex()
+        private const val CHANNEL = "backup"
+        private const val NOTIFICATION = 42
         /** [reader] hands over the reader's JSON in pieces. */
         internal fun signature(snapshot: ImportedLibrary, reader: ((String) -> Unit) -> Unit = {}): String {
             val digest = MessageDigest.getInstance("SHA-256")
@@ -779,6 +823,7 @@ internal sealed interface BackupFolderName {
 internal object BackupProblems {
     private const val FAILED = "failed"
     const val LOW_SPACE = "low-space"
+    const val TOO_LONG = "too-long"
     private val messages = linkedMapOf(
         FAILED to R.string.error_backup_failed,
         "folder-access" to R.string.error_backup_folder_access,
@@ -787,6 +832,7 @@ internal object BackupProblems {
         "create-file" to R.string.error_backup_create_file,
         "documents-folder" to R.string.error_backup_documents_folder,
         "too-large" to R.string.error_backup_too_large,
+        TOO_LONG to R.string.error_backup_too_long,
         "data-too-large" to R.string.error_backup_data_too_large,
         "too-many-files" to R.string.error_backup_too_many_files,
         "attachment-missing" to R.string.error_attachment_missing,

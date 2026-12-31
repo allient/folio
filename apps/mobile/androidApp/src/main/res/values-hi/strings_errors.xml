@@ -26,7 +26,7 @@
     <string name="error_restore_memory">इस बैकअप को वापस लाने के लिए पर्याप्त मेमोरी नहीं है। दूसरे ऐप बंद करें और फिर कोशिश करें।</string>
     <string name="error_backup_attachment_too_large">एक अटैचमेंट 128 MiB की बैकअप सीमा से बड़ा है।</string>
     <string name="error_backup_attachment_too_large_named">एक अटैचमेंट 128 MiB की बैकअप सीमा से बड़ा है: %1$s</string>
-    <string name="error_backup_too_large">बैकअप 2 GiB की सीमा से बड़ा है।</string>
+    <string name="error_backup_too_large">बैकअप बहुत बड़ा है।</string>
     <string name="error_backup_unsupported">Folio का यह वर्शन इस बैकअप फ़ॉर्मैट के साथ काम नहीं करता।</string>
     <string name="error_backup_not_library">यह Folio लाइब्रेरी का समर्थित बैकअप नहीं है।</string>
     <string name="error_backup_is_library">यह पूरी लाइब्रेरी का बैकअप है, इसलिए इसे एक नोटबुक के रूप में इंपोर्ट नहीं किया जा सकता।</string>
@@ -94,4 +94,7 @@
     <string name="error_template_page">यहाँ टेम्पलेट नहीं लग सकता: इम्पोर्ट की गई पेज इमेज उसे ढक देगी, या पेज में पहले से 10 लेयर हैं।</string>
     <string name="error_custom_template_limit">आप अपने %1$d तक टेम्पलेट रख सकते हैं। नया जोड़ने के लिए एक हटाएँ।</string>
     <string name="error_custom_cover_limit">आप अपने %1$d तक कवर रख सकते हैं। नया जोड़ने के लिए एक हटाएँ।</string>
+    <string name="error_backup_too_long">बैकअप में बहुत समय लगने के कारण Android ने उसे रोक दिया। पूरा करने के लिए “अभी बैकअप लें” पर टैप करें।</string>
+    <string name="backup_channel">बैकअप</string>
+    <string name="backup_running">आपकी लाइब्रेरी का बैकअप लिया जा रहा है</string>
 </resources>

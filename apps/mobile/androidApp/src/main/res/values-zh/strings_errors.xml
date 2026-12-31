@@ -26,7 +26,7 @@
     <string name="error_restore_memory">内存不足，无法恢复此备份。请关闭其他应用后重试。</string>
     <string name="error_backup_attachment_too_large">某个附件超过了 128 MiB 的备份上限。</string>
     <string name="error_backup_attachment_too_large_named">某个附件超过了 128 MiB 的备份上限：%1$s</string>
-    <string name="error_backup_too_large">备份超过了 2 GiB 的上限。</string>
+    <string name="error_backup_too_large">备份太大。</string>
     <string name="error_backup_unsupported">此版本的 Folio 不支持该备份格式。</string>
     <string name="error_backup_not_library">这不是受支持的 Folio 资料库备份。</string>
     <string name="error_backup_is_library">这是整个资料库的备份，无法作为单个笔记本导入。</string>
@@ -94,4 +94,7 @@
     <string name="error_template_page">无法在此添加模板：导入的页面图片会遮住它，或该页面已有 10 个图层。</string>
     <string name="error_custom_template_limit">最多可保存 %1$d 个自己的模板。请先删除一个再添加。</string>
     <string name="error_custom_cover_limit">最多可保存 %1$d 个自己的封面。请先删除一个再添加。</string>
+    <string name="error_backup_too_long">备份时间过长，已被 Android 停止。点按“立即备份”即可完成备份。</string>
+    <string name="backup_channel">备份</string>
+    <string name="backup_running">正在备份您的资料库</string>
 </resources>

@@ -81,14 +81,18 @@ class LocalBackupTest {
     }
 
     @Test
-    fun aNewUserKeepsThreeBackupsAndAnExistingOneKeepsWhatTheyHad() {
+    fun aNewUserKeepsTwoBackupsAndAnExistingOneKeepsWhatTheyHad() {
         val preferences = "keep-" + UUID.randomUUID()
         val target = InstrumentationRegistry.getInstrumentation().targetContext
         val fresh = LocalBackupStore(target, preferences)
         try {
-            assertEquals(3, fresh.read().keep)
+            assertEquals(2, fresh.read().keep)
             fresh.configure(Uri.parse("content://test/tree/a"), "A", true)
+            assertEquals(2, fresh.read().keep)
+            // The default of earlier versions, saved with the folder: updating deletes nothing.
+            fresh.preferences.edit().putInt("keep", 3).commit()
             assertEquals(3, fresh.read().keep)
+            assertTrue(3 in BackupRetention.LIMITS)
             // As saved by a version without the setting: a folder and no number.
             fresh.preferences.edit().remove("keep").commit()
             assertEquals(BackupRetention.MAX_KEPT, fresh.read().keep)

@@ -11,8 +11,9 @@
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove" />
-    <!-- WorkManager declares it, but backups never run as a foreground service. -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <!-- "Back up now" goes on after leaving Folio; Android stops other work after about ten minutes. Never for automatic backups. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!-- Voice notes are optional: don't hide Folio on Play from tablets without a microphone. -->
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
@@ -52,6 +53,10 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths" />
         </provider>
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
         <!-- Hidden pen diagnostic: About → long press on the version. -->
         <activity
             android:name=".PenButtonTestActivity"

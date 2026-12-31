@@ -26,7 +26,7 @@
     <string name="error_restore_memory">Nicht genug Speicher, um diese Sicherung wiederherzustellen. Schließe andere Apps und versuche es erneut.</string>
     <string name="error_backup_attachment_too_large">Ein Anhang überschreitet das Sicherungslimit von 128 MiB.</string>
     <string name="error_backup_attachment_too_large_named">Ein Anhang überschreitet das Sicherungslimit von 128 MiB: %1$s</string>
-    <string name="error_backup_too_large">Die Sicherung überschreitet das Limit von 2 GiB.</string>
+    <string name="error_backup_too_large">Die Sicherung ist zu groß.</string>
     <string name="error_backup_unsupported">Dieses Sicherungsformat wird von dieser Folio-Version nicht unterstützt.</string>
     <string name="error_backup_not_library">Dies ist keine unterstützte Sicherung einer Folio-Bibliothek.</string>
     <string name="error_backup_is_library">Dies ist eine Sicherung der gesamten Bibliothek und kann daher nicht als einzelnes Notizbuch importiert werden.</string>
@@ -94,4 +94,7 @@
     <string name="error_template_page">Hier ist keine Vorlage möglich: Ein importiertes Seitenbild würde sie verdecken, oder die Seite hat bereits 10 Ebenen.</string>
     <string name="error_custom_template_limit">Du kannst bis zu %1$d eigene Vorlagen behalten. Lösche eine, um eine neue hinzuzufügen.</string>
     <string name="error_custom_cover_limit">Du kannst bis zu %1$d eigene Einbände behalten. Lösche einen, um einen neuen hinzuzufügen.</string>
+    <string name="error_backup_too_long">Android hat die Sicherung gestoppt, weil sie zu lange dauerte. Tippe auf „Jetzt sichern“, um sie abzuschließen.</string>
+    <string name="backup_channel">Sicherungen</string>
+    <string name="backup_running">Deine Bibliothek wird gesichert</string>
 </resources>
