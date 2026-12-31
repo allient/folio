@@ -42,4 +42,7 @@
         <item quantity="one">%d kart hazır</item>
         <item quantity="other">%d kart hazır</item>
     </plurals>
+    <string name="review_next">Sonraki kartlar: %1$s</string>
+    <string name="review_remind">Her gün hatırlat</string>
+    <string name="review_reminded">Folio size %1$s civarında hatırlatır</string>
 </resources>

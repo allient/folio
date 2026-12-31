@@ -472,7 +472,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         examsOf = { note -> repository.library.folders.examsOf(note.folderId, studyDay) },
                         doneLabel = run?.steps?.getOrNull(run.step + 1)?.let { studyStepName(it.kind) } ?: stringResource(R.string.editor_study_done),
                         onDone = { if (run != null) { study.update(run.next(System.currentTimeMillis())); openStep() } else reviewing = null },
-                        inSession = run != null, onMakeOne = notebooks.firstOrNull { it.id == study.example && it.deletedAt == 0L }
+                        inSession = run != null, reminder = reminder, onMakeOne = notebooks.firstOrNull { it.id == study.example && it.deletedAt == 0L }
                             // Only on the way through the example, or while nobody has cards of their own.
                             ?.takeIf { example -> run == null && (reviewing == example.id || studyCards(notebooks, studyDay).all { it.notebookId == example.id }) }
                             ?.let { example -> StudyExample.turn(example)?.let { page -> { reviewing = null; study.makingCardsIn = example.id; repository.markOpened(example.id, page.id); openNotebookId = example.id } } })
@@ -534,7 +534,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             val (note, page) = CardPaper.next(old, resources.getString(R.string.study_my_cards), PagePaper.stored(NewNoteMemory().startColour(FolioColors.dark)), folder)
                             if (note !== old) { study.keepCardNote(note.id); repository.saveNotes(repository.notebooks.filter { it.id != note.id } + note) }
                             repository.markOpened(note.id, page.id); openNotebookId = note.id
-                        }, guideSeen = study.guideSeen, onGuideSeen = { study.markGuide(true) },
+                        }, 
                         onExample = {
                             val old = notebooks.firstOrNull { it.id == study.example && it.deletedAt == 0L }
                             val note = old?.let(StudyExample::again) ?: studyExample(context, resources, FolioColors.dark)

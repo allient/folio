@@ -76,9 +76,6 @@ class TodayHost(
     val onWriteCards: (String?) -> Unit = {},
     /** Asks the due cards of a folder and of those in it. */
     val onReviewFolder: (String) -> Unit = {},
-    /** False until the person has seen how Study works, which is then shown once by itself. */
-    val guideSeen: Boolean = true,
-    val onGuideSeen: () -> Unit = {},
     /** Goes through the example notebook, which is made the first time. Null hides it. */
     val onExample: (() -> Unit)? = null,
     /** Closes the offer of the example on Today; null when it is not offered (any more). */
@@ -143,7 +140,7 @@ internal fun TodayScreen(
     var picking by rememberSaveable { mutableStateOf(false) }
     // The folder of an exam the cards are for, if it has notes.
     var pickingIn by rememberSaveable { mutableStateOf<String?>(null) }
-    var explaining by rememberSaveable { mutableStateOf(!host.guideSeen) }
+    var explaining by rememberSaveable { mutableStateOf(false) }
     var place by rememberSaveable { mutableStateOf("today") }
     val picture: @Composable (StudyStep, Modifier) -> Unit = { step, box ->
         if (step.kind == StudyStepKind.Review) CardStack(box.width(76.dp).aspectRatio(1.25f)) { host.cardPreview(step.target, Modifier.fillMaxSize()) }
@@ -169,7 +166,7 @@ internal fun TodayScreen(
                         "exams" -> Column(Modifier.widthIn(max = 640.dp)) { Exams(exams, host.onReviewFolder, onMake = { pickingIn = it; picking = true }) { editing = it } }
                         else -> {
                             val session: @Composable (Modifier) -> Unit = { box -> Column(box) {
-                                if (run != null) Plan(host, steps, run, picture) else Session(host, steps, own != null, choice, { choosing = true }, picture)
+                                if (run != null) Plan(host, steps, run, picture) else if (steps.isEmpty() && own == null) TimerRow { choosing = true } else Session(host, steps, own != null, choice, { choosing = true }, picture)
                                 exams.firstOrNull()?.let { exam -> Box(Modifier.padding(top = 12.dp)) { ExamRow(exam, onMake = { pickingIn = it; picking = true }) { place = "exams" } } }
                                 host.reminder?.let { ReminderRow(it) }
                             } }
@@ -189,7 +186,7 @@ internal fun TodayScreen(
         val inside = pickingIn?.let { id -> folders.withSubfolders(setOf(id)).let { all -> notebooks.filter { it.folderId in all && !it.blank } } }.orEmpty()
         NotePicker(inside.ifEmpty { notebooks }, folders, thing, onWrite = { val folder = pickingIn; picking = false; pickingIn = null; host.onWriteCards(folder) }, onPick = { picking = false; pickingIn = null; host.onMakeCards(it) }) { picking = false; pickingIn = null }
     }
-    if (explaining) StudyGuide(host.onExample?.let { start -> { explaining = false; host.onGuideSeen(); start() } }) { explaining = false; host.onGuideSeen() }
+    if (explaining) StudyGuide(host.onExample?.let { start -> { explaining = false; start() } }) { explaining = false }
     editing?.let { id -> ExamDialog(folders, host.cards, folderEditor, id.ifEmpty { null }, host.today, onDismiss = { editing = null }) { folder, day -> onExam(folder, day); editing = null } }
 }
 
@@ -276,6 +273,15 @@ private fun Session(host: TodayHost, steps: List<StudyStep>, own: Boolean, choic
             OutlinedButton({ host.onStart(steps) }, Modifier.height(54.dp).weight(1f).testTag("study-start"), shape = RoundedCornerShape(14.dp)) { Text(stringResource(Res.string.study_start), color = FolioColors.SageStrong, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
+}
+
+/** The timed session while there is nothing to put in it: one line, which opens the list to choose from. */
+@Composable
+private fun TimerRow(onChoose: () -> Unit) = Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(FolioColors.Surface).clickable(role = Role.Button, onClick = onChoose).heightIn(min = 56.dp).padding(horizontal = 20.dp).testTag("study-add"),
+    verticalAlignment = Alignment.CenterVertically) {
+    LucideGlyph(FolioIcons.Timer, Modifier.size(20.dp), FolioColors.Ink)
+    Text(stringResource(Res.string.study_timed), Modifier.padding(start = 12.dp).weight(1f), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = FolioColors.Ink)
+    LucideGlyph(FolioIcons.Right, Modifier.size(18.dp), FolioColors.Muted)
 }
 
 /** The session under way: what is done, where it is, and the way on. */

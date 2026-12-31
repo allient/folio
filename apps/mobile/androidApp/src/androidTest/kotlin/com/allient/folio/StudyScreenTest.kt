@@ -15,13 +15,12 @@ import org.junit.runner.RunWith
 class StudyScreenTest : WebPanelScreen() {
     // One object for the process, so it is set through itself and not through its preferences.
     private val study = StudyStore.get(context)
-    private val seen = study.guideSeen
     private val choice = study.choice
     private val run = study.run
     private val example = study.example
 
-    @Before fun fresh() = instrumentation.runOnMainSync { study.markGuide(false); study.choose(StudyChoice()); study.update(null); study.keepExample("") }
-    @After fun putBack() = instrumentation.runOnMainSync { study.markGuide(seen); study.choose(choice); study.update(run); study.keepExample(example) }
+    @Before fun fresh() = instrumentation.runOnMainSync { study.choose(StudyChoice()); study.update(null); study.keepExample("") }
+    @After fun putBack() = instrumentation.runOnMainSync { study.choose(choice); study.update(run); study.keepExample(example) }
 
     private fun open(page: NotebookPage, block: () -> Unit) {
         val storage = NotebookStorage(context)
@@ -29,14 +28,12 @@ class StudyScreenTest : WebPanelScreen() {
         ActivityScenario.launch(MainActivity::class.java).use { screen = it; tap("nav-today"); block() }
     }
 
-    @Test fun theGuideShowsOnceAndACardStartsFromStudy() = open(NotebookPage(texts = listOf(InkText(text = "Paris", x = .2f, y = .2f, size = 30f)))) {
-        await("the guide") { words("How it works") != null && words("Next") != null }
+    @Test fun theGuideWaitsToBeAskedForAndACardStartsFromStudy() = open(NotebookPage(texts = listOf(InkText(text = "Paris", x = .2f, y = .2f, size = 30f)))) {
+        await("Study") { node("study-review") != null }
+        assertEquals("nothing stands before the first visit", null, words("Got it") ?: words("Next"))
+        tap("study-how"); await("the guide") { words("Next") != null }
         repeat(5) { press("Next") }
         press("Got it")
-        await("Study") { node("study-review") != null }
-        assertTrue(study.guideSeen)
-        tap("nav-home"); Thread.sleep(500); tap("nav-today"); await("Study") { node("study-review") != null }
-        assertEquals(null, words("Got it") ?: words("Next"))
 
         tap("segment-cards"); tap("study-make-cards"); press("Study probe")
         await("the page") { pages().isNotEmpty() && words("Tap the answer to cover it") != null }
@@ -47,6 +44,36 @@ class StudyScreenTest : WebPanelScreen() {
         await("the count") { words("1 card on this page") != null }
     }
 
+    @Test fun cardsWrittenByHandAreCoveredByFolio() {
+        val storage = NotebookStorage(context); val known = storage.load().map { it.id }.toSet(); val kept = study.cardNotes
+        // A notebook of its own, whatever was written on this device before.
+        context.getSharedPreferences("study", 0).edit().remove("card-notes").commit()
+        try {
+            open(NotebookPage()) {
+                tap("segment-cards"); tap("study-make-cards"); press("Write new cards")
+                await("the card paper") { pages().isNotEmpty() && words("Write a question, and its answer under the line") != null }
+                Thread.sleep(1200)
+                val at = IntArray(2); var width = 0; var height = 0
+                screen.onActivity { val page = pagesOf(it).first(); page.getLocationOnScreen(at); width = page.width; height = page.height }
+                val room = CardPaper.rooms[0]
+                fun write(y: Float) = drag(at[0] + width * .2f to at[1] + height * y, at[0] + width * .5f to at[1] + height * (y + .01f))
+                write(room.top + .03f); write(room.line + .05f)
+                await("one card is ready") { words("1 card ready") != null }
+                tap("study-paper-done"); await("it was made") { words("1 card made") != null }
+                // Another one, and out without a word.
+                val second = CardPaper.rooms[1]; write(second.top + .03f); write(second.line + .05f)
+                await("the next is ready") { words("1 card ready") != null }
+                tap("action-back-to-notebooks"); await("Study") { node("study-review") != null }; Thread.sleep(1500)
+            }
+            val made = storage.load().single { it.id !in known && it.id != id }
+            assertEquals(2, made.pages.single().blocks.count { it.kind == InkBlock.Cover })
+            assertEquals("the ink stays", 4, made.pages.single().strokes.size)
+        } finally {
+            storage.save(storage.load().filter { it.id in known })
+            context.getSharedPreferences("study", 0).edit().putStringSet("card-notes", kept).commit()
+        }
+    }
+
     private fun pagesOf(activity: android.app.Activity): List<InkCanvasView> {
         val found = mutableListOf<InkCanvasView>()
         fun walk(view: android.view.View) { if (view is InkCanvasView && view.isShown && view.width > 0) found += view; if (view is android.view.ViewGroup) repeat(view.childCount) { walk(view.getChildAt(it)) } }
@@ -54,7 +81,6 @@ class StudyScreenTest : WebPanelScreen() {
     }
 
     @Test fun aReviewSaysWhatWasRememberedAtOnceAndUndoTakesItBack() {
-        instrumentation.runOnMainSync { study.markGuide(true) }
         val covers = listOf(.2f, .5f).mapIndexed { i, y -> InkBlock(id = "$id-$i", kind = InkBlock.Cover, x = .5f, y = y, width = .4f, height = .06f) }
         open(NotebookPage(texts = listOf(InkText(text = "Paris", x = .4f, y = .2f, size = 30f)), blocks = covers)) {
             // Other notes of the device may have cards too, which are answered the same way.
@@ -78,7 +104,6 @@ class StudyScreenTest : WebPanelScreen() {
     }
 
     @Test fun theExampleIsAnsweredAndLeadsToACardOfOnesOwn() {
-        instrumentation.runOnMainSync { study.markGuide(true) }
         val storage = NotebookStorage(context)
         try {
             open(NotebookPage()) {
@@ -101,7 +126,6 @@ class StudyScreenTest : WebPanelScreen() {
     }
 
     @Test fun anExamAsksOnlyItsCardsAndBringsThemForward() {
-        instrumentation.runOnMainSync { study.markGuide(true) }
         val storage = NotebookStorage(context); val before = storage.loadLibrary(); val today = studyToday()
         val folder = com.allient.folio.home.NoteFolder("$id-folder", "Exam probe", exam = today + 20)
         fun page(vararg reviews: String) = NotebookPage(blocks = reviews.mapIndexed { i, review -> InkBlock(id = "$id-${reviews.size}-$i", kind = InkBlock.Cover, x = .5f, y = .2f + i * .2f, width = .4f, height = .06f, review = review) })

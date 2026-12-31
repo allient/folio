@@ -2564,7 +2564,8 @@ internal fun NotebookEditor(
                             review = block?.let { SpacedRepetition.decode(it.review) }, latest = current?.let(::cardLatest), finished = current == null,
                             onShow = { current?.let { revealedCovers = (revealedCovers + it).distinct() } },
                             onGrade = ::gradeCard, onDone = { canvas?.flushInput(); endReview() },
-                            modifier = Modifier.align(Alignment.TopCenter).padding(12.dp))
+                            // Away from the card, so the bar never lies over its question.
+                            modifier = Modifier.align(if (block != null && block.y < .5f) Alignment.BottomCenter else Alignment.TopCenter).padding(12.dp))
                     } else if (studyTools.circling != null) CirclingBar(studyTools.circling!!, chosen = selectedIds.isNotEmpty() || selectedObjectId != null || selectedBlockId != null || canvas?.hasGroupSelection == true, onCancel = { studyTools.circling = null; writeAgain() }, modifier = Modifier.align(Alignment.TopCenter).padding(12.dp),
                         onGo = { val what = studyTools.circling; studyTools.circling = null; if (what == Circling.Mistake) saveMistake() else startRound(circled().strokes.map { it.id }.toSet()) })
                     else if (studyTools.rounds && StudyRounds.rounds(page).isNotEmpty()) RoundsBar(page, onShow = { canvas?.flushInput(); applyPage(StudyRounds.show(page, it)) }, onNew = { startRound(emptySet()) },

@@ -12,6 +12,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -119,6 +120,8 @@ internal fun ReviewScreen(
     inSession: Boolean,
     /** After the example: makes a card oneself. */
     onMakeOne: (() -> Unit)? = null,
+    /** Offers the daily reminder at the end while it is off. */
+    reminder: com.allient.folio.home.ReminderHost? = null,
 ) {
     var queueText by rememberSaveable { mutableStateOf(studyQueue(notebooks, today, only).map { it.encode() }) }
     var total by rememberSaveable { mutableIntStateOf(queueText.size) }
@@ -189,7 +192,8 @@ internal fun ReviewScreen(
                 if (history.isNotEmpty()) QuietAction(FolioIcons.Undo, stringResource(R.string.review_undo), wide, "review-undo", ::undo)
                 if (card != null) QuietAction(FolioIcons.Notebook, stringResource(R.string.review_open_page), wide, "review-open-page") { onOpenPage(card) }
             }
-            if (card == null) Finished(cards - forgotten.distinct().size, cards, doneLabel, onDone, Modifier.weight(1f).fillMaxWidth(), onMakeOne)
+            if (card == null) Finished(cards - forgotten.distinct().size, cards, doneLabel, onDone, Modifier.weight(1f).fillMaxWidth(), onMakeOne,
+                next = remember(notebooks, today) { StudyPlan.nextDue(studyCards(notebooks, today)) }?.let { it - today }?.takeIf { it > 0 }, reminder = reminder.takeIf { !inSession && onMakeOne == null })
             else {
                 Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     CardAndPaper(paper, asked, Modifier.weight(1f).fillMaxWidth()) { place -> AnimatedContent(card to asked, place, transitionSpec = {
@@ -254,25 +258,36 @@ private fun Card(note: Notebook, page: NotebookPage, cover: InkBlock, revealed: 
     }
 }
 
+/** How it went. Forgot and Good are what most answers need, so they stand out; Hard and Easy are quiet beside them. */
 @Composable
-private fun RateButton(grade: Grade, days: Int, modifier: Modifier, onClick: () -> Unit) =
-    Column(modifier.height(68.dp).clickable(role = Role.Button, onClick = onClick).shadow(3.dp, RoundedCornerShape(16.dp), clip = false, ambientColor = FolioColors.Scrim.copy(alpha = .4f), spotColor = FolioColors.Scrim.copy(alpha = .4f))
-        .background(FolioColors.Surface, RoundedCornerShape(16.dp)).testTag("review-${grade.name.lowercase()}"),
+private fun RateButton(grade: Grade, days: Int, modifier: Modifier, onClick: () -> Unit) {
+    val good = grade == Grade.Good; val main = good || grade == Grade.Again; val shape = RoundedCornerShape(16.dp)
+    Column(modifier.height(68.dp).clip(shape).background(if (good) MaterialTheme.colorScheme.primary else if (main) FolioColors.Surface else androidx.compose.ui.graphics.Color.Transparent)
+        .then(if (main) Modifier else Modifier.border(1.dp, FolioColors.Line, shape)).clickable(role = Role.Button, onClick = onClick).testTag("review-${grade.name.lowercase()}"),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text(stringResource(gradeName(grade)), color = FolioColors.Ink, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(if (days == 0) stringResource(R.string.review_soon) else pluralStringResource(R.plurals.review_days, days, days), color = FolioColors.Muted, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val ink = if (good) MaterialTheme.colorScheme.onPrimary else FolioColors.Ink
+        Text(stringResource(gradeName(grade)), color = ink, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = if (main) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(if (days == 0) stringResource(R.string.review_soon) else pluralStringResource(R.plurals.review_days, days, days), color = if (good) ink else FolioColors.Muted, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+}
 
 /** Every card asked. */
 @Composable
-private fun Finished(remembered: Int, cards: Int, label: String, onDone: () -> Unit, modifier: Modifier, onMakeOne: (() -> Unit)?) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+private fun Finished(remembered: Int, cards: Int, label: String, onDone: () -> Unit, modifier: Modifier, onMakeOne: (() -> Unit)?, next: Int?, reminder: com.allient.folio.home.ReminderHost?) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
     LucideGlyph(FolioIcons.Flashcards, Modifier.size(44.dp), FolioColors.Ink)
     Text(stringResource(R.string.review_finished), Modifier.padding(top = 20.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = FolioColors.Ink, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-.4).sp, fontWeight = FontWeight.SemiBold)
     if (cards > 0) Text(stringResource(R.string.review_remembered, remembered, cards), Modifier.padding(top = 6.dp).testTag("review-remembered"), color = FolioColors.Muted, fontSize = 16.sp, lineHeight = 22.sp)
+    if (next != null) Text(stringResource(R.string.review_next, pluralStringResource(R.plurals.review_days, next, next)), Modifier.testTag("review-next"), color = FolioColors.Muted, fontSize = 16.sp, lineHeight = 22.sp)
     if (onMakeOne != null) {
         androidx.compose.material3.Button(onMakeOne, Modifier.padding(top = 28.dp).heightIn(min = 56.dp).testTag("review-make-one"), shape = RoundedCornerShape(16.dp)) { Text(stringResource(R.string.study_example_make), fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
         androidx.compose.material3.TextButton(onDone, Modifier.padding(top = 8.dp).heightIn(min = 48.dp).testTag("review-done")) { Text(label, fontSize = 16.sp) }
     } else Box(Modifier.padding(top = 28.dp).height(56.dp).widthIn(min = 160.dp).clickable(role = Role.Button, onClick = onDone).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp)).padding(horizontal = 24.dp).testTag("review-done"), contentAlignment = Alignment.Center) {
         Text(label, color = MaterialTheme.colorScheme.onPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    }
+    // Coming back is what makes cards work, so the reminder is offered here, once the first review is done.
+    val offered = remember { reminder != null && reminder.at == null }
+    if (offered && reminder != null) {
+        if (reminder.at == null) androidx.compose.material3.TextButton({ reminder.onChange(DailyTime.DEFAULT) }, Modifier.padding(top = 8.dp).heightIn(min = 48.dp).testTag("review-remind")) { Text(stringResource(R.string.review_remind), fontSize = 16.sp) }
+        else Text(stringResource(R.string.review_reminded, reminder.format(reminder.at!!)), Modifier.padding(top = 20.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = FolioColors.Muted, fontSize = 15.sp)
     }
 }

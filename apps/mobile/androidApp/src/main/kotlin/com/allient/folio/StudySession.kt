@@ -37,10 +37,6 @@ internal class StudyStore private constructor(context: Context) {
     fun choose(value: StudyChoice) { choice = value; preferences.edit().putString("choice", value.encode()).apply() }
 
     /** Whether the person has seen how Study works. */
-    var guideSeen: Boolean by mutableStateOf(preferences.getBoolean("guide-seen", false))
-        private set
-    fun markGuide(seen: Boolean) { guideSeen = seen; preferences.edit().putBoolean("guide-seen", seen).apply() }
-
     /** The example notebook that was made on this device, or "" before; "-" when the person closed the offer. */
     var example: String by mutableStateOf(preferences.getString("example", "").orEmpty())
         private set

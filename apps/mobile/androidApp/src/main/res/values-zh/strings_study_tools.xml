@@ -39,4 +39,7 @@
     <plurals name="study_paper_ready">
         <item quantity="other">%d 张卡片已就绪</item>
     </plurals>
+    <string name="review_next">下次复习：%1$s</string>
+    <string name="review_remind">每天提醒我</string>
+    <string name="review_reminded">Folio 会在 %1$s 左右提醒你</string>
 </resources>

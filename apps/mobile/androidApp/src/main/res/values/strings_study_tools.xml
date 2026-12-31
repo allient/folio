@@ -42,4 +42,7 @@
         <item quantity="one">%d card ready</item>
         <item quantity="other">%d cards ready</item>
     </plurals>
+    <string name="review_next">Next cards: %1$s</string>
+    <string name="review_remind">Remind me each day</string>
+    <string name="review_reminded">Folio reminds you about %1$s</string>
 </resources>

@@ -513,6 +513,6 @@ internal val CodeKeyword = 0xFF2F7A68.toInt()
 internal val CodeString = 0xFFAE6140.toInt()
 internal val CodeNumber = 0xFF5A5A9C.toInt()
 /** The cover a flashcard review is asking: Folio's warm accent, so it stands apart from the others. */
-internal val CoverAsked = 0xFFC9803A.toInt()
+internal val CoverAsked = 0xFFFFD43B.toInt()
 private val StickyInks = listOf(StickyInk, 0xFF000000.toInt(), 0xFF6B6B6B.toInt(), 0xFF1F4E8C.toInt(), 0xFF287463.toInt(), 0xFFA6392B.toInt(), 0xFF6A3E8E.toInt())
 

@@ -45,4 +45,7 @@
         <item quantity="many">%d cartões prontos</item>
         <item quantity="other">%d cartões prontos</item>
     </plurals>
+    <string name="review_next">Próximos cartões: %1$s</string>
+    <string name="review_remind">Lembrar-me todos os dias</string>
+    <string name="review_reminded">O Folio avisa você por volta das %1$s</string>
 </resources>
