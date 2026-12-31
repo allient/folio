@@ -159,8 +159,8 @@ private fun IosLibraryContent(core: LibraryCore, books: IosBooks, onOpen: (Strin
                     onCopy = { id ->
                         core.notebooks.firstOrNull { it.id == id }?.let { source ->
                             val now = nowMillis()
-                            core.saveNotes(core.notebooks + source.copy(id = newId(), title = source.title + " copy",
-                                pages = source.pages.map { it.copy(id = newId()) }, createdAt = now, updatedAt = now))
+                            core.saveNotes(core.notebooks + source.copy(id = newId(), title = source.title + " copy", calendar = 0, events = emptyList(),
+                                pages = source.pages.map { it.copy(id = newId(), day = 0) }, createdAt = now, updatedAt = now))
                         }
                     },
                     onExport = onExport,

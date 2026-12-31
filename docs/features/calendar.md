@@ -27,6 +27,6 @@ A reminder of an all-day event counts from 9:00. Folio asks to show notification
 
 - Folio 1.1.0 and earlier do not know these fields and drop them when they save the calendar's notebook, for example on another device of a sync folder.
 - A `.folio` file of a calendar brings its events and reminders with it, also when somebody else made it.
-- The iPad has no calendar tab yet, and a copy made there keeps its days and events.
+- The iPad has no calendar tab yet. It keeps the days and events of the notes it saves, and a copy made there is on no day.
 
 Tests: `CalendarDaysTest`, `HomeTabTest` (shared), `CalendarScreenTest`, `CalendarRemindersTest`, `PageJsonTest`, `NotebookJsonReaderTest` (device).

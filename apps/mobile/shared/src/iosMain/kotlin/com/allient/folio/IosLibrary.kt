@@ -172,7 +172,7 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
     fun duplicate(id: String) {
         val source = notebook(id) ?: return
         val now = nowMillis()
-        save(core.notebooks + source.copy(id = newId(), title = source.title + " copy", pages = source.pages.map { it.copy(id = newId()) }, createdAt = now, updatedAt = now))
+        save(core.notebooks + source.copy(id = newId(), title = source.title + " copy", calendar = 0, events = emptyList(), pages = source.pages.map { it.copy(id = newId(), day = 0) }, createdAt = now, updatedAt = now))
     }
     fun trash(id: String) = save(LibraryTrash.trashNotebooks(core.notebooks, setOf(id), nowMillis()))
     fun restore(id: String) = save(LibraryTrash.restoreNotebook(core.notebooks, id))
@@ -226,7 +226,7 @@ class IosLibrary internal constructor(path: String, val books: IosBooks) {
     }
     fun duplicatePage(noteId: String, pageId: String) = editPages(noteId) { note ->
         val at = note.pages.indexOfFirst { it.id == pageId }
-        if (at < 0) note else note.withPageInserted(at + 1, note.pages[at].copy(id = newId()))
+        if (at < 0) note else note.withPageInserted(at + 1, note.pages[at].copy(id = newId(), day = 0))
     }
     internal fun editPage(noteId: String, pageId: String, undoable: Boolean = true, asIs: Boolean = false, change: (NotebookPage) -> NotebookPage) {
         val before = pageOf(noteId, pageId) ?: return
