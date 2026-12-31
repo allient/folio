@@ -25,7 +25,7 @@ without the day uses its last one. Reminders use an inexact alarm, so no new per
 - [x] T2 S1-S5: the tab with its four views and the event window (inline)
 - [x] T3 S4-S5: reminders, after a restart and a change of time zone too (inline)
 - [x] T4 S6: Calendar tool in the notebook (inline)
-- [ ] T5 all: eight languages, docs, schema, device tests, look on a tablet and a phone (inline)
+- [x] T5 all: eight languages, docs, schema, device tests, look on a tablet and a phone (inline)
 
 ## Log
 
@@ -36,3 +36,4 @@ without the day uses its last one. Reminders use an inexact alarm, so no new per
 - Checks: `:shared:testAndroidHostTest`, `:androidApp:lintDebug`, `:androidApp:testDebugUnitTest` pass; device tests CalendarScreenTest, CalendarRemindersTest, PageJsonTest, NotebookJsonReaderTest, NotebookStorageTest, StudyReminderTest: OK (48), CalendarScreenTest again after the new design: OK (4). Looked at: tablet upright and sideways, phone 360 dp, light and dark.
 - Independent review (2026-12-31): 3 blockers, fixed: a page added from another notebook kept its day; an older copy of a calendar (restored backup, conflict copy) hid the current events (now `edited` on events, one own page a day, copies are ordinary notes); a clock set back said reminders again (now `heard`). Also the bell keeps its lead time. Left: a copy made on the iPad keeps its days and events (`IosLibrary.duplicate`, `duplicatePage`, `IosLibraryScreen.onCopy`).
 - After the fixes: device tests OK (24) calendar and format, OK (61) storage, files, backup, sync; host tests and lint pass; desktop suite (`:link:test :desktopApp:test :shared:jvmTest`) passed before them.
+- Recheck of 3db11841: the 3 blockers are fixed, no new one. Known: after restoring onto a tablet that already has a calendar, a day written in the restored one opens a new page; the old page is listed under the day.
