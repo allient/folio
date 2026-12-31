@@ -19,7 +19,7 @@
     <string name="study_example_planet_question">Güneş’e en yakın üçüncü gezegen hangisi?</string>
     <string name="study_example_planet">Dünya</string>
     <string name="study_example_turn">Sıra sizde</string>
-    <string name="study_example_turn_hint">Kapatmak için her yanıtın üzerinde sürükleyin. Sonra %1$s düğmesine dokunun.</string>
+    <string name="study_example_turn_hint">Kapatmak için her yanıta dokunun. Sonra %1$s düğmesine dokunun.</string>
     <string-array name="study_example_turn_questions">
         <item>Güneş’e en yakın gezegen hangisi?</item>
         <item>Gezegenleri yörüngede ne tutar?</item>

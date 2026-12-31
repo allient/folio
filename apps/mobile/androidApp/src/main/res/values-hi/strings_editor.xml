@@ -149,7 +149,7 @@
     <string name="editor_study_title">अध्ययन</string>
     <string name="editor_cover">आवरण</string>
     <string name="editor_study_draw">कार्ड बनाएँ</string>
-    <string name="editor_study_draw_detail">उत्तर को ढकने के लिए उस पर खींचें</string>
+    <string name="editor_study_draw_detail">उत्तर को ढकने के लिए उस पर टैप करें</string>
     <string name="editor_study_mode">अभ्यास करें</string>
     <string name="editor_study_mode_empty">पहले एक आवरण बनाएँ</string>
     <string name="editor_study_mode_detail">हर आवरण पर टैप करके देखें कि उसके नीचे क्या है</string>
@@ -157,7 +157,7 @@
     <string name="editor_study_hide_all">सब छिपाएँ</string>
     <string name="editor_study_done">हो गया</string>
     <string name="editor_study_tap_hint">दिखाने के लिए किसी आवरण पर टैप करें</string>
-    <string name="editor_study_drag_hint">उत्तर को ढकने के लिए उस पर खींचें</string>
+    <string name="editor_study_drag_hint">उत्तर को ढकने के लिए उस पर टैप करें</string>
     <string name="editor_study_progress">%2$d में से %1$d दिखे</string>
     <plurals name="editor_study_count">
         <item quantity="one">इस पेज पर %d कार्ड</item>

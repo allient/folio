@@ -18,6 +18,17 @@ class StudyCoversTest {
         assertNull(StudyCovers.dragged(.2f, .2f, .22f, .21f))
     }
 
+    @Test fun aTapTakesTheLineOfWritingUnderItAndNothingElse() {
+        fun letter(x: Float, y: Float, wide: Float = .018f, tall: Float = .02f) = StrokeBounds(x, y, x + wide, y + tall)
+        // Two words on a line with a dot over it, the line below, a word far to the right and the frame around it all.
+        val line = List(4) { letter(.1f + it * .022f, .3f) } + List(3) { letter(.21f + it * .022f, .3f) } + letter(.125f, .294f, .003f, .002f)
+        val page = line + List(4) { letter(.1f + it * .022f, .345f) } + letter(.6f, .3f) + StrokeBounds(.05f, .1f, .95f, .9f)
+        val box = StudyCovers.around(page, .13f, .31f, 1.6f)!!
+        assertTrue(box[0] < .1f && box[0] + box[2] in .272f.. .3f, "from the first letter to the last: ${box.toList()}")
+        assertTrue(box[1] < .294f && box[1] > .27f && box[1] + box[3] in .32f.. .34f, "one line: ${box.toList()}")
+        assertNull(StudyCovers.around(page, .4f, .6f, 1.6f))
+    }
+
     @Test fun aFlatSidewaysDragCoversOneLineOfText() {
         val box = StudyCovers.dragged(.2f, .5f, .5f, .505f)!!
         assertEquals(.2f, box[0], 1e-6f); assertEquals(.3f, box[2], 1e-6f)

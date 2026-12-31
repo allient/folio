@@ -149,7 +149,7 @@
     <string name="editor_study_title">Study</string>
     <string name="editor_cover">Cover</string>
     <string name="editor_study_draw">Make cards</string>
-    <string name="editor_study_draw_detail">Drag over the answer to cover it</string>
+    <string name="editor_study_draw_detail">Tap the answer to cover it</string>
     <string name="editor_study_mode">Practice</string>
     <string name="editor_study_mode_empty">Draw a cover first</string>
     <string name="editor_study_mode_detail">Tap each cover to see what it hides</string>
@@ -157,7 +157,7 @@
     <string name="editor_study_hide_all">Hide all</string>
     <string name="editor_study_done">Done</string>
     <string name="editor_study_tap_hint">Tap a cover to reveal it</string>
-    <string name="editor_study_drag_hint">Drag over the answer to cover it</string>
+    <string name="editor_study_drag_hint">Tap the answer to cover it</string>
     <string name="editor_study_progress">%1$d of %2$d revealed</string>
     <plurals name="editor_study_count">
         <item quantity="one">%d card on this page</item>

@@ -25,7 +25,7 @@
     <string name="study_exam_edit">%1$s की परीक्षा की तारीख बदलें</string>
     <string name="study_remembered">%2$d में से %1$d कार्ड याद हैं</string>
     <string name="study_no_cards_yet">इस फ़ोल्डर में अभी कोई कार्ड नहीं</string>
-    <string name="study_make_cards">किसी नोट में उत्तर पर खींचें। ढका हुआ हिस्सा एक कार्ड है।</string>
+    <string name="study_make_cards">किसी नोट में उत्तर पर टैप करें या उस पर खींचें। जो ढका है, वह एक कार्ड है।</string>
     <string name="study_step_review">दोहराएँ</string>
     <string name="study_step_read">पढ़ें</string>
     <string name="study_step_map">नक्शा</string>

@@ -25,7 +25,7 @@
     <string name="study_exam_edit">Alterar a data da prova de %1$s</string>
     <string name="study_remembered">%1$d de %2$d cartões lembrados</string>
     <string name="study_no_cards_yet">Ainda não há cartões nesta pasta</string>
-    <string name="study_make_cards">Arraste sobre a resposta em uma nota. A parte coberta é um cartão.</string>
+    <string name="study_make_cards">Toque em uma resposta em uma nota ou arraste sobre ela. O que você cobre é um cartão.</string>
     <string name="study_step_review">Revisar</string>
     <string name="study_step_read">Ler</string>
     <string name="study_step_map">Mapa</string>

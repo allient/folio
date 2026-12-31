@@ -39,6 +39,41 @@ object StudyCovers {
         return floatArrayOf(left, top, right - left, bottom - top)
     }
 
+    /**
+     * What a tap at ([x], [y]) means among the [boxes] of a page's writing: the stroke under it and what stands beside it on
+     * the same line, as one box (left, top, width, height), or null on bare paper. [ratio] is the page's height over its
+     * width. Frames and other large shapes are no writing.
+     */
+    fun around(boxes: List<StrokeBounds>, x: Float, y: Float, ratio: Float): FloatArray? {
+        val writing = boxes.filter { it.bottom - it.top < .09f && it.right - it.left < .7f }
+        val reach = .012f
+        val seed = writing.filter { x >= it.left - reach && x <= it.right + reach && y >= it.top - reach / ratio && y <= it.bottom + reach / ratio }
+        if (seed.isEmpty()) return null
+        var left = seed.minOf { it.left }; var top = seed.minOf { it.top }; var right = seed.maxOf { it.right }; var bottom = seed.maxOf { it.bottom }
+        val rest = (writing - seed.toSet()).toMutableList()
+        while (true) {
+            // Words of one line stand closer than the line is high, twice over; a line of dots or dashes has no height to speak of.
+            val tall = maxOf(bottom - top, .012f); val gap = minOf(1.8f * tall * ratio, .07f)
+            val next = rest.filter { box ->
+                val shared = minOf(bottom, box.bottom) - maxOf(top, box.top); val height = box.bottom - box.top
+                val beside = shared >= .4f * minOf(height, tall) && box.left <= right + gap && box.right >= left - gap
+                // Dots and accents stand over their letters.
+                val over = height < .5f * tall && box.right >= left && box.left <= right && box.bottom >= top - .35f * tall && box.top <= bottom + .2f * tall
+                beside || over
+            }
+            if (next.isEmpty()) break
+            rest -= next.toSet()
+            left = minOf(left, next.minOf { it.left }); right = maxOf(right, next.maxOf { it.right }); top = minOf(top, next.minOf { it.top }); bottom = maxOf(bottom, next.maxOf { it.bottom })
+        }
+        return padded(left, top, right, bottom, ratio)
+    }
+
+    /** A box a little larger than what it covers, kept on the page's sides. */
+    fun padded(left: Float, top: Float, right: Float, bottom: Float, ratio: Float): FloatArray {
+        val side = .012f; val l = (left - side).coerceAtLeast(0f); val r = (right + side).coerceAtMost(1f); val t = top - side / ratio; val b = bottom + side / ratio
+        return floatArrayOf(l, t, maxOf(r - l, MIN_SIDE), maxOf(b - t, MIN_SIDE))
+    }
+
     /** The cover a tap at ([x], [y]) lands on: the one drawn last (on top) when they overlap, or null. */
     fun hit(covers: List<Box>, x: Float, y: Float): String? = covers.lastOrNull { it.contains(x, y) }?.id
 

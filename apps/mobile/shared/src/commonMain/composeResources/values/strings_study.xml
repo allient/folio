@@ -25,7 +25,7 @@
     <string name="study_exam_edit">Change the exam date for %1$s</string>
     <string name="study_remembered">%1$d of %2$d cards remembered</string>
     <string name="study_no_cards_yet">No cards in this folder yet</string>
-    <string name="study_make_cards">Drag over the answer in a note. The covered part is a card.</string>
+    <string name="study_make_cards">Tap an answer in a note, or drag over it. What is covered is a card.</string>
     <string name="study_step_review">Review</string>
     <string name="study_step_read">Read</string>
     <string name="study_step_map">Map</string>

@@ -19,7 +19,7 @@
     <string name="study_example_planet_question">सूर्य से तीसरा ग्रह कौन-सा है?</string>
     <string name="study_example_planet">पृथ्वी</string>
     <string name="study_example_turn">अब आपकी बारी</string>
-    <string name="study_example_turn_hint">हर उत्तर को ढकने के लिए उस पर खींचें। फिर %1$s पर टैप करें।</string>
+    <string name="study_example_turn_hint">हर उत्तर को ढकने के लिए उस पर टैप करें। फिर %1$s पर टैप करें।</string>
     <string-array name="study_example_turn_questions">
         <item>सूर्य के सबसे पास कौन सा ग्रह है?</item>
         <item>ग्रहों को कक्षा में क्या रखता है?</item>

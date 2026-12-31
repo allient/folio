@@ -19,7 +19,7 @@
     <string name="study_example_planet_question">离太阳第三近的行星是哪颗？</string>
     <string name="study_example_planet">地球</string>
     <string name="study_example_turn">轮到你了</string>
-    <string name="study_example_turn_hint">在每个答案上拖动，把它盖住。然后点按“%1$s”。</string>
+    <string name="study_example_turn_hint">点按每个答案，把它盖住。然后点按“%1$s”。</string>
     <string-array name="study_example_turn_questions">
         <item>离太阳最近的行星是哪一颗？</item>
         <item>是什么让行星留在轨道上？</item>

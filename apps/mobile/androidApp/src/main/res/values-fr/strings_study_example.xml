@@ -19,7 +19,7 @@
     <string name="study_example_planet_question">Quelle est la troisième planète à partir du Soleil ?</string>
     <string name="study_example_planet">Terre</string>
     <string name="study_example_turn">À vous</string>
-    <string name="study_example_turn_hint">Faites glisser sur chaque réponse pour la cacher. Puis touchez %1$s.</string>
+    <string name="study_example_turn_hint">Touchez chaque réponse pour la cacher. Puis touchez %1$s.</string>
     <string-array name="study_example_turn_questions">
         <item>Quelle planète est la plus proche du Soleil ?</item>
         <item>Qu’est-ce qui garde les planètes en orbite ?</item>

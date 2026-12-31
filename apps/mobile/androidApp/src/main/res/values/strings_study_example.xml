@@ -19,7 +19,7 @@
     <string name="study_example_planet_question">Which is the third planet from the Sun?</string>
     <string name="study_example_planet">Earth</string>
     <string name="study_example_turn">Your turn</string>
-    <string name="study_example_turn_hint">Drag over each answer to cover it. Then tap %1$s.</string>
+    <string name="study_example_turn_hint">Tap each answer to cover it. Then tap %1$s.</string>
     <string-array name="study_example_turn_questions">
         <item>Which planet is closest to the Sun?</item>
         <item>What keeps the planets in their orbits?</item>

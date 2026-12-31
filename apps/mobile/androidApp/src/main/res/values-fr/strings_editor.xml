@@ -149,7 +149,7 @@
     <string name="editor_study_title">Réviser</string>
     <string name="editor_cover">Cache</string>
     <string name="editor_study_draw">Créer des cartes</string>
-    <string name="editor_study_draw_detail">Faites glisser sur la réponse pour la masquer</string>
+    <string name="editor_study_draw_detail">Touchez la réponse pour la masquer</string>
     <string name="editor_study_mode">S’entraîner</string>
     <string name="editor_study_mode_empty">Dessinez d’abord un cache</string>
     <string name="editor_study_mode_detail">Touchez chaque cache pour voir ce qu’il masque</string>
@@ -157,7 +157,7 @@
     <string name="editor_study_hide_all">Tout masquer</string>
     <string name="editor_study_done">Terminé</string>
     <string name="editor_study_tap_hint">Touchez un cache pour le révéler</string>
-    <string name="editor_study_drag_hint">Faites glisser sur la réponse pour la masquer</string>
+    <string name="editor_study_drag_hint">Touchez la réponse pour la masquer</string>
     <string name="editor_study_progress">%1$d sur %2$d révélés</string>
     <plurals name="editor_study_count">
         <item quantity="one">%d carte sur cette page</item>

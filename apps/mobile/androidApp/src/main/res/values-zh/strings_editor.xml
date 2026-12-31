@@ -149,7 +149,7 @@
     <string name="editor_study_title">学习</string>
     <string name="editor_cover">遮挡块</string>
     <string name="editor_study_draw">制作卡片</string>
-    <string name="editor_study_draw_detail">拖过答案将其遮住</string>
+    <string name="editor_study_draw_detail">点按答案将其遮住</string>
     <string name="editor_study_mode">练习</string>
     <string name="editor_study_mode_empty">请先绘制一个遮挡块</string>
     <string name="editor_study_mode_detail">点按每个遮挡块，查看下面的内容</string>
@@ -157,7 +157,7 @@
     <string name="editor_study_hide_all">全部遮住</string>
     <string name="editor_study_done">完成</string>
     <string name="editor_study_tap_hint">点按遮挡块即可揭示</string>
-    <string name="editor_study_drag_hint">拖过答案将其遮住</string>
+    <string name="editor_study_drag_hint">点按答案将其遮住</string>
     <string name="editor_study_progress">已揭示 %1$d / %2$d</string>
     <plurals name="editor_study_count">
         <item quantity="other">此页有 %d 张卡片</item>

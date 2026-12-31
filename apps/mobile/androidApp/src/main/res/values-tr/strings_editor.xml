@@ -149,7 +149,7 @@
     <string name="editor_study_title">Çalışma</string>
     <string name="editor_cover">Örtü</string>
     <string name="editor_study_draw">Kart oluştur</string>
-    <string name="editor_study_draw_detail">Örtmek için yanıtın üzerinden sürükleyin</string>
+    <string name="editor_study_draw_detail">Örtmek için yanıta dokunun</string>
     <string name="editor_study_mode">Alıştırma</string>
     <string name="editor_study_mode_empty">Önce bir örtü çizin</string>
     <string name="editor_study_mode_detail">Neyi gizlediğini görmek için her örtüye dokunun</string>
@@ -157,7 +157,7 @@
     <string name="editor_study_hide_all">Tümünü gizle</string>
     <string name="editor_study_done">Bitti</string>
     <string name="editor_study_tap_hint">Altını görmek için bir örtüye dokunun</string>
-    <string name="editor_study_drag_hint">Örtmek için yanıtın üzerinden sürükleyin</string>
+    <string name="editor_study_drag_hint">Örtmek için yanıta dokunun</string>
     <string name="editor_study_progress">%1$d / %2$d gösterildi</string>
     <plurals name="editor_study_count">
         <item quantity="one">Bu sayfada %d kart</item>

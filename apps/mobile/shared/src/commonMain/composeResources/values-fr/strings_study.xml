@@ -25,7 +25,7 @@
     <string name="study_exam_edit">Modifier la date d'examen de %1$s</string>
     <string name="study_remembered">%1$d cartes retenues sur %2$d</string>
     <string name="study_no_cards_yet">Aucune carte dans ce dossier</string>
-    <string name="study_make_cards">Faites glisser sur la réponse dans une note. La partie masquée est une carte.</string>
+    <string name="study_make_cards">Touchez une réponse dans une note, ou faites glisser dessus. Ce qui est masqué est une carte.</string>
     <string name="study_step_review">Réviser</string>
     <string name="study_step_read">Lire</string>
     <string name="study_step_map">Carte</string>

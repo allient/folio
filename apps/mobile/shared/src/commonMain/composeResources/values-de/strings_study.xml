@@ -25,7 +25,7 @@
     <string name="study_exam_edit">Prüfungstermin für %1$s ändern</string>
     <string name="study_remembered">%1$d von %2$d Karten behalten</string>
     <string name="study_no_cards_yet">Noch keine Karten in diesem Ordner</string>
-    <string name="study_make_cards">Ziehe in einer Notiz über die Antwort. Der verdeckte Teil ist eine Karte.</string>
+    <string name="study_make_cards">Tippe in einer Notiz auf eine Antwort oder ziehe darüber. Was verdeckt ist, ist eine Karte.</string>
     <string name="study_step_review">Wiederholen</string>
     <string name="study_step_read">Lesen</string>
     <string name="study_step_map">Karte</string>

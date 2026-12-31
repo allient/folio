@@ -19,7 +19,7 @@
     <string name="study_example_planet_question">Qual é o terceiro planeta a partir do Sol?</string>
     <string name="study_example_planet">Terra</string>
     <string name="study_example_turn">Sua vez</string>
-    <string name="study_example_turn_hint">Arraste sobre cada resposta para cobri-la. Depois toque em %1$s.</string>
+    <string name="study_example_turn_hint">Toque em cada resposta para cobri-la. Depois toque em %1$s.</string>
     <string-array name="study_example_turn_questions">
         <item>Qual planeta fica mais perto do Sol?</item>
         <item>O que mantém os planetas em órbita?</item>

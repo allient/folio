@@ -19,7 +19,7 @@
     <string name="study_example_planet_question">Welcher ist der dritte Planet von der Sonne aus?</string>
     <string name="study_example_planet">Erde</string>
     <string name="study_example_turn">Jetzt du</string>
-    <string name="study_example_turn_hint">Ziehe über jede Antwort, um sie abzudecken. Tippe dann auf %1$s.</string>
+    <string name="study_example_turn_hint">Tippe auf jede Antwort, um sie zu verdecken. Tippe dann auf %1$s.</string>
     <string-array name="study_example_turn_questions">
         <item>Welcher Planet ist der Sonne am nächsten?</item>
         <item>Was hält die Planeten auf ihrer Bahn?</item>

@@ -25,7 +25,7 @@
     <string name="study_exam_edit">%1$s için sınav tarihini değiştir</string>
     <string name="study_remembered">%2$d karttan %1$d tanesi hatırlandı</string>
     <string name="study_no_cards_yet">Bu klasörde henüz kart yok</string>
-    <string name="study_make_cards">Bir notta yanıtın üzerinden sürükleyin. Örtülen kısım bir karttır.</string>
+    <string name="study_make_cards">Bir notta yanıta dokunun veya üzerinden sürükleyin. Örtülen kısım bir karttır.</string>
     <string name="study_step_review">Tekrar</string>
     <string name="study_step_read">Okuma</string>
     <string name="study_step_map">Harita</string>

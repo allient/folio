@@ -57,6 +57,18 @@ class StudyCoversDeviceTest {
         assertTrue("no ink was written", canvas.strokes.isEmpty())
     }
 
+    @Test fun aTapCoversTheAnswerUnderItAndTakesTheCoverOffAgain() = onCanvas { canvas ->
+        var blocks = emptyList<InkBlock>()
+        canvas.onBlocksChanged = { all, _, _, _ -> blocks = all }
+        canvas.texts = listOf(InkText(text = "Mercury", x = .2f, y = .4f, size = 22f))
+        canvas.mode = CanvasMode.Cover
+        canvas.drag(260f, 760f, 261f, 760f)
+        val cover = blocks.single()
+        assertTrue("it holds the word", cover.x < .2f && cover.x + cover.width > .28f && cover.width < .3f && cover.y < .39f && cover.y + cover.height > .4f)
+        canvas.drag(260f, 760f, 261f, 760f)
+        assertEquals("a cover without a review comes off", 0, blocks.size)
+    }
+
     @Test fun aTapInCoverModeAddsNothingAndALockedLayerRefuses() = onCanvas { canvas ->
         var changes = 0; var refused = 0
         canvas.onBlocksChanged = { _, _, _, _ -> changes++ }

@@ -39,7 +39,7 @@ class StudyScreenTest : WebPanelScreen() {
         assertEquals(null, words("Got it") ?: words("Next"))
 
         tap("segment-cards"); tap("study-make-cards"); press("Study probe")
-        await("the page") { pages().isNotEmpty() && words("Drag over the answer to cover it") != null }
+        await("the page") { pages().isNotEmpty() && words("Tap the answer to cover it") != null }
         Thread.sleep(1200)
         val at = IntArray(2); var width = 0; var height = 0
         screen.onActivity { val page = pagesOf(it).first(); page.getLocationOnScreen(at); width = page.width; height = page.height }
@@ -85,7 +85,7 @@ class StudyScreenTest : WebPanelScreen() {
                 tap("study-example-try"); await("its first question") { node("review-position")?.text?.toString() == "1 of 6" }
                 repeat(6) { tap("review-show"); press("Good") }
                 tap("review-make-one")
-                await("the page to cover answers on") { pages().isNotEmpty() && words("Drag over the answer to cover it") != null }
+                await("the page to cover answers on") { pages().isNotEmpty() && words("Tap the answer to cover it") != null }
                 Thread.sleep(1200)
                 val at = IntArray(2); var width = 0; var height = 0
                 screen.onActivity { val page = pagesOf(it).first(); page.getLocationOnScreen(at); width = page.width; height = page.height }

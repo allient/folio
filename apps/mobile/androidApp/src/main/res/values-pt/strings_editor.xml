@@ -149,7 +149,7 @@
     <string name="editor_study_title">Estudar</string>
     <string name="editor_cover">Tampa</string>
     <string name="editor_study_draw">Criar cartões</string>
-    <string name="editor_study_draw_detail">Arraste sobre a resposta para cobri-la</string>
+    <string name="editor_study_draw_detail">Toque na resposta para cobri-la</string>
     <string name="editor_study_mode">Praticar</string>
     <string name="editor_study_mode_empty">Desenhe uma cobertura primeiro</string>
     <string name="editor_study_mode_detail">Toque em cada cobertura para ver o que ela oculta</string>
@@ -157,7 +157,7 @@
     <string name="editor_study_hide_all">Ocultar tudo</string>
     <string name="editor_study_done">Concluir</string>
     <string name="editor_study_tap_hint">Toque em uma cobertura para revelar</string>
-    <string name="editor_study_drag_hint">Arraste sobre a resposta para cobri-la</string>
+    <string name="editor_study_drag_hint">Toque na resposta para cobri-la</string>
     <string name="editor_study_progress">%1$d de %2$d revelados</string>
     <plurals name="editor_study_count">
         <item quantity="one">%d cartão nesta página</item>
