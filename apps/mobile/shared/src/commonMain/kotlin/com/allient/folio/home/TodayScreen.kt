@@ -235,6 +235,12 @@ private fun Review(host: TodayHost, asked: List<CardCount>, onMake: () -> Unit, 
             else if (due > 0) MainButton(stringResource(Res.string.study_review_now), "study-review-now", Modifier.padding(top = 20.dp).fillMaxWidth()) {
                 host.onOpen(StudyStep(StudyStepKind.Review, StudyPlan.order(asked).first().notebookId, "", StudyPlan.reviewTime(due), due))
             }
+            // More cards can always be made from here; it is the main thing to do only when nothing waits.
+            if (host.cards.isNotEmpty() && due > 0) TextButton(onMake, Modifier.padding(top = 6.dp).fillMaxWidth().heightIn(min = 48.dp).testTag("study-make"), shape = RoundedCornerShape(14.dp)) {
+                Text(stringResource(Res.string.study_new_cards), color = FolioColors.SageStrong, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            } else if (host.cards.isNotEmpty()) FilledTonalButton(onMake, Modifier.padding(top = 20.dp).fillMaxWidth().height(54.dp).testTag("study-make"), shape = RoundedCornerShape(14.dp)) {
+                Text(stringResource(Res.string.study_new_cards), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }

@@ -58,6 +58,7 @@ class StudyScreenTest : WebPanelScreen() {
         val covers = listOf(.2f, .5f).mapIndexed { i, y -> InkBlock(id = "$id-$i", kind = InkBlock.Cover, x = .5f, y = y, width = .4f, height = .06f) }
         open(NotebookPage(texts = listOf(InkText(text = "Paris", x = .4f, y = .2f, size = 30f)), blocks = covers)) {
             // Other notes of the device may have cards too, which are answered the same way.
+            await("cards can be made with some waiting") { node("study-make") != null }
             tap("study-review-now"); await("the review") { node("review-show") != null }
             tap("review-show"); press("Forgot")
             // Undo brings the card back with its answer still showing.
