@@ -44,7 +44,7 @@ private val RailItemHeight = 51.dp // InkRailButton's height
 private const val OrderKey = "railOrder"
 
 /** Every rail button in default order, including those a notebook or the user's settings hide. */
-private val RailIds = listOf("Lasso", "Shapes", "Text", "Insert", "Web", "Sticky", "Study", "Stamps", "Stickers", "Table", "Ruler", "Laser", "Beautify", "Fill", "Timer",
+private val RailIds = listOf("Lasso", "Shapes", "Text", "Insert", "Web", "Beside", "Sticky", "Study", "Stamps", "Stickers", "Table", "Ruler", "Laser", "Beautify", "Fill", "Timer",
     "Template", "Paper", "Pins", "Pan", "Layers", "Zoom", "Page layout", "Pages", "Page +", "Share", "Gestures", "Pressure", HideTools)
 
 /** Folds the side rail away. Last, until the person moves it. */

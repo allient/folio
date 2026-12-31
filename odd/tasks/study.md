@@ -16,7 +16,7 @@ The Study tab and the study tools of a notebook, easier to understand and closer
 
 ## Tasks
 - [x] T1 (S1, S2, S3) The Study tab in three places, the first card, the carousel, plainer words. Inline. Commit "The Study tab has three clear places…".
-- [ ] T2 (S4) Two notebooks side by side. Inline.
+- [x] T2 (S4) Two notebooks side by side. Inline.
 - [ ] T3 (S5) Mistakes as cards. Inline.
 - [ ] T4 (S6, S7) A new round and writing from memory. Inline.
 - [ ] T5 (S8) FSRS and the exam. Inline.
@@ -28,3 +28,5 @@ The Study tab and the study tools of a notebook, easier to understand and closer
 - L3. User, same day: "podemso apacarnos de tutoriales, carrouseles.. que expliquen como usarlo.."
 - Research: practice testing and spacing have the best evidence, highlighting and rereading little (Dunlosky 2013). Koreans name what S5 to S7 do: 오답노트, 회독, 백지복습. Issue #57's author made Moxue from Folio 1.0.66; what they added is S4, S5 and a tutor.
 - T1 checked: build and lint without errors, shared tests, StudyScreenTest (2), StudyCoversDeviceTest and StudyReminderTest (9); seen on the emulator as an upright and a lying tablet, at phone size, light and dark. Not run: the whole device suite (for the release), a real tablet. Next: T2.
+- L4. User, same day: "continua no instales pen mi tablet por ahora usa emualdor  y peuba que fucnione bien solo 5 no hagas aun es un todo". T2 to T5 go on, on the emulator only; the assistant (S9) stays a TODO.
+- T2 checked: BesideNoteTest (2) on the emulator, seen upright and lying, with a notebook and a canvas beside. Docs come with T5.

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="beside_tool">Side by side</string>
+    <string name="beside_choose">Open beside this note</string>
+    <string name="beside_draft">New draft</string>
+    <string name="beside_draft_title">Draft: %1$s</string>
+    <string name="beside_search">Search notes</string>
+    <string name="beside_none">No other notes</string>
+    <string name="beside_copy">Copy to the other note</string>
+    <string name="beside_swap">Swap sides</string>
+    <string name="beside_close">Close the note beside</string>
+    <string name="beside_divider">Drag to change the size</string>
+</resources>

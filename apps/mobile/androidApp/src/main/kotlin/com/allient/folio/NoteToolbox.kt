@@ -52,7 +52,7 @@ import kotlin.math.roundToInt
 
 /** Every tool the toolbar can hold, by the id it has in the side rail; undo, redo and the eraser are its own. */
 internal val ToolboxTools = listOf("Undo", "Redo", "Eraser", "Lasso", "Shapes", "Fill", "Laser", "Ruler", "Beautify", "Text", "Insert", "Sticky", "Table", "Stickers", "Stamps", "Pages", "Page +",
-    "Template", "Layers", "Zoom", "Page layout", "Share", "Study", "Timer", "Web", "Gestures", "Pressure")
+    "Template", "Layers", "Zoom", "Page layout", "Share", "Study", "Timer", "Web", "Beside", "Gestures", "Pressure")
 private val defaultTools = listOf("Undo", "Redo", "Eraser")
 /** On an infinite canvas these stand in for tools of pages. */
 private val OnCanvas = mapOf("Pages" to "Pins", "Template" to "Paper")

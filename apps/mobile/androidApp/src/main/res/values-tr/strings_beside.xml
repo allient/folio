@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="beside_tool">Yan yana</string>
+    <string name="beside_choose">Bu notun yanında aç</string>
+    <string name="beside_draft">Yeni taslak</string>
+    <string name="beside_draft_title">Taslak: %1$s</string>
+    <string name="beside_search">Not ara</string>
+    <string name="beside_none">Başka not yok</string>
+    <string name="beside_copy">Diğer nota kopyala</string>
+    <string name="beside_swap">Tarafları değiştir</string>
+    <string name="beside_close">Yandaki notu kapat</string>
+    <string name="beside_divider">Boyutu değiştirmek için sürükleyin</string>
+</resources>

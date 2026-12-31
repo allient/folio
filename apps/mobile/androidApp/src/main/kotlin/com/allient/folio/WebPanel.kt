@@ -264,7 +264,7 @@ internal class WebPanelState(private val preferences: SharedPreferences, open: B
     data class WindowBox(val x: Float, val y: Float, val width: Float, val height: Float)
 
     companion object {
-        val PORTIONS = .25f.. .75f
+        val PORTIONS = SplitShares
         /** A page may crash this often within [CRASH_MILLIS] and be opened again. */
         private const val CRASHES = 2
         private const val CRASH_MILLIS = 60_000L
@@ -277,7 +277,9 @@ internal class WebPanelState(private val preferences: SharedPreferences, open: B
 internal fun rememberWebPanel(preferences: SharedPreferences): WebPanelState =
     rememberSaveable(saver = listSaver({ listOf(it.open, it.kept) }, { WebPanelState(preferences, it[0] as Boolean, it[1] as String) })) { WebPanelState(preferences) }
 
-private val DividerSize = 24.dp
+internal val DividerSize = 24.dp
+/** How much of the room the side next to a note can have. */
+internal val SplitShares = .25f.. .75f
 private val SmallestWindow = 280.dp
 private val SmallestWindowHeight = 260.dp
 
@@ -344,7 +346,7 @@ internal fun WebSplit(web: WebPanelState, modifier: Modifier, onPagePicture: (()
                 }
             }
         }
-        if (web.split) SplitDivider(beside, along, share, divider, web)
+        if (web.split) SplitDivider(beside, along, share, divider, stringResource(R.string.web_divider), "web-divider", web::share)
         WebDialogs(web, onPagePicture, onAddPicture)
         WebNotice(web, Modifier.align(Alignment.BottomCenter))
         BackHandler { if (web.problem != null || (web.view?.hasFocus() == true && web.canGoBack)) web.back() else web.close() }
@@ -353,15 +355,14 @@ internal fun WebSplit(web: WebPanelState, modifier: Modifier, onPagePicture: (()
 
 /** The bar between the note and the page. Both are laid out again only when it is let go: resizing a full page of ink on each move is slow. */
 @Composable
-private fun BoxScope.SplitDivider(beside: Boolean, along: Int, share: Int, thickness: Int, web: WebPanelState) {
+internal fun BoxScope.SplitDivider(beside: Boolean, along: Int, share: Int, thickness: Int, label: String, tag: String, onShare: (Float) -> Unit) {
     var moved by remember { mutableFloatStateOf(0f) }
-    val label = stringResource(R.string.web_divider)
-    val latest by rememberUpdatedState { by: Float -> web.share((share + if (beside) -by else by) / (along - thickness).coerceAtLeast(1)) }
+    val latest by rememberUpdatedState { by: Float -> onShare((share + if (beside) -by else by) / (along - thickness).coerceAtLeast(1)) }
     val start = if (beside) along - share - thickness else share
     val length = DividerSize
     Box((if (beside) Modifier.fillMaxHeight().width(length) else Modifier.fillMaxWidth().height(length))
         .graphicsLayer { if (beside) translationX = start + moved else translationY = start + moved }
-        .background(FolioColors.SurfaceRaised).testTag("web-divider").semantics { contentDescription = label }
+        .background(FolioColors.SurfaceRaised).testTag(tag).semantics { contentDescription = label }
         .pointerInput(beside) {
             // The bar moves under the finger, so what is added up are the finger's own steps.
             detectDragGestures(onDragEnd = { latest(moved); moved = 0f }, onDragCancel = { moved = 0f }) { change, amount ->

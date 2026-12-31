@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="beside_tool">Côte à côte</string>
+    <string name="beside_choose">Ouvrir à côté de cette note</string>
+    <string name="beside_draft">Nouveau brouillon</string>
+    <string name="beside_draft_title">Brouillon : %1$s</string>
+    <string name="beside_search">Rechercher des notes</string>
+    <string name="beside_none">Aucune autre note</string>
+    <string name="beside_copy">Copier dans l’autre note</string>
+    <string name="beside_swap">Inverser les côtés</string>
+    <string name="beside_close">Fermer la note d’à côté</string>
+    <string name="beside_divider">Faites glisser pour changer la taille</string>
+</resources>
