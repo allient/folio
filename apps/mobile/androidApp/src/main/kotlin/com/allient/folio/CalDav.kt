@@ -10,6 +10,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 import java.io.IOException
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -56,8 +57,14 @@ internal class CalDav(address: String, user: String, password: String, private v
     fun events(calendar: String, from: Instant, to: Instant): List<String> {
         val stamp = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC)
         val url = calendar.toHttpUrlOrNull() ?: throw CalDavException(CalendarProblem.NotFound)
-        return ask(url, "REPORT", 1, """<c:calendar-query $NAMES><d:prop><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="${stamp.format(from)}" end="${stamp.format(to)}"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>""")
-            .map { it.text("calendar-data") }.filter { it.isNotBlank() }
+        val answers = ask(url, "REPORT", 1, """<c:calendar-query $NAMES><d:prop><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="${stamp.format(from)}" end="${stamp.format(to)}"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>""")
+        // The server had more than it sends at once: each half on its own.
+        if (answers.any { it.cut }) {
+            val half = Duration.between(from, to).dividedBy(2)
+            if (half < Duration.ofDays(1)) throw CalDavException(CalendarProblem.Other)
+            return (events(calendar, from, from + half) + events(calendar, from + half, to)).distinct()
+        }
+        return answers.map { it.text("calendar-data") }.filter { it.isNotBlank() }
     }
 
     private fun propfind(url: HttpUrl, depth: Int, wanted: String) = ask(url, "PROPFIND", depth, "<d:propfind $NAMES><d:prop>$wanted</d:prop></d:propfind>")
@@ -77,7 +84,8 @@ internal class CalDav(address: String, user: String, password: String, private v
                             return answers(url, source.readByteArray())
                         }
                         301, 302, 303, 307, 308 -> url = response.header("Location")?.let(url::resolve) ?: throw CalDavException(CalendarProblem.Other)
-                        401 -> throw CalDavException(CalendarProblem.Password)
+                        // A server that takes no password in this way did not refuse this one.
+                        401 -> throw CalDavException(if (response.headers("WWW-Authenticate").let { ways -> ways.isEmpty() || ways.any { it.startsWith("Basic", true) } }) CalendarProblem.Password else CalendarProblem.Other)
                         403, 404, 405, 410, 501 -> throw CalDavException(CalendarProblem.NotFound)
                         else -> throw CalDavException(if (response.code in 200..299) CalendarProblem.NotFound else CalendarProblem.Other)
                     }
@@ -90,7 +98,7 @@ internal class CalDav(address: String, user: String, password: String, private v
     private fun trusted(url: HttpUrl) = (url.isHttps || allowHttp) && (url.host == start.host || (start.topPrivateDomain() != null && url.topPrivateDomain() == start.topPrivateDomain()))
 
     /** What a server says about one address: only the properties it could give. */
-    private inner class Answer(val url: HttpUrl, private val properties: List<Element>) {
+    private inner class Answer(val url: HttpUrl, private val properties: List<Element>, val cut: Boolean) {
         private fun of(name: String) = properties.firstOrNull { it.localName == name }
         fun text(name: String) = of(name)?.textContent?.trim().orEmpty()
         fun link(name: String) = of(name)?.all("href")?.firstOrNull()?.textContent?.trim()?.let(url::resolve)
@@ -102,11 +110,11 @@ internal class CalDav(address: String, user: String, password: String, private v
     private fun answers(base: HttpUrl, bytes: ByteArray): List<Answer> {
         // No answer has a document type, and one could name files or grow without end.
         if (bytes.toString(Charsets.ISO_8859_1).replace("\u0000", "").contains("<!DOCTYPE", true)) throw CalDavException(CalendarProblem.Other)
-        val root = try { DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder().parse(bytes.inputStream()).documentElement } catch (_: org.xml.sax.SAXException) { throw CalDavException(CalendarProblem.Other) }
+        val root = try { DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder().parse(bytes.inputStream()).documentElement } catch (_: org.xml.sax.SAXException) { throw CalDavException(CalendarProblem.Other) } catch (_: StackOverflowError) { throw CalDavException(CalendarProblem.Other) }
         return root.all("response").mapNotNull { response ->
             val url = response.children("href").firstOrNull()?.textContent?.trim()?.let(base::resolve) ?: return@mapNotNull null
             val good = response.children("propstat").filter { part -> part.children("status").firstOrNull()?.textContent?.split(' ')?.getOrNull(1)?.startsWith("2") != false }
-            Answer(url, good.flatMap { it.children("prop") }.flatMap { it.children(null) })
+            Answer(url, good.flatMap { it.children("prop") }.flatMap { it.children(null) }, response.children("status").firstOrNull()?.textContent?.contains(" 507") == true)
         }
     }
 

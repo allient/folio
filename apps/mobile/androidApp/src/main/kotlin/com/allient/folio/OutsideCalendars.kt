@@ -59,15 +59,16 @@ internal class OutsideCalendars private constructor(private val context: Context
 
     fun allowed() = context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
-    /** Shows what is known and asks the servers again when that is old, or [now]. */
-    fun refresh(now: Boolean = false) = work {
-        show()
+    /** Shows what is known and asks the servers again when that is old, or [now]. The person can change things meanwhile. */
+    fun refresh(now: Boolean = false) { scope.launch {
+        change { show() }
+        if (reading) return@launch
         val old = System.currentTimeMillis() - FRESH
-        val due = state().accounts.filter { now || (problems[it.id] != CalendarProblem.Password && (it.updated < old || it.id in problems)) }
-        if (due.isEmpty()) return@work
+        val due = state().accounts.filter { now || (problems[it.id] != CalendarProblem.Password && (it.updated < old || problems[it.id] == CalendarProblem.Offline)) }
+        if (due.isEmpty()) return@launch
         reading = true
         try { for (account in due) read(account) } finally { reading = false }
-    }
+    } }
 
     fun showDevice(on: Boolean) = work { keep(state().let { Stored(on, it.hidden, it.accounts) }) }
     fun showCalendar(id: String, on: Boolean) = work { keep(state().let { Stored(it.device, if (on) it.hidden - id else it.hidden + id, it.accounts) }) }
@@ -77,51 +78,77 @@ internal class OutsideCalendars private constructor(private val context: Context
         keep(state().let { all -> Stored(all.device, all.hidden.filterNot { it.startsWith("$id/") }.toSet(), all.accounts.filter { it.id != id }) })
     }
 
-    /** Connects an account and reads it. [done] gets why it failed, or null. */
-    fun add(address: String, user: String, password: String, done: (CalendarProblem?) -> Unit) = work {
+    /** Connects an account and reads it. [done] gets why it could not be connected, or null; the account itself says if a calendar could not be read. */
+    fun add(address: String, user: String, password: String, done: (CalendarProblem?) -> Unit) { scope.launch {
         val problem = try {
-            val account = withContext(Dispatchers.IO) {
-                server(address, user, password).calendars().ifEmpty { throw CalDavException(CalendarProblem.NotFound) }
-                Account(UUID.randomUUID().toString(), address, user, Secret.close(password), emptyList(), 0)
+            val secret = withContext(Dispatchers.IO) { server(address, user, password).calendars().ifEmpty { throw CalDavException(CalendarProblem.NotFound) }; Secret.close(password) }
+            lateinit var account: Account
+            lock.withLock {
+                val all = state()
+                // The same account again gets its new password and keeps the rest.
+                val same = all.accounts.firstOrNull { it.address == address && it.user.equals(user, true) }
+                account = Account(same?.id ?: UUID.randomUUID().toString(), address, user, secret, same?.calendars.orEmpty(), 0)
+                keep(Stored(all.device, all.hidden, if (same == null) all.accounts + account else all.accounts.map { if (it.id == same.id) account else it }))
             }
-            // The same account again: with its new password.
-            val same = state().accounts.filter { it.address == address && it.user.equals(user, true) }
-            same.forEach { old -> withContext(Dispatchers.IO) { eventsFile(old.id).delete() }; problems -= old.id }
-            keep(state().let { Stored(it.device, it.hidden, it.accounts - same.toSet() + account) })
             read(account)
-            problems[account.id]
-        } catch (error: CancellationException) { throw error } catch (error: Exception) { (error as? CalDavException)?.problem ?: CalendarProblem.Other }
+            null
+        } catch (error: CancellationException) { throw error } catch (error: CalDavException) { error.problem } catch (error: Exception) { AppAnalytics.recordFailure(error, "calendars"); CalendarProblem.Other }
         done(problem)
-    }
+    } }
 
     /** Only a debug build may go without https, and only to the developer's own computer. */
     private fun server(address: String, user: String, password: String) =
         CalDav(address, user, password, allowHttp = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 && address.startsWith("http://localhost:"))
 
-    private fun work(task: suspend () -> Unit) { scope.launch { lock.withLock { try { task() } catch (error: CancellationException) { throw error } catch (error: Exception) { AppAnalytics.recordFailure(error, "calendars") } } } }
+    private fun work(task: suspend () -> Unit) { scope.launch { change(task) } }
+    /** One change at a time. The network is never waited for in here. */
+    private suspend fun change(task: suspend () -> Unit) = lock.withLock { try { task() } catch (error: CancellationException) { throw error } catch (error: Exception) { AppAnalytics.recordFailure(error, "calendars") } }
 
-    /** Reads the calendars of [account] that changed since the last time. */
+    private class Read(val stretch: String, val calendars: List<Kept>, val events: List<OutsideEvent>, val problem: CalendarProblem?)
+
+    /** Reads the calendars of [account] that changed since the last time, and puts them in place if it is still there. */
     private suspend fun read(account: Account) {
-        try {
-            val zone = ZoneId.systemDefault(); val (from, to) = stretch(zone)
-            val read = withContext(Dispatchers.IO) {
-                val dav = server(account.address, account.user, Secret.open(account.secret) ?: throw CalDavException(CalendarProblem.Password))
-                val before = account.calendars.associateBy { it.url }; val known = loadEvents(account.id)
-                // What was read for another stretch of days, or in another time zone, has to be read again.
-                val same = known.first == "$from $zone"
-                val events = ArrayList<OutsideEvent>()
-                val calendars = dav.calendars().take(MOST_CALENDARS).map { found ->
-                    val id = before[found.url]?.id ?: "${account.id}/${UUID.randomUUID()}"
-                    events += if (same && found.version.isNotEmpty() && before[found.url]?.version == found.version) known.second.filter { it.calendar == id }
-                        else dav.events(found.url, from, to).flatMap { ICalendar.events(it, id, from, to, zone) }.take(MOST_EVENTS)
-                    Kept(id, found.url, found.name, found.colour ?: COLOUR, found.version)
-                }
-                saveEvents(account.id, "$from $zone", events)
-                Account(account.id, account.address, account.user, account.secret, calendars, System.currentTimeMillis())
+        val read = try { withContext(Dispatchers.IO) { fetch(account) } } catch (error: CancellationException) { throw error } catch (error: Throwable) { change { problems[account.id] = problemOf(error); show() }; return }
+        change {
+            val all = state()
+            if (all.accounts.none { it.id == account.id }) return@change
+            withContext(Dispatchers.IO) { saveEvents(account.id, read.stretch, read.events) }
+            if (read.problem == null) problems -= account.id else problems[account.id] = read.problem
+            keep(Stored(all.device, all.hidden, all.accounts.map { if (it.id == account.id) Account(it.id, it.address, it.user, it.secret, read.calendars, System.currentTimeMillis()) else it }))
+        }
+    }
+
+    /** What a server sends can be too much to hold or nested too deep: that calendar is left as it was, and Folio goes on. */
+    private fun problemOf(error: Throwable): CalendarProblem = when (error) {
+        is CalDavException -> error.problem
+        is OutOfMemoryError, is StackOverflowError -> CalendarProblem.Other
+        is Exception -> { AppAnalytics.recordFailure(error, "calendars"); CalendarProblem.Other }
+        else -> throw error
+    }
+
+    private fun fetch(account: Account): Read {
+        val zone = ZoneId.systemDefault(); val (from, to) = stretch(zone)
+        val dav = server(account.address, account.user, Secret.open(account.secret) ?: throw CalDavException(CalendarProblem.Password))
+        val before = account.calendars.associateBy { it.url }; val (stretch, known) = loadEvents(account.id)
+        // What was read for another stretch of days, or in another time zone, has to be read again.
+        val same = stretch == "$from $zone"
+        val events = ArrayList<OutsideEvent>(); var problem: CalendarProblem? = null
+        val calendars = dav.calendars().take(MOST_CALENDARS).map { found ->
+            val id = before[found.url]?.id ?: "${account.id}/${UUID.randomUUID()}"
+            var version = found.version
+            events += if (same && version.isNotEmpty() && before[found.url]?.version == version) known.filter { it.calendar == id } else try {
+                val read = ArrayList<OutsideEvent>()
+                for (file in dav.events(found.url, from, to)) { read += ICalendar.events(file, id, from, to, zone, MOST_EVENTS - read.size); if (read.size >= MOST_EVENTS) break }
+                read
+            } catch (error: Throwable) {
+                // One calendar that cannot be read does not take the others with it, and keeps what was last read of it.
+                problem = problemOf(error); version = ""
+                if (problem == CalendarProblem.Offline || problem == CalendarProblem.Password) throw error
+                known.filter { it.calendar == id }
             }
-            problems -= account.id
-            keep(state().let { all -> Stored(all.device, all.hidden, all.accounts.map { if (it.id == account.id) read else it }) })
-        } catch (error: CalDavException) { problems[account.id] = error.problem; show() }
+            Kept(id, found.url, found.name, found.colour ?: COLOUR, version)
+        }
+        return Read("$from $zone", calendars, events, problem)
     }
 
     private suspend fun state(): Stored = stored ?: withContext(Dispatchers.IO) { load() }.also { stored = it }
@@ -203,7 +230,12 @@ internal class OutsideCalendars private constructor(private val context: Context
             init(KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build())
             generateKey()
         }
-        fun close(text: String): String = Cipher.getInstance("AES/GCM/NoPadding").run { init(Cipher.ENCRYPT_MODE, key()); Base64.encodeToString(iv + doFinal(text.encodeToByteArray()), Base64.NO_WRAP) }
+        fun close(text: String): String = try { seal(text) } catch (error: java.security.GeneralSecurityException) {
+            // A key the device can no longer use opens nothing either: a new one takes its place.
+            if (error !is java.security.InvalidKeyException && error !is java.security.UnrecoverableKeyException) throw error
+            KeyStore.getInstance(STORE).apply { load(null) }.deleteEntry(ALIAS); seal(text)
+        }
+        private fun seal(text: String): String = Cipher.getInstance("AES/GCM/NoPadding").run { init(Cipher.ENCRYPT_MODE, key()); Base64.encodeToString(iv + doFinal(text.encodeToByteArray()), Base64.NO_WRAP) }
         fun open(text: String): String? = runCatching { val bytes = Base64.decode(text, Base64.NO_WRAP); Cipher.getInstance("AES/GCM/NoPadding").run { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 0, IV)); doFinal(bytes, IV, bytes.size - IV).decodeToString() } }.getOrNull()
     }
 

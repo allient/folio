@@ -127,7 +127,7 @@ class CalendarScreenTest {
     @Test fun aDayIsWrittenOnAPageOfItsOwn() = calendar {
         tap("calendar-day-${today + 1}")
         await("the chosen day under its month") { find { it.text?.toString() == "Thursday, January 14" } != null }
-        tap("segment-day"); tap("calendar-write")
+        tap("segment-day"); await("the day alone") { tag("calendar-open-day") == null && tag("calendar-write") != null }; tap("calendar-write")
         await("its page") { opened != null }
         assertEquals(today + 1, notes.single().pages.single { it.id == opened }.day)
         val page = opened; opened = null
@@ -183,6 +183,19 @@ class CalendarScreenTest {
         assertEquals("nothing of it is written into the notes", listOf("Dentist"), events().map { it.title })
     }
 
+    @Test fun anExamChosenForAnEventIsSavedWithItAndNotBefore() {
+        notes = CalendarNotes.save(emptyList(), CalendarEvent(id = "e", day = today, title = "Physics test"), ::title)
+        calendar {
+            tap("segment-day")
+            fun choose() { tap("calendar-event-0"); tapText("Exam day of"); tapText("Biology"); await("it is chosen") { text("Choose a folder") == null && text("Biology") != null } }
+            choose(); tap("the close button") { find { it.contentDescription?.toString() == "Close" } }
+            await("the window is gone") { text("Save") == null }
+            assertEquals("closed without saving", today + 9, exams["f"])
+            choose(); tapText("Save")
+            await("the exam") { exams["f"] == today }
+        }
+    }
+
     @Test fun theCalendarsAreChosenAndARefusedPasswordSaysSo() {
         outside = outsideHost()
         calendar {
@@ -229,7 +242,7 @@ class CalendarScreenTest {
                     assertTrue("the button is whole", add.width() >= 48 * context.resources.displayMetrics.density - 1)
                     picture("$name-$view")
                     if (view == "day" && !night) { tap("calendar-event-0"); await("the event") { text("Delete") != null }; picture("$name-event"); instrumentation.uiAutomation.performGlobalAction(1); await("closed") { text("Delete") == null } }
-                    if (view == "month") assertEquals("Six weeks", 42, (today - 20..today + 40).count { tag("calendar-day-$it") != null })
+                    if (view == "month") await("six weeks") { (today - 20..today + 40).count { tag("calendar-day-$it") != null } == 42 }
                 }
             }
         }

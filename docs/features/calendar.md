@@ -41,11 +41,12 @@ A reminder of an all-day event counts from 9:00. Folio asks to show notification
 
 - `OutsideCalendars.kt` (Android) keeps the accounts, what was last read and which calendars are hidden in `noBackupFilesDir/calendars`: never in the notes, a backup or the sync folder. The password is encrypted with a key of the Android KeyStore. Addresses, names and server errors are never logged or reported.
 - `CalDav.kt` finds the calendars from the server's address and reads their events, with PROPFIND and REPORT only. The password goes only over https and only to that server or another one of the same domain; a refused password is not tried again by itself. Answers are limited in size, and a document type in one is refused.
-- `ICalendar.kt` reads the events: time zones (also Outlook's names), repeats (`lib-recur`), dates taken out, moved or cancelled. What cannot be read is left out, one event at a time. `OutsideEvents.kt` (shared) puts them on days.
+- `ICalendar.kt` reads the events: time zones (also Outlook's names), repeats (`lib-recur`), dates taken out, moved or cancelled. What cannot be read is left out, one event at a time. A time zone Java does not know is read from the file's own description of it. `OutsideEvents.kt` (shared) puts them on days.
 - To try it without an account: run a CalDAV server on the computer (`uvx radicale`), `adb reverse tcp:5232 tcp:5232`, and add `http://localhost:5232` in a debug build, the only one that takes an address without https. `FOLIO_CALDAV="http://localhost:5232 user password"` makes `CalDavTest` use it too.
 
 ## Limits
 
+- Of a repeating event changed "from this date on" by one entry (`RANGE=THISANDFUTURE`), only that date changes. At most 10,000 events of a calendar are read.
 - Notes from before this, or changed on another device, show on the day they were made and the day of their last change only. The list of edits is not in backups.
 
 - Folio 1.1.0 and earlier do not know these fields and drop them when they save the calendar's notebook, for example on another device of a sync folder.

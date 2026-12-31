@@ -46,6 +46,17 @@ class CalDavTest {
         assertEquals(CalendarProblem.Offline, assertFailsWith<CalDavException> { CalDav("http://127.0.0.1:9/", "a", "b", allowHttp = true).calendars() }.problem)
     }
 
+    @Test fun anAnswerThatWasCutIsAskedForInHalves() = server({ request ->
+        val start = Regex("time-range start=\"(\\d{8})").find(request.body.readUtf8())!!.groupValues[1]
+        if (request.sequenceNumber == 0) answer(item("/c/1.ics", "<C:calendar-data>one</C:calendar-data>") + "<D:response><D:href>/c/</D:href><D:status>HTTP/1.1 507 Insufficient Storage</D:status></D:response>")
+        else answer(item("/c/1.ics", "<C:calendar-data>both</C:calendar-data>") + item("/c/$start.ics", "<C:calendar-data>$start</C:calendar-data>"))
+    }) { server, dav ->
+        assertEquals(listOf("both", "20270101", "20270111"), dav.events(server.url("/c/").toString(), Instant.parse("2027-01-01T00:00:00Z"), Instant.parse("2027-01-21T00:00:00Z")))
+    }
+
+    @Test fun aServerThatTakesNoPasswordThisWayIsNotAWrongPassword() =
+        assertEquals(CalendarProblem.Other, problem { MockResponse().setResponseCode(401).setHeader("WWW-Authenticate", "Digest realm=\"a\"") })
+
     @Test fun thePasswordGoesNowhereElse() {
         MockWebServer().use { other ->
             other.start()

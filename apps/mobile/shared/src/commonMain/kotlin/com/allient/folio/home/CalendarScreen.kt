@@ -126,7 +126,7 @@ private class DayLine(val title: String, val event: CalendarEvent?, val outside:
  * there, and a tap goes closer; the day is where things are written, on a page like any other of a notebook.
  */
 @Composable
-internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, bottomSpace: Dp, onExam: (folder: String, day: Int) -> Unit = { _, _ -> }) {
+internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, bottomSpace: Dp, onExam: (Map<String, Int>) -> Unit = {}) {
     var viewId by rememberSaveable { mutableStateOf(CalendarView.Month.id) }
     var day by rememberSaveable { mutableStateOf(host.today) }
     // An event being made ("new") or changed (its id).
@@ -214,11 +214,11 @@ internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, botto
         }
     }
     host.outside?.let { if (calendars) OutsideCalendarsWindow(it, host.clock) { calendars = false } }
-    looking?.let { line -> OutsideWindow(line, day, words, { ExamSetting(folders, day, words, onExam) }) { looking = null } }
+    looking?.let { line -> OutsideWindow(line, day, words, { ExamSetting(folders, day, words) { folder, on -> onExam(mapOf(folder to if (on) day else 0)) } }) { looking = null } }
     if (choosing) DayPicker(day, { choosing = false }) { open(it, view); choosing = false }
     editing?.let { id ->
         val event = host.events.firstOrNull { it.id == id }
-        if (event != null || id == "new") EventDialog(event, day, words, { ExamSetting(folders, it, words, onExam) }, onDismiss = { editing = null }, onDelete = { host.onDelete(it); editing = null }) { host.onSave(it); editing = null }
+        if (event != null || id == "new") EventDialog(event, day, words, folders, onDismiss = { editing = null }, onDelete = { host.onDelete(it); editing = null }) { saved, exams -> host.onSave(saved); if (exams.isNotEmpty()) onExam(exams); editing = null }
         else LaunchedEffect(id) { editing = null }
     }
 }
@@ -653,7 +653,7 @@ private fun <T> SettingMenu(icon: ImageVector, name: String, options: List<Pair<
 /** Makes an event or changes one: what, when, whether to remind the person and whether it comes back. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EventDialog(event: CalendarEvent?, onDay: Int, words: CalendarWords, exam: @Composable (Int) -> Unit, onDismiss: () -> Unit, onDelete: (String) -> Unit, onSave: (CalendarEvent) -> Unit) =
+private fun EventDialog(event: CalendarEvent?, onDay: Int, words: CalendarWords, folders: List<NoteFolder>, onDismiss: () -> Unit, onDelete: (String) -> Unit, onSave: (CalendarEvent, exams: Map<String, Int>) -> Unit) =
     HomeWindow(stringResource(if (event == null) Res.string.calendar_new_event else Res.string.calendar_edit_event), "calendar-event", onDismiss) {
         val from = event ?: CalendarEvent(day = onDay, title = "")
         var title by rememberSaveable { mutableStateOf(from.title) }
@@ -661,6 +661,8 @@ private fun EventDialog(event: CalendarEvent?, onDay: Int, words: CalendarWords,
         var minute by rememberSaveable { mutableStateOf(from.minute) }
         var remind by rememberSaveable { mutableStateOf(from.remind) }
         var repeat by rememberSaveable { mutableStateOf(from.repeat) }
+        // Folders made to have their exam on this day, or not any more: saved with the event, on the day it has then.
+        var exams by remember { mutableStateOf(emptyMap<String, Boolean>()) }
         var picking by rememberSaveable { mutableStateOf("") }
         // A new event begins with its name.
         val focus = remember { FocusRequester() }; val keyboard = LocalSoftwareKeyboardController.current
@@ -680,12 +682,12 @@ private fun EventDialog(event: CalendarEvent?, onDay: Int, words: CalendarWords,
             if (minute >= 0) Setting(FolioIcons.Recent, stringResource(Res.string.calendar_time), words.time(minute), "calendar-event-time") { picking = "time" }
             SettingMenu(FolioIcons.Bell, stringResource(Res.string.calendar_reminder), (CalendarEvent.REMINDERS + remind).distinct().sorted().map { it to remindName(it) }, remind, "calendar-event-remind", "calendar-remind") { remind = it }
             SettingMenu(FolioIcons.Repeat, stringResource(Res.string.calendar_repeat), CalendarEvent.REPEATS.map { it to repeatName(it) }, repeat, "calendar-event-repeat", "calendar-repeat") { repeat = it }
-            exam(day)
+            ExamSetting(folders, day, words, exams) { folder, on -> exams = exams + (folder to on) }
         }
         Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 24.dp, top = 12.dp, bottom = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             if (event != null) TextButton({ onDelete(event.id) }, Modifier.heightIn(min = 48.dp).testTag("calendar-event-delete")) { Text(stringResource(Res.string.calendar_delete), color = FolioColors.Danger) }
             Spacer(Modifier.weight(1f))
-            Button({ onSave(from.copy(day = day, title = title.trim(), minute = minute, remind = remind, repeat = repeat)) }, Modifier.heightIn(min = 48.dp).testTag("calendar-event-save"), enabled = title.isNotBlank(), contentPadding = PaddingValues(horizontal = 28.dp)) {
+            Button({ onSave(from.copy(day = day, title = title.trim(), minute = minute, remind = remind, repeat = repeat), exams.mapValues { (_, on) -> if (on) day else 0 }) }, Modifier.heightIn(min = 48.dp).testTag("calendar-event-save"), enabled = title.isNotBlank(), contentPadding = PaddingValues(horizontal = 28.dp)) {
                 Text(stringResource(Res.string.calendar_save), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
         }
@@ -721,22 +723,22 @@ private fun outsideTime(line: OutsideLine, words: CalendarWords) = when {
     else -> null
 }
 
-/** Makes [day] the exam day of a folder, which Study then prepares for. It says what is so for the day, whatever event it is asked from. */
+/** The folders whose exam is on [day], which Study then prepares for. [changed] is what was chosen here and not saved yet. */
 @Composable
-private fun ExamSetting(folders: List<NoteFolder>, day: Int, words: CalendarWords, onExam: (String, Int) -> Unit) {
+private fun ExamSetting(folders: List<NoteFolder>, day: Int, words: CalendarWords, changed: Map<String, Boolean> = emptyMap(), onChoose: (folder: String, on: Boolean) -> Unit) {
     val shown = folders.filter { it.deletedAt == 0L }
     if (shown.isEmpty()) return
-    val on = shown.filter { it.exam == day }
+    fun on(folder: NoteFolder) = changed[folder.id] ?: (folder.exam == day)
     var open by remember { mutableStateOf(false) }
     Box {
-        Setting(FolioIcons.Flashcards, stringResource(Res.string.calendar_exam_of), on.joinToString { it.name }.ifEmpty { stringResource(Res.string.calendar_exam_none) }, "calendar-exam") { open = true }
+        Setting(FolioIcons.Flashcards, stringResource(Res.string.calendar_exam_of), shown.filter(::on).joinToString { it.name }.ifEmpty { stringResource(Res.string.calendar_exam_none) }, "calendar-exam") { open = true }
         Box(Modifier.align(Alignment.BottomEnd).padding(end = 24.dp)) {
             DropdownMenu(open, { open = false }, Modifier.widthIn(min = 200.dp)) {
                 shown.forEach { folder -> DropdownMenuItem({
                     // Choosing it moves the exam it has.
                     Column { Text(folder.name, fontSize = 16.sp); if (folder.exam > 0 && folder.exam != day) Text(words.fullDay(folder.exam), fontSize = 13.sp, lineHeight = 18.sp, color = FolioColors.Muted) }
-                }, { open = false; onExam(folder.id, if (folder.exam == day) 0 else day) }, Modifier.testTag("calendar-exam-${folder.id}"),
-                    trailingIcon = if (folder.exam == day) { { LucideGlyph(FolioIcons.Check, Modifier.size(18.dp), LocalHomeStyle.current.accent) } } else null) }
+                }, { open = false; onChoose(folder.id, !on(folder)) }, Modifier.testTag("calendar-exam-${folder.id}"),
+                    trailingIcon = if (on(folder)) { { LucideGlyph(FolioIcons.Check, Modifier.size(18.dp), LocalHomeStyle.current.accent) } } else null) }
             }
         }
     }

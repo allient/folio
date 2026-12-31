@@ -45,6 +45,22 @@ class ICalendarTest {
         assertEquals(listOf("2027-01-04T15:00:00Z", "2027-01-07T15:00:00Z"), starts(read(series + moved.replace("END:VEVENT", "STATUS:CANCELLED\nEND:VEVENT"))))
     }
 
+    private val described = "BEGIN:VTIMEZONE\nTZID:Custom\nBEGIN:STANDARD\nDTSTART:19701025T030000\nTZOFFSETFROM:+0200\nTZOFFSETTO:+0100\nRRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH=10\nEND:STANDARD\nBEGIN:DAYLIGHT\nDTSTART:19700329T020000\nTZOFFSETFROM:+0100\nTZOFFSETTO:+0200\nRRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH=3\nEND:DAYLIGHT\nEND:VTIMEZONE\n"
+    @Test fun aTimeZoneTheFileDescribesIsRead() {
+        assertEquals(listOf("2027-03-01T08:00:00Z"), starts(read(described + event("DTSTART;TZID=Custom:20270301T090000"))))
+        assertEquals(listOf("2027-03-22T08:00:00Z", "2027-03-29T07:00:00Z", "2027-04-05T07:00:00Z"), starts(read(described + event("DTSTART;TZID=Custom:20270322T090000\nRRULE:FREQ=WEEKLY;UNTIL=20270405T070000Z"))))
+        assertEquals(listOf("2027-03-01T12:00:00Z"), starts(read(event("DTSTART;TZID=/mozilla.org/20050126_1/America/Argentina/Buenos_Aires:20270301T090000"))))
+        assertEquals(listOf("2027-03-01T08:00:00Z"), starts(read(event("DTSTART;TZID=\"(UTC+01:00) Madrid\":20270301T090000"))))
+        assertEquals(listOf("2027-07-01T07:00:00Z"), starts(read(described.replace("Custom", "(UTC+01:00) Madrid") + event("DTSTART;TZID=\"(UTC+01:00) Madrid\":20270701T090000"))), "with its summer time")
+    }
+
+    @Test fun whatRepeatsOftenIsNotCutShort() {
+        assertEquals(48 * 9, read(event("DTSTART:20200101T000000Z\nRRULE:FREQ=MINUTELY;INTERVAL=30"), to = "2027-01-10T00:00:00Z").size)
+        assertEquals(24 * 200, read(event("DTSTART:20270101T000000Z\nRRULE:FREQ=HOURLY"), to = "2027-07-20T00:00:00Z").size)
+        assertEquals(2, read(event("DTSTART:20270104T100000\nRRULE:FREQ=DAILY;COUNT=3\nEXDATE;VALUE=DATE:20270105")).size, "a date taken out by its day")
+        assertEquals(7, ICalendar.events("BEGIN:VCALENDAR\n" + (event("DTSTART:20270101T000000Z\nRRULE:FREQ=SECONDLY") + "\n").repeat(1000), "c", Instant.parse("2027-01-01T00:00:00Z"), Instant.parse("2027-12-31T00:00:00Z"), bogota, 7).size)
+    }
+
     @Test fun onlyWhatFallsInTheStretchIsRead() {
         assertTrue(read(event("DTSTART:20261231T100000Z\nDTEND:20261231T110000Z")).isEmpty())
         assertEquals(1, read(event("DTSTART:20261231T230000Z\nDTEND:20270101T010000Z")).size, "it is still going on")
@@ -55,6 +71,6 @@ class ICalendarTest {
         val good = event("DTSTART:20270301T080000Z")
         for (bad in listOf(event("DTSTART:nonsense"), event("RRULE:FREQ=DAILY"), event("DTSTART:20270301T080000Z\nRRULE:FREQ=NEVER"), "BEGIN:VEVENT\nDTSTART", "END:VEVENT\nEND:VEVENT", event("DTSTART;TZID=\"Nowhere/At all\":20270301T080000Z")))
             assertTrue(read("$bad\n$good").any { it.title == "Exam" }, bad)
-        assertTrue(read(event("DTSTART:20200101T000000Z\nRRULE:FREQ=SECONDLY")).size <= 2_001)
+        assertTrue(read(event("DTSTART:20200101T000000Z\nRRULE:FREQ=SECONDLY")).size <= 10_001)
     }
 }

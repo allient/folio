@@ -433,7 +433,7 @@ fun NotebookHome(
                 Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(barScroll)) {
                 when (if (screen == "today" && today == null || screen == "calendar" && calendar == null || screen == "backups" && backups == null) "home" else screen) {
                     "backups" -> backups?.invoke(bottomSpace)
-                    "calendar" -> if (calendar != null) CalendarScreen(calendar, folders, bottomSpace) { id, day -> onSettingsChange(settings.copy(folders = settings.folders.map { if (it.id == id) it.copy(exam = day) else it })) }
+                    "calendar" -> if (calendar != null) CalendarScreen(calendar, folders, bottomSpace) { exams -> onSettingsChange(settings.copy(folders = settings.folders.map { folder -> exams[folder.id]?.let { folder.copy(exam = it) } ?: folder })) }
                     "today" -> if (today != null) TodayScreen(today, liveNotes, liveBooks, folders,
                         thing = { id, modifier ->
                             liveBooks.firstOrNull { it.id == id }?.let { book -> DeskObject(deskShape(book), clothOf(id, book.folderId), modifier) { bookCover(id, Modifier.fillMaxSize()) } }
