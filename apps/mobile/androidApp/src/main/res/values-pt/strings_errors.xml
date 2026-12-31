@@ -25,7 +25,7 @@
     <string name="error_restore_memory">Não há memória suficiente para restaurar este backup. Feche outros apps e tente de novo.</string>
     <string name="error_backup_attachment_too_large">Um anexo ultrapassa o limite de 128 MiB dos backups.</string>
     <string name="error_backup_attachment_too_large_named">Um anexo ultrapassa o limite de 128 MiB dos backups: %1$s</string>
-    <string name="error_backup_too_large">O backup ultrapassa o limite de 2 GiB.</string>
+    <string name="error_backup_too_large">O backup é grande demais.</string>
     <string name="error_backup_unsupported">Esta versão do Folio não é compatível com o formato deste backup.</string>
     <string name="error_backup_not_library">Este não é um backup de biblioteca do Folio compatível.</string>
     <string name="error_backup_is_library">Este é um backup da biblioteca inteira, então não pode ser importado como um único caderno.</string>
@@ -101,4 +101,7 @@
     <string name="error_backup_password_lost">O Folio não consegue mais usar a senha dos backups, então nenhum backup foi feito. Desative a senha e defina-a de novo.</string>
     <string name="error_backup_password_set">Não foi possível definir a senha. Tente de novo.</string>
     <string name="error_custom_cover_limit">Você pode guardar até %1$d capas próprias. Exclua uma para adicionar outra.</string>
+    <string name="error_backup_too_long">O Android interrompeu o backup porque demorou demais. Toque em “Fazer backup agora” para concluí-lo.</string>
+    <string name="backup_channel">Backups</string>
+    <string name="backup_running">Fazendo backup da sua biblioteca</string>
 </resources>

@@ -255,7 +255,7 @@ internal class NotebookFiles(
         val folderIds = settings.folders.mapTo(hashSetOf()) { it.id }
         val manifest = ArchiveJson.manifest("library", System.currentTimeMillis(), notebooks.size, "libraryPath", "library.json.zst")
         try {
-            writeArchive("Folio Library Backup", verify = { beforeVerify(it); verifyLibraryBackup(it, notebooks, checkActive, marks) }, checkActive = checkActive) { archive ->
+            writeArchive("Folio Library Backup", verify = { beforeVerify(it); verifyLibraryBackup(it, notebooks, checkActive, marks) }, checkActive = checkActive, limit = limits.libraryBytes) { archive ->
                 archive.stored("manifest.json", manifest.toByteArray(Charsets.UTF_8))
                 val index = notebooks.map { note ->
                     val path = "notebooks/${safeName(note.id)}/notebook.json.zst"
@@ -314,7 +314,7 @@ internal class NotebookFiles(
         val sources = hashMapOf<String, Pair<Long, Long>>()
         val entries = hashMapOf<String, Pair<Long, Long>>()
         val index = entry("library.json.zst")
-        val text = { zstdText(open(index), limits.totalBytes) }
+        val text = { zstdText(open(index), limits.libraryBytes) }
         val library = LibraryJson.readIndex(text, limits)
         val folderIds = libraryFolderIds(library)
         requireReaderFolders(library, folderIds)
@@ -338,7 +338,7 @@ internal class NotebookFiles(
             var pages = 0; var strokes = 0L; var points = 0L
             val pageIds = mutableListOf<String>()
             val found = mutableListOf<Pair<Long, Long>>()
-            val read = NotebookStorage.readNotebookStream({ zstdText(open(item), limits.totalBytes) }, limits.metadataBytes + READ_SLACK, limits.pageChars + READ_SLACK,
+            val read = NotebookStorage.readNotebookStream({ zstdText(open(item), limits.libraryBytes) }, limits.metadataBytes + READ_SLACK, limits.pageChars + READ_SLACK,
                 { json -> visitPaths(json) { path -> found += entries.getOrPut(path) { open(entry(path)).use(::fingerprint) }; path } },
                 { page -> checkActive(); pageIds += page.id; pages++; strokes += page.strokes.size; page.strokes.forEach { points += it.points.size } })
             check(read.id == note.id) { "Notebook id differs" }
@@ -490,13 +490,13 @@ internal class NotebookFiles(
                         entry.name == "library.json.zst" -> {
                             requireUser(libraryCompressed == null, R.string.error_backup_damaged) { "Library backup has duplicate notebook data." }
                             val file = File(scratch, UUID.randomUUID().toString())
-                            file.outputStream().use { expandedTotal += boundedCopy(zip, it, limits.totalBytes, R.string.error_backup_too_large) }
+                            file.outputStream().use { expandedTotal += boundedCopy(zip, it, limits.libraryBytes, R.string.error_backup_too_large) }
                             libraryCompressed = file
                         }
                         entry.name.startsWith("notebooks/") && entry.name.endsWith("/notebook.json.zst") -> {
                             requireUser(!jsonEntries.containsKey(entry.name), R.string.error_backup_damaged) { "Library backup has duplicate notebook data." }
                             val file = File(scratch, UUID.randomUUID().toString())
-                            file.outputStream().use { expandedTotal += boundedCopy(zip, it, limits.totalBytes, R.string.error_backup_too_large) }
+                            file.outputStream().use { expandedTotal += boundedCopy(zip, it, limits.libraryBytes, R.string.error_backup_too_large) }
                             jsonEntries[entry.name] = file
                         }
                         entry.name.startsWith("assets/") -> {
@@ -508,7 +508,7 @@ internal class NotebookFiles(
                         }
                         else -> throw UserInputException(R.string.error_backup_damaged, "Library backup contains an unexpected file.")
                     }
-                    requireUser(expandedTotal <= limits.totalBytes, R.string.error_backup_too_large) { "Library backup exceeds the 2 GiB restore limit." }
+                    requireUser(expandedTotal <= limits.libraryBytes, R.string.error_backup_too_large) { "Library backup exceeds the restore limit." }
                     zip.closeEntry()
                 }
             } }
@@ -517,7 +517,7 @@ internal class NotebookFiles(
             val libraryFile = requireNotNull(libraryCompressed) { "Library index is missing." }
             val libraryPasses = mutableListOf<BoundedInput>()
             val libraryText = {
-                val bounded = BoundedInput(ZstdInputStream(libraryFile.inputStream()), limits.totalBytes - assetBytes).also(libraryPasses::add)
+                val bounded = BoundedInput(ZstdInputStream(libraryFile.inputStream()), limits.libraryBytes - assetBytes).also(libraryPasses::add)
                 java.io.InputStreamReader(bounded, Charsets.UTF_8)
             }
             val libraryJson = LibraryJson.readIndex(libraryText, limits)
@@ -545,7 +545,7 @@ internal class NotebookFiles(
                 requireUser(path.startsWith("notebooks/") && path.endsWith("/notebook.json.zst") && usedPaths.add(path), R.string.error_backup_damaged) { "Invalid or duplicate notebook path in library index." }
                 requireUser(recordIds.add(record.getString("id")), R.string.error_backup_damaged) { "Library backup has duplicate notebook IDs." }
                 val compressed = requireNotNull(jsonEntries.remove(path)) { "Library backup is missing a notebook." }
-                val (note, size) = readNotebookFile(compressed, zstd = true, assetPaths, limits.totalBytes - decodedBytes, "Library backup is missing a referenced asset.")
+                val (note, size) = readNotebookFile(compressed, zstd = true, assetPaths, limits.libraryBytes - decodedBytes, "Library backup is missing a referenced asset.")
                 decodedBytes += size
                 compressed.delete()
                 requireUser(note.id == record.optString("id"), R.string.error_backup_damaged) { "Library index and notebook IDs do not match." }
@@ -608,14 +608,14 @@ internal class NotebookFiles(
      * Writes an archive to a temporary file, checks it with [verify] and only then gives it its name.
      * A failure leaves no file behind.
      */
-    private fun writeArchive(title: String, verify: (File) -> Unit = {}, checkActive: () -> Unit = {}, entryTime: Long? = null, content: (ArchiveWriter) -> Unit): File {
+    private fun writeArchive(title: String, verify: (File) -> Unit = {}, checkActive: () -> Unit = {}, entryTime: Long? = null, limit: Long = limits.totalBytes, content: (ArchiveWriter) -> Unit): File {
         val output = exportFile(title, FolioFormat.EXTENSION)
         // A short name of its own: a long title already uses most of the 255 bytes a file name may have, with no room for a suffix.
         val partial = ScratchFiles.claim(File(output.parentFile, "${UUID.randomUUID()}.partial"))
         try {
             ZipOutputStream(partial.outputStream().buffered()).use { zip ->
                 zip.setLevel(Deflater.DEFAULT_COMPRESSION)
-                content(ArchiveWriter(zip, checkActive, entryTime))
+                content(ArchiveWriter(zip, checkActive, entryTime, limit))
             }
             verify(partial)
             if (!partial.renameTo(output)) throw UserIoException(R.string.error_backup_failed, "Could not finish the backup.")
@@ -645,14 +645,14 @@ internal class NotebookFiles(
         }
     }
 
-    private inner class ArchiveWriter(private val zip: ZipOutputStream, private val checkActive: () -> Unit, private val entryTime: Long?) {
+    private inner class ArchiveWriter(private val zip: ZipOutputStream, private val checkActive: () -> Unit, private val entryTime: Long?, private val limit: Long) {
         private var total = 0L
         private fun entryNamed(path: String) = ZipEntry(path).also { entry -> entryTime?.let { entry.time = it } }
 
         fun count(bytes: Long) {
             checkActive()
             total += bytes
-            requireUser(total <= limits.totalBytes, R.string.error_backup_too_large) { "Backup exceeds the 2 GiB limit." }
+            requireUser(total <= limit, R.string.error_backup_too_large) { "Backup exceeds the limit of $limit bytes." }
         }
 
         /** The manifest: small, and already in memory. */

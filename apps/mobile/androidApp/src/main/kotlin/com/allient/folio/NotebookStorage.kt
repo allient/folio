@@ -207,13 +207,17 @@ internal class NotebookStorage(context: Context) {
         override fun pageIdsOf(notebookId: String) = ids("SELECT id FROM pages WHERE notebook_id = ?", notebookId)
         override fun notebooksHoldingPage(pageId: String) = ids("SELECT notebook_id FROM pages WHERE id = ?", pageId)
         override fun metadata(id: String): String? = db.rawQuery("SELECT payload FROM notebooks WHERE id = ?", arrayOf(id)).use { if (it.moveToFirst()) it.getString(0) else null }
-        override fun deletePage(id: String) { db.delete("pages", "id = ?", arrayOf(id)) }
-        override fun deletePagesOf(notebookId: String) { db.delete("pages", "notebook_id = ?", arrayOf(notebookId)) }
-        override fun deleteNotebook(id: String) { db.delete("notebooks", "id = ?", arrayOf(id)) }
+        /** Tells the copies being made that a row is about to change. */
+        private fun changing(table: String, id: String) = copying.forEach { if (it.database == databaseFile.path) it.add(table, id) }
+        override fun deletePage(id: String) { changing("pages", id); db.delete("pages", "id = ?", arrayOf(id)) }
+        override fun deletePagesOf(notebookId: String) { if (copying.isNotEmpty()) pageIdsOf(notebookId).forEach { changing("pages", it) }; db.delete("pages", "notebook_id = ?", arrayOf(notebookId)) }
+        override fun deleteNotebook(id: String) { changing("notebooks", id); db.delete("notebooks", "id = ?", arrayOf(id)) }
         override fun putNotebook(id: String, title: String, updatedAt: Long, payload: String) {
+            changing("notebooks", id)
             db.replaceOrThrow("notebooks", null, ContentValues().apply { put("id", id); put("title", title); put("updated_at", updatedAt); put("payload", payload) })
         }
         override fun putPage(id: String, notebookId: String, position: Int, payload: String) {
+            changing("pages", id)
             db.replaceOrThrow("pages", null, ContentValues().apply { put("id", id); put("notebook_id", notebookId); put("position", position); put("payload", payload) })
         }
         override fun library() = readLibrary(db)
@@ -245,7 +249,8 @@ internal class NotebookStorage(context: Context) {
      * in [directory] and each notebook reads a page from it only when asked, keeping none. Close it to remove the copy.
      *
      * The live database is only read, one row per statement, so a save waits for one row at most and never for the backup.
-     * `data_version` changes when anyone else commits; the copy then starts over, and after [COPY_ATTEMPTS] it fails.
+     * Rows saved meanwhile are noted ([ChangedRows]) and copied again; only for the last of them do saves wait. It used to
+     * start over at every save and gave up after five times, so someone who kept writing got no backup.
      */
     @Synchronized
     fun openBackupSnapshot(directory: File, checkActive: () -> Unit = {}, onRowCopied: () -> Unit = {}): BackupSnapshot {
@@ -278,29 +283,36 @@ internal class NotebookStorage(context: Context) {
         )
         tables.forEach { (table, columns) -> copy.execSQL("CREATE TABLE main.$table($columns)") }
         copy.execSQL("CREATE INDEX main.pages_notebook_position ON pages(notebook_id, position)")
-        fun version(): Long = copy.rawQuery("PRAGMA live.data_version", null).use { check(it.moveToFirst()); it.getLong(0) }
-        fun copiedUnchanged(start: Long): Boolean {
-            tables.forEach { (table, columns) ->
-                copy.execSQL("DELETE FROM main.$table")
-                val names = columns.split(", ").joinToString { it.substringBefore(' ') }
-                val rows = copy.rawQuery("SELECT rowid FROM live.$table ORDER BY rowid", null).use { ids ->
+        val names = tables.mapValues { (_, columns) -> columns.split(", ").joinToString { it.substringBefore(' ') } }
+        /** Inside SQLite, so a page of any size never reaches the Java heap. */
+        fun copyAgain(table: String, key: String, id: String) {
+            copy.execSQL("DELETE FROM main.$table WHERE $key = ?", arrayOf(id))
+            copy.execSQL("INSERT INTO main.$table(${names[table]}) SELECT ${names[table]} FROM live.$table WHERE $key = ?", arrayOf(id))
+        }
+        fun copyAgain(changed: List<Pair<String, String>>, onCopied: () -> Unit = {}) = changed.forEach { (table, id) -> checkActive(); copyAgain(table, "id", id); onCopied() }
+        val changes = synchronized(LOCK) { ChangedRows(databaseFile.path).also { copying += it } }
+        try {
+            for (table in tables.keys) {
+                // Under the lock: Android reads a long list in parts, and a row deleted in between would shift the next part.
+                val rows = synchronized(LOCK) { copy.rawQuery("SELECT rowid FROM live.$table ORDER BY rowid", null).use { ids ->
                     buildList { while (ids.moveToNext()) add(ids.getLong(0)) }
-                }
+                } }
                 for (row in rows) {
                     checkActive()
-                    // Inside SQLite, so a page of any size never reaches the Java heap.
-                    copy.execSQL("INSERT INTO main.$table($names) SELECT $names FROM live.$table WHERE rowid = $row")
+                    // A row saved again gets a new place, which can be one still to come here: it replaces its older copy.
+                    copy.execSQL("INSERT OR REPLACE INTO main.$table(${names[table]}) SELECT ${names[table]} FROM live.$table WHERE rowid = $row")
                     onRowCopied()
-                    if (version() != start) return false
                 }
             }
-            return version() == start
-        }
-        var attempt = 1
-        while (!copiedUnchanged(version())) {
-            if (attempt == COPY_ATTEMPTS) throw java.io.IOException("Notes kept changing while the backup copied them. Folio tries again later.")
-            Thread.sleep(300L * attempt++)
-        }
+            // What was saved meanwhile, while the person goes on writing: each round has less to copy than the one before.
+            for (round in 1..CATCH_UP_ROUNDS) {
+                val changed = synchronized(LOCK) { changes.take() }
+                if (changed.isEmpty()) break
+                copyAgain(changed, onRowCopied)
+            }
+            // The last few rows with saves waiting: from here on the copy is the library as it is at this moment.
+            synchronized(LOCK) { copyAgain(changes.take()); copy.execSQL("DELETE FROM main.settings"); copy.execSQL("INSERT INTO main.settings(${names["settings"]}) SELECT ${names["settings"]} FROM live.settings") }
+        } finally { synchronized(LOCK) { copying -= changes } }
         copy.execSQL("DETACH DATABASE live")
     }
 
@@ -380,7 +392,16 @@ internal class NotebookStorage(context: Context) {
     fun deserializeNotebook(json: String): Notebook = Companion.deserializeNotebook(json)
 
     companion object {
-        private const val COPY_ATTEMPTS = 5
+        private const val CATCH_UP_ROUNDS = 4
+
+        /** The rows of a database that were written since its copy began. Guarded by [LOCK], which every writer holds. */
+        private class ChangedRows(val database: String) {
+            private val rows = LinkedHashSet<Pair<String, String>>()
+            fun add(table: String, id: String) { rows += table to id }
+            fun take(): List<Pair<String, String>> = rows.toList().also { rows.clear() }
+        }
+        /** The copies being made now. */
+        private val copying = mutableListOf<ChangedRows>()
 
         /** Loads and writes of every instance take turns, so a read never mixes two writes. Guards the revisions. */
         private val LOCK = Any()

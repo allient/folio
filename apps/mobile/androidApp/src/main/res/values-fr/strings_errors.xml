@@ -26,7 +26,7 @@
     <string name="error_restore_memory">Mémoire insuffisante pour restaurer cette sauvegarde. Fermez d\'autres applis et réessayez.</string>
     <string name="error_backup_attachment_too_large">Une pièce jointe dépasse la limite de sauvegarde de 128 Mio.</string>
     <string name="error_backup_attachment_too_large_named">Une pièce jointe dépasse la limite de sauvegarde de 128 Mio : %1$s</string>
-    <string name="error_backup_too_large">La sauvegarde dépasse la limite de 2 Gio.</string>
+    <string name="error_backup_too_large">La sauvegarde est trop volumineuse.</string>
     <string name="error_backup_unsupported">Ce format de sauvegarde n\'est pas pris en charge par cette version de Folio.</string>
     <string name="error_backup_not_library">Ce n\'est pas une sauvegarde de bibliothèque Folio prise en charge.</string>
     <string name="error_backup_is_library">Il s\'agit d\'une sauvegarde de toute la bibliothèque : elle ne peut pas être importée comme un seul carnet.</string>
@@ -102,4 +102,7 @@
     <string name="error_backup_password_lost">Folio ne peut plus utiliser le mot de passe des sauvegardes, aucune n\'a donc été faite. Désactivez-le puis définissez-le à nouveau.</string>
     <string name="error_backup_password_set">Le mot de passe n\'a pas pu être défini. Réessayez.</string>
     <string name="error_custom_cover_limit">Vous pouvez garder jusqu’à %1$d couvertures personnelles. Supprimez-en une pour en ajouter une autre.</string>
+    <string name="error_backup_too_long">Android a arrêté la sauvegarde, car elle prenait trop de temps. Touchez « Sauvegarder maintenant » pour la terminer.</string>
+    <string name="backup_channel">Sauvegardes</string>
+    <string name="backup_running">Sauvegarde de votre bibliothèque</string>
 </resources>

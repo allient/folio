@@ -25,7 +25,7 @@
     <string name="error_restore_memory">No hay memoria suficiente para restaurar esta copia de seguridad. Cierra otras apps e inténtalo de nuevo.</string>
     <string name="error_backup_attachment_too_large">Un adjunto supera el límite de 128 MiB de las copias de seguridad.</string>
     <string name="error_backup_attachment_too_large_named">Un adjunto supera el límite de 128 MiB de las copias de seguridad: %1$s</string>
-    <string name="error_backup_too_large">La copia de seguridad supera el límite de 2 GiB.</string>
+    <string name="error_backup_too_large">La copia de seguridad es demasiado grande.</string>
     <string name="error_backup_unsupported">Esta versión de Folio no admite el formato de esta copia de seguridad.</string>
     <string name="error_backup_not_library">No es una copia de seguridad de biblioteca de Folio compatible.</string>
     <string name="error_backup_is_library">Es una copia de seguridad de toda la biblioteca, así que no se puede importar como un solo cuaderno.</string>
@@ -101,4 +101,7 @@
     <string name="error_backup_password_lost">Folio ya no puede usar la contraseña de las copias, así que no se hizo ninguna. Quita la contraseña y ponla de nuevo.</string>
     <string name="error_backup_password_set">No se pudo poner la contraseña. Inténtalo de nuevo.</string>
     <string name="error_custom_cover_limit">Puedes guardar hasta %1$d portadas propias. Elimina una para añadir otra.</string>
+    <string name="error_backup_too_long">Android detuvo la copia porque tardaba demasiado. Toca «Hacer copia ahora» para terminarla.</string>
+    <string name="backup_channel">Copias de seguridad</string>
+    <string name="backup_running">Guardando una copia de tu biblioteca</string>
 </resources>
