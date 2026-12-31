@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_name">Takvim</string>
+    <!-- The notebook a year of the calendar is kept in; %1$s is the year. -->
+    <string name="calendar_notebook">Takvim %1$s</string>
+    <string name="calendar_page_title">Bu sayfa hangi gün için?</string>
+    <string name="calendar_page_save">Bu güne koy</string>
+    <string name="calendar_page_remove">Kaldır</string>
+</resources>

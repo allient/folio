@@ -262,7 +262,7 @@ object LegacyNotebookReader {
         val referencedLayers = (strokes.map { it.layerId } + texts.map { it.layerId } + images.map { it.layerId } + blocks.map { it.layerId }).distinct()
         val recoveredLayers = referencedLayers.filter { id -> layers.none { it.id == id } }.map { InkLayer(id = it, name = "Recovered layer") }
         return NotebookPage(page.id(), strokes, page.optString("template", "blank"), layers + recoveredLayers, texts, images, page.optString("outline", ""), blocks,
-            PagePaper.stored(page.optString("paperColor", "")))
+            PagePaper.stored(page.optString("paperColor", "")), CalendarDays.stored(page.optInt("day", 0)))
     }
 
     /** [pages], when given, were already read one by one (see load); otherwise they come from the note's "pages". */
@@ -282,6 +282,13 @@ object LegacyNotebookReader {
         pageAspect = note.optDouble("pageAspect", 0.0).toFloat().takeIf { it in WIDE_PAGE_ASPECT_RANGE } ?: 0f,
         cover = NotebookCovers.stored(note.optString("cover", "")),
         coverImage = note.optJSONObject("coverPicture")?.optString("path", "").orEmpty(),
+        calendar = note.optInt("calendar", 0).takeIf { it in 1970..2199 } ?: 0,
+        events = note.optJSONArray("events")?.let { list -> (0 until list.length()).mapNotNull { index ->
+            val event = list.optJSONObject(index) ?: return@mapNotNull null
+            val day = CalendarDays.stored(event.optInt("day", 0)); if (day == 0) return@mapNotNull null
+            CalendarEvent(event.id(), day, event.optString("title", "").take(CalendarEvent.MAX_TITLE), event.optInt("minute", -1).takeIf { it in 0 until 1_440 } ?: -1,
+                event.optInt("remind", -1).takeIf { it in 0..525_600 } ?: -1, event.optString("repeat", "").takeIf { it in CalendarEvent.REPEATS }.orEmpty())
+        } }.orEmpty(),
         pins = note.objects("pins").map { CanvasPin(it.id(), it.optString("name", "Pin"), it.number("x", .5f, -100000f, 100000f), it.number("y", .5f, -100000f, 100000f), it.number("zoom", 1f, .1f, 5f)) },
         tags = note.strings("tags"),
         attachments = note.objects("attachments").map {

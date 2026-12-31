@@ -29,11 +29,12 @@ class NotebookJsonReaderTest {
                 InkBlock(id = "b1", kind = InkBlock.Table, rows = listOf(.25f, .75f), columns = listOf(.5f, .5f), merges = listOf(listOf(0, 0, 1, 1)), textColor = 0xFF112233.toInt()),
                 InkBlock(id = "b2", kind = InkBlock.Cover, review = "d=1;i=2", code = true),
             ),
-            paperColor = "#102030",
+            paperColor = "#102030", day = 20_819,
         )
         return Notebook(id = "n1", title = "Rich", updatedAt = 1_700_000_000_123, pages = listOf(page, NotebookPage(id = "p2")), tags = listOf("t1", "t2"),
             attachments = listOf(NoteAttachment("a1", "rec", "media/a.m4a", "audio/mp4", inkTimes = mapOf("s1" to 1200L))), folderId = "f1", favorite = true,
-            openedAt = 5, lastViewedPageId = "p2", createdAt = 7, pageAspect = .5625f, cover = "rose", coverImage = "/media/cover.jpg", pins = listOf(CanvasPin("c1", "Pin", .1f, .2f, 1.5f)))
+            openedAt = 5, lastViewedPageId = "p2", createdAt = 7, pageAspect = .5625f, cover = "rose", coverImage = "/media/cover.jpg",
+            calendar = 2027, events = listOf(CalendarEvent("e1", 20_819, "Bill \"q\"", 600, 60, CalendarEvent.MONTH), CalendarEvent("e2", 20_820, "Day off")), pins = listOf(CanvasPin("c1", "Pin", .1f, .2f, 1.5f)))
     }
 
     private fun canvas() = Notebook(id = "c1", title = "Canvas", infiniteCanvas = true, canvasVersion = 1,

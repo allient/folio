@@ -1449,6 +1449,7 @@ internal fun NotebookEditor(
                     share?.let { action("Browser", InkIcon.Screen, R.string.share_title) { sheet = null; it() } },
                     action("Rename", InkIcon.Rename, R.string.editor_rename) { draft = notebook.title; sheet = "rename" },
                     action("Tags", InkIcon.Tag, R.string.editor_sheet_tags) { selectedIds = emptySet(); draft = ""; sheet = "tags" },
+                    action("Calendar", InkIcon.Calendar, R.string.calendar_name) { sheet = "calendar" },
                     action("Recordings", InkIcon.Microphone, R.string.editor_recordings) { sheet = "recordings" },
                     action("Spelling", InkIcon.Spelling, R.string.spelling_check) { sheet = null; assist.checkSpelling() },
                     action("Drawing scale", InkIcon.Dimension, R.string.editor_drawing_scale) { sheet = "drawing scale" },
@@ -1471,7 +1472,8 @@ internal fun NotebookEditor(
             }
         }
     }
-    if (dialog != null && dialog !in listOf("pressure", "image", "pdf", "attachment")) {
+    if (dialog == "calendar") PageDayDialog(page.day, { sheet = null }) { canvas?.flushInput(); applyPage(page.copy(day = it)); sheet = null }
+    if (dialog != null && dialog !in listOf("pressure", "image", "pdf", "attachment", "calendar")) {
         ToolDialog(if (dialog == "note" && page.blocks.firstOrNull { it.id == selectedBlockId }?.code == true) stringResource(R.string.editor_code_block) else editorSheetTitle(dialog), { sheet = null },
             expanded = dialog == "shapes", tall = dialog == "all tools", flush = dialog == "templates",
             // Stickers and stamps keep one size whichever tab is open (a short tab no longer shrinks the dialog).

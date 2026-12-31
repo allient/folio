@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_calendar">कैलेंडर</string>
+    <string name="calendar_year">साल</string>
+    <string name="calendar_month">महीना</string>
+    <string name="calendar_week">सप्ताह</string>
+    <string name="calendar_day">दिन</string>
+    <string name="calendar_today">आज</string>
+    <string name="calendar_previous">पिछला</string>
+    <string name="calendar_next">अगला</string>
+    <string name="calendar_new_event">नया इवेंट</string>
+    <string name="calendar_edit_event">इवेंट बदलें</string>
+    <string name="calendar_event_title">यह क्या है?</string>
+    <string name="calendar_all_day">पूरा दिन</string>
+    <string name="calendar_time">समय</string>
+    <string name="calendar_reminder">रिमाइंडर</string>
+    <string name="calendar_repeat">दोहराएं</string>
+    <string name="calendar_delete">मिटाएं</string>
+    <string name="calendar_save">सेव करें</string>
+    <string name="calendar_choose">चुनें</string>
+    <string name="calendar_nothing">इस दिन अभी कुछ नहीं है।</string>
+    <string name="calendar_write">इस दिन पर लिखें</string>
+    <string name="calendar_written">यहां कुछ लिखा है</string>
+    <string name="calendar_exam">परीक्षा: %1$s</string>
+    <string name="calendar_remind_never">कोई रिमाइंडर नहीं</string>
+    <string name="calendar_remind_now">शुरू होने पर</string>
+    <string name="calendar_remind_10">10 मिनट पहले</string>
+    <string name="calendar_remind_hour">1 घंटा पहले</string>
+    <string name="calendar_remind_day">1 दिन पहले</string>
+    <string name="calendar_remind_week">1 सप्ताह पहले</string>
+    <string name="calendar_repeat_never">कभी नहीं</string>
+    <string name="calendar_repeat_day">हर दिन</string>
+    <string name="calendar_repeat_week">हर सप्ताह</string>
+    <string name="calendar_repeat_month">हर महीने</string>
+    <string name="calendar_repeat_year">हर साल</string>
+</resources>

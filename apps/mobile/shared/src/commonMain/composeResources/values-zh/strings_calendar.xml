@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_calendar">日历</string>
+    <string name="calendar_year">年</string>
+    <string name="calendar_month">月</string>
+    <string name="calendar_week">周</string>
+    <string name="calendar_day">日</string>
+    <string name="calendar_today">今天</string>
+    <string name="calendar_previous">上一个</string>
+    <string name="calendar_next">下一个</string>
+    <string name="calendar_new_event">新建日程</string>
+    <string name="calendar_edit_event">编辑日程</string>
+    <string name="calendar_event_title">是什么事？</string>
+    <string name="calendar_all_day">全天</string>
+    <string name="calendar_time">时间</string>
+    <string name="calendar_reminder">提醒</string>
+    <string name="calendar_repeat">重复</string>
+    <string name="calendar_delete">删除</string>
+    <string name="calendar_save">保存</string>
+    <string name="calendar_choose">选择</string>
+    <string name="calendar_nothing">这一天还没有安排。</string>
+    <string name="calendar_write">在这一天书写</string>
+    <string name="calendar_written">这里有手写内容</string>
+    <string name="calendar_exam">考试：%1$s</string>
+    <string name="calendar_remind_never">不提醒</string>
+    <string name="calendar_remind_now">开始时</string>
+    <string name="calendar_remind_10">提前 10 分钟</string>
+    <string name="calendar_remind_hour">提前 1 小时</string>
+    <string name="calendar_remind_day">提前 1 天</string>
+    <string name="calendar_remind_week">提前 1 周</string>
+    <string name="calendar_repeat_never">从不</string>
+    <string name="calendar_repeat_day">每天</string>
+    <string name="calendar_repeat_week">每周</string>
+    <string name="calendar_repeat_month">每月</string>
+    <string name="calendar_repeat_year">每年</string>
+</resources>

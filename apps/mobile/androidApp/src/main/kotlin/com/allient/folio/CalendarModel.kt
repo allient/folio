@@ -1,0 +1,89 @@
+package com.allient.folio
+
+import android.Manifest
+import android.content.Context
+import android.os.Build
+import android.text.format.DateFormat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.allient.folio.home.CalendarHost
+import com.allient.folio.home.CalendarWords
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+
+private const val DAY_MILLIS = 86_400_000L
+
+/** Dates and times in [locale]. The week begins where the device's region begins it, whatever language Folio speaks. */
+internal fun calendarWords(context: Context, locale: Locale = Locale.getDefault()): CalendarWords {
+    // Days are UTC midnights here, so no time zone can move one.
+    fun format(pattern: String) = SimpleDateFormat(pattern, locale).apply { timeZone = TimeZone.getTimeZone("UTC") }
+    fun best(skeleton: String) = format(DateFormat.getBestDateTimePattern(locale, skeleton))
+    fun SimpleDateFormat.of(day: Int) = format(Date(day * DAY_MILLIS)).replaceFirstChar { it.titlecase(locale) }
+    val clock24 = DateFormat.is24HourFormat(context)
+    val month = format("LLLL"); val weekday = format("ccc"); val monthYear = best("yMMMM"); val fullDay = best("EEEEdMMMM"); val shortDay = best("yMMMd"); val time = best(if (clock24) "Hm" else "hm")
+    val range = android.icu.text.DateIntervalFormat.getInstance("yMMMd", locale).apply { timeZone = android.icu.util.TimeZone.getTimeZone("UTC") }
+    val region = android.content.res.Resources.getSystem().configuration.locales[0]
+    return CalendarWords(
+        firstWeekday = (java.util.Calendar.getInstance(region).firstDayOfWeek + 5) % 7, clock24 = clock24,
+        month = { month.of(CalendarDays.of(2027, it, 1)) },
+        // 4 January 2027 is a Monday.
+        weekday = { weekday.of(CalendarDays.of(2027, 1, 4) + it) },
+        monthYear = { year, number -> monthYear.of(CalendarDays.of(year, number, 1)) },
+        fullDay = { fullDay.of(it) }, shortDay = { shortDay.of(it) },
+        range = { from, to -> range.format(android.icu.util.DateInterval(from * DAY_MILLIS, to * DAY_MILLIS)) },
+        time = { time.format(Date(it * 60_000L)) },
+    )
+}
+
+/** Keeps the reminders in step with the events, whoever changed them: the person, a restored backup or the sync folder. */
+@Composable
+internal fun CalendarRemindersEffect(notebooks: List<Notebook>, ready: Boolean) {
+    val context = LocalContext.current
+    val events = remember(notebooks) { CalendarNotes.events(notebooks) }
+    LaunchedEffect(events, ready) { if (ready) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CalendarReminders.update(context, events) } }
+}
+
+/** The calendar over the notebooks of [repository]. [onOpen] opens a page of one of them. */
+@Composable
+internal fun rememberCalendarHost(repository: NotebookViewModel, today: Int, asked: Int?, onAskedShown: () -> Unit, onOpen: (notebookId: String, pageId: String) -> Unit): CalendarHost {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val notebooks = repository.notebooks
+    val events = remember(notebooks) { CalendarNotes.events(notebooks) }
+    val pages = remember(notebooks) { CalendarNotes.pages(notebooks) }
+    var allowed by remember { mutableStateOf(StudyReminder.allowed(context)) }
+    LifecycleResumeEffect(Unit) { allowed = StudyReminder.allowed(context); onPauseOrDispose {} }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = StudyReminder.allowed(context) }
+    val locale = LocalConfiguration.current.locales[0]
+    val words = remember(resources, locale) { calendarWords(context, locale) }
+    fun title(year: Int) = resources.getString(R.string.calendar_notebook, year.toString())
+    return CalendarHost(today, events, pages, words,
+        onSave = { event ->
+            if (events.none { it.id == event.id }) AppAnalytics.event("calendar_event_added")
+            repository.saveNotes(CalendarNotes.save(repository.notebooks, event, ::title))
+            if (event.remind >= 0 && !allowed && Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+        },
+        onDelete = { id -> repository.saveNotes(CalendarNotes.delete(repository.notebooks, id)) },
+        onWrite = { day ->
+            val (notes, notebookId, pageId) = CalendarNotes.openDay(repository.notebooks, day, ::title)
+            if (notes !== repository.notebooks) repository.saveNotes(notes)
+            onOpen(notebookId, pageId)
+        },
+        onOpenPage = { onOpen(it.notebookId, it.pageId) },
+        pagePreview = { day, modifier ->
+            notebooks.firstOrNull { it.id == day.notebookId }?.let { note -> note.pages.firstOrNull { it.id == day.pageId }?.let { NotebookPageThumbnail(it, modifier, bordered = false, pageAspect = note.widePageAspect) } }
+        },
+        blocked = !allowed, onOpenSettings = { openNotificationSettings(context) }, asked = asked, onAskedShown = onAskedShown)
+}

@@ -63,13 +63,14 @@ internal enum class HomeTab(val id: String, val icon: Symbol, val filled: ImageV
     Library("home", Symbol.Notes, FolioFilledIcons.Library, Res.string.nav_library),
     Favorites("favorites", Symbol.Star, FolioFilledIcons.Favorite, Res.string.sidebar_favorites),
     Study("today", Symbol.Cards, FolioFilledIcons.Flashcards, Res.string.sidebar_today),
+    Calendar("calendar", Symbol.Calendar, FolioFilledIcons.Calendar, Res.string.nav_calendar),
     Backups("backups", Symbol.ImportBackup, FolioFilledIcons.Backup, Res.string.nav_backups),
     Preferences("preferences", Symbol.Gear, FolioFilledIcons.Settings, Res.string.prefs_title);
 
     companion object {
         /** The tab a screen belongs to: Search and Trash are reached from the library ([favorites]: Search from the favourites) and About from the preferences. */
-        fun of(screen: String, favorites: Boolean): HomeTab = when (screen) { "about" -> Preferences; "today" -> Study; "backups" -> Backups; "preferences" -> Preferences; else -> if (favorites) Favorites else Library }
-        fun shown(study: Boolean, backups: Boolean): List<HomeTab> = entries.filter { (study || it != Study) && (backups || it != Backups) }
+        fun of(screen: String, favorites: Boolean): HomeTab = when (screen) { "about" -> Preferences; "today" -> Study; "calendar" -> Calendar; "backups" -> Backups; "preferences" -> Preferences; else -> if (favorites) Favorites else Library }
+        fun shown(study: Boolean, backups: Boolean, calendar: Boolean = false): List<HomeTab> = entries.filter { (study || it != Study) && (calendar || it != Calendar) && (backups || it != Backups) }
     }
 }
 

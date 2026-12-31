@@ -14,6 +14,11 @@ class HomeTabTest {
     @Test fun aHostWithoutABackupPageHasNoTabForIt() =
         assertEquals(listOf("home", "favorites", "preferences"), HomeTab.shown(study = false, backups = false).map { it.id })
 
+    @Test fun theCalendarStandsAfterStudy() {
+        assertEquals(listOf("home", "favorites", "today", "calendar", "backups", "preferences"), HomeTab.shown(study = true, backups = true, calendar = true).map { it.id })
+        assertEquals(HomeTab.Calendar, HomeTab.of("calendar", favorites = true))
+    }
+
     @Test fun aPageLightsTheTabItWasOpenedFrom() {
         for (page in listOf("home", "search", "trash")) {
             assertEquals(HomeTab.Library, HomeTab.of(page, favorites = false), page)

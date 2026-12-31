@@ -21,13 +21,16 @@ without the day uses its last one. Reminders use an inexact alarm, so no new per
 
 ## Tasks
 
-- [ ] T1 S3-S5: dates, events, storage format and its tests (inline)
-- [ ] T2 S1-S5: the tab with its four views and the event window (inline)
-- [ ] T3 S4-S5: reminders, after a restart and a change of time zone too (inline)
-- [ ] T4 S6: Calendar tool in the notebook (inline)
+- [x] T1 S3-S5: dates, events, storage format and its tests (inline)
+- [x] T2 S1-S5: the tab with its four views and the event window (inline)
+- [x] T3 S4-S5: reminders, after a restart and a change of time zone too (inline)
+- [x] T4 S6: Calendar tool in the notebook (inline)
 - [ ] T5 all: eight languages, docs, schema, device tests, look on a tablet and a phone (inline)
 
 ## Log
 
 - L1 (2026-12-31) "crea un veo feat ranch y trabah en esto y el clendario puede ser un nuevo tab https://github.com/allient/folio/issues/52 usar argettny revisar el proyetco referenial estudia su codigo y sualo como referencia"
 - Risk: item 1 (persisted format), so one independent verifier at the end.
+- L2 (2026-12-31) "crea un isse;o amigabel adapatado al sdiselo actual y alineado a material 3": the month keeps a chosen day with its events and page below or beside it, days with writing have a pen line, lists are grouped, an event is set in rows with icons, the date opens Material's date picker.
+- L3 (2026-12-31) "contineu with calendar and also make sure webapp and desktop are multikangiage": the web page had the eight languages and a picker; the desktop app had them without a picker, now `LanguageMenu.kt`.
+- Checks: `:shared:testAndroidHostTest`, `:androidApp:lintDebug`, `:androidApp:testDebugUnitTest` pass; device tests CalendarScreenTest, CalendarRemindersTest, PageJsonTest, NotebookJsonReaderTest, NotebookStorageTest, StudyReminderTest: OK (48), CalendarScreenTest again after the new design: OK (4). Looked at: tablet upright and sideways, phone 360 dp, light and dark.

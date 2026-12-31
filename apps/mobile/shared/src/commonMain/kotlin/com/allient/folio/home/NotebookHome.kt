@@ -94,7 +94,7 @@ internal enum class Symbol(val icon: ImageVector) {
     Trash(FolioIcons.Trash), Copy(FolioIcons.Copy), Rename(FolioIcons.Rename), Share(FolioIcons.Share), Folder(FolioIcons.Folder),
     All(FolioIcons.Grid), Star(FolioIcons.Favorite), Clock(FolioIcons.Recent), Hub(FolioIcons.Template), Tag(FolioIcons.Tag),
     Search(FolioIcons.Search), Menu(Lucide.Menu), Back(FolioIcons.Back), Plus(FolioIcons.Plus), Close(FolioIcons.Close), More(Lucide.Menu),
-    Download(Lucide.Download), ChevronDown(FolioIcons.Down), Today(FolioIcons.Timer), Cards(FolioIcons.Flashcards), Smartphone(Lucide.Smartphone), ChevronRight(FolioIcons.Right),
+    Download(Lucide.Download), ChevronDown(FolioIcons.Down), Today(FolioIcons.Timer), Cards(FolioIcons.Flashcards), Smartphone(Lucide.Smartphone), ChevronRight(FolioIcons.Right), ChevronLeft(FolioIcons.Left), Calendar(FolioIcons.Calendar),
     Check(FolioIcons.Check), Gear(FolioIcons.Settings), Info(FolioIcons.Info), Book(FolioIcons.Book), Notes(FolioIcons.Library),
     Dots(Lucide.EllipsisVertical), Moon(FolioIcons.Night), Sun(FolioIcons.Light), Select(Lucide.SquareCheck), Open(Lucide.ExternalLink),
     // Create menu: one distinct icon per action.
@@ -102,7 +102,7 @@ internal enum class Symbol(val icon: ImageVector) {
     ImportBook(FolioIcons.Book), ImportAsNotebook(FolioIcons.Import), ImportBackup(FolioIcons.Backup), FolioDrop(Lucide.MonitorSmartphone), Cover(Lucide.BookImage),
 }
 /** The screens that keep the tabs beside or under them. */
-private val mainScreens = setOf("home", "search", "today", "trash", "backups", "preferences", "about")
+private val mainScreens = setOf("home", "search", "today", "calendar", "trash", "backups", "preferences", "about")
 private val segments = listOf("all" to Res.string.home_segment_all, "notes" to Res.string.home_segment_notes, "canvas" to Res.string.home_segment_canvas, "books" to Res.string.home_segment_books)
 
 private sealed interface Entry { val key: String; val title get() = ""; val changed get() = 0L; val created get() = 0L; val opened get() = 0L; val type get() = "" }
@@ -188,6 +188,8 @@ fun NotebookHome(
     now: () -> Long = { 0L }, formatDate: (Long) -> String = { "" }, appVersion: String = "",
     /** The Today screen (the next study session, exams, cards due); hidden when null. */
     today: TodayHost? = null,
+    /** The calendar; hidden when null. */
+    calendar: CalendarHost? = null,
     /** A message of the host's (backups, saving), above the library's own content. */
     banner: (@Composable () -> Unit)? = null,
 ) {
@@ -418,7 +420,9 @@ fun NotebookHome(
         LaunchedEffect(screen, viewName, folderId, tag, segment, preferences.viewMode, bottomBar) { barScroll.show() }
         // Read only while drawing: the slide composes and lays out nothing.
         val barSlide = animateFloatAsState(if (bottomBar && barScroll.hidden) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "bar-slide")
-        val tabs = HomeTab.shown(today != null, backups != null)
+        val tabs = HomeTab.shown(today != null, backups != null, calendar != null)
+        // A tapped reminder opens its day, wherever the library was.
+        LaunchedEffect(calendar?.asked) { if (calendar?.asked != null) go("calendar") }
         val onTab: (HomeTab) -> Unit = { tab -> go(tab.id) }
         val currentTab = HomeTab.of(screen, favorites)
         CompositionLocalProvider(LocalRail provides railShown) {
@@ -427,8 +431,9 @@ fun NotebookHome(
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 if (screen == "home" && !rail) banner?.invoke()
                 Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(barScroll)) {
-                when (if (screen == "today" && today == null || screen == "backups" && backups == null) "home" else screen) {
+                when (if (screen == "today" && today == null || screen == "calendar" && calendar == null || screen == "backups" && backups == null) "home" else screen) {
                     "backups" -> backups?.invoke(bottomSpace)
+                    "calendar" -> if (calendar != null) CalendarScreen(calendar, folders, bottomSpace)
                     "today" -> if (today != null) TodayScreen(today, liveNotes, liveBooks, folders,
                         thing = { id, modifier ->
                             liveBooks.firstOrNull { it.id == id }?.let { book -> DeskObject(deskShape(book), clothOf(id, book.folderId), modifier) { bookCover(id, Modifier.fillMaxSize()) } }

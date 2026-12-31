@@ -16,10 +16,14 @@
     <!-- "Back up now" goes on after leaving Folio; Android stops other work after about ten minutes. Never for automatic backups. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <!-- The daily study reminder. Asked for only when it is turned on. -->
+    <!-- The calendar's reminders survive a restart (WorkManager asks for the same permission). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- The daily study reminder and the calendar's. Asked for only when one is turned on. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Voice notes are optional: don't hide Folio on Play from tablets without a microphone. -->
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- An invisible activity of the paper scanner is portrait only, which Google Play reads as needing a portrait screen. -->
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
 
     <!-- The device's own voices, for Read aloud, and its spell checker, which checks the words of a note (Check spelling). -->
     <queries>
@@ -71,6 +75,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_study" />
+        </receiver>
+        <!-- Rings the calendar's reminders, and works out the next one after a restart or a new time or time zone. -->
+        <receiver
+            android:name=".CalendarReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
         </receiver>
         <!-- Stands over Folio while the app lock is on and nobody has unlocked it. -->
         <activity

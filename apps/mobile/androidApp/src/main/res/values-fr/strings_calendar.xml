@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_name">Calendrier</string>
+    <!-- The notebook a year of the calendar is kept in; %1$s is the year. -->
+    <string name="calendar_notebook">Calendrier %1$s</string>
+    <string name="calendar_page_title">Pour quel jour est cette page ?</string>
+    <string name="calendar_page_save">Mettre à ce jour</string>
+    <string name="calendar_page_remove">Retirer</string>
+</resources>

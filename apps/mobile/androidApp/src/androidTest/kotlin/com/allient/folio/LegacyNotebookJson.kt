@@ -17,6 +17,10 @@ object LegacyNotebookJson {
     fun folder(folder: com.allient.folio.home.NoteFolder): String = JSONObject().put("id", folder.id).put("name", folder.name)
         .put("color", folder.color).put("style", folder.style).apply { if (folder.deletedAt > 0) put("deletedAt", folder.deletedAt); folder.parentId?.let { put("parentId", it) } }.toString()
 
+    /** Not of the old writer: the calendar came later, and its fields are written only when set. */
+    private fun writeEvent(event: CalendarEvent): JSONObject = JSONObject().put("id", event.id).put("day", event.day).put("title", event.title)
+        .apply { if (event.minute >= 0) put("minute", event.minute); if (event.remind >= 0) put("remind", event.remind); if (event.repeat.isNotEmpty()) put("repeat", event.repeat) }
+
     private fun writeNote(note: Notebook): JSONObject = JSONObject()
         .put("id", note.id).put("title", note.title).put("updatedAt", note.updatedAt)
         .put("lastViewedPageId", note.lastViewedPageId ?: "")
@@ -25,6 +29,7 @@ object LegacyNotebookJson {
         .put("createdAt", note.createdAt).put("deletedAt", note.deletedAt)
         .apply { note.widePageAspect?.let { put("pageAspect", it.toDouble()) } }
         .apply { if (note.cover.isNotEmpty()) put("cover", note.cover); if (note.coverImage.isNotEmpty()) put("coverPicture", JSONObject().put("path", note.coverImage)) }
+        .apply { if (note.calendar > 0) put("calendar", note.calendar); if (note.events.isNotEmpty()) put("events", array(note.events.map(::writeEvent))) }
         .put("pins", array(note.pins.map { JSONObject().put("id", it.id).put("name", it.name).put("x", it.x).put("y", it.y).put("zoom", it.zoom) }))
         .put("folderId", note.folderId ?: "").put("favorite", note.favorite).put("openedAt", note.openedAt)
         .put("tags", array(note.tags)).put("attachments", array(note.attachments.map {
@@ -67,7 +72,7 @@ object LegacyNotebookJson {
                         .apply { if (block.textColor != 0) put("textColor", block.textColor) }
                         .apply { if (block.review.isNotEmpty()) put("review", block.review) }
                         .apply { if (block.code) put("code", true) }
-                })).apply { PagePaper.stored(page.paperColor).let { if (it.isNotEmpty()) put("paperColor", it) } }
+                })).apply { PagePaper.stored(page.paperColor).let { if (it.isNotEmpty()) put("paperColor", it) } }.apply { if (page.day > 0) put("day", page.day) }
         }))
 
     private fun finite(value: Float, default: Float = 0f) = if (value.isFinite()) value else default

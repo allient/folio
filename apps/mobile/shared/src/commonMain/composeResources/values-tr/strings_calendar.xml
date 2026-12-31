@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_calendar">Takvim</string>
+    <string name="calendar_year">Yıl</string>
+    <string name="calendar_month">Ay</string>
+    <string name="calendar_week">Hafta</string>
+    <string name="calendar_day">Gün</string>
+    <string name="calendar_today">Bugün</string>
+    <string name="calendar_previous">Önceki</string>
+    <string name="calendar_next">Sonraki</string>
+    <string name="calendar_new_event">Yeni etkinlik</string>
+    <string name="calendar_edit_event">Etkinliği düzenle</string>
+    <string name="calendar_event_title">Ne var?</string>
+    <string name="calendar_all_day">Tüm gün</string>
+    <string name="calendar_time">Saat</string>
+    <string name="calendar_reminder">Hatırlatıcı</string>
+    <string name="calendar_repeat">Tekrarla</string>
+    <string name="calendar_delete">Sil</string>
+    <string name="calendar_save">Kaydet</string>
+    <string name="calendar_choose">Seç</string>
+    <string name="calendar_nothing">Bu günde henüz bir şey yok.</string>
+    <string name="calendar_write">Bu güne yaz</string>
+    <string name="calendar_written">Burada yazılmış bir şey var</string>
+    <string name="calendar_exam">Sınav: %1$s</string>
+    <string name="calendar_remind_never">Hatırlatma yok</string>
+    <string name="calendar_remind_now">Başladığında</string>
+    <string name="calendar_remind_10">10 dakika önce</string>
+    <string name="calendar_remind_hour">1 saat önce</string>
+    <string name="calendar_remind_day">1 gün önce</string>
+    <string name="calendar_remind_week">1 hafta önce</string>
+    <string name="calendar_repeat_never">Asla</string>
+    <string name="calendar_repeat_day">Her gün</string>
+    <string name="calendar_repeat_week">Her hafta</string>
+    <string name="calendar_repeat_month">Her ay</string>
+    <string name="calendar_repeat_year">Her yıl</string>
+</resources>

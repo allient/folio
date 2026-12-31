@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_calendar">Calendário</string>
+    <string name="calendar_year">Ano</string>
+    <string name="calendar_month">Mês</string>
+    <string name="calendar_week">Semana</string>
+    <string name="calendar_day">Dia</string>
+    <string name="calendar_today">Hoje</string>
+    <string name="calendar_previous">Anterior</string>
+    <string name="calendar_next">Próximo</string>
+    <string name="calendar_new_event">Novo evento</string>
+    <string name="calendar_edit_event">Editar evento</string>
+    <string name="calendar_event_title">O que é?</string>
+    <string name="calendar_all_day">Dia inteiro</string>
+    <string name="calendar_time">Hora</string>
+    <string name="calendar_reminder">Lembrete</string>
+    <string name="calendar_repeat">Repetir</string>
+    <string name="calendar_delete">Excluir</string>
+    <string name="calendar_save">Salvar</string>
+    <string name="calendar_choose">Escolher</string>
+    <string name="calendar_nothing">Ainda não há nada neste dia.</string>
+    <string name="calendar_write">Escrever neste dia</string>
+    <string name="calendar_written">Há algo escrito</string>
+    <string name="calendar_exam">Prova: %1$s</string>
+    <string name="calendar_remind_never">Sem lembrete</string>
+    <string name="calendar_remind_now">Quando começa</string>
+    <string name="calendar_remind_10">10 minutos antes</string>
+    <string name="calendar_remind_hour">1 hora antes</string>
+    <string name="calendar_remind_day">1 dia antes</string>
+    <string name="calendar_remind_week">1 semana antes</string>
+    <string name="calendar_repeat_never">Nunca</string>
+    <string name="calendar_repeat_day">Todo dia</string>
+    <string name="calendar_repeat_week">Toda semana</string>
+    <string name="calendar_repeat_month">Todo mês</string>
+    <string name="calendar_repeat_year">Todo ano</string>
+</resources>
