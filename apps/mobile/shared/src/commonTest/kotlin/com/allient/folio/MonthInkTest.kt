@@ -88,6 +88,58 @@ class MonthInkTest {
         assertEquals(listOf("in"), MonthInk.read(listOf(Notebook(title = "C", calendar = 2027, pages = listOf(page))), upright).map { it.kept.id })
     }
 
+    @Test fun turningTheMonthOrTheThemeDrawsTheSameInkInItsNewPlace() {
+        val december = MonthSquares(CalendarDays.weekStart(day(12, 1, 2026), 0), 5, .7f)
+        val (notes, shown) = MonthInk.write(emptyList(), december, emptyList(), listOf(line(december, day(12, 29, 2026), "a")), 0, ::title)
+        for (squares in listOf(upright, december.copy(dark = true), december.copy(ratio = .9f), MonthSquares(december.start - 1, 5, .7f)))
+            assertEquals(MonthInk.read(notes, squares).map { it.shown }, MonthInk.read(notes, squares, shown).map { it.shown }, "$squares")
+    }
+
+    @Test fun aLineThatRunsOffItsPageGoesOnOnItsDays() {
+        val monday = MonthInk.write(emptyList(), upright, emptyList(), listOf(line(upright, day(1, 13), "first")), 0, ::title).first
+        val sunday = MonthSquares(CalendarDays.weekStart(day(1, 1), 6), 6, .7f)
+        // From Sunday the 10th to Wednesday the 13th in few points, and up from February into the first week of January.
+        fun spot(on: Int, x: Float = .5f, y: Float = .8f) = InkPoint(((on - sunday.start) % 7 + x) / 7, ((on - sunday.start) / 7 + y) / 6, .5f)
+        val across = InkStroke("Pen", 0xFF232927.toInt(), 2f, listOf(spot(day(1, 10)), spot(day(1, 12)), spot(day(1, 13))), id = "across")
+        val up = across.copy(id = "up", points = listOf(spot(day(2, 3)), spot(day(1, 6))))
+        val (notes, _) = MonthInk.write(monday, sunday, MonthInk.read(monday, sunday), MonthInk.read(monday, sunday).map { it.shown } + across + up, 6, ::title)
+        val read = MonthInk.read(notes, sunday).filter { it.kept.id != "first" }.flatMap { it.shown.points }
+        for (stroke in listOf(across, up)) for (part in 0..40) {
+            val at = part / 40f * (stroke.points.size - 1); val index = at.toInt().coerceAtMost(stroke.points.size - 2); val a = stroke.points[index]; val b = stroke.points[index + 1]; val x = a.x + (b.x - a.x) * (at - index); val y = a.y + (b.y - a.y) * (at - index)
+            assertTrue(read.any { abs(it.x - x) * 7 < .12f && abs(it.y - y) * 6 < .12f }, "${stroke.id} at $part")
+        }
+        assertTrue(notes.flatMap { it.pages }.flatMap { it.strokes }.flatMap { it.points }.all { it.x in 0f..1f && it.y in 0f..1f })
+    }
+
+    @Test fun everySheetOfAMonthShows() {
+        val notes = MonthInk.write(emptyList(), upright, emptyList(), listOf(line(upright, day(1, 13), "a")), 0, ::title).first
+        val inserted = listOf(notes.single().let { it.copy(pages = listOf(NotebookPage(template = "month-2027-01-1")) + it.pages) })
+        assertEquals(listOf("a"), MonthInk.read(inserted, upright).map { it.kept.id })
+        val other = MonthInk.write(emptyList(), upright, emptyList(), listOf(line(upright, day(1, 14), "b")), 0, ::title).first
+        val both = MonthInk.read(notes + other, upright)
+        assertEquals(setOf("a", "b"), both.mapTo(HashSet()) { it.kept.id })
+        val left = MonthInk.write(notes + other, upright, both, both.filter { it.kept.id == "a" }.map { it.shown }, 0, ::title).first
+        assertEquals(listOf("a"), left.flatMap { it.pages }.flatMap { it.strokes }.map { it.id }, "erased where it is")
+    }
+
+    @Test fun lockedInkIsNotErasedAndUndoTakesBackOnlyItsChange() {
+        val (notes, _) = MonthInk.write(emptyList(), upright, emptyList(), listOf(line(upright, day(1, 13), "a")), 0, ::title)
+        val locked = notes.map { note -> note.copy(pages = note.pages.map { page -> page.copy(layers = page.layers.map { it.copy(locked = true) }) }) }
+        val (same, shown) = MonthInk.write(locked, upright, MonthInk.read(locked, upright), emptyList(), 0, ::title)
+        assertSame(locked, same); assertEquals(listOf("a"), shown.map { it.kept.id })
+        fun ink(vararg ids: String) = ids.map { InkStroke("Pen", 0, 1f, emptyList(), id = it) }
+        fun back(strokes: List<InkStroke>, had: List<InkStroke>, now: List<InkStroke>) = MonthInk.back(strokes, had, now).map { it.id }
+        assertEquals(listOf("a", "other"), back(ink("a", "new", "other"), ink("a"), ink("a", "new"))); assertEquals(listOf("a", "b", "c"), back(ink("a", "c"), ink("a", "b", "c"), ink("a", "c")))
+    }
+
+    @Test fun theFirstAndLastMonthsCanBeWrittenOn() {
+        for (on in listOf(CalendarDays.RANGE.first + 4, CalendarDays.RANGE.last)) {
+            val squares = MonthSquares(CalendarDays.weekStart(on, 0) - 7, 5, .7f)
+            val notes = MonthInk.write(emptyList(), squares, emptyList(), listOf(line(squares, on, "a")), 0, ::title).first
+            assertEquals(on, MonthInk.read(notes, squares).single().day)
+        }
+    }
+
     @Test fun onlyRealMonthsAreSheets() {
         assertEquals(MonthSheet(2027, 1, 6), MonthSheet.of("month-2027-01-7"))
         for (id in listOf("month-2027-13-1", "month-2027-01-8", "month-1960-01-1", "monthly", "month-2027-01")) assertNull(MonthSheet.of(id), id)

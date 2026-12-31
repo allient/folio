@@ -10,6 +10,7 @@ import android.widget.FrameLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,16 +50,22 @@ internal fun rememberCalendarPen(): CalendarPen {
  * turns the month, and so does a dot of the pen, which nobody writes alone.
  */
 @Composable
-internal fun MonthPen(repository: NotebookViewModel, squares: MonthSquares, firstWeekday: Int, day: Int, hand: CalendarPen, modifier: Modifier, title: (Int) -> String, onDay: (Int) -> Unit, onTurn: (Int) -> Unit) {
+internal fun MonthPen(repository: NotebookViewModel, squares: MonthSquares, firstWeekday: Int, day: Int, hand: CalendarPen, modifier: Modifier, title: (Int) -> String, onDay: (Int) -> Unit, onTurn: (Int) -> Unit) =
+    // Other squares are another view: a stroke under way when the month turns ends on the month it was begun on.
+    key(squares) { SquaresPen(repository, squares, firstWeekday, day, hand, modifier, title, onDay, onTurn) }
+
+@Composable
+private fun SquaresPen(repository: NotebookViewModel, squares: MonthSquares, firstWeekday: Int, day: Int, hand: CalendarPen, modifier: Modifier, title: (Int) -> String, onDay: (Int) -> Unit, onTurn: (Int) -> Unit) {
     val context = LocalContext.current
     val settings = remember { MemoInput(context.getSharedPreferences("editor", Context.MODE_PRIVATE)) }
-    val kept = remember { arrayOf(emptyList<MonthStroke>()) }
-    val shown = remember(repository.notebooks.filter { it.calendar > 0 }, squares) { MonthInk.read(repository.notebooks, squares, kept[0]).also { kept[0] = it } }
+    // What the view was given last: a stroke that ends is compared with that, not with what came from elsewhere meanwhile.
+    val given = remember { arrayOf(emptyList<MonthStroke>()) }
+    val shown = remember(repository.notebooks.filter { it.calendar > 0 }, squares) { MonthInk.read(repository.notebooks, squares, given[0]) }
     val chooseDay by rememberUpdatedState(onDay); val turn by rememberUpdatedState(onTurn)
     var canvas by remember { mutableStateOf<MonthInkView?>(null) }
 
     fun write(after: List<InkStroke>) {
-        val before = kept[0]; val notes = repository.notebooks
+        val before = given[0]; val notes = repository.notebooks
         val known = before.mapTo(HashSet()) { it.kept.id }
         val dot = after.singleOrNull { it.id !in known }?.takeIf { after.size == before.size + 1 && canvas?.isDot(it) == true }
         if (dot != null) {
@@ -68,15 +75,14 @@ internal fun MonthPen(repository: NotebookViewModel, squares: MonthSquares, firs
         }
         canvas?.wrote()
         val (next, now) = MonthInk.write(notes, squares, before, after, firstWeekday, title)
-        if (next === notes) return
-        kept[0] = now
-        // Undo gives each page the strokes it had, and nothing to one that was made.
-        val had = notes.filter { it.calendar > 0 }.flatMap { it.pages }.associateBy { it.id }
-        val changed = (before + now).map { it.pageId }.distinct().filter { id -> next.any { note -> note.calendar > 0 && note.pages.any { it.id == id && it !== had[id] } } }
-        hand.step(0) {
-            val back = changed.fold(repository.notebooks) { all, id -> MonthInk.put(all, id) { had[id]?.strokes.orEmpty() } }
-            repository.saveNotes(back)
-        }
+        // Nothing of it could be changed, as ink on a locked layer: it shows again.
+        if (next === notes) { canvas?.ink?.strokes = now.map { it.shown }; return }
+        given[0] = now
+        fun pages(all: List<Notebook>) = all.filter { it.calendar > 0 }.flatMap { it.pages }.associateBy { it.id }
+        val had = pages(notes)
+        val changed = pages(next).filter { (id, page) -> page !== had[id] }
+        // Undo takes back only this change, and leaves a page that was made for it, blank.
+        hand.step(0) { repository.saveNotes(changed.entries.fold(repository.notebooks) { all, (id, page) -> MonthInk.put(all, id) { MonthInk.back(it, had[id]?.strokes.orEmpty(), page.strokes) } }) }
         repository.saveNotes(next)
     }
 
@@ -87,7 +93,7 @@ internal fun MonthPen(repository: NotebookViewModel, squares: MonthSquares, firs
         view.ink.paperColor = if (squares.dark) "dark" else ""
         view.ink.onStrokesChanged = ::write
         view.ink.onPenButton = { when (it) { PenClickAction.SwitchEraser, PenClickAction.PreviousTool -> { view.ink.flushInput(); hand.erasing = !hand.erasing }; PenClickAction.Undo -> { view.ink.flushInput(); hand.undo(day) }; else -> Unit } }
-        if (!view.ink.hasPendingEdits) view.ink.strokes = shown.map { it.shown }
+        if (!view.ink.hasPendingEdits && !view.ink.writing) { given[0] = shown; view.ink.strokes = shown.map { it.shown } }
     }, modifier = modifier.testTag("calendar-month-pen"))
     // A stroke under way when the month is left is kept.
     DisposableEffect(Unit) { onDispose { canvas?.ink?.flushInput() } }

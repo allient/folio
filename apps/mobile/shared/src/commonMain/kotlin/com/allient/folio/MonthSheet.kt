@@ -18,7 +18,7 @@ data class MonthSheet(val year: Int, val month: Int, val first: Int) {
         private val ID = Regex("month-(\\d{4})-(\\d{2})-([1-7])")
 
         fun of(template: String): MonthSheet? = ID.matchEntire(template)?.destructured?.let { (year, month, first) ->
-            if (month.toInt() !in 1..12 || CalendarDays.of(year.toInt(), month.toInt(), 1) !in CalendarDays.RANGE) null else MonthSheet(year.toInt(), month.toInt(), first.toInt() - 1)
+            if (month.toInt() !in 1..12 || year.toInt() !in 1970..2199) null else MonthSheet(year.toInt(), month.toInt(), first.toInt() - 1)
         }
     }
 
@@ -42,8 +42,8 @@ data class MonthSheet(val year: Int, val month: Int, val first: Int) {
 /** The squares of a month on the screen: [weeks] rows from the day [start], [ratio] is the height of one by its width. [dark]: on a dark ground, where Folio's black inks are shown light. */
 data class MonthSquares(val start: Int, val weeks: Int, val ratio: Float, val dark: Boolean = false)
 
-/** A stroke of a [MonthSheet] ([kept], on page [pageId]) as it is [shown] over the squares of [day] on the screen. */
-class MonthStroke(val pageId: String, val day: Int, val kept: InkStroke, val shown: InkStroke, internal val squeeze: Float)
+/** A stroke of a [MonthSheet] ([kept], on page [pageId]) as it is [shown] over [squares], on [day]. One that is [locked], with its layer, is not erased. */
+class MonthStroke(val pageId: String, val day: Int, val kept: InkStroke, val shown: InkStroke, internal val squeeze: Float, internal val squares: MonthSquares, internal val locked: Boolean = false)
 
 /**
  * The pen on the days of the month. A stroke belongs to the day it begins on, whose square it keeps whatever the shape of
@@ -56,10 +56,10 @@ object MonthInk {
     private const val LIGHT = PagePaper.LIGHT_INK and 0xFFFFFF
     private const val BLACK = 0x232927
 
-    /** The page of the month [day] is in, if there is one, with the calendar it is in. */
-    private fun sheet(notebooks: List<Notebook>, day: Int): Pair<Notebook, NotebookPage>? {
+    /** The pages of the month [day] is in, the one that is written on first. There can be more: a page put in beside it takes its paper, and two devices can have made a calendar each. */
+    private fun sheets(notebooks: List<Notebook>, day: Int): List<NotebookPage> {
         val date = CalendarDays.date(day)
-        return CalendarNotes.calendars(notebooks, date.year).firstNotNullOfOrNull { note -> note.pages.firstOrNull { page -> MonthSheet.of(page.template)?.let { it.year == date.year && it.month == date.month } == true }?.let { note to it } }
+        return CalendarNotes.calendars(notebooks, date.year).flatMap { note -> note.pages.filter { page -> MonthSheet.of(page.template)?.let { it.year == date.year && it.month == date.month } == true } }
     }
 
     private class Spot(val stroke: InkStroke, val day: Int, val column: Int, val row: Int) { val low = (stroke.points[0].y - MonthSheet.TOP - row * MonthSheet.ROW) * MonthSheet.ASPECT / MonthSheet.COLUMN }
@@ -68,9 +68,8 @@ object MonthInk {
     fun read(notebooks: List<Notebook>, squares: MonthSquares, before: List<MonthStroke> = emptyList()): List<MonthStroke> {
         val days = squares.start until squares.start + squares.weeks * 7
         val known = before.associateBy { it.kept.id }
-        return days.map { CalendarDays.date(it).let { date -> CalendarDays.of(date.year, date.month, 1) } }.distinct().flatMap { month ->
-            val page = sheet(notebooks, month.coerceIn(CalendarDays.RANGE))?.second ?: return@flatMap emptyList()
-            val sheet = MonthSheet.of(page.template)!!; val hidden = page.layers.filterNot { it.visible }.mapTo(HashSet()) { it.id }
+        return days.map { CalendarDays.date(it).let { date -> CalendarDays.of(date.year, date.month, 1) } }.distinct().flatMap { sheets(notebooks, it.coerceIn(CalendarDays.RANGE)) }.flatMap { page ->
+            val sheet = MonthSheet.of(page.template)!!; val hidden = page.layers.filterNot { it.visible }.mapTo(HashSet()) { it.id }; val locked = page.layers.filter { it.locked }.mapTo(HashSet()) { it.id }
             val spots = page.strokes.mapNotNull { stroke ->
                 val at = stroke.points.firstOrNull() ?: return@mapNotNull null
                 // What is over the squares is of the page alone.
@@ -81,9 +80,9 @@ object MonthInk {
             val lowest = spots.groupBy { it.day }.mapValues { (_, all) -> all.maxOf { it.low } }
             spots.map { spot ->
                 val squeeze = squeeze(squares.ratio, lowest.getValue(spot.day))
-                known[spot.stroke.id]?.takeIf { it.kept === spot.stroke && it.day == spot.day && it.squeeze == squeeze } ?: MonthStroke(page.id, spot.day, spot.stroke, shown(spot, squares, squeeze), squeeze)
+                known[spot.stroke.id]?.takeIf { it.kept === spot.stroke && it.pageId == page.id && it.squeeze == squeeze && it.squares == squares && it.locked == (spot.stroke.layerId in locked) } ?: MonthStroke(page.id, spot.day, spot.stroke, shown(spot, squares, squeeze), squeeze, squares, spot.stroke.layerId in locked)
             }
-        }
+        }.distinctBy { it.kept.id }
     }
 
     /** What heights in a square are multiplied by on the screen. */
@@ -104,24 +103,50 @@ object MonthInk {
     fun write(notebooks: List<Notebook>, squares: MonthSquares, before: List<MonthStroke>, after: List<InkStroke>, firstWeekday: Int, title: (Int) -> String): Pair<List<Notebook>, List<MonthStroke>> {
         val known = before.associateBy { it.kept.id }; val left = after.mapTo(HashSet()) { it.id }
         var notes = notebooks
-        val gone = before.filter { it.kept.id !in left }
+        val gone = before.filter { it.kept.id !in left && !it.locked }
         for ((page, strokes) in gone.groupBy { it.pageId }) { val ids = strokes.mapTo(HashSet()) { it.kept.id }; notes = put(notes, page) { all -> all.filter { it.id !in ids } } }
         val squeezes = before.associate { it.day to it.squeeze }
-        val shown = after.mapNotNull { stroke ->
-            known[stroke.id]?.let { return@mapNotNull it }
-            val at = stroke.points.firstOrNull() ?: return@mapNotNull null
-            val day = dayAt(squares, at.x, at.y).takeIf { it in CalendarDays.RANGE } ?: return@mapNotNull null
+        fun put(stroke: InkStroke): List<MonthStroke> {
+            val at = stroke.points.firstOrNull() ?: return emptyList()
+            val day = dayAt(squares, at.x, at.y).takeIf { it in CalendarDays.RANGE } ?: return emptyList()
             val (made, page) = open(notes, day, firstWeekday, title); val sheet = MonthSheet.of(page.template)!!
             val square = day - squares.start; val place = day - sheet.start; val squeeze = squeezes[day] ?: squeeze(squares.ratio, 0f)
+            fun kept(point: InkPoint): InkPoint {
+                val x = point.x * 7 - square % 7; val y = (point.y * squares.weeks - square / 7) * squares.ratio / squeeze
+                return point.copy(x = MonthSheet.LEFT + (place % 7 + x) * MonthSheet.COLUMN, y = MonthSheet.TOP + place / 7 * MonthSheet.ROW + y * MonthSheet.COLUMN / MonthSheet.ASPECT)
+            }
+            fun off(point: InkPoint) = kept(point).let { it.x !in -.0001f..1.0001f || it.y !in -.0001f..1.0001f }
+            // What runs off its page (into another month, or past the end of weeks that began on another weekday) goes on as another stroke, on the days it is on.
+            if (stroke.points.any(::off)) {
+                val close = close(stroke.points, squares); val out = close.indexOfFirst(::off)
+                val next = if (out > 1 && close[out - 1].let { dayAt(squares, it.x, it.y) } != day) out - 1 else out
+                if (out > 0 && close[next].let { dayAt(squares, it.x, it.y) } != day) return put(stroke.copy(points = close.take(out))) + put(stroke.copy(id = newId(), points = close.drop(next)))
+            }
             val kept = stroke.copy(layerId = (page.layers.lastOrNull { it.visible && !it.locked } ?: page.layers.last()).id, width = stroke.width * 7 * MonthSheet.COLUMN,
-                color = if (squares.dark && stroke.color and 0xFFFFFF == LIGHT) (stroke.color and 0xFF000000.toInt()) or BLACK else stroke.color, points = stroke.points.map {
-                    val x = it.x * 7 - square % 7; val y = (it.y * squares.weeks - square / 7) * squares.ratio / squeeze
-                    it.copy(x = (MonthSheet.LEFT + (place % 7 + x) * MonthSheet.COLUMN).coerceIn(0f, 1f), y = (MonthSheet.TOP + place / 7 * MonthSheet.ROW + y * MonthSheet.COLUMN / MonthSheet.ASPECT).coerceIn(0f, 1f))
-                })
+                color = if (squares.dark && stroke.color and 0xFFFFFF == LIGHT) (stroke.color and 0xFF000000.toInt()) or BLACK else stroke.color, points = stroke.points.map { kept(it).let { point -> point.copy(x = point.x.coerceIn(0f, 1f), y = point.y.coerceIn(0f, 1f)) } })
             notes = put(made, page.id) { it + kept }
-            MonthStroke(page.id, day, kept, stroke, squeeze)
+            return listOf(MonthStroke(page.id, day, kept, stroke, squeeze, squares))
         }
+        val shown = before.filter { it.locked && it.kept.id !in left } + after.flatMap { stroke -> known[stroke.id]?.let(::listOf) ?: put(stroke) }
         return notes to shown
+    }
+
+    /** [points] with none further than a tenth of a square from the one before. */
+    private fun close(points: List<InkPoint>, squares: MonthSquares): List<InkPoint> = ArrayList<InkPoint>().apply {
+        for (point in points) {
+            val last = lastOrNull()
+            if (last != null) { val steps = (maxOf(kotlin.math.abs(point.x - last.x) * 7, kotlin.math.abs(point.y - last.y) * squares.weeks) * 10).toInt()
+                for (step in 1..steps) { val part = step / (steps + 1f); add(InkPoint(last.x + (point.x - last.x) * part, last.y + (point.y - last.y) * part, last.pressure + (point.pressure - last.pressure) * part, last.elapsedMillis + ((point.elapsedMillis - last.elapsedMillis) * part).toLong())) } }
+            add(point)
+        }
+    }
+
+    /** The change that turned page strokes [had] into [now] taken back from [strokes], which may have changed since. */
+    fun back(strokes: List<InkStroke>, had: List<InkStroke>, now: List<InkStroke>): List<InkStroke> {
+        val before = had.mapTo(HashSet()) { it.id }; val after = now.mapTo(HashSet()) { it.id }
+        val left = strokes.filterTo(ArrayList()) { it.id in before || it.id !in after }; val there = left.mapTo(HashSet()) { it.id }
+        had.forEachIndexed { index, stroke -> if (stroke.id !in after && stroke.id !in there) left.add(index.coerceAtMost(left.size), stroke) }
+        return left
     }
 
     /** The strokes of page [pageId] changed; the same notes when nothing did. */
@@ -131,7 +156,7 @@ object MonthInk {
     }
 
     private fun open(notebooks: List<Notebook>, day: Int, firstWeekday: Int, title: (Int) -> String): Pair<List<Notebook>, NotebookPage> {
-        sheet(notebooks, day)?.let { return notebooks to it.second }
+        sheets(notebooks, day).firstOrNull()?.let { return notebooks to it }
         val date = CalendarDays.date(day)
         val page = NotebookPage(template = MonthSheet(date.year, date.month, firstWeekday).id)
         return CalendarNotes.add(notebooks, date.year, page, title).first to page
