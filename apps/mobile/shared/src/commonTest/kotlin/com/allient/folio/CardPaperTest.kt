@@ -41,7 +41,8 @@ class CardPaperTest {
         val some = note.copy(pages = listOf(page.copy(strokes = CardPaper.rooms.dropLast(1).map { ink(.2f, it.top + .02f) })))
         assertEquals(page.id, CardPaper.next(some, "My cards", "").second.id)
         val full = note.copy(pages = listOf(page.copy(strokes = CardPaper.rooms.map { ink(.2f, it.top + .02f) })))
-        val (longer, added) = CardPaper.next(full, "My cards", "")
+        val (longer, added) = CardPaper.next(full.copy(pages = full.pages.map { it.copy(paperColor = "beige") }), "My cards", "dark")
+        assertEquals("beige", added.paperColor)
         assertNotEquals(page.id, added.id); assertEquals(listOf(page.id, added.id), longer.pages.map { it.id })
     }
 

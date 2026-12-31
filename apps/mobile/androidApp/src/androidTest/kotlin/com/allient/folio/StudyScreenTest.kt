@@ -56,14 +56,14 @@ class StudyScreenTest : WebPanelScreen() {
                 val at = IntArray(2); var width = 0; var height = 0
                 screen.onActivity { val page = pagesOf(it).first(); page.getLocationOnScreen(at); width = page.width; height = page.height }
                 val room = CardPaper.rooms[0]
-                fun write(y: Float) = drag(at[0] + width * .2f to at[1] + height * y, at[0] + width * .5f to at[1] + height * (y + .01f))
+                fun write(y: Float) = write(at[0] + width * .2f to at[1] + height * y, at[0] + width * .5f to at[1] + height * (y + .01f))
                 write(room.top + .03f); write(room.line + .05f)
                 await("one card is ready") { words("1 card ready") != null }
                 tap("study-paper-done"); await("it was made") { words("1 card made") != null }
                 // Another one, and out without a word.
                 val second = CardPaper.rooms[1]; write(second.top + .03f); write(second.line + .05f)
                 await("the next is ready") { words("1 card ready") != null }
-                tap("action-back-to-notebooks"); await("Study") { node("study-review") != null }; Thread.sleep(1500)
+                tap("action-back-to-notebooks"); await("both are cards") { words("2 cards · 2 to review") != null }; Thread.sleep(1500)
             }
             val made = storage.load().single { it.id !in known && it.id != id }
             assertEquals(2, made.pages.single().blocks.count { it.kind == InkBlock.Cover })

@@ -90,7 +90,8 @@ The Text box editor's **Symbols** row has sets (`SymbolSets`): arrows and marks,
 ## Flashcards (spaced repetition)
 
 Every study cover is a card. The question is the page with that part hidden, and the answer is the part itself. Two ways to make cards:
-- draw covers with **Study → Make cards**;
+- write them by hand: **Study → Make cards → Write new cards** opens **My cards** on the paper **Study cards** (`CardPaper`, shared, template `study-cards`): four cards, each with room for a question and, under a dashed line, its answer. Folio covers every written answer on **Done** or on leaving the notebook, so nothing has to be drawn. The paper is also on the **Learn** shelf and works in any notebook. A cover taken off comes back while its answer is there; erase the answer to delete the card;
+- **Study → Make cards** in a note: a tap covers the answer under it (a text, or the line of writing: `StudyCovers.around`), a drag covers any part, and a tap on a cover without a review takes it off;
 - lasso some ink and choose **More → Make a flashcard** (`InkCanvasView.coverSelection`).
 
 **The Study screen** has three tabs.
@@ -98,13 +99,13 @@ Every study cover is a card. The question is the page with that part hidden, and
 - **Cards** shows which notes the cards come from. A tap opens the note, where cards are made and deleted. The switch leaves its cards out of the review, the daily reminder and the widget; the cards stay in the note. **Make cards** asks for a note and opens it ready to cover the answers.
 - **Exams** gives a folder a date and shows how many of its cards you know. Its button reviews only the cards of that folder, or makes the first ones from its notes. Folders show as a tree, and **New folder** makes one there.
 
-**How it works** explains all this in six short pages. It shows once by itself the first time Study is opened (`guide-seen` in the `study` preferences), and stays at hand at the top of Study and in a notebook's Study panel.
+**How it works** explains all this in six short pages. It never opens by itself: a first visit offers the example instead, and the pages wait at the top of Study and in a notebook's Study panel.
 
 **The example.** A new install has a notebook, **The universe**, made in the app's language (`StudyExample`, shared; `studyExample` in `StudySession.kt`). Its first page has six cards, the first of them on a drawing of the Solar System, its second one answers to cover oneself and its third an exercise that went wrong. Where it is not there yet, **Try the example** on Today and on every page of **How it works** makes it. It asks the six cards at once and then leads to the second page, ready to cover. Going through it again makes only its first page's cards new. It is an ordinary notebook and can be deleted; `example` in the `study` preferences knows which one it is.
 
 After covering, a bar over the page says how many cards were made and **Review now** asks them (`CardsMadeBar`); it leaves with the next stroke, the page or its ×.
 
-**Reviewing.** The library's **Study** screen asks the due cards of every notebook (`ReviewScreen.kt`): one card at a time, shown as its own page zoomed to the covered part, with "1 of 11" and one way out. In a notebook, the Study panel starts with the cards that are due there today. The pencil at the top opens a sheet beside the card to answer by hand before seeing the answer; that sheet is not kept (`CardAndPaper`).
+**Reviewing.** A card from card paper is asked alone, with a sheet under it (beside it when the screen is wide) to write the answer by hand; the pencil at the top turns the sheet on or off for every card. **Forgot** and **Good** stand out, **Hard** and **Easy** are quiet. The end says when the next cards come and offers the daily reminder while it is off. The library's **Study** screen asks the due cards of every notebook (`ReviewScreen.kt`): one card at a time, shown as its own page zoomed to the covered part, with "1 of 11" and one way out. In a notebook, the Study panel starts with the cards that are due there today. The pencil at the top opens a sheet beside the card to answer by hand before seeing the answer; that sheet is not kept (`CardAndPaper`).
 - It asks each due card in page order, overdue cards first and new ones after.
 - It turns to the card's page and marks the asked cover in the warm accent (`CoverAsked`).
 - After **Show answer** (or a tap on the cover), the reader rates the card Forgot, Hard, Good or Easy. Each button says when Folio asks the card again.

@@ -69,7 +69,9 @@ object CardPaper {
     fun next(note: Notebook?, title: String, paper: String, folderId: String? = null): Pair<Notebook, NotebookPage> {
         val blank = NotebookPage(template = ID, paperColor = paper)
         if (note == null) return Notebook(title = title, folderId = folderId, pages = listOf(blank)) to blank
-        note.pages.lastOrNull { it.template == ID }?.takeIf(::hasRoom)?.let { return note to it }
-        return note.copy(pages = note.pages + blank) to blank
+        val last = note.pages.lastOrNull { it.template == ID }
+        if (last != null && hasRoom(last)) return note to last
+        // The next page is like the one before, whatever the theme is now.
+        return (last?.blankLike() ?: blank).let { note.copy(pages = note.pages + it) to it }
     }
 }
