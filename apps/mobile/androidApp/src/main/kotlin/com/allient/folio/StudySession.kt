@@ -111,13 +111,22 @@ internal data class CardView(val pageWidth: Float, val pageHeight: Float, val le
  * never runs out inside it; an infinite canvas has no edges to keep to.
  */
 internal fun cardView(cover: InkBlock, width: Float, height: Float, pageRatio: Float, infinite: Boolean, maxZoom: Float): CardView {
-    val zoom = (.44f / cover.width.coerceAtLeast(.02f)).coerceIn(if (infinite) .1f else 1f, if (infinite) maxOf(4f, maxZoom) else maxZoom)
+    // On a page every card has the same size, unless its cover would not fit; on a canvas things have any size.
+    val zoom = if (infinite) (.44f / cover.width.coerceAtLeast(.02f)).coerceIn(.1f, maxOf(4f, maxZoom)) else (.8f / cover.width.coerceAtLeast(.02f)).coerceIn(1f, maxZoom)
     val pageWidth = width * zoom; val pageHeight = pageWidth * pageRatio
-    val left = (cover.x + cover.width / 2) * pageWidth - width / 2
+    // What is asked usually starts at the left of its answer, so that side is never cut close.
+    val centred = (cover.x + cover.width / 2) * pageWidth - width / 2
+    val left = if (infinite) centred else minOf(centred, (cover.x - .06f) * pageWidth)
     val top = (cover.y + cover.height / 2) * pageHeight - height / 2
     return if (infinite) CardView(pageWidth, pageHeight, left, top)
         else CardView(pageWidth, pageHeight, left.coerceIn(0f, maxOf(0f, pageWidth - width)), if (pageHeight <= height) (pageHeight - height) / 2 else top.coerceIn(0f, pageHeight - height))
 }
+
+/**
+ * How far a card's page is enlarged at most: as wide as a tablet shows it, so words can be read on a phone. The size of
+ * a cover must not change it much, or every card jumps and a small cover pushes its own question off the screen.
+ */
+internal fun cardZoom(boxDp: Float): Float = (600f / boxDp.coerceAtLeast(1f)).coerceAtMost(1.6f).let { if (it < 1.15f) 1f else it }
 
 /** The part of [page] behind a card, drawn off the main thread; null until it is ready. */
 @Composable
@@ -151,9 +160,12 @@ internal fun CardPreview(notebook: Notebook, today: Int, modifier: Modifier) {
     val picture = rememberCardPicture(page, view, box)
     Canvas(modifier.onSizeChanged { box = it }) {
         drawIntoCanvas { canvas -> picture?.let { canvas.nativeCanvas.drawBitmap(it, 0f, 0f, null) } }
-        if (picture != null && view != null) drawCardCovers(page, asked.id, view, 1f)
+        if (picture != null && view != null) drawCardCovers(page, asked.id, view, 1f, cardPaper(notebook, page))
     }
 }
+
+/** The paper a card lies on. */
+internal fun cardPaper(note: Notebook, page: NotebookPage) = androidx.compose.ui.graphics.Color(PagePaper.argb(if (note.infiniteCanvas) InfinitePaper.parse(page.template)?.color.orEmpty() else page.paperColor))
 
 /** Height over width of this notebook's pages. */
 internal val Notebook.pageRatio: Float get() = widePageAspect ?: 1.6f
@@ -186,7 +198,7 @@ internal fun beforeNewExams(notebooks: List<Notebook>, before: List<com.allient.
 internal fun studyExample(context: Context, resources: android.content.res.Resources, dark: Boolean): Notebook {
     fun text(id: Int) = resources.getString(id)
     fun asked(questions: Int, answers: Int) = resources.getStringArray(questions).zip(resources.getStringArray(answers))
-    val words = StudyExample.Words(text(R.string.study_example_title), text(R.string.study_example_title), asked(R.array.study_example_questions, R.array.study_example_answers), text(R.string.study_example_planet),
+    val words = StudyExample.Words(text(R.string.study_example_title), text(R.string.study_example_title), asked(R.array.study_example_questions, R.array.study_example_answers), text(R.string.study_example_planet_question), text(R.string.study_example_planet),
         text(R.string.study_example_turn), resources.getString(R.string.study_example_turn_hint, text(R.string.study_example_try)), asked(R.array.study_example_turn_questions, R.array.study_example_turn_answers),
         text(R.string.study_example_wrong), resources.getString(R.string.study_example_wrong_hint, text(R.string.editor_rail_study), text(R.string.mistake_save)),
         text(R.string.study_example_exercise), text(R.string.study_example_answer), text(R.string.study_example_solution))

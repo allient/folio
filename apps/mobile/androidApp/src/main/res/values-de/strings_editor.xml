@@ -499,10 +499,10 @@
     <string name="review_hard">Schwer</string>
     <string name="review_good">Gut</string>
     <string name="review_easy">Leicht</string>
-    <string name="review_soon">Gleich</string>
+    <string name="review_soon">heute</string>
     <plurals name="review_days">
-        <item quantity="one">%d Tag</item>
-        <item quantity="other">%d Tage</item>
+        <item quantity="one">in %d Tag</item>
+        <item quantity="other">in %d Tagen</item>
     </plurals>
     <string name="editor_study_review">Karteikarten wiederholen</string>
     <plurals name="editor_study_review_detail">

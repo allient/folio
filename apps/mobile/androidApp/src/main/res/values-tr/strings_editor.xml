@@ -499,10 +499,10 @@
     <string name="review_hard">Zor</string>
     <string name="review_good">İyi</string>
     <string name="review_easy">Kolay</string>
-    <string name="review_soon">Birazdan</string>
+    <string name="review_soon">bugün</string>
     <plurals name="review_days">
-        <item quantity="one">%d gün</item>
-        <item quantity="other">%d gün</item>
+        <item quantity="one">%d gün sonra</item>
+        <item quantity="other">%d gün sonra</item>
     </plurals>
     <string name="editor_study_review">Çalışma kartlarını tekrar et</string>
     <plurals name="editor_study_review_detail">

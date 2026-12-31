@@ -16,6 +16,7 @@
         <item>La Voie lactée</item>
         <item>Environ 13,8 milliards d’années</item>
     </string-array>
+    <string name="study_example_planet_question">Quelle est la troisième planète à partir du Soleil ?</string>
     <string name="study_example_planet">Terre</string>
     <string name="study_example_turn">À vous</string>
     <string name="study_example_turn_hint">Faites glisser sur chaque réponse pour la cacher. Puis touchez %1$s.</string>
@@ -38,4 +39,5 @@
     <string name="study_example_ask">Qu’y a-t-il sous la partie jaune ?</string>
     <string name="study_example_remembered">Le saviez-vous ?</string>
     <string name="study_example_make">À vous de faire une carte</string>
+    <string name="review_comes_back">Folio vous la repose :</string>
 </resources>

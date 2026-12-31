@@ -16,6 +16,7 @@
         <item>मिल्की वे</item>
         <item>लगभग 13.8 अरब वर्ष</item>
     </string-array>
+    <string name="study_example_planet_question">सूर्य से तीसरा ग्रह कौन-सा है?</string>
     <string name="study_example_planet">पृथ्वी</string>
     <string name="study_example_turn">अब आपकी बारी</string>
     <string name="study_example_turn_hint">हर उत्तर को ढकने के लिए उस पर खींचें। फिर %1$s पर टैप करें।</string>
@@ -38,4 +39,5 @@
     <string name="study_example_ask">पीले हिस्से के नीचे क्या है?</string>
     <string name="study_example_remembered">क्या आपको पता था?</string>
     <string name="study_example_make">अब खुद एक कार्ड बनाएँ</string>
+    <string name="review_comes_back">Folio आपसे फिर पूछेगा:</string>
 </resources>

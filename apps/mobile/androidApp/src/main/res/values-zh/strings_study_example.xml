@@ -16,6 +16,7 @@
         <item>银河系</item>
         <item>约 138 亿年</item>
     </string-array>
+    <string name="study_example_planet_question">离太阳第三近的行星是哪颗？</string>
     <string name="study_example_planet">地球</string>
     <string name="study_example_turn">轮到你了</string>
     <string name="study_example_turn_hint">在每个答案上拖动，把它盖住。然后点按“%1$s”。</string>
@@ -38,4 +39,5 @@
     <string name="study_example_ask">黄色部分下面是什么？</string>
     <string name="study_example_remembered">你答对了吗？</string>
     <string name="study_example_make">现在自己做一张卡片</string>
+    <string name="review_comes_back">Folio 会再次问你：</string>
 </resources>

@@ -16,6 +16,7 @@
         <item>The Milky Way</item>
         <item>About 13.8 billion years</item>
     </string-array>
+    <string name="study_example_planet_question">Which is the third planet from the Sun?</string>
     <string name="study_example_planet">Earth</string>
     <string name="study_example_turn">Your turn</string>
     <string name="study_example_turn_hint">Drag over each answer to cover it. Then tap %1$s.</string>
@@ -38,4 +39,5 @@
     <string name="study_example_ask">What is under the yellow part?</string>
     <string name="study_example_remembered">Did you know it?</string>
     <string name="study_example_make">Now make a card yourself</string>
+    <string name="review_comes_back">Folio asks you again:</string>
 </resources>

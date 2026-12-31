@@ -16,6 +16,7 @@
         <item>Via Láctea</item>
         <item>Cerca de 13,8 bilhões de anos</item>
     </string-array>
+    <string name="study_example_planet_question">Qual é o terceiro planeta a partir do Sol?</string>
     <string name="study_example_planet">Terra</string>
     <string name="study_example_turn">Sua vez</string>
     <string name="study_example_turn_hint">Arraste sobre cada resposta para cobri-la. Depois toque em %1$s.</string>
@@ -38,4 +39,5 @@
     <string name="study_example_ask">O que há sob a parte amarela?</string>
     <string name="study_example_remembered">Você sabia?</string>
     <string name="study_example_make">Agora faça você um cartão</string>
+    <string name="review_comes_back">O Folio pergunta de novo:</string>
 </resources>

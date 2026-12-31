@@ -7,7 +7,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class StudyExampleTest {
-    private val words = StudyExample.Words("The universe", "The universe", List(5) { "Question $it" to "Answer $it" }, "Earth", "Your turn", "Hint", List(3) { "More $it" to "Answer $it" },
+    private val words = StudyExample.Words("The universe", "The universe", List(5) { "Question $it" to "Answer $it" }, "Which one", "Earth", "Your turn", "Hint", List(3) { "More $it" to "Answer $it" },
         "Gone wrong", "Hint", "Exercise", "2", "4")
 
     @Test fun itsAnswersAreCardsAndTheSecondPageWaitsForThePerson() {

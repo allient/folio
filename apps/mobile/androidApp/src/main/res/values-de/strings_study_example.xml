@@ -16,6 +16,7 @@
         <item>Die Milchstraße</item>
         <item>Etwa 13,8 Milliarden Jahre</item>
     </string-array>
+    <string name="study_example_planet_question">Welcher ist der dritte Planet von der Sonne aus?</string>
     <string name="study_example_planet">Erde</string>
     <string name="study_example_turn">Jetzt du</string>
     <string name="study_example_turn_hint">Ziehe über jede Antwort, um sie abzudecken. Tippe dann auf %1$s.</string>
@@ -38,4 +39,5 @@
     <string name="study_example_ask">Was ist unter dem gelben Teil?</string>
     <string name="study_example_remembered">Hast du es gewusst?</string>
     <string name="study_example_make">Jetzt selbst eine Karte machen</string>
+    <string name="review_comes_back">Folio fragt dich wieder:</string>
 </resources>

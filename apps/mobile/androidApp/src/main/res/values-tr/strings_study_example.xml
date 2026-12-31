@@ -16,6 +16,7 @@
         <item>Samanyolu</item>
         <item>Yaklaşık 13,8 milyar yaşında</item>
     </string-array>
+    <string name="study_example_planet_question">Güneş’e en yakın üçüncü gezegen hangisi?</string>
     <string name="study_example_planet">Dünya</string>
     <string name="study_example_turn">Sıra sizde</string>
     <string name="study_example_turn_hint">Kapatmak için her yanıtın üzerinde sürükleyin. Sonra %1$s düğmesine dokunun.</string>
@@ -38,4 +39,5 @@
     <string name="study_example_ask">Sarı bölümün altında ne var?</string>
     <string name="study_example_remembered">Bildiniz mi?</string>
     <string name="study_example_make">Şimdi kendiniz bir kart yapın</string>
+    <string name="review_comes_back">Folio size yeniden sorar:</string>
 </resources>

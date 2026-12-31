@@ -16,6 +16,7 @@
         <item>La Vía Láctea</item>
         <item>Unos 13 800 millones de años</item>
     </string-array>
+    <string name="study_example_planet_question">¿Cuál es el tercer planeta desde el Sol?</string>
     <string name="study_example_planet">Tierra</string>
     <string name="study_example_turn">Ahora tú</string>
     <string name="study_example_turn_hint">Arrastra sobre cada respuesta para taparla. Luego toca %1$s.</string>
@@ -38,4 +39,5 @@
     <string name="study_example_ask">¿Qué hay bajo la parte amarilla?</string>
     <string name="study_example_remembered">¿Lo sabías?</string>
     <string name="study_example_make">Ahora haz tú una tarjeta</string>
+    <string name="review_comes_back">Folio te la vuelve a preguntar:</string>
 </resources>

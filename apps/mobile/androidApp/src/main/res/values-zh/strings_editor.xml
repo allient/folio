@@ -492,9 +492,9 @@
     <string name="review_hard">困难</string>
     <string name="review_good">良好</string>
     <string name="review_easy">简单</string>
-    <string name="review_soon">稍后</string>
+    <string name="review_soon">今天</string>
     <plurals name="review_days">
-        <item quantity="other">%d 天</item>
+        <item quantity="other">%d 天后</item>
     </plurals>
     <string name="editor_study_review">复习卡片</string>
     <plurals name="editor_study_review_detail">

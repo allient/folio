@@ -52,6 +52,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -77,19 +79,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.allient.folio.SpacedRepetition.Grade
 
-/** Other hidden parts of a card's page: there, but not what is asked. */
-private val OtherCover = Color(0xFFB4BDBF)
-private const val CARD_MAX_ZOOM_WIDE = 1.35f
-private const val CARD_MAX_ZOOM_PHONE = 1.9f
+/** Other hidden parts of a card's page: there, but not what is asked, so they stay close to the paper. */
+private fun otherCover(paper: Color) = lerp(paper, if (paper.luminance() < .4f) Color.White else Color.Black, .1f)
 
 /** Draws the covers of [page] over its picture: the asked one in marker yellow, [asked] opaque, and the rest in grey. */
-internal fun DrawScope.drawCardCovers(page: NotebookPage, asked: String, view: CardView, opacity: Float) {
-    val hidden = page.layers.filterNot { it.visible }.map { it.id }.toSet()
+internal fun DrawScope.drawCardCovers(page: NotebookPage, asked: String, view: CardView, opacity: Float, paper: Color) {
+    val hidden = page.layers.filterNot { it.visible }.map { it.id }.toSet(); val others = otherCover(paper)
     page.blocks.filter { it.kind == InkBlock.Cover && (it.layerId !in hidden || it.id == asked) }.sortedBy { it.id == asked }.forEach { cover ->
         val at = Offset(cover.x * view.pageWidth - view.left, cover.y * view.pageHeight - view.top)
         val size = Size(cover.width * view.pageWidth, cover.height * view.pageHeight)
         val corner = CornerRadius(minOf(4.dp.toPx(), size.minDimension / 4))
-        if (cover.id != asked) drawRoundRect(OtherCover, at, size, corner)
+        if (cover.id != asked) drawRoundRect(others, at, size, corner)
         else {
             if (opacity > 0f) drawRoundRect(FolioColors.Marker.copy(alpha = opacity), at, size, corner)
             if (opacity < 1f) drawRoundRect(FolioColors.Marker, at, size, corner, style = Stroke(3.dp.toPx()))
@@ -201,11 +201,13 @@ internal fun ReviewScreen(
                         val found = find(shownCard)
                         if (found != null) BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                             val cardWidth = if (wide) minOf(maxWidth, 920.dp, maxHeight * 1.5f) else maxWidth
-                            Card(found.first, found.second, found.third, revealed = shown && number == asked, wide, onShow = { shown = true },
+                            Card(found.first, found.second, found.third, revealed = shown && number == asked, onShow = { shown = true },
                                 Modifier.width(cardWidth).fillMaxHeight())
                         }
                     } }
                     Text(stringResource(if (shown) R.string.study_example_remembered else R.string.study_example_ask), Modifier.padding(top = 18.dp).testTag("review-prompt"), color = FolioColors.Ink, fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    // What the days on the buttons mean. The line keeps its room, so the card stays where it is when the answer shows.
+                    Text(if (shown) stringResource(R.string.review_comes_back) else "", Modifier.padding(top = 2.dp), color = FolioColors.Muted, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1)
                     Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = if (wide) 32.dp else 20.dp).height(68.dp), contentAlignment = Alignment.Center) {
                         if (!shown) Row(Modifier.height(60.dp).widthIn(min = 176.dp).clickable(role = Role.Button) { shown = true }.background(MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp)).padding(horizontal = 24.dp).testTag("review-show"),
                             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -232,21 +234,22 @@ private fun QuietAction(icon: androidx.compose.ui.graphics.vector.ImageVector, l
 
 /** The sheet: the page around the asked part. A tap anywhere lifts the marker off it. */
 @Composable
-private fun Card(note: Notebook, page: NotebookPage, cover: InkBlock, revealed: Boolean, wide: Boolean, onShow: () -> Unit, modifier: Modifier) {
+private fun Card(note: Notebook, page: NotebookPage, cover: InkBlock, revealed: Boolean, onShow: () -> Unit, modifier: Modifier) {
     var box by remember { mutableStateOf(IntSize.Zero) }
     val place = InkBlock(id = cover.id, kind = cover.kind, x = cover.x, y = cover.y, width = cover.width, height = cover.height)
-    val view = remember(place, box, note.pageRatio) { if (box.width == 0) null else cardView(cover, box.width.toFloat(), box.height.toFloat(), note.pageRatio, note.infiniteCanvas, if (wide) CARD_MAX_ZOOM_WIDE else CARD_MAX_ZOOM_PHONE) }
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
+    val view = remember(place, box, note.pageRatio, density) { if (box.width == 0) null else cardView(cover, box.width.toFloat(), box.height.toFloat(), note.pageRatio, note.infiniteCanvas, cardZoom(box.width / density)) }
     val picture = rememberCardPicture(page, view, box)
     val hiding = remember(cover.id) { Animatable(if (revealed) 0f else 1f) }
     LaunchedEffect(revealed) { hiding.animateTo(if (revealed) 0f else 1f, tween(if (revealed) 220 else 120)) }
-    val paper = Color(PagePaper.argb(if (note.infiniteCanvas) InfinitePaper.parse(page.template)?.color.orEmpty() else page.paperColor))
+    val paper = cardPaper(note, page)
     val description = stringResource(if (revealed) R.string.review_card_shown else R.string.review_card_hidden)
     Canvas(modifier.shadow(14.dp, RoundedCornerShape(4.dp), clip = false, ambientColor = FolioColors.Scrim.copy(alpha = .5f), spotColor = FolioColors.Scrim.copy(alpha = .5f))
         .clip(RoundedCornerShape(4.dp)).background(paper).clickable(remember { MutableInteractionSource() }, indication = null, enabled = !revealed, onClick = onShow)
         .onSizeChanged { box = it }.testTag("review-card").semantics { contentDescription = description; liveRegion = LiveRegionMode.Polite }) {
         if (picture != null && view != null) {
             drawIntoCanvas { it.nativeCanvas.drawBitmap(picture, 0f, 0f, null) }
-            drawCardCovers(page, cover.id, view, hiding.value)
+            drawCardCovers(page, cover.id, view, hiding.value, paper)
         }
     }
 }

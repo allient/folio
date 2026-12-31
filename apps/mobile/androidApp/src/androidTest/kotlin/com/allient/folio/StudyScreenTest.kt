@@ -70,6 +70,12 @@ class StudyScreenTest : WebPanelScreen() {
         }
     }
 
+    @Test fun aSmallCoverDoesNotPushItsPageOffTheCard() {
+        fun shown(width: Float, dp: Float) = cardView(InkBlock(kind = InkBlock.Cover, x = .3f, y = .2f, width = width, height = .04f), dp, dp * 1.4f, 1.6f, false, cardZoom(dp)).pageWidth / dp
+        for (dp in listOf(380f, 560f, 900f)) assertEquals("Cards of one page are as large ($dp dp)", shown(.4f, dp), shown(.05f, dp), .001f)
+        assertEquals(1.6f, shown(.05f, 360f), .01f); assertEquals(1f, shown(.05f, 560f), 0f); assertEquals(1f, shown(.05f, 900f), 0f)
+    }
+
     @Test fun theExampleIsAnsweredAndLeadsToACardOfOnesOwn() {
         instrumentation.runOnMainSync { study.markGuide(true) }
         val storage = NotebookStorage(context)

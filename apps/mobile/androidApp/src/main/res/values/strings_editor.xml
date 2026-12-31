@@ -499,10 +499,10 @@
     <string name="review_hard">Hard</string>
     <string name="review_good">Good</string>
     <string name="review_easy">Easy</string>
-    <string name="review_soon">Soon</string>
+    <string name="review_soon">today</string>
     <plurals name="review_days">
-        <item quantity="one">%d day</item>
-        <item quantity="other">%d days</item>
+        <item quantity="one">in %d day</item>
+        <item quantity="other">in %d days</item>
     </plurals>
     <string name="editor_study_review">Review flashcards</string>
     <plurals name="editor_study_review_detail">

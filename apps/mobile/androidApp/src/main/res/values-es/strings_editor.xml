@@ -506,11 +506,11 @@
     <string name="review_hard">Difícil</string>
     <string name="review_good">Bien</string>
     <string name="review_easy">Fácil</string>
-    <string name="review_soon">Pronto</string>
+    <string name="review_soon">hoy</string>
     <plurals name="review_days">
-        <item quantity="one">%d día</item>
-        <item quantity="many">%d días</item>
-        <item quantity="other">%d días</item>
+        <item quantity="one">en %d día</item>
+        <item quantity="many">en %d días</item>
+        <item quantity="other">en %d días</item>
     </plurals>
     <string name="editor_study_review">Repasar tarjetas</string>
     <plurals name="editor_study_review_detail">

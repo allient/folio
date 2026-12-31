@@ -499,10 +499,10 @@
     <string name="review_hard">कठिन</string>
     <string name="review_good">ठीक</string>
     <string name="review_easy">आसान</string>
-    <string name="review_soon">जल्द</string>
+    <string name="review_soon">आज</string>
     <plurals name="review_days">
-        <item quantity="one">%d दिन</item>
-        <item quantity="other">%d दिन</item>
+        <item quantity="one">%d दिन में</item>
+        <item quantity="other">%d दिन में</item>
     </plurals>
     <string name="editor_study_review">फ़्लैशकार्ड दोहराएँ</string>
     <plurals name="editor_study_review_detail">
