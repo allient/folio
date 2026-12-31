@@ -135,7 +135,7 @@ private fun WholePanel(state: AssistantState, pad: Dp) = Column(Modifier.fillMax
 private fun Beginning(state: AssistantState, modifier: Modifier) = LazyColumn(modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically), contentPadding = PaddingValues(vertical = 12.dp)) {
     val ideas = when { state.forCards -> emptyList()
         state.desk.book != null -> listOf(R.string.chat_idea_explain, R.string.chat_idea_cards, R.string.chat_idea_summary)
-        state.desk.open?.page?.invoke()?.let { it.strokes.isNotEmpty() || it.texts.isNotEmpty() || it.images.isNotEmpty() || it.blocks.isNotEmpty() } == true -> listOf(R.string.chat_idea_cards, R.string.chat_idea_chart, R.string.chat_idea_explain)
+        state.desk.open?.look?.invoke()?.let { it.strokes.isNotEmpty() || it.texts.isNotEmpty() || it.images.isNotEmpty() || it.blocks.isNotEmpty() } == true -> listOf(R.string.chat_idea_cards, R.string.chat_idea_chart, R.string.chat_idea_explain)
         else -> listOf(R.string.chat_idea_topic, R.string.chat_idea_plan) }
     items(ideas) { idea ->
         val text = stringResource(idea)
@@ -192,7 +192,7 @@ private fun DoneRow(state: AssistantState, entry: ChatEntry.Done) = Row(Modifier
     InkSymbol(InkIcon.Check, Modifier.size(18.dp), MaterialTheme.colorScheme.primary)
     Text(if (entry.taken) stringResource(R.string.chat_done_undo) else entry.text, Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 8.dp), color = ChromeInk, fontSize = 14.sp)
     when (val offer = entry.offer) {
-        is AssistantOffer.Undo -> if (!entry.taken && state.canUndo(offer)) TextButton({ state.take(entry) }, Modifier.testTag("chat-undo")) { Text(stringResource(R.string.chat_undo)) }
+        is AssistantOffer.Undo -> if (!entry.taken && state.working == null && state.canUndo(offer)) TextButton({ state.take(entry) }, Modifier.testTag("chat-undo")) { Text(stringResource(R.string.chat_undo)) }
         is AssistantOffer.Open -> if (state.desk.show != null || state.isOpen(offer)) TextButton({ state.take(entry) }, Modifier.testTag("chat-open")) { Text(stringResource(if (state.isOpen(offer)) R.string.chat_review else R.string.chat_open)) }
         AssistantOffer.Leave, null -> Unit
     }

@@ -10,7 +10,7 @@ Engineering guide for Folio, for human contributors and coding agents. Read it b
 | Platforms | **Android only** (phones and tablets). iOS is planned; shared code must stay iOS-compatible |
 | Application ID / package | `com.allient.folio` (release). Debug builds are **`com.allient.folio.dev`**, named "Folio Dev", and install next to the store app |
 | Store title | `Folio: Notes & PDF Reader` (Google Play allows 30 characters) |
-| Privacy | Content never leaves the device, except into an export or a backup or sync folder the user chose, or to a browser or computer they confirmed on the same network. No account or ads. Anonymous usage statistics via Google Analytics (`AppAnalytics`), on by default with an off switch; consent first in EU/EEA, UK and CH. Runtime permissions: `RECORD_AUDIO`, `POST_NOTIFICATIONS` asked for the study reminder only, and on Android 17+ `ACCESS_LOCAL_NETWORK`, asked only on **Show on a computer** |
+| Privacy | Content never leaves the device, except into an export or a backup or sync folder the user chose, or to a browser or computer they confirmed on the same network, or, when they ask **Ask Folio**, to the AI service they chose with their own key. No account or ads. Anonymous usage statistics via Google Analytics (`AppAnalytics`), on by default with an off switch; consent first in EU/EEA, UK and CH. Runtime permissions: `RECORD_AUDIO`, `POST_NOTIFICATIONS` asked for the study reminder only, and on Android 17+ `ACCESS_LOCAL_NETWORK`, asked only on **Show on a computer** |
 | Reference devices | Android tablet emulator (API 36, 1200×1920), XPPen MagicNotePad MNP1095 (Android 14), phone-size emulator (~411 dp wide) |
 | License | Apache 2.0 |
 
@@ -61,6 +61,7 @@ Key Android files (`apps/mobile/androidApp/src/main/kotlin/com/allient/folio/`):
 | `LiveBoardActivity.kt`, `PressureFilteringWebView.kt`, `PenPressureMapper.kt`, `LiveBoardStore.kt` | Live boards: Excalidraw in a WebView with Folio's pen filter, boards on disk (see `docs/features/live-boards.md`) |
 | `StudyReminder.kt` | Daily reminder and home screen widget; both read only the `StudySummary` the library writes |
 | `DocumentScan.kt`, `AnkiImport.kt` | Paper scanner of Play services; Anki decks as notebooks of flashcards |
+| `AssistantStore.kt`, `AssistantHttp.kt`, `AssistantTools.kt`, `AssistantState.kt`, `AssistantPanel.kt`, `AssistantSettings.kt`, `AssistantEditor.kt` | **Ask Folio**, the assistant with the person's own API key; its core (loop, formats, layout) is in `shared/.../assistant/`. The key goes only to the address it was given for, never into a log, report, backup or message. The conversation is append-only and tool results are cut before they are first sent (cache, and Claude's thinking blocks). A tool changes the open page or adds, offers its undo, checks that the page is still the one it worked on, and is never irreversible; none may send anything anywhere. The pen is the first way to ask. Tests use `FakeAssistant`, never a real service. See `docs/features/assistant.md` |
 | `ReadAloud.kt`, `LectureText.kt` | Books read aloud with offline voices; recordings to text with ML Kit's on-device speech |
 | `AppLock.kt`, `SealedBackup.kt` | `FolioApplication`, the app lock over every activity; password-protected files and their key (`BackupPassword`) |
 | `NoteAssist.kt`, `WebPanel.kt`, `NoteWebView.kt`, `WebPictures.kt`, `InkSpelling.kt`, `SpellChecker.kt`, `SpellingMarks.kt` | The web beside a note and Check spelling (see `docs/features/web-and-spelling.md`) |
@@ -301,6 +302,7 @@ Sources: [`docs/`](docs). Each file needs a `title` in its frontmatter; the webs
 | `roadmap/desktop-app.md` | Desktop app (Mac, Windows): how it works, its installers and signing, and the plan it came from (not on the website) |
 | `roadmap/ink-tiles.md` | Ink tiles, a possible future feature: what they are, design, where they help, risks |
 | `features/handwriting.md` | Convert to text: language detection, lines, handwritten fonts |
+| `features/assistant.md` | Ask Folio: use, tools, what leaves the device, how it spends few tokens, limits |
 | `features/web-and-spelling.md` | The web beside a note (mini browser, its security rules) and Check spelling: use, how it works, what it can catch, limits |
 | `features/show-in-a-browser.md` | FolioDrop: notes live in a browser on the same network: use, how it works, security, limits |
 | `features/folder-sync.md` | Sync folder: notes in step between devices through Syncthing: use, rules, limits, how it works |

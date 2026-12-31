@@ -31,6 +31,8 @@ internal class AssistantDesk(val repository: NotebookViewModel?, val open: OpenN
         val note: () -> Notebook,
         /** The page as it is on the screen, with the ink written a moment ago. */
         val page: () -> NotebookPage,
+        /** The same without ending the stroke being written: for the screen, and for waiting. */
+        val look: () -> NotebookPage,
         val aspect: () -> Float,
         val apply: (NotebookPage) -> Unit,
         /** Puts [pages] after the open one and turns to the first of them. */
@@ -240,16 +242,19 @@ internal class AssistantTools(private val context: Context, private val resource
             return if (opened(note.id)) ToolAnswer("\"${note.title}\" is open", done = text(R.string.chat_done_opened, note.title)) else ToolAnswer.failed("It did not open")
         }
         if (page == null) return ToolAnswer.failed("Which page?")
-        desk.open?.let { open -> if (page - 1 !in open.note().pages.indices) return ToolAnswer.failed("The note has ${open.note().pages.size} pages"); open.turn(page - 1); return ToolAnswer("Page $page is open", done = text(R.string.chat_done_page, page)) }
+        desk.open?.let { open -> if (page - 1 !in open.note().pages.indices) return ToolAnswer.failed("The note has ${open.note().pages.size} pages"); val to = open.note().pages[page - 1].id; open.turn(page - 1)
+            return if (settled { open.look().id == to }) ToolAnswer("Page $page is open", done = text(R.string.chat_done_page, page)) else ToolAnswer.failed("The page did not open") }
         if (book != null) { val last = book.document()?.pageCount ?: 0; if (page < 1 || last > 0 && page > last) return ToolAnswer.failed("The book has $last pages"); book.turn(page - 1); return ToolAnswer("Page $page is open", done = text(R.string.chat_done_page, page)) }
         return noNote
     }
 
     /** Waits for the editor of the note to be on the screen. */
-    private suspend fun opened(id: String): Boolean { repeat(40) { if (desk().open?.note?.invoke()?.id == id) return true; delay(100) }; return false }
+    private suspend fun opened(id: String) = settled { desk().open?.note?.invoke()?.id == id }
+    /** The editor knows of a turned page or of added ones only a frame later; the next tool must not work on what was there before. */
+    private suspend fun settled(there: () -> Boolean): Boolean { repeat(300) { if (there()) return true; delay(16) }; return there() }
 
     private suspend fun newNote(title: String): ToolAnswer {
-        val desk = desk(); val repository = desk.repository ?: return ToolAnswer.failed("Not from here"); val show = desk.show ?: return ToolAnswer.failed("Not from here")
+        val desk = desk(); val repository = desk.repository?.takeIf { it.loadError == null } ?: return ToolAnswer.failed("Not from here"); val show = desk.show ?: return ToolAnswer.failed("Not from here")
         val note = Notebook(title = title.trim().take(80).ifEmpty { "Note" }, folderId = desk.open?.note?.invoke()?.folderId, pages = listOf(NotebookPage(template = "lined", paperColor = PagePaper.stored(NewNoteMemory().startColour(FolioColors.dark)))))
         repository.saveNotes(listOf(note) + repository.notebooks); show(note.id, null)
         return if (opened(note.id)) ToolAnswer("\"${note.title}\" (${short(note.id)}) is open", done = text(R.string.chat_done_note, note.title)) else ToolAnswer.failed("It did not open")
@@ -280,13 +285,13 @@ internal class AssistantTools(private val context: Context, private val resource
     private fun locked() = ToolAnswer.failed("Every layer of this page is locked or hidden")
 
     /** Puts [pages] in the note: the first is the open one changed (or a new one), the others follow it. */
-    private fun put(before: NotebookPage, pages: List<NotebookPage>, open: AssistantDesk.OpenNote, done: String): ToolAnswer {
+    private suspend fun put(before: NotebookPage, pages: List<NotebookPage>, open: AssistantDesk.OpenNote, done: String): ToolAnswer {
         // Written on meanwhile: what the assistant made for the page as it was would lose that.
         if (open.page().let { it.id != before.id || it !== before && it != before }) return ToolAnswer.failed("The page changed meanwhile: try again")
         val first = pages.first(); val added = if (first.id == before.id) pages.drop(1) else pages
         if (first.id == before.id && first != before) open.apply(first)
         val after = open.page()
-        if (added.isNotEmpty()) open.add(added)
+        if (added.isNotEmpty()) { open.add(added); settled { open.look().id == added.first().id && open.note().pages.any { it.id == added.last().id } } }
         offer(AssistantOffer.Undo(before, after, added))
         return ToolAnswer(if (added.isEmpty()) "Done, on the open page" else "Done, on ${added.size} new pages after it", done = done)
     }
@@ -307,7 +312,7 @@ internal class AssistantTools(private val context: Context, private val resource
     }
 
     private suspend fun makeCards(title: String, cards: List<Pair<String, String>>): ToolAnswer {
-        val repository = desk().repository ?: return ToolAnswer.failed("Not from here")
+        val repository = desk().repository?.takeIf { it.loadError == null } ?: return ToolAnswer.failed("Not from here")
         if (cards.isEmpty() || cards.any { it.first.isEmpty() || it.second.isEmpty() }) return ToolAnswer.failed("Every card needs a question and an answer")
         if (cards.size > 40) return ToolAnswer.failed("At most 40 cards at once"); if (cards.any { it.first.length > 300 || it.second.length > 500 }) return ToolAnswer.failed("Shorter: a question of at most 300 characters and an answer of 500")
         val name = title.trim().take(80).ifEmpty { text(R.string.chat_cards) }; val folder = desk().open?.note?.invoke()?.folderId; val open = desk().open

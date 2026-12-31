@@ -1115,7 +1115,7 @@ internal fun NotebookEditor(
             val center = canvas?.shownCenter()
             repository.importIntoNotebook(uri, notebook.id, "image", page.id, activeLayer, ImageDrop(center?.x ?: viewportCenterX, center?.y ?: viewportCenterY, 1f / pageShape))
         }, say = { message = it }, busy = { busy = it }, written = { beautifyHandled += it }))
-    if (chat != null) AssistantInEditor(chat, notebook.id, repository, AssistantDesk.OpenNote(note = { latestNotebook }, page = { canvas?.flushInput(); page },
+    if (chat != null) AssistantInEditor(chat, notebook.id, repository, AssistantDesk.OpenNote(note = { latestNotebook }, page = { canvas?.flushInput(); page }, look = { page },
         aspect = { if (notebook.infiniteCanvas) 1.6f else canvas?.pageAspect?.takeIf { it > 0f } ?: pageAspect.takeIf { it > 0f } ?: 1.6f }, apply = ::applyPage,
         add = { pages -> insertPagesAfter(pages) }, turn = { canvas?.flushInput(); pageIndex = it },
         takeBack = { before, added ->

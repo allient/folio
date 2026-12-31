@@ -15,11 +15,15 @@ Branch `feat/assistant` (from `feat/study`). Delivery: ask-on-risk, work-unit co
 
 ## Tasks
 - [x] T1 (S2, S3, S7, S8) Shared agent core: wire formats, streaming, loop, limits. Inline.
-- [ ] T2 (S3) Settings, encrypted key, notice. Inline.
-- [ ] T3 (S1, S2, S4, S5) Chat panel in the notebook and its tools. Inline.
-- [ ] T4 (S5, S6) Library, Study and reader tools. Inline.
-- [ ] T5 (S9) Seven loops with Argent. Inline.
-- [ ] T6 Docs, privacy policy, languages.
+- [x] T2 (S3) Settings, encrypted key, notice. Inline.
+- [x] T3 (S1, S2, S4, S5) Chat panel in the notebook and its tools. Inline.
+- [x] T4 (S5, S6) Library, Study and reader tools. Inline.
+- [x] T5 (S9) Seven loops with Argent. Inline.
+- [x] T6 Docs, privacy policy, languages.
 
 ## Log
 - L1. User, 2026-12-31: "remeber the goal is handwritten first approach after finish the tasjk contineu with this.... taht implment a native chat inbuilt with agentic toools support be able tto contorl fetures and toolls like create chartwoflows.. with custom llm models as a secidnfeature do 7 lopp of mejora de esta featuree. i want agent on seeting configure an api key search on internet best kmp libs to use i wan chat can control tools erase thinkgs with chat istead ot key fisrt option be write order to chat and create study question and asnwer for a topi ... base on content context of notebooks of books. separate study pages... agent can have agentic capabilites using best practices searhce poqerful harnesess ion internet  taht can manipulate noteboo reader, dtudy tools. and have contxt and be efficit to no quemar token innecesariamente ...."
+- L2. Decided: an own core over HTTP in `shared`, not Koog (several services through two formats, exact control of the cache and of thinking blocks, no dependency).
+- L3. The seven loops (tablet both ways, phone, dark, German, a scripted model): 1 pages added by it can be undone, plain paper after card paper, Review after the cards are open; 2 Study asks only for the topic; 3 the panel closes for a review; 4 it rises over the keyboard, the strip follows the theme; 5 an answer goes on the page without a request, scrolling up is respected, answers can be reported; 6 a lower strip on phones, only the field over a phone's keyboard; 7 the first time, and lassoed writing as the question.
+- L4. Checks: shared host tests 572 pass, lint 0 errors, `AssistantScreenTest` 6/6 on the emulator. No request was ever sent to a real service.
+- L5. Independent check (item 2): no leak of the key. Six defects found and fixed: tools of one answer worked on the page from before a turn; pages of two tools in one answer; the conversation went along to another service; a stopped tool ended inside the next question; cards made beside a book did not reach the open library; the panel could end a stroke. Regressions: `toolsOfOneAnswerWorkOnThePageThatIsOpenThen`, `aStoppedToolAndAnotherServiceLeaveAConversationThatGoesOn`.

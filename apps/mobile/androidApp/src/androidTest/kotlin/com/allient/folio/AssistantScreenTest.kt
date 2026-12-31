@@ -73,6 +73,28 @@ class AssistantScreenTest : WebPanelScreen() {
         tap("chat-undo"); assertEquals(1, saved().pages.size)
     }
 
+    @Test fun toolsOfOneAnswerWorkOnThePageThatIsOpenThen() = notebook("Single", listOf(page, NotebookPage(texts = listOf(InkText(text = "Second", x = .1f, y = .1f, size = 20f))))) {
+        val fake = FakeAssistant { question, results -> when { results.isNotEmpty() -> "Done."
+            "clear" in question -> listOf(FakeAssistant.Use("go_to", JSONObject().put("page", 2)), FakeAssistant.Use("erase", JSONObject().put("everything", true)))
+            else -> listOf("First new", "Second new").map { FakeAssistant.Use("write", JSONObject().put("text", it).put("new_page", true)) } } }
+        openTool("rail-ask"); val state = use(fake)
+        ask(state, "clear page 2"); saved().pages.let { assertEquals("the page that was open stays", 2, it[0].texts.size); assertEquals(0, it[1].texts.size) }
+        ask(state, "write twice"); assertEquals(listOf("Water boils at 100 degrees", "", "First new", "Second new"), saved().pages.map { it.texts.firstOrNull()?.text.orEmpty() })
+    }
+
+    @Test fun aStoppedToolAndAnotherServiceLeaveAConversationThatGoesOn() = notebook("Single", listOf(page)) {
+        val fake = FakeAssistant { question, results -> if ("look" in question && results.isEmpty()) FakeAssistant.Use("look_at_page") else "Done." }
+        openTool("rail-ask"); val state = use(fake); instrumentation.runOnMainSync { state.ask("look") }
+        val end = System.currentTimeMillis() + 10_000; var stopped = false
+        while (!stopped && System.currentTimeMillis() < end) instrumentation.runOnMainSync { if (state.working == "look_at_page") { state.stop(); state.ask("and now"); stopped = true } }
+        assertTrue(stopped); await("the answer") { state.working == null }
+        val messages = fake.bodies.last().getJSONArray("messages"); val shape = (0 until messages.length()).map { messages.getJSONObject(it).let { m -> m.getString("role") + (if ("tool_result" in m.toString()) " result" else if ("tool_use" in m.toString()) " use" else "") } }
+        assertEquals("the call has its result right after it", shape.indexOf("assistant use") + 1, shape.indexOf("user result")); assertTrue(shape.toString(), "assistant use" in shape)
+        instrumentation.runOnMainSync { store.save(AssistantSetup(AssistantService.Custom, "https://example.com/v1", "m"), "other") }
+        instrumentation.runOnMainSync { state.ask("hello") }; await("it ends") { state.working == null }
+        assertFalse("the other service hears nothing of before", "and now" in fake.bodies.last().toString())
+    }
+
     @Test fun itReadsAndMarksTheOpenBook() {
         val file = java.io.File(context.cacheDir, "assistant-probe.pdf")
         android.graphics.pdf.PdfDocument().run { val sheet = startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(600, 800, 1).create())

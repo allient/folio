@@ -55,6 +55,10 @@ internal class AssistantState(application: Application) : AndroidViewModel(appli
     private var job: Job? = null
     private var offered: AssistantOffer? = null
     private var leaving = false
+    /** Which question is being worked on: one that was stopped may end later, and must not touch what came after it. */
+    private var turn = 0
+    private var forget = false
+    private var askedOf: String? = null
     private var roomChangedAt = 0L
     /** True while the note's pages take their new size (see WebPanelState.settling). */
     val settling get() = android.os.SystemClock.uptimeMillis() - roomChangedAt < 600
@@ -85,18 +89,24 @@ internal class AssistantState(application: Application) : AndroidViewModel(appli
             try { draft = tools.words(ink) } catch (stopped: CancellationException) { throw stopped } catch (_: Exception) { draft = "" } finally { reading = false } }
     }
     fun close() { if (open) { roomChanged(); open = false } }
-    fun clear() { stop(); entries.clear(); agent.clear(); forCards = false; spent = Tokens(); draft = "" }
-    fun stop() { job?.cancel(); job = null; working = null }
+    fun clear() { stop(); entries.clear(); forget = true; forCards = false; spent = Tokens(); draft = "" }
+    fun stop() { turn++; job?.cancel(); working = null }
 
     fun ask(question: String) {
         val asked = question.trim(); if (asked.isEmpty() || working != null) return
         if (!store.ready) { draft = asked; settings = true; return }
         val text = if (forCards) resources.getString(R.string.chat_cards_about, asked) else asked; forCards = false
+        // Another service gets nothing of what was said to the one before, and could not read it either.
+        if (askedOf != null && askedOf != store.setup.address) clear()
+        askedOf = store.setup.address
         entries.removeAll { it is ChatEntry.Problem }
         entries += ChatEntry.Question(text); draft = ""; working = ""
         AppAnalytics.event("assistant_asked", "service" to store.setup.service.id)
         leaving = false
+        val before = job; turn++
         job = viewModelScope.launch {
+            // A tool that was stopped still writes its end into the conversation.
+            before?.join(); if (forget) { agent.clear(); forget = false }
             var answer: ChatEntry.Answer? = null
             val listener = object : AssistantListener {
                 override fun onText(piece: String) { val now = answer ?: ChatEntry.Answer().also { answer = it; entries += it }; now.text += piece; working = "" }
@@ -111,7 +121,7 @@ internal class AssistantState(application: Application) : AndroidViewModel(appli
                 agent.ask(setup, key, text, place(), listener)
                 spent = agent.spent; working = null
                 if (leaving) close()
-            } catch (stopped: CancellationException) { spent = agent.spent; throw stopped }
+            } catch (stopped: CancellationException) { if (!forget) spent = agent.spent; throw stopped }
             catch (error: AssistantException) { failed(error.trouble, error.detail, text) }
             // Not reported with its message: it could hold words of the person.
             catch (error: Exception) { AppAnalytics.recordFailure(error, "assistant"); failed(Trouble.Other, "", text) }
@@ -132,11 +142,15 @@ internal class AssistantState(application: Application) : AndroidViewModel(appli
     fun writeOnPage(answer: ChatEntry.Answer) {
         if (working != null) return
         working = "write"; offered = null
+        val before = job; val mine = ++turn
         job = viewModelScope.launch {
             try {
+                before?.join()
                 val done = tools.write(answer.text.replace("**", ""), newPage = false)
                 if (done.failed) entries += ChatEntry.Problem(Trouble.Page, "", "") else { answer.written = true; entries += ChatEntry.Done(done.done.orEmpty(), offered) }
-            } finally { offered = null; working = null }
+            } catch (stopped: CancellationException) { throw stopped }
+            catch (error: Exception) { AppAnalytics.recordFailure(error, "assistant_write"); entries += ChatEntry.Problem(Trouble.Page, "", "") }
+            finally { if (turn == mine) { offered = null; working = null } }
         }
     }
     /** Tells that an answer was offensive or harmful, without any of its words. False when statistics are off and nothing can be told. */
@@ -144,13 +158,13 @@ internal class AssistantState(application: Application) : AndroidViewModel(appli
 
     /** Whether the page is still as the assistant left it, so that undoing takes back that and nothing else. */
     fun canUndo(offer: AssistantOffer.Undo): Boolean {
-        val open = desk.open ?: return false; val here = open.page(); val pages = open.note().pages.map { if (it.id == here.id) here else it }
+        val open = desk.open ?: return false; val here = open.look(); val pages = open.note().pages.map { if (it.id == here.id) here else it }
         return (listOf(offer.after) + offer.added).all { left -> pages.any { it.id == left.id && it == left } }
     }
     fun isOpen(offer: AssistantOffer.Open) = desk.open?.note?.invoke()?.id == offer.note
     fun take(entry: ChatEntry.Done) {
         when (val offer = entry.offer) {
-            is AssistantOffer.Undo -> if (canUndo(offer)) { desk.open?.takeBack?.invoke(offer.before, offer.added.map { it.id }); entry.taken = true; entries.getOrNull(entries.indexOf(entry) - 1).let { if (it is ChatEntry.Answer) it.written = false } }
+            is AssistantOffer.Undo -> if (desk.open?.page?.invoke() != null && canUndo(offer)) { desk.open?.takeBack?.invoke(offer.before, offer.added.map { it.id }); entry.taken = true; entries.getOrNull(entries.indexOf(entry) - 1).let { if (it is ChatEntry.Answer) it.written = false } }
             is AssistantOffer.Open -> if (isOpen(offer)) { desk.open?.review?.invoke(); close() } else desk.show?.invoke(offer.note, offer.page)
             AssistantOffer.Leave, null -> Unit
         }

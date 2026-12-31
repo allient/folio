@@ -31,10 +31,11 @@ internal class FakeAssistant(private val slow: Long = 0, private val reply: (que
         if (slow > 0) kotlinx.coroutines.delay(slow)
         fun event(text: String) { onLine("event: x"); onLine("data: $text"); onLine("") }
         event("""{"type":"message_start","message":{"usage":{"input_tokens":900,"output_tokens":1}}}""")
-        when (val said = reply(question, results)) {
-            is Use -> {
-                event("""{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"t${bodies.size}","name":"${said.tool}","input":{}}}""")
-                event(JSONObject().put("type", "content_block_delta").put("index", 0).put("delta", JSONObject().put("type", "input_json_delta").put("partial_json", said.input.toString())).toString())
+        val answer = reply(question, results).let { if (it is Use) listOf(it) else it }
+        when (val said = answer) {
+            is List<*> -> said.filterIsInstance<Use>().forEachIndexed { at, use ->
+                event("""{"type":"content_block_start","index":$at,"content_block":{"type":"tool_use","id":"t${bodies.size}-$at","name":"${use.tool}","input":{}}}""")
+                event(JSONObject().put("type", "content_block_delta").put("index", at).put("delta", JSONObject().put("type", "input_json_delta").put("partial_json", use.input.toString())).toString())
             }
             else -> {
                 event("""{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}""")
@@ -45,7 +46,7 @@ internal class FakeAssistant(private val slow: Long = 0, private val reply: (que
             }
         }
         event("""{"type":"content_block_stop","index":0}""")
-        val used = bodies.size.let { reply(question, results) is Use }
+        val used = answer is List<*>
         event("""{"type":"message_delta","delta":{"stop_reason":"${if (used) "tool_use" else "end_turn"}"},"usage":{"output_tokens":40}}""")
         event("""{"type":"message_stop"}""")
         return HttpReply(200)

@@ -11,7 +11,7 @@ internal fun AssistantInEditor(chat: AssistantState, noteId: String, repository:
     // The editor's functions belong to one composition: the assistant always calls the newest ones.
     val latest by rememberUpdatedState(open); val go by rememberUpdatedState(onNavigate)
     DisposableEffect(chat, noteId, repository) {
-        val desk = AssistantDesk(repository, AssistantDesk.OpenNote({ latest.note() }, { latest.page() }, { latest.aspect() }, { latest.apply(it) }, { latest.add(it) }, { latest.turn(it) },
+        val desk = AssistantDesk(repository, AssistantDesk.OpenNote({ latest.note() }, { latest.page() }, { latest.look() }, { latest.aspect() }, { latest.apply(it) }, { latest.add(it) }, { latest.turn(it) },
             { page, added -> latest.takeBack(page, added) }, { latest.undo() }, { type, colour, width -> latest.pen(type, colour, width) }, { latest.review() }), show = { note, page -> go(note, page) })
         chat.desk = desk
         // Another note's editor may already have put its own there.

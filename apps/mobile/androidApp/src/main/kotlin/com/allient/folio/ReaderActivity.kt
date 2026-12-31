@@ -168,7 +168,7 @@ class ReaderActivity : AppCompatActivity() {
                         if (study.run == null) SideEffect { sessionBarHeight = 0 }
                         Box(Modifier.weight(1f)) {
                             val web = rememberWebPanel(remember { getSharedPreferences("editor", MODE_PRIVATE) })
-                            if (assistant.open) AssistantWithBook()
+                            if (assistant.open || assistant.working != null) AssistantWithBook()
                             AssistantSplit(assistant, Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) { WebSplit(web, Modifier.fillMaxSize(), onPagePicture = null, onAddPicture = null) { ReaderContent(web) } }
                             BrowserShare.current?.let { BrowserShareUi(it, 72.dp) }
                             ComputerLink.current?.let { ComputerLinkUi(it, 72.dp) }
@@ -180,7 +180,7 @@ class ReaderActivity : AppCompatActivity() {
     }
     /** Gives the assistant the open book, and the notebooks once it is opened: cards about a book are a note. */
     @Composable private fun AssistantWithBook() {
-        val notes = remember { ViewModelProvider(this)[NotebookViewModel::class.java] }
+        val notes = remember { notebookRepository }
         DisposableEffect(Unit) {
             assistant.desk = AssistantDesk(notes, book = AssistantDesk.OpenBook({ model.current },
                 page = { if (pdf != null) page else publication?.readingOrder?.indexOfFirst { link -> navigator?.currentLocator?.value?.href?.let { link.url().isEquivalent(it) } == true }?.coerceAtLeast(0) ?: 0 },

@@ -1,7 +1,9 @@
 package com.allient.folio.assistant
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** What the screen hears while an answer is made. */
 interface AssistantListener {
@@ -77,7 +79,8 @@ class AssistantAgent(private val transport: AssistantTransport, private val syst
 
     private suspend fun request(setup: AssistantSetup, key: String, offered: List<AssistantTool>, listener: AssistantListener): Reply {
         val wire = AssistantWire.of(setup.kind)
-        val body = wire.body(setup, system, offered, steps)
+        // Pages and pictures make it long: not on the screen's thread.
+        val body = withContext(Dispatchers.Default) { wire.body(setup, system, offered, steps) }
         var wait = 1_000L
         repeat(TRIES) { attempt ->
             var shown = false

@@ -89,7 +89,7 @@ class StudyScreenTest : WebPanelScreen() {
             tap("review-show"); press("Forgot")
             // Undo brings the card back with its answer still showing.
             tap("review-undo"); press("Good")
-            repeat(12) { if (node("review-remembered") == null) { tap("review-show"); press("Good") } }
+            repeat(40) { if (node("review-remembered") == null) { tap("review-show"); press("Good") } }
             await("the end") { node("review-remembered") != null }
             val said = node("review-remembered")!!.text.toString()
             val (known, all) = Regex("(\\d+) of (\\d+)").find(said)!!.destructured

@@ -46,9 +46,9 @@ class ReaderToolsTest {
     }
 
     @Test fun anOrderNobodyChangedFollowsTheNewOneAndAChosenOneStays() {
-        val order = listOf("Eraser", "History", "Bookmark", "Select", "Note", "Listen", "Notebook", "Laser", "Gestures")
+        val order = listOf("Eraser", "History", "Bookmark", "Select", "Note", "Listen", "Notebook", "Ask", "Laser", "Gestures")
         for (saved in listOf("", "Eraser,History,Bookmark,Laser,Gestures,Doc")) assertEquals(order, savedBarToolOrder(saved))
-        assertEquals(listOf("Laser", "Eraser", "History", "Bookmark", "Select", "Note", "Listen", "Notebook", "Gestures"), savedBarToolOrder("Laser,Eraser"))
+        assertEquals(listOf("Laser", "Eraser", "History", "Bookmark", "Select", "Note", "Listen", "Notebook", "Ask", "Gestures"), savedBarToolOrder("Laser,Eraser"))
     }
 
     @Test fun aPdfHasItsPensAndWhatIsDoneWithTheBook() = reading(pdf()) {
