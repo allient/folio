@@ -33,4 +33,8 @@
     <string name="calendar_repeat_week">Chaque semaine</string>
     <string name="calendar_repeat_month">Chaque mois</string>
     <string name="calendar_repeat_year">Chaque année</string>
+    <string name="calendar_notes">Notes modifiées</string>
+    <string name="calendar_books">Livres lus</string>
+    <string name="calendar_made">Nouvelle</string>
+    <string name="calendar_show_all">Tout afficher (%1$d)</string>
 </resources>

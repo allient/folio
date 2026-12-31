@@ -13,6 +13,13 @@ Tests: `./gradlew :shared:testAndroidHostTest`, device tests on emulator-5554 (p
 - S6 "We can add a button to mark the notes page on the calendar.": a tool in the notebook puts the open page on a day.
 - S7 "clean, simple, clutter-free"; "rather than full CalDAV/sync complexity on day one": no accounts, no sync with other calendars.
 - S8 "usar argettny revisar el proyetco referenial estudia su codigo y sualo como referencia": BooxDay is GPL-3 and Folio Apache 2.0, so its behaviour is studied and none of its code is copied.
+- S9 "when i add notes on notebooks on background records when they were edited so also appears editions on which document and on calendar": each day lists the notes worked on that day, and a tap opens the note where it was left.
+- S10 "check how calendar and calendar memo works so we can improve calendar feature": as on the BOOX (looked at, version of its Note2): under the month, the day's notes, the books read that day and a memo to write on in place.
+- S11 "for now focus on android first": the iPad and the desktop app get nothing of S9 and S10 yet.
+- S12 "I want on calendar be able to see document and pages I have edited before": each note of a day shows the pages worked on, and each opens.
+- S13 "add caldav support ... i use namecheap custom email i would like to have here my calendar too": the calendars of a CalDAV account show in the calendar.
+- S14 "maybe google outlook or other calendar if possible": the calendars Android already keeps show too, with a permission asked when wanted (assumption: Google's CalDAV takes no passwords, so no account of it in Folio).
+- S15 "good integrated with study so users can schedule their test or exams": any event can be a folder's exam day, which Study plans for.
 
 Design (assumptions): a day is an ordinary page with a date (`NotebookPage.day`) in a notebook of its year (`Notebook.calendar`); events
 belong to that notebook (`Notebook.events`), not to the page, so deleting a page never deletes a reminder. Backups, sync, search
@@ -26,6 +33,11 @@ without the day uses its last one. Reminders use an inexact alarm, so no new per
 - [x] T3 S4-S5: reminders, after a restart and a change of time zone too (inline)
 - [x] T4 S6: Calendar tool in the notebook (inline)
 - [x] T5 all: eight languages, docs, schema, device tests, look on a tablet and a phone (inline)
+- [x] T6 S9: edits noted on the device (`note-edits.db`, not in backups), read with the days notes know themselves (inline)
+- [x] T7 S9-S10: the day's notes and books, and the memo beside them (inline)
+- [x] T8 S12: pages of each note; month without a row of tabs on a tablet, so the memo is taller (inline)
+- [ ] T9 S13-S14: calendars from outside, read only (inline)
+- [ ] T10 S15: an event as an exam day (inline)
 
 ## Log
 
@@ -39,3 +51,7 @@ without the day uses its last one. Reminders use an inexact alarm, so no new per
 - Recheck of 3db11841: the 3 blockers are fixed, no new one. Known: after restoring onto a tablet that already has a calendar, a day written in the restored one opens a new page; the old page is listed under the day.
 - Taken over by another session (2026-12-31). Desktop suite run again after 3db11841: passes. iPad copies (`duplicate`, `duplicatePage`, `addPageFrom`, `IosLibraryScreen.onCopy`) now clear the calendar fields as on Android; compiled for iOS, not tried on an iPad.
 - Real reminder on an emulator (Android 16, 2026-12-31): event at 10:10, device restarted at 10:03 without opening Folio, process killed; the two alarms were set again by the restart, the notification showed at about 10:11 and a tap opened that day. Not tried on a tablet.
+- L4 (2026-12-31) "imrpve calendatr experience also somehtign importnat qwhne i add notes on notebooks on backoud records when they were edited so also appears editions on which docuemtn and on calendar. I ahve connected my boox tabler check how claendar and calendar memo works so we cna imporve calendar feature for now focus on android first"
+- BOOX Calendar: month on top; below it, left, tabs "Today's Notes" and "Today's Read" (title and the time of the last change), right, "Memo" with pen, eraser, delete and pages. No screen in between to write. Folio kept reading time by day already (`ReadingStatistics`); edits were not kept.
+- Tried on the tablet emulator, upright and sideways: a stroke in a notebook, a book read for a moment and a memo all show on their day; eraser, undo and the whole page work. An old note's last change is noted when a newer one replaces it, or it vanished from its day.
+- L5 (2026-12-31) "remebr use argent to test boox app and imporve /frontend-design ux experience use argent to test folio cmalendar. also I want on calnedar be able to see docuetn and pges I have edited before.. also add caldiv supprt as requested https://github.com/allient/folio/issues/52 i use namechip custom email i woul liek to have her emy calendar too ... so this can be good integrated woith study so users can schedulke they test or exams ... for people that work cladv and maybe google outlook or other calendar if possible... so they can schedule better palces to write and read..."

@@ -6,4 +6,7 @@
     <string name="calendar_page_title">Für welchen Tag ist diese Seite?</string>
     <string name="calendar_page_save">Diesem Tag zuordnen</string>
     <string name="calendar_page_remove">Entfernen</string>
+    <string name="calendar_memo">Memo</string>
+    <string name="calendar_memo_pen">Stift</string>
+    <string name="calendar_memo_open">Ganze Seite öffnen</string>
 </resources>

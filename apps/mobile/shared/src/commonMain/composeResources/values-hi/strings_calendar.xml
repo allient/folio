@@ -33,4 +33,8 @@
     <string name="calendar_repeat_week">हर सप्ताह</string>
     <string name="calendar_repeat_month">हर महीने</string>
     <string name="calendar_repeat_year">हर साल</string>
+    <string name="calendar_notes">जिन नोट्स पर काम किया</string>
+    <string name="calendar_books">पढ़ी गई किताबें</string>
+    <string name="calendar_made">नया</string>
+    <string name="calendar_show_all">सभी दिखाएँ (%1$d)</string>
 </resources>

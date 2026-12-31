@@ -6,4 +6,7 @@
     <string name="calendar_page_title">De que dia é esta página?</string>
     <string name="calendar_page_save">Colocar neste dia</string>
     <string name="calendar_page_remove">Remover</string>
+    <string name="calendar_memo">Memo</string>
+    <string name="calendar_memo_pen">Caneta</string>
+    <string name="calendar_memo_open">Abrir a página inteira</string>
 </resources>

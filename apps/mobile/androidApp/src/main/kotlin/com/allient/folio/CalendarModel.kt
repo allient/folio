@@ -18,7 +18,12 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.allient.folio.home.CalendarHost
 import com.allient.folio.home.CalendarWords
+import com.allient.folio.reader.ReaderDocument
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -52,19 +57,36 @@ internal fun calendarWords(context: Context, locale: Locale = Locale.getDefault(
 internal fun CalendarRemindersEffect(notebooks: List<Notebook>, ready: Boolean) {
     val context = LocalContext.current
     val events = remember(notebooks) { CalendarNotes.events(notebooks) }
-    LaunchedEffect(events, ready) { if (ready) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CalendarReminders.update(context, events) } }
+    LaunchedEffect(events, ready) { if (ready) withContext(Dispatchers.IO) { CalendarReminders.update(context, events) } }
 }
 
 /** The calendar over the notebooks of [repository]. [onOpen] opens a page of one of them. */
 @Composable
-internal fun rememberCalendarHost(repository: NotebookViewModel, today: Int, asked: Int?, onAskedShown: () -> Unit, onOpen: (notebookId: String, pageId: String) -> Unit): CalendarHost {
+internal fun rememberCalendarHost(repository: NotebookViewModel, books: List<ReaderDocument>, today: Int, asked: Int?, onAskedShown: () -> Unit, onBook: (String) -> Unit, onOpen: (notebookId: String, pageId: String) -> Unit): CalendarHost {
     val context = LocalContext.current
     val resources = LocalResources.current
     val notebooks = repository.notebooks
     val events = remember(notebooks) { CalendarNotes.events(notebooks) }
     val pages = remember(notebooks) { CalendarNotes.pages(notebooks) }
     var allowed by remember { mutableStateOf(StudyReminder.allowed(context)) }
-    LifecycleResumeEffect(Unit) { allowed = StudyReminder.allowed(context); onPauseOrDispose {} }
+    var resumed by remember { mutableStateOf(0) }
+    LifecycleResumeEffect(Unit) { allowed = StudyReminder.allowed(context); resumed++; onPauseOrDispose {} }
+    // Read again when the person comes back from a note or a book. The memo of a day changes neither list, so writing it reads nothing.
+    var logged by remember { mutableStateOf(emptyList<NoteEdit>()) }
+    var read by remember { mutableStateOf(emptyMap<Int, List<ReadingStatistics.BookTime>>()) }
+    LaunchedEffect(resumed) {
+        withContext(Dispatchers.IO) {
+            NoteEdits.read(context) to runCatching { ReadingStatistics(context).use { it.days() } }.onFailure { AppAnalytics.recordFailure(it, "calendar_reading") }.getOrDefault(emptyMap())
+        }.let { (edits, days) -> logged = edits; read = days }
+    }
+    // Writing the memo changes only the calendar's notebook: the days are worked out again when another note changed.
+    val kept = remember { arrayOf(emptyList<Notebook>()) }
+    val others = notebooks.filter { it.calendar == 0 }.let { now -> if (now.size == kept[0].size && now.indices.all { now[it] === kept[0][it] }) kept[0] else now.also { kept[0] = it } }
+    val worked = remember(logged, others, today) { val zone = ZoneId.systemDefault(); DayWork.notes(logged, others) { dayOf(it, zone) } }
+    val readBooks = remember(read, books) {
+        val here = books.filter { it.deletedAt == 0L }.associateBy { it.contentHash }
+        read.mapValues { (_, times) -> times.mapNotNull { time -> here[time.hash]?.let { DayBook(it.id, it.title, time.at, time.millis) } } }.filterValues { it.isNotEmpty() }
+    }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = StudyReminder.allowed(context) }
     val locale = LocalConfiguration.current.locales[0]
     val words = remember(resources, locale) { calendarWords(context, locale) }
@@ -85,5 +107,8 @@ internal fun rememberCalendarHost(repository: NotebookViewModel, today: Int, ask
         pagePreview = { day, modifier ->
             notebooks.firstOrNull { it.id == day.notebookId }?.let { note -> note.pages.firstOrNull { it.id == day.pageId }?.let { NotebookPageThumbnail(it, modifier, bordered = false, pageAspect = note.widePageAspect) } }
         },
-        blocked = !allowed, onOpenSettings = { openNotificationSettings(context) }, asked = asked, onAskedShown = onAskedShown)
+        blocked = !allowed, onOpenSettings = { openNotificationSettings(context) }, asked = asked, onAskedShown = onAskedShown,
+        notes = worked, books = readBooks, onOpenBook = onBook,
+        clock = { at -> words.time(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).let { it.hour * 60 + it.minute }) },
+        memo = { day, modifier -> DayMemo(repository, day, modifier, ::title) { id, page -> onOpen(id, page) } })
 }

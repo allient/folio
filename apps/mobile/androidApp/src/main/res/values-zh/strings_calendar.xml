@@ -6,4 +6,7 @@
     <string name="calendar_page_title">这一页属于哪一天？</string>
     <string name="calendar_page_save">放到这一天</string>
     <string name="calendar_page_remove">移除</string>
+    <string name="calendar_memo">备忘</string>
+    <string name="calendar_memo_pen">笔</string>
+    <string name="calendar_memo_open">打开整页</string>
 </resources>

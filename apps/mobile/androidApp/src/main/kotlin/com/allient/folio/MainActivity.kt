@@ -530,7 +530,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         ) } }
                     com.allient.folio.home.NotebookHome(
                         today = today, banner = banner,
-                        calendar = rememberCalendarHost(repository, studyDay, calendarDay, { calendarDay = null }) { id, pageId -> repository.markOpened(id, pageId); openNotebookId = id },
+                        calendar = rememberCalendarHost(repository, reader.documents, studyDay, calendarDay, { calendarDay = null }, ::openReader) { id, pageId -> repository.markOpened(id, pageId); openNotebookId = id },
                         notebooks = homeNotebooks,
                         books = homeBooks,
                         bookCover = { id, modifier -> reader.documents.firstOrNull { it.id == id }?.let { doc ->

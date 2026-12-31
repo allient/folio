@@ -33,4 +33,8 @@
     <string name="calendar_repeat_week">Her hafta</string>
     <string name="calendar_repeat_month">Her ay</string>
     <string name="calendar_repeat_year">Her yıl</string>
+    <string name="calendar_notes">Çalışılan notlar</string>
+    <string name="calendar_books">Okunan kitaplar</string>
+    <string name="calendar_made">Yeni</string>
+    <string name="calendar_show_all">Tümünü göster (%1$d)</string>
 </resources>

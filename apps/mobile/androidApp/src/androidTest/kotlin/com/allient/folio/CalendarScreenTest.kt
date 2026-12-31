@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
@@ -48,6 +49,10 @@ class CalendarScreenTest {
     private var width by mutableStateOf<Int?>(null)
     private var dark by mutableStateOf(false)
     private var opened: String? = null
+    private var book: String? = null
+    private var worked by mutableStateOf(mapOf<Int, List<DayNote>>())
+    private var read by mutableStateOf(mapOf<Int, List<DayBook>>())
+    private var memo by mutableStateOf(false)
 
     private fun find(test: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
         fun look(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? = if (node == null || test(node)) node else (0 until node.childCount).firstNotNullOfOrNull { look(node.getChild(it)) }
@@ -64,6 +69,13 @@ class CalendarScreenTest {
             .let { it.source = InputDevice.SOURCE_TOUCHSCREEN; instrumentation.uiAutomation.injectInputEvent(it, true); it.recycle() }
     }
     private fun tap(tag: String) = tap(tag) { tag(tag) }
+    /** A finger pulling the list up from the bottom of what shows of it. */
+    private fun drag(tag: String) {
+        val box = Rect().also(tag(tag)!!::getBoundsInScreen); val start = SystemClock.uptimeMillis()
+        for (step in 0..10) MotionEvent.obtain(start, SystemClock.uptimeMillis(), if (step == 0) MotionEvent.ACTION_DOWN else if (step == 10) MotionEvent.ACTION_UP else MotionEvent.ACTION_MOVE, box.exactCenterX(), box.bottom - 30f - box.height() * .06f * step, 0)
+            .let { it.source = InputDevice.SOURCE_TOUCHSCREEN; instrumentation.uiAutomation.injectInputEvent(it, true); it.recycle(); Thread.sleep(16) }
+        Thread.sleep(300)
+    }
     private fun picture(name: String) {
         if (InstrumentationRegistry.getArguments().getString("pictures") != "true") return
         Thread.sleep(700)
@@ -83,8 +95,9 @@ class CalendarScreenTest {
                         preferences = preferences, calendar = CalendarHost(today, events(), CalendarNotes.pages(notes), words,
                             onSave = { notes = CalendarNotes.save(notes, it, ::title) }, onDelete = { notes = CalendarNotes.delete(notes, it) },
                             onWrite = { day -> CalendarNotes.openDay(notes, day, ::title).let { (all, _, page) -> notes = all; opened = page } }, onOpenPage = { opened = it.pageId },
-                            pagePreview = { page, modifier -> notes.first { it.id == page.notebookId }.pages.firstOrNull { it.id == page.pageId }?.let { NotebookPageThumbnail(it, modifier, bordered = false) } },
-                            asked = asked, onAskedShown = { asked = null }))
+                            pagePreview = { page, modifier -> notes.firstOrNull { it.id == page.notebookId }?.pages?.firstOrNull { it.id == page.pageId }?.let { NotebookPageThumbnail(it, modifier, bordered = false) } },
+                            asked = asked, onAskedShown = { asked = null }, notes = worked, books = read, onOpenBook = { book = it }, clock = { "4:05 PM" },
+                            memo = if (memo) { day, modifier -> Box(modifier.background(FolioColors.Surface).semantics { contentDescription = "memo of $day" }) } else null))
                 }
             } }
         } }
@@ -118,6 +131,30 @@ class CalendarScreenTest {
         assertEquals(page, opened)
     }
 
+    @Test fun aDayShowsWhatWasWorkedOnAndReadAndOpensIt() {
+        val physics = Notebook(id = "n", title = "Physics", pages = List(3) { NotebookPage(id = "p$it") })
+        notes = listOf(physics)
+        worked = mapOf(today to List(7) { DayNote(if (it == 0) "n" else "n$it", "p2", if (it == 0) "Physics" else "Note $it", 0, if (it == 0) listOf(WorkedPage("p0", 1), WorkedPage("p2", 3)) else emptyList(), made = it == 0) })
+        read = mapOf(today to listOf(DayBook("b", "Moby Dick", 0, 25 * 60_000L)))
+        memo = true
+        calendar {
+            await("the day says so") { tag("calendar-day-$today")?.contentDescription?.let { "Notes worked on: 7" in it && "Books read: 1" in it } == true }
+            await("the note, when and how much") { text("4:05 PM · 2 pages · New") != null }
+            assertNotNull("The memo of the chosen day", find { it.contentDescription?.toString() == "memo of $today" })
+            assertNull("The rest on request", tag("calendar-note-n6"))
+            tap("calendar-note-n"); await("the last page") { opened == "p2" }
+            tap("calendar-edited-p0"); await("the page that was tapped") { opened == "p0" }
+            // Under the month there is room for a few; the rest is a scroll away.
+            fun down(to: String) = await(to) { tag(to) != null || run { drag("calendar-panel"); false } }
+            down("calendar-all-note"); tap("calendar-all-note"); down("calendar-note-n6")
+            tap("calendar-day-${today + 1}"); await("the memo of the other day") { find { it.contentDescription?.toString() == "memo of ${today + 1}" } != null }
+            assertNull(tag("calendar-note-n"))
+            tap("calendar-day-$today"); worked = emptyMap()
+            tap("calendar-book-b"); await("the book") { book == "b" }
+            width = 400; await("a phone opens the page instead") { tag("calendar-write") != null && find { it.contentDescription?.toString() == "memo of $today" } == null }
+        }
+    }
+
     @Test fun theArrowsTurnAndTodayComesBack() = calendar {
         fun heading() = tag("calendar-heading")?.text?.toString()
         assertEquals("January 2027", heading()); assertNull("Today is here", tag("calendar-today"))
@@ -137,6 +174,8 @@ class CalendarScreenTest {
             CalendarEvent(day = today - 5, title = "Class", minute = 600, repeat = CalendarEvent.WEEK), CalendarEvent(day = today, title = "Lunch with everybody from the old office", minute = 13 * 60),
             CalendarEvent(day = today, title = "Gym", minute = 18 * 60), CalendarEvent(day = today, title = "Call home", minute = 20 * 60))) all = CalendarNotes.save(all, event, ::title)
         notes = all
+        worked = listOf(-9, -6, -5, -1, 0, 1).associate { today + it to List(1 + (it + 9) % 4) { n -> DayNote(all[1].id, "physics", listOf("Physics", "Lab report", "Meeting notes", "Ideas")[n], 0, listOf(WorkedPage("physics", 1)), made = n == 1) } }
+        read = mapOf(today to listOf(DayBook("b", "Moby Dick", 0, 25 * 60_000L)), today - 5 to listOf(DayBook("b", "Moby Dick", 0, 25 * 60_000L)))
         calendar {
             for ((name, wide, night) in listOf(Triple("tablet", null, false), Triple("phone", 360, false), Triple("phone-dark", 360, true), Triple("dark", null, true))) {
                 width = wide; dark = night; Thread.sleep(800)

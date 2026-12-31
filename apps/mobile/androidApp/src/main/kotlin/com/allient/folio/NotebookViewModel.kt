@@ -132,7 +132,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
 
     private val core = LibraryCore(
         AndroidLibraryBackend(application, storage, writer), AndroidLibraryScheduler(main, worker), AndroidLibraryMessages(application),
-        beforeSave = ::noteInkWritten, onLoaded = ::startNextImport,
+        beforeSave = { updated -> noteInkWritten(updated); NoteEdits.note(getApplication(), notebooks, updated) }, onLoaded = ::startNextImport,
     )
 
     init { core.start() }

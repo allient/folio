@@ -33,4 +33,8 @@
     <string name="calendar_repeat_week">每周</string>
     <string name="calendar_repeat_month">每月</string>
     <string name="calendar_repeat_year">每年</string>
+    <string name="calendar_notes">编辑过的笔记</string>
+    <string name="calendar_books">读过的书</string>
+    <string name="calendar_made">新建</string>
+    <string name="calendar_show_all">全部显示 (%1$d)</string>
 </resources>

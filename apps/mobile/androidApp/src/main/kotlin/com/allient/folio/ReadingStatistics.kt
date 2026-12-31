@@ -56,6 +56,15 @@ internal class ReadingStatistics(context: Context, name: String? = DATABASE) : C
         } finally { db.endTransaction() }
     }
 
+    /** The books read each day, by content hash: how long and until when. */
+    fun days(): Map<Int, List<BookTime>> = helper.readableDatabase.rawQuery("SELECT day, book, SUM(millis), MAX(ended_at) FROM sessions GROUP BY day, book ORDER BY MAX(ended_at) DESC", null).use {
+        val days = HashMap<Int, MutableList<BookTime>>()
+        while (it.moveToNext()) days.getOrPut(it.getInt(0)) { mutableListOf() } += BookTime(it.getString(1), it.getLong(2), it.getLong(3))
+        days
+    }
+
+    class BookTime(val hash: String, val millis: Long, val at: Long)
+
     /** [annotations] are counted by the reader's own store ([ReaderStore.markCount]). */
     fun summary(today: Int, annotations: Int): ReadingSummary {
         val db = helper.readableDatabase

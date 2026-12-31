@@ -6,4 +6,7 @@
     <string name="calendar_page_title">यह पेज किस दिन का है?</string>
     <string name="calendar_page_save">इस दिन पर रखें</string>
     <string name="calendar_page_remove">हटाएं</string>
+    <string name="calendar_memo">मेमो</string>
+    <string name="calendar_memo_pen">पेन</string>
+    <string name="calendar_memo_open">पूरा पेज खोलें</string>
 </resources>

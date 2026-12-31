@@ -6,4 +6,7 @@
     <string name="calendar_page_title">Bu sayfa hangi gün için?</string>
     <string name="calendar_page_save">Bu güne koy</string>
     <string name="calendar_page_remove">Kaldır</string>
+    <string name="calendar_memo">Not</string>
+    <string name="calendar_memo_pen">Kalem</string>
+    <string name="calendar_memo_open">Sayfanın tamamını aç</string>
 </resources>
