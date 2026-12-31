@@ -86,7 +86,7 @@ class AssistantScreenTest : WebPanelScreen() {
         val fake = FakeAssistant { question, results -> if ("look" in question && results.isEmpty()) FakeAssistant.Use("look_at_page") else "Done." }
         openTool("rail-ask"); val state = use(fake); instrumentation.runOnMainSync { state.ask("look") }
         val end = System.currentTimeMillis() + 10_000; var stopped = false
-        while (!stopped && System.currentTimeMillis() < end) instrumentation.runOnMainSync { if (state.working == "look_at_page") { state.stop(); state.ask("and now"); stopped = true } }
+        while (!stopped && System.currentTimeMillis() < end) instrumentation.runOnMainSync { if (state.working == "look_at_page") { state.stop(); state.ask("never mind"); state.stop(); state.ask("and now"); stopped = true } }
         assertTrue(stopped); await("the answer") { state.working == null }
         val messages = fake.bodies.last().getJSONArray("messages"); val shape = (0 until messages.length()).map { messages.getJSONObject(it).let { m -> m.getString("role") + (if ("tool_result" in m.toString()) " result" else if ("tool_use" in m.toString()) " use" else "") } }
         assertEquals("the call has its result right after it", shape.indexOf("assistant use") + 1, shape.indexOf("user result")); assertTrue(shape.toString(), "assistant use" in shape)

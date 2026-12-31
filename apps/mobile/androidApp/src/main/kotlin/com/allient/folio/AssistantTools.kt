@@ -291,7 +291,11 @@ internal class AssistantTools(private val context: Context, private val resource
         val first = pages.first(); val added = if (first.id == before.id) pages.drop(1) else pages
         if (first.id == before.id && first != before) open.apply(first)
         val after = open.page()
-        if (added.isNotEmpty()) { open.add(added); settled { open.look().id == added.first().id && open.note().pages.any { it.id == added.last().id } } }
+        if (added.isNotEmpty()) {
+            val note = open.note().id; open.add(added)
+            // With Folio in the background the editor learns of them only when it is back. Going on before would save the note without them.
+            while (desk().open?.note?.invoke()?.id == note && !(open.look().id == added.first().id && open.note().pages.any { it.id == added.last().id })) delay(16)
+        }
         offer(AssistantOffer.Undo(before, after, added))
         return ToolAnswer(if (added.isEmpty()) "Done, on the open page" else "Done, on ${added.size} new pages after it", done = done)
     }

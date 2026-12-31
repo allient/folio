@@ -18,6 +18,7 @@ import com.allient.folio.assistant.Trouble
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -106,7 +107,7 @@ internal class AssistantState(application: Application) : AndroidViewModel(appli
         val before = job; turn++
         job = viewModelScope.launch {
             // A tool that was stopped still writes its end into the conversation.
-            before?.join(); if (forget) { agent.clear(); forget = false }
+            ended(before); if (forget) { agent.clear(); forget = false }
             var answer: ChatEntry.Answer? = null
             val listener = object : AssistantListener {
                 override fun onText(piece: String) { val now = answer ?: ChatEntry.Answer().also { answer = it; entries += it }; now.text += piece; working = "" }
@@ -128,6 +129,9 @@ internal class AssistantState(application: Application) : AndroidViewModel(appli
         }
     }
 
+    /** Waits for [before] whatever happens to this one: stopped twice, the third must still find the first ended. */
+    private suspend fun ended(before: Job?) { withContext(kotlinx.coroutines.NonCancellable) { before?.join() }; kotlin.coroutines.coroutineContext.ensureActive() }
+
     private fun failed(trouble: Trouble, detail: String, question: String) { spent = agent.spent; working = null; entries += ChatEntry.Problem(trouble, detail, question) }
 
     /** Where the person is, told with each question: a line, not the page itself. */
@@ -145,7 +149,7 @@ internal class AssistantState(application: Application) : AndroidViewModel(appli
         val before = job; val mine = ++turn
         job = viewModelScope.launch {
             try {
-                before?.join()
+                ended(before)
                 val done = tools.write(answer.text.replace("**", ""), newPage = false)
                 if (done.failed) entries += ChatEntry.Problem(Trouble.Page, "", "") else { answer.written = true; entries += ChatEntry.Done(done.done.orEmpty(), offered) }
             } catch (stopped: CancellationException) { throw stopped }
