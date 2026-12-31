@@ -1,0 +1,185 @@
+package com.allient.folio
+
+/** A date of the Gregorian calendar; [month] and [day] count from 1. */
+data class CalendarDate(val year: Int, val month: Int, val day: Int)
+
+/** Dates as whole days since 1970-01-01, the way an exam day is stored. Pure sums: no time zone and no platform calendar. */
+object CalendarDays {
+    /** The days Folio keeps: 1970-01-02 to 2199-12-31. 0 means "no day". */
+    val RANGE = 1..84_005
+
+    fun stored(day: Int): Int = if (day in RANGE) day else 0
+
+    /** The day number of a date (proleptic Gregorian, years counted from March so a leap day comes last). */
+    fun of(year: Int, month: Int, day: Int): Int {
+        val y = if (month <= 2) year - 1 else year
+        val era = y.floorDiv(400)
+        val ofEra = y - era * 400
+        val ofYear = (153 * (month + (if (month > 2) -3 else 9)) + 2) / 5 + day - 1
+        return era * 146_097 + ofEra * 365 + ofEra / 4 - ofEra / 100 + ofYear - 719_468
+    }
+
+    fun date(day: Int): CalendarDate {
+        val z = day + 719_468
+        val era = z.floorDiv(146_097)
+        val ofEra = z - era * 146_097
+        val yearOfEra = (ofEra - ofEra / 1_460 + ofEra / 36_524 - ofEra / 146_096) / 365
+        val ofYear = ofEra - (365 * yearOfEra + yearOfEra / 4 - yearOfEra / 100)
+        val shifted = (5 * ofYear + 2) / 153
+        val month = if (shifted < 10) shifted + 3 else shifted - 9
+        return CalendarDate(yearOfEra + era * 400 + (if (month <= 2) 1 else 0), month, ofYear - (153 * shifted + 2) / 5 + 1)
+    }
+
+    /** 0 is Monday, 6 is Sunday. */
+    fun weekday(day: Int): Int = (day + 3).mod(7)
+
+    fun daysIn(year: Int, month: Int): Int = when (month) {
+        2 -> if (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) 29 else 28
+        4, 6, 9, 11 -> 30
+        else -> 31
+    }
+
+    /** The first day of the week [day] is in, for weeks that start on [firstWeekday] (0 is Monday). */
+    fun weekStart(day: Int, firstWeekday: Int): Int = day - (weekday(day) - firstWeekday).mod(7)
+
+    /** [day] moved by [months], on the last day of a month that is too short. */
+    fun plusMonths(day: Int, months: Int): Int = date(day).let { from ->
+        val index = from.year * 12 + from.month - 1 + months
+        val year = index.floorDiv(12); val month = index.mod(12) + 1
+        of(year, month, minOf(from.day, daysIn(year, month)))
+    }
+
+    /** The six weeks around the month: always six, so the grid keeps its height from one month to the next. */
+    fun monthGrid(year: Int, month: Int, firstWeekday: Int): List<List<Int>> {
+        val first = weekStart(of(year, month, 1), firstWeekday)
+        return List(6) { week -> List(7) { first + week * 7 + it } }
+    }
+}
+
+/**
+ * Something on a day: a birthday, an appointment, a bill. It belongs to a calendar notebook ([Notebook.events]).
+ * [minute] is the time as minutes since midnight, or -1 for the whole day. [remind] is how many minutes before it Folio
+ * reminds the person (for a whole day, before [ALL_DAY_REMINDER]), or -1 for never.
+ */
+data class CalendarEvent(
+    val id: String = newId(),
+    val day: Int,
+    val title: String,
+    val minute: Int = -1,
+    val remind: Int = -1,
+    val repeat: String = "",
+) {
+    val allDay get() = minute < 0
+
+    fun occursOn(on: Int): Boolean {
+        if (on < day) return false
+        if (on == day) return true
+        return when (repeat) {
+            DAY -> true
+            WEEK -> (on - day) % 7 == 0
+            MONTH, YEAR -> {
+                val from = CalendarDays.date(day); val date = CalendarDays.date(on)
+                (repeat == MONTH || date.month == from.month) && date.day == minOf(from.day, CalendarDays.daysIn(date.year, date.month))
+            }
+            else -> false
+        }
+    }
+
+    /** The first day from [from] on it happens, or null when it is over. */
+    fun next(from: Int): Int? = when {
+        from <= day -> day
+        repeat == DAY -> from
+        repeat == WEEK -> from + (day - from).mod(7)
+        repeat == MONTH -> month(from, 1)
+        repeat == YEAR -> month(from, 12)
+        else -> null
+    }?.takeIf { it in CalendarDays.RANGE }
+
+    /** Counted from the first day, so the 31st comes back after a short month. */
+    private fun month(from: Int, every: Int): Int {
+        val a = CalendarDays.date(day); val b = CalendarDays.date(from)
+        var steps = ((b.year * 12 + b.month) - (a.year * 12 + a.month)) / every
+        while (CalendarDays.plusMonths(day, steps * every) < from) steps++
+        return CalendarDays.plusMonths(day, steps * every)
+    }
+
+    /** When its reminder for [on] is due, as minutes of local time since 1970-01-01. */
+    fun reminderMinute(on: Int): Long = on * DAY_MINUTES + (if (allDay) ALL_DAY_REMINDER else minute) - remind
+
+    /** The first reminder after [after] (minutes of local time) and the day it is about, or null. */
+    fun nextReminder(after: Long): Pair<Long, Int>? {
+        if (remind < 0) return null
+        var on = next((after / DAY_MINUTES).toInt()) ?: return null
+        while (reminderMinute(on) <= after) on = next(on + 1) ?: return null
+        return reminderMinute(on) to on
+    }
+
+    companion object {
+        const val DAY = "day"; const val WEEK = "week"; const val MONTH = "month"; const val YEAR = "year"
+        val REPEATS = listOf("", DAY, WEEK, MONTH, YEAR)
+        /** Minutes before: at the time, 10 minutes, an hour, a day, a week. */
+        val REMINDERS = listOf(-1, 0, 10, 60, 1_440, 10_080)
+        const val ALL_DAY_REMINDER = 9 * 60
+        const val DAY_MINUTES = 1_440L
+        const val MAX_TITLE = 200
+        /** What happens all day first, then by time. */
+        val ORDER = compareBy<CalendarEvent>({ it.minute }, { it.title.lowercase() }, { it.id })
+    }
+}
+
+/** A page that stands on a day: the calendar's own, or one of any note the person put there. */
+data class DayPage(val notebookId: String, val pageId: String, val title: String, val own: Boolean, val written: Boolean)
+
+/** What the calendar shows, read from the notes; and the changes it makes to them. */
+object CalendarNotes {
+    fun pages(notebooks: List<Notebook>): Map<Int, List<DayPage>> {
+        val found = HashMap<Int, MutableList<DayPage>>()
+        for (note in notebooks) if (note.deletedAt == 0L) for (page in note.pages) if (page.day > 0)
+            found.getOrPut(page.day) { mutableListOf() } += DayPage(note.id, page.id, note.title, note.calendar > 0,
+                page.strokes.isNotEmpty() || page.texts.isNotEmpty() || page.images.isNotEmpty() || page.blocks.isNotEmpty())
+        found.values.forEach { list -> list.sortByDescending { it.own } }
+        return found
+    }
+
+    /** Every event once: a restored copy of a calendar holds the same ones again. */
+    fun events(notebooks: List<Notebook>): List<CalendarEvent> =
+        notebooks.filter { it.deletedAt == 0L }.flatMap { it.events }.distinctBy { it.id }
+
+    fun on(events: List<CalendarEvent>, day: Int): List<CalendarEvent> = events.filter { it.occursOn(day) }.sortedWith(CalendarEvent.ORDER)
+
+    /** The calendar notebook of [year]: the oldest, if two devices made one each. */
+    fun of(notebooks: List<Notebook>, year: Int): Notebook? =
+        notebooks.filter { it.calendar == year && it.deletedAt == 0L }.minWithOrNull(compareBy({ it.createdAt }, { it.id }))
+
+    /** The day's own page, made when there is none: the notes to save and where it is. [title] names a new calendar notebook. */
+    fun openDay(notebooks: List<Notebook>, day: Int, title: (Int) -> String, page: NotebookPage = NotebookPage()): Triple<List<Notebook>, String, String> {
+        pages(notebooks)[day]?.firstOrNull { it.own }?.let { return Triple(notebooks, it.notebookId, it.pageId) }
+        val year = CalendarDays.date(day).year
+        val added = page.copy(day = day)
+        val book = of(notebooks, year) ?: return Notebook(title = title(year), calendar = year, pages = listOf(added)).let { Triple(listOf(it) + notebooks, it.id, added.id) }
+        val at = book.pages.indexOfFirst { it.day > day }.let { if (it < 0) book.pages.size else it }
+        val changed = book.copy(updatedAt = nowMillis(), pages = book.pages.toMutableList().apply { add(at, added) })
+        return Triple(notebooks.map { if (it.id == book.id) changed else it }, book.id, added.id)
+    }
+
+    /** [event] added, or put in the place of the one with its id wherever that is. */
+    fun save(notebooks: List<Notebook>, event: CalendarEvent, title: (Int) -> String, page: NotebookPage = NotebookPage()): List<Notebook> {
+        val clean = event.copy(title = event.title.trim().take(CalendarEvent.MAX_TITLE))
+        if (notebooks.any { note -> note.deletedAt == 0L && note.events.any { it.id == event.id } }) return change(notebooks, event.id) { clean }
+        val year = CalendarDays.date(event.day).year
+        val made = if (of(notebooks, year) != null) notebooks else openDay(notebooks, event.day, title, page).first
+        val book = of(made, year) ?: return made
+        return made.map { if (it.id == book.id) it.copy(updatedAt = nowMillis(), events = it.events + clean) else it }
+    }
+
+    fun delete(notebooks: List<Notebook>, id: String): List<Notebook> = change(notebooks, id) { null }
+
+    private fun change(notebooks: List<Notebook>, id: String, with: (CalendarEvent) -> CalendarEvent?) = notebooks.map { note ->
+        if (note.deletedAt > 0 || note.events.none { it.id == id }) note
+        else note.copy(updatedAt = nowMillis(), events = note.events.mapNotNull { if (it.id == id) with(it) else it })
+    }
+
+    /** The page put on [day], or taken off the calendar (0). */
+    fun mark(notebook: Notebook, pageId: String, day: Int): Notebook =
+        notebook.copy(updatedAt = nowMillis(), pages = notebook.pages.map { if (it.id == pageId) it.copy(day = CalendarDays.stored(day)) else it })
+}

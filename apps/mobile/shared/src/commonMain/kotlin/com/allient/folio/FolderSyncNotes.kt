@@ -32,7 +32,7 @@ object SyncNotes {
 
     /** Whether two instances hold the same content without reading it: opening a note makes a new instance of the same pages. */
     fun sameInstance(a: Notebook, b: Notebook) = a === b || a.pages === b.pages && a.tags === b.tags && a.attachments === b.attachments && a.pins === b.pins &&
-        a.pageAspect == b.pageAspect && a.cover == b.cover && a.coverImage == b.coverImage && a.infiniteCanvas == b.infiniteCanvas && a.canvasVersion == b.canvasVersion
+        a.pageAspect == b.pageAspect && a.cover == b.cover && a.coverImage == b.coverImage && a.calendar == b.calendar && a.events == b.events && a.infiniteCanvas == b.infiniteCanvas && a.canvasVersion == b.canvasVersion
 
     /**
      * A quick mark of the note's content, to know after a start whether its digest is still good without writing every point

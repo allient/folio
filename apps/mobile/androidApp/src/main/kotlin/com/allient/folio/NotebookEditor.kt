@@ -873,7 +873,7 @@ internal fun NotebookEditor(
             "outline" -> { actionPageId = id; draft = target.outline; sheet = "outline" }
             "delete" -> { if (current.pages.size > 1) { actionPageId = id; sheet = "delete page" } }
             "duplicate" -> {
-                val copied = target.copy(id = UUID.randomUUID().toString(), strokes = target.strokes.map { it.copy(id = UUID.randomUUID().toString()) }, texts = target.texts.map { it.copy(id = UUID.randomUUID().toString()) }, images = target.images.map { it.copy(id = UUID.randomUUID().toString()) })
+                val copied = target.copy(id = UUID.randomUUID().toString(), day = 0, strokes = target.strokes.map { it.copy(id = UUID.randomUUID().toString()) }, texts = target.texts.map { it.copy(id = UUID.randomUUID().toString()) }, images = target.images.map { it.copy(id = UUID.randomUUID().toString()) })
                 changePages(current.withPageInserted(index + 1, copied), copied.id)
             }
             "move-up" -> movePage(id, index - 1)

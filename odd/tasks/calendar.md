@@ -1,0 +1,33 @@
+# Calendar tab (issue #52)
+
+Objective: a simple handwriting calendar as a tab of the library. Branch `feat/calendar`, from `development`. Delivery: `ask-on-risk`.
+Tests: `./gradlew :shared:testAndroidHostTest`, device tests on emulator-5554 (portrait), `:androidApp:lintDebug`.
+
+## Specs
+
+- S1 "el clendario puede ser un nuevo tab": a Calendar tab in the bottom bar and the rail.
+- S2 Issue mockups: "Year", "Month", "Week", "Day" views, with "Previous" and "Next".
+- S3 "handwriting & stylus support": each day has a page written with the notebook's own pens.
+- S4 Day mockup: a list for the day ("Jonathan Birthday", "23:00 TV program", "Electricity bill due"), each with edit and "Alarm".
+- S5 "Calendar Object Add and Edit" with a date and a "Reminder".
+- S6 "We can add a button to mark the notes page on the calendar.": a tool in the notebook puts the open page on a day.
+- S7 "clean, simple, clutter-free"; "rather than full CalDAV/sync complexity on day one": no accounts, no sync with other calendars.
+- S8 "usar argettny revisar el proyetco referenial estudia su codigo y sualo como referencia": BooxDay is GPL-3 and Folio Apache 2.0, so its behaviour is studied and none of its code is copied.
+
+Design (assumptions): a day is an ordinary page with a date (`NotebookPage.day`) in a notebook of its year (`Notebook.calendar`); events
+belong to that notebook (`Notebook.events`), not to the page, so deleting a page never deletes a reminder. Backups, sync, search
+and export then work as for any note. All three fields are written only when set. Repeats: day, week, month, year; a month
+without the day uses its last one. Reminders use an inexact alarm, so no new permission.
+
+## Tasks
+
+- [ ] T1 S3-S5: dates, events, storage format and its tests (inline)
+- [ ] T2 S1-S5: the tab with its four views and the event window (inline)
+- [ ] T3 S4-S5: reminders, after a restart and a change of time zone too (inline)
+- [ ] T4 S6: Calendar tool in the notebook (inline)
+- [ ] T5 all: eight languages, docs, schema, device tests, look on a tablet and a phone (inline)
+
+## Log
+
+- L1 (2026-12-31) "crea un veo feat ranch y trabah en esto y el clendario puede ser un nuevo tab https://github.com/allient/folio/issues/52 usar argettny revisar el proyetco referenial estudia su codigo y sualo como referencia"
+- Risk: item 1 (persisted format), so one independent verifier at the end.
