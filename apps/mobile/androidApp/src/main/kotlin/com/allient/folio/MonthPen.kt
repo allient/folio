@@ -78,6 +78,8 @@ private fun SquaresPen(repository: NotebookViewModel, squares: MonthSquares, fir
         // Nothing of it could be changed, as ink on a locked layer: it shows again.
         if (next === notes) { canvas?.ink?.strokes = now.map { it.shown }; return }
         given[0] = now
+        // A stroke that went on as another one: the canvas has both at once, or the next stroke would take the second for erased.
+        if (now.size != after.size) canvas?.ink?.strokes = now.map { it.shown }
         fun pages(all: List<Notebook>) = all.filter { it.calendar > 0 }.flatMap { it.pages }.associateBy { it.id }
         val had = pages(notes)
         val changed = pages(next).filter { (id, page) -> page !== had[id] }

@@ -111,6 +111,16 @@ class MonthInkTest {
         assertTrue(notes.flatMap { it.pages }.flatMap { it.strokes }.flatMap { it.points }.all { it.x in 0f..1f && it.y in 0f..1f })
     }
 
+    @Test fun theNextStrokeKeepsBothPartsOfTheOneBefore() {
+        // From the first row, on November's sheet, down past its last week.
+        val december = MonthSquares(CalendarDays.weekStart(day(12, 1, 2026), 0), 5, .7f)
+        val long = InkStroke("Pen", 0xFF232927.toInt(), 2f, listOf(InkPoint(.05f, .1f, .5f), InkPoint(.05f, .9f, .5f)), id = "long")
+        val (notes, shown) = MonthInk.write(emptyList(), december, emptyList(), listOf(long), 0, ::title)
+        assertTrue(shown.size > 1, "it is on two sheets")
+        val next = MonthInk.write(notes, december, shown, shown.map { it.shown } + line(december, day(12, 16, 2026), "next"), 0, ::title).first
+        assertEquals(shown.mapTo(HashSet()) { it.kept.id } + "next", next.flatMap { it.pages }.flatMap { it.strokes }.mapTo(HashSet()) { it.id })
+    }
+
     @Test fun everySheetOfAMonthShows() {
         val notes = MonthInk.write(emptyList(), upright, emptyList(), listOf(line(upright, day(1, 13), "a")), 0, ::title).first
         val inserted = listOf(notes.single().let { it.copy(pages = listOf(NotebookPage(template = "month-2027-01-1")) + it.pages) })
