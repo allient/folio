@@ -5,13 +5,14 @@ description: "Scanning paper into a note, listening to PDF and EPUB books with o
 
 ## Scan paper
 
-**Scan paper** (the library's **New** menu, and **Insert** in a notebook) opens the document scanner of Google Play services (`DocumentScan.kt`). It finds the edges, straightens the page and cleans the paper, on the device and in its own screen, so Folio needs no camera permission. Play services downloads the scanner the first time. A device without it gets a message that suggests adding a photo.
+**Scan paper** (the library's **New** menu, and **Insert** in a notebook) opens the document scanner of Google Play services (`DocumentScan.kt`). It is offered only on devices with a back camera (`canScanPaper`). It finds the edges, straightens the page and cleans the paper, on the device and in its own screen, so Folio needs no camera permission. Play services downloads the scanner the first time. A device without it gets a message that suggests adding a photo.
 
 ## Read aloud
 
 In the reader, **More → Read aloud** reads from the page on screen, marking each sentence. The bar has previous and next sentence, play or pause, the speed and close.
 
 - `ReadAloud.kt`: `SpokenPdf` hands over a PDF page by page and recognizes a scanned page on the device first; `SpokenEpub` hands over an EPUB chapter by chapter. Shared `SpokenText.kt` cuts text into sentences.
+- **Language:** an EPUB is read in the language it names, a PDF in the one its text is written in (ML Kit, on the device; the device's language when it is unclear). The button with the letters of the language lists those with an offline voice; the one picked is kept for that book (`readAloudLanguage.<book id>` in `reader-preferences`). One voice reads the whole book.
 - **Only offline voices are used**, so the words of a book never leave the device. A voice that needs the network is never picked, even when it is the only one for the language. Folio then says so and offers **Add a voice**.
 - Voice recordings in notebooks have the same speed button.
 

@@ -64,12 +64,9 @@
     <string name="home_search_tags">Etiketlerde ara</string>
     <string name="home_export_library">Tüm kitaplığın yedeğini dışa aktar</string>
     <string name="home_search_label">Defter, kitap, etiket ve metin ara</string>
-    <string name="home_all_tags">Tüm etiketler</string>
     <string name="home_tags_hint">Etiketleri defter düzenleyicisinden ekleyin</string>
-    <string name="home_close_tag_search">Etiket aramasını kapat</string>
     <string name="home_folder_options">Klasör seçenekleri</string>
     <string name="home_cancel_move">Taşımayı iptal et</string>
-    <string name="home_clear_tag_filter">Etiket filtresini temizle</string>
     <string name="home_dismiss_message">Mesajı kapat</string>
     <string name="home_saving">Bu cihaza kaydediliyor…</string>
 
@@ -648,4 +645,12 @@
     <string name="dark_background_charcoal">Kömür</string>
     <string name="dark_background_green">Yeşil</string>
     <string name="dark_background_custom">Özel renk…</string>
+    <string name="backup_guide_folder">Bir klasör seçin</string>
+    <string name="backup_guide_folder_text">Akıllı yedeklemeyi açın ve bir klasör seçin. Folio, kitaplığınızın kopyalarını orada saklar.</string>
+    <string name="backup_guide_alone">Kendiliğinden çalışır</string>
+    <string name="backup_guide_alone_text">Her zamanki gibi yazın: Folio değişikliklerinizden sonra yeni bir kopya oluşturur. Şimdi yedekle hemen bir kopya oluşturur.</string>
+    <string name="backup_guide_kept">Kopyada neler var</string>
+    <string name="backup_guide_kept_text">Not defterleriniz, tuvalleriniz, klasörleriniz ve kitaplardaki işaretleriniz. PDF ve EPUB dosyaları ile canlı panolar içinde değildir.</string>
+    <string name="backup_guide_back">Notlarınızı geri alın</string>
+    <string name="backup_guide_back_text">Geri yükleme notları kopya olarak ekler, hiçbir şeyi silmez. Tableti kaybetme ihtimaline karşı dosyayı bir bilgisayarda da saklayın.</string>
 </resources>

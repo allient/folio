@@ -173,6 +173,9 @@
     <string name="editor_apply_text">Metni uygula</string>
     <string name="editor_save">Kaydet</string>
     <string name="editor_tags_for_notebook">Bu defterin etiketleri</string>
+    <string name="editor_add_tag">Ekle</string>
+    <string name="editor_tags_known">Diğer notlarında</string>
+    <string name="editor_tags_writing">El yazısında</string>
     <string name="editor_remove_tag">%1$s etiketini kaldır</string>
     <string name="editor_sticky_note">Yapışkan not</string>
     <string name="editor_image">Görsel</string>

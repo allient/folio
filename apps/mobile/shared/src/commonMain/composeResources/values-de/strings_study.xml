@@ -17,7 +17,6 @@
     <string name="study_exams">Prüfungen</string>
     <string name="study_add_exam">Prüfungstermin hinzufügen</string>
     <string name="study_exam_which">Für welchen Ordner?</string>
-    <string name="study_exam_folder_hint">Ein Prüfungstermin gehört zu einem Ordner, damit Folio zeigen kann, wie viele seiner Karten du behalten hast.</string>
     <string name="study_exam_no_folders">Erstelle zuerst einen Ordner und gib ihm dann einen Prüfungstermin.</string>
     <string name="study_exam_remove">Termin entfernen</string>
     <string name="study_exam_save">Speichern</string>
@@ -58,4 +57,41 @@
     <string name="study_reminder_turn_off">Ausschalten</string>
     <string name="study_reminder_blocked">Benachrichtigungen sind für Folio aus, daher kann die Erinnerung nicht erscheinen.</string>
     <string name="study_reminder_allow">Einstellungen öffnen</string>
+    <string name="study_session">Deine Sitzung</string>
+    <string name="study_suggested">Vorschläge für dich</string>
+    <string name="study_my_list">Meine Liste</string>
+    <string name="study_use_suggestions">Vorschläge nutzen</string>
+    <string name="study_add">Buch oder Notiz hinzufügen</string>
+    <string name="study_choose">Was du lernst</string>
+    <string name="study_remove">Von der Liste nehmen: %1$s</string>
+    <string name="study_cards">Karten</string>
+    <string name="study_cards_hint">Jede abgedeckte Stelle in einer Notiz ist eine Karte.</string>
+    <string name="study_cards_ask">Karten von %1$s wiederholen</string>
+    <string name="study_cards_due">%1$d zu wiederholen</string>
+    <string name="study_cards_to_review">Karten zum Wiederholen</string>
+    <string name="study_no_cards">Keine Karten</string>
+    <string name="study_show_all">Alle %1$d anzeigen</string>
+    <string name="study_type_book">Buch</string>
+    <string name="study_type_notebook">Notizbuch</string>
+    <string name="study_nothing_found">Nichts mit diesem Namen</string>
+    <string name="study_step_write">Schreiben</string>
+    <plurals name="study_cards_count">
+        <item quantity="one">%1$d Karte</item>
+        <item quantity="other">%1$d Karten</item>
+    </plurals>
+    <plurals name="study_from_notes">
+        <item quantity="one">Aus %1$d Notiz</item>
+        <item quantity="other">Aus %1$d Notizen</item>
+    </plurals>
+    <string name="study_how">So geht’s</string>
+    <string name="study_guide_make">Karte erstellen</string>
+    <string name="study_guide_review">Erinnere dich</string>
+    <string name="study_guide_review_text">Überlege, was verdeckt ist, zeige die Antwort und sage, wie es lief. Folio fragt zur rechten Zeit wieder.</string>
+    <string name="study_guide_list">Lerne deine Liste</string>
+    <string name="study_guide_list_text">Folio schlägt vor, was du lernst. Entferne etwas mit × oder füge Eigenes hinzu und starte eine Sitzung mit Zeit.</string>
+    <string name="study_guide_exam">Bereite dich auf eine Prüfung vor</string>
+    <string name="study_guide_exam_text">Gib einem Ordner ein Datum. Du siehst die übrigen Tage und wie viele Karten du schon kannst.</string>
+    <string name="study_guide_place">Seite %1$d von %2$d</string>
+    <string name="study_guide_next">Weiter</string>
+    <string name="study_guide_done">Verstanden</string>
 </resources>

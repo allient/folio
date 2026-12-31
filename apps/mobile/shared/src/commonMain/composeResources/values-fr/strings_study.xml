@@ -17,7 +17,6 @@
     <string name="study_exams">Examens</string>
     <string name="study_add_exam">Ajouter une date d'examen</string>
     <string name="study_exam_which">Pour quel dossier ?</string>
-    <string name="study_exam_folder_hint">Une date d'examen appartient à un dossier : Folio peut ainsi montrer combien de ses cartes vous retenez.</string>
     <string name="study_exam_no_folders">Créez d'abord un dossier, puis donnez-lui une date d'examen.</string>
     <string name="study_exam_remove">Supprimer la date</string>
     <string name="study_exam_save">Enregistrer</string>
@@ -61,4 +60,43 @@
     <string name="study_reminder_turn_off">Désactiver</string>
     <string name="study_reminder_blocked">Les notifications de Folio sont désactivées : le rappel ne peut pas s'afficher.</string>
     <string name="study_reminder_allow">Ouvrir les réglages</string>
+    <string name="study_session">Votre séance</string>
+    <string name="study_suggested">Suggestions pour vous</string>
+    <string name="study_my_list">Ma liste</string>
+    <string name="study_use_suggestions">Suggestions de Folio</string>
+    <string name="study_add">Ajouter un livre ou une note</string>
+    <string name="study_choose">Que réviser</string>
+    <string name="study_remove">Retirer de la liste : %1$s</string>
+    <string name="study_cards">Cartes</string>
+    <string name="study_cards_hint">Chaque partie masquée dans une note est une carte.</string>
+    <string name="study_cards_ask">Réviser les cartes de %1$s</string>
+    <string name="study_cards_due">%1$d à réviser</string>
+    <string name="study_cards_to_review">Cartes à réviser</string>
+    <string name="study_no_cards">Aucune carte</string>
+    <string name="study_show_all">Tout afficher (%1$d)</string>
+    <string name="study_type_book">Livre</string>
+    <string name="study_type_notebook">Carnet</string>
+    <string name="study_nothing_found">Rien à ce nom</string>
+    <string name="study_step_write">Écrire</string>
+    <plurals name="study_cards_count">
+        <item quantity="one">%1$d carte</item>
+        <item quantity="many">%1$d cartes</item>
+        <item quantity="other">%1$d cartes</item>
+    </plurals>
+    <plurals name="study_from_notes">
+        <item quantity="one">De %1$d note</item>
+        <item quantity="many">De %1$d notes</item>
+        <item quantity="other">De %1$d notes</item>
+    </plurals>
+    <string name="study_how">Comment ça marche</string>
+    <string name="study_guide_make">Créez une carte</string>
+    <string name="study_guide_review">Souvenez-vous</string>
+    <string name="study_guide_review_text">Pensez à ce qui est caché, affichez la réponse et dites si c’était facile. Folio la redemande au bon moment.</string>
+    <string name="study_guide_list">Révisez votre liste</string>
+    <string name="study_guide_list_text">Folio suggère quoi réviser. Retirez avec × ou ajoutez ce que vous voulez, puis lancez une séance minutée.</string>
+    <string name="study_guide_exam">Préparez un examen</string>
+    <string name="study_guide_exam_text">Donnez une date à un dossier. Vous voyez les jours restants et combien de ses cartes vous retenez.</string>
+    <string name="study_guide_place">Page %1$d sur %2$d</string>
+    <string name="study_guide_next">Suivant</string>
+    <string name="study_guide_done">Compris</string>
 </resources>

@@ -64,6 +64,7 @@ class StudyReminderTest {
         val summary = studySummary(listOf(note("a", 0, 10), note("b", 5, 99), note("c", 0, 20)), emptyList())
         assertEquals(2, summary.due(studyToday()))
         assertEquals(LastOpened("note", "c", "c"), summary.last)
+        assertEquals("the cards of a note that was left out are not counted", 1, studySummary(listOf(note("a", 0, 10), note("c", 0, 20)), emptyList(), setOf("a")).due(studyToday()))
     }
 
     @Test fun aSummaryIsWrittenOnlyWhenItChanged() {

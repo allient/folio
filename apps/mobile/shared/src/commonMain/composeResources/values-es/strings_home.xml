@@ -63,12 +63,9 @@
     <string name="home_search_tags">Buscar etiquetas</string>
     <string name="home_export_library">Exportar copia de seguridad completa</string>
     <string name="home_search_label">Buscar cuadernos, libros, etiquetas y texto</string>
-    <string name="home_all_tags">Todas las etiquetas</string>
     <string name="home_tags_hint">Agrega etiquetas desde el editor de un cuaderno</string>
-    <string name="home_close_tag_search">Cerrar búsqueda de etiquetas</string>
     <string name="home_folder_options">Opciones de carpeta</string>
     <string name="home_cancel_move">Cancelar movimiento</string>
-    <string name="home_clear_tag_filter">Quitar filtro de etiqueta</string>
     <string name="home_dismiss_message">Descartar mensaje</string>
     <string name="home_saving">Guardando en este dispositivo…</string>
 
@@ -640,4 +637,12 @@
     <string name="dark_background_charcoal">Carbón</string>
     <string name="dark_background_green">Verde</string>
     <string name="dark_background_custom">Color propio…</string>
+    <string name="backup_guide_folder">Elige una carpeta</string>
+    <string name="backup_guide_folder_text">Activa Copias inteligentes y elige una carpeta. Ahí guarda Folio las copias de tu biblioteca.</string>
+    <string name="backup_guide_alone">Funciona sola</string>
+    <string name="backup_guide_alone_text">Escribe como siempre: Folio hace una copia nueva después de tus cambios. Hacer copia ahora la hace al momento.</string>
+    <string name="backup_guide_kept">Qué guarda una copia</string>
+    <string name="backup_guide_kept_text">Tus cuadernos, lienzos y carpetas, y tus marcas en los libros. Los archivos PDF y EPUB y las pizarras en vivo no van dentro.</string>
+    <string name="backup_guide_back">Recupera tus notas</string>
+    <string name="backup_guide_back_text">Al restaurar se añaden como copias y no se borra nada. Por si pierdes la tableta, guarda también el archivo en una computadora.</string>
 </resources>

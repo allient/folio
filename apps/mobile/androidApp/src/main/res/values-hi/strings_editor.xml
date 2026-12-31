@@ -173,6 +173,9 @@
     <string name="editor_apply_text">टेक्स्ट लागू करें</string>
     <string name="editor_save">सेव करें</string>
     <string name="editor_tags_for_notebook">इस नोटबुक के टैग</string>
+    <string name="editor_add_tag">जोड़ें</string>
+    <string name="editor_tags_known">आपके दूसरे नोट्स में</string>
+    <string name="editor_tags_writing">लिखावट पर</string>
     <string name="editor_remove_tag">टैग %1$s हटाएं</string>
     <string name="editor_sticky_note">स्टिकी नोट</string>
     <string name="editor_image">इमेज</string>

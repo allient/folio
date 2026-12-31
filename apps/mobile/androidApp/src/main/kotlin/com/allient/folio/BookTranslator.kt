@@ -91,12 +91,113 @@ private const val TARGET = "translateTarget"
 /** The language of a book the person corrected, kept for that book. */
 private const val SOURCE = "translateSource."
 
+/** What a text is translated from and to; [detected] unless the person said the first one. */
+private class Sides(val source: String, val target: String?, val detected: Boolean)
+
+/** A long text tells its language itself; a word is in the language the person gave the book, or the book's own. */
+private suspend fun languagesFor(text: String, bookId: String, settings: android.content.SharedPreferences, bookLanguage: suspend () -> String?): Sides {
+    val told = if (tellsItsLanguage(text)) BookTranslator.identify(text) else null
+    val said = if (told == null) BookTranslator.known(settings.getString(SOURCE + bookId, null)) else null
+    val found = told ?: said ?: BookTranslator.known(bookLanguage()) ?: BookTranslator.identify(text) ?: TranslateLanguage.ENGLISH
+    return Sides(found, translationTarget(found, BookTranslator.known(settings.getString(TARGET, null)), BookTranslator.own()), said == null)
+}
+
+/** Google's badge, which its terms ask for beside every translation, and its notice behind the info button. */
+@Composable
+internal fun TranslatedByGoogle() = Column {
+    var notice by rememberSaveable { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // Google's own picture, as it gives it: never recoloured or cut.
+        Image(painterResource(if (FolioColors.dark) R.drawable.google_translate_badge_white else R.drawable.google_translate_badge), "Powered by Google Translate", Modifier.height(16.dp).testTag("translation-badge"))
+        val about = stringResource(R.string.reader_translate_about)
+        IconButton({ notice = !notice }, Modifier.testTag("translation-about").semantics { contentDescription = about }) {
+            LucideGlyph(Lucide.Info, Modifier.size(18.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    if (notice) Text(stringResource(R.string.reader_translate_notice), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** What [word] means in the person's language, at once: on the device, like [TranslationDialog]. Only a language not here yet waits for a tap. */
+@Composable
+internal fun WordTranslation(word: String, bookId: String, bookLanguage: suspend () -> String?, onResult: (String) -> Unit, onOnline: (String) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val settings = remember { context.getSharedPreferences("reader-preferences", Context.MODE_PRIVATE) }
+    val tell by rememberUpdatedState(onResult)
+    var sides by remember { mutableStateOf<Sides?>(null) }
+    var result by remember { mutableStateOf<String?>(null) }
+    var missing by remember { mutableStateOf(emptyList<String>()) }
+    var problem by remember { mutableStateOf<Int?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var attempt by remember { mutableIntStateOf(0) }
+    var picking by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(word, attempt) {
+        result = null; problem = null
+        if (word.isBlank()) return@LaunchedEffect
+        kotlinx.coroutines.delay(200) // the word can be typed too
+        try {
+            val now = languagesFor(word, bookId, settings, bookLanguage); sides = now
+            val to = now.target ?: return@LaunchedEffect
+            missing = BookTranslator.missing(now.source, to)
+            if (missing.isEmpty()) result = BookTranslator.translate(word, now.source, to).also(tell)
+        } catch (error: CancellationException) { throw error }
+        catch (error: Exception) { AppAnalytics.recordFailure(error, "translate"); problem = R.string.reader_translate_failed }
+    }
+    val between = sides
+    if (between != null) Row(verticalAlignment = Alignment.CenterVertically) {
+        LanguageButton(between.source, stringResource(R.string.reader_translate_from), "word-from", Modifier.weight(1f, fill = false), !loading, between.detected) { picking = "from" }
+        LucideGlyph(Lucide.ArrowRight, Modifier.padding(horizontal = 2.dp).size(18.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+        LanguageButton(between.target, stringResource(R.string.reader_translate_to), "word-to", Modifier.weight(1f, fill = false), !loading) { picking = "to" }
+    }
+    val done = result
+    when {
+        done != null -> { SelectionContainer { Text(done, Modifier.testTag("word-translation"), fontSize = 22.sp, lineHeight = 29.sp) }; TranslatedByGoogle() }
+        loading -> { Text(stringResource(R.string.reader_translate_downloading, missing.joinToString { BookTranslator.nativeName(it) })); LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        // The book is in the only language the person reads: they say which one they want.
+        between != null && between.target == null && word.isNotBlank() -> Button({ picking = "to" }, Modifier.testTag("word-choose")) { Text(stringResource(R.string.reader_translate)) }
+        missing.isNotEmpty() -> {
+            Button({
+                if (!online(context)) problem = R.string.editor_beautify_setup_offline
+                else { problem = null; loading = true; scope.launch {
+                    try { BookTranslator.download(missing); attempt++ }
+                    catch (error: CancellationException) { throw error }
+                    catch (error: Exception) { AppAnalytics.recordFailure(error, "translate_download"); problem = R.string.tools_hw_download_failed }
+                    finally { loading = false }
+                } }
+            }, Modifier.testTag("word-download")) { Text(stringResource(R.string.reader_translate_download, missing.joinToString { BookTranslator.nativeName(it) }, missing.size * BookTranslator.MODEL_MB)) }
+            Text(stringResource(R.string.reader_translate_once), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        problem == null && word.isNotBlank() -> LinearProgressIndicator(Modifier.fillMaxWidth())
+    }
+    problem?.let {
+        Text(stringResource(it), color = MaterialTheme.colorScheme.error)
+        if (missing.isEmpty()) TextButton({ attempt++ }) { Text(stringResource(R.string.main_try_again)) }
+    }
+    if (between != null && word.isNotBlank()) TextButton({ onOnline(translateUrl(word, between.source, between.target)) }, Modifier.testTag("word-online")) { Text(stringResource(R.string.reader_translate_online)) }
+    picking?.let { side -> PickLanguage(side, between?.source, between?.target, between?.detected != false, bookId, { picking = null }) { attempt++ } }
+}
+
+/** Changes one side of a translation: "from" is kept for the book (null: told by itself again), "to" for every book. */
+@Composable
+private fun PickLanguage(side: String, source: String?, target: String?, detected: Boolean, bookId: String, onDismiss: () -> Unit, onPicked: (String?) -> Unit) {
+    val context = LocalContext.current
+    val settings = remember { context.getSharedPreferences("reader-preferences", Context.MODE_PRIVATE) }
+    val own = remember { (listOfNotNull(source, target) + BookTranslator.own()).distinct() }
+    LanguagePickerDialog((if (side == "from") source.takeIf { !detected } else target).orEmpty(), own, { tag ->
+        settings.edit().putString(if (side == "from") SOURCE + bookId else TARGET, tag).apply()
+        onDismiss(); onPicked(tag)
+    }, onDismiss, noneLabel = if (side == "from") stringResource(R.string.reader_translate_auto) else null, onNone = {
+        settings.edit().remove(SOURCE + bookId).apply()
+        onDismiss(); onPicked(null)
+    }, all = BookTranslator.languages)
+}
+
 /**
  * [passage] of the book [bookId] in the person's language. [bookLanguage] says what the book is in, for a passage too short to
  * tell. Google asks for its badge beside every translation and for the notice behind the info button.
  */
 @Composable
-internal fun TranslationDialog(passage: String, bookId: String, bookLanguage: suspend () -> String?, onNote: (String) -> Unit, onWeb: () -> Unit, onDismiss: () -> Unit) {
+internal fun TranslationDialog(passage: String, bookId: String, bookLanguage: suspend () -> String?, onNote: (String) -> Unit, onOnline: (String) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settings = remember { context.getSharedPreferences("reader-preferences", Context.MODE_PRIVATE) }
@@ -111,17 +212,12 @@ internal fun TranslationDialog(passage: String, bookId: String, bookLanguage: su
     var download by remember { mutableStateOf<Job?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
-    var notice by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(source, target, attempt) {
         try {
             val from = source ?: run {
-                val told = if (tellsItsLanguage(text)) BookTranslator.identify(text) else null
-                val said = if (told == null) BookTranslator.known(settings.getString(SOURCE + bookId, null)) else null
-                detected = said == null
-                val found = told ?: said ?: BookTranslator.known(bookLanguage()) ?: BookTranslator.identify(text) ?: TranslateLanguage.ENGLISH
-                target = translationTarget(found, BookTranslator.known(settings.getString(TARGET, null)), BookTranslator.own())
-                source = found
+                val sides = languagesFor(text, bookId, settings, bookLanguage)
+                detected = sides.detected; target = sides.target; source = sides.source
                 return@LaunchedEffect
             }
             val to = target ?: return@LaunchedEffect
@@ -180,17 +276,10 @@ internal fun TranslationDialog(passage: String, bookId: String, bookLanguage: su
                         }
                     }
                 }
-                if (result != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    // Google's own picture, as it gives it: never recoloured or cut.
-                    Image(painterResource(if (FolioColors.dark) R.drawable.google_translate_badge_white else R.drawable.google_translate_badge), "Powered by Google Translate", Modifier.height(16.dp).testTag("translation-badge"))
-                    val about = stringResource(R.string.reader_translate_about)
-                    IconButton({ notice = !notice }, Modifier.testTag("translation-about").semantics { contentDescription = about }) {
-                        LucideGlyph(Lucide.Info, Modifier.size(18.dp), MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                if (notice && result != null) Text(stringResource(R.string.reader_translate_notice), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (result != null) TranslatedByGoogle()
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onWeb, Modifier.testTag("translation-web")) { Text(stringResource(R.string.web_search_web)) }
+                    // Google Translate's website, with the passage in it: only here do the words leave the device.
+                    TextButton({ onOnline(translateUrl(text, source, target)) }, Modifier.testTag("translation-web")) { Text(stringResource(R.string.reader_translate_online)) }
                     TextButton({ result?.let(onNote) }, Modifier.testTag("translation-note"), enabled = result != null) { Text(stringResource(R.string.reader_translate_note)) }
                     val clip = stringResource(R.string.reader_clip_passage)
                     TextButton({
@@ -201,18 +290,10 @@ internal fun TranslationDialog(passage: String, bookId: String, bookLanguage: su
             }
         }
     }
-    picking?.let { side ->
-        val own = remember { (listOfNotNull(source, target) + BookTranslator.own()).distinct() }
-        LanguagePickerDialog((if (side == "from") source.takeIf { !detected } else target).orEmpty(), own, { tag ->
-            picking = null
-            if (side == "from") { source = tag; detected = false; settings.edit().putString(SOURCE + bookId, tag).apply() }
-            else { target = tag; settings.edit().putString(TARGET, tag).apply() }
-            again()
-        }, { picking = null }, noneLabel = if (side == "from") stringResource(R.string.reader_translate_auto) else null, onNone = {
-            picking = null; source = null; settings.edit().remove(SOURCE + bookId).apply()
-            again()
-        }, all = BookTranslator.languages)
-    }
+    picking?.let { side -> PickLanguage(side, source, target, detected, bookId, { picking = null }) { tag ->
+        if (side == "from") { source = tag; if (tag != null) detected = false } else target = tag
+        again()
+    } }
 }
 
 @Composable

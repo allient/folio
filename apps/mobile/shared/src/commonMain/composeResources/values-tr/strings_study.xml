@@ -17,7 +17,6 @@
     <string name="study_exams">Sınavlar</string>
     <string name="study_add_exam">Sınav tarihi ekle</string>
     <string name="study_exam_which">Hangi klasör için?</string>
-    <string name="study_exam_folder_hint">Sınav tarihi bir klasöre aittir; böylece Folio, o klasördeki kartların kaçını hatırladığınızı gösterebilir.</string>
     <string name="study_exam_no_folders">Önce bir klasör oluşturun, sonra ona sınav tarihi verin.</string>
     <string name="study_exam_remove">Tarihi kaldır</string>
     <string name="study_exam_save">Kaydet</string>
@@ -58,4 +57,41 @@
     <string name="study_reminder_turn_off">Kapat</string>
     <string name="study_reminder_blocked">Folio için bildirimler kapalı, bu yüzden hatırlatıcı gösterilemiyor.</string>
     <string name="study_reminder_allow">Ayarları aç</string>
+    <string name="study_session">Oturumun</string>
+    <string name="study_suggested">Senin için öneriler</string>
+    <string name="study_my_list">Listem</string>
+    <string name="study_use_suggestions">Önerileri kullan</string>
+    <string name="study_add">Kitap veya not ekle</string>
+    <string name="study_choose">Ne çalışılacak</string>
+    <string name="study_remove">Listeden çıkar: %1$s</string>
+    <string name="study_cards">Kartlar</string>
+    <string name="study_cards_hint">Bir notta kapattığın her bölüm bir karttır.</string>
+    <string name="study_cards_ask">%1$s kartlarını tekrar et</string>
+    <string name="study_cards_due">%1$d tekrar edilecek</string>
+    <string name="study_cards_to_review">Tekrar edilecek kartlar</string>
+    <string name="study_no_cards">Kart yok</string>
+    <string name="study_show_all">Tümünü göster (%1$d)</string>
+    <string name="study_type_book">Kitap</string>
+    <string name="study_type_notebook">Defter</string>
+    <string name="study_nothing_found">Bu adda bir şey yok</string>
+    <string name="study_step_write">Yaz</string>
+    <plurals name="study_cards_count">
+        <item quantity="one">%1$d kart</item>
+        <item quantity="other">%1$d kart</item>
+    </plurals>
+    <plurals name="study_from_notes">
+        <item quantity="one">%1$d nottan</item>
+        <item quantity="other">%1$d nottan</item>
+    </plurals>
+    <string name="study_how">Nasıl çalışır</string>
+    <string name="study_guide_make">Kart oluştur</string>
+    <string name="study_guide_review">Hatırla</string>
+    <string name="study_guide_review_text">Kapalı olanı düşün, yanıtı göster ve nasıl gittiğini söyle. Folio zamanı gelince yeniden sorar.</string>
+    <string name="study_guide_list">Listeni çalış</string>
+    <string name="study_guide_list_text">Folio ne çalışacağını önerir. × ile çıkar ya da kendininkini ekle, sonra süreli bir oturum başlat.</string>
+    <string name="study_guide_exam">Sınava hazırlan</string>
+    <string name="study_guide_exam_text">Bir klasöre tarih ver. Kalan günleri ve kaç kartını hatırladığını görürsün.</string>
+    <string name="study_guide_place">Sayfa %1$d / %2$d</string>
+    <string name="study_guide_next">İleri</string>
+    <string name="study_guide_done">Anladım</string>
 </resources>

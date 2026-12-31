@@ -1,5 +1,7 @@
 package com.allient.folio.home
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -109,6 +111,11 @@ internal fun ColumnScope.PageSheet(content: @Composable ColumnScope.() -> Unit) 
 /** Folio's mark at the top left of a tab's page on an upright screen; on a wide one it stands at the top of [HomeRail]. */
 @Composable
 internal fun PageMark(modifier: Modifier = Modifier) { if (!LocalRail.current) FolioSymbol(modifier.size(width = 27.dp, height = 30.dp), LocalHomeStyle.current.accent) }
+
+/** The title of a page of the library, in one look and colour on all of them. */
+@Composable
+internal fun PageTitle(text: String, modifier: Modifier = Modifier, small: Boolean = false) = androidx.compose.material3.Text(text, modifier.semantics { heading() }, fontSize = if (small) 24.sp else 28.sp, lineHeight = 34.sp, letterSpacing = (-.5).sp,
+    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = LocalHomeStyle.current.title)
 
 /**
  * Puts the bottom bar away while the page is scrolled down, for more room, and brings it back as soon as it is scrolled up,

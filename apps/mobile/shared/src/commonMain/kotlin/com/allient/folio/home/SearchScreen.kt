@@ -107,20 +107,19 @@ internal fun SearchScreen(
 }
 
 @Composable
-private fun SearchField(query: String, onQuery: (String) -> Unit, focus: FocusRequester, modifier: Modifier, onSearch: () -> Unit) {
+internal fun SearchField(query: String, onQuery: (String) -> Unit, focus: FocusRequester, modifier: Modifier, tag: String = "library-search", hint: String = stringResource(Res.string.search_hint), label: String = stringResource(Res.string.home_search_label), onSearch: () -> Unit) {
     val style = LocalHomeStyle.current
     val touches = remember { MutableInteractionSource() }
     val active by touches.collectIsFocusedAsState()
     val shape = RoundedCornerShape(style.pill)
-    val label = stringResource(Res.string.home_search_label)
-    BasicTextField(query, { onQuery(it.replace('\n', ' ')) }, modifier.testTag("library-search").focusRequester(focus).semantics { contentDescription = label }, singleLine = true,
+    BasicTextField(query, { onQuery(it.replace('\n', ' ')) }, modifier.testTag(tag).focusRequester(focus).semantics { contentDescription = label }, singleLine = true,
         textStyle = TextStyle(fontSize = 17.sp, color = HomeInk, fontFamily = androidx.compose.material3.LocalTextStyle.current.fontFamily), cursorBrush = SolidColor(style.accent), interactionSource = touches,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { onSearch() }),
         decorationBox = { input ->
             Row(Modifier.fillMaxWidth().height(54.dp).background(FolioColors.Surface, shape).border(if (active) 2.dp else 1.dp, if (active) style.accent else HomeLine, shape).padding(start = 18.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 HomeSymbol(Symbol.Search, Modifier.size(21.dp), tint = if (active) style.accent else HomeMuted)
                 Box(Modifier.weight(1f).padding(start = 12.dp), contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) Text(stringResource(Res.string.search_hint), fontSize = 16.sp, color = HomeMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (query.isEmpty()) Text(hint, fontSize = 16.sp, color = HomeMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     input()
                 }
                 if (query.isNotEmpty()) HomeIconButton(Symbol.Close, stringResource(Res.string.search_clear_text), false, { onQuery("") }, tag = "clear-search")

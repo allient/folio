@@ -63,12 +63,9 @@
     <string name="home_search_tags">Pesquisar tags</string>
     <string name="home_export_library">Exportar backup completo da biblioteca</string>
     <string name="home_search_label">Pesquisar cadernos, livros, tags e texto</string>
-    <string name="home_all_tags">Todas as tags</string>
     <string name="home_tags_hint">Adicione tags no editor de um caderno</string>
-    <string name="home_close_tag_search">Fechar pesquisa de tags</string>
     <string name="home_folder_options">Opções da pasta</string>
     <string name="home_cancel_move">Cancelar movimentação</string>
-    <string name="home_clear_tag_filter">Limpar filtro de tag</string>
     <string name="home_dismiss_message">Dispensar mensagem</string>
     <string name="home_saving">Salvando neste dispositivo…</string>
 
@@ -640,4 +637,12 @@
     <string name="dark_background_charcoal">Carvão</string>
     <string name="dark_background_green">Verde</string>
     <string name="dark_background_custom">Cor personalizada…</string>
+    <string name="backup_guide_folder">Escolha uma pasta</string>
+    <string name="backup_guide_folder_text">Ative Backups inteligentes e escolha uma pasta. O Folio guarda ali as cópias da sua biblioteca.</string>
+    <string name="backup_guide_alone">Funciona sozinho</string>
+    <string name="backup_guide_alone_text">Escreva como sempre: o Folio faz uma nova cópia depois das suas mudanças. Fazer backup agora cria uma na hora.</string>
+    <string name="backup_guide_kept">O que há em uma cópia</string>
+    <string name="backup_guide_kept_text">Seus cadernos, telas e pastas, e suas marcas nos livros. Os arquivos PDF e EPUB e os quadros ao vivo não vão junto.</string>
+    <string name="backup_guide_back">Recupere suas notas</string>
+    <string name="backup_guide_back_text">Ao restaurar, elas entram como cópias e nada é removido. Para o caso de perder o tablet, guarde o arquivo também em um computador.</string>
 </resources>

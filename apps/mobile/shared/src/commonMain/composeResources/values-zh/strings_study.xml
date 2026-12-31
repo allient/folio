@@ -17,7 +17,6 @@
     <string name="study_exams">考试</string>
     <string name="study_add_exam">添加考试日期</string>
     <string name="study_exam_which">属于哪个文件夹？</string>
-    <string name="study_exam_folder_hint">考试日期属于某个文件夹，这样 Folio 就能显示你记住了其中多少张卡片。</string>
     <string name="study_exam_no_folders">请先创建文件夹，再为它设置考试日期。</string>
     <string name="study_exam_remove">移除日期</string>
     <string name="study_exam_save">保存</string>
@@ -55,4 +54,39 @@
     <string name="study_reminder_turn_off">关闭提醒</string>
     <string name="study_reminder_blocked">Folio 的通知已关闭，无法显示提醒。</string>
     <string name="study_reminder_allow">打开设置</string>
+    <string name="study_session">你的学习</string>
+    <string name="study_suggested">为你推荐</string>
+    <string name="study_my_list">我的清单</string>
+    <string name="study_use_suggestions">使用推荐</string>
+    <string name="study_add">添加图书或笔记</string>
+    <string name="study_choose">学习内容</string>
+    <string name="study_remove">从清单移除：%1$s</string>
+    <string name="study_cards">卡片</string>
+    <string name="study_cards_hint">笔记中每个遮盖的部分就是一张卡片。</string>
+    <string name="study_cards_ask">复习“%1$s”的卡片</string>
+    <string name="study_cards_due">%1$d 张待复习</string>
+    <string name="study_cards_to_review">待复习的卡片</string>
+    <string name="study_no_cards">没有卡片</string>
+    <string name="study_show_all">显示全部 %1$d 个</string>
+    <string name="study_type_book">图书</string>
+    <string name="study_type_notebook">笔记本</string>
+    <string name="study_nothing_found">没有找到</string>
+    <string name="study_step_write">书写</string>
+    <plurals name="study_cards_count">
+        <item quantity="other">%1$d 张卡片</item>
+    </plurals>
+    <plurals name="study_from_notes">
+        <item quantity="other">来自 %1$d 个笔记</item>
+    </plurals>
+    <string name="study_how">使用方法</string>
+    <string name="study_guide_make">制作卡片</string>
+    <string name="study_guide_review">回忆答案</string>
+    <string name="study_guide_review_text">想一想被遮住的内容，查看答案，再选择掌握得如何。到时候 Folio 会再问你。</string>
+    <string name="study_guide_list">按清单学习</string>
+    <string name="study_guide_list_text">Folio 会推荐学习内容。点 × 移除，或添加自己的内容，然后开始计时学习。</string>
+    <string name="study_guide_exam">备考</string>
+    <string name="study_guide_exam_text">为文件夹设定日期，即可看到剩余天数和已记住的卡片数。</string>
+    <string name="study_guide_place">第 %1$d 页，共 %2$d 页</string>
+    <string name="study_guide_next">下一步</string>
+    <string name="study_guide_done">知道了</string>
 </resources>

@@ -1,10 +1,6 @@
 package com.allient.folio
 
 import android.content.Context
-import android.net.Uri
-import android.speech.tts.TextToSpeech
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,14 +27,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.core.text.HtmlCompat
 import com.allient.folio.reader.AnnotationKind
 import com.allient.folio.reader.ReaderAnnotation
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.Volume2
 import kotlinx.coroutines.*
-import java.util.Locale
 
 /** The mark the bar is working on, the passages that are uncovered, and which window of the passage is open. */
 internal class PassageState {
@@ -47,6 +39,10 @@ internal class PassageState {
     var openCovers by mutableStateOf(emptySet<String>())
     /** "link", "card" or "word". */
     var window by mutableStateOf<String?>(null)
+    /** The whole dictionary, opened at one of its tabs; null when it is closed. */
+    var dictionary by mutableStateOf<String?>(null)
+    /** The word panel was opened by a tap on a saved word, so closing it leaves the word. */
+    var tappedWord = false
     /** Set while an EPUB tap waits to learn whether it was on a mark. */
     var tap: Job? = null
     private var left: Pair<String, Long>? = null
@@ -68,6 +64,18 @@ internal fun marked(passage: PdfSelection, documentId: String, mark: ReaderAnnot
     return mark?.copy(kind = style.kind, anchor = anchor, quote = passage.text, color = color, updatedAt = now)
         ?: ReaderAnnotation(java.util.UUID.randomUUID().toString(), documentId, style.kind, anchor, passage.text, "", color, now)
 }
+
+/** The vocabulary's mark on this very passage. */
+internal fun savedWord(passage: PdfSelection, marks: List<ReaderAnnotation>): ReaderAnnotation? {
+    val words = marks.filter { it.markStyle == MarkStyle.Word && it.quote == passage.text }
+    if (words.isEmpty()) return null
+    val place = markAnchor(passage.anchor, MarkStyle.Highlight)
+    return words.firstOrNull { markAnchor(it.anchor, MarkStyle.Highlight) == place } ?: overlappingPdfMarks(passage, words).firstOrNull()
+}
+
+/** [passage] in the vocabulary, with what it means. */
+internal fun wordMark(passage: PdfSelection, documentId: String, mark: ReaderAnnotation?, meaning: WordMeaning?): ReaderAnnotation =
+    marked(passage, documentId, mark, MarkStyle.Word, MarkStyle.Word.firstColor, link = null).let { it.copy(anchor = wordAnchor(it.anchor, meaning)) }
 
 /** What a link says on the bar, or null when what it opens is gone. */
 @Composable
@@ -115,95 +123,6 @@ internal fun LinkDialog(current: PassageLink?, pages: Int, books: List<Pair<Stri
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
                     TextButton(onDismiss) { Text(stringResource(R.string.reader_cancel)) }
                     if (tab == "page" || tab == "web") TextButton({ target?.let(onLink) }, Modifier.testTag("link-save"), enabled = target != null) { Text(stringResource(R.string.reader_link)) }
-                }
-            }
-        }
-    }
-}
-
-/** Says one word with an offline voice, as [ReadAloud] does for a book. */
-private class WordVoice(private val context: Context) {
-    private var engine: TextToSpeech? = null
-    suspend fun say(word: String, language: String?): Boolean {
-        val ready = CompletableDeferred<Boolean>()
-        val tts = engine?.also { ready.complete(true) } ?: TextToSpeech(context.applicationContext) { ready.complete(it == TextToSpeech.SUCCESS) }.also { engine = it }
-        if (!ready.await()) { engine = null; return false }
-        val locale = Locale.forLanguageTag(language ?: "en")
-        val voice = withContext(Dispatchers.IO) { ReadAloud.offlineVoice(runCatching { tts.voices }.getOrNull().orEmpty(), runCatching { tts.defaultVoice }.getOrNull(), locale) } ?: return false
-        return tts.setVoice(voice) == TextToSpeech.SUCCESS && tts.speak(word, TextToSpeech.QUEUE_FLUSH, null, "word") == TextToSpeech.SUCCESS
-    }
-    fun close() { engine?.let { it.stop(); it.shutdown() }; engine = null }
-}
-
-/** A word in the dictionaries on the device. Nothing is sent anywhere; [onOtherApp] hands it to an app the person picks. */
-@Composable
-internal fun WordDialog(passage: String, bookLanguage: suspend () -> String?, onTranslate: (String) -> Unit, onOtherApp: (String) -> Unit, onDismiss: () -> Unit) {
-    val context = LocalContext.current; val scope = rememberCoroutineScope()
-    val store = remember { StarDictionaries(context) }
-    var word by rememberSaveable { mutableStateOf(singleWord(passage) ?: passage.trim().take(100)) }
-    var changes by remember { mutableIntStateOf(0) }
-    var adding by remember { mutableStateOf<Job?>(null) }
-    var problem by remember { mutableStateOf<Int?>(null) }
-    var managing by rememberSaveable { mutableStateOf(false) }
-    val dictionaries by produceState<List<StarDictionaries.Dictionary>?>(null, changes) { value = withContext(Dispatchers.IO) { store.all() } }
-    val found by produceState<List<WordArticle>?>(null, word, dictionaries) {
-        if (dictionaries == null) return@produceState
-        delay(150); value = withContext(Dispatchers.IO) { store.find(word) }
-    }
-    val voice = remember { WordVoice(context) }
-    DisposableEffect(Unit) { onDispose { voice.close() } }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files: List<Uri> ->
-        if (files.isNotEmpty()) { problem = null; adding = scope.launch {
-            try { withContext(Dispatchers.IO) { store.add(files) { ensureActive() } }; changes++; managing = false; AppAnalytics.event("dictionary_added") }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: StarDictionaries.NotADictionary) { problem = R.string.reader_dictionary_bad }
-            catch (error: Exception) { AppAnalytics.recordFailure(error, "dictionary_add"); problem = R.string.reader_dictionary_failed }
-            finally { adding = null }
-        } }
-    }
-    fun add() = try { pick.launch(arrayOf("*/*")) } catch (_: android.content.ActivityNotFoundException) { problem = R.string.reader_dictionary_failed }
-    Dialog(onDismiss) {
-        FolioDialogSurface(Modifier.widthIn(max = 520.dp).fillMaxWidth().semantics { testTagsAsResourceId = true }.testTag("dictionary")) {
-            Column(Modifier.padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(word, { word = it.take(100) }, Modifier.weight(1f).testTag("dictionary-word"), singleLine = true, textStyle = MaterialTheme.typography.titleLarge)
-                    val say = stringResource(R.string.reader_dictionary_say)
-                    IconButton({ problem = null; scope.launch { if (!voice.say(word, bookLanguage())) problem = R.string.reader_dictionary_no_voice } }, Modifier.size(48.dp).testTag("dictionary-say").semantics { contentDescription = say }, enabled = word.isNotBlank()) {
-                        LucideGlyph(Lucide.Volume2, Modifier.size(22.dp), MaterialTheme.colorScheme.onSurface)
-                    }
-                    InkToolButton(InkIcon.Close, stringResource(R.string.tools_close), onDismiss, buttonSize = 48.dp, tag = "Close dictionary")
-                }
-                val mine = dictionaries
-                Column(Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(top = 12.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    when {
-                        adding != null -> { Text(stringResource(R.string.reader_dictionary_adding)); LinearProgressIndicator(Modifier.fillMaxWidth()); TextButton({ adding?.cancel() }) { Text(stringResource(R.string.reader_cancel)) } }
-                        mine == null -> Unit
-                        mine.isEmpty() || managing -> {
-                            mine.forEach { one -> Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(one.name, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                val remove = stringResource(R.string.reader_dictionary_remove, one.name)
-                                IconButton({ scope.launch { withContext(Dispatchers.IO) { store.remove(one) }; changes++ } }, Modifier.testTag("dictionary-remove").semantics { contentDescription = remove }) { LucideGlyph(Lucide.Trash2, Modifier.size(20.dp), MaterialTheme.colorScheme.onSurface) }
-                            } }
-                            Button({ add() }, Modifier.testTag("dictionary-add")) { Text(stringResource(R.string.reader_dictionary_add)) }
-                            Text(stringResource(R.string.reader_dictionary_files), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        found?.isEmpty() == true -> Text(stringResource(R.string.reader_dictionary_none))
-                        else -> SelectionContainer { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { found?.forEachIndexed { index, article ->
-                            if (index == 0 || found!![index - 1].dictionary != article.dictionary) Text(article.dictionary, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                            Text(article.word, fontWeight = FontWeight.SemiBold)
-                            article.parts.forEach { (type, text) ->
-                                // Only words are taken from an article: no picture or address in it is ever opened.
-                                val plain = remember(text) { if (type in "hgxk") HtmlCompat.fromHtml(text.replace("\n", if (type == 'h') " " else "<br>"), HtmlCompat.FROM_HTML_MODE_COMPACT).toString().replace("\uFFFC", "").trim() else text }
-                                Text(if (type == 't' || type == 'y') "/$plain/" else plain, Modifier.testTag("dictionary-text"), color = if (type == 't' || type == 'y') MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
-                            }
-                        } } }
-                    }
-                    problem?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
-                }
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    if (!mine.isNullOrEmpty() && adding == null) TextButton({ managing = !managing }, Modifier.testTag("dictionary-manage")) { Text(stringResource(if (managing) R.string.reader_dictionary else R.string.reader_dictionaries)) }
-                    TextButton({ onOtherApp(word) }, Modifier.testTag("dictionary-other"), enabled = word.isNotBlank()) { Text(stringResource(R.string.reader_dictionary_other)) }
-                    TextButton({ onTranslate(word) }, Modifier.testTag("dictionary-translate"), enabled = word.isNotBlank()) { Text(stringResource(R.string.reader_translate)) }
                 }
             }
         }

@@ -17,7 +17,6 @@
     <string name="study_exams">परीक्षाएँ</string>
     <string name="study_add_exam">परीक्षा की तारीख जोड़ें</string>
     <string name="study_exam_which">यह किस फ़ोल्डर के लिए है?</string>
-    <string name="study_exam_folder_hint">परीक्षा की तारीख किसी फ़ोल्डर से जुड़ती है, ताकि Folio दिखा सके कि उसके कितने कार्ड आपको याद हैं।</string>
     <string name="study_exam_no_folders">पहले एक फ़ोल्डर बनाएँ, फिर उसे परीक्षा की तारीख दें।</string>
     <string name="study_exam_remove">तारीख हटाएँ</string>
     <string name="study_exam_save">सेव करें</string>
@@ -58,4 +57,41 @@
     <string name="study_reminder_turn_off">बंद करें</string>
     <string name="study_reminder_blocked">Folio की सूचनाएँ बंद हैं, इसलिए रिमाइंडर नहीं दिख सकता।</string>
     <string name="study_reminder_allow">सेटिंग खोलें</string>
+    <string name="study_session">आपका सत्र</string>
+    <string name="study_suggested">आपके लिए सुझाव</string>
+    <string name="study_my_list">मेरी सूची</string>
+    <string name="study_use_suggestions">सुझाव इस्तेमाल करें</string>
+    <string name="study_add">किताब या नोट जोड़ें</string>
+    <string name="study_choose">क्या पढ़ना है</string>
+    <string name="study_remove">सूची से हटाएँ: %1$s</string>
+    <string name="study_cards">कार्ड</string>
+    <string name="study_cards_hint">नोट में आप जो हिस्सा ढकते हैं, वह एक कार्ड है।</string>
+    <string name="study_cards_ask">%1$s के कार्ड दोहराएँ</string>
+    <string name="study_cards_due">%1$d दोहराने हैं</string>
+    <string name="study_cards_to_review">दोहराने के कार्ड</string>
+    <string name="study_no_cards">कोई कार्ड नहीं</string>
+    <string name="study_show_all">सभी %1$d दिखाएँ</string>
+    <string name="study_type_book">किताब</string>
+    <string name="study_type_notebook">नोटबुक</string>
+    <string name="study_nothing_found">इस नाम का कुछ नहीं मिला</string>
+    <string name="study_step_write">लिखें</string>
+    <plurals name="study_cards_count">
+        <item quantity="one">%1$d कार्ड</item>
+        <item quantity="other">%1$d कार्ड</item>
+    </plurals>
+    <plurals name="study_from_notes">
+        <item quantity="one">%1$d नोट से</item>
+        <item quantity="other">%1$d नोट्स से</item>
+    </plurals>
+    <string name="study_how">यह कैसे काम करता है</string>
+    <string name="study_guide_make">कार्ड बनाएँ</string>
+    <string name="study_guide_review">याद करें</string>
+    <string name="study_guide_review_text">सोचें कि क्या ढका है, उत्तर देखें और बताएँ कैसा रहा। Folio सही समय पर फिर पूछेगा।</string>
+    <string name="study_guide_list">अपनी सूची पढ़ें</string>
+    <string name="study_guide_list_text">Folio सुझाता है कि क्या पढ़ें। × से हटाएँ या अपना जोड़ें, फिर समय वाला सत्र शुरू करें।</string>
+    <string name="study_guide_exam">परीक्षा की तैयारी करें</string>
+    <string name="study_guide_exam_text">फ़ोल्डर को तारीख दें। बचे दिन और कितने कार्ड याद हैं, यह दिखेगा।</string>
+    <string name="study_guide_place">पेज %1$d / %2$d</string>
+    <string name="study_guide_next">आगे</string>
+    <string name="study_guide_done">ठीक है</string>
 </resources>

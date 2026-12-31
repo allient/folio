@@ -174,6 +174,9 @@
     <string name="editor_apply_text">Appliquer le texte</string>
     <string name="editor_save">Enregistrer</string>
     <string name="editor_tags_for_notebook">Étiquettes de ce carnet</string>
+    <string name="editor_add_tag">Ajouter</string>
+    <string name="editor_tags_known">Dans vos autres notes</string>
+    <string name="editor_tags_writing">Sur l\'écriture</string>
     <string name="editor_remove_tag">Retirer l\'étiquette %1$s</string>
     <string name="editor_sticky_note">Note adhésive</string>
     <string name="editor_image">Image</string>

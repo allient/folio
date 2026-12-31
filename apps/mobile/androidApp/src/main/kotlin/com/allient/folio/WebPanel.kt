@@ -150,11 +150,18 @@ internal class WebPanelState(private val preferences: SharedPreferences, open: B
     }
 
     /** Opens the panel with a search for [text]. */
-    fun search(text: String) { if (text.isNotBlank()) go(searchUrl(text, engine)) }
+    fun search(text: String, with: SearchEngine = engine) { if (text.isNotBlank()) { go(searchUrl(text, with, language)); asked = text } }
+
+    /** The words last searched for, while nothing else was opened from the field; only in memory. */
+    private var asked: String? = null
+    private val language get() = java.util.Locale.getDefault().language
+
+    /** Opens what was typed: an address, or a search. */
+    fun openTyped(text: String) { val target = webTarget(text, engine, language) ?: return; go(target); asked = text.takeIf { target == searchUrl(it, engine, language) } }
 
     fun go(target: String) {
         if (!open) roomChanged()
-        quiet()
+        quiet(); asked = null
         open = true; problem = null; pending = keptAddress(target).ifEmpty { null }; progress = 0
         view?.open(target)
     }
@@ -182,7 +189,8 @@ internal class WebPanelState(private val preferences: SharedPreferences, open: B
     private fun quiet() { message?.answer(false); message = null; messages = 0; silenced = -1 }
 
     fun float(value: Boolean) { roomChanged(); floating = value; preferences.edit().putBoolean("webFloating", value).apply() }
-    fun searchWith(value: SearchEngine) { engine = value; preferences.edit().putString("webEngine", value.id).apply() }
+    /** Searches with [value] from now on, and again for what was asked. */
+    fun searchWith(value: SearchEngine) { engine = value; preferences.edit().putString("webEngine", value.id).apply(); if (open) asked?.let(::search) }
     fun share(value: Float) { roomChanged(); portion = value.coerceIn(PORTIONS); preferences.edit().putFloat("webPortion", portion).apply() }
     fun place(value: WindowBox) {
         window = value
@@ -416,7 +424,7 @@ private fun AddressField(web: WebPanelState, modifier: Modifier) {
             },
         singleLine = true, textStyle = written, cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-        keyboardActions = KeyboardActions(onGo = { webTarget(field.text, web.engine)?.let(web::go); focus.clearFocus() }),
+        keyboardActions = KeyboardActions(onGo = { web.openTyped(field.text); focus.clearFocus() }),
         decorationBox = { inner ->
             Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 BoxWithConstraints(Modifier.weight(1f)) {

@@ -313,6 +313,8 @@
     <string name="read_aloud_close">Stop reading aloud</string>
     <string name="read_aloud_no_text">There is no text to read here.</string>
     <string name="read_aloud_no_voice">This device has no offline voice for %1$s.</string>
+    <string name="read_aloud_language">Language: %1$s</string>
+    <string name="read_aloud_automatic">Automatic (%1$s)</string>
     <string name="read_aloud_voices">Add a voice</string>
     <string name="playback_speed">Speed: %1$s</string>
     <string name="reader_percent_read">%1$s read</string>
@@ -391,4 +393,15 @@
     <string name="reader_section">Section</string>
     <string name="reader_hide_bar">Hide bar</string>
     <string name="reader_show_bar">Show bar</string>
+    <string name="reader_translate_online">Translate online</string>
+    <string name="reader_vocabulary">Vocabulary</string>
+    <string name="reader_word_save">Save word</string>
+    <string name="reader_word_forget">Remove word</string>
+    <string name="reader_definition">Definition</string>
+    <string name="reader_translation">Translation</string>
+    <string name="reader_word_full">Open full screen</string>
+    <string name="reader_vocabulary_empty">Words you save while reading appear here.</string>
+    <string name="reader_vocabulary_recent">Recent</string>
+    <string name="reader_vocabulary_share">Share vocabulary</string>
+    <string name="reader_word_clear">Clear word</string>
 </resources>

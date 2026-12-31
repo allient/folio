@@ -398,7 +398,7 @@ class ReaderActivity : AppCompatActivity() {
         val pdfList = pdfScroll && !pdfSpread && tool in listOf("Read", "Pen", "Eraser")
         val penState = remember { DocumentPenState() }
         // The book's list, for the controls window: while it shows it covers the page, so it hands vertical drags on to the list.
-        val voice = remember { ReadAloud(this@ReaderActivity, lifecycleScope) }
+        val voice = remember { ReadAloud(this@ReaderActivity, lifecycleScope, intent.getStringExtra("documentId")) }
         fun readAloud() {
             AppAnalytics.event("read_aloud", "format" to if (pdf != null) "pdf" else "epub")
             panel = null; chromeVisible = false; selected = null
@@ -570,7 +570,9 @@ class ReaderActivity : AppCompatActivity() {
             // What is read aloud or was searched for is painted as a mark, and is none.
             if (laser.on || passage.justLeft(mark) || model.annotations.none { it.id == mark.id }) return false
             if (selected != null && passage.mark(selected, model.annotations)?.id == mark.id) return false
-            if (mark.markStyle == MarkStyle.Cover && !note) { selected = null; passage.toggleCover(mark) } else openMark(mark)
+            if (mark.markStyle == MarkStyle.Cover && !note) { selected = null; passage.toggleCover(mark) }
+            else if (mark.markStyle == MarkStyle.Word && !note) { navigator?.clearSelection(); selected = passageOf(mark); passage.window = "word"; passage.tappedWord = true; chromeVisible = false }
+            else openMark(mark)
             return true
         }
         DisposableEffect(nav) {
@@ -596,6 +598,10 @@ class ReaderActivity : AppCompatActivity() {
         }
         // Words chosen on a web page become a reading note on the page of the book.
         web.onText = { words, _ -> currentAnchor()?.let { editNote(it); noteDraft = words } }
+        fun openWeb(address: String) { selected = null; navigator?.clearSelection(); chromeVisible = false; panel = null; web.go(address); AppAnalytics.event("reader_passage", "kind" to "translate_web") }
+        val wordActions = WordActions(web = { word -> passage.window = null; passage.dictionary = null; selected = null; navigator?.clearSelection(); chromeVisible = false; panel = null; web.search(word, SearchEngine.Wiktionary) },
+            online = { address -> passage.window = null; passage.dictionary = null; openWeb(address) },
+            otherApp = { word -> startActivity(lookUpIntent(word, getString(R.string.reader_look_up))) })
         fun searchWeb(words: String) { selected = null; navigator?.clearSelection(); chromeVisible = false; panel = null; web.search(words); AppAnalytics.event("reader_passage", "kind" to "web") }
         fun openLink(link: PassageLink) {
             when (link) {
@@ -1233,11 +1239,12 @@ class ReaderActivity : AppCompatActivity() {
                     }
                 }
                 if (textBounds != null) androidx.compose.ui.window.Popup(popupPositionProvider = positionProvider) {
-                    Surface(Modifier.width(minOf(readerWidth - 24.dp, SelectionBarWidth).coerceAtLeast(1.dp)).zIndex(2f),
+                    Surface(Modifier.width(minOf(readerWidth - 24.dp, if (passage.window == "word") WordPanelWidth else SelectionBarWidth).coerceAtLeast(1.dp)).zIndex(2f),
                         shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shadowElevation = 6.dp) {
                         val mark = passage.mark(selection, model.annotations)
                         val link = mark?.link?.let(PassageLink::of)
                         fun leave() { selected = null; navigator?.clearSelection() }
+                        if (passage.window == "word") { WordBeside(passage, selection, doc?.id.orEmpty(), wordActions, ::leave); return@Surface }
                         fun put(changed: ReaderAnnotation) { passage.work(selection, changed); model.save(changed); navigator?.clearSelection() }
                         // Colours are read again whenever one is chosen.
                         var chosen by remember { mutableIntStateOf(0) }
@@ -1262,7 +1269,7 @@ class ReaderActivity : AppCompatActivity() {
                                     leave()
                                 },
                                 search = { search.query = selection.text.take(200); leave(); panel = "Search" },
-                                lookUp = { passage.window = "word"; AppAnalytics.event("reader_passage", "kind" to "dictionary") },
+                                lookUp = { passage.window = "word"; passage.tappedWord = false; AppAnalytics.event("reader_passage", "kind" to "dictionary") },
                                 card = { passage.window = "card"; AppAnalytics.event("reader_passage", "kind" to "card") },
                                 link = { passage.window = "link" },
                             ),
@@ -1844,6 +1851,7 @@ class ReaderActivity : AppCompatActivity() {
                         if (pdf != null && "Select" in hiddenBarTools) ToolAction(InkIcon.Text, stringResource(R.string.reader_select), more = false) { selectText() }
                         if (pdf != null) ToolAction(InkIcon.Search, stringResource(if (recognizing) R.string.reader_recognizing else R.string.reader_recognize_scanned), more = false) { if (!recognizing) recognizeScannedPage() }
                         Box(Modifier.testTag("reader-open-another")) { ToolAction(InkIcon.LinkFile, stringResource(R.string.reader_open_another), more = false) { panel = "Books" } }
+                        Box(Modifier.testTag("reader-vocabulary")) { ToolAction(InkIcon.Text, stringResource(R.string.reader_vocabulary), more = false) { panel = null; selected = null; passage.dictionary = "vocabulary" } }
                         ToolGroup(R.string.reader_more_export)
                         ToolAction(InkIcon.Share, stringResource(R.string.reader_export_reading_notes), more = false) { if (canExport) { export("notes"); panel = null } }
                         if (pdf != null) ToolAction(InkIcon.ReaderHighlight, stringResource(R.string.reader_export_annotated_pdf), more = false) { if (canExport) { export("pdf"); panel = null } }
@@ -1918,7 +1926,7 @@ class ReaderActivity : AppCompatActivity() {
         } }
         translating?.let { passage ->
             TranslationDialog(passage, doc?.id.orEmpty(), bookLanguage = ::bookLanguage, onNote = { words -> translating = null; (selected?.anchor ?: currentAnchor())?.let { editNote(it, passage); noteDraft = words } },
-                onWeb = { translating = null; searchWeb(passage) }, onDismiss = { translating = null })
+                onOnline = { address -> translating = null; openWeb(address) }, onDismiss = { translating = null })
         }
         noteAnchor?.let { anchor -> AlertDialog(onDismissRequest={noteAnchor=null},title={Text(stringResource(if(editingId==null) R.string.reader_add_reading_note else R.string.reader_edit_note))},text={Column {
             if(noteQuote.isNotBlank())Text(noteQuote,maxLines=3,overflow=TextOverflow.Ellipsis,modifier=Modifier.padding(bottom=12.dp))
@@ -1930,10 +1938,7 @@ class ReaderActivity : AppCompatActivity() {
             noteAnchor=null;selected=null;navigator?.clearSelection()
         },enabled=noteDraft.isNotBlank()){Text(stringResource(R.string.reader_save_note))}},dismissButton={TextButton(onClick={noteAnchor=null}){Text(stringResource(R.string.reader_cancel))}}) }
         PassageWindows(passage, doc)
-        if (passage.window == "word") selected?.let { words ->
-            WordDialog(words.text, bookLanguage = ::bookLanguage, onTranslate = { word -> passage.window = null; translating = word },
-                onOtherApp = { word -> startActivity(lookUpIntent(word, getString(R.string.reader_look_up))) }, onDismiss = { passage.window = null })
-        }
+        WordWindow(passage, doc?.id.orEmpty(), wordActions)
         if (passage.window == "link") selected?.let { words ->
             val mark = passage.mark(words, model.annotations)
             LinkDialog(mark?.link?.let(PassageLink::of), pdf?.pageCount ?: epubPositions.size, model.documents.filter { it.deletedAt == 0L && it.id != doc?.id }.map { it.id to it.title },
@@ -1957,6 +1962,35 @@ class ReaderActivity : AppCompatActivity() {
     @Composable private fun PassageWindows(passage: PassageState, doc: com.allient.folio.reader.ReaderDocument?) {
         if (passage.window == "card") selected?.let { CardDialog(it.text, doc?.title.orEmpty(), doc?.author.orEmpty(), doc?.coverPath.orEmpty()) { passage.window = null } }
     }
+    private fun saveWord(passage: PdfSelection, documentId: String, mark: ReaderAnnotation?, meaning: WordMeaning?) {
+        if (mark == null) AppAnalytics.event("reader_passage", "kind" to "vocabulary")
+        model.save(wordMark(passage, documentId, mark, meaning))
+    }
+    /** The dictionary beside the selected word. Closing it goes back to the bar it was opened from. */
+    @Composable private fun WordBeside(passage: PassageState, words: PdfSelection, documentId: String, actions: WordActions, onLeave: () -> Unit) {
+        // Gone with its word, so the next selection starts with the bar.
+        DisposableEffect(Unit) { onDispose { if (selected == null && passage.window == "word") passage.window = null } }
+        val saved = remember(words, model.annotations) { savedWord(words, model.annotations) }
+        WordPanel(wordIn(words.text), documentId, ::bookLanguage, saved?.meaning, { saveWord(words, documentId, saved, it) }, { saved?.let(model::remove) }, actions,
+            onFull = { passage.dictionary = it }, onDismiss = { passage.window = null; if (passage.tappedWord) onLeave() })
+    }
+    /** The whole dictionary, from the word or from More. */
+    @Composable private fun WordWindow(passage: PassageState, documentId: String, actions: WordActions) {
+        val start = passage.dictionary ?: return
+        val words = selected
+        val saved = remember(words, model.annotations) { words?.let { savedWord(it, model.annotations) } }
+        WordScreen(start, words?.text?.let(::wordIn), documentId, ::bookLanguage, saved?.meaning, { meaning -> words?.let { saveWord(it, documentId, saved, meaning) } }, { saved?.let(model::remove) },
+            actions, model::words, model.annotations, model::forgetWords, ::shareWords) { passage.dictionary = null }
+    }
+    private fun shareWords(words: List<com.allient.folio.reader.VocabularyWord>) {
+        lifecycleScope.launch {
+            try {
+                val file = withContext(Dispatchers.IO) { File(File(cacheDir, "exports").apply { mkdirs() }, "Vocabulary.txt").apply { writeText(com.allient.folio.reader.vocabularyText(words)) } }
+                NotebookFiles(this@ReaderActivity).shareFile(file, "text/plain")
+            } catch (cancelled: CancellationException) { throw cancelled } catch (error: Exception) { model.error = error.userMessage(resources, R.string.reader_error_export) }
+        }
+    }
+
     /** Android's own voice settings, where a voice for another language can be added. */
     private fun openVoiceSettings() {
         try { startActivity(android.content.Intent("com.android.settings.TTS_SETTINGS")) }
@@ -2140,16 +2174,20 @@ class ReaderActivity : AppCompatActivity() {
     AnnotationKind.BOOKMARK -> R.string.reader_kind_bookmark
 })
 
-/** The top-bar tools in the saved order (comma separated ids); an id missing from it goes where it is by default, so a new tool is never lost. */
 /** How often reading time is written down, and how far into an EPUB its last page begins. */
 private const val READING_TICK_MS = 30_000L
 private const val EPUB_END = .98
 /** As wide as the reader's eraser always was (32 dp). */
 private const val READER_ERASER_MM = 5.1f
-private val DEFAULT_BAR_TOOLS = listOf("Eraser", "History", "Bookmark", "Laser", "Notebook", "Note", "Select", "Listen", "Gestures")
+private val DEFAULT_BAR_TOOLS = listOf("Eraser", "History", "Bookmark", "Select", "Note", "Listen", "Notebook", "Laser", "Gestures")
+/** The default orders of earlier versions, which were also saved when nobody had moved a tool. */
+private val EARLIER_BAR_TOOLS = setOf("Eraser,History,Bookmark,Laser,Gestures,Doc", "Eraser,History,Bookmark,Laser,Gestures",
+    "Eraser,History,Bookmark,Laser,Notebook,Note,Select,Listen,Gestures", "Eraser,History,Bookmark,Laser,Gestures,Notebook,Note,Select,Listen")
 /** Those that need a PDF: an EPUB has no pages to write on or select in this way. */
 private val PDF_BAR_TOOLS = setOf("Eraser", "Laser", "History", "Select")
-private fun savedBarToolOrder(saved: String): List<String> {
+/** The top-bar tools in the saved order (comma separated ids); an id missing from it goes to the end, so a new tool is never lost. */
+internal fun savedBarToolOrder(saved: String): List<String> {
+    if (saved in EARLIER_BAR_TOOLS) return DEFAULT_BAR_TOOLS
     val known = saved.split(",").filter { it in DEFAULT_BAR_TOOLS }.distinct()
     return known + DEFAULT_BAR_TOOLS.filter { it !in known }
 }

@@ -310,6 +310,8 @@
     <string name="read_aloud_close">停止朗读</string>
     <string name="read_aloud_no_text">此处没有可朗读的文字。</string>
     <string name="read_aloud_no_voice">此设备没有%1$s的离线语音。</string>
+    <string name="read_aloud_language">语言：%1$s</string>
+    <string name="read_aloud_automatic">自动（%1$s）</string>
     <string name="read_aloud_voices">添加语音</string>
     <string name="playback_speed">速度：%1$s</string>
     <string name="reader_percent_read">已读 %1$s</string>
@@ -388,4 +390,15 @@
     <string name="reader_section">章节</string>
     <string name="reader_hide_bar">隐藏工具栏</string>
     <string name="reader_show_bar">显示工具栏</string>
+    <string name="reader_translate_online">在线翻译</string>
+    <string name="reader_vocabulary">生词本</string>
+    <string name="reader_word_save">保存单词</string>
+    <string name="reader_word_forget">移除单词</string>
+    <string name="reader_definition">释义</string>
+    <string name="reader_translation">翻译</string>
+    <string name="reader_word_full">全屏打开</string>
+    <string name="reader_vocabulary_empty">阅读时保存的单词会显示在这里。</string>
+    <string name="reader_vocabulary_recent">最近</string>
+    <string name="reader_vocabulary_share">分享生词本</string>
+    <string name="reader_word_clear">清除单词</string>
 </resources>

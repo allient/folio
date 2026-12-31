@@ -64,12 +64,9 @@
     <string name="home_search_tags">Tags durchsuchen</string>
     <string name="home_export_library">Vollständige Bibliothekssicherung exportieren</string>
     <string name="home_search_label">Notizbücher, Bücher, Tags und Text durchsuchen</string>
-    <string name="home_all_tags">Alle Tags</string>
     <string name="home_tags_hint">Füge Tags im Editor eines Notizbuchs hinzu</string>
-    <string name="home_close_tag_search">Tag-Suche schließen</string>
     <string name="home_folder_options">Ordneroptionen</string>
     <string name="home_cancel_move">Verschieben abbrechen</string>
-    <string name="home_clear_tag_filter">Tag-Filter entfernen</string>
     <string name="home_dismiss_message">Meldung schließen</string>
     <string name="home_saving">Wird auf diesem Gerät gespeichert…</string>
 
@@ -648,4 +645,12 @@
     <string name="dark_background_charcoal">Anthrazit</string>
     <string name="dark_background_green">Grün</string>
     <string name="dark_background_custom">Eigene Farbe…</string>
+    <string name="backup_guide_folder">Wähle einen Ordner</string>
+    <string name="backup_guide_folder_text">Schalte Intelligente Sicherungen ein und wähle einen Ordner. Dort bewahrt Folio die Kopien deiner Bibliothek auf.</string>
+    <string name="backup_guide_alone">Es läuft von selbst</string>
+    <string name="backup_guide_alone_text">Schreib wie immer: Nach deinen Änderungen macht Folio eine neue Kopie. Jetzt sichern macht sofort eine.</string>
+    <string name="backup_guide_kept">Was in einer Kopie ist</string>
+    <string name="backup_guide_kept_text">Deine Notizbücher, Leinwände und Ordner und deine Markierungen in Büchern. PDF- und EPUB-Dateien und Live-Boards sind nicht dabei.</string>
+    <string name="backup_guide_back">Hol deine Notizen zurück</string>
+    <string name="backup_guide_back_text">Beim Wiederherstellen kommen sie als Kopien dazu, nichts wird entfernt. Falls du das Tablet verlierst, bewahre die Datei auch auf einem Computer auf.</string>
 </resources>

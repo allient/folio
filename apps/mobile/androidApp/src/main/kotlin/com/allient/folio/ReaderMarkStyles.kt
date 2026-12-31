@@ -13,6 +13,7 @@ import org.readium.r2.navigator.html.HtmlDecorationTemplates
 /**
  * How a marked passage looks. [Inverse] (the words light on a colour) and [Cover] (the words hidden until a tap) are
  * highlights with a `markStyle` in their anchor, written only then: a version that does not know it shows a highlight.
+ * [Word] is a word of the vocabulary, underlined twice: a tap on it opens the dictionary, and the bar does not offer it.
  */
 internal enum class MarkStyle(val id: String, val kind: AnnotationKind, val label: Int, val firstColor: Int) {
     Highlight("highlight", AnnotationKind.HIGHLIGHT, R.string.reader_highlight, 0xFFFFD85A.toInt()),
@@ -20,15 +21,18 @@ internal enum class MarkStyle(val id: String, val kind: AnnotationKind, val labe
     Wavy("wavy", AnnotationKind.UNDERLINE, R.string.reader_wavy_underline, 0xFFD9534A.toInt()),
     Dashed("dashed", AnnotationKind.UNDERLINE, R.string.reader_dashed_underline, 0xFF3B78C2.toInt()),
     Inverse("inverse", AnnotationKind.HIGHLIGHT, R.string.reader_mark_inverse, 0xFF1E2B28.toInt()),
-    Cover("cover", AnnotationKind.HIGHLIGHT, R.string.reader_mark_cover, 0xFF3E4A47.toInt());
+    Cover("cover", AnnotationKind.HIGHLIGHT, R.string.reader_mark_cover, 0xFF3E4A47.toInt()),
+    Word("double", AnnotationKind.UNDERLINE, R.string.reader_vocabulary, 0xFF2F7A68.toInt());
 
     /** Each style remembers the colour it was last given. */
     fun color(settings: SharedPreferences) = settings.getInt("markColor.$id", firstColor)
     fun rememberColor(settings: SharedPreferences, color: Int) = settings.edit().putInt("markColor.$id", color).apply()
 
     companion object {
+        /** What the bar offers. */
+        val choices = entries - Word
         fun of(kind: AnnotationKind, anchor: String): MarkStyle? = when (kind) {
-            AnnotationKind.UNDERLINE -> when { "\"underlineStyle\"" !in anchor -> Solid; else -> when (JSONObject(anchor).optString("underlineStyle")) { "wavy" -> Wavy; "dashed" -> Dashed; else -> Solid } }
+            AnnotationKind.UNDERLINE -> when { "\"underlineStyle\"" !in anchor -> Solid; else -> when (JSONObject(anchor).optString("underlineStyle")) { "wavy" -> Wavy; "dashed" -> Dashed; "double" -> Word; else -> Solid } }
             AnnotationKind.HIGHLIGHT -> when { "\"markStyle\"" !in anchor -> Highlight; else -> when (JSONObject(anchor).optString("markStyle")) { "inverse" -> Inverse; "cover" -> Cover; else -> Highlight } }
             else -> null
         }
@@ -41,11 +45,17 @@ internal val ReaderAnnotation.link: String? get() = if ("\"link\"" !in anchor) n
 
 /** The anchor of a passage marked as [style], going to [link]. Nothing is written for what is plain. */
 internal fun markAnchor(passage: String, style: MarkStyle, link: String? = null): String = JSONObject(passage).apply {
-    remove("underlineStyle"); remove("markStyle"); remove("link")
+    remove("underlineStyle"); remove("markStyle"); remove("link"); remove("meaning"); remove("translated")
     if (style.kind == AnnotationKind.UNDERLINE && style != MarkStyle.Solid) put("underlineStyle", style.id)
     if (style == MarkStyle.Inverse || style == MarkStyle.Cover) put("markStyle", style.id)
     if (link != null) put("link", link)
 }.toString()
+
+/** [anchor] of a word with what it means, one line at most, and whether that is a translation of Google's. */
+internal fun wordAnchor(anchor: String, meaning: WordMeaning?): String = if (meaning == null) anchor else
+    JSONObject(anchor).put("meaning", meaning.text).apply { if (meaning.translated) put("translated", true) }.toString()
+internal val ReaderAnnotation.meaning: String get() = if ("\"meaning\"" !in anchor) "" else JSONObject(anchor).optString("meaning")
+internal val ReaderAnnotation.meaningTranslated: Boolean get() = "\"translated\"" in anchor && JSONObject(anchor).optBoolean("translated")
 
 /** White or near-black, whichever reads better on [color]. */
 internal fun wordsOn(color: Int): Int = if (androidx.core.graphics.ColorUtils.calculateLuminance(color) > .42) 0xFF14201D.toInt() else 0xFFFFFFFF.toInt()
@@ -99,6 +109,7 @@ internal fun epubMarkTemplates(): HtmlDecorationTemplates = HtmlDecorationTempla
             MarkStyle.Cover -> if (mark.open) "<div class=\"folio-mark\" style=\"box-shadow:inset 0 0 0 1.5px $color\"></div>" else "<div class=\"folio-mark\" style=\"background:$color\"></div>"
             // Two layers side by side: the words are turned light first, then the dark behind them is lifted to the colour.
             MarkStyle.Inverse -> "<div class=\"folio-mark\"><div class=\"folio-invert\"></div><div style=\"position:absolute;inset:0;background:$color;mix-blend-mode:screen\"></div></div>"
+            MarkStyle.Word -> "<div class=\"folio-mark\" style=\"border-radius:0;margin-bottom:-4px;border-bottom:4px double $color\"></div>"
             MarkStyle.Dashed -> "<div class=\"folio-mark\" style=\"border-radius:0;border-bottom:2px dashed $color\"></div>"
             else -> "<div class=\"folio-mark\" style=\"border-radius:0;border-bottom:3px solid transparent;border-image:url(&quot;data:image/svg+xml," +
                 "%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='3'%3E%3Cpath d='M0 1.5Q3 -1 6 1.5T12 1.5' fill='none' stroke='%23${color.drop(1)}' stroke-width='1.2'/%3E%3C/svg%3E&quot;) 0 0 3 0 repeat\"></div>"

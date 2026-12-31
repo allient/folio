@@ -314,6 +314,8 @@
     <string name="read_aloud_close">Sesli okumayı durdur</string>
     <string name="read_aloud_no_text">Burada okunacak metin yok.</string>
     <string name="read_aloud_no_voice">Bu cihazda şu dil için çevrimdışı ses yok: %1$s.</string>
+    <string name="read_aloud_language">Dil: %1$s</string>
+    <string name="read_aloud_automatic">Otomatik (%1$s)</string>
     <string name="read_aloud_voices">Ses ekle</string>
     <string name="playback_speed">Hız: %1$s</string>
     <string name="reader_mark_inverse">Renk üzerinde açık metin</string>
@@ -391,4 +393,15 @@
     <string name="reader_section">Bölüm</string>
     <string name="reader_hide_bar">Çubuğu gizle</string>
     <string name="reader_show_bar">Çubuğu göster</string>
+    <string name="reader_translate_online">Çevrimiçi çevir</string>
+    <string name="reader_vocabulary">Kelime listesi</string>
+    <string name="reader_word_save">Kelimeyi kaydet</string>
+    <string name="reader_word_forget">Kelimeyi kaldır</string>
+    <string name="reader_definition">Tanım</string>
+    <string name="reader_translation">Çeviri</string>
+    <string name="reader_word_full">Tam ekranda aç</string>
+    <string name="reader_vocabulary_empty">Okurken kaydettiğin kelimeler burada görünür.</string>
+    <string name="reader_vocabulary_recent">Son eklenenler</string>
+    <string name="reader_vocabulary_share">Kelime listesini paylaş</string>
+    <string name="reader_word_clear">Kelimeyi temizle</string>
 </resources>

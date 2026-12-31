@@ -313,6 +313,8 @@
     <string name="read_aloud_close">Vorlesen beenden</string>
     <string name="read_aloud_no_text">Hier gibt es keinen Text zum Vorlesen.</string>
     <string name="read_aloud_no_voice">Dieses Gerät hat keine Offline-Stimme für %1$s.</string>
+    <string name="read_aloud_language">Sprache: %1$s</string>
+    <string name="read_aloud_automatic">Automatisch (%1$s)</string>
     <string name="read_aloud_voices">Stimme hinzufügen</string>
     <string name="playback_speed">Geschwindigkeit: %1$s</string>
     <string name="reader_percent_read">%1$s gelesen</string>
@@ -391,4 +393,15 @@
     <string name="reader_section">Abschnitt</string>
     <string name="reader_hide_bar">Leiste ausblenden</string>
     <string name="reader_show_bar">Leiste einblenden</string>
+    <string name="reader_translate_online">Online übersetzen</string>
+    <string name="reader_vocabulary">Wortschatz</string>
+    <string name="reader_word_save">Wort speichern</string>
+    <string name="reader_word_forget">Wort entfernen</string>
+    <string name="reader_definition">Definition</string>
+    <string name="reader_translation">Übersetzung</string>
+    <string name="reader_word_full">Im Vollbild öffnen</string>
+    <string name="reader_vocabulary_empty">Hier erscheinen Wörter, die du beim Lesen speicherst.</string>
+    <string name="reader_vocabulary_recent">Neueste</string>
+    <string name="reader_vocabulary_share">Wortschatz teilen</string>
+    <string name="reader_word_clear">Wort löschen</string>
 </resources>

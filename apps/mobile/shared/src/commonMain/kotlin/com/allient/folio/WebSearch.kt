@@ -1,11 +1,16 @@
 package com.allient.folio
 
-/** Where the mini browser searches. [id] is stored; [site] is the engine's own name, never translated. */
-enum class SearchEngine(val id: String, val site: String, internal val query: String) {
+/** Where the mini browser searches. [id] is stored; [site] is the engine's own name, never translated. A "*" stands for the language. */
+enum class SearchEngine(val id: String, val site: String, private val query: String) {
     DuckDuckGo("duckduckgo", "DuckDuckGo", "https://duckduckgo.com/?q="),
     Google("google", "Google", "https://www.google.com/search?q="),
     Bing("bing", "Bing", "https://www.bing.com/search?q="),
-    Startpage("startpage", "Startpage", "https://www.startpage.com/do/search?query=");
+    Startpage("startpage", "Startpage", "https://www.startpage.com/do/search?query="),
+    Wikipedia("wikipedia", "Wikipedia", "https://*.wikipedia.org/w/index.php?search="),
+    Wiktionary("wiktionary", "Wiktionary", "https://*.wiktionary.org/w/index.php?search=");
+
+    /** Only letters make it into the name of a site. */
+    internal fun address(language: String) = query.replace("*", language.lowercase().takeIf { it.length in 2..3 && it.all { letter -> letter in 'a'..'z' } } ?: "en")
 
     companion object {
         fun of(id: String?): SearchEngine = entries.firstOrNull { it.id == id } ?: DuckDuckGo
@@ -16,11 +21,36 @@ enum class SearchEngine(val id: String, val site: String, internal val query: St
 private const val LONGEST_QUESTION = 300
 
 /** The address that searches for [text] with [engine]. Line breaks become spaces and a long text is cut short. */
-fun searchUrl(text: String, engine: SearchEngine): String {
+fun searchUrl(text: String, engine: SearchEngine, language: String = "en"): String {
     val question = text.trim().split(Regex("\\s+")).joinToString(" ")
     val short = if (question.length <= LONGEST_QUESTION) question
         else question.take(LONGEST_QUESTION).let { if (it.last().isHighSurrogate()) it.dropLast(1) else it }.trim()
-    return engine.query + percentEncoded(short)
+    return engine.address(language) + percentEncoded(short)
+}
+
+/** Codes that Google Translate's website writes in its own way. */
+private val TranslateSiteCodes = mapOf("zh" to "zh-CN", "he" to "iw", "fil" to "tl", "nb" to "no")
+
+/**
+ * Google Translate's website with [text] already in it, [from] (null: it tells the language itself) [to] a language (null: its own
+ * choice). A long text ends at the last word that fits, so that the address stays short enough to be opened and kept.
+ */
+fun translateUrl(text: String, from: String?, to: String?): String {
+    fun code(tag: String) = percentEncoded(TranslateSiteCodes[tag] ?: tag)
+    val address = "https://translate.google.com/?sl=" + (from?.let(::code) ?: "auto") + (to?.let { "&tl=" + code(it) } ?: "") + "&op=translate&text="
+    val room = LONGEST_ADDRESS - address.length
+    val whole = percentEncoded(text.trim())
+    if (whole.length <= room) return address + whole
+    var end = 0; var used = 0; var word = 0
+    val clean = text.trim()
+    while (end < clean.length) {
+        val step = if (clean[end].isHighSurrogate() && end + 1 < clean.length) 2 else 1
+        used += percentEncoded(clean.substring(end, end + step)).length
+        if (used > room) break
+        if (clean[end].isWhitespace()) word = end
+        end += step
+    }
+    return address + percentEncoded(clean.substring(0, if (word > end / 2) word else end))
 }
 
 private fun percentEncoded(text: String): String = buildString {
@@ -32,10 +62,10 @@ private fun percentEncoded(text: String): String = buildString {
 }
 
 /** What the address field opens for [typed]: a web address, always over https, or a search for anything else. Null for nothing. */
-fun webTarget(typed: String, engine: SearchEngine): String? {
+fun webTarget(typed: String, engine: SearchEngine, language: String = "en"): String? {
     val text = typed.trim()
     if (text.isEmpty()) return null
-    val address = webAddress(text)?.takeIf { "://" in text || looksLikeSite(it) } ?: return searchUrl(text, engine)
+    val address = webAddress(text)?.takeIf { "://" in text || looksLikeSite(it) } ?: return searchUrl(text, engine, language)
     return secured(address)
 }
 

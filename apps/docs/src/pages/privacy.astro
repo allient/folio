@@ -3,7 +3,7 @@ import Landing from '../layouts/Landing.astro';
 import { Box, Container, Stack } from '../components/ui';
 
 const github = 'https://github.com/allient/folio';
-const updated = 'December 29, 2026';
+const updated = 'December 30, 2026';
 ---
 
 <Landing title="Privacy policy · Folio" description="How Folio handles your notes, books and recordings: everything stays on your device.">
@@ -35,7 +35,7 @@ const updated = 'December 29, 2026';
 				<p>When you ask Folio to write out a recording, the speech is recognized on your device by Google's on-device speech service (ML Kit). The recording and its text are not sent to us or to Google. The first time you use a language, its speech model is downloaded from Google. Books are read aloud only with voices installed on your device that work offline, so their text is not sent anywhere.</p>
 
 				<h2>Translating a passage of a book</h2>
-				<p>When you select words in a book and tap <em>Translate with Google</em>, they are translated on your device by Google's ML Kit. The words and the translation are not sent to us or to Google. The first time you use a language, its model is downloaded from Google, after you tap <em>Download</em>. If you tap <em>Search the web</em> instead, the words you selected are sent to the search engine chosen in the web panel, like any other search there.</p>
+				<p>When you select words in a book and tap <em>Translate with Google</em>, they are translated on your device by Google's ML Kit. The words and the translation are not sent to us or to Google. The first time you use a language, its model is downloaded from Google, after you tap <em>Download</em>. If you tap <em>Translate online</em> in that window, the words you selected are sent to the Google Translate website, which opens in the web panel. If you tap <em>Wiktionary</em> in the dictionary, the word is sent to the Wiktionary website. If you tap <em>Search the web</em>, the words you selected are sent to the search engine chosen in the web panel, like any other search there.</p>
 
 				<h2>Scanning paper</h2>
 				<p><em>Scan paper</em> opens the document scanner of Google Play services, which uses the camera itself and works on your device; Folio does not ask for the camera permission. Google downloads the scanner the first time. Folio receives only the pages you confirm.</p>
@@ -54,7 +54,7 @@ const updated = 'December 29, 2026';
 				<p>If you open <em>FolioDrop</em>, or <em>Show in a browser</em> in a note, Folio shows the note you chose, or all your notes and books, to a browser on the same network, encrypted and only after you confirm it with a code. With all of them shown, that browser can also rename and organise them and upload files to this device; it can't delete any. It ends when you stop it, leave Folio or nobody is connected for ten minutes. The page at folio.allient.io/view talks straight to your device: your notes never reach our servers, and it keeps no copy of them. It needs the same local network permission.</p>
 
 				<h2>Web panel</h2>
-				<p>The <em>Web</em> tool opens websites beside a note. They receive what you type, search for or upload there and, as in any browser, connection data such as your IP address; their own policies apply. Searches, including words you choose to search from your handwriting or text, go to the search engine you pick: DuckDuckGo unless you change it, or Google, Bing or Startpage. A picture of a note page is sent to a website only when that site asks for a file and you choose <em>This page</em>. Websites there can't use your camera, microphone or location. Their cookies and data stay on your device until you tap <em>Clear browsing data</em>. Android's web component may check addresses with Google Safe Browsing. Folio does not record the addresses you open or what you search for.</p>
+				<p>The <em>Web</em> tool opens websites beside a note. They receive what you type, search for or upload there and, as in any browser, connection data such as your IP address; their own policies apply. Searches, including words you choose to search from your handwriting or text, go to the search engine you pick: DuckDuckGo unless you change it, or Google, Bing, Startpage, Wikipedia or Wiktionary. A picture of a note page is sent to a website only when that site asks for a file and you choose <em>This page</em>. Websites there can't use your camera, microphone or location. Their cookies and data stay on your device until you tap <em>Clear browsing data</em>. Android's web component may check addresses with Google Safe Browsing. Folio does not record the addresses you open or what you search for.</p>
 
 				<h2>Check spelling</h2>
 				<p>When you use <em>Check spelling</em>, Folio reads the handwriting on your device and gives the words of the page to the spell checker set in Android, usually part of your keyboard, whose own policy applies.</p>

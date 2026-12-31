@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -199,8 +200,8 @@ fun NotebookHome(
     val segment = if (favorites) "all" else segmentName
     var folderId by rememberSaveable { mutableStateOf<String?>(null) }
     var search by rememberSaveable { mutableStateOf("") }
-    /** "tags" while the library is filtered by a tag, else "". */
-    var searchMode by rememberSaveable { mutableStateOf("") }
+    /** The window with the tags is open. */
+    var choosingTag by rememberSaveable { mutableStateOf(false) }
     var tag by rememberSaveable { mutableStateOf<String?>(null) }
     var menu by remember { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
@@ -254,14 +255,14 @@ fun NotebookHome(
     // Resolved when shown, so the message is in the current app language.
     var notice by remember { mutableStateOf<(@Composable () -> String)?>(null) }
     val exitSelection = { selecting = false; selected = emptySet() }
-    DisposableEffect(screen, search.isEmpty(), folderId, searchMode, tag, selecting, view, dragArmedId) {
+    DisposableEffect(screen, search.isEmpty(), folderId, tag, selecting, view, dragArmedId) {
         onBackAction(when {
             screen == "search" && search.isNotEmpty() -> ({ search = "" })
             screen == "about" -> ({ screen = "preferences" })
             screen != "home" -> ({ screen = "home" })
             selecting -> exitSelection
             dragArmedId != null -> ({ dragArmedId = null; notice = null })
-            searchMode.isNotEmpty() || tag != null -> ({ searchMode = ""; tag = null })
+            tag != null -> ({ tag = null })
             folderId != null -> ({ folderId = null; dragArmedId = null })
             view != HomeView.Home -> ({ viewName = HomeView.Home.name })
             else -> null
@@ -291,7 +292,6 @@ fun NotebookHome(
     var dragId by remember { mutableStateOf<String?>(null) }
     var dragPoint by remember { mutableStateOf(Offset.Zero) }
     var rootOrigin by remember { mutableStateOf(Offset.Zero) }
-    val allTags = liveNotes.flatMap { it.tags }.distinct().sorted()
     val changeScreen: (String) -> Unit = { screen = it; notice = null }
     val global = tag != null
     val recent = view == HomeView.Recent && !global
@@ -382,7 +382,7 @@ fun NotebookHome(
         val railShown = rail && screen in mainScreens
         val compactBar = maxWidth < 560.dp
         val go: (String) -> Unit = { key ->
-                exitSelection(); searchMode = ""; search = ""; tag = null; dragArmedId = null; notice = null
+                exitSelection(); search = ""; tag = null; dragArmedId = null; notice = null
                 when {
                     key != "home" && key in mainScreens -> changeScreen(key)
                     key.startsWith("folder:") -> { screen = "home"; viewName = HomeView.Home.name; folderId = key.removePrefix("folder:") }
@@ -429,8 +429,18 @@ fun NotebookHome(
                 Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(barScroll)) {
                 when (if (screen == "today" && today == null || screen == "backups" && backups == null) "home" else screen) {
                     "backups" -> backups?.invoke(bottomSpace)
-                    "today" -> if (today != null) TodayScreen(today, liveNotes, liveBooks, folders, thumbnail, bookCover,
+                    "today" -> if (today != null) TodayScreen(today, liveNotes, liveBooks, folders,
+                        thing = { id, modifier ->
+                            liveBooks.firstOrNull { it.id == id }?.let { book -> DeskObject(deskShape(book), clothOf(id, book.folderId), modifier) { bookCover(id, Modifier.fillMaxSize()) } }
+                                ?: liveNotes.firstOrNull { it.id == id }?.let { note -> DeskObject(if (note.cover.isEmpty()) deskShape(note) else DeskShape.Cover, coverCloth(note, folders), modifier) { notePreview(id, Modifier.fillMaxSize()) } }
+                        },
                         onExam = { id, day -> onSettingsChange(settings.copy(folders = settings.folders.map { if (it.id == id) it.copy(exam = day) else it })) },
+                        folderEditor = { onDone, onDismiss ->
+                            FolderEditorDialog(folders = folders, onDismiss = onDismiss, colours = coverColours, contentPreview = { SampleMosaic(it) }, onSave = { name, color, folderStyle ->
+                                val made = NoteFolder(settings.newFolderId(), name, color, folderStyle)
+                                onSettingsChange(settings.copy(folders = settings.folders + made)); onDone(made.id)
+                            })
+                        },
                         bottomSpace = bottomSpace)
                     "search" -> SearchScreen(search, { search = it }, { search = ""; changeScreen("home") }, folders, liveNotes, liveBooks, if (onOpenBoard == null) emptyList() else boards,
                         forYou = remember(folders, liveNotes, liveBooks, today?.today) { LibrarySearch.forYou(folders, liveNotes, liveBooks, now(), today?.today ?: 0) },
@@ -510,24 +520,24 @@ fun NotebookHome(
                             })
                             HomeIconButton(Symbol.Trash, stringResource(Res.string.home_delete_selected), false, { if (selected.isNotEmpty()) bulkDelete = true }, tag = "delete-selected")
                         } else {
-                            val nested = currentFolder != null || (view == HomeView.Recent && !global)
+                            val nested = currentFolder != null || tag != null || (view == HomeView.Recent && !global)
                             val heading = when { currentFolder != null -> currentFolder.name; tag != null -> "#$tag"; view == HomeView.Recent -> stringResource(Res.string.sidebar_recent); view == HomeView.Favorites -> stringResource(Res.string.sidebar_favorites); else -> stringResource(Res.string.nav_library) }
                             Row(Modifier.fillMaxWidth().height(HeaderHeight).padding(start = if (tablet) 20.dp else 12.dp, end = if (tablet) 16.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                                if (nested) HomeIconButton(Symbol.Back, stringResource(Res.string.home_back_to_library), false, { folderId = parentFolderId; viewName = HomeView.Home.name; dragArmedId = null; notice = null }, tag = "back-to-library")
+                                if (nested) HomeIconButton(Symbol.Back, stringResource(Res.string.home_back_to_library), false, { if (tag != null) tag = null else { folderId = parentFolderId; viewName = HomeView.Home.name }; dragArmedId = null; notice = null }, tag = "back-to-library")
                                 // The mark stands at the top left: here, or at the top of the rail.
-                                val marked = !nested && tag == null && !rail
+                                val marked = !nested && !rail
                                 if (marked) PageMark(Modifier.padding(start = 8.dp))
-                                Text(heading, Modifier.weight(1f, fill = false).padding(start = if (nested) 2.dp else if (marked) 12.dp else 6.dp).semantics { heading() }, fontSize = if (compactBar) 24.sp else 28.sp, lineHeight = 34.sp, letterSpacing = (-.5).sp,
-                                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Ink)
+                                PageTitle(heading, Modifier.weight(1f, fill = false).padding(start = if (nested) 2.dp else if (marked) 12.dp else 6.dp), small = compactBar)
                                 if (currentFolder != null) MenuCaret(stringResource(Res.string.home_folder_options), { detailsFolderId = currentFolder.id })
+                                else if (tag != null) MenuCaret(stringResource(Res.string.search_tags), { choosingTag = true })
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     HomeIconButton(Symbol.Search, stringResource(Res.string.nav_search), false, { exitSelection(); search = ""; changeScreen("search") }, tag = "search-notebooks")
                                     // They look through the whole library, so a phone leaves their room to the name of the open folder. A second tap shows everything again.
                                     if (!favorites && (currentFolder == null || !compactBar)) {
                                         val filter: (HomeView) -> Unit = { wanted ->
-                                            folderId = null; dragArmedId = null; notice = null; searchMode = ""; tag = null
+                                            folderId = null; dragArmedId = null; notice = null; tag = null
                                             if (segment == "boards") segmentName = "all"
                                             viewName = (if (view == wanted) HomeView.Home else wanted).name
                                         }
@@ -548,7 +558,7 @@ fun NotebookHome(
                                             DropdownMenuItem(text = { Text(stringResource(Res.string.home_view_list)) }, modifier = Modifier.testTag("home-view-list"), trailingIcon = { check(preferences.viewMode == "list") }, onClick = { menu = false; onPreferencesChange(preferences.copy(viewMode = "list")) })
                                             }
                                             HorizontalDivider(color = HomeHairline)
-                                            DropdownMenuItem(text = { Text(stringResource(Res.string.home_search_tags)) }, modifier = Modifier.testTag("home-search-tags"), onClick = { menu = false; viewName = HomeView.Home.name; folderId = null; searchMode = if (searchMode == "tags") "" else "tags" })
+                                            DropdownMenuItem(text = { Text(stringResource(Res.string.search_tags)) }, modifier = Modifier.testTag("home-search-tags"), onClick = { menu = false; choosingTag = true })
                                             if (compactBar) DropdownMenuItem(text = { Text(stringResource(Res.string.home_trash_title)) }, modifier = Modifier.testTag("home-menu-trash"), onClick = { menu = false; go("trash") })
                                             if (backups == null) DropdownMenuItem(text = { Text(stringResource(Res.string.home_export_library)) }, modifier = Modifier.testTag("home-export-library-backup"), onClick = { menu = false; onExportLibraryBackup() })
                                             // The backup page has a tab where the host gives it.
@@ -568,20 +578,12 @@ fun NotebookHome(
                         PageSheet {
                         if (rail) { Spacer(Modifier.height(4.dp)); banner?.invoke() }
                         if (!selecting && !favorites) pill(Modifier.fillMaxWidth().padding(start = if (tablet) 14.dp else 6.dp, end = 12.dp, top = if (rail) 4.dp else 0.dp))
-                        if (searchMode == "tags") Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                            val chipColors = FilterChipDefaults.filterChipColors(selectedContainerColor = style.accent, selectedLabelColor = com.allient.folio.FolioColors.OnAccent, containerColor = com.allient.folio.FolioColors.Surface, labelColor = Ink)
-                            FilterChip(colors = chipColors, selected = tag == null, onClick = { tag = null }, label = { Text(stringResource(Res.string.home_all_tags)) })
-                            allTags.forEach { value -> Spacer(Modifier.width(8.dp)); FilterChip(colors = chipColors, selected = tag == value, onClick = { tag = if (tag == value) null else value }, label = { Text(value) }) }
-                            if (allTags.isEmpty()) Text(stringResource(Res.string.home_tags_hint), Modifier.padding(12.dp), fontSize = 12.sp, lineHeight = 16.sp, color = Muted)
-                            Spacer(Modifier.width(8.dp)); HomeIconButton(Symbol.Close, stringResource(Res.string.home_close_tag_search), false, { searchMode = ""; tag = null }, tag = "close-tag-search")
-                        }
                         // Asked once, the first time the library opens, until a field is picked or skipped.
                         if (professionPromptReady && preferences.profession == com.allient.folio.Professions.UNSET) ProfessionDialog { onPreferencesChange(preferences.copy(profession = it)) }
-                        if (notice != null || tag != null) Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (notice != null) Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(notice?.let { it() }.orEmpty(), Modifier.weight(1f), fontSize = 14.sp, lineHeight = 19.sp, color = Muted)
                             if (dragArmedId != null) HomeIconButton(Symbol.Close, stringResource(Res.string.home_cancel_move), false, { dragArmedId = null; notice = null }, tag = "cancel-move")
-                            if (tag != null) HomeIconButton(Symbol.Close, stringResource(Res.string.home_clear_tag_filter), false, { tag = null }, tag = "clear-tag-filter")
-                            if (notice != null && dragArmedId == null) HomeIconButton(Symbol.Close, stringResource(Res.string.home_dismiss_message), false, { notice = null }, tag = "dismiss-message")
+                            if (dragArmedId == null) HomeIconButton(Symbol.Close, stringResource(Res.string.home_dismiss_message), false, { notice = null }, tag = "dismiss-message")
                         }
                         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                             val grid = !list
@@ -798,6 +800,7 @@ fun NotebookHome(
         confirmButton = { TextButton(modifier = Modifier.testTag("confirm-delete-folder"), onClick = {
             onTrash("folder", setOf(id)); if (folderId == id) folderId = null; deleteFolderId = null
         }) { Text(stringResource(Res.string.home_move_to_trash)) } }, dismissButton = { TextButton(onClick = { deleteFolderId = null }) { Text(stringResource(Res.string.home_cancel)) } }) }
+    if (choosingTag) TagsWindow(liveNotes, tag, onChoose = { chosen -> tag = chosen; viewName = HomeView.Home.name; folderId = null; dragArmedId = null; notice = null; choosingTag = false }) { choosingTag = false }
     if (folderDialog) FolderEditorDialog(existing = editedFolder, folders = folders, onDismiss = { folderDialog = false }, onSave = { name, color, style ->
             val edit = editedFolder
             val updated = if (edit != null) settings.folders.map { if (it.id == edit.id) it.copy(name = name, color = color, style = style) else it } else {
@@ -807,12 +810,7 @@ fun NotebookHome(
     }, colours = coverColours, contentPreview = { modifier ->
         val covers = editedFolder?.let { folderPreviews[it.id] }.orEmpty()
         if (covers.isNotEmpty()) FolderMosaic(covers, itemPreview, modifier)
-        else FolderMosaic(listOf(stringResource(Res.string.home_badge_note), "PDF", stringResource(Res.string.home_badge_canvas), "EPUB"), { format, cell ->
-            Box(cell.background(style.soft).padding(4.dp), contentAlignment = Alignment.Center) {
-                HomeSymbol(Symbol.Book, Modifier.size(20.dp), tint = style.accent)
-                Text(format, Modifier.align(Alignment.BottomCenter), fontSize = 7.sp, color = style.accent)
-            }
-        }, modifier)
+        else SampleMosaic(modifier)
     })
     deleteId?.let { id -> AlertDialog(onDismissRequest = { deleteId = null }, title = { Text(stringResource(Res.string.home_trash_notebook_title)) }, text = { Text(trashNote) },
         confirmButton = { TextButton(modifier = Modifier.testTag("confirm-delete-notebook"), onClick = { onTrash("note", setOf(id)); deleteId = null }) { Text(stringResource(Res.string.home_move_to_trash)) } },
@@ -1009,6 +1007,44 @@ private fun LibraryDetailsDialog(
 private fun coverCloth(note: HomeNotebook, folders: List<NoteFolder>): Color = when {
     note.cover.isNotEmpty() -> BookCloth.of(note.cover)
     else -> folders.firstOrNull { it.id == note.folderId }?.let { BookCloth.of(it.color) } ?: BookCloth.clothFor(note.id)
+}
+
+/** The tags of the library with how many notes have each. A tap shows those notes; on the tag that is [chosen] it shows everything again. */
+@Composable
+private fun TagsWindow(notes: List<HomeNotebook>, chosen: String?, onChoose: (String?) -> Unit, onDismiss: () -> Unit) = HomeWindow(stringResource(Res.string.search_tags), "tags", onDismiss) {
+    var query by rememberSaveable { mutableStateOf("") }
+    // Capitals make no other tag: the filter finds both.
+    val tags = remember(notes) { notes.flatMap { note -> note.tags.distinctBy { it.lowercase() } }.groupBy { it.lowercase() }.values.map { it.first() to it.size }.sortedBy { it.first.lowercase() } }
+    val hint = stringResource(Res.string.home_search_tags)
+    if (tags.size > TAGS_WITHOUT_SEARCH) SearchField(query, { query = it }, remember { androidx.compose.ui.focus.FocusRequester() }, Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 8.dp), tag = "tags-search", hint = hint, label = hint) {}
+    if (tags.isEmpty()) Text(stringResource(Res.string.home_tags_hint), Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 32.dp), fontSize = 15.sp, lineHeight = 22.sp, color = HomeMuted)
+    val shown = tags.filter { LibrarySearch.fold(query.trim().removePrefix("#")) in LibrarySearch.fold(it.first) }
+    androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 16.dp)) {
+        items(shown.size, key = { shown[it].first }) { index ->
+            val (tag, count) = shown[index]; val on = tag.equals(chosen, true)
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (on) LocalHomeStyle.current.soft else Color.Transparent).clickable { onChoose(if (on) null else tag) }.heightIn(min = 56.dp).padding(horizontal = 12.dp).testTag("tag-$tag").semantics { selected = on }, verticalAlignment = Alignment.CenterVertically) {
+                HomeSymbol(Symbol.Tag, Modifier.size(21.dp), tint = if (on) LocalHomeStyle.current.accent else HomeMuted)
+                Text(tag, Modifier.weight(1f).padding(horizontal = 14.dp), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium, color = HomeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(pluralStringResource(libraryCountPlural("all"), count, count), fontSize = 14.sp, lineHeight = 19.sp, color = HomeMuted)
+            }
+        }
+        if (tags.isNotEmpty() && shown.isEmpty()) item { Text(stringResource(Res.string.home_empty_search), Modifier.padding(horizontal = 12.dp, vertical = 20.dp), fontSize = 15.sp, color = HomeMuted) }
+    }
+}
+
+/** This many tags are seen at once; with more there is a field to find one. */
+private const val TAGS_WITHOUT_SEARCH = 8
+
+/** What a mosaic folder will look like before anything is in it. */
+@Composable
+private fun SampleMosaic(modifier: Modifier) {
+    val style = LocalHomeStyle.current
+    FolderMosaic(listOf(stringResource(Res.string.home_badge_note), "PDF", stringResource(Res.string.home_badge_canvas), "EPUB"), { format, cell ->
+        Box(cell.background(style.soft).padding(4.dp), contentAlignment = Alignment.Center) {
+            HomeSymbol(Symbol.Book, Modifier.size(20.dp), tint = style.accent)
+            Text(format, Modifier.align(Alignment.BottomCenter), fontSize = 7.sp, color = style.accent)
+        }
+    }, modifier)
 }
 
 /** Adds one line to the create menu. */

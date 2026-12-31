@@ -364,7 +364,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
         when (step?.kind) {
             StudyStepKind.Review -> reviewing = ""
             StudyStepKind.Read -> if (reader.documents.any { it.id == step.target && it.deletedAt == 0L }) openReader(step.target)
-            StudyStepKind.Map -> if (repository.notebooks.any { it.id == step.target && it.deletedAt == 0L }) { repository.markOpened(step.target); openNotebookId = step.target }
+            StudyStepKind.Map, StudyStepKind.Write -> if (repository.notebooks.any { it.id == step.target && it.deletedAt == 0L }) { repository.markOpened(step.target); openNotebookId = step.target }
             null -> Unit
         }
     }
@@ -374,7 +374,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
         if (shortcut == null || repository.loading || reader.loading || repository.loadError != null) return@LaunchedEffect
         onShortcutDone(); showSettings = false; showFolderSync = false; showComputer = false; reviewing = null
         when (shortcut) {
-            AppShortcut.REVIEW -> { openNotebookId = null; if (studyCards(repository.notebooks, studyToday()).any { it.due > 0 }) reviewing = "" }
+            AppShortcut.REVIEW -> { openNotebookId = null; if (studyCards(repository.notebooks, studyToday()).any { it.due > 0 && it.notebookId !in study.choice.leftOut }) reviewing = "" }
             AppShortcut.LAST -> studySummary(repository.notebooks, reader.documents).last?.let { last ->
                 if (last.kind == "note") { repository.markOpened(last.id); openNotebookId = last.id } else { openNotebookId = null; openReader(last.id) }
             }
@@ -387,11 +387,11 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
         }
     }
     // The reminder and the widget read this instead of the library. It waits for a pause, so writing never pays for it.
-    LaunchedEffect(repository.notebooks, reader.documents, repository.loading, reader.loading) {
+    LaunchedEffect(repository.notebooks, reader.documents, repository.loading, reader.loading, study.choice.leftOut) {
         if (repository.loading || reader.loading || repository.loadError != null) return@LaunchedEffect
         kotlinx.coroutines.delay(1500)
-        val notes = repository.notebooks; val books = reader.documents
-        withContext(Dispatchers.Default) { if (StudySummaryStore(context).write(studySummary(notes, books))) StudyWidget.refresh(context) }
+        val notes = repository.notebooks; val books = reader.documents; val leftOut = study.choice.leftOut
+        withContext(Dispatchers.Default) { if (StudySummaryStore(context).write(studySummary(notes, books, leftOut))) StudyWidget.refresh(context) }
     }
     val reminder = rememberReminderHost()
     BackHandler(enabled = current == null && reviewing != null && !importing) { reviewing = null }
@@ -456,7 +456,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     val began = remember { run != null }
                     // Ending the session ends its review as well.
                     if (began && run == null) LaunchedEffect(Unit) { reviewing = null }
-                    ReviewScreen(notebooks, studyDay, reviewing?.takeIf { it.isNotEmpty() },
+                    ReviewScreen(if (reviewing.isNullOrEmpty()) notebooks.filter { it.id !in study.choice.leftOut } else notebooks, studyDay, reviewing?.takeIf { it.isNotEmpty() },
                         onReview = { card, review -> repository.saveNotes(repository.notebooks.map { note -> if (note.id != card.notebookId) note else note.copy(pages = note.pages.map { page ->
                             if (page.id != card.pageId) page else page.copy(blocks = page.blocks.map { if (it.id == card.coverId) it.copy(review = review) else it }) }) }) },
                         onOpenPage = { card -> repository.markOpened(card.notebookId, card.pageId); openNotebookId = card.notebookId },
@@ -514,7 +514,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onEnd = { study.update(null) },
                         onOpen = ::openStudy,
                         cardPreview = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { CardPreview(it, studyDay, modifier) } },
-                        reminder = reminder)
+                        reminder = reminder, choice = study.choice, onChoice = study::choose)
                     val homeNotebooks = remember(notebooks, inkText, resources, studyDay) { notebooks.map { note -> com.allient.folio.home.HomeNotebook(
                             note.id, note.title, note.pages.size, note.folderId, note.favorite, note.openedAt, note.updatedAt,
                             day(note.updatedAt),
@@ -522,6 +522,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             note.pages.joinToString(" ") { page -> page.outline + " " + page.texts.joinToString(" ") { it.text } } + note.attachments.joinToString("") { " " + it.transcript } + " " + inkText[note.id].orEmpty().values.joinToString(" "),
                             currentPage = note.pages.indexOfFirst { it.id == note.lastViewedPageId }.coerceAtLeast(0) + 1,
                             infinite = note.infiniteCanvas, createdAt = note.createdAt, deletedAt = note.deletedAt, pageAspect = note.widePageAspect ?: 0f, cover = NotebookCovers.choiceOf(note),
+                            blank = note.pages.all { it.strokes.isEmpty() && it.texts.isEmpty() && it.images.isEmpty() && it.blocks.isEmpty() },
                         ) } }
                     com.allient.folio.home.NotebookHome(
                         today = today, banner = banner,
@@ -541,7 +542,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onImportPdfNotebook = { folderId -> pendingNotebookFolderId = folderId; importPdfNotebook.launch(arrayOf("application/pdf", "application/epub+zip") + NOTEBOOK_ONLY_IMPORTS.values.distinct() +
                             // Android knows no type for an Anki deck, so files without one of their own can be picked too.
                             arrayOf("application/octet-stream", "application/zip")) },
-                        onScan = { folderId -> pendingNotebookFolderId = folderId; scanPaper() },
+                        onScan = if (canScanPaper(context)) { folderId -> pendingNotebookFolderId = folderId; scanPaper() } else null,
                         onImportBook = { folderId ->
                             pendingReaderFolderId = folderId
                             importBook.launch(arrayOf("application/pdf", "application/epub+zip"))

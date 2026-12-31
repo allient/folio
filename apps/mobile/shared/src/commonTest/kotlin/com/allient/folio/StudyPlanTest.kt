@@ -75,4 +75,28 @@ class StudyPlanTest {
         assertNull(StudyPlan.daysLeft(99, 100))
         assertNull(StudyPlan.daysLeft(0, 100))
     }
+
+    @Test
+    fun theirOwnListKeepsEverythingAndSharesTheTime() {
+        val note = StudyMaterial("n", "Notes", 1, kind = StudyStepKind.Write)
+        val plan = StudyPlan.own(50, cards(24), listOf(book, note), review = true)
+        assertEquals(listOf(StudyStepKind.Review to 10, StudyStepKind.Read to 20, StudyStepKind.Write to 20), plan.map { it.kind to it.minutes })
+        assertEquals(listOf(StudyStepKind.Read, StudyStepKind.Write), StudyPlan.own(50, cards(24), listOf(book, note), review = false).map { it.kind })
+        val many = List(8) { note.copy(id = "n$it") }
+        assertEquals(List(8) { 5 }, StudyPlan.own(25, emptyList(), many, review = true).map { it.minutes })
+        assertEquals(emptyList(), StudyPlan.own(25, emptyList(), emptyList(), review = true))
+    }
+
+    @Test
+    fun theFirstChangeTakesOverWhatWasSuggested() {
+        val start = StudyChoice()
+        val less = start.toggled("map", listOf(StudyChoice.CARDS, "book", "map"))
+        assertEquals(listOf(StudyChoice.CARDS, "book"), less.items)
+        assertEquals(listOf(StudyChoice.CARDS, "book", "note"), less.toggled("note", emptyList()).items)
+        val out = less.withCards("n1", false)
+        assertEquals(setOf("n1"), out.leftOut)
+        assertEquals(emptySet(), out.withCards("n1", true).leftOut)
+        for (choice in listOf(start, less, out, StudyChoice(items = emptyList()), start.withCards("a", false))) assertEquals(choice, StudyChoice.decode(choice.encode()))
+        for (broken in listOf("", "2\n\n\nown", "x")) assertEquals(StudyChoice(), StudyChoice.decode(broken))
+    }
 }

@@ -64,12 +64,9 @@
     <string name="home_search_tags">Search tags</string>
     <string name="home_export_library">Export full library backup</string>
     <string name="home_search_label">Search notebooks, books, tags and text</string>
-    <string name="home_all_tags">All tags</string>
     <string name="home_tags_hint">Add tags from a notebook's editor</string>
-    <string name="home_close_tag_search">Close tag search</string>
     <string name="home_folder_options">Folder options</string>
     <string name="home_cancel_move">Cancel move</string>
-    <string name="home_clear_tag_filter">Clear tag filter</string>
     <string name="home_dismiss_message">Dismiss message</string>
     <string name="home_saving">Saving to this device…</string>
 
@@ -648,4 +645,12 @@
     <string name="dark_background_charcoal">Charcoal</string>
     <string name="dark_background_green">Green</string>
     <string name="dark_background_custom">Custom color…</string>
+    <string name="backup_guide_folder">Choose a folder</string>
+    <string name="backup_guide_folder_text">Turn on Smart backups and pick a folder. Folio keeps the copies of your library there.</string>
+    <string name="backup_guide_alone">It works by itself</string>
+    <string name="backup_guide_alone_text">Write as usual: Folio makes a new copy after your changes. Back up now makes one right away.</string>
+    <string name="backup_guide_kept">What is in a copy</string>
+    <string name="backup_guide_kept_text">Your notebooks, canvases and folders, and your marks in books. PDF and EPUB files and live boards are not in it.</string>
+    <string name="backup_guide_back">Get your notes back</string>
+    <string name="backup_guide_back_text">Restoring adds them as copies and removes nothing. In case you lose the tablet, keep a copy of the file on a computer too.</string>
 </resources>

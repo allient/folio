@@ -84,6 +84,7 @@ class ReadAloudTest {
         assertEquals("the voice chosen in Android's settings", "spain", ReadAloud.offlineVoice(all, spain, Locale.forLanguageTag("es"))?.name)
         assertEquals("mexico", ReadAloud.offlineVoice(all, english, Locale.forLanguageTag("es-MX"))?.name)
         assertNull(ReadAloud.offlineVoice(all, english, Locale.forLanguageTag("hi")))
+        assertEquals("one of each, only what can be used", setOf("es", "en"), ReadAloud.offlineLanguages(all + voice("german", "de-DE", network = true)).map { it.language }.also { assertEquals(2, it.size) }.toSet())
     }
 
     @Test fun readingGoesOnToTheNextPageAndStopsAtTheEnd() = runBlocking {
@@ -104,6 +105,30 @@ class ReadAloudTest {
                 withTimeout(40_000) { while (voice.playing) delay(100) }
                 assertEquals("Two is here.", voice.line?.text)
             } finally { withContext(Dispatchers.Main) { voice.close() }; scope.cancel() }
+        }
+    }
+
+    @Test fun theLanguagePickedForABookIsRemembered() = runBlocking {
+        val file = pdf(listOf("Tervetuloa kirjastoon, meillä on paljon hyviä kirjoja lapsille ja aikuisille."), listOf("Two is here."))
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main); val id = "read-aloud-test"
+        val saved = context.getSharedPreferences("reader-preferences", android.content.Context.MODE_PRIVATE)
+        PdfReaderSession(file).use { session ->
+            val voice = withContext(Dispatchers.Main) { ReadAloud(context, scope, id) }
+            try {
+                withContext(Dispatchers.Main) { voice.start(SpokenPdf(session), 0) }
+                withTimeout(20_000) { while (voice.line == null && voice.problem == null) delay(50) }
+                assertEquals("fi", voice.found?.language)
+                // Few devices have a Finnish voice, so this is also the way out of "no offline voice".
+                val other = voice.languages.firstOrNull { it.language != "fi" } ?: return@use // no voices on this device
+                println("read-aloud: problem=${voice.problem} other=${other.language}")
+                withContext(Dispatchers.Main) { voice.speakIn(other) }
+                withTimeout(5_000) { while (voice.line == null || voice.language != other.getDisplayLanguage(Locale.getDefault())) delay(50) }
+                assertNull(voice.problem); assertEquals(0, voice.line?.part)
+                assertEquals(other.language, withContext(Dispatchers.Main) { ReadAloud(context, scope, id) }.picked)
+                assertNull("other books keep their own", withContext(Dispatchers.Main) { ReadAloud(context, scope, "another") }.picked)
+                withContext(Dispatchers.Main) { voice.speakIn(null) }
+                assertNull(voice.picked); assertFalse(saved.contains("readAloudLanguage.$id"))
+            } finally { withContext(Dispatchers.Main) { voice.close() }; scope.cancel(); saved.edit().remove("readAloudLanguage.$id").commit() }
         }
     }
 

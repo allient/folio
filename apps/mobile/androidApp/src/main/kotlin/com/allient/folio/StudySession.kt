@@ -30,6 +30,11 @@ internal class StudyStore private constructor(context: Context) {
     var length: Int by mutableIntStateOf(preferences.getInt("length", StudyPlan.DEFAULT_LENGTH).takeIf { it in StudyPlan.lengths } ?: StudyPlan.DEFAULT_LENGTH)
         private set
 
+    /** The person's own list and the notebooks whose cards they left out. */
+    var choice: StudyChoice by mutableStateOf(StudyChoice.decode(preferences.getString("choice", "").orEmpty()))
+        private set
+    fun choose(value: StudyChoice) { choice = value; preferences.edit().putString("choice", value.encode()).apply() }
+
     fun update(value: StudyRun?) {
         run = value
         preferences.edit().apply { if (value == null) remove("run") else putString("run", value.encode()) }.apply()

@@ -17,6 +17,9 @@ import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 /** What came back from the scanner: every page in one PDF, and each page as a picture. */
 internal class Scan(val pdf: Uri?, val pictures: List<Uri>)
 
+/** Whether paper can be put in front of a camera: a tablet with only a front camera has nothing to scan with, so it is not offered there. */
+internal fun canScanPaper(context: android.content.Context): Boolean = context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA)
+
 /**
  * Scans paper with the scanner of Google Play services: it finds the edges, straightens the page and cleans the paper.
  * It runs on the device in its own screen, so Folio needs no camera permission. A device without it (or without room for

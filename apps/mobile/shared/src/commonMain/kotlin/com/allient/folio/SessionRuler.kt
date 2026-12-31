@@ -104,6 +104,7 @@ fun studyStepName(kind: StudyStepKind): String = stringResource(when (kind) {
     StudyStepKind.Review -> Res.string.study_step_review
     StudyStepKind.Read -> Res.string.study_step_read
     StudyStepKind.Map -> Res.string.study_step_map
+    StudyStepKind.Write -> Res.string.study_step_write
 })
 
 /**

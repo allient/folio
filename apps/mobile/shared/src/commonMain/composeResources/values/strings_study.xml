@@ -17,7 +17,6 @@
     <string name="study_exams">Exams</string>
     <string name="study_add_exam">Add an exam date</string>
     <string name="study_exam_which">Which folder is it for?</string>
-    <string name="study_exam_folder_hint">An exam date belongs to a folder, so Folio can show how many of its cards you remember.</string>
     <string name="study_exam_no_folders">Create a folder first, then give it an exam date.</string>
     <string name="study_exam_remove">Remove date</string>
     <string name="study_exam_save">Save</string>
@@ -58,4 +57,41 @@
     <string name="study_reminder_turn_off">Turn off</string>
     <string name="study_reminder_blocked">Notifications are off for Folio, so the reminder cannot show.</string>
     <string name="study_reminder_allow">Open settings</string>
+    <string name="study_session">Your session</string>
+    <string name="study_suggested">Suggested for you</string>
+    <string name="study_my_list">My list</string>
+    <string name="study_use_suggestions">Use suggestions</string>
+    <string name="study_add">Add a book or note</string>
+    <string name="study_choose">What to study</string>
+    <string name="study_remove">Take off the list: %1$s</string>
+    <string name="study_cards">Cards</string>
+    <string name="study_cards_hint">Every part you cover in a note is a card.</string>
+    <string name="study_cards_ask">Review the cards of %1$s</string>
+    <string name="study_cards_due">%1$d to review</string>
+    <string name="study_cards_to_review">Cards to review</string>
+    <string name="study_no_cards">No cards</string>
+    <string name="study_show_all">Show all %1$d</string>
+    <string name="study_type_book">Book</string>
+    <string name="study_type_notebook">Notebook</string>
+    <string name="study_nothing_found">Nothing with that name</string>
+    <string name="study_step_write">Write</string>
+    <plurals name="study_cards_count">
+        <item quantity="one">%1$d card</item>
+        <item quantity="other">%1$d cards</item>
+    </plurals>
+    <plurals name="study_from_notes">
+        <item quantity="one">From %1$d note</item>
+        <item quantity="other">From %1$d notes</item>
+    </plurals>
+    <string name="study_how">How it works</string>
+    <string name="study_guide_make">Make a card</string>
+    <string name="study_guide_review">Remember it</string>
+    <string name="study_guide_review_text">Think of what is covered, show the answer and say how it went. Folio asks again when it is time.</string>
+    <string name="study_guide_list">Study your list</string>
+    <string name="study_guide_list_text">Folio suggests what to study. Take things off with × or add your own, then start a timed session.</string>
+    <string name="study_guide_exam">Get ready for an exam</string>
+    <string name="study_guide_exam_text">Give a folder a date. You see the days left and how many of its cards you remember.</string>
+    <string name="study_guide_place">Page %1$d of %2$d</string>
+    <string name="study_guide_next">Next</string>
+    <string name="study_guide_done">Got it</string>
 </resources>

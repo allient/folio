@@ -52,7 +52,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Search stickers and stamps by name or meaning, in your language (for example "happy" or "bone").
 - About 200 stamps: ready-made drawings (anatomy, flowcharts, UI parts, floor-plan symbols, circuits, lab glassware, notation) placed in one tap as ink you can recolour, resize and erase.
 - Study with flashcards: hide part of a page under a cover, or lasso it and make a flashcard, then review what is due with spaced repetition.
-- **Study** puts what is next in one list (cards that are due, the book you are reading, your last canvas) and starts a timed session through it. Give a folder an exam day to see how its cards are coming along.
+- **Study** puts what is next in one list (cards that are due, the book you are reading, your last canvas) and starts a timed session through it. Take things off it or add any book or note, and choose which notes' cards are asked. Give a folder an exam day to see how its cards are coming along.
 - A daily reminder when cards are due, and a home screen widget with your cards, your last note and a new note.
 - Import Anki decks (`.apkg`, `.colpkg`) as notebooks of flashcards.
 - Numbered label lines, lines and arrows that stay attached to the boxes you move, shapes that snap into line, and a Crazy 8s or focus timer.
@@ -124,7 +124,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Folders with colours and styles, favourites, recent items and search across names, typed text, tags and book titles.
 - Recent-note tabs for quick switching that keep their order, with the same tab menu and a show/hide option in **Customize Toolbar**.
 - A Trash that keeps deleted items for 7 or 30 days.
-- Smart backups to a folder you choose, keeping 3, 10 or 22 versions; delete the ones you no longer need.
+- Smart backups to a folder you choose, keeping 2, 3, 10 or 22 versions; delete the ones you no longer need.
 - Protect backups with a password, and lock Folio with your fingerprint, face or screen lock.
 - Export a notebook or only the pages you choose as PDF, a page as PNG, or a notebook as an editable `.folio` file.
 

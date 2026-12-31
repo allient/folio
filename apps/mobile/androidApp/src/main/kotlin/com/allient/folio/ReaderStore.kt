@@ -46,6 +46,16 @@ internal class ReaderStore(private val context: Context) : Closeable {
     /** Highlights, underlines and notes in every book. The kind stands before the anchor, so the points of the ink are not read. */
     fun markCount(): Int = helper.readableDatabase.rawQuery("SELECT COUNT(*) FROM annotations WHERE instr(substr(payload, 1, 400), '\"kind\":\"INK\"') = 0 " +
         "AND instr(substr(payload, 1, 400), '\"kind\":\"BOOKMARK\"') = 0", null).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+    /** The words of the vocabulary with the title of their book, in every book that is not in Trash. */
+    fun words(): List<Pair<ReaderAnnotation, String>> {
+        val titles = documents().filter { it.deletedAt == 0L }.associate { it.id to it.title }
+        return buildList {
+            helper.readableDatabase.forEachPayload("annotations", "instr(substr(payload, 1, 400), '\"kind\":\"UNDERLINE\"') > 0 AND instr(payload, 'double') > 0", emptyArray()) { payload ->
+                val mark = readAnnotation(payload)
+                if (mark.markStyle == MarkStyle.Word) titles[mark.documentId]?.let { add(mark to it) }
+            }
+        }
+    }
     /**
      * The marks of a book one at a time, and in [ink] the pages that have ink. Ink is known by how its JSON starts, so the
      * thousands of numbers of its points are never read here.

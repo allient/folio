@@ -471,6 +471,8 @@ internal fun NotebookEditor(
             }
         }
     }
+    val tagReader = remember(notebook.id) { WritingTags() }
+    val writingTags = remember(notebook.id, notebook.pages) { tagReader.of(notebook.pages) }
     fun replacePage(updated: NotebookPage) {
         val current = latestNotebook
         latestOnChange(current.copy(updatedAt = System.currentTimeMillis(), pages = current.pages.map { if (it.id == updated.id) updated else it }))
@@ -528,6 +530,14 @@ internal fun NotebookEditor(
         pages.firstOrNull { it.id == page.id }?.let { page = it }
         if (page.layers.none { it.id == activeLayer }) activeLayer = startLayer(page.layers)
         onNotebookChange(latestNotebook.copy(pages = pages, updatedAt = System.currentTimeMillis()))
+    }
+    /** Takes [tag] off the writing of every page, in one change; on the open page it is a step to undo. */
+    fun untagWriting(tag: String) {
+        canvas?.flushInput()
+        val open = page.untagged(tag)
+        if (open != page) { undoStack = (undoStack + page).takeLast(80); redoStack = emptyList(); page = open }
+        val current = latestNotebook
+        latestOnChange(current.copy(updatedAt = System.currentTimeMillis(), pages = current.pages.map { if (it.id == open.id) open else it.untagged(tag) }))
     }
     fun addPage(position: String = pagePlacement) {
         if (notebook.infiniteCanvas) { sheet = "pins"; return }
@@ -1199,10 +1209,10 @@ internal fun NotebookEditor(
                 fun tile(id: String, icon: InkIcon, label: Int, onClick: () -> Unit) = RailItem(id) { InkRailButton(icon, stringResource(label), onClick, tag = "insert-$id") }
                 fun pick(kind: String, type: String) { importKind = kind; importPageId = page.id; importLayerId = activeLayer; sheet = null; insertFile.launch(arrayOf(type)) }
                 ToolTiles(listOf(
-                    R.string.editor_insert_media to listOf(
+                    R.string.editor_insert_media to listOfNotNull(
                         tile("image", InkIcon.Picture, R.string.editor_image) { if (requireEditableLayer()) pick("image", "image/*") },
                         tile("photo", InkIcon.Camera, R.string.editor_take_photo) { if (requireEditableLayer()) { importKind = "photo"; importPageId = page.id; importLayerId = activeLayer; sheet = null; try { takePhoto.launch(CameraCapture.target(context)) } catch (_: android.content.ActivityNotFoundException) { importKind = null; message = resources.getString(R.string.editor_error_camera) } catch (error: SecurityException) { AppAnalytics.recordFailure(error, "camera-refused"); importKind = null; message = resources.getString(R.string.editor_error_camera) /* refused, e.g. inside an app cloner whose camera permission is off */ } } },
-                        tile("scan", InkIcon.Scan, R.string.scan_paper) { if (requireEditableLayer()) { sheet = null; scanPaper() } },
+                        tile("scan", InkIcon.Scan, R.string.scan_paper) { if (requireEditableLayer()) { sheet = null; scanPaper() } }.takeIf { canScanPaper(context) },
                         tile("record", InkIcon.Microphone, if (recording) R.string.editor_stop_recording else R.string.editor_record_audio) {
                             if (recording) stopRecording()
                             else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startRecording()
@@ -1792,11 +1802,22 @@ internal fun NotebookEditor(
                     applyPage(page.copy(texts = page.texts.filterNot { it.id == updated.id } + updated))
                     sheet = null
                 }
-                "edit text", "rename", "tags", "outline" -> {
+                "tags" -> NotebookTags(notebook, writingTags, repository.notebooks.filter { it.id != notebook.id },
+                    selected = if (selectedIds.isEmpty()) null else page.strokes.filter { it.id in selectedIds }.flatMap { it.tags }.distinct(), strokes = selectedIds.size,
+                    onAdd = { tag ->
+                        if (selectedIds.isNotEmpty()) applyPage(page.copy(strokes = page.strokes.map { if (it.id in selectedIds) it.copy(tags = (it.tags + tag).distinct()) else it }))
+                        else onNotebookChange(notebook.copy(tags = (notebook.tags + tag).distinct(), updatedAt = System.currentTimeMillis()))
+                    },
+                    onRemove = { tag ->
+                        if (selectedIds.isNotEmpty()) applyPage(page.copy(strokes = page.strokes.map { if (it.id in selectedIds && tag in it.tags) it.copy(tags = it.tags - tag) else it }))
+                        else onNotebookChange(notebook.copy(tags = notebook.tags - tag, updatedAt = System.currentTimeMillis()))
+                    },
+                    onRemoveFromWriting = ::untagWriting, onPage = { pageIndex = it; sheet = null })
+                "edit text", "rename", "outline" -> {
                     // Kept with its selection so a symbol goes in at the caret; follows the draft when it changes elsewhere.
                     var field by remember(dialog) { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(draft, androidx.compose.ui.text.TextRange(draft.length))) }
                     if (field.text != draft) field = androidx.compose.ui.text.input.TextFieldValue(draft, androidx.compose.ui.text.TextRange(draft.length))
-                    OutlinedTextField(field, { field = it; draft = it.text }, modifier = Modifier.fillMaxWidth().testTag("text-field-$dialog"), label = { Text(when(dialog) { "edit text" -> stringResource(R.string.editor_field_text); "rename" -> stringResource(R.string.editor_field_notebook_name); "outline" -> stringResource(R.string.editor_field_outline); else -> stringResource(R.string.editor_field_tag) }) }, singleLine = dialog != "edit text")
+                    OutlinedTextField(field, { field = it; draft = it.text }, modifier = Modifier.fillMaxWidth().testTag("text-field-$dialog"), label = { Text(when(dialog) { "edit text" -> stringResource(R.string.editor_field_text); "rename" -> stringResource(R.string.editor_field_notebook_name); else -> stringResource(R.string.editor_field_outline) }) }, singleLine = dialog != "edit text")
                     if (dialog == "edit text") {
                         val baseText = editingText
                         var size by remember(baseText?.id) { mutableFloatStateOf(baseText?.size?.takeIf { it.isFinite() } ?: 22f) }
@@ -1871,18 +1892,9 @@ internal fun NotebookEditor(
                                     val changed = target.copy(outline = draft.trim())
                                     if (target.id == page.id) applyPage(changed) else replacePage(changed)
                                 }
-                                "tags" -> if (selectedIds.isNotEmpty()) applyPage(page.copy(strokes = page.strokes.map { if (it.id in selectedIds) it.copy(tags = (it.tags + draft.trim()).distinct()) else it }))
-                                else onNotebookChange(notebook.copy(tags = (notebook.tags + draft.trim()).distinct(), updatedAt = System.currentTimeMillis()))
                             }
                             sheet = null
                         }) { Text(stringResource(R.string.editor_save)) }
-                    }
-                    if (dialog == "tags") {
-                        Text(if (selectedIds.isEmpty()) stringResource(R.string.editor_tags_for_notebook) else pluralStringResource(R.plurals.editor_tag_selected_strokes, selectedIds.size, selectedIds.size), fontSize = 11.sp, color = ChromeMuted)
-                        notebook.tags.forEach { tag -> Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("#$tag", Modifier.weight(1f), fontSize = 13.sp)
-                            InkToolButton(InkIcon.Trash, stringResource(R.string.editor_remove_tag, tag), { onNotebookChange(notebook.copy(tags = notebook.tags - tag)) }, tag = english.getString(R.string.editor_remove_tag, tag))
-                        } }
                     }
                 }
                 else -> pageSheets(dialog)
@@ -1962,7 +1974,8 @@ internal fun NotebookEditor(
                 )
             }) else null, backLabel, onBack = { save(); onBack() }, undo = if (undoStack.isNotEmpty()) ::undo else null, redo = if (redoStack.isNotEmpty()) ::redo else null,
             page = if (notebook.infiniteCanvas) -1 else safeIndex, pageCount = notebook.pages.size, onPage = { canvas?.flushInput(); pageIndex = it }, onPages = { canvas?.flushInput(); showPages = true },
-            onAddPage = { addPage("Last Page") }, onPins = { sheet = "pins" }, saveFailed = saveError != null, onSaveAgain = { message = saveError; save() }, onFocus = { focusMode = true; sheet = null })
+            onAddPage = { addPage("Last Page") }, onPins = { sheet = "pins" }, saveFailed = saveError != null, onSaveAgain = { message = saveError; save() }, onFocus = { focusMode = true; sheet = null },
+            tags = (notebook.tags + writingTags.keys).distinctBy { it.lowercase() }, onTags = { canvas?.flushInput(); selectedIds = emptySet(); sheet = "tags" })
         EditorWriteBar(brushState.presets.size, compactBar, writing = mode == CanvasMode.Write && !selectedBrush.eraser && !laser.on, brush = selectedBrush, erasing = selectedBrush.eraser && mode == CanvasMode.Write && sheet == null,
             undo = if (undoStack.isNotEmpty()) ::undo else null, redo = if (redoStack.isNotEmpty()) ::redo else null,
             onEraser = { laser.on = false; if (selectedBrush.eraser && mode == CanvasMode.Write) sheet = "eraser" else selectEraser() },

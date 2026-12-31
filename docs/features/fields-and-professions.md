@@ -93,6 +93,13 @@ Every study cover is a card. The question is the page with that part hidden, and
 - draw covers with **Study → Draw covers**;
 - lasso some ink and choose **More → Make a flashcard** (`InkCanvasView.coverSelection`).
 
+**The Study screen.** Folio suggests a list: the cards that are due, the book you opened last and have not finished, and the canvas you worked on last.
+- **×** takes something off the list and **Add a book or note** puts anything of your library on it. From then on the list is yours; **Use suggestions** goes back to Folio's.
+- A tap opens one thing. **Start session** goes through the list in order with a clock that shares the chosen time.
+- **Cards** shows which notes the cards come from. A tap opens the note, where cards are made and deleted. The switch leaves its cards out of the review, the daily reminder and the widget; the cards stay in the note.
+- **Exams** gives a folder a date and shows how many of its cards you know. Folders show as a tree, and **New folder** makes one there.
+- **How it works**, at the top, explains all this in four short pages.
+
 **Reviewing.** The library's **Study** screen lists what to do now and asks the due cards of every notebook (`ReviewScreen.kt`): one card at a time, shown as its own page zoomed to the covered part, with "1 of 11" and one way out. In a notebook, Study → **Review flashcards** shows how many cards are due there today.
 - It asks each due card in page order, overdue cards first and new ones after.
 - It turns to the card's page and marks the asked cover in the warm accent (`CoverAsked`).

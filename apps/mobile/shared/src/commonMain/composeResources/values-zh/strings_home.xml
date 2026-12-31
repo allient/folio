@@ -59,12 +59,9 @@
     <string name="home_search_tags">搜索标签</string>
     <string name="home_export_library">导出完整资料库备份</string>
     <string name="home_search_label">搜索笔记本、书籍、标签和文字</string>
-    <string name="home_all_tags">所有标签</string>
     <string name="home_tags_hint">在笔记本编辑器中添加标签</string>
-    <string name="home_close_tag_search">关闭标签搜索</string>
     <string name="home_folder_options">文件夹选项</string>
     <string name="home_cancel_move">取消移动</string>
-    <string name="home_clear_tag_filter">清除标签筛选</string>
     <string name="home_dismiss_message">关闭消息</string>
     <string name="home_saving">正在保存到本设备…</string>
 
@@ -631,4 +628,12 @@
     <string name="dark_background_charcoal">炭灰</string>
     <string name="dark_background_green">绿色</string>
     <string name="dark_background_custom">自定义颜色…</string>
+    <string name="backup_guide_folder">选择一个文件夹</string>
+    <string name="backup_guide_folder_text">打开智能备份并选择一个文件夹，Folio 会把资料库的副本保存在那里。</string>
+    <string name="backup_guide_alone">自动完成</string>
+    <string name="backup_guide_alone_text">照常书写即可：有更改后，Folio 会自动创建新副本。点按“立即备份”可马上创建一份。</string>
+    <string name="backup_guide_kept">副本里有什么</string>
+    <string name="backup_guide_kept_text">您的笔记本、画布和文件夹，以及书中的标记。不包含 PDF 和 EPUB 文件以及实时白板。</string>
+    <string name="backup_guide_back">找回您的笔记</string>
+    <string name="backup_guide_back_text">恢复时会以副本形式添加，不会删除任何内容。为防平板丢失，请在电脑上也保存一份备份文件。</string>
 </resources>

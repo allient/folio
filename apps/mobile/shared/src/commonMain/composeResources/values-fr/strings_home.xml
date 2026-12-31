@@ -69,12 +69,9 @@
     <string name="home_search_tags">Rechercher des étiquettes</string>
     <string name="home_export_library">Exporter une sauvegarde complète de la bibliothèque</string>
     <string name="home_search_label">Rechercher carnets, livres, étiquettes et texte</string>
-    <string name="home_all_tags">Toutes les étiquettes</string>
     <string name="home_tags_hint">Ajoutez des étiquettes depuis l'éditeur d'un carnet</string>
-    <string name="home_close_tag_search">Fermer la recherche d'étiquettes</string>
     <string name="home_folder_options">Options du dossier</string>
     <string name="home_cancel_move">Annuler le déplacement</string>
-    <string name="home_clear_tag_filter">Effacer le filtre d'étiquette</string>
     <string name="home_dismiss_message">Ignorer le message</string>
     <string name="home_saving">Enregistrement sur cet appareil…</string>
 
@@ -665,4 +662,12 @@
     <string name="dark_background_charcoal">Anthracite</string>
     <string name="dark_background_green">Vert</string>
     <string name="dark_background_custom">Couleur personnalisée…</string>
+    <string name="backup_guide_folder">Choisissez un dossier</string>
+    <string name="backup_guide_folder_text">Activez Sauvegardes intelligentes et choisissez un dossier. Folio y garde les copies de votre bibliothèque.</string>
+    <string name="backup_guide_alone">Tout se fait seul</string>
+    <string name="backup_guide_alone_text">Écrivez comme d’habitude : Folio fait une nouvelle copie après vos modifications. Sauvegarder maintenant en fait une tout de suite.</string>
+    <string name="backup_guide_kept">Ce que contient une copie</string>
+    <string name="backup_guide_kept_text">Vos carnets, toiles et dossiers, et vos marques dans les livres. Les fichiers PDF et EPUB et les tableaux en direct n’y sont pas.</string>
+    <string name="backup_guide_back">Retrouvez vos notes</string>
+    <string name="backup_guide_back_text">La restauration les ajoute comme copies et ne supprime rien. En cas de perte de la tablette, gardez aussi le fichier sur un ordinateur.</string>
 </resources>

@@ -85,6 +85,8 @@ data class HomeNotebook(
     val pageAspect: Float = 0f,
     /** The cover's choice ([com.allient.folio.NotebookCovers]), "" for the page itself. */
     val cover: String = "",
+    /** Nothing was put in it yet. */
+    val blank: Boolean = false,
 )
 data class HomeBook(
     val id: String, val title: String, val author: String, val format: String, val folderId: String?,
@@ -153,7 +155,10 @@ val CornerStyles = listOf("sharp" to "Sharp", "rounded" to "Rounded", "soft" to 
 /** Stored theme values; the UI shows each in the app language. */
 val ThemeModes = listOf("system", "light", "dark")
 
-@Immutable data class HomeStyle(val accent: Color, val soft: Color, val card: Dp, val item: Dp, val pill: Dp)
+@Immutable data class HomeStyle(val accent: Color, val soft: Color, val card: Dp, val item: Dp, val pill: Dp) {
+    /** The title of a page, beside Folio's mark: the accent, deep enough to read as text (light in the dark theme). */
+    val title: Color get() = androidx.compose.ui.graphics.lerp(accent, com.allient.folio.FolioColors.Ink, if (com.allient.folio.FolioColors.dark) .5f else .3f)
+}
 fun homeStyle(preferences: HomePreferences, dark: Boolean = false): HomeStyle {
     val preset = AccentPresets.firstOrNull { it.id == preferences.accent } ?: AccentPresets.first()
     // In the dark theme the accent's pale tint becomes a dark wash of the accent.

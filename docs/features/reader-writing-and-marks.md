@@ -53,9 +53,16 @@ The selection toolbar has two rows, on tablets and phones alike. Drag the grip t
 - **Link** ties the passage to a page of the book, a website, another book or a note. An unmarked passage gets a line under it. The link then stands on top of the mark's toolbar: a tap opens it, books and notes beside the page and websites in the mini browser.
 - **Quote card** draws the passage as a picture in five designs, with the book's cover, title and author on or off, to save or share. The passage can be shared as text there too.
 
-### Dictionaries
+### Dictionaries and vocabulary
 
-**Dictionary** looks a word up without a connection, in dictionaries you add. Folio brings none: choose **Add dictionary** and a StarDict dictionary, as a ZIP or as its `.ifo`, `.idx` and `.dict` (or `.dict.dz`) files together. Free ones exist for many languages. Archives in other formats (`.tar.bz2`, `.7z`) must be unpacked first. English word endings are tried too (*studies* finds *study*). The speaker says the word, and **Another app** hands it to a dictionary app on the device. Dictionaries are not part of backups.
+**Dictionary** opens beside the word: what it means, **Pronounce**, **Save word** and **Open full screen**. With several dictionaries, the name over the article picks the one you like best. The full screen has a field to look any word up and three tabs: **Definition**, **Translation** and **Vocabulary**; **More → Vocabulary** opens it too.
+
+A saved word is underlined twice, and a tap on it opens the dictionary again. **Vocabulary** lists the words of every book, newest first or A–Z, and shares them as text with a tab between word and meaning, which Anki and spreadsheets read. **Wiktionary** opens that site in the web panel, in your language, and only after that tap.
+
+A saved word is an underline with `underlineStyle` `double`, its `meaning` (one line, at most 300 characters) and `translated` when Google's translator said it, so it is in backups and older versions show a plain underline. It goes with its book: a word of a deleted book leaves the list.
+
+
+**Dictionary** looks a word up without a connection, in dictionaries you add. Folio brings none, so until you add one, and for a word that is in none of yours, it shows the translation of the word at once (`WordTranslation`, the same translator as below). To add one, choose **Add dictionary** and a StarDict dictionary, as a ZIP or as its `.ifo`, `.idx` and `.dict` (or `.dict.dz`) files together. Free ones exist for many languages. Archives in other formats (`.tar.bz2`, `.7z`) must be unpacked first. English word endings are tried too (*studies* finds *study*). The speaker says the word, and **Another app** hands it to a dictionary app on the device. Dictionaries are not part of backups.
 
 ### How marks are kept
 
@@ -63,11 +70,12 @@ A mark keeps its look in optional fields of its anchor, written only when set: `
 
 ## Translating a passage and searching the web
 
-Select a word or a passage in a PDF or an EPUB, then tap **Translate with Google** on the selection toolbar. The window shows the passage and its translation; the language names at the top change either side, and the choice is kept (the language of a book for that book, the language you read in for all). The language of the passage is detected, and says so; **Detect automatically** goes back to that after a choice. The first time it is translated to your language, or to English when it is already in yours. From there the translation can be copied or added as a note to the passage, and the passage searched on the web.
+Select a word or a passage in a PDF or an EPUB, then tap **Translate with Google** on the selection toolbar. The window shows the passage and its translation; the language names at the top change either side, and the choice is kept (the language of a book for that book, the language you read in for all). The language of the passage is detected, and says so; **Detect automatically** goes back to that after a choice. The first time it is translated to your language, or to English when it is already in yours. From there the translation can be copied or added as a note to the passage, or the passage opened in the online translator.
 
 - It runs on the device with ML Kit. The text is not sent anywhere. Each language other than English needs a model of about 30 MB, downloaded once, only after **Download** is tapped.
 - The language of a long passage is recognized. A word or two is too little to tell, so the book's language is used: the one you corrected, else the one an EPUB declares, else the language of the PDF page.
 - The first language offered is the app's, then the device's, whichever the passage is not in.
+- **Translate online** opens the Google Translate website in the web panel with the passage and both languages in it (`translateUrl`, shared; a long passage is cut so the address stays under 2000 characters). It needs no download, but there the words leave the device, so it only opens after that tap.
 - Lines of a PDF are joined to sentences first, with words cut at the end of a line made whole (`translationText`, shared, at most 3000 characters).
 - It is a machine translation: single words can come out in the wrong sense. Google's terms ask for its badge beside every translation, the words "Translate with Google" on the button and the notice behind the info button; keep all three. The translation is powered by [Google Translate](https://cloud.google.com/translate).
 

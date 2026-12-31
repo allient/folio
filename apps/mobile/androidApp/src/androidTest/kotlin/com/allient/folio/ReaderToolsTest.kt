@@ -45,6 +45,12 @@ class ReaderToolsTest {
         }.commit()
     }
 
+    @Test fun anOrderNobodyChangedFollowsTheNewOneAndAChosenOneStays() {
+        val order = listOf("Eraser", "History", "Bookmark", "Select", "Note", "Listen", "Notebook", "Laser", "Gestures")
+        for (saved in listOf("", "Eraser,History,Bookmark,Laser,Gestures,Doc")) assertEquals(order, savedBarToolOrder(saved))
+        assertEquals(listOf("Laser", "Eraser", "History", "Bookmark", "Select", "Note", "Listen", "Notebook", "Gestures"), savedBarToolOrder("Laser,Eraser"))
+    }
+
     @Test fun aPdfHasItsPensAndWhatIsDoneWithTheBook() = reading(pdf()) {
         for (tool in listOf("reader-read", "edit-pens", "action-reader-eraser", "reader-notebook", "reader-note", "reader-select")) await("$tool shows") { shown(tool) } // The rest is reached by scrolling where the bar is narrow.
     }
@@ -91,9 +97,15 @@ class ReaderToolsTest {
                 if (shown("translation-result")) { await("With Google's badge") { shown("translation-badge") }; picture("after") }
                 click("translation-web")
                 await("The web opens beside the book") { shown("web-panel") && !shown("translation") }
+                await("On Google's translator, with nothing else asked", 20_000) { any { "translate.google" in "${it.text}" } }
                 Thread.sleep(4_000); picture("web")
                 click("action-web-close")
                 await("The book has the room again") { !shown("web-panel") }
+                if (StarDictionaries(context).all().isEmpty()) {
+                    selectWord(); click("reader-selection-look-up")
+                    await("Without a dictionary the word is translated at once") { shown("word-translation") || shown("word-download") }
+                    picture("translate-word-es")
+                }
             }
         } finally { settings.edit().apply { if (target == null) remove("translateTarget") else putString("translateTarget", target) }.commit() }
     }
@@ -178,12 +190,62 @@ class ReaderToolsTest {
         click("action-close-card"); await("Back at the passage") { shown("reader-selection-copy") }
     }
 
-    @Test fun theDictionaryOffersToAddOne() = reading(printed("The house stands beside the water and the old garden.")) {
+    @Test fun theDictionaryTranslatesAWordAndOffersToAddOne() = reading(printed("The house stands beside the water and the old garden.")) {
         selectWord(); click("reader-selection-look-up"); await("The window") { shown("dictionary-word") }
         assertTrue("With the word", any { it.viewIdResourceName?.endsWith("dictionary-word") == true && it.text?.toString() in "The house stands beside the water and the old garden".split(" ") })
-        if (StarDictionaries(context).all().isEmpty()) await("Nothing to look in yet") { shown("dictionary-add") }
+        if (StarDictionaries(context).all().isEmpty()) {
+            await("The word is translated, or the language offered") { shown("word-translation") || shown("word-download") || shown("word-choose") }
+            picture("translate-word")
+            click("dictionary-manage"); await("One can be added") { shown("dictionary-add") }; click("word-tab-definition"); await("Back at the word") { !shown("dictionary-add") }
+        }
         picture("dictionary")
     }
+
+    @Test fun aWordOfAPdfIsSavedAndOpensTheDictionaryAgain() = "The house stands beside the water and the old garden.".let { vocabularyOf(printed(it), it) }
+
+    @Test fun aWordOfAnEpubIsSavedAndOpensTheDictionaryAgain() = (1..60).joinToString(" ") { "Everysentencewithnumber$it sayssomethingdifferent$it aboutwhatstands$it writtenhere$it." }.let { vocabularyOf(epub("<p>$it</p>"), it) }
+
+    /** Two dictionaries that know every word of [text], for as long as [block] runs. */
+    private fun withDictionaries(text: String, block: () -> Unit) {
+        val store = StarDictionaries(context); val before = store.all().map { it.folder.name }.toSet()
+        val words = text.replace(".", "").split(" ").map { it.lowercase() }.distinct().sorted()
+        try {
+            for (name in listOf("Test Alpha", "Test Beta")) {
+                val articles = java.io.ByteArrayOutputStream(); val index = java.io.ByteArrayOutputStream(); val out = java.io.DataOutputStream(index)
+                for (word in words) { val article = "$name says $word.\n1 first sense\n2 second sense".toByteArray(); out.write(word.toByteArray()); out.write(0); out.writeInt(articles.size()); out.writeInt(article.size); articles.write(article) }
+                val files = mapOf("ifo" to "StarDict's dict ifo file\nversion=2.4.2\nbookname=$name\nwordcount=${words.size}\nsametypesequence=m\n".toByteArray(), "idx" to index.toByteArray(), "dict" to articles.toByteArray())
+                store.add(files.map { (end, bytes) -> Uri.fromFile(File(directory, "test.$end").apply { writeBytes(bytes) }) }) { }
+            }
+            block()
+        } finally { store.all().filter { it.folder.name !in before }.forEach(store::remove) }
+    }
+
+    /** A word is saved with its meaning, underlined twice, and a tap on it opens the dictionary, from which it is taken off. */
+    private fun vocabularyOf(file: File, text: String) = withDictionaries(text) { reading(file) { book ->
+        val store = ReaderStore(context)
+        fun marks() = runBlocking { ReaderWrites.ordered { store.annotations(book.id) } }
+        try {
+            selectWord(); click("reader-selection-look-up")
+            await("What a dictionary says") { shown("dictionary-text") }; picture("word-panel-${book.format}")
+            click("word-save"); await("It is saved") { marks().singleOrNull()?.markStyle == MarkStyle.Word }
+            val saved = marks().single()
+            assertTrue("With its meaning: ${saved.meaning}", " says ${saved.quote.lowercase()}." in saved.meaning && !saved.meaningTranslated)
+            click("action-close-dictionary"); await("Back at the bar") { shown("reader-selection-copy") }
+            click("reader-selection-dismiss-selection"); await("The bar is gone") { !shown("reader-selection-copy") }
+            Thread.sleep(700); picture("word-saved-${book.format}")
+            tapWord(); await("A tap on it opens the dictionary") { shown("dictionary-text") && shown("word-forget") }
+            click("word-full"); await("The whole dictionary") { shown("word-field") && shown("dictionary-text") }; picture("word-full-${book.format}")
+            click("dictionary-choice"); await("Both dictionaries") { any { it.text?.toString() == "Test Beta" } }
+            any { node -> (node.text?.toString() == "Test Beta").also { if (it) (node.takeIf { n -> n.isClickable } ?: node.parent).performAction(AccessibilityNodeInfo.ACTION_CLICK) } }
+            await("The other one is shown") { any { it.text?.toString().orEmpty().startsWith("Test Beta says") } }
+            click("word-tab-translation"); await("Its translation, or a way to it") { shown("word-translation") || shown("word-download") || shown("word-choose") }; picture("word-translation-${book.format}")
+            click("word-tab-vocabulary"); await("It is in the list") { any { it.text?.toString() == saved.quote } && shown("vocabulary-remove") }; picture("word-list-${book.format}")
+            click("vocabulary-word"); await("A tap looks it up") { shown("dictionary-text") }
+            click("action-close-dictionary"); await("Back beside the word") { !shown("word-field") && shown("dictionary-text") }
+            click("word-forget"); await("It is taken off") { marks().isEmpty() }
+            click("action-close-dictionary"); await("Nothing is left open") { !shown("dictionary-text") && !shown("reader-selection-copy") }
+        } finally { store.close(); context.getSharedPreferences("reader-preferences", 0).edit().remove("dictionary").commit() }
+    } }
 
     @Test fun aPassageIsReadAlone() = reading(printed("The house stands beside the water and the old garden.")) {
         selectWord(); click("reader-selection-listen")

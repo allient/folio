@@ -58,8 +58,8 @@ internal class StudySummaryStore(context: Context) {
         set(value) { preferences.edit().apply { if (value == null) remove("reminder") else putInt("reminder", value) }.apply() }
 }
 
-/** The summary of what is in the library now. */
-internal fun studySummary(notebooks: List<Notebook>, books: List<ReaderDocument>): StudySummary {
+/** The summary of what is in the library now, without the cards of [leftOut]. */
+internal fun studySummary(notebooks: List<Notebook>, books: List<ReaderDocument>, leftOut: Set<String> = emptySet()): StudySummary {
     val live = notebooks.filter { it.deletedAt == 0L }
     val note = live.filter { it.openedAt > 0 }.maxByOrNull { it.openedAt }
     val book = books.filter { it.deletedAt == 0L && it.openedAt > 0 }.maxByOrNull { it.openedAt }
@@ -68,7 +68,7 @@ internal fun studySummary(notebooks: List<Notebook>, books: List<ReaderDocument>
         book != null -> LastOpened("book", book.id, book.title)
         else -> null
     }
-    return StudySummary.of(live.asSequence().flatMap { it.pages }.flatMap { it.blocks }.filter { it.kind == InkBlock.Cover }.map { it.review }, last)
+    return StudySummary.of(live.asSequence().filter { it.id !in leftOut }.flatMap { it.pages }.flatMap { it.blocks }.filter { it.kind == InkBlock.Cover }.map { it.review }, last)
 }
 
 /** What a tap outside the app asks for: the reminder and the widget start [MainActivity] with one of these. */

@@ -47,8 +47,8 @@ import com.composables.icons.lucide.Quote
 import com.composables.icons.lucide.Unlink
 
 /**
- * Looks [text] up with the apps on the device: a dictionary, a translator or a web search. Folio has no dictionary of its
- * own and sends nothing itself; the words go only to the app the person picks.
+ * Looks [text] up with the apps on the device: a dictionary, a translator or a web search. Folio brings no dictionary
+ * and sends nothing itself; the words go only to the app the person picks.
  */
 internal fun lookUpIntent(text: String, title: String): Intent {
     val words = text.trim().take(LOOK_UP_LENGTH)
@@ -107,7 +107,7 @@ internal fun ReaderSelectionToolbar(
         }
         Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
             Grip(onDrag, Modifier.weight(1f).fillMaxHeight(), ink)
-            MarkStyle.entries.forEach { option ->
+            MarkStyle.choices.forEach { option ->
                 place(stringResource(option.label), if (option.kind == com.allient.folio.reader.AnnotationKind.UNDERLINE) (if (option == MarkStyle.Solid) "underline" else "${option.id}-underline") else option.id,
                     chosen = option == style, action = { if (option == style) colors = !colors else onStyle(option) }) { MarkGlyph(option, Color(colorOf(option)), ink, Modifier.size(24.dp)) }
             }

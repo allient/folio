@@ -173,6 +173,9 @@
     <string name="editor_apply_text">Apply text</string>
     <string name="editor_save">Save</string>
     <string name="editor_tags_for_notebook">Tags for this notebook</string>
+    <string name="editor_add_tag">Add</string>
+    <string name="editor_tags_known">Used in your other notes</string>
+    <string name="editor_tags_writing">On the writing</string>
     <string name="editor_remove_tag">Remove tag %1$s</string>
     <string name="editor_sticky_note">Sticky note</string>
     <string name="editor_image">Image</string>

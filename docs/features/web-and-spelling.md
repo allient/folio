@@ -10,7 +10,7 @@ Both were asked for in [issue 36](https://github.com/allient/folio/issues/36). T
 **Tools → Web** opens a small browser next to the note. It is not on the tool bar; **Tools → Customize Toolbar** puts it there.
 
 - **Beside the note or in a window.** Beside, the web is on the right in landscape and above the note in portrait; the bar between them is dragged to share the room. The button with the small window turns it into a window over the note, moved by its top and resized by its corner. The choice, the share and the window's place are remembered. The page never loads again when the look changes.
-- **One field** takes an address or a search. The search engine is DuckDuckGo until another is chosen in **⋯** (Google, Bing, Startpage).
+- **One field** takes an address or a search. The search engine is DuckDuckGo until another is chosen in **⋯** (Google, Bing, Startpage, or Wikipedia and Wiktionary in the language of the app). Changing it searches again for the same words.
 - **Search the web** is also in the **More** of a lasso selection (the ink is read with the handwriting language first), in the bar of a selected text box, in the bar over words selected on a website, and in the suggestions of a misspelled word.
 - **Add to note** in the bar over selected words puts them on the page as a text box, smaller when they are many. What does not fit on the page, and anything after 20,000 characters, is left out, and Folio says so.
 - **Hold a picture** to add it to the note. It is limited to 2560 px and stands upright like a photo.

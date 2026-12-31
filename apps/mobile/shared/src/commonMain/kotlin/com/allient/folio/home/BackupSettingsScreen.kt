@@ -82,6 +82,8 @@ fun BackupSettingsScreen(state: BackupSettingsUi, onBack: (() -> Unit)?, onEnabl
         text = { Text(stringResource(Res.string.backup_password_remove_text)) },
         confirmButton = { TextButton(onClick = { removingPassword = false; onPassword(null) }, modifier = Modifier.testTag("backup-password-remove")) { Text(stringResource(Res.string.backup_password_remove)) } },
         dismissButton = { TextButton(onClick = { removingPassword = false }) { Text(stringResource(Res.string.home_cancel)) } })
+    var explaining by remember { mutableStateOf(false) }
+    if (explaining) BackupGuide { explaining = false }
     var confirmRestore by remember { mutableStateOf<BackupVersionUi?>(null) }
     var confirmDelete by remember { mutableStateOf<BackupVersionUi?>(null) }
     // Deleting asks twice: the backup file is gone for good.
@@ -108,12 +110,14 @@ fun BackupSettingsScreen(state: BackupSettingsUi, onBack: (() -> Unit)?, onEnabl
     Column(Modifier.fillMaxSize().testTag("backup-settings-screen").background(HomeBackground)) {
         if (onBack == null) Row(Modifier.fillMaxWidth().height(HeaderHeight).padding(horizontal = if (LocalRail.current) 26.dp else 28.dp), verticalAlignment = Alignment.CenterVertically) {
             PageMark(Modifier.padding(end = 12.dp))
-            Text(stringResource(Res.string.nav_backups), Modifier.semantics { heading() }, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-.5).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = HomeInk)
+            PageTitle(stringResource(Res.string.nav_backups), Modifier.weight(1f))
+            HowItWorks("backup-how") { explaining = true }
         } else {
             // Same header as the library's Trash, Preferences and About screens.
             Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.testTag("backup-settings-back")) { HomeIconButton(Symbol.Back, stringResource(Res.string.home_back), false, onBack, tag = "back") }
-                Text(stringResource(Res.string.backup_settings_title), Modifier.padding(start = 4.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = HomeInk)
+                Text(stringResource(Res.string.backup_settings_title), Modifier.weight(1f).padding(start = 4.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = LocalHomeStyle.current.title)
+                HowItWorks("backup-how") { explaining = true }
             }
             HorizontalDivider(color = HomeHairline)
         }

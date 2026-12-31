@@ -313,6 +313,8 @@
     <string name="read_aloud_close">पढ़ना बंद करें</string>
     <string name="read_aloud_no_text">यहाँ पढ़ने के लिए कोई पाठ नहीं है।</string>
     <string name="read_aloud_no_voice">इस डिवाइस पर %1$s के लिए कोई ऑफ़लाइन आवाज़ नहीं है।</string>
+    <string name="read_aloud_language">भाषा: %1$s</string>
+    <string name="read_aloud_automatic">अपने आप (%1$s)</string>
     <string name="read_aloud_voices">आवाज़ जोड़ें</string>
     <string name="playback_speed">गति: %1$s</string>
     <string name="reader_percent_read">%1$s पढ़ा गया</string>
@@ -391,4 +393,15 @@
     <string name="reader_section">अनुभाग</string>
     <string name="reader_hide_bar">बार छिपाएं</string>
     <string name="reader_show_bar">बार दिखाएं</string>
+    <string name="reader_translate_online">ऑनलाइन अनुवाद करें</string>
+    <string name="reader_vocabulary">शब्दावली</string>
+    <string name="reader_word_save">शब्द सहेजें</string>
+    <string name="reader_word_forget">शब्द हटाएँ</string>
+    <string name="reader_definition">परिभाषा</string>
+    <string name="reader_translation">अनुवाद</string>
+    <string name="reader_word_full">पूरी स्क्रीन में खोलें</string>
+    <string name="reader_vocabulary_empty">पढ़ते समय सहेजे गए शब्द यहाँ दिखते हैं।</string>
+    <string name="reader_vocabulary_recent">हाल के</string>
+    <string name="reader_vocabulary_share">शब्दावली साझा करें</string>
+    <string name="reader_word_clear">शब्द मिटाएँ</string>
 </resources>

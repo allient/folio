@@ -5,10 +5,10 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** What a step of a study session is about. The names are saved with a running session: never rename them. */
-enum class StudyStepKind { Review, Read, Map }
+enum class StudyStepKind { Review, Read, Map, Write }
 
 /**
- * One step of a session. [target] is what it opens: the first notebook with due cards, a book, or an infinite canvas.
+ * One step of a session. [target] is what it opens: the first notebook with due cards, a book, an infinite canvas or a notebook.
  * [detail] is the number a step shows: the cards to review, or the page to go on from (0 for none).
  */
 data class StudyStep(val kind: StudyStepKind, val target: String, val title: String, val minutes: Int, val detail: Int = 0)
@@ -16,8 +16,30 @@ data class StudyStep(val kind: StudyStepKind, val target: String, val title: Str
 /** A notebook's cards on a given day. [remembered] ones were answered and are not due yet. */
 data class CardCount(val notebookId: String, val title: String, val folderId: String?, val due: Int, val remembered: Int, val total: Int)
 
-/** A book or canvas the person could go on with. */
-data class StudyMaterial(val id: String, val title: String, val openedAt: Long, val page: Int = 0)
+/** A book, canvas or notebook the person could go on with; [kind] says which when it is on their own list. */
+data class StudyMaterial(val id: String, val title: String, val openedAt: Long, val page: Int = 0, val kind: StudyStepKind = StudyStepKind.Read)
+
+/**
+ * What the person changed about Study. [items] is their own list, the ids of books and notes and [CARDS] for the review,
+ * or null while Folio suggests what to study. The cards of the notebooks in [leftOut] are never asked.
+ */
+data class StudyChoice(val items: List<String>? = null, val leftOut: Set<String> = emptySet()) {
+    /** The list with [id] put on it or taken off, starting from what [shown] is on the screen now. */
+    fun toggled(id: String, shown: List<String>): StudyChoice = (items ?: shown).let { copy(items = if (id in it) it - id else it + id) }
+    fun withCards(notebook: String, asked: Boolean): StudyChoice = copy(leftOut = if (asked) leftOut - notebook else leftOut + notebook)
+
+    fun encode(): String = listOf("1", leftOut.joinToString("\t"), items?.joinToString("\t") ?: "", if (items == null) "suggested" else "own").joinToString("\n")
+
+    companion object {
+        const val CARDS = "cards"
+        fun decode(text: String): StudyChoice {
+            val lines = text.split('\n')
+            if (lines.size != 4 || lines[0] != "1") return StudyChoice()
+            fun ids(line: String) = line.split('\t').filter { it.isNotEmpty() }.distinct()
+            return StudyChoice(if (lines[3] == "own") ids(lines[2]) else null, ids(lines[1]).toSet())
+        }
+    }
+}
 
 /**
  * The next study session, built from what is already in the library: cards that are due, the book being read and the
@@ -40,9 +62,7 @@ object StudyPlan {
     fun build(length: Int, cards: List<CardCount>, book: StudyMaterial?, canvas: StudyMaterial?): List<StudyStep> {
         val total = max(TICK_MINUTES, length / TICK_MINUTES * TICK_MINUTES)
         val due = cards.sumOf { it.due }
-        val alone = book == null && canvas == null
-        val wanted = ticks(due / CARDS_PER_MINUTE)
-        val review = if (due == 0) 0 else min(wanted, if (alone) total else max(TICK_MINUTES, floorTicks(total * .4f)))
+        val review = reviewMinutes(due, total, alone = book == null && canvas == null)
         val rest = total - review
         val map = when {
             canvas == null || rest <= 0 -> 0
@@ -57,6 +77,24 @@ object StudyPlan {
             if (map > 0) add(StudyStep(StudyStepKind.Map, canvas!!.id, canvas.title, map))
         }
     }
+
+    /**
+     * [length] minutes for the person's own list: cards first when [review] is on it, the rest shared by the [materials]
+     * in their order. Each gets at least [TICK_MINUTES], so a long list makes a longer session instead of losing something.
+     */
+    fun own(length: Int, cards: List<CardCount>, materials: List<StudyMaterial>, review: Boolean): List<StudyStep> {
+        val total = max(TICK_MINUTES, length / TICK_MINUTES * TICK_MINUTES)
+        val due = if (review) cards.sumOf { it.due } else 0
+        val first = reviewMinutes(due, total, alone = materials.isEmpty())
+        val marks = max(materials.size, (total - first) / TICK_MINUTES)
+        return buildList {
+            if (first > 0) add(StudyStep(StudyStepKind.Review, order(cards).first().notebookId, "", first, due))
+            materials.forEachIndexed { i, it -> add(StudyStep(it.kind, it.id, it.title, (marks / materials.size + if (i < marks % materials.size) 1 else 0) * TICK_MINUTES, it.page)) }
+        }
+    }
+
+    private fun reviewMinutes(due: Int, total: Int, alone: Boolean): Int =
+        if (due == 0) 0 else min(ticks(due / CARDS_PER_MINUTE), if (alone) total else max(TICK_MINUTES, floorTicks(total * .4f)))
 
     /** Notebooks in the order a review visits them: the most cards due first. */
     fun order(cards: List<CardCount>): List<CardCount> = cards.filter { it.due > 0 }.sortedWith(compareByDescending<CardCount> { it.due }.thenBy { it.title.lowercase() })

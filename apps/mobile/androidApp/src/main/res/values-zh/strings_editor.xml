@@ -172,6 +172,9 @@
     <string name="editor_apply_text">应用文本</string>
     <string name="editor_save">保存</string>
     <string name="editor_tags_for_notebook">此笔记本的标签</string>
+    <string name="editor_add_tag">添加</string>
+    <string name="editor_tags_known">其他笔记中的标签</string>
+    <string name="editor_tags_writing">手写内容上的标签</string>
     <string name="editor_remove_tag">移除标签 %1$s</string>
     <string name="editor_sticky_note">便签</string>
     <string name="editor_image">图片</string>

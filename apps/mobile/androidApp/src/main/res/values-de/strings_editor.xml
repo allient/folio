@@ -173,6 +173,9 @@
     <string name="editor_apply_text">Text übernehmen</string>
     <string name="editor_save">Speichern</string>
     <string name="editor_tags_for_notebook">Tags für dieses Notizbuch</string>
+    <string name="editor_add_tag">Hinzufügen</string>
+    <string name="editor_tags_known">In deinen anderen Notizen</string>
+    <string name="editor_tags_writing">An der Handschrift</string>
     <string name="editor_remove_tag">Tag %1$s entfernen</string>
     <string name="editor_sticky_note">Haftnotiz</string>
     <string name="editor_image">Bild</string>

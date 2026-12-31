@@ -360,14 +360,17 @@ private fun History(undo: (() -> Unit)?, redo: (() -> Unit)?, width: Dp = 48.dp)
 @Composable
 internal fun EditorPlaceBar(compact: Boolean, title: String, tabs: (@Composable () -> Unit)?, backLabel: String, onBack: () -> Unit, undo: (() -> Unit)?, redo: (() -> Unit)?,
     page: Int, pageCount: Int, onPage: (Int) -> Unit, onPages: () -> Unit, onAddPage: () -> Unit, onPins: () -> Unit, saveFailed: Boolean, onSaveAgain: () -> Unit, onFocus: () -> Unit,
+    /** Every tag of the notebook, on it and on its writing. */ tags: List<String>, onTags: () -> Unit,
 ) = Row(Modifier.fillMaxWidth().height(PlaceBarHeight).background(if (compact) FolioColors.Surface else FolioColors.SurfaceRaised), verticalAlignment = Alignment.CenterVertically) {
     InkToolButton(InkIcon.Back, backLabel, onBack, buttonSize = 48.dp)
-    if (compact) { History(undo, redo); Spacer(Modifier.weight(1f)) }
+    // A phone has room for it only when it is not a narrow one.
+    if (compact) { History(undo, redo); BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { if (maxWidth >= 64.dp) TagSign(tags, maxWidth, onTags) } }
     else if (tabs != null) Box(Modifier.weight(1f)) {
         MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(primary = ChromeInk, onSurface = ChromeInk, surface = FolioColors.Surface, secondaryContainer = FolioBrand.SageSoft,
             surfaceVariant = FolioColors.SurfaceRaised, surfaceContainerHigh = FolioColors.SurfaceRaised, onSurfaceVariant = ChromeMuted), content = tabs)
     }
     else Text(title, Modifier.weight(1f).padding(horizontal = 8.dp), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = ChromeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    if (!compact) TagSign(tags, 150.dp, onTags)
     // Close together beside the tabs, which need the room; a phone has no tabs here.
     val near = if (compact) 48.dp else 34.dp
     if (page < 0) Bar(InkIcon.Tag, R.string.editor_canvas_pins, onClick = onPins)

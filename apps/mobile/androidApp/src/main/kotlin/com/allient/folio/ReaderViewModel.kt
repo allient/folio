@@ -96,6 +96,12 @@ internal class ReaderViewModel(application: Application) : AndroidViewModel(appl
         }) { store.saveAnnotation(annotation) }
     }
     fun remove(annotation: ReaderAnnotation) { write(local = { list -> list.filterNot { it.id == annotation.id } }) { store.deleteAnnotation(annotation.id) } }
+    /** The vocabulary of every book, after what was changed last is written. */
+    suspend fun words(): List<com.allient.folio.reader.SavedWord> = try {
+        withContext(Dispatchers.IO) { ReaderWrites.ordered { store.words() } }.map { (mark, book) -> com.allient.folio.reader.SavedWord(mark.id, mark.quote, mark.meaning, book, mark.updatedAt, mark.meaningTranslated) }
+    } catch (cancelled: CancellationException) { throw cancelled } catch (failure: Exception) { error = failure.userMessage(resources(), R.string.reader_error_operation); emptyList() }
+    /** Takes words off the vocabulary, whatever book they are in. */
+    fun forgetWords(ids: List<String>) { write(local = { list -> list.filterNot { it.id in ids } }) { ids.forEach(store::deleteAnnotation) } }
     fun annotate(kind: AnnotationKind, anchor: String, quote: String = "", note: String = "", color: Int = 0xFFFFD85A.toInt()): ReaderAnnotation? {
         val id = current?.id ?: return null
         return ReaderAnnotation(UUID.randomUUID().toString(), id, kind, anchor, quote, note, color, System.currentTimeMillis()).also(::save)

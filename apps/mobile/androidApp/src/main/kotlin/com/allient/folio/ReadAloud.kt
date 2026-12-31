@@ -94,7 +94,7 @@ internal class SpokenPassage(private val whole: SpokenBook, private val at: Int,
  * Reads a book aloud with the voices installed on the device. Only offline voices are used, so the words of a book never
  * leave it: a voice that needs the network is never picked, even when it is the only one for the language.
  */
-internal class ReadAloud(context: Context, private val scope: CoroutineScope) {
+internal class ReadAloud(context: Context, private val scope: CoroutineScope, /** The book, to remember the language picked for it. */ private val bookId: String? = null) {
     enum class Problem { NoVoice, NoText }
 
     private val context = context.applicationContext
@@ -120,6 +120,14 @@ internal class ReadAloud(context: Context, private val scope: CoroutineScope) {
     /** The language a missing voice was looked for in. */
     var language by mutableStateOf(""); private set
 
+    /** The languages with an offline voice on this device, by their names; empty until the voices are known. */
+    var languages by mutableStateOf<List<Locale>>(emptyList()); private set
+    /** The language picked for this book, or null: the book's own. */
+    var picked by mutableStateOf(settings.getString("readAloudLanguage.$bookId", null)); private set
+    /** What Automatic reads in: the language the book says or is written in. */
+    var found by mutableStateOf<Locale?>(null); private set
+    private var firstPart = 0
+
     private val listener = object : UtteranceProgressListener() {
         override fun onStart(id: String?) = Unit
         override fun onDone(id: String?) { scope.launch { if (playing && id == "$utterance") step(1) } }
@@ -130,7 +138,7 @@ internal class ReadAloud(context: Context, private val scope: CoroutineScope) {
 
     /** Reads from [part] on, after the words of [after] when they are given. */
     fun start(source: SpokenBook, part: Int, after: String = "") {
-        close(); book = source; open = true; playing = true
+        close(); book = source; open = true; playing = true; firstPart = part
         job = scope.launch {
             if (!prepare(source, part)) return@launch
             val next = if (after.isEmpty()) 0 else source.part(part)?.let { found -> afterPassage(found.map { it.text }, after) to found.size }?.let { (at, size) -> if (at < size) at else -1 } ?: 0
@@ -157,12 +165,32 @@ internal class ReadAloud(context: Context, private val scope: CoroutineScope) {
         val sample = if (source.language != null) "" else (part until part + 5).firstNotNullOfOrNull { source.part(it)?.takeIf { lines -> lines.isNotEmpty() } }
             ?.joinToString(" ") { it.text }?.take(2000).orEmpty()
         val locale = Locale.forLanguageTag(source.language ?: detect(sample) ?: Locale.getDefault().toLanguageTag())
+        found = locale
+        languages = offlineLanguages(withContext(Dispatchers.IO) { runCatching { tts.voices }.getOrNull().orEmpty() })
+        tts.setSpeechRate(speed)
+        tts.setAudioAttributes(attributes)
+        return useVoice(tts)
+    }
+
+    /** Takes the voice for the language picked, or for the book's own when none is or its voice is gone. */
+    private suspend fun useVoice(tts: TextToSpeech): Boolean {
+        val locale = languages.firstOrNull { it.language == picked } ?: found ?: Locale.getDefault()
         language = locale.getDisplayLanguage(Locale.getDefault())
         val voice = withContext(Dispatchers.IO) { offlineVoice(runCatching { tts.voices }.getOrNull().orEmpty(), runCatching { tts.defaultVoice }.getOrNull(), locale) }
         if (voice == null || tts.setVoice(voice) != TextToSpeech.SUCCESS) { fail(Problem.NoVoice); return false }
-        tts.setSpeechRate(speed)
-        tts.setAudioAttributes(attributes)
         return true
+    }
+
+    /** Reads this book in [wanted] from now on, or in its own language with null; the sentence being read starts again. */
+    fun speakIn(wanted: Locale?) {
+        val tts = engine ?: return
+        if (languages.isEmpty()) return
+        picked = wanted?.language
+        if (bookId != null) settings.edit().putString("readAloudLanguage.$bookId", picked).apply()
+        if (problem == Problem.NoText) return
+        if (problem == Problem.NoVoice) { problem = null; playing = true }
+        utterance++; tts.stop(); job?.cancel()
+        job = scope.launch { if (useVoice(tts)) { if (lines.isEmpty()) enter(firstPart, first = true) else if (!passageRead) speak() } }
     }
 
     private fun fail(what: Problem) { problem = what; playing = false; line = null }
@@ -209,7 +237,7 @@ internal class ReadAloud(context: Context, private val scope: CoroutineScope) {
     fun close() {
         open = false; playing = false; job?.cancel(); utterance++
         engine?.let { it.stop(); it.shutdown() }; engine = null
-        book = null; lines = emptyList(); at = 0; line = null; problem = null; passageRead = false; whole = null; passage = ""; giveFocus()
+        book = null; lines = emptyList(); at = 0; line = null; problem = null; languages = emptyList(); found = null; passageRead = false; whole = null; passage = ""; giveFocus()
     }
 
     private val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
@@ -224,9 +252,15 @@ internal class ReadAloud(context: Context, private val scope: CoroutineScope) {
     private fun giveFocus() { if (Build.VERSION.SDK_INT >= 26) focus?.let(audio::abandonAudioFocusRequest) else audio.abandonAudioFocus(focusChange) }
 
     companion object {
+        private fun offline(voice: Voice) = !voice.isNetworkConnectionRequired && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in voice.features.orEmpty()
+
+        /** The languages that have a voice installed that works without a network, sorted by their names. */
+        fun offlineLanguages(voices: Collection<Voice>): List<Locale> =
+            voices.filter(::offline).map { it.locale.language }.filter { it.isNotEmpty() }.distinct().map { Locale.forLanguageTag(it) }.sortedBy(::languageName)
+
         /** The best installed voice for [locale] that works without a network: the one chosen in Android's settings if it does. */
         fun offlineVoice(voices: Collection<Voice>, chosen: Voice?, locale: Locale): Voice? {
-            val usable = voices.filter { !it.isNetworkConnectionRequired && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty() && it.locale.language == locale.language }
+            val usable = voices.filter { offline(it) && it.locale.language == locale.language }
             val country = locale.country.ifEmpty { Locale.getDefault().takeIf { it.language == locale.language }?.country.orEmpty() }
             return usable.firstOrNull { it.name == chosen?.name && (locale.country.isEmpty() || it.locale.country == locale.country) }
                 ?: usable.maxWithOrNull(compareBy<Voice> { it.locale.country == country }.thenBy { it.quality }.thenByDescending { it.name })
@@ -251,6 +285,7 @@ internal fun ReadAloudBar(voice: ReadAloud, onVoices: () -> Unit, modifier: Modi
         if (problem != null) Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (problem == ReadAloud.Problem.NoText) stringResource(R.string.read_aloud_no_text) else stringResource(R.string.read_aloud_no_voice, voice.language),
                 Modifier.weight(1f, fill = false), fontSize = 14.sp, color = ChromeInk)
+            if (problem == ReadAloud.Problem.NoVoice) LanguageButton(voice, onVoices)
             if (problem == ReadAloud.Problem.NoVoice) TextButton(onVoices, Modifier.testTag("read-aloud-voices")) { Text(stringResource(R.string.read_aloud_voices)) }
             InkToolButton(InkIcon.Close, stringResource(R.string.read_aloud_close), voice::close, Modifier.testTag("read-aloud-close"), buttonSize = 48.dp)
         } else Row(Modifier.padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -260,9 +295,37 @@ internal fun ReadAloudBar(voice: ReadAloud, onVoices: () -> Unit, modifier: Modi
                 Modifier.testTag("read-aloud-play"), buttonSize = 48.dp)
             InkToolButton(InkIcon.Next, stringResource(R.string.read_aloud_next), { voice.step(1) }, Modifier.testTag("read-aloud-next"), enabled = voice.line != null && !voice.passageRead, buttonSize = 48.dp)
             SpeedButton(voice.speed, voice::faster, "read-aloud-speed")
+            LanguageButton(voice, onVoices)
             InkToolButton(InkIcon.Close, stringResource(R.string.read_aloud_close), voice::close, Modifier.testTag("read-aloud-close"), buttonSize = 48.dp)
         }
     }
+
+private fun languageName(locale: Locale): String = locale.getDisplayLanguage(Locale.getDefault()).replaceFirstChar { it.titlecase(Locale.getDefault()) }
+
+/** The language a book is read in, by its letters; opens the ones this device has a voice for. */
+@Composable
+private fun LanguageButton(voice: ReadAloud, onVoices: () -> Unit) {
+    val own = voice.found ?: return
+    if (voice.languages.isEmpty()) return
+    var choosing by remember { mutableStateOf(false) }
+    val picked = voice.languages.firstOrNull { it.language == voice.picked }
+    val label = stringResource(R.string.read_aloud_language, languageName(picked ?: own))
+    Box {
+        TextButton({ choosing = true }, Modifier.widthIn(min = 48.dp).height(48.dp).testTag("read-aloud-language").semantics { contentDescription = label }, contentPadding = PaddingValues(horizontal = 6.dp)) {
+            Text((picked ?: own).language.uppercase(Locale.ROOT), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+        DropdownMenu(choosing, { choosing = false }) {
+            @Composable fun choice(name: String, on: Boolean, tag: String, language: Locale?) = DropdownMenuItem({ Text(name, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal) },
+                { choosing = false; if (!on) voice.speakIn(language) }, Modifier.testTag("read-aloud-language-$tag").semantics { selected = on },
+                trailingIcon = if (on) ({ InkSymbol(InkIcon.Saved, Modifier.size(20.dp)) }) else null)
+            choice(stringResource(R.string.read_aloud_automatic, languageName(own)), picked == null, "auto", null)
+            HorizontalDivider(color = ChromeLine)
+            voice.languages.forEach { choice(languageName(it), it == picked, it.language, it) }
+            HorizontalDivider(color = ChromeLine)
+            DropdownMenuItem({ Text(stringResource(R.string.read_aloud_voices)) }, { choosing = false; onVoices() })
+        }
+    }
+}
 
 /** The speed of a voice or a recording, as a number that opens the others. */
 @Composable

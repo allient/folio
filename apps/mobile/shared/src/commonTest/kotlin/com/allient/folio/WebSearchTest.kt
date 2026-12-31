@@ -7,6 +7,22 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class WebSearchTest {
+    @Test fun theEncyclopediasAreAskedInTheLanguageOfThePerson() {
+        assertEquals("https://es.wiktionary.org/w/index.php?search=mad", searchUrl("mad", SearchEngine.Wiktionary, "es"))
+        assertEquals("https://en.wikipedia.org/w/index.php?search=mad", searchUrl("mad", SearchEngine.Wikipedia, "evil.test/"))
+    }
+
+    @Test fun aPassageOpensInTheOnlineTranslator() {
+        assertEquals("https://translate.google.com/?sl=en&tl=es&op=translate&text=Many%20make%20the%20mistake", translateUrl(" Many make the mistake ", "en", "es"))
+        assertEquals("https://translate.google.com/?sl=auto&tl=zh-CN&op=translate&text=a%26tl%3Dfr%23", translateUrl("a&tl=fr#", null, "zh"))
+        listOf("word ".repeat(900), "😀".repeat(900), "नमस्ते दुनिया ".repeat(200)).forEach { long ->
+            val url = translateUrl(long, null, "es")
+            assertTrue(url.length <= 2000 && url.length > 1500, "${url.length}")
+            assertEquals(url, keptAddress(url))
+        }
+        assertTrue(translateUrl("word ".repeat(900), null, "es").endsWith("%20word"))
+    }
+
     private fun open(typed: String) = webTarget(typed, SearchEngine.DuckDuckGo)
 
     @Test fun anAddressOpensAndIsAlwaysHttps() {
@@ -44,7 +60,7 @@ class WebSearchTest {
     }
 
     @Test fun everyEngineTakesTheQuestionAndHasAStableName() {
-        assertEquals(listOf("duckduckgo", "google", "bing", "startpage"), SearchEngine.entries.map { it.id })
+        assertEquals(listOf("duckduckgo", "google", "bing", "startpage", "wikipedia", "wiktionary"), SearchEngine.entries.map { it.id })
         SearchEngine.entries.forEach { assertTrue(searchUrl("a b", it).let { url -> url.startsWith("https://") && url.endsWith("=a%20b") }) }
         assertEquals(SearchEngine.DuckDuckGo, SearchEngine.of(null))
         assertEquals(SearchEngine.DuckDuckGo, SearchEngine.of("nothing"))

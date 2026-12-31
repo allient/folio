@@ -1249,6 +1249,11 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                         }
                         paint.style = Paint.Style.STROKE; canvas.drawPath(drawPath, paint); paint.style = Paint.Style.FILL
                     }
+                    // A word of the vocabulary: two thin lines.
+                    "double" -> {
+                        paint.strokeWidth = dp(1.2f)
+                        for (y in floatArrayOf(annotationBounds.bottom, annotationBounds.bottom + dp(3f))) canvas.drawLine(annotationBounds.left, y, annotationBounds.right, y, paint)
+                    }
                     else -> {
                         if (JSONObject(annotation.anchor).optString("underlineStyle") == "dashed") paint.pathEffect = DashPathEffect(floatArrayOf(dp(5f), dp(3f)), 0f)
                         canvas.drawLine(annotationBounds.left,annotationBounds.bottom,annotationBounds.right,annotationBounds.bottom,paint)

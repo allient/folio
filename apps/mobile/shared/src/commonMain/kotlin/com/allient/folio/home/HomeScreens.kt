@@ -1,5 +1,7 @@
 package com.allient.folio.home
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import knotes.shared.generated.resources.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -53,7 +55,7 @@ import com.composables.icons.lucide.Sparkles
 internal fun ScreenHeader(title: String, onBack: () -> Unit, trailing: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.fillMaxWidth().height(if (LocalRail.current) HeaderHeight else 64.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         HomeIconButton(Symbol.Back, stringResource(Res.string.home_back_to_library), false, onBack, tag = "back-to-library")
-        Text(title, Modifier.weight(1f).padding(start = 4.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = HomeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, Modifier.weight(1f).padding(start = 4.dp), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = LocalHomeStyle.current.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
         trailing()
     }
     // Beside the rail the sheet's edge parts them.
@@ -167,23 +169,30 @@ internal fun <T> PreferenceSelect(options: List<Pair<T, String>>, selected: T, t
     val style = LocalHomeStyle.current
     var open by remember { mutableStateOf(false) }
     val current = options.firstOrNull { it.first == selected }?.second.orEmpty()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    // With room every select of the page has one width, so their chevrons stand in one column.
+    val roomy = with(density) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
+    var width by remember { mutableStateOf(0.dp) }
+    val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, label = "select")
+    val shape = RoundedCornerShape(style.item)
     Box {
-        Row(Modifier.widthIn(min = 120.dp, max = 240.dp).heightIn(min = 40.dp).clip(RoundedCornerShape(style.item))
-            .border(1.dp, HomeLine, RoundedCornerShape(style.item)).background(HomeBackground)
-            .clickable(role = Role.DropdownList, onClickLabel = current) { open = true }.padding(start = 14.dp, end = 10.dp).testTag(tag),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.widthIn(min = if (roomy) 220.dp else 132.dp, max = if (roomy) 280.dp else 220.dp).width(IntrinsicSize.Max).onSizeChanged { width = with(density) { it.width.toDp() } }.heightIn(min = 48.dp).clip(shape)
+            .border(if (open) 2.dp else 1.dp, if (open) style.accent else HomeLine, shape)
+            .clickable(role = Role.DropdownList, onClickLabel = current) { open = true }.padding(start = 16.dp, end = 12.dp).testTag(tag),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             leading?.invoke(selected)
-            Text(current, Modifier.weight(1f, fill = false), fontSize = 14.sp, color = HomeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            HomeSymbol(Symbol.ChevronDown, Modifier.size(16.dp))
+            // The words take the room that is left, which keeps the chevron at the end.
+            Text(current, Modifier.weight(1f), fontSize = 16.sp, lineHeight = 22.sp, color = HomeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            HomeSymbol(Symbol.ChevronDown, Modifier.size(20.dp).graphicsLayer { rotationZ = turn }, tint = if (open) style.accent else HomeMuted)
         }
-        DropdownMenu(open, { open = false }, containerColor = com.allient.folio.FolioColors.Surface) {
+        DropdownMenu(open, { open = false }, Modifier.widthIn(min = width), containerColor = com.allient.folio.FolioColors.Surface) {
             options.forEach { (id, label) ->
                 val chosen = id == selected
-                DropdownMenuItem(text = { Text(label, fontSize = 14.sp, fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal, color = HomeInk) },
+                DropdownMenuItem(text = { Text(label, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal, color = HomeInk) },
                     onClick = { open = false; if (!chosen) onSelect(id) },
                     leadingIcon = leading?.let { { it(id) } },
-                    trailingIcon = { if (chosen) HomeSymbol(Symbol.Check, Modifier.size(16.dp), tint = style.accent) else Spacer(Modifier.size(16.dp)) },
-                    modifier = Modifier.testTag("$optionTag-$id").semantics { this.selected = chosen })
+                    trailingIcon = if (chosen) { { HomeSymbol(Symbol.Check, Modifier.size(20.dp), tint = style.accent) } } else null,
+                    modifier = Modifier.background(if (chosen) style.soft else Color.Transparent).testTag("$optionTag-$id").semantics { this.selected = chosen })
             }
         }
     }
@@ -247,7 +256,7 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
         // One of the tabs, so it has the library's large title and no way back.
         Row(Modifier.fillMaxWidth().height(HeaderHeight).padding(horizontal = if (LocalRail.current) 26.dp else 28.dp), verticalAlignment = Alignment.CenterVertically) {
             PageMark(Modifier.padding(end = 12.dp))
-            Text(stringResource(Res.string.prefs_title), Modifier.semantics { heading() }, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-.5).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = HomeInk)
+            PageTitle(stringResource(Res.string.prefs_title))
         }
         PageSheet { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = bottomSpace), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
