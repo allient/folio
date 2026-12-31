@@ -132,18 +132,21 @@ internal class OutsideCalendars private constructor(private val context: Context
         val before = account.calendars.associateBy { it.url }; val (stretch, known) = loadEvents(account.id)
         // What was read for another stretch of days, or in another time zone, has to be read again.
         val same = stretch == "$from $zone"
-        val events = ArrayList<OutsideEvent>(); var problem: CalendarProblem? = null
+        val events = ArrayList<OutsideEvent>(); var problem: CalendarProblem? = null; var silent = 0
         val calendars = dav.calendars().take(MOST_CALENDARS).map { found ->
             val id = before[found.url]?.id ?: "${account.id}/${UUID.randomUUID()}"
             var version = found.version
             events += if (same && version.isNotEmpty() && before[found.url]?.version == version) known.filter { it.calendar == id } else try {
+                // One that does not answer may be slow; after two the connection is gone, and the rest need not wait for it.
+                if (silent >= 2) throw CalDavException(CalendarProblem.Offline)
                 val read = ArrayList<OutsideEvent>()
                 for (file in dav.events(found.url, from, to)) { read += ICalendar.events(file, id, from, to, zone, MOST_EVENTS - read.size); if (read.size >= MOST_EVENTS) break }
                 read
             } catch (error: Throwable) {
+                if (error is CalDavException && error.problem == CalendarProblem.Offline) silent++
                 // One calendar that cannot be read does not take the others with it, and keeps what was last read of it.
                 problem = problemOf(error); version = ""
-                if (problem == CalendarProblem.Offline || problem == CalendarProblem.Password) throw error
+                if (problem == CalendarProblem.Password) throw error
                 known.filter { it.calendar == id }
             }
             Kept(id, found.url, found.name, found.colour ?: COLOUR, version)
