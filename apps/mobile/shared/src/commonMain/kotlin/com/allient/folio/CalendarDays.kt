@@ -70,10 +70,12 @@ data class CalendarEvent(
     val remind: Int = -1,
     val repeat: String = "",
     val edited: Long = 0,
-    /** Something to do by [day], which can be [done], rather than something that happens then. It never repeats. */
+    /** Something to do by [day], which can be done, rather than something that happens then. It never repeats. */
     val todo: Boolean = false,
-    val done: Boolean = false,
+    /** The day it was done, or -1. [day] stays when it was due, so a tick can be taken back. */
+    val doneOn: Int = -1,
 ) {
+    val done get() = doneOn >= 0
     val allDay get() = minute < 0
 
     fun occursOn(on: Int): Boolean {
@@ -165,12 +167,12 @@ object CalendarNotes {
 
     fun on(events: List<CalendarEvent>, day: Int): List<CalendarEvent> = events.filter { it.occursOn(day) }.sortedWith(CalendarEvent.ORDER)
 
-    /** What there is to do on [day], what is left first. On [today] also what was left undone before it, so nothing is lost with its day. */
+    /** What there is to do on [day], what is left first. On [today] also what was left undone before it, so nothing is lost with its day; done late, it shows on the day it was done too. */
     fun todos(events: List<CalendarEvent>, day: Int, today: Int): List<CalendarEvent> =
-        events.filter { it.todo && (it.day == day || day == today && it.day < today && !it.done) }.sortedWith(compareBy<CalendarEvent> { it.done }.thenBy { it.day }.then(CalendarEvent.ORDER))
+        events.filter { it.todo && (it.day == day || day == today && it.day < today && !it.done || it.day < day && it.doneOn == day) }.sortedWith(compareBy<CalendarEvent> { it.done }.thenBy { it.day }.then(CalendarEvent.ORDER))
 
-    /** [event] ticked, or not any more. What was late counts for the day it was done. */
-    fun ticked(event: CalendarEvent, done: Boolean, today: Int): CalendarEvent = event.copy(done = done, day = if (done) maxOf(event.day, today) else event.day)
+    /** [event] ticked [today], or not any more. */
+    fun ticked(event: CalendarEvent, done: Boolean, today: Int): CalendarEvent = event.copy(doneOn = if (done) today else -1)
 
     /** The calendar notebook of [year]: the oldest, if two devices made one each. */
     fun of(notebooks: List<Notebook>, year: Int): Notebook? =

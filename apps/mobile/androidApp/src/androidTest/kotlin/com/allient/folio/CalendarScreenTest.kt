@@ -150,7 +150,10 @@ class CalendarScreenTest {
             tap("home-calendar-todo-add"); await("it is added") { events().any { it.title == "Buy ink" && it.todo && it.day == today } }
             await("the line is free for the next one") { find { it.isEditable }?.text.isNullOrEmpty() || find { it.isEditable }?.text?.toString() == "Add a to-do" }
             await("both are counted") { find { it.contentDescription?.toString() == "To-do 2" } != null }
-            tap("calendar-tick-0"); await("done, on the day it was") { events().single { it.id == "late" }.let { it.done && it.day == today } }
+            tap("calendar-tick-0"); await("done, on the day it was") { events().single { it.id == "late" }.let { it.doneOn == today && it.day == today - 3 } }
+            await("one left, and the done one under it") { find { it.contentDescription?.toString() == "To-do 1" } != null }
+            // It is behind the bar until the page is pulled up.
+            drag("calendar-panel"); tap("calendar-tick-1"); await("taken back, it is due when it was") { events().single { it.id == "late" }.let { !it.done && it.day == today - 3 } }
             tap("calendar-day-${today + 1}"); await("nothing there") { text("Buy ink") == null }
             tap("calendar-day-$today"); tap("segment-events"); await("not an event") { text("Buy ink") == null }
         }

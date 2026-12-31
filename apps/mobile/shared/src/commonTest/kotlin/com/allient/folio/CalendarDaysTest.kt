@@ -129,16 +129,18 @@ class CalendarDaysTest {
     }
 
     @Test fun whatWasLeftUndoneIsStillToDoToday() {
-        val late = CalendarEvent("late", 100, "Late", todo = true); val old = CalendarEvent("old", 100, "Old", todo = true, done = true)
+        val late = CalendarEvent("late", 100, "Late", todo = true); val old = CalendarEvent("old", 100, "Old", todo = true, doneOn = 103)
         val now = CalendarEvent("now", 105, "Now", todo = true); val event = CalendarEvent("event", 105, "Class")
         val all = listOf(now, old, event, late)
         assertEquals(listOf("late", "now"), CalendarNotes.todos(all, 105, 105).map { it.id })
         // On its own day it is seen too, and another day has only its own.
         assertEquals(listOf("late", "old"), CalendarNotes.todos(all, 100, 105).map { it.id })
         assertEquals(emptyList(), CalendarNotes.todos(all, 106, 105).map { it.id })
-        assertEquals(105, CalendarNotes.ticked(late, true, 105).day); assertTrue(CalendarNotes.ticked(late, true, 105).done)
-        // Done before its day, it stays on its day.
-        assertEquals(110, CalendarNotes.ticked(now.copy(day = 110), true, 105).day)
+        // Done late, it is on the day it was due and on the day it was done.
+        assertEquals(listOf("old"), CalendarNotes.todos(all, 103, 105).map { it.id })
+        // Ticked by mistake and taken back, it is due when it was.
+        val ticked = CalendarNotes.ticked(late, true, 105); assertTrue(ticked.done); assertEquals(100, ticked.day)
+        assertEquals(late, CalendarNotes.ticked(ticked, false, 105))
         assertEquals(now, CalendarNotes.ticked(CalendarNotes.ticked(now, true, 105), false, 105))
     }
 }

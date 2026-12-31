@@ -59,7 +59,8 @@ internal object CalendarReminders {
         val preferences = preferences(context)
         // Nothing new, but Android forgets the alarms of an app that was stopped by force: wait again.
         if (text == preferences.getString("events", "[]")) return ring(context)
-        ring(context)
+        // What was just ticked off has nothing more to say.
+        ring(context, done = events.filter { it.done }.mapTo(HashSet()) { it.id })
         // From now on: an event added this evening does not remind of this morning.
         val heard = heard(preferences); val ids = events.mapTo(HashSet()) { it.id }
         heard.keys().asSequence().toList().forEach { if (it !in ids) heard.remove(it) }
@@ -69,9 +70,9 @@ internal object CalendarReminders {
 
     /** Says every reminder whose minute came since the last time, then waits for the next. */
     @Synchronized
-    fun ring(context: Context, now: Long = wallMinute()) {
+    fun ring(context: Context, now: Long = wallMinute(), done: Set<String> = emptySet()) {
         val preferences = preferences(context)
-        val events = decode(preferences.getString("events", "[]").orEmpty())
+        val events = decode(preferences.getString("events", "[]").orEmpty()).filter { it.id !in done }
         val said = preferences.getLong("said", now)
         // A clock set back (a flight to the west) begins again from there, so what was said is known by its event and minute.
         if (said < now) {

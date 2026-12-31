@@ -261,7 +261,7 @@ class NotebookJsonReader(private val fontFileUsable: (String) -> Boolean = { tru
             val event = list.optObject(index) ?: return@mapNotNull null
             val day = CalendarDays.stored(event.optInt("day", 0)); if (day == 0) return@mapNotNull null
             CalendarEvent(event.id(), day, event.optString("title", "").take(CalendarEvent.MAX_TITLE), event.optInt("minute", -1).takeIf { it in 0 until 1_440 } ?: -1,
-                event.optInt("remind", -1).takeIf { it in 0..525_600 } ?: -1, event.optString("repeat", "").takeIf { it in CalendarEvent.REPEATS }.orEmpty(), event.optLong("edited", 0).coerceAtLeast(0), event.optBoolean("todo", false), event.optBoolean("done", false))
+                event.optInt("remind", -1).takeIf { it in 0..525_600 } ?: -1, event.optString("repeat", "").takeIf { it in CalendarEvent.REPEATS }.orEmpty(), event.optLong("edited", 0).coerceAtLeast(0), event.optBoolean("todo", false), event.optInt("doneOn", -1).takeIf { it in CalendarDays.RANGE } ?: -1)
         } }.orEmpty(),
         pins = note.objects("pins").map { CanvasPin(it.id(), it.optString("name", "Pin"), it.number("x", .5f, -100000f, 100000f), it.number("y", .5f, -100000f, 100000f), it.number("zoom", 1f, .1f, 5f)) },
         tags = note.strings("tags"),

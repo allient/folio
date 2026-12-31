@@ -256,7 +256,7 @@ private fun YearView(host: CalendarHost, year: Int, pad: Dp, bottomSpace: Dp, ex
         HashSet<Int>().apply {
             host.pages.forEach { (day, pages) -> if (day in first..last && pages.any { it.written || !it.own }) add(day) }
             exams.forEach { add(it.exam) }
-            host.events.forEach { event -> var on = event.next(first); while (on != null && on <= last) { add(on); on = event.next(on + 1) } }
+            host.events.filter { !it.done }.forEach { event -> var on = event.next(first); while (on != null && on <= last) { add(on); on = event.next(on + 1) } }
         }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = pad, end = pad, top = 8.dp, bottom = bottomSpace + 56.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -454,7 +454,13 @@ private fun DayEvents(host: CalendarHost, day: Int, lines: List<DayLine>, onAdd:
             Text(stringResource(Res.string.calendar_new_event), Modifier.padding(start = 12.dp), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = LocalHomeStyle.current.title)
         }
     }
-    if (host.blocked && lines.any { it.event?.let { event -> event.remind >= 0 } == true }) Column(Modifier.padding(top = 8.dp)) {
+    if (lines.any { it.event?.let { event -> event.remind >= 0 } == true }) BlockedNotice(host)
+}
+
+/** Says that Android keeps the reminders of this list to itself, and leads to the place to change it. */
+@Composable
+private fun BlockedNotice(host: CalendarHost) {
+    if (host.blocked) Column(Modifier.padding(top = 8.dp)) {
         Text(stringResource(Res.string.study_reminder_blocked), color = FolioColors.Danger, fontSize = 14.sp, lineHeight = 20.sp)
         TextButton(host.onOpenSettings, Modifier.offset(x = (-12).dp).heightIn(min = 48.dp).testTag("calendar-notifications")) { Text(stringResource(Res.string.study_reminder_allow), color = FolioColors.Ink) }
     }
@@ -490,6 +496,7 @@ private fun DayTodos(host: CalendarHost, day: Int, todos: List<CalendarEvent>, s
             if (todo.remind >= 0 && !todo.done) LucideGlyph(FolioIcons.Bell, Modifier.padding(start = 8.dp).size(18.dp), style.accent)
         }
     } }
+    if (todos.any { it.remind >= 0 && !it.done }) BlockedNotice(host)
 }
 
 /** The notes worked on and the books read that day. */

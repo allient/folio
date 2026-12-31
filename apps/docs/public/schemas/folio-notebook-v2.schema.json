@@ -45,7 +45,7 @@
         "repeat": { "enum": ["day", "week", "month", "year"], "description": "Missing: once. In a month without its day, the last day." },
         "edited": { "type": "integer", "minimum": 1, "description": "When it was last saved, in milliseconds since 1970. Of two copies of an event, the newer counts." },
         "todo": { "type": "boolean", "description": "Something to do by that day, not something that happens then. Missing: false." },
-        "done": { "type": "boolean", "description": "Whether it is done, for what is to do. Missing: false." }
+        "doneOn": { "type": "integer", "description": "The day it was done, counted as day is, for what is to do. Missing: not done." }
       },
       "additionalProperties": true
     },
