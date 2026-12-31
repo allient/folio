@@ -60,6 +60,26 @@ object CardPaper {
             layerId = layer, fill = CoverFill, headerRow = false, headerColumn = false, borderColor = CoverFill, z = z) })
     }
 
+    /**
+     * Pages of cards from [cards] (question to answer), four on each, their answers covered. [like] is the look of the words
+     * and [widthOf] measures a line of them as a fraction of the page's width; [aspect] is the page's height / width.
+     */
+    fun written(cards: List<Pair<String, String>>, paper: String, like: InkText, aspect: Float, widthOf: (String, InkText) -> Float): List<NotebookPage> = cards.chunked(CARDS).map { four ->
+        val page = NotebookPage(template = ID, paperColor = paper); val layer = page.layers.first().id
+        fun fitted(text: String, from: Float, to: Float, largest: Float): InkText {
+            val left = LEFT + .055f; val room = RIGHT - left - .02f
+            // The smallest size takes what is left, however long: a card is never cut.
+            for (size in listOf(largest, 18f, 16f, 14f, 12f, 10f, 8f)) {
+                val style = like.copy(id = newId(), size = size, layerId = layer, color = PagePaper.inkOn(paper, like.color)); val letters = size / 600f / aspect; val line = letters * 1.25f
+                val lines = brokenLines(text.trim(), room) { widthOf(it, style) }; val high = lines.size * line
+                if (high <= to - from || size == 8f) return style.copy(text = lines.joinToString("\n"), x = left, y = from + ((to - from - high) / 2f).coerceAtLeast(0f) + letters,
+                    boxWidth = (lines.maxOf { widthOf(it, style) } + .02f).coerceIn(.08f, 1f))
+            }
+            error("no size")
+        }
+        covered(page.copy(texts = four.flatMapIndexed { index, (question, answer) -> rooms[index].let { listOf(fitted(question, it.top + .008f, it.line - .006f, 20f), fitted(answer, it.line + .012f, it.bottom - .012f, 20f)) } }))
+    }
+
     fun covered(note: Notebook): Notebook = if (note.pages.none { ready(it) > 0 }) note else note.copy(pages = note.pages.map(::covered))
 
     /** True while a card on [page] has neither a question nor an answer. */
