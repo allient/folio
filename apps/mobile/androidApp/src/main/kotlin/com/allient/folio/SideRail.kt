@@ -33,6 +33,8 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 
 /** Whether the rail with the tools is folded away: one choice for every notebook, kept as soon as it is made. */
@@ -79,10 +81,17 @@ internal fun RailTab(onRight: Boolean, fold: RailFold, modifier: Modifier) {
  */
 @Composable
 internal fun Modifier.railTabTouch(shown: Boolean, onRight: Boolean, fold: RailFold, palm: (Long) -> Boolean): Modifier {
+    return tabTouch(shown, onRight, palm, onTab = { at, size -> at.y in size.height - (TabBottom + TabTouch.height).toPx()..size.height - TabBottom.toPx() &&
+        (if (onRight) size.width - at.x else at.x) in 0f..TabTouch.width.toPx() }) { fold.folded = false }
+}
+
+/** A finger's tap where [onTab] says, taken before what lies under it gets it; a pen and a resting hand ([palm]) are left alone. */
+@Composable
+private fun Modifier.tabTouch(shown: Boolean, key: Any, palm: (Long) -> Boolean, onTab: Density.(Offset, IntSize) -> Boolean, onTap: () -> Unit): Modifier {
     val currentPalm by rememberUpdatedState(palm)
-    return if (!shown) this else pointerInput(onRight, fold) {
-        fun onTab(at: Offset) = at.y in size.height - (TabBottom + TabTouch.height).toPx()..size.height - TabBottom.toPx() &&
-            (if (onRight) size.width - at.x else at.x) in 0f..TabTouch.width.toPx()
+    val tapped by rememberUpdatedState(onTap)
+    return if (!shown) this else pointerInput(key) {
+        fun onTab(at: Offset) = onTab(at, size)
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = true, pass = PointerEventPass.Initial)
             if (down.type == PointerType.Stylus || down.type == PointerType.Eraser || !onTab(down.position) || currentPalm(down.uptimeMillis)) return@awaitEachGesture
@@ -91,11 +100,29 @@ internal fun Modifier.railTabTouch(shown: Boolean, onRight: Boolean, fold: RailF
                 val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
                 val lifted = change.changedToUp()
                 change.consume()
-                if (!change.pressed) { if (lifted && onTab(change.position)) fold.folded = false; break }
+                if (!change.pressed) { if (lifted && onTab(change.position)) tapped(); break }
             }
         }
     }
 }
 
+/** A small tab at the top of a book, over the page and half clear, while the writing bar is hidden: it says where the bar is. */
+@Composable
+internal fun TopBarTab(modifier: Modifier, onShow: () -> Unit) {
+    val label = stringResource(R.string.reader_show_bar)
+    val shape = RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
+    Box(modifier.size(TopTabTouch).clipToBounds().testTag("reader-show-bar").semantics { contentDescription = label; role = Role.Button; onClick { onShow(); true } }, contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.offset(y = (-1).dp).size(64.dp, 22.dp).background(FolioColors.Surface.copy(alpha = .7f), shape).border(1.dp, FolioColors.SwatchLine.copy(alpha = .5f), shape), contentAlignment = Alignment.Center) {
+            InkSymbol(InkIcon.Down, Modifier.size(16.dp), ChromeInk.copy(alpha = .7f))
+        }
+    }
+}
+
+/** The touches of [TopBarTab], on the box it stands in: a finger only, so a pen writes on the paper under it. */
+@Composable
+internal fun Modifier.topBarTabTouch(shown: Boolean, palm: (Long) -> Boolean, onShow: () -> Unit): Modifier =
+    tabTouch(shown, Unit, palm, onTab = { at, size -> at.y < TopTabTouch.height.toPx() && kotlin.math.abs(at.x - size.width / 2f) < TopTabTouch.width.toPx() / 2 }, onShow)
+
+private val TopTabTouch = DpSize(96.dp, 48.dp)
 internal val TabBottom = 16.dp
 private val TabTouch = DpSize(32.dp, 64.dp)

@@ -363,8 +363,8 @@ class ReaderActivity : AppCompatActivity() {
         var readerNotice by remember { mutableStateOf<String?>(null) }
         /** A page without words the person tried to select on: the bars offer to recognize it. */
         var picturePage by remember { mutableIntStateOf(-1) }
-        // Picking a pen keeps the bar on screen, unless "Hide the bar while writing" is on: then it hides and a finger tap in
-        // the middle of the page shows or hides it. Tapping the selected pen again deselects it and shows the controls.
+        // Picking a pen keeps the bar on screen. With "Hide the bar while writing" on it hides at the first stroke; a finger tap in
+        // the middle of the page or on the tab at the top shows it again. Tapping the selected pen again deselects it and shows the controls.
         var drawingBarShown by remember { mutableStateOf(false) }
         // The top bar lives in the reader's control window while reading and in the main window while writing. When
         // writing stops, the writing copy stays a moment so the bar never blinks while the other one fades in.
@@ -373,13 +373,9 @@ class ReaderActivity : AppCompatActivity() {
         fun startDrawing(brush: BrushStyle) {
             laser.on = false
             brushState.selected = brush; tool = "Pen"; drawingToolbar = true; drawingPopup = null
-            drawingBarShown = !gestures.hideBarWhileWriting
+            drawingBarShown = true
             // The writing bar appears first and the controls window closes a moment later, so the bar never blinks.
-            if (chromeVisible && drawingBarShown) scope.launch { delay(160); chromeVisible = false } else chromeVisible = false
-            if (gestures.hideBarWhileWriting && !settings.getBoolean("drawBarHint", false)) {
-                readerNotice = getString(R.string.reader_hint_bar_toggle)
-                settings.edit().putBoolean("drawBarHint", true).apply()
-            }
+            if (chromeVisible) scope.launch { delay(160); chromeVisible = false } else chromeVisible = false
         }
         /** Puts the pen down and lets a finger or the pen mark words by dragging over them. */
         fun selectText() { laser.on = false; tool = "Select"; drawingToolbar = false; drawingPopup = null; drawingBarShown = false; chromeVisible = false; panel = null }
@@ -666,10 +662,11 @@ class ReaderActivity : AppCompatActivity() {
                 finally { recognizing = false; panel = null }
             }
         }
+        val barHidden = pdf != null && drawingToolbar && !drawingBarShown && !chromeVisible && panel == null && selected == null
         Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) { BoxWithConstraints(Modifier.fillMaxSize()) {
             val readerHeight = maxHeight
             val readerWidth = maxWidth
-            @Composable fun ReaderPane(modifier: Modifier) { BoxWithConstraints(modifier) {
+            @Composable fun ReaderPane(modifier: Modifier) { BoxWithConstraints(modifier.topBarTabTouch(barHidden, penState::blocks) { drawingBarShown = true }) {
             val paneWidth = maxWidth
             val paneHeight = maxHeight
             Box(Modifier.fillMaxSize()) {
@@ -754,7 +751,8 @@ class ReaderActivity : AppCompatActivity() {
                             view.onPageTap = { x, y, width, height ->
                                 if (pdfSpread) handlePageTap(if (right) x + width else x, y, width * 2, height) else handlePageTap(x, y, width, height)
                             }
-                            view.drawingTapToggles = gestures.hideBarWhileWriting
+                            view.drawingTapToggles = gestures.hideBarWhileWriting || !drawingBarShown
+                            view.onWriting = { if (gestures.hideBarWhileWriting && drawingToolbar && drawingPopup == null) drawingBarShown = false }
                             view.onDrawingTap = { drawingBarShown = !drawingBarShown; drawingPopup = null }
                             view.onSelectionBounds = { anchor, rect ->
                                 if (selected?.anchor == anchor) selectionTextBounds = anchor to androidx.compose.ui.geometry.Rect(rect.left, rect.top, rect.right, rect.bottom)
@@ -1093,6 +1091,8 @@ class ReaderActivity : AppCompatActivity() {
             // The reader top bar: one scrolling row after the back arrow. PDF pens sit in it: one tap picks a pen and
             // starts writing with only this bar on screen, the pen in use is sage, and tapping it again returns to
             // reading. Undo and redo join the row while writing. Phones put the pens and everyday actions first.
+            // The bar is made anew when a pen is taken or put down: the tools stay as far along as they were.
+            val toolsAt = remember { IntArray(1) }
             val topChrome: @Composable () -> Unit = {
             val drawing = drawingToolbar && pdf != null && (tool == "Pen" || tool == "Eraser")
             ReaderPlaceBar(doc?.title.orEmpty(), if (showBookTabs && !compactReader) ({
@@ -1114,13 +1114,15 @@ class ReaderActivity : AppCompatActivity() {
                         if (next == null) finish() else switchBook(next.id)
                     }
                 })
-            }) else null, { finish() }, if (drawing) page else -1, pdf?.pageCount ?: 0, { page = it.coerceIn(0, (pdf?.pageCount ?: 1) - 1) }, { pageDraft = (page + 1).toString(); jumpDialog = true },
+            }) else null, { finish() }, if (pdf != null && (drawing || !compactReader)) page else -1, pdf?.pageCount ?: 0, { page = it.coerceIn(0, (pdf?.pageCount ?: 1) - 1) }, { pageDraft = (page + 1).toString(); jumpDialog = true },
                 onTitle = { panel = "Books" }, marked = if ("Bookmark" in hiddenBarTools) null else bookmark != null, canMark = currentAnchor() != null, onMark = { toggleBookmark() },
                 // EPUBs have no ink: their notes entry opens the highlights and notes list.
-                onNotes = if (pdf == null) ({ panel = "Annotations" }) else null, onSearch = { panel = "Search" }, onMore = { panel = "More" })
+                onNotes = if (pdf == null) ({ panel = "Annotations" }) else null,
+                // A phone has room for one of them: the page while writing, Search while reading.
+                onSearch = if (drawing && compactReader) null else ({ if (drawing) stopDrawing(); panel = "Search" }), onMore = { panel = "More" })
             if (doc != null) BoxWithConstraints(Modifier.fillMaxWidth().height(EditorBarHeight).background(FolioColors.Surface)) {
                 val roomy = maxWidth >= 1080.dp
-                val penCount = if (roomy) MOST_PENS else pensShown(maxWidth - 135.dp)
+                val penCount = if (roomy) MOST_PENS else pensShown(maxWidth - 183.dp)
                 Row(Modifier.fillMaxSize().padding(start = 4.dp, end = 4.dp, top = EditorBarTop), verticalAlignment = Alignment.CenterVertically) {
                 if (pdf != null) {
                 // Always there, so nothing shifts when a pen is picked: marked while reading, it puts the pen down.
@@ -1130,7 +1132,8 @@ class ReaderActivity : AppCompatActivity() {
                     onBrush = ::startDrawing, onBrushChange = { brush -> brushState.update(brush); tool = "Pen" }, settings = brushMenu, onSettings = { brushMenu = it })
                 }
                 // Where the tools don't all fit, a faded edge says that there are more.
-                val tools = rememberScrollState()
+                val tools = rememberScrollState(toolsAt[0])
+                LaunchedEffect(tools) { snapshotFlow { tools.value }.collect { toolsAt[0] = it } }
                 Row(Modifier.weight(1f).horizontalFadeEdges(tools, tools.canScrollBackward || tools.canScrollForward, fade = 24.dp).horizontalScroll(tools), verticalAlignment = Alignment.CenterVertically) {
                     val eraser: @Composable () -> Unit = {
                         if (pdf != null && "Eraser" !in hiddenBarTools) { ReaderBarDivider(); BarEraser(tool == "Eraser", "reader eraser", if (compactReader) 48.dp else BarSlot) { toggleEraser() } }
@@ -1170,11 +1173,13 @@ class ReaderActivity : AppCompatActivity() {
                         }
                     }
                 }
-                if (drawing && tool == "Pen" && !compactReader) QuickStyle(brushState.selected, onAll = { brushMenu = true }) { brushState.update(it) }
+                if (drawing && tool == "Pen" && !compactReader) QuickStyle(brushState.selected, other = false, onAll = { brushMenu = true }) { brushState.update(it) }
+                if (drawing) InkToolButton(InkIcon.PanelTopClose, stringResource(R.string.reader_hide_bar), { drawingBarShown = false; drawingPopup = null }, Modifier.testTag("reader-hide-bar"), buttonSize = 48.dp, iconSize = BarIcon)
                 }
             }
             HorizontalDivider()
             }
+            if (barHidden) TopBarTab(Modifier.align(Alignment.TopCenter).zIndex(1f)) { drawingBarShown = true }
             if (pdf != null && ((drawingToolbar && drawingBarShown) || (laser.on && !chromeVisible) || (barHandoff && chromeVisible))) {
                 Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().testTag("reader-drawing-bar").onSizeChanged { topChromeHeight = it.height }.background(MaterialTheme.colorScheme.surface).zIndex(1f)) { topChrome() }
             }

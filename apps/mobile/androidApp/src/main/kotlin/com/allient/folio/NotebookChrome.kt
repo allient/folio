@@ -132,6 +132,8 @@ internal enum class InkIcon(val path: String) {
     Web("M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2 M2 12 H22 M12 2 C7 7 7 17 12 22 C17 17 17 7 12 2"),
     WebSplit("M3 4 H21 V20 H3 Z M12 4 V20"),
     Check("M5 12 L10 17 L20 7"),
+    PanelTopClose("M3 3 H21 V21 H3 Z M3 9 H21 M9 16 L12 13 L15 16"),
+    Down("M6 9 L12 15 L18 9"),
     PanelLeftClose("M3 3 H21 V21 H3 Z M9 3 V21 M16 9 L13 12 L16 15"),
     PanelLeftOpen("M3 3 H21 V21 H3 Z M9 3 V21 M14 9 L17 12 L14 15"),
     PanelRightClose("M3 3 H21 V21 H3 Z M15 3 V21 M8 9 L11 12 L8 15"),
@@ -229,6 +231,8 @@ internal val InkIcon.lucide: ImageVector?
         InkIcon.WebSplit -> Lucide.Columns2
         InkIcon.MoveSideways -> Lucide.MoveHorizontal
         InkIcon.Check -> Lucide.Check
+        InkIcon.PanelTopClose -> Lucide.PanelTopClose
+        InkIcon.Down -> Lucide.ChevronDown
         InkIcon.PanelLeftClose -> Lucide.PanelLeftClose
         InkIcon.PanelLeftOpen -> Lucide.PanelLeftOpen
         InkIcon.PanelRightClose -> Lucide.PanelRightClose

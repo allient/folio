@@ -57,7 +57,6 @@
     <string name="reader_erase_page_ink">Borrar toda la tinta de esta página</string>
     <string name="reader_clear_page_question">¿Limpiar esta página?</string>
     <string name="reader_erase_all">Borrar todo</string>
-    <string name="reader_hint_bar_toggle">Toca el centro de la página con un dedo para mostrar u ocultar la barra.</string>
     <string name="reader_hint_select">Arrastra sobre el texto para seleccionar un pasaje. Mantén presionada una palabra para seleccionarla.</string>
     <string name="reader_hint_pen">Escribe directamente en la página. Cambia a Leer para desplazarte o hacer zoom.</string>
 
@@ -392,4 +391,6 @@
     <string name="reader_books_filter">Buscar un libro</string>
     <string name="reader_books_reading">Estás leyendo</string>
     <string name="reader_section">Sección</string>
+    <string name="reader_hide_bar">Ocultar barra</string>
+    <string name="reader_show_bar">Mostrar barra</string>
 </resources>

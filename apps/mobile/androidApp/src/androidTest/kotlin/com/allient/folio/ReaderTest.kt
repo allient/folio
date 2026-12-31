@@ -271,7 +271,7 @@ class ReaderTest {
         assertEquals("The pen in use stays visible when it is not saved",outsider,readerBrushes(saved,outsider).last().brush)
         assertFalse("Erasers are not pens",readerBrushes(brushes,pen).any{it.brush.eraser})
         assertEquals("Without any saved pen the catalog defaults stand in",listOf("Pen","Highlight","Pencil"),readerBrushes(emptyList(),pen).map{it.label})
-        assertEquals("Hiding the bar is off by default",false,ReaderGesturePreferences().hideBarWhileWriting)
+        assertEquals("The bar hides at the first stroke by default",true,ReaderGesturePreferences().hideBarWhileWriting)
     }
     @Test fun projectingAnchorsMatchesPdfiumsMappingOnRotatedPages() {
         val file=File(directory,"rotated.pdf")

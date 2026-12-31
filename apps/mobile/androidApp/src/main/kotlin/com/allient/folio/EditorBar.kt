@@ -142,16 +142,17 @@ private fun alike(a: Int, b: Int) = listOf(16, 8, 0).all { abs((a shr it and 0xF
 
 /**
  * The pen in use, changed from the bar: its width ([width]) behind a button that shows it, and its two colours: a tap takes
- * the other one, a tap on the one in use opens the palette for it. [onAll] opens everything there is to set.
+ * the other one, a tap on the one in use opens the palette for it. [onAll] opens everything there is to set. Without [other]
+ * (the reader) there is one colour.
  */
 @Composable
-internal fun QuickStyle(brush: BrushStyle, width: Boolean = true, upright: Boolean = false, onAll: () -> Unit, onChange: (BrushStyle) -> Unit) {
-    if (upright) Column(horizontalAlignment = Alignment.CenterHorizontally) { QuickStyleParts(brush, width, onAll, onChange) }
-    else Row(verticalAlignment = Alignment.CenterVertically) { QuickStyleParts(brush, width, onAll, onChange) }
+internal fun QuickStyle(brush: BrushStyle, width: Boolean = true, upright: Boolean = false, other: Boolean = true, onAll: () -> Unit, onChange: (BrushStyle) -> Unit) {
+    if (upright) Column(horizontalAlignment = Alignment.CenterHorizontally) { QuickStyleParts(brush, width, other, onAll, onChange) }
+    else Row(verticalAlignment = Alignment.CenterVertically) { QuickStyleParts(brush, width, other, onAll, onChange) }
 }
 
 @Composable
-private fun QuickStyleParts(brush: BrushStyle, width: Boolean, onAll: () -> Unit, onChange: (BrushStyle) -> Unit) {
+private fun QuickStyleParts(brush: BrushStyle, width: Boolean, other: Boolean, onAll: () -> Unit, onChange: (BrushStyle) -> Unit) {
     if (width) WidthButton(brush, onAll, onChange)
     val context = LocalContext.current
     val own = remember(context) { InkColourStore(context) }
@@ -185,7 +186,7 @@ private fun QuickStyleParts(brush: BrushStyle, width: Boolean, onAll: () -> Unit
             }
         }
     }
-    if (brush.onSecond) Swatch(spare, "pen-colour-other", chosen = false, onClick = ::swap)
+    if (other && brush.onSecond) Swatch(spare, "pen-colour-other", chosen = false, onClick = ::swap)
     Box {
         Swatch(rgb, "pen-colour", chosen = true, opens = true) { choosing = true }
         DropdownMenu(choosing, { choosing = false }, Modifier.semantics { testTagsAsResourceId = true }) {
@@ -201,7 +202,7 @@ private fun QuickStyleParts(brush: BrushStyle, width: Boolean, onAll: () -> Unit
             }
         }
     }
-    if (!brush.onSecond) Swatch(spare, "pen-colour-other", chosen = false, onClick = ::swap)
+    if (other && !brush.onSecond) Swatch(spare, "pen-colour-other", chosen = false, onClick = ::swap)
     if (custom) BrushColorPicker(brush.color, { custom = false }, { own.add(it, inks); onChange(brush.copy(color = it, spare = spare)); custom = false }, opacity = true)
 }
 

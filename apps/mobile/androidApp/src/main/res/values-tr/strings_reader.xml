@@ -59,7 +59,6 @@
     <string name="reader_erase_page_ink">Bu sayfadaki tüm mürekkebi sil</string>
     <string name="reader_clear_page_question">Bu sayfa temizlensin mi?</string>
     <string name="reader_erase_all">Tümünü sil</string>
-    <string name="reader_hint_bar_toggle">Çubuğu göstermek veya gizlemek için sayfanın ortasına parmağınızla dokunun.</string>
     <string name="reader_hint_select">Bir bölümü seçmek için metnin üzerinde sürükleyin. Bir kelimeyi seçmek için uzun basın.</string>
     <string name="reader_hint_pen">Doğrudan sayfaya yazın. Kaydırmak veya yakınlaştırmak için Oku moduna geçin.</string>
 
@@ -390,4 +389,6 @@
     <string name="reader_books_filter">Kitap bul</string>
     <string name="reader_books_reading">Şu an okuduğunuz</string>
     <string name="reader_section">Bölüm</string>
+    <string name="reader_hide_bar">Çubuğu gizle</string>
+    <string name="reader_show_bar">Çubuğu göster</string>
 </resources>

@@ -58,7 +58,6 @@
     <string name="reader_erase_page_ink">Alle Tinte auf dieser Seite löschen</string>
     <string name="reader_clear_page_question">Diese Seite leeren?</string>
     <string name="reader_erase_all">Alles löschen</string>
-    <string name="reader_hint_bar_toggle">Tippe mit dem Finger in die Mitte der Seite, um die Leiste ein- oder auszublenden.</string>
     <string name="reader_hint_select">Ziehe über den Text, um eine Passage auszuwählen. Halte ein Wort gedrückt, um es auszuwählen.</string>
     <string name="reader_hint_pen">Schreibe direkt auf die Seite. Wechsle zu „Lesen“, um zu verschieben oder zu zoomen.</string>
 
@@ -390,4 +389,6 @@
     <string name="reader_books_filter">Buch suchen</string>
     <string name="reader_books_reading">Du liest gerade</string>
     <string name="reader_section">Abschnitt</string>
+    <string name="reader_hide_bar">Leiste ausblenden</string>
+    <string name="reader_show_bar">Leiste einblenden</string>
 </resources>

@@ -58,7 +58,6 @@
     <string name="reader_erase_page_ink">इस पेज की सारी इंक मिटाएं</string>
     <string name="reader_clear_page_question">यह पेज साफ़ करें?</string>
     <string name="reader_erase_all">सब मिटाएं</string>
-    <string name="reader_hint_bar_toggle">बार दिखाने या छिपाने के लिए उंगली से पेज के बीच में टैप करें।</string>
     <string name="reader_hint_select">कोई अंश चुनने के लिए टेक्स्ट पर खींचें। किसी शब्द को चुनने के लिए उसे देर तक दबाएं।</string>
     <string name="reader_hint_pen">सीधे पेज पर लिखें। खिसकाने या ज़ूम करने के लिए पढ़ें पर जाएं।</string>
 
@@ -390,4 +389,6 @@
     <string name="reader_books_filter">किताब खोजें</string>
     <string name="reader_books_reading">आप पढ़ रहे हैं</string>
     <string name="reader_section">अनुभाग</string>
+    <string name="reader_hide_bar">बार छिपाएं</string>
+    <string name="reader_show_bar">बार दिखाएं</string>
 </resources>

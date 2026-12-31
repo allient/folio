@@ -31,8 +31,11 @@ internal fun DocumentTabs(
 ) {
     if (tabs.isEmpty()) return
     var showList by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState(tabs.indexOfFirst { it.id == currentId }.coerceAtLeast(0))
+    // It starts where the open one is: the reader's bar is made anew when a pen is taken or put down, and the tabs slid each time.
+    var placed by remember { mutableStateOf(false) }
     LaunchedEffect(currentId, tabs.map { it.id }) {
+        if (!placed) { placed = true; return@LaunchedEffect }
         val index = tabs.indexOfFirst { it.id == currentId }
         if (index >= 0) listState.animateScrollToItem(index)
     }

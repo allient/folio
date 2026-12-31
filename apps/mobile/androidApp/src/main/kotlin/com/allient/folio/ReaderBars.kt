@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 internal fun ReaderPlaceBar(
     title: String, tabs: (@Composable () -> Unit)?, onBack: () -> Unit, page: Int, pageCount: Int, onPage: (Int) -> Unit, onJump: () -> Unit,
-    onTitle: () -> Unit, marked: Boolean?, canMark: Boolean, onMark: () -> Unit, onNotes: (() -> Unit)?, onSearch: () -> Unit, onMore: () -> Unit,
+    onTitle: () -> Unit, marked: Boolean?, canMark: Boolean, onMark: () -> Unit, onNotes: (() -> Unit)?, onSearch: (() -> Unit)?, onMore: () -> Unit,
 ) = Row(Modifier.fillMaxWidth().height(PlaceBarHeight).background(if (tabs == null) FolioColors.Surface else FolioColors.SurfaceRaised), verticalAlignment = Alignment.CenterVertically) {
     InkToolButton(InkIcon.Back, stringResource(R.string.reader_back_to_library), onBack, Modifier.actionTag("Back to library"), buttonSize = 48.dp)
     if (tabs != null) Box(Modifier.weight(1f)) { tabs() }
@@ -48,7 +48,8 @@ internal fun ReaderPlaceBar(
         InkToolButton(InkIcon.Previous, stringResource(R.string.reader_previous_page), { onPage(page - 1) }, Modifier.actionTag("Previous page"), enabled = page > 0, buttonSize = 48.dp)
         PageNumber(page, pageCount, label, onJump)
         InkToolButton(InkIcon.Next, stringResource(R.string.reader_next_page), { onPage(page + 1) }, Modifier.actionTag("Next page"), enabled = page < pageCount - 1, buttonSize = 48.dp)
-    } else InkToolButton(InkIcon.Search, stringResource(R.string.reader_search), onSearch, Modifier.testTag("reader-search"), buttonSize = 48.dp)
+    }
+    onSearch?.let { InkToolButton(InkIcon.Search, stringResource(R.string.reader_search), it, Modifier.testTag("reader-search"), buttonSize = 48.dp) }
     onNotes?.let { InkToolButton(InkIcon.ReaderHandwriting, stringResource(R.string.reader_notes), it, Modifier.testTag("reader-notes"), buttonSize = 48.dp) }
     marked?.let { on ->
         InkToolButton(if (on) InkIcon.ReaderBookmarked else InkIcon.ReaderBookmark, stringResource(if (on) R.string.reader_remove_bookmark else R.string.reader_bookmark), onMark,

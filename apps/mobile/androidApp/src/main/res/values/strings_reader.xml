@@ -58,7 +58,6 @@
     <string name="reader_erase_page_ink">Erase all ink on this page</string>
     <string name="reader_clear_page_question">Clear this page?</string>
     <string name="reader_erase_all">Erase all</string>
-    <string name="reader_hint_bar_toggle">Tap the middle of the page with a finger to show or hide the bar.</string>
     <string name="reader_hint_select">Drag across text to select a passage. Long-press a word to select it.</string>
     <string name="reader_hint_pen">Write directly on the page. Switch to Read to pan or zoom.</string>
 
@@ -390,4 +389,6 @@
     <string name="reader_books_filter">Find a book</string>
     <string name="reader_books_reading">You are reading</string>
     <string name="reader_section">Section</string>
+    <string name="reader_hide_bar">Hide bar</string>
+    <string name="reader_show_bar">Show bar</string>
 </resources>

@@ -58,7 +58,6 @@
     <string name="reader_erase_page_ink">擦除此页面上的所有笔迹</string>
     <string name="reader_clear_page_question">清除此页面？</string>
     <string name="reader_erase_all">全部擦除</string>
-    <string name="reader_hint_bar_toggle">用手指点按页面中间即可显示或隐藏工具栏。</string>
     <string name="reader_hint_select">在文字上拖动即可选择一段内容。长按某个词即可将其选中。</string>
     <string name="reader_hint_pen">直接在页面上书写。切换到“阅读”即可平移或缩放。</string>
 
@@ -387,4 +386,6 @@
     <string name="reader_books_filter">查找书籍</string>
     <string name="reader_books_reading">正在阅读</string>
     <string name="reader_section">章节</string>
+    <string name="reader_hide_bar">隐藏工具栏</string>
+    <string name="reader_show_bar">显示工具栏</string>
 </resources>

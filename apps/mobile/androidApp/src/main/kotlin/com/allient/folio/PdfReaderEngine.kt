@@ -466,6 +466,11 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     var onShowControls: () -> Unit = {}
     /** A short finger tap in the middle of the page while a pen or the eraser is active: shows or hides the drawing bar. */
     var onDrawingTap: () -> Unit = {}
+    /** A stroke is under way: more than a dot or the start of a tap. */
+    var onWriting: () -> Unit = {}
+    private var writingTold = false
+    /** When the last stroke ended: a tap right after one is the dot of an "i", written with a finger. */
+    private var strokeEndedAt = 0L
     /** When false, a short finger tap while writing stays ink (a dot) instead of toggling the drawing bar. */
     var drawingTapToggles = false
     var onError: (String) -> Unit = {}
@@ -1484,6 +1489,8 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
             if (event.y < topControls || event.y > height - bottomControls) return false
         }
         if ((tool == "Read" || tool == "Pan") && gestures.pinch) scaleDetector.onTouchEvent(event)
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) writingTold = false
+        else if (event.actionMasked == MotionEvent.ACTION_MOVE && !writingTold && drawing && tool == "Pen" && hypot(event.x - gestureStartX, event.y - gestureStartY) > dp(12f)) { writingTold = true; onWriting() }
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 removeCallbacks(longPress)
@@ -1630,7 +1637,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                 // While writing, a short finger tap in the middle toggles the drawing bar instead of leaving a dot. A stylus tap
                 // stays ink, so the dot of an "i" still works.
                 if (drawingTapToggles && drawing && (tool == "Pen" || tool == "Eraser" || tool == "Pan") && isTap && !held && event.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER &&
-                    inMiddle(event.x, event.y)) {
+                    event.eventTime - strokeEndedAt > 1200L && inMiddle(event.x, event.y)) {
                     clearStroke(); selecting = false; draggingHandle = -1; drawing = false; invalidate(); performClick()
                     onDrawingTap(); return true
                 }
@@ -1644,7 +1651,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                     val previewId = "pending-${System.nanoTime()}"
                     val previewStroke = used?.let { ReaderInk.toInkStroke(previewId, ReaderInk.withBrush(JSONObject().put("normalizedWidth", width.toDouble()), it, pressures, times), inkColor, points, aspect) }
                     val pending = PendingInk(Projection(ReaderAnnotation(previewId, "", AnnotationKind.INK, "", color = inkColor, createdAt = 0L), listOf(points), width, previewStroke))
-                    pendingInk += pending
+                    pendingInk += pending; strokeEndedAt = event.eventTime
                     clearStroke(); invalidate()
                     scope.launch { try { val anchor = withContext(Dispatchers.IO) { current.inkAnchor(index,points,width) }
                         val json = JSONObject(anchor).put("normalizedWidth", width)
