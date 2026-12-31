@@ -93,7 +93,6 @@
     <string name="study_today">Heute</string>
     <string name="study_first_title">Erstelle deine erste Karte</string>
     <string name="study_first_text">Verdecke die Antwort in einer Notiz. Folio fragt danach, bevor du sie vergisst.</string>
-    <string name="study_choose_note">Notiz auswählen</string>
     <string name="study_new_cards">Karten erstellen</string>
     <string name="study_review_now">Jetzt wiederholen</string>
     <string name="study_none_due">Für heute geschafft</string>
@@ -106,11 +105,13 @@
         <item quantity="one">%1$d Karte zu wiederholen</item>
         <item quantity="other">%1$d Karten zu wiederholen</item>
     </plurals>
-    <string name="study_notes_blank">Deine Notizen sind noch leer. Schreibe etwas und verdecke es dann.</string>
     <string name="study_guide_mistake">Aus Fehlern lernen</string>
     <string name="study_guide_mistake_text">Öffne in einer Notiz „Lernen“ und kreise eine falsch gelöste Aufgabe ein. Folio fragt sie wieder ab, bis du sie kannst.</string>
     <string name="study_example_try">Beispiel ausprobieren</string>
     <string name="study_example_title">In einer Minute verstehen</string>
     <string name="study_example_text">Beantworte sechs Fragen zum Universum und mach dann eine Karte.</string>
     <string name="study_example_close">Schließen</string>
+    <string name="study_write_cards">Neue Karten schreiben</string>
+    <string name="study_write_cards_text">Eine Frage und ihre Antwort, von Hand</string>
+    <string name="study_cover_note">Oder Antworten in einer Notiz verdecken</string>
 </resources>

@@ -93,7 +93,6 @@
     <string name="study_today">Today</string>
     <string name="study_first_title">Make your first card</string>
     <string name="study_first_text">Cover the answer in a note. Folio asks you for it before you forget it.</string>
-    <string name="study_choose_note">Choose a note</string>
     <string name="study_new_cards">Make cards</string>
     <string name="study_review_now">Review now</string>
     <string name="study_none_due">You’re done for today</string>
@@ -106,11 +105,13 @@
         <item quantity="one">%1$d card to review</item>
         <item quantity="other">%1$d cards to review</item>
     </plurals>
-    <string name="study_notes_blank">Your notes are still empty. Write something first, then cover it.</string>
     <string name="study_guide_mistake">Learn from your mistakes</string>
     <string name="study_guide_mistake_text">In a note, open Study and circle an exercise you got wrong. Folio asks you for it again until you know it.</string>
     <string name="study_example_try">Try the example</string>
     <string name="study_example_title">Learn it in a minute</string>
     <string name="study_example_text">Answer six questions about the universe, then make a card.</string>
     <string name="study_example_close">Close</string>
+    <string name="study_write_cards">Write new cards</string>
+    <string name="study_write_cards_text">A question and its answer, by hand</string>
+    <string name="study_cover_note">Or cover answers in a note</string>
 </resources>

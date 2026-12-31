@@ -93,7 +93,6 @@
     <string name="study_today">Bugün</string>
     <string name="study_first_title">İlk kartınızı oluşturun</string>
     <string name="study_first_text">Bir notta yanıtı örtün. Folio, siz unutmadan önce sorar.</string>
-    <string name="study_choose_note">Not seçin</string>
     <string name="study_new_cards">Kart oluştur</string>
     <string name="study_review_now">Şimdi tekrar et</string>
     <string name="study_none_due">Bugünlük bu kadar</string>
@@ -106,11 +105,13 @@
         <item quantity="one">Tekrar edilecek %1$d kart</item>
         <item quantity="other">Tekrar edilecek %1$d kart</item>
     </plurals>
-    <string name="study_notes_blank">Notlarınız henüz boş. Önce bir şey yazın, sonra örtün.</string>
     <string name="study_guide_mistake">Hatalarınızdan öğrenin</string>
     <string name="study_guide_mistake_text">Bir notta Çalışma’yı açın ve yanlış yaptığınız alıştırmayı daire içine alın. Öğrenene kadar Folio onu yeniden sorar.</string>
     <string name="study_example_try">Örneği deneyin</string>
     <string name="study_example_title">Bir dakikada öğrenin</string>
     <string name="study_example_text">Evren hakkında altı soruyu yanıtlayın, sonra bir kart yapın.</string>
     <string name="study_example_close">Kapat</string>
+    <string name="study_write_cards">Yeni kartlar yaz</string>
+    <string name="study_write_cards_text">Bir soru ve yanıtı, el yazısıyla</string>
+    <string name="study_cover_note">Veya bir nottaki yanıtları örtün</string>
 </resources>

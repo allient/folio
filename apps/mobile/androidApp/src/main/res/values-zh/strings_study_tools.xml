@@ -34,4 +34,9 @@
     <plurals name="study_cards_made">
         <item quantity="other">已创建 %d 张卡片</item>
     </plurals>
+    <string name="study_my_cards">我的卡片</string>
+    <string name="study_paper_hint">写下问题，并在线下写出答案</string>
+    <plurals name="study_paper_ready">
+        <item quantity="other">%d 张卡片已就绪</item>
+    </plurals>
 </resources>

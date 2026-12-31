@@ -88,7 +88,6 @@
     <string name="study_today">今天</string>
     <string name="study_first_title">制作第一张卡片</string>
     <string name="study_first_text">在笔记中遮住答案，Folio 会在你忘记之前提问。</string>
-    <string name="study_choose_note">选择笔记</string>
     <string name="study_new_cards">制作卡片</string>
     <string name="study_review_now">立即复习</string>
     <string name="study_none_due">今天已完成</string>
@@ -100,11 +99,13 @@
     <plurals name="study_due">
         <item quantity="other">%1$d 张卡片待复习</item>
     </plurals>
-    <string name="study_notes_blank">笔记还是空的。先写点内容，再遮住它。</string>
     <string name="study_guide_mistake">从错误中学习</string>
     <string name="study_guide_mistake_text">在笔记中打开“学习”，圈出做错的题。Folio 会反复提问，直到你掌握为止。</string>
     <string name="study_example_try">试试示例</string>
     <string name="study_example_title">一分钟学会</string>
     <string name="study_example_text">回答六个关于宇宙的问题，然后做一张卡片。</string>
     <string name="study_example_close">关闭</string>
+    <string name="study_write_cards">书写新卡片</string>
+    <string name="study_write_cards_text">手写一个问题和它的答案</string>
+    <string name="study_cover_note">或遮住笔记中的答案</string>
 </resources>

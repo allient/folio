@@ -93,7 +93,6 @@
     <string name="study_today">आज</string>
     <string name="study_first_title">अपना पहला कार्ड बनाएँ</string>
     <string name="study_first_text">किसी नोट में उत्तर को ढकें। भूलने से पहले Folio आपसे पूछेगा।</string>
-    <string name="study_choose_note">नोट चुनें</string>
     <string name="study_new_cards">कार्ड बनाएँ</string>
     <string name="study_review_now">अभी दोहराएँ</string>
     <string name="study_none_due">आज का काम पूरा</string>
@@ -106,11 +105,13 @@
         <item quantity="one">दोहराने के लिए %1$d कार्ड</item>
         <item quantity="other">दोहराने के लिए %1$d कार्ड</item>
     </plurals>
-    <string name="study_notes_blank">आपके नोट अभी खाली हैं। पहले कुछ लिखें, फिर उसे ढकें।</string>
     <string name="study_guide_mistake">अपनी गलतियों से सीखें</string>
     <string name="study_guide_mistake_text">नोट में अभ्यास खोलें और गलत हुए अभ्यास पर घेरा बनाएँ। जब तक आप उसे सीख न लें, Folio उसे फिर पूछेगा।</string>
     <string name="study_example_try">उदाहरण आज़माएँ</string>
     <string name="study_example_title">एक मिनट में सीखें</string>
     <string name="study_example_text">ब्रह्मांड पर छह सवालों के जवाब दें, फिर एक कार्ड बनाएँ।</string>
     <string name="study_example_close">बंद करें</string>
+    <string name="study_write_cards">नए कार्ड लिखें</string>
+    <string name="study_write_cards_text">एक प्रश्न और उसका उत्तर, हाथ से</string>
+    <string name="study_cover_note">या किसी नोट में उत्तर ढकें</string>
 </resources>

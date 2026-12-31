@@ -122,22 +122,34 @@ internal fun StudyListDialog(
     }
 }
 
-/** The notes to make cards in, the last opened first. A tap opens one ready to cover the answers. */
+/** The two ways to make cards: write new ones by hand, or cover the answers in a note that is there (the last opened first). */
 @Composable
-internal fun NotePicker(notebooks: List<HomeNotebook>, folders: List<NoteFolder>, thing: @Composable (String, Modifier) -> Unit, onPick: (String) -> Unit, onDismiss: () -> Unit) = HomeWindow(stringResource(Res.string.study_choose_note), "study-notes", onDismiss) {
+internal fun NotePicker(notebooks: List<HomeNotebook>, folders: List<NoteFolder>, thing: @Composable (String, Modifier) -> Unit, onWrite: () -> Unit, onPick: (String) -> Unit, onDismiss: () -> Unit) = HomeWindow(stringResource(Res.string.study_new_cards), "study-notes", onDismiss) {
     var query by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     // A page with nothing on it has nothing to cover.
     val notes = remember(notebooks) { notebooks.filter { !it.blank }.sortedByDescending { maxOf(it.openedAt, it.updatedAt) } }
     val shown = notes.filter { LibrarySearch.fold(query.trim()) in LibrarySearch.fold(it.title) }
-    SearchField(query, { query = it }, focus, Modifier.fillMaxWidth().padding(horizontal = 20.dp), tag = "study-notes-search") {}
+    Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(FolioColors.AccentSoft).clickable(role = Role.Button, onClick = onWrite).heightIn(min = 80.dp).padding(horizontal = 16.dp, vertical = 12.dp).testTag("study-write-cards"),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(48.dp).background(FolioColors.SageStrong, CircleShape), contentAlignment = Alignment.Center) { LucideGlyph(FolioIcons.Pencil, Modifier.size(22.dp), FolioColors.OnAccent) }
+        Column(Modifier.padding(horizontal = 14.dp).weight(1f)) {
+            Text(stringResource(Res.string.study_write_cards), fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
+            Text(stringResource(Res.string.study_write_cards_text), fontSize = 14.sp, lineHeight = 19.sp, color = FolioColors.Ink)
+        }
+        LucideGlyph(FolioIcons.Right, Modifier.size(20.dp), FolioColors.Ink)
+    }
+    if (notes.isEmpty()) { Spacer(Modifier.height(20.dp)); return@HomeWindow }
+    Text(stringResource(Res.string.study_cover_note), Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp).semantics { heading() }, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
+    // A handful is quicker to look through than to search.
+    if (notes.size > 6) SearchField(query, { query = it }, focus, Modifier.fillMaxWidth().padding(horizontal = 20.dp), tag = "study-notes-search") {}
     LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp)) {
         items(shown, key = { it.id }) { note ->
             Choice(note.title, listOfNotNull(stringResource(if (note.infinite) Res.string.home_type_canvas else Res.string.study_type_notebook), folders.firstOrNull { it.id == note.folderId }?.name).joinToString(" · "), null, "study-note-${note.title}", { onPick(note.id) }) {
                 thing(note.id, Modifier.height(54.dp).aspectRatio(DESK_ASPECT, matchHeightConstraintsFirst = true))
             }
         }
-        if (shown.isEmpty()) item("none") { Text(stringResource(if (notes.isEmpty()) Res.string.study_notes_blank else Res.string.study_nothing_found), Modifier.padding(horizontal = 12.dp, vertical = 24.dp), fontSize = 15.sp, lineHeight = 21.sp, color = FolioColors.Muted) }
+        if (shown.isEmpty()) item("none") { Text(stringResource(Res.string.study_nothing_found), Modifier.padding(horizontal = 12.dp, vertical = 24.dp), fontSize = 15.sp, lineHeight = 21.sp, color = FolioColors.Muted) }
     }
 }
 

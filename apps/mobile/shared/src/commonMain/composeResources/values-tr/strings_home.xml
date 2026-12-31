@@ -484,6 +484,7 @@
     <string name="template_cornell_square">Kareli Cornell</string>
     <string name="template_reading_journal">Okuma günlüğü</string>
     <string name="template_error_book">Hata defteri</string>
+    <string name="template_study_cards">Çalışma kartları</string>
     <string name="template_class_schedule">Ders programı</string>
     <string name="template_yearly">Yıllık planlayıcı</string>
     <string name="template_task_planner">Görev planlayıcı</string>

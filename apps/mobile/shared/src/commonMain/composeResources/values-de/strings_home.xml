@@ -484,6 +484,7 @@
     <string name="template_cornell_square">Cornell kariert</string>
     <string name="template_reading_journal">Lesetagebuch</string>
     <string name="template_error_book">Fehlerheft</string>
+    <string name="template_study_cards">Lernkarten</string>
     <string name="template_class_schedule">Stundenplan</string>
     <string name="template_yearly">Jahresplaner</string>
     <string name="template_task_planner">Aufgabenplaner</string>

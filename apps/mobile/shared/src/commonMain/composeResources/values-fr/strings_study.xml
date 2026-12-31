@@ -98,7 +98,6 @@
     <string name="study_today">Aujourd’hui</string>
     <string name="study_first_title">Créez votre première carte</string>
     <string name="study_first_text">Masquez la réponse dans une note. Folio vous la demande avant que vous ne l’oubliiez.</string>
-    <string name="study_choose_note">Choisir une note</string>
     <string name="study_new_cards">Créer des cartes</string>
     <string name="study_review_now">Réviser maintenant</string>
     <string name="study_none_due">C’est fini pour aujourd’hui</string>
@@ -112,11 +111,13 @@
         <item quantity="many">%1$d cartes à réviser</item>
         <item quantity="other">%1$d cartes à réviser</item>
     </plurals>
-    <string name="study_notes_blank">Vos notes sont encore vides. Écrivez quelque chose, puis masquez-le.</string>
     <string name="study_guide_mistake">Apprenez de vos erreurs</string>
     <string name="study_guide_mistake_text">Dans une note, ouvrez Réviser et entourez un exercice raté. Folio vous le redemande jusqu’à ce que vous le sachiez.</string>
     <string name="study_example_try">Essayer l’exemple</string>
     <string name="study_example_title">Comprendre en une minute</string>
     <string name="study_example_text">Répondez à six questions sur l’univers, puis faites une carte.</string>
     <string name="study_example_close">Fermer</string>
+    <string name="study_write_cards">Écrire de nouvelles cartes</string>
+    <string name="study_write_cards_text">Une question et sa réponse, à la main</string>
+    <string name="study_cover_note">Ou masquez des réponses dans une note</string>
 </resources>

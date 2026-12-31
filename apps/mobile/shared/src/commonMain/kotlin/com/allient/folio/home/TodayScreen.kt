@@ -72,6 +72,8 @@ class TodayHost(
     val onChoice: (StudyChoice) -> Unit = {},
     /** Opens a notebook ready to cover the answers in it. */
     val onMakeCards: (String) -> Unit = {},
+    /** Opens the paper to write new cards on by hand, kept in a folder or in none. */
+    val onWriteCards: (String?) -> Unit = {},
     /** Asks the due cards of a folder and of those in it. */
     val onReviewFolder: (String) -> Unit = {},
     /** False until the person has seen how Study works, which is then shown once by itself. */
@@ -185,7 +187,7 @@ internal fun TodayScreen(
     if (choosing) StudyListDialog(notebooks, books, folders, listed, asked.sumOf { it.due }.takeIf { host.cards.isNotEmpty() }, thing, { box -> CardStack(box) { StudyPlan.order(asked).firstOrNull()?.let { host.cardPreview(it.notebookId, Modifier.fillMaxSize()) } } }, ::toggle) { choosing = false }
     if (picking) {
         val inside = pickingIn?.let { id -> folders.withSubfolders(setOf(id)).let { all -> notebooks.filter { it.folderId in all && !it.blank } } }.orEmpty()
-        NotePicker(inside.ifEmpty { notebooks }, folders, thing, onPick = { picking = false; pickingIn = null; host.onMakeCards(it) }) { picking = false; pickingIn = null }
+        NotePicker(inside.ifEmpty { notebooks }, folders, thing, onWrite = { val folder = pickingIn; picking = false; pickingIn = null; host.onWriteCards(folder) }, onPick = { picking = false; pickingIn = null; host.onMakeCards(it) }) { picking = false; pickingIn = null }
     }
     if (explaining) StudyGuide(host.onExample?.let { start -> { explaining = false; host.onGuideSeen(); start() } }) { explaining = false; host.onGuideSeen() }
     editing?.let { id -> ExamDialog(folders, host.cards, folderEditor, id.ifEmpty { null }, host.today, onDismiss = { editing = null }) { folder, day -> onExam(folder, day); editing = null } }
@@ -231,7 +233,7 @@ private fun Review(host: TodayHost, asked: List<CardCount>, onMake: () -> Unit, 
                     if (detail != null) Text(detail, Modifier.padding(top = 4.dp), fontSize = 15.sp, lineHeight = 21.sp, color = FolioColors.Muted)
                 }
             }
-            if (host.cards.isEmpty()) MainButton(stringResource(Res.string.study_choose_note), "study-first-card", Modifier.padding(top = 20.dp).fillMaxWidth(), onMake)
+            if (host.cards.isEmpty()) MainButton(stringResource(Res.string.study_new_cards), "study-first-card", Modifier.padding(top = 20.dp).fillMaxWidth(), onMake)
             else if (due > 0) MainButton(stringResource(Res.string.study_review_now), "study-review-now", Modifier.padding(top = 20.dp).fillMaxWidth()) {
                 host.onOpen(StudyStep(StudyStepKind.Review, StudyPlan.order(asked).first().notebookId, "", StudyPlan.reviewTime(due), due))
             }

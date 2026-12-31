@@ -318,6 +318,10 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
             else -> "notebook"
         })
         if (previousNotebookId != null && previousNotebookId != openNotebookId) LocalBackupScheduler.soon(context)
+        // Answers written on card paper are cards, also when the person just left.
+        previousNotebookId?.takeIf { it != openNotebookId }?.let { left -> repository.notebooks.firstOrNull { it.id == left && it.deletedAt == 0L } }?.let { note ->
+            CardPaper.covered(note).let { made -> if (made !== note) repository.saveNotes(repository.notebooks.map { if (it.id == note.id) made else it }) }
+        }
         previousNotebookId = openNotebookId
     }
     fun openBackupFolderPicker(enable: Boolean) {
@@ -524,7 +528,13 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         cardPreview = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { CardPreview(it, studyDay, modifier) } },
                         reminder = reminder, choice = study.choice, onChoice = study::choose,
                         onReviewFolder = { reviewing = REVIEW_FOLDER + it },
-                        onMakeCards = { id -> study.makingCardsIn = id; repository.markOpened(id); openNotebookId = id }, guideSeen = study.guideSeen, onGuideSeen = { study.markGuide(true) },
+                        onMakeCards = { id -> study.makingCardsIn = id; repository.markOpened(id); openNotebookId = id },
+                        onWriteCards = { folder ->
+                            val old = notebooks.firstOrNull { it.id in study.cardNotes && it.deletedAt == 0L && it.folderId == folder }
+                            val (note, page) = CardPaper.next(old, resources.getString(R.string.study_my_cards), PagePaper.stored(NewNoteMemory().startColour(FolioColors.dark)), folder)
+                            if (note !== old) { study.keepCardNote(note.id); repository.saveNotes(repository.notebooks.filter { it.id != note.id } + note) }
+                            repository.markOpened(note.id, page.id); openNotebookId = note.id
+                        }, guideSeen = study.guideSeen, onGuideSeen = { study.markGuide(true) },
                         onExample = {
                             val old = notebooks.firstOrNull { it.id == study.example && it.deletedAt == 0L }
                             val note = old?.let(StudyExample::again) ?: studyExample(context, resources, FolioColors.dark)

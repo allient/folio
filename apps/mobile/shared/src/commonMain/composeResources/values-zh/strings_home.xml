@@ -467,6 +467,7 @@
     <string name="template_cornell_square">方格康奈尔</string>
     <string name="template_reading_journal">阅读日志</string>
     <string name="template_error_book">错题本</string>
+    <string name="template_study_cards">学习卡片</string>
     <string name="template_class_schedule">课程表</string>
     <string name="template_yearly">年度计划</string>
     <string name="template_task_planner">任务计划</string>

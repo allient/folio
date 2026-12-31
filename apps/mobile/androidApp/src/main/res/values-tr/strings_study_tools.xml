@@ -36,4 +36,10 @@
         <item quantity="one">%d kart oluşturuldu</item>
         <item quantity="other">%d kart oluşturuldu</item>
     </plurals>
+    <string name="study_my_cards">Kartlarım</string>
+    <string name="study_paper_hint">Bir soru yazın, çizginin altına da yanıtını</string>
+    <plurals name="study_paper_ready">
+        <item quantity="one">%d kart hazır</item>
+        <item quantity="other">%d kart hazır</item>
+    </plurals>
 </resources>

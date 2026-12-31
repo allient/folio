@@ -36,4 +36,10 @@
         <item quantity="one">%d card made</item>
         <item quantity="other">%d cards made</item>
     </plurals>
+    <string name="study_my_cards">My cards</string>
+    <string name="study_paper_hint">Write a question, and its answer under the line</string>
+    <plurals name="study_paper_ready">
+        <item quantity="one">%d card ready</item>
+        <item quantity="other">%d cards ready</item>
+    </plurals>
 </resources>

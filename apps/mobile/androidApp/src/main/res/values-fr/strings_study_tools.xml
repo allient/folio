@@ -38,4 +38,11 @@
         <item quantity="many">%d cartes créées</item>
         <item quantity="other">%d cartes créées</item>
     </plurals>
+    <string name="study_my_cards">Mes cartes</string>
+    <string name="study_paper_hint">Écrivez une question et, sous la ligne, sa réponse</string>
+    <plurals name="study_paper_ready">
+        <item quantity="one">%d carte prête</item>
+        <item quantity="many">%d cartes prêtes</item>
+        <item quantity="other">%d cartes prêtes</item>
+    </plurals>
 </resources>

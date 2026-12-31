@@ -36,4 +36,10 @@
         <item quantity="one">%d Karte erstellt</item>
         <item quantity="other">%d Karten erstellt</item>
     </plurals>
+    <string name="study_my_cards">Meine Karten</string>
+    <string name="study_paper_hint">Schreibe eine Frage und unter die Linie die Antwort</string>
+    <plurals name="study_paper_ready">
+        <item quantity="one">%d Karte bereit</item>
+        <item quantity="other">%d Karten bereit</item>
+    </plurals>
 </resources>

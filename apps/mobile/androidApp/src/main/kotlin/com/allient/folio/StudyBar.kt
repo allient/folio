@@ -3,6 +3,7 @@ package com.allient.folio
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -75,13 +76,26 @@ internal fun StudyBar(
  * with the next stroke, with the page or with its ×.
  */
 @Composable
-internal fun CardsMadeBar(page: NotebookPage, covering: Boolean, busy: Boolean, onReview: (List<String>) -> Unit, modifier: Modifier = Modifier) {
+internal fun CardsMadeBar(page: NotebookPage, covering: Boolean, busy: Boolean, onReview: (List<String>) -> Unit, modifier: Modifier = Modifier, onCoverAnswers: () -> Unit = {}) {
     val covers = page.blocks.filter { it.kind == InkBlock.Cover }
     // The covers there were when covering began; null while there is nothing to say.
     var before by rememberSaveable(page.id) { mutableStateOf<List<String>?>(null) }
     var strokes by rememberSaveable(page.id) { mutableStateOf(0) }
     LaunchedEffect(page.id, covering) { if (covering && before == null) before = covers.map { it.id }; if (covering) strokes = page.strokes.size }
     val made = before?.let { old -> covers.filter { it.review.isEmpty() && it.id !in old }.map { it.id } }.orEmpty()
+    // On card paper the answers are covered with one tap; before anything is written it says where to write.
+    val ready = CardPaper.ready(page)
+    val start = page.template == CardPaper.ID && page.strokes.isEmpty() && page.texts.isEmpty() && page.blocks.isEmpty()
+    if (!covering && !busy && (ready > 0 || start)) {
+        Surface(modifier.widthIn(max = 560.dp).testTag("study-paper"), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, ChromeLine), shadowElevation = 4.dp) {
+            Row(Modifier.padding(start = 18.dp, end = if (start) 18.dp else 6.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (start) stringResource(R.string.study_paper_hint) else pluralStringResource(R.plurals.study_paper_ready, ready, ready), Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
+                    fontSize = 14.sp, lineHeight = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (!start) TextButton({ before = covers.map { it.id }; strokes = page.strokes.size; onCoverAnswers() }, Modifier.testTag("study-paper-done")) { Text(stringResource(R.string.editor_study_done), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1) }
+            }
+        }
+        return
+    }
     if (covering || busy || made.isEmpty() || page.strokes.size != strokes) return
     Surface(modifier.widthIn(max = 560.dp).testTag("study-made"), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, ChromeLine), shadowElevation = 4.dp) {

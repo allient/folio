@@ -46,6 +46,10 @@ internal class StudyStore private constructor(context: Context) {
         private set
     fun keepExample(id: String) { example = id; preferences.edit().putString("example", id).apply() }
 
+    /** The notebooks new cards were written in on this device: one without a folder, and one for each folder with an exam. */
+    val cardNotes: Set<String> get() = preferences.getStringSet("card-notes", null).orEmpty()
+    fun keepCardNote(id: String) = preferences.edit().putStringSet("card-notes", cardNotes + id).apply()
+
     /** The notebook the Study screen opened to make cards in, until its editor has started. */
     var makingCardsIn: String? by mutableStateOf(null)
 

@@ -36,4 +36,10 @@
         <item quantity="one">%d कार्ड बना</item>
         <item quantity="other">%d कार्ड बने</item>
     </plurals>
+    <string name="study_my_cards">मेरे कार्ड</string>
+    <string name="study_paper_hint">एक प्रश्न लिखें और रेखा के नीचे उसका उत्तर</string>
+    <plurals name="study_paper_ready">
+        <item quantity="one">%d कार्ड तैयार</item>
+        <item quantity="other">%d कार्ड तैयार</item>
+    </plurals>
 </resources>

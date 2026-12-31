@@ -28,7 +28,7 @@ internal object PaperTemplates {
         "lesson-plan", "seating-chart", "grading-grid",
         "engineering-paper", "log-graph", "polar-graph", "coordinate-plane",
         "chord-boxes", "drum-staff",
-        "case-notes", "client-intake", "action-items",
+        "case-notes", "client-intake", "action-items", CardPaper.ID,
     )
 
     /** The line icons that stand in for headings. */
@@ -43,6 +43,7 @@ internal object PaperTemplates {
                 "cornell-square" -> cornellSquare()
                 "reading-journal" -> readingJournal()
                 "error-book" -> errorBook()
+                CardPaper.ID -> studyCards()
                 "class-schedule" -> classSchedule()
                 "yearly" -> yearly()
                 "task-planner" -> taskPlanner()
@@ -404,6 +405,19 @@ internal object PaperTemplates {
 
         /** Two pharmacology cards: a name band marked with a capsule, class, dose and route, how it works, then adverse effects
          * beside contraindications, and a strip for a mnemonic. */
+        /** Four cards: a question, a dashed line, and the answer under it on two rules. */
+        fun studyCards() = CardPaper.rooms.forEach { room ->
+            val l = w * CardPaper.LEFT; val r = w * CardPaper.RIGHT; val top = h * room.top; val middle = h * room.line; val bottom = h * room.bottom; val round = w * .02f
+            paint.style = PaintStyle.STROKE; paint.color = strong; paint.strokeWidth = width * 1.2f; canvas.drawRoundRect(l, top, r, bottom, round, round, paint)
+            dashed(w * .01f) { line(l, middle, r, middle, strong) }
+            number("?", l + w * .035f, top + (middle - top) * .5f, w * .034f)
+            // A tick beside the answer, drawn, so it needs no font.
+            val x = l + w * .035f; val y = middle + (middle - top) * .5f; val s = w * .012f
+            line(x - s, y, x - s * .25f, y + s * .75f, strong, width * 1.6f); line(x - s * .25f, y + s * .75f, x + s, y - s * .75f, strong, width * 1.6f)
+            val rows = (bottom - middle) / 3f
+            for (row in 1..2) line(l + w * .07f, middle + rows * row, r - w * .025f, middle + rows * row)
+        }
+
         fun drugCards() {
             val cardHeight = h * .44f
             for (c in 0..1) {

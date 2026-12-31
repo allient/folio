@@ -98,7 +98,6 @@
     <string name="study_today">Hoy</string>
     <string name="study_first_title">Crea tu primera tarjeta</string>
     <string name="study_first_text">Tapa la respuesta en una nota. Folio te la pregunta antes de que la olvides.</string>
-    <string name="study_choose_note">Elegir una nota</string>
     <string name="study_new_cards">Crear tarjetas</string>
     <string name="study_review_now">Repasar ahora</string>
     <string name="study_none_due">Ya terminaste por hoy</string>
@@ -112,11 +111,13 @@
         <item quantity="many">%1$d tarjetas por repasar</item>
         <item quantity="other">%1$d tarjetas por repasar</item>
     </plurals>
-    <string name="study_notes_blank">Tus notas aún están vacías. Escribe algo y luego tápalo.</string>
     <string name="study_guide_mistake">Aprende de tus errores</string>
     <string name="study_guide_mistake_text">En una nota, abre Estudiar y encierra un ejercicio que fallaste. Folio te lo vuelve a preguntar hasta que lo sepas.</string>
     <string name="study_example_try">Probar el ejemplo</string>
     <string name="study_example_title">Apréndelo en un minuto</string>
     <string name="study_example_text">Responde seis preguntas sobre el universo y luego haz una tarjeta.</string>
     <string name="study_example_close">Cerrar</string>
+    <string name="study_write_cards">Escribir tarjetas nuevas</string>
+    <string name="study_write_cards_text">Una pregunta y su respuesta, a mano</string>
+    <string name="study_cover_note">O tapa respuestas en una nota</string>
 </resources>
