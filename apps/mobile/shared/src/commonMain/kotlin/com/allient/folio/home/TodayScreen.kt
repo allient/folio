@@ -77,6 +77,10 @@ class TodayHost(
     /** False until the person has seen how Study works, which is then shown once by itself. */
     val guideSeen: Boolean = true,
     val onGuideSeen: () -> Unit = {},
+    /** Goes through the example notebook, which is made the first time. Null hides it. */
+    val onExample: (() -> Unit)? = null,
+    /** Closes the offer of the example on Today; null when it is not offered (any more). */
+    val onExampleClosed: (() -> Unit)? = null,
 )
 
 /** The daily reminder as the Study screen shows it. Times are minutes since midnight; [at] is null while it is off. */
@@ -167,6 +171,7 @@ internal fun TodayScreen(
                                 exams.firstOrNull()?.let { exam -> Box(Modifier.padding(top = 12.dp)) { ExamRow(exam, onMake = { pickingIn = it; picking = true }) { place = "exams" } } }
                                 host.reminder?.let { ReminderRow(it) }
                             } }
+                            host.onExampleClosed?.let { close -> if (run == null && host.onExample != null) ExampleRow(host.onExample, close, Modifier.widthIn(max = if (wide) 2000.dp else 640.dp)) }
                             // A session under way has the review in it.
                             if (run != null) session(Modifier.widthIn(max = 640.dp))
                             else if (wide) Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) { Review(host, asked, { picking = true }, Modifier.weight(1f)); session(Modifier.weight(1f)) }
@@ -182,8 +187,20 @@ internal fun TodayScreen(
         val inside = pickingIn?.let { id -> folders.withSubfolders(setOf(id)).let { all -> notebooks.filter { it.folderId in all && !it.blank } } }.orEmpty()
         NotePicker(inside.ifEmpty { notebooks }, folders, thing, onPick = { picking = false; pickingIn = null; host.onMakeCards(it) }) { picking = false; pickingIn = null }
     }
-    if (explaining) StudyGuide { explaining = false; host.onGuideSeen() }
+    if (explaining) StudyGuide(host.onExample?.let { start -> { explaining = false; host.onGuideSeen(); start() } }) { explaining = false; host.onGuideSeen() }
     editing?.let { id -> ExamDialog(folders, host.cards, folderEditor, id.ifEmpty { null }, host.today, onDismiss = { editing = null }) { folder, day -> onExam(folder, day); editing = null } }
+}
+
+/** Offers the example until it was tried or closed: doing it once explains more than reading. */
+@Composable
+private fun ExampleRow(onTry: () -> Unit, onClose: () -> Unit, modifier: Modifier) = Row(modifier.padding(bottom = 16.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(FolioColors.AccentSoft).padding(start = 20.dp, top = 8.dp, bottom = 16.dp, end = 4.dp).testTag("study-example")) {
+    Column(Modifier.weight(1f).padding(top = 8.dp)) {
+        Text(stringResource(Res.string.study_example_title), Modifier.semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
+        Text(stringResource(Res.string.study_example_text), Modifier.padding(top = 2.dp), fontSize = 15.sp, lineHeight = 21.sp, color = FolioColors.Ink)
+        MainButton(stringResource(Res.string.study_example_try), "study-example-try", Modifier.padding(top = 14.dp), onTry)
+    }
+    val close = stringResource(Res.string.study_example_close)
+    Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClose).testTag("study-example-close").semantics { contentDescription = close }, contentAlignment = Alignment.Center) { LucideGlyph(FolioIcons.Close, Modifier.size(20.dp), FolioColors.Ink) }
 }
 
 /** The cards to review today, and the one button that asks them. Without any card it helps to make the first. */

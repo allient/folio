@@ -47,7 +47,7 @@ class ProfessionsTest {
             assertEquals(tools.size, tools.toSet().size, id)
             assertTrue("Pages" in tools && "Lasso" in tools && "Beautify" in tools, id)
         }
-        assertTrue("Study" in Professions.toolbar("medical"))
+        assertTrue(Professions.ids.all { "Study" in Professions.toolbar(it) }, "the example of Study says to tap it")
     }
 
     @Test fun everyProfessionPointsAtKnownThings() {

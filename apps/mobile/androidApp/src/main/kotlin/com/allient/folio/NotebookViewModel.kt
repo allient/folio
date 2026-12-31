@@ -761,9 +761,11 @@ private class AndroidLibraryMessages(private val application: Application) : Lib
         else -> failure.userMessage(resources(), R.string.error_save_notebooks)
     }
     override fun firstSave(failure: Throwable) = failure.userMessage(resources(), R.string.error_save_first_notebook)
-    override fun firstNotebook(): Notebook {
+    override fun firstNotebook() = firstNote(resources().getString(R.string.default_first_notebook), dark())
+    override fun firstNotebooks() = listOf(firstNotebook(), studyExample(application, resources(), dark()).also { StudyStore.get(application).keepExample(it.id) })
+    private fun dark(): Boolean {
         val theme = HomePreferencesStore(application).read().theme
         val night = application.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
-        return firstNote(resources().getString(R.string.default_first_notebook), dark = theme == "dark" || (theme != "light" && night))
+        return theme == "dark" || (theme != "light" && night)
     }
 }

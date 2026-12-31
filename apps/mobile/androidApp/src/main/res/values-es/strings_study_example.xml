@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The example notebook of Study and the words around it. -->
+<resources>
+    <string name="study_example_title">El universo</string>
+    <string-array name="study_example_questions">
+        <item>¿Qué hay en el centro del sistema solar?</item>
+        <item>¿Cuál es el planeta más grande?</item>
+        <item>¿Cuánto tarda en llegarnos la luz del Sol?</item>
+        <item>¿Cómo se llama nuestra galaxia?</item>
+        <item>¿Qué edad tiene el universo?</item>
+    </string-array>
+    <string-array name="study_example_answers">
+        <item>El Sol</item>
+        <item>Júpiter</item>
+        <item>Unos 8 minutos</item>
+        <item>La Vía Láctea</item>
+        <item>Unos 13 800 millones de años</item>
+    </string-array>
+    <string name="study_example_planet">Tierra</string>
+    <string name="study_example_turn">Ahora tú</string>
+    <string name="study_example_turn_hint">Arrastra sobre cada respuesta para taparla. Luego toca %1$s.</string>
+    <string-array name="study_example_turn_questions">
+        <item>¿Qué planeta está más cerca del Sol?</item>
+        <item>¿Qué mantiene a los planetas en su órbita?</item>
+        <item>¿Cuántas lunas tiene Marte?</item>
+    </string-array>
+    <string-array name="study_example_turn_answers">
+        <item>Mercurio</item>
+        <item>La gravedad del Sol</item>
+        <item>Dos</item>
+    </string-array>
+    <string name="study_example_wrong">Un ejercicio que salió mal</string>
+    <string name="study_example_wrong_hint">Toca %1$s, luego %2$s, y encierra el ejercicio y la respuesta equivocada.</string>
+    <string name="study_example_exercise">La luz recorre 300 000 km cada segundo.\n¿Cuánto recorre en 8 minutos?</string>
+    <string name="study_example_answer">300 000 × 8 = 2 400 000 km</string>
+    <string name="study_example_solution">8 minutos son 480 segundos.\n300 000 × 480 = 144 000 000 km</string>
+    <string name="study_example_try">Probar</string>
+    <string name="study_example_ask">¿Qué hay bajo la parte amarilla?</string>
+    <string name="study_example_remembered">¿Lo sabías?</string>
+    <string name="study_example_make">Ahora haz tú una tarjeta</string>
+</resources>

@@ -115,4 +115,8 @@
     <string name="study_notes_blank">Suas notas ainda estão vazias. Escreva algo e depois cubra.</string>
     <string name="study_guide_mistake">Aprenda com seus erros</string>
     <string name="study_guide_mistake_text">Em uma nota, abra Estudar e circule um exercício que você errou. O Folio pergunta de novo até você saber.</string>
+    <string name="study_example_try">Testar o exemplo</string>
+    <string name="study_example_title">Aprenda em um minuto</string>
+    <string name="study_example_text">Responda a seis perguntas sobre o universo e depois faça um cartão.</string>
+    <string name="study_example_close">Fechar</string>
 </resources>

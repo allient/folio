@@ -115,4 +115,8 @@
     <string name="study_notes_blank">Vos notes sont encore vides. Écrivez quelque chose, puis masquez-le.</string>
     <string name="study_guide_mistake">Apprenez de vos erreurs</string>
     <string name="study_guide_mistake_text">Dans une note, ouvrez Réviser et entourez un exercice raté. Folio vous le redemande jusqu’à ce que vous le sachiez.</string>
+    <string name="study_example_try">Essayer l’exemple</string>
+    <string name="study_example_title">Comprendre en une minute</string>
+    <string name="study_example_text">Répondez à six questions sur l’univers, puis faites une carte.</string>
+    <string name="study_example_close">Fermer</string>
 </resources>

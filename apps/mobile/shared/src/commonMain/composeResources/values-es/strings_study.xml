@@ -115,4 +115,8 @@
     <string name="study_notes_blank">Tus notas aún están vacías. Escribe algo y luego tápalo.</string>
     <string name="study_guide_mistake">Aprende de tus errores</string>
     <string name="study_guide_mistake_text">En una nota, abre Estudiar y encierra un ejercicio que fallaste. Folio te lo vuelve a preguntar hasta que lo sepas.</string>
+    <string name="study_example_try">Probar el ejemplo</string>
+    <string name="study_example_title">Apréndelo en un minuto</string>
+    <string name="study_example_text">Responde seis preguntas sobre el universo y luego haz una tarjeta.</string>
+    <string name="study_example_close">Cerrar</string>
 </resources>

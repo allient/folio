@@ -117,6 +117,8 @@ internal fun ReviewScreen(
     examsOf: (Notebook) -> List<Int>,
     /** In a session its own bar has the way out, so this screen shows no second one. */
     inSession: Boolean,
+    /** After the example: makes a card oneself. */
+    onMakeOne: (() -> Unit)? = null,
 ) {
     var queueText by rememberSaveable { mutableStateOf(studyQueue(notebooks, today, only).map { it.encode() }) }
     var total by rememberSaveable { mutableIntStateOf(queueText.size) }
@@ -187,7 +189,7 @@ internal fun ReviewScreen(
                 if (history.isNotEmpty()) QuietAction(FolioIcons.Undo, stringResource(R.string.review_undo), wide, "review-undo", ::undo)
                 if (card != null) QuietAction(FolioIcons.Notebook, stringResource(R.string.review_open_page), wide, "review-open-page") { onOpenPage(card) }
             }
-            if (card == null) Finished(cards - forgotten.distinct().size, cards, doneLabel, onDone, Modifier.weight(1f).fillMaxWidth())
+            if (card == null) Finished(cards - forgotten.distinct().size, cards, doneLabel, onDone, Modifier.weight(1f).fillMaxWidth(), onMakeOne)
             else {
                 Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     CardAndPaper(paper, asked, Modifier.weight(1f).fillMaxWidth()) { place -> AnimatedContent(card to asked, place, transitionSpec = {
@@ -203,7 +205,8 @@ internal fun ReviewScreen(
                                 Modifier.width(cardWidth).fillMaxHeight())
                         }
                     } }
-                    Box(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = if (wide) 32.dp else 20.dp).height(68.dp), contentAlignment = Alignment.Center) {
+                    Text(stringResource(if (shown) R.string.study_example_remembered else R.string.study_example_ask), Modifier.padding(top = 18.dp).testTag("review-prompt"), color = FolioColors.Ink, fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = if (wide) 32.dp else 20.dp).height(68.dp), contentAlignment = Alignment.Center) {
                         if (!shown) Row(Modifier.height(60.dp).widthIn(min = 176.dp).clickable(role = Role.Button) { shown = true }.background(MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp)).padding(horizontal = 24.dp).testTag("review-show"),
                             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.review_show), color = MaterialTheme.colorScheme.onPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -259,11 +262,14 @@ private fun RateButton(grade: Grade, days: Int, modifier: Modifier, onClick: () 
 
 /** Every card asked. */
 @Composable
-private fun Finished(remembered: Int, cards: Int, label: String, onDone: () -> Unit, modifier: Modifier) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+private fun Finished(remembered: Int, cards: Int, label: String, onDone: () -> Unit, modifier: Modifier, onMakeOne: (() -> Unit)?) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
     LucideGlyph(FolioIcons.Flashcards, Modifier.size(44.dp), FolioColors.Ink)
     Text(stringResource(R.string.review_finished), Modifier.padding(top = 20.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = FolioColors.Ink, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-.4).sp, fontWeight = FontWeight.SemiBold)
     if (cards > 0) Text(stringResource(R.string.review_remembered, remembered, cards), Modifier.padding(top = 6.dp).testTag("review-remembered"), color = FolioColors.Muted, fontSize = 16.sp, lineHeight = 22.sp)
-    Box(Modifier.padding(top = 28.dp).height(56.dp).widthIn(min = 160.dp).clickable(role = Role.Button, onClick = onDone).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp)).padding(horizontal = 24.dp).testTag("review-done"), contentAlignment = Alignment.Center) {
+    if (onMakeOne != null) {
+        androidx.compose.material3.Button(onMakeOne, Modifier.padding(top = 28.dp).heightIn(min = 56.dp).testTag("review-make-one"), shape = RoundedCornerShape(16.dp)) { Text(stringResource(R.string.study_example_make), fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+        androidx.compose.material3.TextButton(onDone, Modifier.padding(top = 8.dp).heightIn(min = 48.dp).testTag("review-done")) { Text(label, fontSize = 16.sp) }
+    } else Box(Modifier.padding(top = 28.dp).height(56.dp).widthIn(min = 160.dp).clickable(role = Role.Button, onClick = onDone).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp)).padding(horizontal = 24.dp).testTag("review-done"), contentAlignment = Alignment.Center) {
         Text(label, color = MaterialTheme.colorScheme.onPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }
 }

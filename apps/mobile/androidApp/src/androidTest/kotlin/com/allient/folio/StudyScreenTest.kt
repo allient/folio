@@ -18,9 +18,10 @@ class StudyScreenTest : WebPanelScreen() {
     private val seen = study.guideSeen
     private val choice = study.choice
     private val run = study.run
+    private val example = study.example
 
-    @Before fun fresh() = instrumentation.runOnMainSync { study.markGuide(false); study.choose(StudyChoice()); study.update(null) }
-    @After fun putBack() = instrumentation.runOnMainSync { study.markGuide(seen); study.choose(choice); study.update(run) }
+    @Before fun fresh() = instrumentation.runOnMainSync { study.markGuide(false); study.choose(StudyChoice()); study.update(null); study.keepExample("") }
+    @After fun putBack() = instrumentation.runOnMainSync { study.markGuide(seen); study.choose(choice); study.update(run); study.keepExample(example) }
 
     private fun open(page: NotebookPage, block: () -> Unit) {
         val storage = NotebookStorage(context)
@@ -67,6 +68,27 @@ class StudyScreenTest : WebPanelScreen() {
             val (known, all) = Regex("(\\d+) of (\\d+)").find(said)!!.destructured
             assertEquals("Undo takes the forgotten card back: $said", all, known)
         }
+    }
+
+    @Test fun theExampleIsAnsweredAndLeadsToACardOfOnesOwn() {
+        instrumentation.runOnMainSync { study.markGuide(true) }
+        val storage = NotebookStorage(context)
+        try {
+            open(NotebookPage()) {
+                tap("study-example-try"); await("its first question") { node("review-position")?.text?.toString() == "1 of 6" }
+                repeat(6) { tap("review-show"); press("Good") }
+                tap("review-make-one")
+                await("the page to cover answers on") { pages().isNotEmpty() && words("Drag over the answer to cover it") != null }
+                Thread.sleep(1200)
+                val at = IntArray(2); var width = 0; var height = 0
+                screen.onActivity { val page = pagesOf(it).first(); page.getLocationOnScreen(at); width = page.width; height = page.height }
+                drag(at[0] + width * .1f to at[1] + height * .36f, at[0] + width * .6f to at[1] + height * .4f)
+                tap("study-try"); await("the card asked") { words("Tap a cover to reveal it") != null }
+            }
+            val made = storage.load().single { it.id == study.example }
+            assertEquals(listOf(6, 1, 0), made.pages.map { page -> page.blocks.count { it.kind == InkBlock.Cover } })
+            assertTrue("its cards were rated", made.pages[0].blocks.all { it.review.isNotEmpty() })
+        } finally { storage.save(storage.load().filterNot { it.id == study.example }) }
     }
 
     @Test fun anExamAsksOnlyItsCardsAndBringsThemForward() {

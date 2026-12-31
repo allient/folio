@@ -32,7 +32,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** How a part of Folio works, in a few [pages] (title and text) to swipe or step through, each with its picture. [art] is told whether its page is the one that shows. */
 @Composable
-internal fun Guide(tag: String, pages: List<Pair<StringResource, StringResource>>, onDismiss: () -> Unit, art: @Composable (Int, Boolean) -> Unit) = HomeWindow(stringResource(Res.string.study_how), tag, onDismiss) {
+internal fun Guide(tag: String, pages: List<Pair<StringResource, StringResource>>, onDismiss: () -> Unit, instead: Pair<StringResource, () -> Unit>? = null, art: @Composable (Int, Boolean) -> Unit) = HomeWindow(stringResource(Res.string.study_how), tag, onDismiss) {
     val pager = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
     val last = pager.currentPage == pages.lastIndex
@@ -44,6 +44,8 @@ internal fun Guide(tag: String, pages: List<Pair<StringResource, StringResource>
             Text(stringResource(pages[page].second), Modifier.padding(top = 6.dp).widthIn(max = 400.dp), minLines = 3, fontSize = 16.sp, lineHeight = 23.sp, color = FolioColors.Muted, textAlign = TextAlign.Center)
         }
     }
+    // Doing it instead of reading on, from any page.
+    instead?.let { (label, start) -> FilledTonalButton(start, Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp).testTag("$tag-try"), shape = RoundedCornerShape(14.dp)) { Text(stringResource(label), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) } }
     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 20.dp, top = 12.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
         fun go(page: Int) { scope.launch { pager.animateScrollToPage(page) } }
         Box(Modifier.weight(1f)) {

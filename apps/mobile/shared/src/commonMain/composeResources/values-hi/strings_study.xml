@@ -109,4 +109,8 @@
     <string name="study_notes_blank">आपके नोट अभी खाली हैं। पहले कुछ लिखें, फिर उसे ढकें।</string>
     <string name="study_guide_mistake">अपनी गलतियों से सीखें</string>
     <string name="study_guide_mistake_text">नोट में अभ्यास खोलें और गलत हुए अभ्यास पर घेरा बनाएँ। जब तक आप उसे सीख न लें, Folio उसे फिर पूछेगा।</string>
+    <string name="study_example_try">उदाहरण आज़माएँ</string>
+    <string name="study_example_title">एक मिनट में सीखें</string>
+    <string name="study_example_text">ब्रह्मांड पर छह सवालों के जवाब दें, फिर एक कार्ड बनाएँ।</string>
+    <string name="study_example_close">बंद करें</string>
 </resources>

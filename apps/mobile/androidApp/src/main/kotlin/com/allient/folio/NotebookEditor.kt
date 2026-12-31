@@ -2572,7 +2572,7 @@ internal fun NotebookEditor(
                     else if (studying || mode == CanvasMode.Cover) {
                         val pageCovers = page.blocks.filter { it.kind == InkBlock.Cover }.map { it.id }
                         val shown = pageCovers.count { it in revealedCovers }
-                        StudyBar(covering = mode == CanvasMode.Cover && !studying, revealed = shown, total = pageCovers.size,
+                        StudyBar(onTry = { canvas?.flushInput(); mode = CanvasMode.Write; studying = true; revealedCovers = emptyList() }, covering = mode == CanvasMode.Cover && !studying, revealed = shown, total = pageCovers.size,
                             onRevealAll = { revealedCovers = (revealedCovers + notebook.pages.flatMap { p -> p.blocks.filter { it.kind == InkBlock.Cover }.map { it.id } }).distinct() },
                             onHideAll = { revealedCovers = emptyList() },
                             onDone = { canvas?.flushInput(); if (studying) { studying = false; revealedCovers = emptyList() } else mode = CanvasMode.Write },

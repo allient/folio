@@ -109,4 +109,8 @@
     <string name="study_notes_blank">Notlarınız henüz boş. Önce bir şey yazın, sonra örtün.</string>
     <string name="study_guide_mistake">Hatalarınızdan öğrenin</string>
     <string name="study_guide_mistake_text">Bir notta Çalışma’yı açın ve yanlış yaptığınız alıştırmayı daire içine alın. Öğrenene kadar Folio onu yeniden sorar.</string>
+    <string name="study_example_try">Örneği deneyin</string>
+    <string name="study_example_title">Bir dakikada öğrenin</string>
+    <string name="study_example_text">Evren hakkında altı soruyu yanıtlayın, sonra bir kart yapın.</string>
+    <string name="study_example_close">Kapat</string>
 </resources>

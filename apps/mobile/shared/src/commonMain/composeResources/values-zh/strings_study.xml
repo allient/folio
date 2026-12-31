@@ -103,4 +103,8 @@
     <string name="study_notes_blank">笔记还是空的。先写点内容，再遮住它。</string>
     <string name="study_guide_mistake">从错误中学习</string>
     <string name="study_guide_mistake_text">在笔记中打开“学习”，圈出做错的题。Folio 会反复提问，直到你掌握为止。</string>
+    <string name="study_example_try">试试示例</string>
+    <string name="study_example_title">一分钟学会</string>
+    <string name="study_example_text">回答六个关于宇宙的问题，然后做一张卡片。</string>
+    <string name="study_example_close">关闭</string>
 </resources>

@@ -41,6 +41,11 @@ internal class StudyStore private constructor(context: Context) {
         private set
     fun markGuide(seen: Boolean) { guideSeen = seen; preferences.edit().putBoolean("guide-seen", seen).apply() }
 
+    /** The example notebook that was made on this device, or "" before; "-" when the person closed the offer. */
+    var example: String by mutableStateOf(preferences.getString("example", "").orEmpty())
+        private set
+    fun keepExample(id: String) { example = id; preferences.edit().putString("example", id).apply() }
+
     /** The notebook the Study screen opened to make cards in, until its editor has started. */
     var makingCardsIn: String? by mutableStateOf(null)
 
@@ -175,4 +180,15 @@ internal fun beforeNewExams(notebooks: List<Notebook>, before: List<com.allient.
         return SpacedRepetition.broughtForward(review, latest).let { if (it == review) block else block.copy(review = SpacedRepetition.encode(it)) }
     }
     if (note.pages.none { page -> page.blocks.any { moved(it) !== it } }) note else note.copy(pages = note.pages.map { page -> page.copy(blocks = page.blocks.map(::moved)) })
+}
+
+/** The example notebook of Study in the app's language, in handwriting. */
+internal fun studyExample(context: Context, resources: android.content.res.Resources, dark: Boolean): Notebook {
+    fun text(id: Int) = resources.getString(id)
+    fun asked(questions: Int, answers: Int) = resources.getStringArray(questions).zip(resources.getStringArray(answers))
+    val words = StudyExample.Words(text(R.string.study_example_title), text(R.string.study_example_title), asked(R.array.study_example_questions, R.array.study_example_answers), text(R.string.study_example_planet),
+        text(R.string.study_example_turn), resources.getString(R.string.study_example_turn_hint, text(R.string.study_example_try)), asked(R.array.study_example_turn_questions, R.array.study_example_turn_answers),
+        text(R.string.study_example_wrong), resources.getString(R.string.study_example_wrong_hint, text(R.string.editor_rail_study), text(R.string.mistake_save)),
+        text(R.string.study_example_exercise), text(R.string.study_example_answer), text(R.string.study_example_solution))
+    return StudyExample.notebook(words, dark, fontCovering(context, words.heading, FontChoice(hand = HandFont.PatrickHand)).storedFiles(context))
 }

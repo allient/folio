@@ -31,7 +31,7 @@ private val Pages = listOf(
 
 /** How Study works: make a card, review it, when it comes back, mistakes, a timed session, an exam. */
 @Composable
-fun StudyGuide(onDismiss: () -> Unit) = Guide("study-guide", Pages, onDismiss) { page, here -> GuideArt(page, here) }
+fun StudyGuide(onExample: (() -> Unit)? = null, onDismiss: () -> Unit) = Guide("study-guide", Pages, onDismiss, onExample?.let { Res.string.study_example_try to it }) { page, here -> GuideArt(page, here) }
 
 /** Days on which the card of the guide comes back. */
 private val ReturnDays = setOf(0, 1, 4, 11)

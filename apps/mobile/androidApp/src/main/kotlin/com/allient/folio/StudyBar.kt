@@ -42,6 +42,8 @@ internal fun StudyBar(
     onHideAll: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Asks the parts just covered, right away. */
+    onTry: () -> Unit = {},
 ) {
     Surface(modifier.widthIn(max = 560.dp).testTag("study-bar"), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, ChromeLine), shadowElevation = 4.dp) {
@@ -60,6 +62,7 @@ internal fun StudyBar(
                 if (revealed < total) TextButton(onRevealAll, Modifier.testTag("study-reveal-all")) { Text(stringResource(R.string.editor_study_reveal_all), maxLines = 1) }
                 else TextButton(onHideAll, Modifier.testTag("study-hide-all")) { Text(stringResource(R.string.editor_study_hide_all), maxLines = 1) }
             }
+            if (covering && total > 0) TextButton(onTry, Modifier.testTag("study-try")) { Text(stringResource(R.string.study_example_try), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1) }
             TextButton(onDone, Modifier.testTag("study-done")) { Text(stringResource(R.string.editor_study_done), maxLines = 1) }
         }
     }

@@ -51,6 +51,8 @@ interface LibraryMessages {
     fun save(failure: Throwable?): String?
     fun firstSave(failure: Throwable): String
     fun firstNotebook(): Notebook
+    /** What a new install starts with: the first note, and what a platform puts beside it. */
+    fun firstNotebooks(): List<Notebook> = listOf(firstNotebook())
 }
 
 /**
@@ -106,7 +108,7 @@ class LibraryCore(
                 initial = loaded.notebooks
                 loadedLibrary = loaded.library
                 if (initial.isEmpty() && !initialized) {
-                    initial = listOf(messages.firstNotebook())
+                    initial = messages.firstNotebooks()
                     created = true
                     backend.submit(initial, loadedLibrary)
                     backend.flush()?.let { initialSaveError = messages.firstSave(it) }

@@ -468,7 +468,10 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         examsOf = { note -> repository.library.folders.examsOf(note.folderId, studyDay) },
                         doneLabel = run?.steps?.getOrNull(run.step + 1)?.let { studyStepName(it.kind) } ?: stringResource(R.string.editor_study_done),
                         onDone = { if (run != null) { study.update(run.next(System.currentTimeMillis())); openStep() } else reviewing = null },
-                        inSession = run != null)
+                        inSession = run != null, onMakeOne = notebooks.firstOrNull { it.id == study.example && it.deletedAt == 0L }
+                            // Only on the way through the example, or while nobody has cards of their own.
+                            ?.takeIf { example -> run == null && (reviewing == example.id || studyCards(notebooks, studyDay).all { it.notebookId == example.id }) }
+                            ?.let { example -> StudyExample.turn(example)?.let { page -> { reviewing = null; study.makingCardsIn = example.id; repository.markOpened(example.id, page.id); openNotebookId = example.id } } })
                 }
                 current == null -> libraryStateHolder.SaveableStateProvider("library") { Column(Modifier.fillMaxSize()) {
                     val banner: @Composable () -> Unit = {
@@ -521,7 +524,12 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         cardPreview = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { CardPreview(it, studyDay, modifier) } },
                         reminder = reminder, choice = study.choice, onChoice = study::choose,
                         onReviewFolder = { reviewing = REVIEW_FOLDER + it },
-                        onMakeCards = { id -> study.makingCardsIn = id; repository.markOpened(id); openNotebookId = id }, guideSeen = study.guideSeen, onGuideSeen = { study.markGuide(true) })
+                        onMakeCards = { id -> study.makingCardsIn = id; repository.markOpened(id); openNotebookId = id }, guideSeen = study.guideSeen, onGuideSeen = { study.markGuide(true) },
+                        onExample = {
+                            val old = notebooks.firstOrNull { it.id == study.example && it.deletedAt == 0L }
+                            val note = old?.let(StudyExample::again) ?: studyExample(context, resources, FolioColors.dark)
+                            repository.saveNotes(repository.notebooks.filter { it.id != note.id } + note); study.keepExample(note.id); reviewing = note.id
+                        }, onExampleClosed = if (study.example.isEmpty()) ({ study.keepExample("-") }) else null)
                     val homeNotebooks = remember(notebooks, inkText, resources, studyDay) { notebooks.map { note -> com.allient.folio.home.HomeNotebook(
                             note.id, note.title, note.pages.size, note.folderId, note.favorite, note.openedAt, note.updatedAt,
                             day(note.updatedAt),

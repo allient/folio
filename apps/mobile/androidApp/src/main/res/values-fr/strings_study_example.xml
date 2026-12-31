@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The example notebook of Study and the words around it. -->
+<resources>
+    <string name="study_example_title">L’univers</string>
+    <string-array name="study_example_questions">
+        <item>Qu’y a-t-il au centre du Système solaire ?</item>
+        <item>Quelle est la plus grande planète ?</item>
+        <item>Combien de temps met la lumière du Soleil ?</item>
+        <item>Comment s’appelle notre galaxie ?</item>
+        <item>Quel âge a l’univers ?</item>
+    </string-array>
+    <string-array name="study_example_answers">
+        <item>Le Soleil</item>
+        <item>Jupiter</item>
+        <item>Environ 8 minutes</item>
+        <item>La Voie lactée</item>
+        <item>Environ 13,8 milliards d’années</item>
+    </string-array>
+    <string name="study_example_planet">Terre</string>
+    <string name="study_example_turn">À vous</string>
+    <string name="study_example_turn_hint">Faites glisser sur chaque réponse pour la cacher. Puis touchez %1$s.</string>
+    <string-array name="study_example_turn_questions">
+        <item>Quelle planète est la plus proche du Soleil ?</item>
+        <item>Qu’est-ce qui garde les planètes en orbite ?</item>
+        <item>Combien de lunes Mars a-t-elle ?</item>
+    </string-array>
+    <string-array name="study_example_turn_answers">
+        <item>Mercure</item>
+        <item>La gravité du Soleil</item>
+        <item>Deux</item>
+    </string-array>
+    <string name="study_example_wrong">Un exercice raté</string>
+    <string name="study_example_wrong_hint">Touchez %1$s, puis %2$s, et entourez l’exercice et la mauvaise réponse.</string>
+    <string name="study_example_exercise">La lumière parcourt 300 000 km par seconde.\nQuelle distance en 8 minutes ?</string>
+    <string name="study_example_answer">300 000 × 8 = 2 400 000 km</string>
+    <string name="study_example_solution">8 minutes font 480 secondes.\n300 000 × 480 = 144 000 000 km</string>
+    <string name="study_example_try">Essayer</string>
+    <string name="study_example_ask">Qu’y a-t-il sous la partie jaune ?</string>
+    <string name="study_example_remembered">Le saviez-vous ?</string>
+    <string name="study_example_make">À vous de faire une carte</string>
+</resources>

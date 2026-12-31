@@ -109,4 +109,8 @@
     <string name="study_notes_blank">Deine Notizen sind noch leer. Schreibe etwas und verdecke es dann.</string>
     <string name="study_guide_mistake">Aus Fehlern lernen</string>
     <string name="study_guide_mistake_text">Öffne in einer Notiz „Lernen“ und kreise eine falsch gelöste Aufgabe ein. Folio fragt sie wieder ab, bis du sie kannst.</string>
+    <string name="study_example_try">Beispiel ausprobieren</string>
+    <string name="study_example_title">In einer Minute verstehen</string>
+    <string name="study_example_text">Beantworte sechs Fragen zum Universum und mach dann eine Karte.</string>
+    <string name="study_example_close">Schließen</string>
 </resources>
