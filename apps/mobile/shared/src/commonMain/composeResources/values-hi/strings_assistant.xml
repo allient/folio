@@ -2,4 +2,6 @@
 <resources>
     <string name="assistant_title">Folio से पूछें</string>
     <string name="assistant_detail">एक सहायक जो आपके लिए लिखता, चित्र बनाता और अध्ययन कार्ड बनाता है</string>
+    <string name="study_ask_cards">Folio से माँगें</string>
+    <string name="study_ask_cards_text">एक विषय लिखें और जवाबों के साथ सवाल पाएँ</string>
 </resources>

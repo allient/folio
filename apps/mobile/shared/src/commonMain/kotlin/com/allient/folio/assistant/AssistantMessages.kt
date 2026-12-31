@@ -32,7 +32,7 @@ enum class Stop { Done, UseTools, TooLong, Refused }
 /** A whole answer read from the stream. */
 class Reply(val answer: Answered, val stop: Stop, val tokens: Tokens)
 
-enum class Trouble { Key, Model, Limit, Money, Offline, Busy, Refused, TooLong, Other }
+enum class Trouble { Key, Model, Limit, Money, Offline, Busy, Refused, TooLong, /** The page cannot be written on. */ Page, Other }
 
 /** Why there was no answer. [detail] is the service's own short words, shown to the person and never logged. */
 class AssistantException(val trouble: Trouble, val detail: String = "") : Exception(trouble.name)

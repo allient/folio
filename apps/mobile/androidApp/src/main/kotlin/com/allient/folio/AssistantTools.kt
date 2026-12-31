@@ -36,6 +36,8 @@ internal class AssistantDesk(val repository: NotebookViewModel?, val open: OpenN
         /** Puts [pages] after the open one and turns to the first of them. */
         val add: (List<NotebookPage>) -> Unit,
         val turn: (Int) -> Unit,
+        /** Puts the first page back and takes the others out again, in one change. */
+        val takeBack: (NotebookPage, List<String>) -> Unit,
         val undo: () -> Boolean,
         val pen: (type: String?, colour: Int?, width: Float?) -> Boolean,
         val review: () -> Int,
@@ -89,6 +91,9 @@ internal class AssistantTools(private val context: Context, private val resource
                 catch (stopped: CancellationException) { throw stopped } catch (_: Exception) { "(not read: use look_at_page)" })
         }
     }
+
+    /** The words of some ink, whatever page it is on. */
+    suspend fun words(ink: List<InkStroke>) = lines(NotebookPage(strokes = ink)).joinToString(" ") { it.second }.trim()
 
     private suspend fun parts(page: NotebookPage) = AssistantPages.parts(page, lines(page))
 
@@ -205,7 +210,8 @@ internal class AssistantTools(private val context: Context, private val resource
             val cards = input.getArray("cards"); makeCards(input.getString("title"), (0 until cards.length).mapNotNull(cards::optObject).map { it.optString("question").trim() to it.optString("answer").trim() })
         },
         AssistantTool("review_cards", "Starts asking the study cards of the open note.") {
-            val open = desk().open ?: return@AssistantTool noNote; val due = open.review(); if (due == 0) ToolAnswer("This note has no cards") else ToolAnswer("$due cards are being asked", done = text(R.string.chat_done_review))
+            val open = desk().open ?: return@AssistantTool noNote; val due = open.review(); if (due > 0) offer(AssistantOffer.Leave)
+            if (due == 0) ToolAnswer("This note has no cards") else ToolAnswer("$due cards are being asked", done = text(R.string.chat_done_review))
         },
         AssistantTool("set_pen", "Changes the pen the person writes with.", listOf(Field("type", FieldKind.Text, required = false, choices = PENS), Field("color", FieldKind.Text, "#RRGGBB", false), Field("width", FieldKind.Whole, "1 to 40", false))) { input ->
             val open = desk().open ?: return@AssistantTool noNote; val colour = input.words("color")?.let { colour(it) ?: return@AssistantTool ToolAnswer.failed("The color must be #RRGGBB") }
@@ -249,10 +255,11 @@ internal class AssistantTools(private val context: Context, private val resource
         return if (opened(note.id)) ToolAnswer("\"${note.title}\" (${short(note.id)}) is open", done = text(R.string.chat_done_note, note.title)) else ToolAnswer.failed("It did not open")
     }
 
-    private suspend fun write(words: String, newPage: Boolean): ToolAnswer {
+    suspend fun write(words: String, newPage: Boolean): ToolAnswer {
         val open = desk().open ?: return noNote; if (words.isBlank()) return ToolAnswer.failed("No text"); if (words.length > 12_000) return ToolAnswer.failed("Too long: at most 12000 characters at once")
         val like = hand(words); val page = open.page(); val endless = open.note().infiniteCanvas; val shape = open.aspect()
-        val start = if (newPage && !endless) page.blankLike() else page
+        // Nothing is written over the paper of study cards.
+        val start = if (!endless && (newPage || page.template == CardPaper.ID)) next(page) else page
         val pages = withContext(Dispatchers.Default) { AssistantPages.write(start, words, like, shape, endless, width) } ?: return locked()
         return put(page, pages, open, text(R.string.chat_done_wrote))
     }
@@ -262,12 +269,14 @@ internal class AssistantTools(private val context: Context, private val resource
         val open = desk().open ?: return noNote; val page = open.page(); val layer = AssistantPages.layer(page) ?: return locked()
         val like = hand(chart.boxes.joinToString(" ") { it.text }); val endless = open.note().infiniteCanvas; val shape = open.aspect()
         val drawn = withContext(Dispatchers.Default) {
-            chart.on(page, layer, AssistantPages.start(page, shape, width), shape, endless, like, width)?.let(::listOf)
-                ?: page.blankLike().let { next -> AssistantPages.layer(next)?.let { chart.on(next, it, AssistantPages.TOP, shape, false, like, width) } }?.let { listOf(page, it) }
+            (if (page.template == CardPaper.ID) null else chart.on(page, layer, AssistantPages.start(page, shape, width), shape, endless, like, width))?.let(::listOf)
+                ?: next(page).let { next -> AssistantPages.layer(next)?.let { chart.on(next, it, AssistantPages.TOP, shape, false, like, width) } }?.let { listOf(page, it) }
         } ?: return ToolAnswer.failed("It does not fit on a page: use fewer boxes or fewer words")
         return put(page, drawn, open, text(R.string.chat_done_chart))
     }
 
+    /** The page after [page]: like it, but plain after study cards. */
+    private fun next(page: NotebookPage) = page.blankLike().let { if (it.template == CardPaper.ID) it.copy(template = "blank") else it }
     private fun locked() = ToolAnswer.failed("Every layer of this page is locked or hidden")
 
     /** Puts [pages] in the note: the first is the open one changed (or a new one), the others follow it. */
@@ -275,8 +284,10 @@ internal class AssistantTools(private val context: Context, private val resource
         // Written on meanwhile: what the assistant made for the page as it was would lose that.
         if (open.page().let { it.id != before.id || it !== before && it != before }) return ToolAnswer.failed("The page changed meanwhile: try again")
         val first = pages.first(); val added = if (first.id == before.id) pages.drop(1) else pages
-        if (first.id == before.id && first != before) { if (added.isEmpty()) changed(before, first, open) else open.apply(first) }
+        if (first.id == before.id && first != before) open.apply(first)
+        val after = open.page()
         if (added.isNotEmpty()) open.add(added)
+        offer(AssistantOffer.Undo(before, after, added))
         return ToolAnswer(if (added.isEmpty()) "Done, on the open page" else "Done, on ${added.size} new pages after it", done = done)
     }
 
@@ -334,7 +345,9 @@ Erasing takes only what was asked. Everything on the open page can be undone."""
 
 /** What the screen offers under something the assistant did. */
 internal sealed interface AssistantOffer {
-    /** Puts [before] back, while the page is still as the assistant left it ([after]). */
-    class Undo(val before: NotebookPage, val after: NotebookPage) : AssistantOffer
+    /** Puts [before] back and takes the [added] pages out, while all of them are still as the assistant left them. */
+    class Undo(val before: NotebookPage, val after: NotebookPage, val added: List<NotebookPage> = emptyList()) : AssistantOffer
     class Open(val note: String, val page: String) : AssistantOffer
+    /** The page is wanted for itself now: the panel closes once the answer is there. */
+    data object Leave : AssistantOffer
 }

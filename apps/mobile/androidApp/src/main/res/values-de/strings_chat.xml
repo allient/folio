@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="chat_write">Auf die Seite schreiben</string>
+    <string name="chat_reported">Gemeldet. Es wurden keine Worte gesendet.</string>
+    <string name="chat_error_page">Alle Ebenen dieser Seite sind gesperrt oder ausgeblendet.</string>
+    <string name="chat_key_kept">Ein Schlüssel ist gespeichert</string>
+    <string name="chat_ask_this">Folio fragen</string>
+    <string name="chat_review">Wiederholen</string>
+    <string name="chat_topic_hint">Schreib das Thema deiner Karten auf</string>
+    <string name="chat_cards_about">Mach Lernkarten über: %1$s</string>
     <string name="chat_title">Folio fragen</string>
     <string name="chat_tool">Fragen</string>
     <string name="chat_new">Neuer Chat</string>

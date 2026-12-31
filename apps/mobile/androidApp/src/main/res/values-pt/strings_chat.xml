@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="chat_write">Escrever na página</string>
+    <string name="chat_reported">Denunciado. Nenhuma das palavras foi enviada.</string>
+    <string name="chat_error_page">Todas as camadas desta página estão bloqueadas ou ocultas.</string>
+    <string name="chat_key_kept">Há uma chave salva</string>
+    <string name="chat_ask_this">Perguntar ao Folio</string>
+    <string name="chat_review">Revisar</string>
+    <string name="chat_topic_hint">Escreva o tema dos seus cartões</string>
+    <string name="chat_cards_about">Faça cartões de estudo sobre: %1$s</string>
     <string name="chat_title">Pergunte ao Folio</string>
     <string name="chat_tool">Perguntar</string>
     <string name="chat_new">Nova conversa</string>

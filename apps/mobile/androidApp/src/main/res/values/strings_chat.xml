@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="chat_write">Write on the page</string>
+    <string name="chat_reported">Reported. None of the words were sent.</string>
+    <string name="chat_error_page">Every layer of this page is locked or hidden.</string>
+    <string name="chat_key_kept">A key is saved</string>
+    <string name="chat_ask_this">Ask Folio</string>
+    <string name="chat_review">Review</string>
+    <string name="chat_topic_hint">Write the topic of your cards</string>
+    <string name="chat_cards_about">Make study cards about: %1$s</string>
     <string name="chat_title">Ask Folio</string>
     <string name="chat_tool">Ask</string>
     <string name="chat_new">New chat</string>

@@ -74,6 +74,8 @@ class TodayHost(
     val onMakeCards: (String) -> Unit = {},
     /** Opens the paper to write new cards on by hand, kept in a folder or in none. */
     val onWriteCards: (String?) -> Unit = {},
+    /** Asks the assistant for cards about a topic; null while there is no assistant. */
+    val onAskCards: (() -> Unit)? = null,
     /** Asks the due cards of a folder and of those in it. */
     val onReviewFolder: (String) -> Unit = {},
     /** Goes through the example notebook, which is made the first time. Null hides it. */
@@ -184,7 +186,7 @@ internal fun TodayScreen(
     if (choosing) StudyListDialog(notebooks, books, folders, listed, asked.sumOf { it.due }.takeIf { host.cards.isNotEmpty() }, thing, { box -> CardStack(box) { StudyPlan.order(asked).firstOrNull()?.let { host.cardPreview(it.notebookId, Modifier.fillMaxSize()) } } }, ::toggle) { choosing = false }
     if (picking) {
         val inside = pickingIn?.let { id -> folders.withSubfolders(setOf(id)).let { all -> notebooks.filter { it.folderId in all && !it.blank } } }.orEmpty()
-        NotePicker(inside.ifEmpty { notebooks }, folders, thing, onWrite = { val folder = pickingIn; picking = false; pickingIn = null; host.onWriteCards(folder) }, onPick = { picking = false; pickingIn = null; host.onMakeCards(it) }) { picking = false; pickingIn = null }
+        NotePicker(inside.ifEmpty { notebooks }, folders, thing, onWrite = { val folder = pickingIn; picking = false; pickingIn = null; host.onWriteCards(folder) }, onAsk = host.onAskCards?.let { ask -> { picking = false; pickingIn = null; ask() } }, onPick = { picking = false; pickingIn = null; host.onMakeCards(it) }) { picking = false; pickingIn = null }
     }
     if (explaining) StudyGuide(host.onExample?.let { start -> { explaining = false; start() } }) { explaining = false }
     editing?.let { id -> ExamDialog(folders, host.cards, folderEditor, id.ifEmpty { null }, host.today, onDismiss = { editing = null }) { folder, day -> onExam(folder, day); editing = null } }

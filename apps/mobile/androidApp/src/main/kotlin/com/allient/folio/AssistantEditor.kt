@@ -12,7 +12,7 @@ internal fun AssistantInEditor(chat: AssistantState, noteId: String, repository:
     val latest by rememberUpdatedState(open); val go by rememberUpdatedState(onNavigate)
     DisposableEffect(chat, noteId, repository) {
         val desk = AssistantDesk(repository, AssistantDesk.OpenNote({ latest.note() }, { latest.page() }, { latest.aspect() }, { latest.apply(it) }, { latest.add(it) }, { latest.turn(it) },
-            { latest.undo() }, { type, colour, width -> latest.pen(type, colour, width) }, { latest.review() }), show = { note, page -> go(note, page) })
+            { page, added -> latest.takeBack(page, added) }, { latest.undo() }, { type, colour, width -> latest.pen(type, colour, width) }, { latest.review() }), show = { note, page -> go(note, page) })
         chat.desk = desk
         // Another note's editor may already have put its own there.
         onDispose { if (chat.desk === desk) chat.desk = AssistantDesk(repository, show = desk.show) }

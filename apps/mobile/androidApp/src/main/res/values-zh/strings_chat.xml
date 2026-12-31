@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="chat_write">写到页面上</string>
+    <string name="chat_reported">已举报。未发送任何文字内容。</string>
+    <string name="chat_error_page">此页的所有图层都已锁定或隐藏。</string>
+    <string name="chat_key_kept">已保存一个密钥</string>
+    <string name="chat_ask_this">问问 Folio</string>
+    <string name="chat_review">复习</string>
+    <string name="chat_topic_hint">写下卡片的主题</string>
+    <string name="chat_cards_about">制作学习卡片，主题：%1$s</string>
     <string name="chat_title">问问 Folio</string>
     <string name="chat_tool">提问</string>
     <string name="chat_new">新对话</string>

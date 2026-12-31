@@ -536,6 +536,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             if (note !== old) { study.keepCardNote(note.id); repository.saveNotes(repository.notebooks.filter { it.id != note.id } + note) }
                             repository.markOpened(note.id, page.id); openNotebookId = note.id
                         }, 
+                        onAskCards = LocalAssistant.current?.takeIf { it.store.ready }?.let { { it.showForCards() } },
                         onExample = {
                             val old = notebooks.firstOrNull { it.id == study.example && it.deletedAt == 0L }
                             val note = old?.let(StudyExample::again) ?: studyExample(context, resources, FolioColors.dark)

@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="chat_write">Écrire sur la page</string>
+    <string name="chat_reported">Signalé. Aucun mot n’a été envoyé.</string>
+    <string name="chat_error_page">Tous les calques de cette page sont verrouillés ou masqués.</string>
+    <string name="chat_key_kept">Une clé est enregistrée</string>
+    <string name="chat_ask_this">Demander à Folio</string>
+    <string name="chat_review">Réviser</string>
+    <string name="chat_topic_hint">Écrivez le sujet de vos cartes</string>
+    <string name="chat_cards_about">Fais des cartes d’étude sur : %1$s</string>
     <string name="chat_title">Demander à Folio</string>
     <string name="chat_tool">Demander</string>
     <string name="chat_new">Nouvelle conversation</string>

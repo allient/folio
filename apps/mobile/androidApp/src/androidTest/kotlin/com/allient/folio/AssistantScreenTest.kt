@@ -23,8 +23,10 @@ class AssistantScreenTest : WebPanelScreen() {
     private val store = AssistantStore.get(context)
 
     @Before fun connected() { editor.edit().putBoolean("chatTyping", true).commit(); instrumentation.runOnMainSync { store.save(AssistantSetup(AssistantService.Claude, "", "claude-opus-5-6"), "not-a-key") } }
-    @After fun putBack() { instrumentation.runOnMainSync { store.forget() }; restore(kept, before) }
+    @After fun putBack() { AssistantState.connection = ::AssistantHttp; instrumentation.runOnMainSync { store.forget() }; restore(kept, before) }
 
+    // Before anything can be asked: no test may ever reach a real service.
+    @Before fun offline() { AssistantState.connection = { FakeAssistant { _, _ -> "Nobody is there" } } }
     private fun use(fake: FakeAssistant): AssistantState { lateinit var state: AssistantState
         screen.onActivity { state = ViewModelProvider(it as MainActivity)[AssistantState::class.java]; state.transport = fake }; return state }
     private fun ask(state: AssistantState, text: String) { instrumentation.runOnMainSync { state.ask(text) }; await("the answer") { state.working == null } }
@@ -60,6 +62,33 @@ class AssistantScreenTest : WebPanelScreen() {
             tap("chat-open"); await("the cards") { state.desk.open?.note?.invoke()?.id == made.id }
             assertTrue("the conversation goes along", node("chat-panel") != null && state.entries.isNotEmpty())
         } finally { val storage = NotebookStorage(context); screen.close(); storage.save(storage.load().filterNot { it.title == "Assistant probe" }) }
+    }
+
+    @Test fun anAnswerGoesOnThePageForNothingAndANewPageIsTakenBack() = notebook("Single", listOf(NotebookPage(template = CardPaper.ID))) {
+        val fake = FakeAssistant { _, _ -> "Water boils at **100 degrees** at sea level, and at less on a mountain, because the air there presses less." }
+        openTool("rail-ask"); val state = use(fake); ask(state, "Why?")
+        tap("chat-write"); await("it is written") { state.working == null && state.entries.last() is ChatEntry.Done }
+        saved().let { assertEquals("not over the paper of cards", 2, it.pages.size); assertEquals("blank", it.pages[1].template); assertTrue(it.pages[1].texts.joinToString(" ") { t -> t.text }.startsWith("Water boils at 100 degrees")) }
+        assertEquals("nothing was asked for it", 1, fake.bodies.size)
+        tap("chat-undo"); assertEquals(1, saved().pages.size)
+    }
+
+    @Test fun itReadsAndMarksTheOpenBook() {
+        val file = java.io.File(context.cacheDir, "assistant-probe.pdf")
+        android.graphics.pdf.PdfDocument().run { val sheet = startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(600, 800, 1).create())
+            sheet.canvas.drawText("Chlorophyll absorbs red light.", 60f, 100f, android.graphics.Paint().apply { textSize = 18f }); finishPage(sheet); file.outputStream().use(::writeTo); close() }
+        val book = kotlinx.coroutines.runBlocking { ReaderStore(context).use { it.importDocument(android.net.Uri.fromFile(file)) } }
+        val fake = FakeAssistant { _, results -> when (results.size) { 0 -> FakeAssistant.Use("read_book"); 1 -> FakeAssistant.Use("mark_in_book", JSONObject().put("words", "Chlorophyll absorbs")); else -> "Done." } }
+        AssistantState.connection = { fake }
+        try {
+            androidx.test.core.app.ActivityScenario.launch<ReaderActivity>(android.content.Intent(context, ReaderActivity::class.java).putExtra("documentId", book.id).putExtra("format", "pdf")).use { scenario ->
+                lateinit var state: AssistantState
+                scenario.onActivity { state = ViewModelProvider(it)[AssistantState::class.java]; state.show() }
+                await("the book") { state.desk.book?.document?.invoke() != null }; ask(state, "Mark it")
+                assertTrue(fake.bodies[1].getJSONArray("messages").toString(), "absorbs red light" in fake.bodies[1].getJSONArray("messages").toString())
+                await("the mark") { ReaderStore(context).use { it.annotations(book.id) }.singleOrNull()?.quote == "Chlorophyll absorbs" }
+            }
+        } finally { ReaderStore(context).use { it.deleteDocument(book.id) }; file.delete() }
     }
 
     @Test fun aWrongKeyIsToldAndTheQuestionKept() = notebook("Single", listOf(page)) {

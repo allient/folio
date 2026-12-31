@@ -2,4 +2,6 @@
 <resources>
     <string name="assistant_title">Ask Folio</string>
     <string name="assistant_detail">An assistant that writes, draws and makes study cards for you</string>
+    <string name="study_ask_cards">Ask Folio for them</string>
+    <string name="study_ask_cards_text">Write a topic and get questions with their answers</string>
 </resources>

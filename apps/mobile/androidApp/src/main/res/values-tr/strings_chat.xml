@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="chat_write">Sayfaya yaz</string>
+    <string name="chat_reported">Bildirildi. Hiçbir sözcük gönderilmedi.</string>
+    <string name="chat_error_page">Bu sayfanın tüm katmanları kilitli ya da gizli.</string>
+    <string name="chat_key_kept">Bir anahtar kayıtlı</string>
+    <string name="chat_ask_this">Folio’ya sor</string>
+    <string name="chat_review">Tekrar et</string>
+    <string name="chat_topic_hint">Kartlarının konusunu yaz</string>
+    <string name="chat_cards_about">Şu konuda çalışma kartları yap: %1$s</string>
     <string name="chat_title">Folio’ya sor</string>
     <string name="chat_tool">Sor</string>
     <string name="chat_new">Yeni sohbet</string>

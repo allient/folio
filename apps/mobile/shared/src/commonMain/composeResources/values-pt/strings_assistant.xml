@@ -2,4 +2,6 @@
 <resources>
     <string name="assistant_title">Pergunte ao Folio</string>
     <string name="assistant_detail">Um assistente que escreve, desenha e faz cartões de estudo para você</string>
+    <string name="study_ask_cards">Pedir ao Folio</string>
+    <string name="study_ask_cards_text">Escreva um tema e receba perguntas com as respostas</string>
 </resources>

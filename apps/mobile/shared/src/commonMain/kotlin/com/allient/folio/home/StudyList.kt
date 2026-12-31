@@ -126,21 +126,14 @@ internal fun StudyListDialog(
 
 /** The two ways to make cards: write new ones by hand, or cover the answers in a note that is there (the last opened first). */
 @Composable
-internal fun NotePicker(notebooks: List<HomeNotebook>, folders: List<NoteFolder>, thing: @Composable (String, Modifier) -> Unit, onWrite: () -> Unit, onPick: (String) -> Unit, onDismiss: () -> Unit) = HomeWindow(stringResource(Res.string.study_new_cards), "study-notes", onDismiss) {
+internal fun NotePicker(notebooks: List<HomeNotebook>, folders: List<NoteFolder>, thing: @Composable (String, Modifier) -> Unit, onWrite: () -> Unit, onAsk: (() -> Unit)? = null, onPick: (String) -> Unit, onDismiss: () -> Unit) = HomeWindow(stringResource(Res.string.study_new_cards), "study-notes", onDismiss) {
     var query by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     // A page with nothing on it has nothing to cover.
     val notes = remember(notebooks) { notebooks.filter { !it.blank }.sortedByDescending { maxOf(it.openedAt, it.updatedAt) } }
     val shown = notes.filter { LibrarySearch.fold(query.trim()) in LibrarySearch.fold(it.title) }
-    Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(FolioColors.AccentSoft).clickable(role = Role.Button, onClick = onWrite).heightIn(min = 80.dp).padding(horizontal = 16.dp, vertical = 12.dp).testTag("study-write-cards"),
-        verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(48.dp).background(FolioColors.SageStrong, CircleShape), contentAlignment = Alignment.Center) { LucideGlyph(FolioIcons.Pencil, Modifier.size(22.dp), FolioColors.OnAccent) }
-        Column(Modifier.padding(horizontal = 14.dp).weight(1f)) {
-            Text(stringResource(Res.string.study_write_cards), fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
-            Text(stringResource(Res.string.study_write_cards_text), fontSize = 14.sp, lineHeight = 19.sp, color = FolioColors.Ink)
-        }
-        LucideGlyph(FolioIcons.Right, Modifier.size(20.dp), FolioColors.Ink)
-    }
+    Start(FolioIcons.Pencil, stringResource(Res.string.study_write_cards), stringResource(Res.string.study_write_cards_text), "study-write-cards", onWrite)
+    if (onAsk != null) { Spacer(Modifier.height(10.dp)); Start(FolioIcons.Chat, stringResource(Res.string.study_ask_cards), stringResource(Res.string.study_ask_cards_text), "study-ask-cards", onAsk) }
     if (notes.isEmpty()) { Spacer(Modifier.height(20.dp)); return@HomeWindow }
     Text(stringResource(Res.string.study_cover_note), Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp).semantics { heading() }, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
     // A handful is quicker to look through than to search.
@@ -154,6 +147,19 @@ internal fun NotePicker(notebooks: List<HomeNotebook>, folders: List<NoteFolder>
         if (shown.isEmpty()) item("none") { Text(stringResource(Res.string.study_nothing_found), Modifier.padding(horizontal = 12.dp, vertical = 24.dp), fontSize = 15.sp, lineHeight = 21.sp, color = FolioColors.Muted) }
     }
 }
+
+/** A way to begin, as a wide button that says what happens. */
+@Composable
+private fun Start(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, text: String, tag: String, onClick: () -> Unit) =
+    Row(Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(FolioColors.AccentSoft).clickable(role = Role.Button, onClick = onClick).heightIn(min = 80.dp).padding(horizontal = 16.dp, vertical = 12.dp).testTag(tag),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(48.dp).background(FolioColors.SageStrong, CircleShape), contentAlignment = Alignment.Center) { LucideGlyph(icon, Modifier.size(22.dp), FolioColors.OnAccent) }
+        Column(Modifier.padding(horizontal = 14.dp).weight(1f)) {
+            Text(title, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
+            Text(text, fontSize = 14.sp, lineHeight = 19.sp, color = FolioColors.Ink)
+        }
+        LucideGlyph(FolioIcons.Right, Modifier.size(20.dp), FolioColors.Ink)
+    }
 
 @Composable
 private fun Choice(title: String, detail: String, on: Boolean?, tag: String, onToggle: () -> Unit, picture: @Composable () -> Unit) {

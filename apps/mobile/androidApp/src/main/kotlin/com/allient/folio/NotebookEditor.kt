@@ -1117,7 +1117,13 @@ internal fun NotebookEditor(
         }, say = { message = it }, busy = { busy = it }, written = { beautifyHandled += it }))
     if (chat != null) AssistantInEditor(chat, notebook.id, repository, AssistantDesk.OpenNote(note = { latestNotebook }, page = { canvas?.flushInput(); page },
         aspect = { if (notebook.infiniteCanvas) 1.6f else canvas?.pageAspect?.takeIf { it > 0f } ?: pageAspect.takeIf { it > 0f } ?: 1.6f }, apply = ::applyPage,
-        add = { pages -> insertPagesAfter(pages) }, turn = { canvas?.flushInput(); pageIndex = it }, undo = { undoStack.isNotEmpty().also { if (it) undo() } },
+        add = { pages -> insertPagesAfter(pages) }, turn = { canvas?.flushInput(); pageIndex = it },
+        takeBack = { before, added ->
+            if (added.isEmpty() && before.id == page.id) applyPage(before) else {
+                val left = latestNotebook.pages.filterNot { it.id in added }.map { if (it.id == before.id) before else it }
+                onNotebookChange(latestNotebook.copy(pages = left, updatedAt = System.currentTimeMillis())); pageIndex = left.indexOfFirst { it.id == before.id }.coerceAtLeast(0)
+            }
+        }, undo = { undoStack.isNotEmpty().also { if (it) undo() } },
         pen = { type, colour, width -> assistantPen(brushState, selectedBrush, type, colour, width)?.let { brush -> canvas?.flushInput(); laser.on = false; brushState.update(brush); mode = CanvasMode.Write; selectedIds = emptySet(); true } ?: false },
         review = { val due = dueFlashcards(latestNotebook).ifEmpty { flashcards(latestNotebook).map { it.second.id } }; if (due.isNotEmpty()) startReview(due); due.size }), onNavigateNotebook)
     val besideHost = BesideHost(notebooks = { repository.notebooks }, save = { id, changed -> repository.savePage(id, changed) },
@@ -1709,6 +1715,7 @@ internal fun NotebookEditor(
                     }
                     Column {
                         ToolAction(InkIcon.Layers, stringResource(R.string.editor_move_to_layer)) { sheet = "selection layer" }
+                        if (chat != null) ToolAction(InkIcon.Chat, stringResource(R.string.chat_ask_this)) { canvas?.flushInput(); chat.askInk(page.strokes.filter { it.id in selectedIds }); selectedIds = emptySet(); web.close(); beside.close(); sheet = null }
                         ToolAction(InkIcon.Web, stringResource(R.string.web_search_web)) { canvas?.flushInput(); assist.searchInk(page.strokes.filter { it.id in selectedIds }); sheet = null }
                         ToolAction(InkIcon.Spelling, stringResource(R.string.spelling_check)) { val ids = selectedIds; canvas?.flushInput(); selectedIds = emptySet(); assist.checkSpelling(ids); sheet = null }
                         ToolAction(InkIcon.Tag, stringResource(R.string.editor_tag_selection)) { draft = ""; sheet = "tags" }

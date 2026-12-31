@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="chat_write">पन्ने पर लिखें</string>
+    <string name="chat_reported">शिकायत दर्ज हुई। कोई शब्द नहीं भेजा गया।</string>
+    <string name="chat_error_page">इस पन्ने की सभी परतें लॉक या छिपी हुई हैं।</string>
+    <string name="chat_key_kept">एक कुंजी सहेजी हुई है</string>
+    <string name="chat_ask_this">Folio से पूछें</string>
+    <string name="chat_review">दोहराएँ</string>
+    <string name="chat_topic_hint">अपने कार्ड का विषय लिखें</string>
+    <string name="chat_cards_about">इस पर अध्ययन कार्ड बनाओ: %1$s</string>
     <string name="chat_title">Folio से पूछें</string>
     <string name="chat_tool">पूछें</string>
     <string name="chat_new">नई बातचीत</string>

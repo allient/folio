@@ -90,7 +90,7 @@ internal fun AssistantSettings(store: AssistantStore, transport: AssistantTransp
                     keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Uri))
                 Column {
                     OutlinedTextField(key, { key = it.take(500); problem = null }, Modifier.fillMaxWidth().testTag("chat-key"), enabled = !busy, singleLine = true, label = { Text(stringResource(R.string.chat_key)) },
-                        placeholder = { Text(if (kept) "••••••••••••" else "") }, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Password))
+                        placeholder = { Text(if (kept) "••••••••••••" else "") }, supportingText = if (kept) { { Text(stringResource(R.string.chat_key_kept)) } } else null, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Password))
                     if (service.keyPage.isNotEmpty()) TextButton({ runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(service.keyPage))) } }) { Text(stringResource(R.string.chat_get_key, service.title)) }
                 }
                 Box {
