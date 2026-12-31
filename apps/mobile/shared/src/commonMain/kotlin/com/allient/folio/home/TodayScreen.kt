@@ -164,7 +164,7 @@ internal fun TodayScreen(
                         else -> {
                             val session: @Composable (Modifier) -> Unit = { box -> Column(box) {
                                 if (run != null) Plan(host, steps, run, picture) else Session(host, steps, own != null, choice, { choosing = true }, picture)
-                                exams.firstOrNull()?.let { exam -> Box(Modifier.padding(top = 12.dp)) { ExamRow(exam) { place = "exams" } } }
+                                exams.firstOrNull()?.let { exam -> Box(Modifier.padding(top = 12.dp)) { ExamRow(exam, onMake = { pickingIn = it; picking = true }) { place = "exams" } } }
                                 host.reminder?.let { ReminderRow(it) }
                             } }
                             // A session under way has the review in it.
@@ -234,6 +234,7 @@ private fun Session(host: TodayHost, steps: List<StudyStep>, own: Boolean, choic
             Text(stringResource(Res.string.study_timed), Modifier.weight(1f).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = (-.2).sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
             if (steps.isNotEmpty()) TextButton(onChange, Modifier.heightIn(min = 48.dp).testTag("study-add")) { Text(stringResource(Res.string.study_change), fontSize = 15.sp, fontWeight = FontWeight.Medium) }
         }
+        if (steps.size > 1) Text(stringResource(Res.string.study_in_order), Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp), fontSize = 14.sp, lineHeight = 19.sp, color = FolioColors.Muted)
         if (steps.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
             steps.forEachIndexed { index, step ->
                 Column(Modifier.width(108.dp).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button) { host.onOpen(step) }.padding(8.dp).testTag("study-step-$index"), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -375,19 +376,19 @@ private fun SampleCard() = Column(Modifier.fillMaxSize().padding(14.dp), vertica
 /** With [onReview] and [onMake] it has the button for what to do next. */
 @Composable
 private fun ExamRow(exam: Exam, onReview: ((String) -> Unit)? = null, onMake: ((String) -> Unit)? = null, onEdit: () -> Unit) {
-    val cloth = BookCloth.of(exam.folder.color)
     val label = stringResource(Res.string.study_exam_edit, exam.folder.name)
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(FolioColors.Surface).clickable(onClickLabel = label, role = Role.Button, onClick = onEdit).padding(horizontal = 20.dp, vertical = 16.dp).testTag("exam-${exam.folder.id}")) {
-        ClothSwatch(cloth, Modifier.padding(top = 2.dp))
-        Column(Modifier.padding(start = 18.dp).weight(1f)) {
+        LucideGlyph(FolioIcons.Exam, Modifier.size(20.dp), FolioColors.Ink)
+        Column(Modifier.padding(start = 12.dp).weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(exam.folder.name, Modifier.weight(1f), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(Res.string.study_exam_of, exam.folder.name), Modifier.weight(1f), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(examDays(exam.days),
                     fontSize = 15.sp, lineHeight = 20.sp, color = FolioColors.Ink)
             }
-            val part = StudyPlan.progress(exam.remembered, exam.total)
-            Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(FolioColors.Well)) {
-                if (part > 0f) Box(Modifier.fillMaxHeight().fillMaxWidth(part).background(cloth, RoundedCornerShape(3.dp)))
+            // Without cards there is nothing to measure, and an empty bar says nothing.
+            if (exam.total > 0) Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(FolioColors.Well)) {
+                val part = StudyPlan.progress(exam.remembered, exam.total)
+                if (part > 0f) Box(Modifier.fillMaxHeight().fillMaxWidth(part).background(FolioColors.SageStrong, RoundedCornerShape(3.dp)))
             }
             Text(if (exam.total == 0) stringResource(Res.string.study_no_cards_yet) else stringResource(Res.string.study_remembered, exam.remembered, exam.total), Modifier.padding(top = 7.dp),
                 fontSize = 13.sp, lineHeight = 17.sp, color = FolioColors.Muted)

@@ -20,6 +20,8 @@
     <string name="study_exam_save">Save</string>
     <string name="study_exam_today">today</string>
     <string name="study_exam_tomorrow">tomorrow</string>
+    <string name="study_exam_of">Exam: %1$s</string>
+    <string name="study_in_order">Folio opens them one after another.</string>
     <string name="study_exam_edit">Change the exam date for %1$s</string>
     <string name="study_remembered">%1$d of %2$d cards remembered</string>
     <string name="study_no_cards_yet">No cards in this folder yet</string>

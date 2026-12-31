@@ -20,6 +20,8 @@
     <string name="study_exam_save">Kaydet</string>
     <string name="study_exam_today">bugün</string>
     <string name="study_exam_tomorrow">yarın</string>
+    <string name="study_exam_of">Sınav: %1$s</string>
+    <string name="study_in_order">Folio bunları sırayla açar.</string>
     <string name="study_exam_edit">%1$s için sınav tarihini değiştir</string>
     <string name="study_remembered">%2$d karttan %1$d tanesi hatırlandı</string>
     <string name="study_no_cards_yet">Bu klasörde henüz kart yok</string>

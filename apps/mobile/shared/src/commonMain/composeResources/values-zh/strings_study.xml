@@ -20,6 +20,8 @@
     <string name="study_exam_save">保存</string>
     <string name="study_exam_today">今天</string>
     <string name="study_exam_tomorrow">明天</string>
+    <string name="study_exam_of">考试：%1$s</string>
+    <string name="study_in_order">Folio 会依次打开它们。</string>
     <string name="study_exam_edit">更改 %1$s 的考试日期</string>
     <string name="study_remembered">已记住 %2$d 张卡片中的 %1$d 张</string>
     <string name="study_no_cards_yet">此文件夹还没有卡片</string>

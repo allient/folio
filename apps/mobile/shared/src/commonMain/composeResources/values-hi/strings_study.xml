@@ -20,6 +20,8 @@
     <string name="study_exam_save">सेव करें</string>
     <string name="study_exam_today">आज</string>
     <string name="study_exam_tomorrow">कल</string>
+    <string name="study_exam_of">परीक्षा: %1$s</string>
+    <string name="study_in_order">Folio इन्हें एक के बाद एक खोलता है।</string>
     <string name="study_exam_edit">%1$s की परीक्षा की तारीख बदलें</string>
     <string name="study_remembered">%2$d में से %1$d कार्ड याद हैं</string>
     <string name="study_no_cards_yet">इस फ़ोल्डर में अभी कोई कार्ड नहीं</string>

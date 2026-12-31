@@ -20,6 +20,8 @@
     <string name="study_exam_save">Salvar</string>
     <string name="study_exam_today">hoje</string>
     <string name="study_exam_tomorrow">amanhã</string>
+    <string name="study_exam_of">Prova: %1$s</string>
+    <string name="study_in_order">O Folio abre um após o outro.</string>
     <string name="study_exam_edit">Alterar a data da prova de %1$s</string>
     <string name="study_remembered">%1$d de %2$d cartões lembrados</string>
     <string name="study_no_cards_yet">Ainda não há cartões nesta pasta</string>

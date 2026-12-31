@@ -154,7 +154,3 @@ private fun Ribbon(modifier: Modifier) = Canvas(modifier) {
     drawPath(shape, FolioColors.Marker)
     drawLine(Color.Black.copy(alpha = .12f), Offset(size.width - .5f, 0f), Offset(size.width - .5f, size.height), 1f)
 }
-
-/** A folder's cloth as a small swatch, for lists. */
-@Composable
-internal fun ClothSwatch(cloth: Color, modifier: Modifier = Modifier) = Box(modifier.size(width = 13.dp, height = 18.dp).clip(RoundedCornerShape(2.5.dp)).background(cloth))

@@ -20,6 +20,8 @@
     <string name="study_exam_save">Guardar</string>
     <string name="study_exam_today">hoy</string>
     <string name="study_exam_tomorrow">mañana</string>
+    <string name="study_exam_of">Examen: %1$s</string>
+    <string name="study_in_order">Folio los abre uno tras otro.</string>
     <string name="study_exam_edit">Cambiar la fecha de examen de %1$s</string>
     <string name="study_remembered">Recuerdas %1$d de %2$d tarjetas</string>
     <string name="study_no_cards_yet">Aún no hay tarjetas en esta carpeta</string>
