@@ -3,7 +3,6 @@
     <string name="nav_calendar">Takvim</string>
     <string name="calendar_year">Yıl</string>
     <string name="calendar_month">Ay</string>
-    <string name="calendar_week">Hafta</string>
     <string name="calendar_day">Gün</string>
     <string name="calendar_today">Bugün</string>
     <string name="calendar_previous">Önceki</string>
@@ -36,7 +35,6 @@
     <string name="calendar_notes">Çalışılan notlar</string>
     <string name="calendar_books">Okunan kitaplar</string>
     <string name="calendar_made">Yeni</string>
-    <string name="calendar_show_all">Tümünü göster (%1$d)</string>
     <string name="calendars_title">Takvimler</string>
     <string name="calendars_read_only">Folio bu takvimleri gösterir ve asla değiştirmez.</string>
     <string name="calendars_device">Bu cihazda</string>
@@ -65,4 +63,11 @@
     <string name="calendars_failed">Sunucu, Folio'nun okuyamadığı bir yanıt verdi. Daha sonra deneyin.</string>
     <string name="calendar_exam_of">Sınav günü</string>
     <string name="calendar_exam_none">Klasör seç</string>
+    <string name="calendar_events">Etkinlikler</string>
+    <string name="calendar_todo">Yapılacaklar</string>
+    <string name="calendar_activity">Çalışmalar</string>
+    <string name="calendar_add_todo">Yapılacak ekle</string>
+    <string name="calendar_edit_todo">Yapılacağı düzenle</string>
+    <string name="calendar_year_memos">%1$s yılının tüm notları</string>
+    <string name="calendar_week_start">Haftanın ilk günü</string>
 </resources>

@@ -3,7 +3,6 @@
     <string name="nav_calendar">कैलेंडर</string>
     <string name="calendar_year">साल</string>
     <string name="calendar_month">महीना</string>
-    <string name="calendar_week">सप्ताह</string>
     <string name="calendar_day">दिन</string>
     <string name="calendar_today">आज</string>
     <string name="calendar_previous">पिछला</string>
@@ -36,7 +35,6 @@
     <string name="calendar_notes">जिन नोट्स पर काम किया</string>
     <string name="calendar_books">पढ़ी गई किताबें</string>
     <string name="calendar_made">नया</string>
-    <string name="calendar_show_all">सभी दिखाएँ (%1$d)</string>
     <string name="calendars_title">कैलेंडर</string>
     <string name="calendars_read_only">Folio ये कैलेंडर दिखाता है और इन्हें कभी नहीं बदलता।</string>
     <string name="calendars_device">इस डिवाइस पर</string>
@@ -65,4 +63,11 @@
     <string name="calendars_failed">सर्वर का जवाब Folio पढ़ नहीं सकता। बाद में कोशिश करें।</string>
     <string name="calendar_exam_of">परीक्षा का दिन</string>
     <string name="calendar_exam_none">फ़ोल्डर चुनें</string>
+    <string name="calendar_events">इवेंट</string>
+    <string name="calendar_todo">करने के काम</string>
+    <string name="calendar_activity">गतिविधि</string>
+    <string name="calendar_add_todo">काम जोड़ें</string>
+    <string name="calendar_edit_todo">काम बदलें</string>
+    <string name="calendar_year_memos">%1$s के सभी मेमो</string>
+    <string name="calendar_week_start">सप्ताह की शुरुआत</string>
 </resources>

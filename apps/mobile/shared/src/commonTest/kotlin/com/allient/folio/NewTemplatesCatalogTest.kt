@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 class NewTemplatesCatalogTest {
     private val shelves = mapOf(
         "Learn" to listOf("cornell-square", "reading-journal", "error-book", "class-schedule"),
-        "Planner" to listOf("yearly", "task-planner", "time-matrix"),
+        "Planner" to listOf("yearly", "task-planner", "day-plan", "time-matrix"),
         "Write" to listOf("legal-ruled", "essay", "field-grid", "four-line"),
         "Work" to listOf("meeting-minutes", "swot", "case-notes", "client-intake", "action-items"),
         "Art" to listOf("court-football", "court-basketball", "court-tennis"),

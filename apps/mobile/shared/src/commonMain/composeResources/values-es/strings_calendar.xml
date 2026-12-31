@@ -3,7 +3,6 @@
     <string name="nav_calendar">Calendario</string>
     <string name="calendar_year">Año</string>
     <string name="calendar_month">Mes</string>
-    <string name="calendar_week">Semana</string>
     <string name="calendar_day">Día</string>
     <string name="calendar_today">Hoy</string>
     <string name="calendar_previous">Anterior</string>
@@ -36,7 +35,6 @@
     <string name="calendar_notes">Notas trabajadas</string>
     <string name="calendar_books">Libros leídos</string>
     <string name="calendar_made">Nueva</string>
-    <string name="calendar_show_all">Mostrar todo (%1$d)</string>
     <string name="calendars_title">Calendarios</string>
     <string name="calendars_read_only">Folio muestra estos calendarios y nunca los cambia.</string>
     <string name="calendars_device">En este dispositivo</string>
@@ -65,4 +63,11 @@
     <string name="calendars_failed">El servidor dio una respuesta que Folio no puede leer. Inténtalo más tarde.</string>
     <string name="calendar_exam_of">Día de examen de</string>
     <string name="calendar_exam_none">Elegir una carpeta</string>
+    <string name="calendar_events">Eventos</string>
+    <string name="calendar_todo">Tareas</string>
+    <string name="calendar_activity">Actividad</string>
+    <string name="calendar_add_todo">Añadir una tarea</string>
+    <string name="calendar_edit_todo">Editar tarea</string>
+    <string name="calendar_year_memos">Todos los memos de %1$s</string>
+    <string name="calendar_week_start">La semana empieza el</string>
 </resources>

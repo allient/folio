@@ -46,6 +46,7 @@ internal val ChromeMuted: Color get() = FolioColors.ChromeMuted
 internal val ChromeLine: Color get() = FolioColors.ChromeLine
 
 internal enum class InkIcon(val path: String) {
+    TodoPaper("M3 5 H8 V10 H3 Z M12 7.5 H21 M3 16.5 L5 18.5 L8.5 14.5 M12 17 H21"),
     ReaderTabList("M3 6 H5 M8 6 H21 M3 12 H5 M8 12 H21 M3 18 H5 M8 18 H21"),
     ReaderUnderline("M6 16 L12 3 L18 16 M8 12 H16 M4 21 H20"),
     ReaderDashed("M6 16 L12 3 L18 16 M8 12 H16 M4 21 H7 M10 21 H13 M16 21 H20"),

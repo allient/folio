@@ -52,6 +52,7 @@ object NotebookTemplateCatalog {
         NotebookTemplate("class-schedule", "Class schedule", "Learn"),
         NotebookTemplate("yearly", "Yearly planner", "Planner"),
         NotebookTemplate("task-planner", "Task planner", "Planner"),
+        NotebookTemplate("day-plan", "Day plan", "Planner"),
         NotebookTemplate("time-matrix", "Time matrix", "Planner"),
         NotebookTemplate("legal-ruled", "Legal ruled", "Write"),
         NotebookTemplate("essay", "Essay paper", "Write"),

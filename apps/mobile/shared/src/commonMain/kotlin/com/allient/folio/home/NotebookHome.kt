@@ -392,11 +392,14 @@ fun NotebookHome(
                 }
         }
         val clothOf: (String, String?) -> Color = { id, folder -> folders.firstOrNull { it.id == folder }?.let { BookCloth.of(it.color) } ?: BookCloth.clothFor(id) }
+        // Asked for in the Create menu; the calendar opens its window for one.
+        var newEvent by rememberSaveable { mutableStateOf(false) }
         val createButton: @Composable () -> Unit = {
             CreateButton(fabMenu, { fabMenu = it }, onClick = { if (screen == "home" && segment == "boards" && onOpenBoard != null) newBoard = true else fabMenu = true }) { item ->
                 item.Entry(stringResource(Res.string.home_new_notebook), Symbol.NewNotebook, "home-new-notebook") { newNote(false) }
                 item.Entry(stringResource(Res.string.home_new_canvas), Symbol.NewCanvas, "home-new-canvas") { newNote(true) }
                 item.Entry(stringResource(Res.string.home_new_folder), Symbol.NewFolder, "home-new-folder") { editedFolderId = null; folderDialog = true }
+                if (calendar != null) item.Entry(stringResource(Res.string.calendar_new_event), Symbol.Calendar, "home-new-event") { newEvent = true; go("calendar") }
                 HorizontalDivider(Modifier.padding(vertical = 4.dp), color = HomeHairline)
                 if (onScan != null) item.Entry(stringResource(Res.string.home_scan), Symbol.Scan, "home-scan") { onScan(currentFolder?.id) }
                 item.Entry(stringResource(Res.string.home_import_pdf_notebook), Symbol.ImportAsNotebook, "home-import-pdf-notebook", stringResource(Res.string.home_import_notebook_formats)) { onImportPdfNotebook(currentFolder?.id) }
@@ -433,7 +436,7 @@ fun NotebookHome(
                 Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(barScroll)) {
                 when (if (screen == "today" && today == null || screen == "calendar" && calendar == null || screen == "backups" && backups == null) "home" else screen) {
                     "backups" -> backups?.invoke(bottomSpace)
-                    "calendar" -> if (calendar != null) CalendarScreen(calendar, folders, bottomSpace) { exams -> onSettingsChange(settings.copy(folders = settings.folders.map { folder -> exams[folder.id]?.let { folder.copy(exam = it) } ?: folder })) }
+                    "calendar" -> if (calendar != null) CalendarScreen(calendar, folders, bottomSpace, newEvent, { newEvent = false }) { exams -> onSettingsChange(settings.copy(folders = settings.folders.map { folder -> exams[folder.id]?.let { folder.copy(exam = it) } ?: folder })) }
                     "today" -> if (today != null) TodayScreen(today, liveNotes, liveBooks, folders,
                         thing = { id, modifier ->
                             liveBooks.firstOrNull { it.id == id }?.let { book -> DeskObject(deskShape(book), clothOf(id, book.folderId), modifier) { bookCover(id, Modifier.fillMaxSize()) } }

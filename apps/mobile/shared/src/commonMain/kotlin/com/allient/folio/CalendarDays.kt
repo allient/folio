@@ -70,6 +70,9 @@ data class CalendarEvent(
     val remind: Int = -1,
     val repeat: String = "",
     val edited: Long = 0,
+    /** Something to do by [day], which can be [done], rather than something that happens then. It never repeats. */
+    val todo: Boolean = false,
+    val done: Boolean = false,
 ) {
     val allDay get() = minute < 0
 
@@ -161,6 +164,13 @@ object CalendarNotes {
         notebooks.filter { it.deletedAt == 0L }.flatMap { it.events }.sortedByDescending { it.edited }.distinctBy { it.id }
 
     fun on(events: List<CalendarEvent>, day: Int): List<CalendarEvent> = events.filter { it.occursOn(day) }.sortedWith(CalendarEvent.ORDER)
+
+    /** What there is to do on [day], what is left first. On [today] also what was left undone before it, so nothing is lost with its day. */
+    fun todos(events: List<CalendarEvent>, day: Int, today: Int): List<CalendarEvent> =
+        events.filter { it.todo && (it.day == day || day == today && it.day < today && !it.done) }.sortedWith(compareBy<CalendarEvent> { it.done }.thenBy { it.day }.then(CalendarEvent.ORDER))
+
+    /** [event] ticked, or not any more. What was late counts for the day it was done. */
+    fun ticked(event: CalendarEvent, done: Boolean, today: Int): CalendarEvent = event.copy(done = done, day = if (done) maxOf(event.day, today) else event.day)
 
     /** The calendar notebook of [year]: the oldest, if two devices made one each. */
     fun of(notebooks: List<Notebook>, year: Int): Notebook? =

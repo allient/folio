@@ -60,6 +60,8 @@ class CalendarScreenTest {
 
     private fun find(test: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
         fun look(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? = if (node == null || test(node)) node else (0 until node.childCount).firstNotNullOfOrNull { look(node.getChild(it)) }
+        // The tree as it is now: the one the framework keeps can miss what a tab just brought.
+        if (android.os.Build.VERSION.SDK_INT >= 34) instrumentation.uiAutomation.clearCache()
         return look(instrumentation.uiAutomation.rootInActiveWindow)
     }
     private fun tag(tag: String) = find { it.viewIdResourceName == tag }
@@ -117,7 +119,7 @@ class CalendarScreenTest {
         text("Save")!!.let { node -> generateSequence(node) { it.parent }.first { it.isClickable }.performAction(AccessibilityNodeInfo.ACTION_CLICK) }
         await("the event") { events().map { it.title to it.day } == listOf("Dentist" to today) }
         await("on its day") { tag("calendar-day-$today")?.contentDescription?.contains("Dentist") == true }
-        tap("calendar-day-$today"); tap("segment-day"); tap("calendar-bell-0")
+        tap("calendar-day-$today"); tap("calendar-bell-0")
         await("the reminder") { events().single().remind == 0 }
         tap("calendar-event-0"); await("the window") { text("Delete") != null }
         text("Delete")!!.let { node -> generateSequence(node) { it.parent }.first { it.isClickable }.performAction(AccessibilityNodeInfo.ACTION_CLICK) }
@@ -127,12 +129,31 @@ class CalendarScreenTest {
     @Test fun aDayIsWrittenOnAPageOfItsOwn() = calendar {
         tap("calendar-day-${today + 1}")
         await("the chosen day under its month") { find { it.text?.toString() == "Thursday, January 14" } != null }
-        tap("segment-day"); await("the day alone") { tag("calendar-open-day") == null && tag("calendar-write") != null }; tap("calendar-write")
+        tap("calendar-write")
         await("its page") { opened != null }
         assertEquals(today + 1, notes.single().pages.single { it.id == opened }.day)
         val page = opened; opened = null
         tap("calendar-write"); await("the same page") { opened != null }
         assertEquals(page, opened)
+    }
+
+    @Test fun theWeekBeginsWhereThePersonSays() {
+        assertEquals(listOf("Sunday", "Saturday", "Monday"), listOf(6, 5, 0).map { calendarWords(context, Locale.US, it).let { words -> words.weekdayName(words.firstWeekday) } })
+        assertEquals("the device's own", calendarWords(context, Locale.US).firstWeekday, calendarWords(context, Locale.US, com.allient.folio.home.WEEK_OF_DEVICE).firstWeekday)
+    }
+
+    @Test fun whatIsToDoIsWrittenTickedAndNotLostWithItsDay() {
+        notes = CalendarNotes.save(emptyList(), CalendarEvent("late", today - 3, "Pay the bill", todo = true), ::title)
+        calendar {
+            tap("segment-todo"); await("what is late shows today") { text("Pay the bill") != null }
+            find { it.isEditable }!!.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "Buy ink") })
+            tap("home-calendar-todo-add"); await("it is added") { events().any { it.title == "Buy ink" && it.todo && it.day == today } }
+            await("the line is free for the next one") { find { it.isEditable }?.text.isNullOrEmpty() || find { it.isEditable }?.text?.toString() == "Add a to-do" }
+            await("both are counted") { find { it.contentDescription?.toString() == "To-do 2" } != null }
+            tap("calendar-tick-0"); await("done, on the day it was") { events().single { it.id == "late" }.let { it.done && it.day == today } }
+            tap("calendar-day-${today + 1}"); await("nothing there") { text("Buy ink") == null }
+            tap("calendar-day-$today"); tap("segment-events"); await("not an event") { text("Buy ink") == null }
+        }
     }
 
     @Test fun aDayShowsWhatWasWorkedOnAndReadAndOpensIt() {
@@ -143,19 +164,19 @@ class CalendarScreenTest {
         memo = true
         calendar {
             await("the day says so") { tag("calendar-day-$today")?.contentDescription?.let { "Notes worked on: 7" in it && "Books read: 1" in it } == true }
+            tap("segment-activity")
             await("the note, when and how much") { text("4:05 PM · 2 pages · New") != null }
             assertNotNull("The memo of the chosen day", find { it.contentDescription?.toString() == "memo of $today" })
-            assertNull("The rest on request", tag("calendar-note-n6"))
             tap("calendar-note-n"); await("the last page") { opened == "p2" }
             tap("calendar-edited-p0"); await("the page that was tapped") { opened == "p0" }
-            // Under the month there is room for a few; the rest is a scroll away.
+            // Beside the memo there is room for a few; the rest is a scroll away.
             fun down(to: String) = await(to) { tag(to) != null || run { drag("calendar-panel"); false } }
-            down("calendar-all-note"); tap("calendar-all-note"); down("calendar-note-n6")
+            down("calendar-note-n6"); down("calendar-book-b")
             tap("calendar-day-${today + 1}"); await("the memo of the other day") { find { it.contentDescription?.toString() == "memo of ${today + 1}" } != null }
             assertNull(tag("calendar-note-n"))
             tap("calendar-day-$today"); worked = emptyMap()
             tap("calendar-book-b"); await("the book") { book == "b" }
-            width = 400; await("a phone opens the page instead") { tag("calendar-write") != null && find { it.contentDescription?.toString() == "memo of $today" } == null }
+            width = 400; await("a phone opens the page instead") { (tag("calendar-write") != null || run { if (tag("calendar-panel") != null) drag("calendar-panel"); false }) && find { it.contentDescription?.toString() == "memo of $today" } == null }
         }
     }
 
@@ -172,7 +193,7 @@ class CalendarScreenTest {
         notes = CalendarNotes.save(emptyList(), CalendarEvent(id = "e", day = today, title = "Dentist", minute = 9 * 60), ::title); outside = outsideHost()
         calendar {
             assertTrue(tag("calendar-day-$today")!!.contentDescription.contains("Holiday, Dentist, Final exam"))
-            tap("segment-day"); tapText("Final exam")
+            await("it is in sight") { text("Final exam") != null || run { drag("calendar-panel"); false } }; tapText("Final exam")
             await("its window") { text("Main hall") != null && text("University") != null }
             assertNull("it cannot be changed", text("Delete"))
             tapText("Exam day of"); tapText("Biology")
@@ -186,7 +207,6 @@ class CalendarScreenTest {
     @Test fun anExamChosenForAnEventIsSavedWithItAndNotBefore() {
         notes = CalendarNotes.save(emptyList(), CalendarEvent(id = "e", day = today, title = "Physics test"), ::title)
         calendar {
-            tap("segment-day")
             fun choose() { tap("calendar-event-0"); tapText("Exam day of"); tapText("Biology"); await("it is chosen") { text("Choose a folder") == null && text("Biology") != null } }
             choose(); tap("the close button") { find { it.contentDescription?.toString() == "Close" } }
             await("the window is gone") { text("Save") == null }
@@ -219,7 +239,7 @@ class CalendarScreenTest {
         tap("segment-year"); await("the year") { heading() == "2027" }
         tap("calendar-month-2"); await("February") { heading() == "February 2027" }
         asked = today + 9
-        await("the day of the reminder") { heading() == "Friday, January 22" }
+        await("the day of the reminder") { heading() == "January 2027" && text("Friday, January 22") != null }
         assertNotNull(find { it.text?.toString() == "Exam: Biology" }); assertNull("Asked once", asked)
     }
 
@@ -235,13 +255,11 @@ class CalendarScreenTest {
         calendar {
             for ((name, wide, night) in listOf(Triple("tablet", null, false), Triple("phone", 360, false), Triple("phone-dark", 360, true), Triple("dark", null, true))) {
                 width = wide; dark = night; Thread.sleep(800)
-                for (view in listOf("year", "month", "week", "day")) {
+                for (view in listOf("year", "month")) {
                     tap("segment-$view")
                     await(view) { tag("calendar-heading") != null }
-                    val add = Rect().also(tag("calendar-add")!!::getBoundsInScreen)
-                    assertTrue("the button is whole", add.width() >= 48 * context.resources.displayMetrics.density - 1)
                     picture("$name-$view")
-                    if (view == "day" && !night) { tap("calendar-event-0"); await("the event") { text("Delete") != null }; picture("$name-event"); instrumentation.uiAutomation.performGlobalAction(1); await("closed") { text("Delete") == null } }
+                    if (view == "month" && !night) { tap("calendar-event-0"); await("the event") { text("Delete") != null }; picture("$name-event"); instrumentation.uiAutomation.performGlobalAction(1); await("closed") { text("Delete") == null } }
                     if (view == "month") await("six weeks") { (today - 20..today + 40).count { tag("calendar-day-$it") != null } == 42 }
                 }
             }

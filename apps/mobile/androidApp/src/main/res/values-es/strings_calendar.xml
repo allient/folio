@@ -7,6 +7,6 @@
     <string name="calendar_page_save">Poner en este día</string>
     <string name="calendar_page_remove">Quitar</string>
     <string name="calendar_memo">Memo</string>
-    <string name="calendar_memo_pen">Bolígrafo</string>
     <string name="calendar_memo_open">Abrir la página completa</string>
+    <string name="calendar_memo_paper">Papel del memo</string>
 </resources>

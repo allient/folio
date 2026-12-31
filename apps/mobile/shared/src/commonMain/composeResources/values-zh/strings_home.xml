@@ -470,6 +470,7 @@
     <string name="template_class_schedule">课程表</string>
     <string name="template_yearly">年度计划</string>
     <string name="template_task_planner">任务计划</string>
+    <string name="template_day_plan">当日计划</string>
     <string name="template_time_matrix">时间矩阵</string>
     <string name="template_legal_ruled">法律横线纸</string>
     <string name="template_essay">作文稿纸</string>

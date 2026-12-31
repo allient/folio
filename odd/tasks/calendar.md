@@ -6,12 +6,12 @@ Tests: `./gradlew :shared:testAndroidHostTest`, device tests on emulator-5554 (p
 ## Specs
 
 - S1 "el clendario puede ser un nuevo tab": a Calendar tab in the bottom bar and the rail.
-- S2 Issue mockups: "Year", "Month", "Week", "Day" views, with "Previous" and "Next".
+- S2 (changed by L7, L8) "Year" and "Month" views with "Previous" and "Next"; the issue's "Week" and "Day" are removed: "remove tehm they do not aport anyhting good".
 - S3 "handwriting & stylus support": each day has a page written with the notebook's own pens.
 - S4 Day mockup: a list for the day ("Jonathan Birthday", "23:00 TV program", "Electricity bill due"), each with edit and "Alarm".
 - S5 "Calendar Object Add and Edit" with a date and a "Reminder".
 - S6 "We can add a button to mark the notes page on the calendar.": a tool in the notebook puts the open page on a day.
-- S7 "clean, simple, clutter-free"; "rather than full CalDAV/sync complexity on day one": no accounts, no sync with other calendars.
+- S7 "clean, simple, clutter-free"; no two-way sync (S13, S14 replaced "no accounts").
 - S8 "usar argettny revisar el proyetco referenial estudia su codigo y sualo como referencia": BooxDay is GPL-3 and Folio Apache 2.0, so its behaviour is studied and none of its code is copied.
 - S9 "when i add notes on notebooks on background records when they were edited so also appears editions on which document and on calendar": each day lists the notes worked on that day, and a tap opens the note where it was left.
 - S10 "check how calendar and calendar memo works so we can improve calendar feature": as on the BOOX (looked at, version of its Note2): under the month, the day's notes, the books read that day and a memo to write on in place.
@@ -20,6 +20,11 @@ Tests: `./gradlew :shared:testAndroidHostTest`, device tests on emulator-5554 (p
 - S13 "add caldav support ... i use namecheap custom email i would like to have here my calendar too": the calendars of a CalDAV account show in the calendar.
 - S14 "maybe google outlook or other calendar if possible": the calendars Android already keeps show too, with a permission asked when wanted (assumption: Google's CalDAV takes no passwords, so no account of it in Folio).
 - S15 "good integrated with study so users can schedule their test or exams": any event can be a folder's exam day, which Study plans for.
+- S16 "take advatage of materi v3 componets liemtabs", "with infinite scorll also allow see events ... due": tabs Events, To-do and Activity in one card that scrolls without pages.
+- S17 "make it easier do writing todos", "maybe be cmnian todo with somehtin like a template like thsi" (a daily planner): to-dos to type and tick, and a paper with them for the memo (**Day plan**).
+- S18 "dmake easier open full memo and all memeos in years notebook": a filled button for the whole page and one for the year's notebook.
+- S19 "allow change ... Start my week on": Sunday, Saturday, Monday or the device's.
+- S20 "our differentiations is this calendar app with handwriting and stylus support, we want to create a clutter-free handwriting calendar. consider thsi si our main approach": the pen comes first in every choice about this screen.
 
 Design (assumptions): a day is an ordinary page with a date (`NotebookPage.day`) in a notebook of its year (`Notebook.calendar`); events
 belong to that notebook (`Notebook.events`), not to the page, so deleting a page never deletes a reminder. Backups, sync, search
@@ -38,6 +43,7 @@ without the day uses its last one. Reminders use an inexact alarm, so no new per
 - [x] T8 S12: pages of each note; month without a row of tabs on a tablet, so the memo is taller (inline)
 - [x] T9 S13-S14: calendars from outside, read only (inline)
 - [x] T10 S15: an event as an exam day (inline)
+- [x] T11 S2, S16-S20: month aligned, tabs, to-dos, papers, year's memos, first weekday (inline)
 
 ## Log
 
@@ -57,3 +63,10 @@ without the day uses its last one. Reminders use an inexact alarm, so no new per
 - L5 (2026-12-31) "remebr use argent to test boox app and imporve /frontend-design ux experience use argent to test folio cmalendar. also I want on calnedar be able to see docuetn and pges I have edited before.. also add caldiv supprt as requested https://github.com/allient/folio/issues/52 i use namechip custom email i woul liek to have her emy calendar too ... so this can be good integrated woith study so users can schedulke they test or exams ... for people that work cladv and maybe google outlook or other calendar if possible... so they can schedule better palces to write and read..."
 - T9, T10 (2026-12-31): read only is an assumption, not asked for or refused by the user. Tried in the app against a local Radicale server (account added, wrong password, weekly class, exam) and a local Android calendar; the minified build reached Namecheap's server and said that a made-up password was refused. No real Namecheap, iCloud, Fastmail or Google account was tried. ML Kit still downloads its models with OkHttp 4.12.
 - Independent check of T9 (2026-12-31): two blockers fixed, time zones only the file describes (VTIMEZONE) and one unreadable calendar stopping its whole account; also too deep or too large answers, cut answers (507), dense repeats, changes that waited for the network, and an exam saved before its event. `CalendarScreenTest` 8/8 three times after two races in the test itself were removed.
+- L6 (2026-12-31) "mejo ui aoerde a material 3 and good ux  se siente deslaienado esto [Image #2] mejor el indicador de noteas/books mas minimalista y que no da;e el ui, mejroa esto iconso mas adapados a al marca actual [Image #3] axa n week no s eve bien [Image #4] y aca diario tampoco [Image #5] check if you understoof the requiremebt and add it https://github.com/allient/folio/issues/52 .."
+- L7 (2026-12-31) "I think this is not needed [Week, Day] just make it verbose impove laso memo and make it easier do writing todos ."; which tabs: "Remove both".
+- L8 (2026-12-31) "yes remove tehm they do not aport anyhting good make thsi moe minimastici and take advatage of materi v3 componets liemtabs [BOOX panel] with infinite scorll also allow see events [Events (11), Due (1)] due an dmake easier open full memo and all memeos in years notebook appened"
+- L9 (2026-12-31) "allow change [Start my week on: Sunday, Saturday, Monday]"
+- L10 (2026-12-31) "maybe be cmnian todo with somehtin like a template like thsi [BOOX daily planner]"
+- L11 (2026-12-31) "our differentiations is this calendar app with handwriting and stylus support, we want to create a clutter-free handwriting calendar. consider thsi si our main approach Differentiation & Popularity: Most Android calendars are keyboard-first, and most stylus apps are pure canvas/notebook tools. A clean, low-friction handwriting calendar fills a genuine gap and can attract organic word-of-mouth among tablet/stylus users."
+- T11 checks: shared host tests, Android unit tests, iOS and JVM compile, lint pass; device OK (33) format, reminders, edits, calendar. Looked at: tablet upright and sideways, phone width, light and dark. Not seen: a docked keyboard over the to-do line (the emulator shows only the small floating one). Risk: item 1 (two optional fields in the stored event), so one independent verifier.

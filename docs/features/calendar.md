@@ -1,14 +1,18 @@
 ---
 title: "Calendar"
-description: "Folio's calendar tab: a year, month, week and day view, a page to write on for each day, events with reminders, and pages of any notebook put on a day."
+description: "Folio's calendar tab: a handwriting calendar with a page to write on for each day, events with reminders, to-dos, and the notes and books of each day."
 ---
 
-The **Calendar** tab shows a year, a month, a week or a day. In the month, a day with something written has a small pen line under or beside its number, and a tap on a day shows what is on it below, or beside the month on a wide screen; in the year and the week a tap goes closer. The arrows or a sideways swipe turn, a tap on the date goes to any other, and **Today** comes back.
+Folio's calendar is made for the pen: the month, and a page to write on for each day of it.
 
-- **Notes worked on** and **Books read** list what was done on the chosen day: each note with the time of its last change and the pages that were worked on, each book with how long it was read. A tap on a page opens it; a tap on the note opens the page it was left on. In the month such a day has a small notebook sign (a short line on a phone).
-- **Memo**: on a tablet the month has the day's page beside those lists, to write on at once with the first pen of the bar, an eraser and undo; the arrows open the whole page with every tool. It is the same page as **Write on this day**.
-- **Write on this day** (under the chosen day, and in the day view) opens the day's page with the notebook's own pens. The pages of a year are a notebook of their own ("Calendar 2027") in the library, so search, export, backups and the sync folder work as for any note.
-- **+** adds an event: what, the day, a time or all day, a reminder and how often it repeats. The bell in the day's list turns its reminder on or off.
+The **Calendar** tab shows a month with one chosen day, or the whole year, whose months open with a tap. Each number stands under the name of its weekday, and a day with something written, worked on or read has a short line under it. A tap on a day shows it below, or beside the month on a wide screen. The arrows or a sideways swipe turn, a tap on the date goes to any other, and **Today** comes back.
+
+- **Events** lists what happens on the day; its last row makes a new event: what, the day, a time or all day, a reminder and how often it repeats. The bell turns its reminder on or off. **New event** is in the library's **+** too.
+- **To-do** has a line to write the next one (Done on the keyboard adds it and waits for another) and what is to do, to tick off. What was left undone shows under today with its date, and counts for the day it is ticked. A tap on one changes its day, time or reminder; it never repeats. A done one is not on the month any more and does not remind.
+- **Activity** lists what was done on the day: each note with the time of its last change and the pages that were worked on, each book with how long it was read. A tap on a page opens it; a tap on the note opens the page it was left on.
+- **Memo**: on a tablet the day's page is there to write on at once, with the pens of the bar, an eraser and undo. The list button gives it a paper: **Blank**, **To-do list** or **Day plan** (to-dos, priorities, notes, shopping and reminders on one page); days without a page start on the last one chosen. The filled button with the arrows opens the whole page with every tool.
+- **Write on this day** opens that same page on a phone. The pages of a year are one notebook ("Calendar 2027"): the notebook button beside the date opens it at the chosen day or the last page before it, so every memo of the year is there to turn through. Search, export, backups and the sync folder work as for any note.
+- **Start week on**, in the window of the calendars button: the device's setting, Sunday, Saturday or Monday.
 - In a notebook, **Tools → Calendar** puts the open page on a day. The page stays where it is, and the day links to it. A copy of the page or the note is on no day.
 - The exam day of a folder (**Study**) shows too.
 
@@ -33,7 +37,8 @@ A reminder of an all-day event counts from 9:00. Folio asks to show notification
 
 - `CalendarDays.kt` (shared, no platform dates): a day is the number of days since 1970-01-01. `CalendarEvent.next` and `nextReminder` do the repeats; in a month without the day, its last day counts and later months keep the first one. `CalendarNotes` finds, adds and changes days and events in the list of notebooks.
 - Stored in the notebook, written only when set: `calendar` (the year) and `events` in the notebook, `day` in a page. Events do not belong to a page, so deleting a page deletes no reminder. Moving the calendar's notebook to Trash takes its events off the calendar; restoring it brings them back. An event says when it was last saved (`edited`), and of two copies the newer counts, so a restored backup never puts an old time back; an event deleted since then does come back with it, as it does with a conflict copy of the sync folder; deleting it again removes it from every copy. A restored or conflict copy of a calendar is an ordinary note, whose pages are listed on their days.
-- `CalendarScreen.kt` (shared) is the tab; `CalendarModel.kt` (Android) gives it the notebooks, dates in the app's language and the first weekday of the device's region.
+- `CalendarScreen.kt` (shared) is the tab; `CalendarModel.kt` (Android) gives it the notebooks, dates in the app's language and the first weekday (`week-start` in the `calendar` preferences, else that of the device's region). `PanelState` keeps the tab and a half-written to-do when the layout changes; while one is typed the month makes way for the keyboard.
+- A to-do is an event with `todo`, and `done` once ticked (`CalendarNotes.todos`, `ticked`).
 - `CalendarReminders.kt`: the library writes the events that remind to the `calendar` preferences, and the alarm reads only those. Only the next one is waited for, worked out again after a change, a restart, a new time or a time zone. Two inexact alarms (one punctual, one that rings while the device sleeps) and a WorkManager job wait for the same minute, because some tablets drop alarms; `said` keeps the last minute that was handled and `heard` the last one of each event, so nothing is shown twice, not even when the clock goes back.
 
 - `DayWork.kt` (shared) decides what counts as work on a note: a page written on, added or given another paper; not opening, naming or moving it. `NoteEdits.kt` (Android) notes it with every save, at most once a minute for a page, in `note-edits.db`: day, note, page and times, never a title or anything written. It stays on the device. Books come from `ReadingStatistics`, which keeps the time read by day.

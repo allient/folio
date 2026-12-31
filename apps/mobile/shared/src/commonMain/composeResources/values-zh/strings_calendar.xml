@@ -3,7 +3,6 @@
     <string name="nav_calendar">日历</string>
     <string name="calendar_year">年</string>
     <string name="calendar_month">月</string>
-    <string name="calendar_week">周</string>
     <string name="calendar_day">日</string>
     <string name="calendar_today">今天</string>
     <string name="calendar_previous">上一个</string>
@@ -36,7 +35,6 @@
     <string name="calendar_notes">编辑过的笔记</string>
     <string name="calendar_books">读过的书</string>
     <string name="calendar_made">新建</string>
-    <string name="calendar_show_all">全部显示 (%1$d)</string>
     <string name="calendars_title">日历</string>
     <string name="calendars_read_only">Folio 只显示这些日历，绝不更改它们。</string>
     <string name="calendars_device">此设备上</string>
@@ -65,4 +63,11 @@
     <string name="calendars_failed">Folio 无法读取服务器的回复。请稍后再试。</string>
     <string name="calendar_exam_of">考试日属于</string>
     <string name="calendar_exam_none">选择文件夹</string>
+    <string name="calendar_events">日程</string>
+    <string name="calendar_todo">待办</string>
+    <string name="calendar_activity">活动</string>
+    <string name="calendar_add_todo">添加待办</string>
+    <string name="calendar_edit_todo">编辑待办</string>
+    <string name="calendar_year_memos">%1$s 年的所有备忘</string>
+    <string name="calendar_week_start">每周起始日</string>
 </resources>

@@ -55,7 +55,7 @@ internal object CalendarReminders {
     /** Keeps the events that remind and waits for the next one. What an earlier version of them still had to say is said first. */
     @Synchronized
     fun update(context: Context, events: List<CalendarEvent>) {
-        val text = encode(events.filter { it.remind >= 0 })
+        val text = encode(events.filter { it.remind >= 0 && !it.done })
         val preferences = preferences(context)
         // Nothing new, but Android forgets the alarms of an app that was stopped by force: wait again.
         if (text == preferences.getString("events", "[]")) return ring(context)

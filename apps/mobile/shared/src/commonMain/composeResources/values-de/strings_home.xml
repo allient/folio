@@ -487,6 +487,7 @@
     <string name="template_class_schedule">Stundenplan</string>
     <string name="template_yearly">Jahresplaner</string>
     <string name="template_task_planner">Aufgabenplaner</string>
+    <string name="template_day_plan">Tagesplan</string>
     <string name="template_time_matrix">Zeitmatrix</string>
     <string name="template_legal_ruled">Juristisches Linienpapier</string>
     <string name="template_essay">Aufsatzpapier</string>

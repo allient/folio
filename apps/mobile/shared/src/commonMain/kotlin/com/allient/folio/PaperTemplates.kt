@@ -17,7 +17,7 @@ import kotlin.math.sqrt
  */
 internal object PaperTemplates {
     val ids = setOf(
-        "cornell-square", "reading-journal", "error-book", "class-schedule", "yearly", "task-planner", "time-matrix",
+        "cornell-square", "reading-journal", "error-book", "class-schedule", "yearly", "task-planner", "day-plan", "time-matrix",
         "legal-ruled", "essay", "field-grid", "four-line", "meeting-minutes", "swot", "guitar-tab",
         "court-football", "court-basketball", "court-tennis",
         "ecg", "soap", "history-physical", "drug-cards", "differential", "anatomy-labels", "lab-fishbones", "rotation-log",
@@ -32,7 +32,7 @@ internal object PaperTemplates {
     )
 
     /** The line icons that stand in for headings. */
-    private enum class Glyph { Plus, Minus, Check, Cross, Idea, Warning, Arrow, Clock, Person, Calendar, Target, Key, Sun, Wind, Eye, Smile, Neutral, Frown, Bubble, Device, Home, Scales, Heart, Bug, Pencil }
+    private enum class Glyph { Plus, Minus, Check, Cross, Idea, Warning, Arrow, Clock, Person, Calendar, Target, Key, Sun, Wind, Eye, Smile, Neutral, Frown, Bubble, Device, Home, Scales, Heart, Bug, Pencil, Bell, Basket }
 
     /** [paint] is the renderer's paint, set to the rule colour and width; [rule] is that colour. */
     fun draw(canvas: PageCanvas, template: String, w: Float, h: Float, dark: Boolean, paint: PagePaint, rule: Int, paper: String = ""): Boolean {
@@ -46,6 +46,7 @@ internal object PaperTemplates {
                 "class-schedule" -> classSchedule()
                 "yearly" -> yearly()
                 "task-planner" -> taskPlanner()
+                "day-plan" -> dayPlan()
                 "time-matrix" -> timeMatrix()
                 "legal-ruled" -> legalRuled()
                 "essay" -> essay()
@@ -237,6 +238,26 @@ internal object PaperTemplates {
                 box(left + w * .02f, y + (rowH - side) / 2f, left + w * .02f + side, y + (rowH + side) / 2f, strong)
                 circle((done + right) / 2f, y + rowH / 2f, side * .5f)
             }
+        }
+
+        /** One day on one page: what to do with what matters most, notes, what to buy and what not to forget. The list comes first, so it is there where only the top of the page shows. */
+        fun dayPlan() {
+            val top = h * .045f; val bottom = h * .95f; val gap = w * .035f; val icon = w * .015f
+            val middle = left + (right - left) * .53f; val second = middle + gap; val head = h * .035f
+            fun title(kind: Glyph, x: Float, y: Float) = glyph(kind, x + icon, y + head * .4f, icon)
+            title(Glyph.Check, left, top)
+            val listTop = top + head; val listEnd = h * .69f; val rows = 12; val row = (listEnd - listTop) / rows
+            box(left, listTop, middle, listEnd, strong)
+            for (i in 0 until rows) {
+                val y = listTop + row * (i + .5f)
+                circle(left + w * .035f, y, min(row * .3f, w * .017f), strong)
+                if (i > 0) dashed(w * .004f) { line(left + w * .015f, listTop + row * i, middle - w * .015f, listTop + row * i) }
+            }
+            title(Glyph.Basket, left, listEnd + h * .02f); box(left, listEnd + h * .02f + head, middle, bottom, strong)
+            title(Glyph.Target, second, top); box(second, listTop, right, h * .25f, strong)
+            title(Glyph.Pencil, second, h * .27f)
+            ruledLines(second, right, h * .27f + head + h * .025f, h * .605f, h * .036f)
+            title(Glyph.Bell, second, h * .62f); box(second, h * .62f + head, right, bottom, strong)
         }
 
         fun timeMatrix() {
@@ -580,6 +601,8 @@ internal object PaperTemplates {
                         else -> l(-.35f, .35f, .35f, .35f)
                     }
                 }
+                Glyph.Bell -> { poly(false, -.75f, .5f, -.5f, .2f, -.5f, -.25f); arc(-.5f, -.75f, .5f, .25f, 180f, 180f); poly(false, .5f, -.25f, .5f, .2f, .75f, .5f, -.75f, .5f); arc(-.22f, .5f, .22f, .9f, 0f, 180f) }
+                Glyph.Basket -> { poly(true, -.85f, -.15f, .85f, -.15f, .6f, .75f, -.6f, .75f); l(-.5f, -.15f, -.15f, -.75f); l(.5f, -.15f, .15f, -.75f); l(-.2f, .12f, -.2f, .48f); l(.2f, .12f, .2f, .48f) }
                 Glyph.Bubble -> { rr(-.85f, -.7f, .85f, .38f, .3f); poly(false, -.35f, .38f, -.55f, .82f, .05f, .38f) }
                 Glyph.Device -> { rr(-.45f, -.85f, .45f, .85f, .15f); l(-.12f, .6f, .12f, .6f) }
                 Glyph.Home -> { poly(false, -.9f, -.05f, 0f, -.85f, .9f, -.05f); poly(false, -.6f, -.3f, -.6f, .8f, .6f, .8f, .6f, -.3f) }

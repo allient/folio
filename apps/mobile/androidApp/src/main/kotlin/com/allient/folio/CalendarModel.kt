@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.allient.folio.home.CalendarHost
 import com.allient.folio.home.CalendarWords
+import com.allient.folio.home.WEEK_OF_DEVICE
 import com.allient.folio.home.OutsideHost
 import com.allient.folio.reader.ReaderDocument
 import kotlinx.coroutines.Dispatchers
@@ -30,25 +31,25 @@ import java.util.Locale
 import java.util.TimeZone
 
 private const val DAY_MILLIS = 86_400_000L
+private const val WEEK_START = "week-start"
 
-/** Dates and times in [locale]. The week begins where the device's region begins it, whatever language Folio speaks. */
-internal fun calendarWords(context: Context, locale: Locale = Locale.getDefault()): CalendarWords {
+/** Dates and times in [locale]. The week begins on [weekStart], or where the device's region begins it, whatever language Folio speaks. */
+internal fun calendarWords(context: Context, locale: Locale = Locale.getDefault(), weekStart: Int = WEEK_OF_DEVICE): CalendarWords {
     // Days are UTC midnights here, so no time zone can move one.
     fun format(pattern: String) = SimpleDateFormat(pattern, locale).apply { timeZone = TimeZone.getTimeZone("UTC") }
     fun best(skeleton: String) = format(DateFormat.getBestDateTimePattern(locale, skeleton))
     fun SimpleDateFormat.of(day: Int) = format(Date(day * DAY_MILLIS)).replaceFirstChar { it.titlecase(locale) }
     val clock24 = DateFormat.is24HourFormat(context)
-    val month = format("LLLL"); val weekday = format("ccc"); val monthYear = best("yMMMM"); val fullDay = best("EEEEdMMMM"); val shortDay = best("yMMMd"); val time = best(if (clock24) "Hm" else "hm")
-    val range = android.icu.text.DateIntervalFormat.getInstance("yMMMd", locale).apply { timeZone = android.icu.util.TimeZone.getTimeZone("UTC") }
+    val month = format("LLLL"); val weekday = format("ccc"); val weekdayName = format("cccc"); val monthYear = best("yMMMM"); val fullDay = best("EEEEdMMMM"); val shortDay = best("yMMMd"); val time = best(if (clock24) "Hm" else "hm")
     val region = android.content.res.Resources.getSystem().configuration.locales[0]
     return CalendarWords(
-        firstWeekday = (java.util.Calendar.getInstance(region).firstDayOfWeek + 5) % 7, clock24 = clock24,
+        firstWeekday = if (weekStart in 0..6) weekStart else (java.util.Calendar.getInstance(region).firstDayOfWeek + 5) % 7, clock24 = clock24,
         month = { month.of(CalendarDays.of(2027, it, 1)) },
         // 4 January 2027 is a Monday.
         weekday = { weekday.of(CalendarDays.of(2027, 1, 4) + it) },
+        weekdayName = { weekdayName.of(CalendarDays.of(2027, 1, 4) + it) },
         monthYear = { year, number -> monthYear.of(CalendarDays.of(year, number, 1)) },
         fullDay = { fullDay.of(it) }, shortDay = { shortDay.of(it) },
-        range = { from, to -> range.format(android.icu.util.DateInterval(from * DAY_MILLIS, to * DAY_MILLIS)) },
         time = { time.format(Date(it * 60_000L)) },
     )
 }
@@ -101,17 +102,19 @@ internal fun rememberCalendarHost(repository: NotebookViewModel, books: List<Rea
             onShow = outside::showCalendar, onAdd = outside::add, onRemove = outside::remove, onRefresh = { outside.refresh(now = true) }, onSeen = { outside.refresh() }, visit = resumed)
     }
     val locale = LocalConfiguration.current.locales[0]
-    val words = remember(resources, locale) { calendarWords(context, locale) }
+    val settings = remember { context.getSharedPreferences("calendar", Context.MODE_PRIVATE) }
+    var weekStart by remember { mutableStateOf(settings.getInt(WEEK_START, WEEK_OF_DEVICE)) }
+    val words = remember(resources, locale, weekStart) { calendarWords(context, locale, weekStart) }
     fun title(year: Int) = resources.getString(R.string.calendar_notebook, year.toString())
     return CalendarHost(today, events, pages, words,
         onSave = { event ->
             if (events.none { it.id == event.id }) AppAnalytics.event("calendar_event_added")
-            repository.saveNotes(CalendarNotes.save(repository.notebooks, event, ::title))
+            repository.saveNotes(CalendarNotes.save(repository.notebooks, event, ::title, NotebookPage(template = memoPaper(settings))))
             if (event.remind >= 0 && !allowed && Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
         },
         onDelete = { id -> repository.saveNotes(CalendarNotes.delete(repository.notebooks, id)) },
         onWrite = { day ->
-            val (notes, notebookId, pageId) = CalendarNotes.openDay(repository.notebooks, day, ::title)
+            val (notes, notebookId, pageId) = CalendarNotes.openDay(repository.notebooks, day, ::title, NotebookPage(template = memoPaper(settings)))
             if (notes !== repository.notebooks) repository.saveNotes(notes)
             onOpen(notebookId, pageId)
         },
@@ -122,5 +125,6 @@ internal fun rememberCalendarHost(repository: NotebookViewModel, books: List<Rea
         blocked = !allowed, onOpenSettings = { openNotificationSettings(context) }, asked = asked, onAskedShown = onAskedShown,
         notes = worked, books = readBooks, onOpenBook = onBook,
         clock = { at -> words.time(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).let { it.hour * 60 + it.minute }) },
-        memo = { day, modifier -> DayMemo(repository, day, modifier, ::title) { id, page -> onOpen(id, page) } }, outside = outsideHost)
+        memo = { day, modifier -> DayMemo(repository, day, modifier, ::title) { id, page -> onOpen(id, page) } }, outside = outsideHost,
+        weekStart = weekStart, onWeekStart = { weekStart = it; settings.edit().putInt(WEEK_START, it).apply() })
 }

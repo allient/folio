@@ -60,12 +60,18 @@ private enum class CalendarService(val label: String, val address: String) {
 }
 
 @Composable
-internal fun OutsideCalendarsWindow(host: OutsideHost, updated: (Long) -> String, onDismiss: () -> Unit) {
+internal fun OutsideCalendarsWindow(host: OutsideHost, calendar: CalendarHost, onDismiss: () -> Unit) {
     var adding by rememberSaveable { mutableStateOf(false) }
     if (adding) { AddAccountWindow(host) { adding = false }; return }
     HomeWindow(stringResource(Res.string.calendars_title), "calendars", onDismiss) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
-            Text(stringResource(Res.string.calendars_read_only), fontSize = 15.sp, lineHeight = 21.sp, color = FolioColors.Muted)
+            PreferenceGroup(stringResource(Res.string.nav_calendar)) {
+                PreferenceRow(stringResource(Res.string.calendar_week_start)) {
+                    val days = listOf(WEEK_OF_DEVICE to stringResource(Res.string.theme_system)) + listOf(6, 5, 0).map { it to calendar.words.weekdayName(it) }
+                    PreferenceSelect(days, calendar.weekStart, "calendar-week-start", "week-start", onSelect = calendar.onWeekStart)
+                }
+            }
+            Text(stringResource(Res.string.calendars_read_only), Modifier.padding(top = 24.dp), fontSize = 15.sp, lineHeight = 21.sp, color = FolioColors.Muted)
             PreferenceGroup(stringResource(Res.string.calendars_device)) {
                 PreferenceRow(stringResource(Res.string.calendars_device_show), stringResource(if (host.blocked) Res.string.calendars_blocked else if (host.device && host.deviceCalendars.isEmpty()) Res.string.calendars_device_empty else Res.string.calendars_device_detail),
                     Modifier.toggleable(host.device && !host.blocked, role = Role.Switch) { host.onDevice(it) }.testTag("calendars-device"),
@@ -77,7 +83,7 @@ internal fun OutsideCalendarsWindow(host: OutsideHost, updated: (Long) -> String
                     account.calendars.forEachIndexed { index, calendar -> CalendarRow(calendar, host.onShow, index > 0) }
                     if (account.calendars.isNotEmpty()) PreferenceDivider()
                     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(when { host.reading -> stringResource(Res.string.calendars_reading); account.problem != null -> problemText(account.problem); else -> stringResource(Res.string.calendars_updated, updated(account.updated)) },
+                        Text(when { host.reading -> stringResource(Res.string.calendars_reading); account.problem != null -> problemText(account.problem); else -> stringResource(Res.string.calendars_updated, calendar.clock(account.updated)) },
                             Modifier.weight(1f).padding(vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, fontSize = 13.sp, lineHeight = 18.sp, color = if (account.problem != null && !host.reading) FolioColors.Danger else FolioColors.Muted)
                         TextButton({ host.onRemove(account.id) }, Modifier.heightIn(min = 48.dp).testTag("calendars-remove")) { Text(stringResource(Res.string.calendars_remove), color = FolioColors.Danger) }
                     }
