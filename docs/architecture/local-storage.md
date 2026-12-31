@@ -51,7 +51,7 @@ All three are fields inside existing JSON payloads, so no SQLite schema migratio
 
 ### Smart backups
 
-Smart backups (Settings → Smart backups) copy the whole library to a folder the user picks through the Storage Access Framework. No storage permission and no network are used. Implementation: `LocalBackup.kt`.
+Smart backups (Settings → Smart backups) copy the whole library to a folder the user picks through the Storage Access Framework. The folder may be on the device or belong to a cloud app such as Google Drive, which then does the uploading; the picker always opens on the device (`LocalBackupStore.initialFolder`), with the other places in its ☰ menu. Folio itself uses no storage permission and no network. Implementation: `LocalBackup.kt`.
 
 **When a backup runs.** A WorkManager one-time job, unique name `folio-local-backup-change`:
 

@@ -317,7 +317,7 @@
     <string name="main_library_restored">Bibliothèque restaurée</string>
     <string name="main_reading_library">Lecture de la bibliothèque</string>
     <string name="main_smart_backup_title">Activer les sauvegardes intelligentes</string>
-    <string name="main_smart_backup_intro">Folio copiera toute votre bibliothèque dans un dossier de cet appareil après vos modifications, quand vous quittez l\'application et toutes les quelques heures. Les anciennes copies sont éclaircies automatiquement.</string>
+    <string name="main_smart_backup_intro">Folio copiera toute votre bibliothèque dans un dossier de votre choix après vos modifications, quand vous quittez l\'application et toutes les quelques heures. Les anciennes copies sont éclaircies automatiquement.</string>
     <string name="main_smart_backup_step1">1. Touchez Choisir un dossier.</string>
     <string name="main_smart_backup_step2">2. Choisissez un dossier ou créez-en un, par exemple Documents/Folio.</string>
     <string name="main_smart_backup_step3">3. Touchez Utiliser ce dossier, puis Autoriser.</string>

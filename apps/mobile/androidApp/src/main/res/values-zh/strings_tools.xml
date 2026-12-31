@@ -317,7 +317,7 @@
     <string name="main_library_restored">资料库已恢复</string>
     <string name="main_reading_library">正在读取资料库</string>
     <string name="main_smart_backup_title">开启智能备份</string>
-    <string name="main_smart_backup_intro">在你编辑后、离开应用时以及每隔几小时，Folio 都会将整个资料库复制到本设备上的一个文件夹中。较旧的副本会自动精简。</string>
+    <string name="main_smart_backup_intro">在你编辑后、离开应用时以及每隔几小时，Folio 都会将整个资料库复制到你选择的文件夹中。较旧的副本会自动精简。</string>
     <string name="main_smart_backup_step1">1. 点按“选择文件夹”。</string>
     <string name="main_smart_backup_step2">2. 选择一个文件夹，或新建一个，例如 Documents/Folio。</string>
     <string name="main_smart_backup_step3">3. 点按“使用此文件夹”，然后点按“允许”。</string>

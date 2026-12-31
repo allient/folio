@@ -173,10 +173,15 @@ internal class LocalBackupStore(context: Context, name: String = PREFERENCES) {
                 ?.let { BackupFolderName.Named(it) } ?: BackupFolderName.Selected
         }
         private val LEGACY_PLACEHOLDERS = setOf("Selected folder", "No folder selected", "Internal storage")
+        private const val DEVICE = "com.android.externalstorage.documents"
+        /**
+         * Where the folder picker opens: the folder in use, but only one on this device. Opened inside a folder of Google
+         * Drive the picker can hide the menu that leads elsewhere, so no other folder could be chosen.
+         */
         fun initialFolder(current: String?): Uri = current?.let { runCatching {
-            val tree = Uri.parse(it)
+            val tree = Uri.parse(it).takeIf { uri -> uri.authority == DEVICE } ?: return@runCatching null
             DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-        }.getOrNull() } ?: DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents")
+        }.getOrNull() } ?: DocumentsContract.buildDocumentUri(DEVICE, "primary:Documents")
     }
 }
 

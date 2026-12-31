@@ -317,7 +317,7 @@
     <string name="main_library_restored">Biblioteca restaurada</string>
     <string name="main_reading_library">Biblioteca de lectura</string>
     <string name="main_smart_backup_title">Activar Copias inteligentes</string>
-    <string name="main_smart_backup_intro">Folio copiará toda tu biblioteca a una carpeta de este dispositivo cuando edites, cuando salgas de la app y cada pocas horas. Las copias antiguas se van depurando automáticamente.</string>
+    <string name="main_smart_backup_intro">Folio copiará toda tu biblioteca a la carpeta que elijas cuando edites, cuando salgas de la app y cada pocas horas. Las copias antiguas se van depurando automáticamente.</string>
     <string name="main_smart_backup_step1">1. Toca Elegir carpeta.</string>
     <string name="main_smart_backup_step2">2. Elige una carpeta o crea una, como Documents/Folio.</string>
     <string name="main_smart_backup_step3">3. Toca Usar esta carpeta y luego Permitir.</string>

@@ -65,6 +65,14 @@ class LocalBackupTest {
     private fun utc(text: String): Long = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).apply { timeZone = utc }.parse(text)!!.time
     private fun version(text: String) = BackupVersion(text, "Folio-Backup-$text.knotes", utc(text), 1000)
 
+    @Test fun thePickerOpensOnlyInAFolderOfThisDevice() {
+        val documents = "content://com.android.externalstorage.documents/document/primary%3ADocuments"
+        assertEquals("A Drive folder is left", documents, LocalBackupStore.initialFolder("content://com.google.android.apps.docs.storage/tree/acc%3D2%3Bdoc%3Dencoded%3Dabc").toString())
+        assertEquals(documents, LocalBackupStore.initialFolder(null).toString())
+        val used = LocalBackupStore.initialFolder("content://com.android.externalstorage.documents/tree/primary%3ANotes%2FFolio")
+        assertEquals("primary:Notes/Folio", android.provider.DocumentsContract.getDocumentId(used))
+    }
+
     @Test
     fun aSmallLimitKeepsTheNewestAndTheLatestOfEarlierDays() {
         val utc = TimeZone.getTimeZone("UTC")

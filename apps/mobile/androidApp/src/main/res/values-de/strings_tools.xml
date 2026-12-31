@@ -317,7 +317,7 @@
     <string name="main_library_restored">Bibliothek wiederhergestellt</string>
     <string name="main_reading_library">Bibliothek wird gelesen</string>
     <string name="main_smart_backup_title">Intelligente Sicherungen aktivieren</string>
-    <string name="main_smart_backup_intro">Folio kopiert deine gesamte Bibliothek in einen Ordner auf diesem Gerät, nachdem du etwas bearbeitet hast, wenn du die App verlässt und alle paar Stunden. Ältere Kopien werden automatisch ausgedünnt.</string>
+    <string name="main_smart_backup_intro">Folio kopiert deine gesamte Bibliothek in einen Ordner deiner Wahl, nachdem du etwas bearbeitet hast, wenn du die App verlässt und alle paar Stunden. Ältere Kopien werden automatisch ausgedünnt.</string>
     <string name="main_smart_backup_step1">1. Tippe auf „Ordner wählen“.</string>
     <string name="main_smart_backup_step2">2. Wähle einen Ordner oder erstelle einen, zum Beispiel Documents/Folio.</string>
     <string name="main_smart_backup_step3">3. Tippe auf „Diesen Ordner verwenden“ und dann auf „Zulassen“.</string>

@@ -317,7 +317,7 @@
     <string name="main_library_restored">Kitaplık geri yüklendi</string>
     <string name="main_reading_library">Okuma kitaplığı</string>
     <string name="main_smart_backup_title">Akıllı yedeklemeyi açın</string>
-    <string name="main_smart_backup_intro">Folio, düzenleme yaptıktan sonra, uygulamadan çıktığınızda ve birkaç saatte bir tüm kitaplığınızı bu cihazdaki bir klasöre kopyalar. Eski kopyalar otomatik olarak seyreltilir.</string>
+    <string name="main_smart_backup_intro">Folio, düzenleme yaptıktan sonra, uygulamadan çıktığınızda ve birkaç saatte bir tüm kitaplığınızı seçtiğiniz bir klasöre kopyalar. Eski kopyalar otomatik olarak seyreltilir.</string>
     <string name="main_smart_backup_step1">1. Klasör seç düğmesine dokunun.</string>
     <string name="main_smart_backup_step2">2. Bir klasör seçin veya Documents/Folio gibi bir klasör oluşturun.</string>
     <string name="main_smart_backup_step3">3. Bu klasörü kullan, ardından İzin ver düğmesine dokunun.</string>

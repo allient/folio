@@ -317,7 +317,7 @@
     <string name="main_library_restored">Library restored</string>
     <string name="main_reading_library">Reading library</string>
     <string name="main_smart_backup_title">Turn on Smart backups</string>
-    <string name="main_smart_backup_intro">Folio will copy your whole library to a folder on this device after you edit, when you leave the app, and every few hours. Older copies are thinned out automatically.</string>
+    <string name="main_smart_backup_intro">Folio will copy your whole library to a folder you choose after you edit, when you leave the app, and every few hours. Older copies are thinned out automatically.</string>
     <string name="main_smart_backup_step1">1. Tap Choose folder.</string>
     <string name="main_smart_backup_step2">2. Pick a folder, or create one such as Documents/Folio.</string>
     <string name="main_smart_backup_step3">3. Tap Use this folder, then Allow.</string>

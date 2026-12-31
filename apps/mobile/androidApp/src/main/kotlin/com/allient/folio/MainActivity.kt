@@ -273,7 +273,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     }
     val changeLock = rememberAppLockChange { homePreferences = homeStore.read() }
     val chooseSyncFolder = rememberLauncherForActivityResult(LocalFolder) { uri -> if (uri != null) folderSync.chooseFolder(uri) }
-    val chooseBackupFolder = rememberLauncherForActivityResult(LocalFolder) { uri ->
+    val chooseBackupFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) backup.chooseFolder(uri, enableAfterFolderChoice)
     }
     val saveLibraryBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
@@ -823,7 +823,7 @@ private fun backupStatus(resources: Resources, lastBackup: Long, versions: List<
     else resources.getQuantityString(R.plurals.main_last_backup_versions, versions.size, time, versions.size, formatBackupSize(resources, versions.sumOf { it.size }))
 }
 
-/** The system's folder picker, for folders on this device. */
+/** The system's folder picker, for folders on this device only: Syncthing has to see the files. Backups may go to a cloud folder. */
 private object LocalFolder : ActivityResultContracts.OpenDocumentTree() {
     override fun createIntent(context: android.content.Context, input: Uri?): android.content.Intent =
         super.createIntent(context, input).putExtra(android.content.Intent.EXTRA_LOCAL_ONLY, true)

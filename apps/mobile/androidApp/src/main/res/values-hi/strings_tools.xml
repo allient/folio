@@ -317,7 +317,7 @@
     <string name="main_library_restored">लाइब्रेरी रीस्टोर हो गई</string>
     <string name="main_reading_library">लाइब्रेरी पढ़ी जा रही है</string>
     <string name="main_smart_backup_title">स्मार्ट बैकअप चालू करें</string>
-    <string name="main_smart_backup_intro">आपके बदलाव करने के बाद, ऐप छोड़ने पर, और हर कुछ घंटों में Folio आपकी पूरी लाइब्रेरी को इस डिवाइस के एक फ़ोल्डर में कॉपी करेगा। पुरानी कॉपियां अपने-आप कम की जाती हैं।</string>
+    <string name="main_smart_backup_intro">आपके बदलाव करने के बाद, ऐप छोड़ने पर, और हर कुछ घंटों में Folio आपकी पूरी लाइब्रेरी को आपके चुने हुए फ़ोल्डर में कॉपी करेगा। पुरानी कॉपियां अपने-आप कम की जाती हैं।</string>
     <string name="main_smart_backup_step1">1. फ़ोल्डर चुनें पर टैप करें।</string>
     <string name="main_smart_backup_step2">2. कोई फ़ोल्डर चुनें, या Documents/Folio जैसा एक नया बनाएं।</string>
     <string name="main_smart_backup_step3">3. इस फ़ोल्डर का इस्तेमाल करें पर टैप करें, फिर अनुमति दें।</string>
