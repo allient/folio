@@ -69,24 +69,19 @@ internal fun withMemo(notebooks: List<Notebook>, day: Int, blank: NotebookPage, 
  * pens of the bar, the eraser and undo. The notebook has everything else. A finger that does not write scrolls it.
  */
 @Composable
-internal fun DayMemo(repository: NotebookViewModel, day: Int, modifier: Modifier, title: (Int) -> String, onOpen: (notebookId: String, pageId: String) -> Unit) {
-    // The pen in use stays when another day is chosen.
-    var penId by rememberSaveable { mutableStateOf("") }
-    key(day) { MemoPage(repository, day, modifier, title, onOpen, penId) { penId = it } }
+internal fun DayMemo(repository: NotebookViewModel, day: Int, hand: CalendarPen, modifier: Modifier, title: (Int) -> String, onOpen: (notebookId: String, pageId: String) -> Unit) {
+    key(day) { MemoPage(repository, day, hand, modifier, title, onOpen) }
 }
 
 @Composable
-private fun MemoPage(repository: NotebookViewModel, day: Int, modifier: Modifier, title: (Int) -> String, onOpen: (notebookId: String, pageId: String) -> Unit, penId: String, onPen: (String) -> Unit) {
+private fun MemoPage(repository: NotebookViewModel, day: Int, hand: CalendarPen, modifier: Modifier, title: (Int) -> String, onOpen: (notebookId: String, pageId: String) -> Unit) {
     val context = LocalContext.current
     val preferences = remember { context.getSharedPreferences("editor", Context.MODE_PRIVATE) }
-    val pens = remember { BrushPresetStore(preferences).load().let { it.presets.ifEmpty { it.options.take(1) } } }
-    val pen = pens.firstOrNull { it.presetId == penId } ?: pens.first()
+    val pens = hand.pens; val pen = hand.pen
     val settings = remember { MemoInput(preferences) }
     var fingers by remember { mutableStateOf(FingerDrawing.read(preferences)) }
-    var erasing by remember { mutableStateOf(false) }
+    val erasing = hand.erasing
     var canvas by remember { mutableStateOf<InkCanvasView?>(null) }
-    // The strokes before each change made here, for Undo.
-    val steps = remember { mutableStateListOf<List<InkStroke>>() }
     val calendar = remember { context.getSharedPreferences("calendar", Context.MODE_PRIVATE) }
     var paper by remember { mutableStateOf(memoPaper(calendar)) }
     val blank = remember(paper) { NotebookPage(template = paper) }
@@ -99,9 +94,9 @@ private fun MemoPage(repository: NotebookViewModel, day: Int, modifier: Modifier
         if (next !== notes) repository.saveNotes(next)
     }
     fun write(strokes: List<InkStroke>) = save { now ->
-        if (now.strokes == strokes) now else { steps += now.strokes; if (steps.size > 50) steps.removeAt(0); now.copy(strokes = strokes) }
+        if (now.strokes == strokes) now else { val before = now.strokes; hand.step(day) { save { it.copy(strokes = before) } }; now.copy(strokes = strokes) }
     }
-    fun undo() { canvas?.flushInput(); steps.removeLastOrNull()?.let { before -> save { it.copy(strokes = before) } } }
+    fun undo() { canvas?.flushInput(); hand.undo(day) }
 
     val round = RoundedCornerShape(20.dp)
     Column(modifier.clip(round).background(FolioColors.Surface).border(1.dp, FolioColors.Hairline, round).testTag("calendar-memo")) {
@@ -113,10 +108,10 @@ private fun MemoPage(repository: NotebookViewModel, day: Int, modifier: Modifier
             if (named) Text(stringResource(R.string.calendar_memo), Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             shown.forEachIndexed { index, one ->
                 val used = !erasing && one == pen
-                StandingPen(one.name, Color(one.color), used, modifier = Modifier.testTag("memo-pen-$index").clickable(interactionSource = null, indication = null, role = Role.Button) { erasing = false; onPen(one.presetId) }
+                StandingPen(one.name, Color(one.color), used, modifier = Modifier.testTag("memo-pen-$index").clickable(interactionSource = null, indication = null, role = Role.Button) { hand.erasing = false; hand.penId = one.presetId }
                     .semantics { contentDescription = one.label; selected = used }, first = index == 0, last = index == shown.lastIndex)
             }
-            BarEraser(erasing, "memo-eraser") { erasing = !erasing }
+            BarEraser(erasing, "memo-eraser") { hand.erasing = !erasing }
             if (!named) Spacer(Modifier.weight(1f))
             // What the page is printed with. The choice also goes for the days that have no page yet.
             Box {
@@ -132,7 +127,7 @@ private fun MemoPage(repository: NotebookViewModel, day: Int, modifier: Modifier
                     }
                 }
             }
-            InkToolButton(InkIcon.Undo, stringResource(R.string.editor_undo), ::undo, enabled = steps.isNotEmpty(), buttonSize = 48.dp, tint = if (steps.isEmpty()) FolioColors.Muted.copy(alpha = .5f) else ChromeInk, tag = "memo-undo")
+            InkToolButton(InkIcon.Undo, stringResource(R.string.editor_undo), ::undo, enabled = hand.canUndo(day), buttonSize = 48.dp, tint = if (!hand.canUndo(day)) FolioColors.Muted.copy(alpha = .5f) else ChromeInk, tag = "memo-undo")
             // The way to the whole page is the one filled button of the bar.
             val whole = stringResource(R.string.calendar_memo_open)
             FilledTonalIconButton({
@@ -157,7 +152,7 @@ private fun MemoPage(repository: NotebookViewModel, day: Int, modifier: Modifier
                     view.onObjectsChanged = { texts, images -> save { it.copy(texts = texts, images = images) } }
                     view.onBlocksChanged = { blocks, strokes, texts, images -> save { it.copy(blocks = blocks, strokes = strokes, texts = texts, images = images) } }
                     view.onPenDown = { if (FingerDrawing.penUsed(preferences)) { fingers = false; Toast.makeText(context, R.string.pen_detected_finger_writing_off, Toast.LENGTH_LONG).show() } }
-                    view.onPenButton = { when (it) { PenClickAction.SwitchEraser, PenClickAction.PreviousTool -> { view.flushInput(); erasing = !erasing }; PenClickAction.Undo -> undo(); else -> Unit } }
+                    view.onPenButton = { when (it) { PenClickAction.SwitchEraser, PenClickAction.PreviousTool -> { view.flushInput(); hand.erasing = !hand.erasing }; PenClickAction.Undo -> undo(); else -> Unit } }
                     if (!view.hasPendingEdits) { view.texts = page.texts; view.images = page.images; view.blocks = page.blocks; view.strokes = page.strokes }
                 },
                 modifier = Modifier.fillMaxWidth().weight(1f).clipToBounds().background(Color(PagePaper.argb(page.paperColor))).testTag("calendar-memo-page"))
@@ -173,7 +168,7 @@ private val MEMO_PAPERS = listOf("blank", "todo", "day-plan")
 internal fun memoPaper(calendar: SharedPreferences): String = calendar.getString("memo-paper", null)?.takeIf { it in MEMO_PAPERS } ?: "blank"
 
 /** How the person's pen writes, as set for the notebooks. */
-private class MemoInput(private val preferences: SharedPreferences) {
+internal class MemoInput(private val preferences: SharedPreferences) {
     fun apply(view: InkCanvasView) {
         view.mode = CanvasMode.Write
         view.threshold = preferences.getFloat("threshold", defaultPressureProfile.threshold)

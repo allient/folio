@@ -19,7 +19,7 @@ object LegacyNotebookJson {
 
     /** Not of the old writer: the calendar came later, and its fields are written only when set. */
     private fun writeEvent(event: CalendarEvent): JSONObject = JSONObject().put("id", event.id).put("day", event.day).put("title", event.title)
-        .apply { if (event.minute >= 0) put("minute", event.minute); if (event.remind >= 0) put("remind", event.remind); if (event.repeat.isNotEmpty()) put("repeat", event.repeat); if (event.edited > 0) put("edited", event.edited); if (event.todo) put("todo", true); if (event.done) put("doneOn", event.doneOn) }
+        .apply { if (event.minute >= 0) put("minute", event.minute); if (event.remind >= 0) put("remind", event.remind); if (event.repeat.isNotEmpty()) put("repeat", event.repeat); if (event.edited > 0) put("edited", event.edited); if (event.todo) put("todo", true); if (event.done) put("doneOn", event.doneOn); if (event.length > 0) put("length", event.length) }
 
     private fun writeNote(note: Notebook): JSONObject = JSONObject()
         .put("id", note.id).put("title", note.title).put("updatedAt", note.updatedAt)

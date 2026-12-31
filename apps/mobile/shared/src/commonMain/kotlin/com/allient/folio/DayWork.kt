@@ -1,7 +1,23 @@
 package com.allient.folio
 
-/** Page [pageId] of a note was worked on, last at [at] (milliseconds since 1970). */
-data class NoteEdit(val noteId: String, val pageId: String, val at: Long)
+/** Page [pageId] of a note was worked on without a long pause, last at [at] and first at [from] (milliseconds since 1970). */
+data class NoteEdit(val noteId: String, val pageId: String, val at: Long, val from: Long = at)
+
+/** Some time spent on something, in milliseconds since 1970. */
+data class Stretch(val from: Long, val to: Long) {
+    companion object {
+        /** A pause as long as this ends a stretch of work. */
+        const val PAUSE = 15 * 60_000L
+
+        /** [all] in order, those with less than [PAUSE] between them as one. */
+        fun joined(all: List<Stretch>): List<Stretch> = ArrayList<Stretch>().apply {
+            for (next in all.sortedBy { it.from }) {
+                val last = lastOrNull()
+                if (last != null && next.from - last.to < PAUSE) this[lastIndex] = last.copy(to = maxOf(last.to, next.to)) else add(next)
+            }
+        }
+    }
+}
 
 /** A page worked on: which one of its note ([number], from 1). */
 data class WorkedPage(val pageId: String, val number: Int)
@@ -10,10 +26,12 @@ data class WorkedPage(val pageId: String, val number: Int)
  * A note worked on during a day: its [pages] of that day that still exist, in their order, the one it was left on ([pageId])
  * and when. No pages: only the note's own dates are known. [made]: the note is from that day.
  */
-data class DayNote(val noteId: String, val pageId: String, val title: String, val at: Long, val pages: List<WorkedPage> = emptyList(), val made: Boolean = false)
+data class DayNote(val noteId: String, val pageId: String, val title: String, val at: Long, val pages: List<WorkedPage> = emptyList(), val made: Boolean = false,
+    /** When it was worked on, as far as it is known. */
+    val times: List<Stretch> = listOf(Stretch(at, at)))
 
 /** A book read during a day: for how long and until when. */
-data class DayBook(val bookId: String, val title: String, val at: Long, val millis: Long)
+data class DayBook(val bookId: String, val title: String, val at: Long, val millis: Long, val times: List<Stretch> = listOf(Stretch(at - millis, at)))
 
 /** What was worked on each day, for the calendar. The days are the device's, so [dayOf] is asked for them. */
 object DayWork {
@@ -53,7 +71,7 @@ object DayWork {
             val last = pages.maxBy { it.at }
             val open = pages.filter { edit -> worked.any { it.pageId == edit.pageId } }.maxByOrNull { it.at }?.pageId
                 ?: (note.pages.firstOrNull { it.id == note.lastViewedPageId } ?: note.pages.firstOrNull())?.id ?: continue
-            days.getOrPut(day) { HashMap() }[id] = DayNote(id, open, note.title, last.at, worked)
+            days.getOrPut(day) { HashMap() }[id] = DayNote(id, open, note.title, last.at, worked, times = Stretch.joined(pages.map { Stretch(it.from, it.at) }))
         }
         for (note in shown.values) {
             val page = note.pages.firstOrNull { it.id == note.lastViewedPageId } ?: note.pages.firstOrNull() ?: continue

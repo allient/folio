@@ -70,4 +70,9 @@
     <string name="calendar_edit_todo">Aufgabe bearbeiten</string>
     <string name="calendar_year_memos">Alle Memos von %1$s</string>
     <string name="calendar_week_start">Die Woche beginnt am</string>
+    <string name="calendar_week">Woche</string>
+    <string name="calendar_planned">Geplant</string>
+    <string name="calendar_done">Erledigt</string>
+    <string name="calendar_ends">Endet</string>
+    <string name="calendar_no_end">Nicht festgelegt</string>
 </resources>

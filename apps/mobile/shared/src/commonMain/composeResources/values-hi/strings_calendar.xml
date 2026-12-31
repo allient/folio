@@ -70,4 +70,9 @@
     <string name="calendar_edit_todo">काम बदलें</string>
     <string name="calendar_year_memos">%1$s के सभी मेमो</string>
     <string name="calendar_week_start">सप्ताह की शुरुआत</string>
+    <string name="calendar_week">सप्ताह</string>
+    <string name="calendar_planned">तय</string>
+    <string name="calendar_done">किया हुआ</string>
+    <string name="calendar_ends">समाप्ति</string>
+    <string name="calendar_no_end">तय नहीं</string>
 </resources>

@@ -77,6 +77,7 @@ object NotebookJson {
                 if (event.edited > 0) json.field("edited", event.edited)
                 if (event.todo) json.field("todo", true)
                 if (event.done) json.field("doneOn", event.doneOn)
+                if (event.length > 0) json.field("length", event.length)
                 json.endObject()
             }
             json.endArray()

@@ -9,6 +9,9 @@ import android.graphics.DashPathEffect
 import android.graphics.Typeface
 import java.io.File
 
+/** No paper at all: the ink lies over what is under the view. Never stored with a page. */
+internal const val CLEAR_PAPER = "clear"
+
 /** One renderer for the editor, page thumbnails, PNG and PDF output. */
 internal object NotebookRenderer {
     private class Scratch {
@@ -26,7 +29,7 @@ internal object NotebookRenderer {
                  imageBitmaps: Map<String, android.graphics.Bitmap>? = null, drawBackground: Boolean = true, covers: Boolean = true) {
         val w = width.toFloat()
         val h = height.toFloat()
-        if (drawBackground && !page.template.startsWith("inf-")) { canvas.drawColor(PagePaper.argb(page.paperColor)); drawPageTemplate(AndroidPageCanvas(canvas), page.template, w, h, page.paperColor) }
+        if (drawBackground && page.template != CLEAR_PAPER && !page.template.startsWith("inf-")) { canvas.drawColor(PagePaper.argb(page.paperColor)); drawPageTemplate(AndroidPageCanvas(canvas), page.template, w, h, page.paperColor) }
         val scratch = local.get()!!
         for (layer in page.layers) {
             if (!layer.visible) continue

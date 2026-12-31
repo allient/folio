@@ -25,6 +25,8 @@ Tests: `./gradlew :shared:testAndroidHostTest`, device tests on emulator-5554 (p
 - S18 "dmake easier open full memo and all memeos in years notebook": a filled button for the whole page and one for the year's notebook.
 - S19 "allow change ... Start my week on": Sunday, Saturday, Monday or the device's.
 - S20 "our differentiations is this calendar app with handwriting and stylus support, we want to create a clutter-free handwriting calendar. consider thsi si our main approach": the pen comes first in every choice about this screen.
+- S21 "yes" to "Should I build writing with the pen directly on the days of the month next?": the pen writes on the squares of the month and the ink stays on its day; a finger still chooses a day and turns the month. The writing is a page of the year's notebook. A dot of the pen chooses the day.
+- S22 "also on calendar show week and daily pero que genere valor poder ver actifiades por horas": Week and Day again, by hours: what is planned at its time and until when, and what was really done then (notes worked on, books read). A tap on a free hour makes an event there; an event may have an end (assumption: optional).
 
 Design (assumptions): a day is an ordinary page with a date (`NotebookPage.day`) in a notebook of its year (`Notebook.calendar`); events
 belong to that notebook (`Notebook.events`), not to the page, so deleting a page never deletes a reminder. Backups, sync, search
@@ -44,6 +46,8 @@ without the day uses its last one. Reminders use an inexact alarm, so no new per
 - [x] T9 S13-S14: calendars from outside, read only (inline)
 - [x] T10 S15: an event as an exam day (inline)
 - [x] T11 S2, S16-S20: month aligned, tabs, to-dos, papers, year's memos, first weekday (inline)
+- [x] T12 S22: Week and Day by hours, with the end of an event and the hours of what was done (inline)
+- [x] T13 S21: the pen on the days of the month (inline)
 
 ## Log
 
@@ -71,3 +75,5 @@ without the day uses its last one. Reminders use an inexact alarm, so no new per
 - L11 (2026-12-31) "our differentiations is this calendar app with handwriting and stylus support, we want to create a clutter-free handwriting calendar. consider thsi si our main approach Differentiation & Popularity: Most Android calendars are keyboard-first, and most stylus apps are pure canvas/notebook tools. A clean, low-friction handwriting calendar fills a genuine gap and can attract organic word-of-mouth among tablet/stylus users."
 - T11 checks: shared host tests, Android unit tests, iOS and JVM compile, lint pass; device OK (33) format, reminders, edits, calendar. Looked at: tablet upright and sideways, phone width, light and dark. Not seen: a docked keyboard over the to-do line (the emulator shows only the small floating one). Risk: item 1 (two optional fields in the stored event), so one independent verifier.
 - Independent check of T11 (2026-12-31): one blocker, fixed: a late to-do ticked and unticked lost its due day (now `doneOn` keeps the day it was done and `day` stays). Also: a to-do ticked before Android delivered its alarm no longer rings, the notice about blocked notifications shows for to-dos too, and the year leaves out done ones.
+- L12 (2026-12-31) "yes. also on calendar show week and daily pero que genere valor poder ver actifiades por horas ...." (yes: to writing with the pen directly on the days of the month)
+- T12, T13 checks (2026-12-31): shared host and JVM tests, Android unit tests, desktop tests, iOS compile, lint pass; device OK (39) calendar, reminders, edits, format, reading, and `MonthPenTest` 3/3. Looked at with an injected stylus: writing, undo, eraser, restart, light and dark, tablet upright and sideways, phone width. Not tried: a real pen on a tablet. Risk: item 1 (optional `length` of an event, month sheets, version 2 of `note-edits.db`), so one independent verifier.

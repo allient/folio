@@ -13,16 +13,25 @@ import java.util.concurrent.Executors
 internal fun dayOf(millis: Long, zone: ZoneId = ZoneId.systemDefault()): Int = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate().toEpochDay().toInt()
 
 /**
- * Which pages were worked on each day, for the calendar: ids and times only, never a title or anything written. It stays on
+ * Which pages were worked on each day and when, for the calendar: ids and times only, never a title or anything written. It stays on
  * the device and is not in backups; a note says its own first and last day ([DayWork.notes]). A database of its own, as
  * [ReadingStatistics], so the library's needs no migration. Not on the main thread.
  */
 internal class NoteEdits(context: Context, name: String? = DATABASE) : Closeable {
-    private val helper = object : SQLiteOpenHelper(context, name, null, 1) {
+    private val helper = object : SQLiteOpenHelper(context, name, null, 2) {
         override fun onCreate(db: SQLiteDatabase) {
-            db.execSQL("CREATE TABLE edits (day INTEGER NOT NULL, note TEXT NOT NULL, page TEXT NOT NULL, first_at INTEGER NOT NULL, last_at INTEGER NOT NULL, PRIMARY KEY (day, note, page))")
+            // A row is one stretch of work on a page; after a pause there is another.
+            db.execSQL("CREATE TABLE stretches (day INTEGER NOT NULL, note TEXT NOT NULL, page TEXT NOT NULL, first_at INTEGER NOT NULL, last_at INTEGER NOT NULL)")
+            db.execSQL("CREATE INDEX stretches_page ON stretches(day, note, page)")
         }
-        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) { error("Unsupported edits database migration") }
+        override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+            if (oldVersion != 1) error("Unsupported edits database migration")
+            onCreate(db)
+            // Version 1 (never released) knew only the first and the last time of a day: with a pause between them they are two moments, not one long stretch.
+            db.execSQL("INSERT INTO stretches SELECT day, note, page, CASE WHEN last_at - first_at < ${Stretch.PAUSE} THEN first_at ELSE last_at END, last_at FROM edits")
+            db.execSQL("INSERT INTO stretches SELECT day, note, page, first_at, first_at FROM edits WHERE last_at - first_at >= ${Stretch.PAUSE}")
+            db.execSQL("DROP TABLE edits")
+        }
     }
 
     fun add(edits: List<NoteEdit>, zone: ZoneId = ZoneId.systemDefault()) {
@@ -30,10 +39,10 @@ internal class NoteEdits(context: Context, name: String? = DATABASE) : Closeable
         db.beginTransaction()
         try {
             for (edit in edits) {
-                val row = arrayOf<Any>(edit.at, edit.at, dayOf(edit.at, zone), edit.noteId, edit.pageId)
-                val known = db.compileStatement("UPDATE edits SET first_at = MIN(first_at, ?), last_at = MAX(last_at, ?) WHERE day = ? AND note = ? AND page = ?").use { it.bindAll(row); it.executeUpdateDelete() }
-                if (known == 0) db.insertOrThrow("edits", null, ContentValues().apply {
-                    put("day", dayOf(edit.at, zone)); put("note", edit.noteId); put("page", edit.pageId); put("first_at", edit.at); put("last_at", edit.at)
+                val row = arrayOf<Any>(edit.from, edit.at, dayOf(edit.at, zone), edit.noteId, edit.pageId, edit.at + Stretch.PAUSE, edit.from - Stretch.PAUSE)
+                val known = db.compileStatement("UPDATE stretches SET first_at = MIN(first_at, ?), last_at = MAX(last_at, ?) WHERE day = ? AND note = ? AND page = ? AND first_at < ? AND last_at > ?").use { it.bindAll(row); it.executeUpdateDelete() }
+                if (known == 0) db.insertOrThrow("stretches", null, ContentValues().apply {
+                    put("day", dayOf(edit.at, zone)); put("note", edit.noteId); put("page", edit.pageId); put("first_at", edit.from); put("last_at", edit.at)
                 })
             }
             db.setTransactionSuccessful()
@@ -44,8 +53,8 @@ internal class NoteEdits(context: Context, name: String? = DATABASE) : Closeable
         when (value) { is Long -> bindLong(index + 1, value); is Int -> bindLong(index + 1, value.toLong()); else -> bindString(index + 1, value.toString()) }
     }
 
-    fun all(): List<NoteEdit> = helper.readableDatabase.rawQuery("SELECT note, page, last_at FROM edits", null).use {
-        buildList { while (it.moveToNext()) add(NoteEdit(it.getString(0), it.getString(1), it.getLong(2))) }
+    fun all(): List<NoteEdit> = helper.readableDatabase.rawQuery("SELECT note, page, last_at, first_at FROM stretches", null).use {
+        buildList { while (it.moveToNext()) add(NoteEdit(it.getString(0), it.getString(1), it.getLong(2), it.getLong(3))) }
     }
 
     override fun close() = helper.close()

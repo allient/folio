@@ -74,7 +74,11 @@ data class CalendarEvent(
     val todo: Boolean = false,
     /** The day it was done, or -1. [day] stays when it was due, so a tick can be taken back. */
     val doneOn: Int = -1,
+    /** How many minutes it lasts, at most to the end of its day; 0: its end is not known. */
+    val length: Int = 0,
 ) {
+    /** The minute it ends at, or -1. */
+    val until get() = if (minute >= 0 && length > 0) minOf(minute + length, DayHours.MINUTES) else -1
     val done get() = doneOn >= 0
     val allDay get() = minute < 0
 
@@ -174,19 +178,27 @@ object CalendarNotes {
     /** [event] ticked [today], or not any more. */
     fun ticked(event: CalendarEvent, done: Boolean, today: Int): CalendarEvent = event.copy(doneOn = if (done) today else -1)
 
-    /** The calendar notebook of [year]: the oldest, if two devices made one each. */
-    fun of(notebooks: List<Notebook>, year: Int): Notebook? =
-        notebooks.filter { it.calendar == year && it.deletedAt == 0L }.minWithOrNull(OLDEST)
+    /** The calendar notebooks of [year], the oldest first: two devices can have made one each. */
+    fun calendars(notebooks: List<Notebook>, year: Int): List<Notebook> = notebooks.filter { it.calendar == year && it.deletedAt == 0L }.sortedWith(OLDEST)
+
+    /** The calendar notebook of [year] that is written in. */
+    fun of(notebooks: List<Notebook>, year: Int): Notebook? = calendars(notebooks, year).firstOrNull()
+
+    /** Where a page stands in its calendar: a month's sheet before the days of the month. */
+    private fun place(page: NotebookPage): Int = if (page.day > 0) page.day * 2 else MonthSheet.of(page.template)?.let { CalendarDays.of(it.year, it.month, 1) * 2 - 1 } ?: 0
+
+    /** [page] put in its place in the calendar of [year], made when there is none; and that calendar's id. */
+    internal fun add(notebooks: List<Notebook>, year: Int, page: NotebookPage, title: (Int) -> String): Pair<List<Notebook>, String> {
+        val book = of(notebooks, year) ?: return Notebook(title = title(year), calendar = year, pages = listOf(page)).let { listOf(it) + notebooks to it.id }
+        val at = book.pages.indexOfFirst { place(it) > place(page) }.let { if (it < 0) book.pages.size else it }
+        return notebooks.map { if (it.id == book.id) it.copy(updatedAt = nowMillis(), pages = it.pages.toMutableList().apply { add(at, page) }) else it } to book.id
+    }
 
     /** The day's own page, made when there is none: the notes to save and where it is. [title] names a new calendar notebook. */
     fun openDay(notebooks: List<Notebook>, day: Int, title: (Int) -> String, page: NotebookPage = NotebookPage()): Triple<List<Notebook>, String, String> {
         pages(notebooks)[day]?.firstOrNull { it.own }?.let { return Triple(notebooks, it.notebookId, it.pageId) }
-        val year = CalendarDays.date(day).year
         val added = page.copy(day = day)
-        val book = of(notebooks, year) ?: return Notebook(title = title(year), calendar = year, pages = listOf(added)).let { Triple(listOf(it) + notebooks, it.id, added.id) }
-        val at = book.pages.indexOfFirst { it.day > day }.let { if (it < 0) book.pages.size else it }
-        val changed = book.copy(updatedAt = nowMillis(), pages = book.pages.toMutableList().apply { add(at, added) })
-        return Triple(notebooks.map { if (it.id == book.id) changed else it }, book.id, added.id)
+        return add(notebooks, CalendarDays.date(day).year, added, title).let { (notes, book) -> Triple(notes, book, added.id) }
     }
 
     /** [event] added, or put in the place of the one with its id wherever that is. */

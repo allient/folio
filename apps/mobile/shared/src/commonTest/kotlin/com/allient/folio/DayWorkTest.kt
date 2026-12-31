@@ -34,7 +34,8 @@ class DayWorkTest {
     @Test fun aDayHasEachNoteOnceWithItsPagesAndTheLastFirst() {
         val days = DayWork.notes(listOf(NoteEdit("n", "p1", 12 * dayMillis + hour), NoteEdit("n", "p2", 12 * dayMillis + 3 * hour), NoteEdit("o", other.pages[0].id, 12 * dayMillis + 2 * hour), NoteEdit("gone", "x", 12 * dayMillis)),
             listOf(note, other), ::dayOf)
-        assertEquals(listOf(DayNote("n", "p2", "Physics", 12 * dayMillis + 3 * hour, listOf(WorkedPage("p1", 1), WorkedPage("p2", 2))), DayNote("o", other.pages[0].id, "Other", 12 * dayMillis + 2 * hour, listOf(WorkedPage(other.pages[0].id, 1)))), days[12])
+        assertEquals(listOf(DayNote("n", "p2", "Physics", 12 * dayMillis + 3 * hour, listOf(WorkedPage("p1", 1), WorkedPage("p2", 2)),
+            times = listOf(12 * dayMillis + hour, 12 * dayMillis + 3 * hour).map { Stretch(it, it) }), DayNote("o", other.pages[0].id, "Other", 12 * dayMillis + 2 * hour, listOf(WorkedPage(other.pages[0].id, 1)))), days[12])
         assertEquals(listOf("n", "o"), days.getValue(10).map { it.noteId }); assertTrue(days.getValue(10).all { it.made })
     }
 

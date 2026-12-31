@@ -70,4 +70,9 @@
     <string name="calendar_edit_todo">编辑待办</string>
     <string name="calendar_year_memos">%1$s 年的所有备忘</string>
     <string name="calendar_week_start">每周起始日</string>
+    <string name="calendar_week">周</string>
+    <string name="calendar_planned">计划</string>
+    <string name="calendar_done">已完成</string>
+    <string name="calendar_ends">结束时间</string>
+    <string name="calendar_no_end">未设置</string>
 </resources>

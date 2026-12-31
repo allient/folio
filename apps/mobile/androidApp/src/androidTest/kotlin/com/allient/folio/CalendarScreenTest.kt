@@ -246,19 +246,45 @@ class CalendarScreenTest {
         assertNotNull(find { it.text?.toString() == "Exam: Biology" }); assertNull("Asked once", asked)
     }
 
+    /** An instant of [day], for a person whose clock is that of 1970. */
+    private fun at(day: Int, hour: Int, minute: Int = 0) = (day * 1_440L + hour * 60 + minute) * 60_000
+
+    @Test fun aWeekAndADayShowWhatWasPlannedAndDoneByHours() {
+        notes = CalendarNotes.save(emptyList(), CalendarEvent("class", today, "Class", 9 * 60, length = 90), ::title)
+        worked = mapOf(today to listOf(DayNote("n", "p2", "Physics", at(today, 10, 40), times = listOf(Stretch(at(today, 9, 10), at(today, 10, 40))))))
+        read = mapOf(today + 1 to listOf(DayBook("b", "Moby Dick", at(today + 1, 10), 25 * 60_000L)))
+        calendar {
+            tap("segment-week"); await("seven days") { (today - 7..today + 7).count { tag("calendar-week-$it") != null } == 7 }
+            await("the class") { tag("calendar-block-class")?.contentDescription == "Class, 9:00 AM – 10:30 AM" }
+            assertEquals("Physics, 9:10 AM – 10:40 AM", tag("calendar-done-n")!!.contentDescription)
+            tap("calendar-done-b"); await("the book") { book == "b" }
+            tap("calendar-week-$today"); await("the day") { tag("calendar-heading")?.text?.toString() == "Wednesday, January 13" }
+            tap("calendar-done-n"); await("the note") { opened == "p2" }
+            // Planned on one side, done on the other.
+            assertTrue(Rect().also(tag("calendar-block-class")!!::getBoundsInScreen).right <= Rect().also(tag("calendar-done-n")!!::getBoundsInScreen).left)
+            tap("home-calendar-next"); await("the next day") { tag("calendar-heading")?.text?.toString() == "Thursday, January 14" }
+            // A free hour: under the first line of the plan.
+            tap("home-calendar-hours-add"); await("the window") { find { it.isEditable } != null && text("9:00 AM") != null && text("10:00 AM") != null }
+            find { it.isEditable }!!.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "Lab") })
+            await("the words") { text("Lab") != null }
+            text("Save")!!.let { node -> generateSequence(node) { it.parent }.first { it.isClickable }.performAction(AccessibilityNodeInfo.ACTION_CLICK) }
+            await("an hour of it") { events().any { it.title == "Lab" && it.day == today + 1 && it.minute == 540 && it.length == 60 } }
+        }
+    }
+
     @Test fun everyViewFitsATabletAndAPhoneInBothThemes() {
         val ink = NotebookPage(day = today, strokes = List(9) { row -> InkStroke("Pen", 0xFF1E2B28.toInt(), 2.4f, List(40) { InkPoint(.12f + it * .018f, .1f + row * .06f + .008f * kotlin.math.sin(it * 1.3f + row), .5f, it * 10L) }) })
         var all = listOf(Notebook(title = "Calendar 2027", calendar = 2027, pages = listOf(ink)), Notebook(title = "Physics", pages = listOf(ink.copy(id = "physics", day = today + 1))))
         for (event in listOf(CalendarEvent(day = today, title = "Dentist", minute = 9 * 60 + 30, remind = 60), CalendarEvent(day = today - 12, title = "Electricity bill", repeat = CalendarEvent.MONTH, remind = 1440),
-            CalendarEvent(day = today - 5, title = "Class", minute = 600, repeat = CalendarEvent.WEEK), CalendarEvent(day = today, title = "Lunch with everybody from the old office", minute = 13 * 60),
+            CalendarEvent(day = today - 5, title = "Class", minute = 600, repeat = CalendarEvent.WEEK, length = 90), CalendarEvent(day = today, title = "Lunch with everybody from the old office", minute = 13 * 60, length = 60),
             CalendarEvent(day = today, title = "Gym", minute = 18 * 60), CalendarEvent(day = today, title = "Call home", minute = 20 * 60))) all = CalendarNotes.save(all, event, ::title)
         notes = all
-        worked = listOf(-9, -6, -5, -1, 0, 1).associate { today + it to List(1 + (it + 9) % 4) { n -> DayNote(all[1].id, "physics", listOf("Physics", "Lab report", "Meeting notes", "Ideas")[n], 0, listOf(WorkedPage("physics", 1)), made = n == 1) } }
-        read = mapOf(today to listOf(DayBook("b", "Moby Dick", 0, 25 * 60_000L)), today - 5 to listOf(DayBook("b", "Moby Dick", 0, 25 * 60_000L)))
+        worked = listOf(-9, -6, -5, -1, 0, 1).associate { today + it to List(1 + (it + 9) % 4) { n -> DayNote(all[1].id, "physics", listOf("Physics", "Lab report", "Meeting notes", "Ideas")[n], 0, listOf(WorkedPage("physics", 1)), made = n == 1, times = listOf(Stretch(at(today + it, 9 + 2 * n), at(today + it, 9 + 2 * n, 50)))) } }
+        read = listOf(today, today - 5).associateWith { listOf(DayBook("b", "Moby Dick", at(it, 13), 25 * 60_000L)) }
         calendar {
             for ((name, wide, night) in listOf(Triple("tablet", null, false), Triple("phone", 360, false), Triple("phone-dark", 360, true), Triple("dark", null, true))) {
                 width = wide; dark = night; Thread.sleep(800)
-                for (view in listOf("year", "month")) {
+                for (view in listOf("year", "month", "week", "day")) {
                     tap("segment-$view")
                     await(view) { tag("calendar-heading") != null }
                     picture("$name-$view")
