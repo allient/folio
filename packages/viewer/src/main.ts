@@ -1,13 +1,15 @@
 import { Refused, Link } from './link';
 import { mark } from './art';
-import { languageButton } from './dialogs';
+import { languageButton, themeButton } from './dialogs';
 import { el } from './dom';
 import { show } from './show';
 import { language, say, type Strings } from './strings';
+import { startTheme } from './theme';
 
 const PORT = '8785';
 const app = document.getElementById('app')!;
 document.documentElement.lang = language;
+startTheme();
 
 /** The tablet serves this page itself when there is no internet; then its address is known, and the page is not to be trusted everywhere. */
 const fromTablet = location.protocol === 'http:' && /^[0-9.]+$/.test(location.hostname);
@@ -44,7 +46,7 @@ function start(problem?: keyof Strings, typed = fromTablet ? location.host : rem
 	} }, ...(fromTablet ? [field] : [el('label', { for: 'address' }, say.address), field]), el('button', { class: 'main', type: 'submit' }, say.connect));
 	field.hidden = fromTablet;
 	const speech = languageButton('', () => { start(problem, field.value); app.querySelector<HTMLElement>('.language')?.focus(); });
-	app.replaceChildren(el('div', { class: 'start' }, brand(), el('section', { class: 'card' }, el('h1', {}, say.title), ...(fromTablet ? [] : [el('p', {}, say.intro)]), status, form, ...warning()), speech));
+	app.replaceChildren(el('div', { class: 'start' }, brand(), el('section', { class: 'card' }, el('h1', {}, say.title), ...(fromTablet ? [] : [el('p', {}, say.intro)]), status, form, ...warning()), el('div', { class: 'looks' }, speech, themeButton(''))));
 	if (!fromTablet) field.focus();
 }
 

@@ -90,6 +90,8 @@ internal class DesktopState(private val workspace: Workspace, internal val kept:
     var kind by mutableStateOf(NoteKind.All)
     private var order by mutableStateOf(NoteSort.entries.firstOrNull { it.name == settings["sort"] } ?: NoteSort.Edited)
     var sort get() = order; set(value) { order = value; settings["sort"] = value.name }
+    private var look by mutableStateOf(DesktopTheme.of(settings["theme"]))
+    var theme get() = look; set(value) { look = value; settings["theme"] = value.id }
     private var rows by mutableStateOf(settings["view"] == "list")
     /** Rows instead of cards. */
     var asList get() = rows; set(value) { rows = value; settings["view"] = if (value) "list" else "grid" }

@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { addAs, above, between, branches, counted, fileName, foldersIn, itemsIn, nameParts, overall, sentName, sorted, tick, within, type Library, type Step } from "../src/model";
+import { addAs, above, between, branches, clothOf, inkOn, counted, fileName, foldersIn, itemsIn, nameParts, overall, sentName, sorted, tick, within, type Library, type Step } from "../src/model";
+import { isDark, themeOf } from '../src/theme';
 
 const list: Library = {
 	all: true, live: null, edit: true,
@@ -82,4 +83,16 @@ test('files count as one, and 100 % only when the tablet has them all', () => {
 test('Shift takes all from the last one', () => {
 	const order = ['a', 'b', 'c', 'd'];
 	expect([between(order, 'c', 'a'), between(order, 'a', 'c'), between(order, 'b'), between(order, 'b', 'gone')]).toEqual([['a', 'b', 'c'], ['a', 'b', 'c'], ['b'], ['b']]);
+});
+
+test('gives a spine the cloth of its folder, else its own', () => {
+	const colored = { ...list, folders: [{ ...list.folders[0], color: 'blue' }, { ...list.folders[1], color: '#112233' }, { ...list.folders[2], color: 'new one' }] };
+	expect(['a', 'b', 'c'].map((folder) => clothOf(colored, { id: 'n1', folder }))).toEqual(['#2c4a7c', '#112233', '#2f7a68']);
+	// The same as BookCloth.clothFor on the tablet.
+	expect(['a', 'heart', 'map'].map((id) => clothOf(list, { id, folder: null }))).toEqual(['#6b3f69', '#6b3f69', '#2c4a7c']);
+	expect([inkOn('#2c4a7c'), inkOn('#f6e7a0')]).toEqual(['#fff6e6', '#1e2b28']);
+});
+test('follows the computer until a theme is picked', () => {
+	expect([null, 'dark', 'light', 'odd'].map(themeOf)).toEqual(['system', 'dark', 'light', 'system']);
+	expect([isDark('system', true), isDark('system', false), isDark('light', true), isDark('dark', false)]).toEqual([true, false, false, true]);
 });

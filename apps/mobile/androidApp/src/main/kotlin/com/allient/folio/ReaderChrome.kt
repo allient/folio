@@ -153,7 +153,8 @@ internal fun ReaderContrastRow(label: String, value: Int, maximum: Int, kind: St
             .background(if (active) FolioColors.Well else Color.Transparent), contentAlignment = Alignment.Center) {
             icon(if (!enabled) ink.copy(alpha = .3f) else ink)
         }
-        Text(label, fontSize = 10.5.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        // A long name gets a little smaller before it is cut.
+        Text(label, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(8.5.sp, 10.5.sp, .25.sp), lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
             color = if (!enabled) ink.copy(alpha = .3f) else ink)
     }
@@ -248,12 +249,14 @@ internal fun readerBrushes(presets: List<BrushStyle>, selected: BrushStyle): Lis
 @Composable internal fun ReaderBarDivider() = ChromeDivider()
 
 /** One width for every button of the Display card, so its rows stand in columns: five of them fill the card. */
-internal val ReaderFormatCell = 99.dp
+/** Four fit side by side on a phone. */
+internal val ReaderFormatCell @Composable get() = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 480) 84.dp else 99.dp
 
 @Composable internal fun ReaderFormatRow(label: String, content: @Composable RowScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
         Text(label, Modifier.padding(start = 8.dp, top = 12.dp, bottom = 4.dp), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = ChromeMuted)
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), content = content)
+        // What does not fit goes below: a row to scroll hid its last choices on a phone.
+        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth()) { content() }
     }
 }
 

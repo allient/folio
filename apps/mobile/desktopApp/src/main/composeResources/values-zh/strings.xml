@@ -6,6 +6,10 @@
     <string name="search">搜索笔记</string>
     <string name="nothing_found">未找到笔记</string>
     <string name="infinite_canvas">无限画布</string>
+    <string name="theme">主题</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
     <string name="endless_page">无尽页面</string>
     <string name="back">返回</string>
     <string name="previous_page">上一页</string>

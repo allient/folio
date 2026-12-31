@@ -157,8 +157,8 @@ function noteView(ask: Asker, files: Downloads, tie: Tie, back: () => void, leav
 		const room = { width: desk.clientWidth - space, height: desk.clientHeight - space };
 		sheets.forEach((sheet, index) => {
 			const shape = note!.pages[index][1];
-			// The whole page where there is room for it; its full width on a phone, upright or on its side.
-			const fits = room.height < 520 ? room.width : Math.min(room.width, room.height / shape);
+			// The whole page where there is room for it; its full width on a phone, upright or on its side. An endless page has no whole to show.
+			const fits = room.height < 520 ? room.width : note!.endless ? Math.min(room.width, 900) : Math.min(room.width, room.height / shape);
 			// Whole pixels, so that no line shows between the sheets of an endless page.
 			const width = Math.round((Math.max(120, fits) * zoom) / 5) * 5;
 			sheet.box.style.width = `${width}px`; sheet.box.style.height = `${width * shape}px`;

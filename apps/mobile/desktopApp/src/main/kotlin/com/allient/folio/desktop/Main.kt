@@ -37,6 +37,7 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.allient.folio.FolioColors
 import com.allient.folio.FolioTheme
+import com.allient.folio.folioDark
 import com.allient.folio.Notebook
 import com.allient.folio.desktop.resources.Res
 import com.allient.folio.desktop.resources.app_icon
@@ -53,6 +54,7 @@ import com.allient.folio.desktop.resources.remove
 import com.allient.folio.desktop.resources.remove_body
 import com.allient.folio.desktop.resources.remove_title
 import com.allient.folio.desktop.resources.search
+import com.allient.folio.desktop.resources.theme
 import com.allient.folio.desktop.resources.view_menu
 import com.allient.folio.desktop.resources.help_menu
 import com.allient.folio.desktop.resources.update_menu
@@ -86,7 +88,7 @@ internal interface Choose {
 internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = HomePreferences(), choose: Choose, fullScreen: Boolean = false, copy: (String) -> Boolean = ::copyText, leave: () -> Unit = {}, onFullScreen: () -> Unit = {}) {
     var removing by remember { mutableStateOf(false) }
     val closeUpload = { state.choosing = false }
-    FolioTheme(preferences) {
+    FolioTheme(if (state.theme == DesktopTheme.System) preferences else preferences.copy(theme = state.theme.id)) {
         Surface(Modifier.fillMaxSize().takesFiles { state.dropped(it) }, color = FolioColors.Background, contentColor = FolioColors.Ink) { Box(Modifier.fillMaxSize()) {
             val library = state.library; val note = state.notebook
             when {
@@ -195,10 +197,14 @@ fun main(args: Array<String>) {
                 }
                 Menu(stringResource(Res.string.view_menu)) {
                     Item(stringResource(Res.string.search), enabled = state.library != null, shortcut = KeyShortcut(Key.F, meta = mac, ctrl = !mac), onClick = state::search)
+                    Menu(stringResource(Res.string.theme)) { for (each in DesktopTheme.entries) RadioButtonItem(stringResource(each.label), selected = each == state.theme) { state.theme = each } }
                     Item(stringResource(Res.string.full_screen), shortcut = if (mac) KeyShortcut(Key.F, meta = true, ctrl = true) else null, onClick = ::turnFullScreen)
                 }
                 Menu(stringResource(Res.string.help_menu)) { Item(updates, onClick = state.updates::show) }
             }
+            // The Mac's own title bar follows the theme that shows.
+            val dark = folioDark(HomePreferences(theme = state.theme.id))
+            LaunchedEffect(dark) { if (mac) window.rootPane.putClientProperty("apple.awt.windowAppearance", if (dark) "NSAppearanceNameDarkAqua" else "NSAppearanceNameAqua") }
             DesktopApp(state, choose = choose, fullScreen = fullScreen, leave = ::leave, onFullScreen = ::turnFullScreen)
         }
     }

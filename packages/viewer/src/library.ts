@@ -1,5 +1,5 @@
 import { folderArt, folderColors, icon, mark, type Icon } from './art';
-import { askName, dialog, languageButton, menu, type Choice } from './dialogs';
+import { askName, dialog, languageButton, menu, themeButton, type Choice } from './dialogs';
 import { el, picture } from './dom';
 import { weight, type Asker, type Downloads, type Tell } from './files';
 import { Ask, Reply } from './link';
@@ -384,10 +384,10 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 	const label = statusLabel(tie, tablet || 'Folio'), strip = statusLabel(tie);
 	strip.node.classList.add('strip');
 	const sidebar = el('aside', { keydown: (event) => { if (event.key === 'Escape') drawer(false); } }, el('div', { class: 'brand' }, mark(), 'Folio'), side,
-		el('div', { class: 'foot' }, languageButton('narrow', translate), label.node, el('button', { type: 'button', click: leave }, icon('unplug'), say.disconnect)));
+		el('div', { class: 'foot' }, el('div', { class: 'looks' }, languageButton('narrow', translate), themeButton('narrow')), label.node, el('button', { type: 'button', click: leave }, icon('unplug'), say.disconnect)));
 	const sendButton = el('button', { type: 'button', class: 'main send', 'aria-label': say.sendTitle, title: say.sendTitle, click: send }, icon('upload'), el('span', {}, say.send));
 	const scroller = el('div', { class: 'scroll' }, el('div', { class: 'page' }, crumbs, heading, chips, main));
-	const body = el('div', { class: 'body' }, el('header', { class: 'top' }, burger, el('label', { class: 'search' }, icon('search'), search), languageButton('wide', translate), sendButton), strip.node, scroller, selection);
+	const body = el('div', { class: 'body' }, el('header', { class: 'top' }, burger, el('label', { class: 'search' }, icon('search'), search), languageButton('wide', translate), themeButton('wide'), sendButton), strip.node, scroller, selection);
 	const veil = el('div', { class: 'veil', click: () => drawer(false) });
 	const view = el('div', { class: 'library' }, sidebar, body, veil, slip);
 

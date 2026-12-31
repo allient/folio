@@ -121,6 +121,7 @@ class LockActivity : ComponentActivity() {
         setContent {
             val style = HomePreferencesStore(this).read()
             FolioTheme(style) {
+                ThemedWindow(folioDark(style))
                 Column(Modifier.fillMaxSize().background(FolioColors.Background).testTag("app-lock").padding(24.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                     InkSymbol(InkIcon.Lock, Modifier.size(40.dp), FolioColors.Ink)
                     Text(stringResource(R.string.app_lock_title), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)

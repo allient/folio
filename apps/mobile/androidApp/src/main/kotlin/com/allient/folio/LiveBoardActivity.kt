@@ -114,7 +114,9 @@ class LiveBoardActivity : ComponentActivity() {
         mapper = PenPressureMapper(this)
         web = createWebView()
         setContent {
-            FolioTheme(HomePreferencesStore(this).read()) {
+            val style = HomePreferencesStore(this).read()
+            FolioTheme(style) {
+                ThemedWindow(folioDark(style))
                 SharingAbove {
                     val view = web
                     if (view == null) WebViewMissingScreen(onUpdate = ::openWebViewUpdate, onClose = ::finish)

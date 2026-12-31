@@ -99,6 +99,22 @@ class BrowserShareTest {
         for (wrong in listOf("shown\n3", "shown\nx", "other\n0")) assertEquals(wrong, ViewReply.NONE, ask(ViewAsk.THUMB, wrong)!!.kind)
     }
 
+    @Test fun anEndlessPageGoesOverSheetBySheet() {
+        val down = Notebook(id = "down", title = "Down", infiniteCanvas = true, pages = listOf(NotebookPage(template = "inf-lines:white:3:page",
+            strokes = listOf(InkStroke("Pen", 0xFF1E2B28.toInt(), 3f, listOf(InkPoint(.2f, .2f, 1f), InkPoint(.8f, 2.4f, 1f)), engine = "jetpack-ink-v5")))))
+        val free = down.copy(id = "free", pages = listOf(down.pages[0].copy(template = "inf-lines:white:3")))
+        share.update(listOf(down, free), library, "down"); share.show(null); share.watching("Chrome")
+        val notes = news().getValue(ViewReply.LIBRARY).getJSONArray("notes").let { list -> (0 until list.length()).map(list::getJSONObject).associateBy { it.getString("id") } }
+        assertTrue(notes.getValue("down").getBoolean("endless")); assertFalse(notes.getValue("free").has("endless"))
+        ask(ViewAsk.OPEN, "down")
+        val note = news().getValue(ViewReply.NOTE)
+        assertTrue(note.getBoolean("endless")); assertEquals(3, note.getJSONArray("pages").length())
+        val sheets = (0..2).map { index -> page(index).body().use { BitmapFactory.decodeStream(it) } }
+        assertEquals(1, sheets.map { it.width to it.height }.toSet().size)
+        assertFalse("each sheet shows its own part", sheets[0].sameAs(sheets[1]))
+        assertEquals(ViewReply.NONE, page(3).kind)
+    }
+
     @Test fun aNotebookWithACoverShowsItAsABook() {
         val folder = File(context.filesDir, "media/browser-share-test").apply { mkdirs() }
         try {

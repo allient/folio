@@ -6,6 +6,10 @@
     <string name="search">नोट खोजें</string>
     <string name="nothing_found">कोई नोट नहीं मिला</string>
     <string name="infinite_canvas">अनंत कैनवास</string>
+    <string name="theme">थीम</string>
+    <string name="theme_system">सिस्टम</string>
+    <string name="theme_light">हल्की</string>
+    <string name="theme_dark">गहरी</string>
     <string name="endless_page">अंतहीन पेज</string>
     <string name="back">वापस</string>
     <string name="previous_page">पिछला पेज</string>

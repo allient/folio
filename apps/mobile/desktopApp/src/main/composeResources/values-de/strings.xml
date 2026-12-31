@@ -6,6 +6,10 @@
     <string name="search">Notizen suchen</string>
     <string name="nothing_found">Keine Notizen gefunden</string>
     <string name="infinite_canvas">Unendliche Leinwand</string>
+    <string name="theme">Design</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
     <string name="endless_page">Endlose Seite</string>
     <string name="back">Zurück</string>
     <string name="previous_page">Vorherige Seite</string>

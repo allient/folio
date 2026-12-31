@@ -39,7 +39,7 @@ internal fun BoardsGrid(
             Column(Modifier.fillMaxWidth().padding(vertical = 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(Res.string.boards_empty_title), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = HomeInk)
                 Text(stringResource(Res.string.boards_empty_detail),
-                    Modifier.padding(top = 6.dp, start = 24.dp, end = 24.dp), fontSize = 13.sp, color = HomeMuted)
+                    Modifier.padding(top = 6.dp, start = 24.dp, end = 24.dp), fontSize = 13.sp, color = HomeMuted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         } else {
             itemsIndexed(boards, key = { _, board -> "board:${board.id}" }) { index, board ->

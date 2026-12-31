@@ -6,6 +6,10 @@
     <string name="search">Buscar notas</string>
     <string name="nothing_found">No se encontraron notas</string>
     <string name="infinite_canvas">Lienzo infinito</string>
+    <string name="theme">Tema</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
     <string name="endless_page">Página sin fin</string>
     <string name="back">Atrás</string>
     <string name="previous_page">Página anterior</string>

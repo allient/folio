@@ -1,6 +1,7 @@
 import { icon, type Icon } from './art';
 import { el } from './dom';
 import { language, languageNames, say, speak } from './strings';
+import { pickTheme, theme, themes } from './theme';
 
 /** Inside the app's own element, so that nothing stays open when the connection ends. */
 const host = () => document.getElementById('app')!;
@@ -58,6 +59,14 @@ export function menu(title: string, at: HTMLElement | { x: number; y: number }, 
 	list.style.setProperty('--x', `${Math.max(8, Math.min(x, innerWidth - list.offsetWidth - 8))}px`);
 	list.style.setProperty('--y', `${Math.max(8, y + list.offsetHeight > innerHeight - 8 ? (from ? from.top - list.offsetHeight - 4 : innerHeight - list.offsetHeight - 8) : y)}px`);
 	buttons[0]?.focus({ preventScroll: true });
+}
+
+/** Light, dark, or as the computer is. */
+export function themeButton(className: string) {
+	const button: HTMLElement = el('button', { type: 'button', class: `quiet theme ${className}`, 'aria-haspopup': 'menu', 'aria-label': say.theme, title: say.theme,
+		click: () => menu(say.theme, button, themes.map((it) => ({ text: { system: say.themeSystem, light: say.themeLight, dark: say.themeDark }[it], icon: ({ system: 'monitor', light: 'sun', dark: 'moon' } as const)[it], on: it === theme, run: () => pickTheme(it) }))) },
+		icon('sun-moon'));
+	return button;
 }
 
 /** The language of this page, by its own name. [changed] draws the page anew. */

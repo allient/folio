@@ -1,7 +1,8 @@
 @font-face { font-family: "Folio Geist"; src: url(data:font/woff2;base64,%FONT%) format("woff2"); font-weight: 100 900 }
 /* The colours of FolioColors.kt, light and dark. */
-:root { --back: #fbf8f2; --side: #f6f1e6; --card: #fff; --tile: #fafafa; --ink: #1e2b28; --muted: #66716d; --line: #e6e1d6; --edge: #cbc5b8; --sage: #2f7a68; --on-sage: #fff; --soft: #e3efea; --desk: #e9e4d8; --warn: #fbeed2; --warn-ink: #5c4210; --bad: #a13a2c; --online: #1e8e3e; --offline: #c5221f; --side-width: 256px; --pad: 32px }
-@media (prefers-color-scheme: dark) { :root { --back: #14201d; --side: #0f1715; --card: #1e2b28; --tile: #2a3a36; --ink: #f6f1e6; --muted: #a3b0aa; --line: #2a3a36; --edge: #3b4d48; --sage: #7cc4b1; --on-sage: #10201c; --soft: #234339; --desk: #0f1715; --warn: #3a301a; --warn-ink: #f0dcb0; --bad: #f0a294; --online: #5bc27a; --offline: #f0736a } }
+:root { color-scheme: light; --back: #f8f9fa; --side: #eceeef; --card: #fff; --tile: #dee2e4; --ink: #1e2b28; --muted: #505a5c; --line: #dadee0; --edge: #bfc6c8; --sage: #2f7a68; --on-sage: #fff; --soft: #e3efea; --desk: #eceeef; --warn: #fff4d6; --warn-ink: #5c4210; --bad: #b3261e; --online: #1e8e3e; --offline: #c5221f; --side-width: 256px; --pad: 32px }
+/* Set by theme.ts: the computer's theme or the one that was picked. */
+:root[data-theme=dark] { color-scheme: dark; --back: #1f2225; --side: #17191b; --card: #232629; --tile: #2b2e31; --ink: #f0f1f1; --muted: #a9afb2; --line: #33373a; --edge: #4a4f53; --sage: #7cc4b1; --on-sage: #10201c; --soft: #213b35; --desk: #17191b; --warn: #3b3419; --warn-ink: #f0dcb0; --bad: #f2b8b5; --online: #5bc27a; --offline: #f0736a }
 * { box-sizing: border-box; margin: 0 }
 [hidden] { display: none !important }
 html, body, main { height: 100% }
@@ -73,6 +74,7 @@ main.cut { display: flex; flex-direction: column } main.cut > .library, main.cut
 .search { flex: 1; max-width: 520px; min-width: 0; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); color: var(--muted) }
 .search:focus-within { border-color: var(--sage); box-shadow: 0 0 0 1px var(--sage) }
 .search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--ink) } .search input::placeholder { color: var(--muted) }
+.looks { display: flex; align-items: center; gap: 4px } .looks .language { flex: 1 } .theme { flex: none; width: 44px; padding: 0 } .theme .icon { color: var(--muted) } .theme.narrow { display: none }
 .language { flex: none; gap: 8px; font-size: 15px } .language .icon { color: var(--muted) } .language .icon:last-child { width: 16px; height: 16px } .top .language { margin-left: auto } .language.narrow { display: none } .menu button[aria-checked=true] { background: var(--soft); font-weight: 600 } .menu button[aria-checked=true] .icon:last-child { color: var(--sage) }
 .send { flex: none } .burger { display: none }
 .scroll { position: relative; flex: 1; min-height: 0; overflow: auto; overflow-x: clip }
@@ -109,14 +111,14 @@ main.cut { display: flex; flex-direction: column } main.cut > .library, main.cut
 .cover.notebook { border-radius: 4px 3px 3px 4px; box-shadow: 3px 0 0 -1px #d3d8da, 0 2px 7px #0000002e }
 .cover.notebook::after { content: ""; position: absolute; inset: -1px auto -1px -1px; width: 7.8%; border-radius: 4px 0 0 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--cloth) 82%, #000), var(--cloth) 33%, color-mix(in srgb, var(--cloth) 88%, #fff) 67%, color-mix(in srgb, var(--cloth) 78%, #000)) }
 .cover.notebook img { left: 7.8%; width: 92.2%; border-radius: 0 3px 3px 0 }
-.cover.wide { background: #eceeef } .cover.wide img { object-fit: contain; object-position: center }
+.cover.wide { background: var(--tile); border-color: var(--edge) } .cover.wide img { object-fit: contain; object-position: center }
 /* A cover is the picture of a whole book, with its own corners. */
 .cover.notebook.bound { border-color: transparent; background: none; box-shadow: none } .cover.notebook.bound::after { content: none } .cover.notebook.bound img { inset: 0; width: 100%; border-radius: 0; object-fit: contain; object-position: bottom }
 /* A canvas: one rounded sheet without edges to run out of. */
 .cover.canvas { border-radius: 13% / 8.8% } .cover.canvas img { object-position: center }
 /* A book of cloth, with its title until its cover is here or when it has none; a PDF is loose sheets. */
 .cover.book img { object-position: center }
-.cover.cloth { padding: 14% 9% 10% 15%; background: var(--cloth); color: var(--on-cloth) } .cover.cloth span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; font-size: clamp(11px, 10.8cqw, 22px); font-weight: 600; line-height: 1.2; letter-spacing: -.01em; hyphens: auto; overflow-wrap: break-word } .cloth.painted span { display: none }
+.cover.cloth { padding: 14% 9% 10% 15%; background: var(--cloth); color: var(--on-cloth) } .cover.cloth span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; font-size: clamp(11px, 10.8cqw, 22px); font-weight: 600; line-height: 1.2; letter-spacing: -.01em; hyphens: auto; overflow-wrap: break-word } .cloth.painted span { display: none } .cover.cloth.begun { padding-right: 28px } .item:has(.starred) .cover.cloth.begun { padding-right: 60px }
 .cover.bookbound { border: 0; border-radius: 3px 5px 5px 3px } .cover.bookbound::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 9.6%; border-radius: 3px 0 0 3px; background: linear-gradient(90deg, #00000047, #ffffff29 33%, #00000029 67%, transparent) }
 .cover.sheaf { border-radius: 1px; box-shadow: 2px 2px 0 #f1f2f2, 2px 2px 0 .5px #d3d8da, 4px 4px 0 #d3d8da, 4px 5px 7px #0000002e } .cover.sheaf.painted { background: #fff }
 .cover.lying { background: #fff } .cover.lying img { object-fit: contain }
@@ -140,7 +142,7 @@ main.cut { display: flex; flex-direction: column } main.cut > .library, main.cut
 /* As a list */
 .rows section { gap: 0 } .rows section:not(.folders) .grid { grid-template-columns: minmax(0, 1fr); gap: 0 }
 .rows .item { border-bottom: 1px solid var(--line); border-radius: 0; container-type: normal } .rows .item .face { display: flex; align-items: center; gap: 16px; padding: 8px 88px 8px 4px } .rows .item .face:hover { background: var(--soft) }
-.rows .cover { flex: none; width: 40px; box-shadow: none } .rows .cover.cloth { padding: 0 } .rows .cover.cloth span { display: none } .rows .cover.begun::before { right: 5px !important; width: 6px }
+.rows .cover { flex: none; width: 40px; box-shadow: none } .rows .cover.cloth { padding: 0 !important } .rows .cover.cloth span { display: none } .rows .cover.begun::before { right: 5px !important; width: 6px }
 .rows .item .face { justify-content: flex-start } .rows .item .words { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 150px 150px; align-items: center; gap: 16px; padding: 0 }
 .rows .item > .more { right: 0; top: calc(50% - 22px) } .rows .starred { top: calc(50% - 14px); right: 48px; background: none } .rows .tick { left: auto !important; right: 8px; top: calc(50% - 14px) }
 .empty { display: grid; justify-items: center; gap: 12px; padding: 72px 16px; color: var(--muted); text-align: center } .empty > .icon { width: 44px; height: 44px; stroke-width: 1.2; color: var(--sage) } .empty p { max-width: 44ch } .empty p:first-of-type { color: var(--ink) } .empty button { margin-top: 8px }
@@ -212,7 +214,7 @@ main:has(> .drop:not([hidden])) > .toast { display: none }
 .veil { display: none }
 @media (max-width: 860px) {
 	:root { --pad: 16px }
-	.language.wide { display: none } .foot .language.narrow { display: flex } .foot .language span { flex: 1; text-align: left }
+	.language.wide, .theme.wide { display: none } .foot .theme.narrow { display: inline-flex } .foot .language.narrow { display: flex } .foot .language span { flex: 1; text-align: left }
 	.burger { display: inline-flex; margin-left: -8px } .top { gap: 8px; padding: 10px var(--pad) }
 	.strip { display: flex; padding: 0 var(--pad) 8px; font-size: 14px } .strip span { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline }
 	aside { position: fixed; inset: 0 auto 0 0; z-index: 4; width: min(300px, 86vw); visibility: hidden; transform: translateX(-100%); transition: transform .2s ease-out, visibility .2s }

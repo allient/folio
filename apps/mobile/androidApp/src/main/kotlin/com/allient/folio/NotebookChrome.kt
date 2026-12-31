@@ -373,7 +373,7 @@ internal fun InkRailButton(icon: InkIcon, label: String, onClick: () -> Unit, se
         if (tile) Spacer(Modifier.height(8.dp))
         symbol(ChromeInk)
         // A tight line height keeps the label right under the icon.
-        Text(label, Modifier.padding(horizontal = 1.dp), color = ChromeInk, textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontSize = if (tile) 12.sp else 10.5.sp, lineHeight = if (tile) 15.sp else 13.sp, maxLines = if (tile) 2 else 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(label, Modifier.padding(horizontal = 1.dp), color = ChromeInk, textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontSize = if (tile) 12.sp else 10.5.sp, autoSize = if (tile) null else androidx.compose.foundation.text.TextAutoSize.StepBased(8.5.sp, 10.5.sp, .25.sp), lineHeight = if (tile) 15.sp else 13.sp, maxLines = if (tile) 2 else 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 

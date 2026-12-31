@@ -28,7 +28,8 @@ The browser can then follow the open note while it is written, zoom, go full scr
 
   A panel in the corner shows each file and all of them together, up to 100 %, while the library stays in use. 100 % means that the tablet has the file, not only that it was sent. A file that waits can be taken out, one that failed says why and can be tried again.
 - **Connected or not**: a green dot with **Connected**, the tablet's name and when the notes were last synced are at the foot of the sidebar (under the search on a phone, and beside **Disconnect** in a note). When the connection ends, the dot turns red, what is on the page stays to be read, and **Connect again** asks the tablet again.
-- **Language**: the page follows the browser's language. The globe (on the first screen, beside **Upload**, and in the drawer on a phone) picks one of Folio's seven; the browser remembers it, and the connection goes on.
+- **Language**: the page follows the browser's language. The globe (on the first screen, beside **Upload**, and in the drawer on a phone) picks one of Folio's eight; the browser remembers it, and the connection goes on.
+- **Theme**: the page follows the computer's light or dark theme. The button beside the language picks one, and the browser remembers it. The paper of the notes stays as it is.
 
 The browser can't delete anything, put it in Trash or change what is written on a page. Books are not read there, only listed and downloaded.
 

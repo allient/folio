@@ -27,6 +27,12 @@ class NotePdfTest {
         assertEquals(2400, picture.width)
     }
 
+    @Test fun anEndlessPageHasASheetForEachPageHeight() {
+        val pdf = ByteArrayOutputStream().also { NotePdf.write(SampleLibrary.endless, null, it) }.toString(Charsets.ISO_8859_1)
+        assertEquals(3, sizes(pdf).size); assertEquals(1, sizes(pdf).toSet().size)
+        sizes(pdf).first().let { (width, height) -> assertEquals(1.6f, height / width, .01f) }
+    }
+
     @Test fun aFailureLeavesThePdfThatWasThere() {
         val folder = java.nio.file.Files.createTempDirectory("folio-pdf").toFile()
         try {

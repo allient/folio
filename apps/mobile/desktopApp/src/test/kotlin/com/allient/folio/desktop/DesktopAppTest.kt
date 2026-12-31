@@ -589,6 +589,39 @@ class DesktopAppTest {
         assertEquals(listOf(tile, tile), listOf(colour(.08f), colour(.92f)))
     }
 
+    @Test fun aSpineHasTheClothOfTheFolder() {
+        val blue = com.allient.folio.home.NoteFolder("f", "Blue", color = "blue")
+        val library = OpenLibrary("x", emptyList(), listOf(blue), directory)
+        assertEquals(com.allient.folio.home.BookCloth.Blue, library.clothOf(Notebook(id = "a", title = "A", folderId = "f")))
+        assertEquals(com.allient.folio.home.BookCloth.clothFor("a"), library.clothOf(Notebook(id = "a", title = "A", folderId = "gone")))
+    }
+
+    @Test fun theThemeIsPickedAndKept() = app {
+        open(SampleLibrary.write(directory))
+        fun ground() = onAllNodes(isRoot()).onLast().captureToImage().asSkiaBitmap().let { it.getColor(4, it.height / 2) }
+        val light = ground()
+        onNodeWithTag("theme").performClick(); waitForIdle(); onNodeWithTag("theme-dark").performClick(); waitForIdle()
+        assertTrue(ground() != light); assertEquals("dark", ViewSettings(settings)["theme"]); shot("library-dark")
+        onNodeWithTag("notebook-Heart").performClick(); waitForIdle(); shot("note-dark")
+        runOnIdle { state.theme = DesktopTheme.Light; state.show(state.library!!.notebooks.first { it.title == "Big map" }) }; waitForIdle(); shot("canvas-light")
+    }
+
+    @Test fun anEndlessPageStaysBetweenItsSides() {
+        val window = androidx.compose.ui.geometry.Size(1000f, 800f); val page = androidx.compose.ui.geometry.Size(600f, 3000f)
+        fun at(x: Float, y: Float, size: androidx.compose.ui.geometry.Size = page) = withinWindow(androidx.compose.ui.geometry.Offset(x, y), size, window, 24f).let { it.x to it.y }
+        assertEquals(200f to 24f, at(-500f, 900f)); assertEquals(200f to 800f - 3000f - 24f, at(0f, -9000f))
+        assertEquals(200f to 24f, at(0f, -50f, androidx.compose.ui.geometry.Size(600f, 300f)))
+        assertEquals(24f to -100f, at(90f, -100f, androidx.compose.ui.geometry.Size(2000f, 3000f)))
+        val note = SampleLibrary.endless
+        app {
+            open(SampleLibrary.write(directory, SampleLibrary.notebooks + note))
+            assertTrue(shows("notebook-Diary")); shot("library-endless")
+            onNodeWithTag("notebook-Diary").performClick(); waitForIdle(); shot("endless")
+            val desk = com.allient.folio.FolioColors.Desk.toArgb()
+            onNodeWithTag("infinite-canvas").captureToImage().asSkiaBitmap().let { assertEquals(listOf(desk, desk), listOf(it.getColor(3, it.height / 2), it.getColor(it.width - 4, it.height / 2))) }
+        }
+    }
+
     @Test fun aNoteHasAMenuThatOnlyReads() = app {
         open(SampleLibrary.write(directory))
         assertFalse(shows("menu-show-in-folder"))

@@ -1468,7 +1468,7 @@ class ReaderActivity : AppCompatActivity() {
                 }
                 "Split View" -> {
                     // Wider columns than the other tab's: the names are longer, and four fill the card.
-                    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp).horizontalScroll(rememberScrollState())) {
+                    FlowRow(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp)) {
                         ReaderAction(InkIcon.SplitCurrent, stringResource(R.string.reader_split_current_doc), Modifier.width(120.dp), active = studyMode && splitContent == "Current Doc", enabled = doc != null && !engineLoading, tag = "Current Doc") {
                             splitContent = "Current Doc"; splitDocumentId = doc?.id; splitStartPage = page; studyMode = true; chromeVisible = false
                         }

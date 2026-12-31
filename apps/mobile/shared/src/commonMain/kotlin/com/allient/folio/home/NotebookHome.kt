@@ -54,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
@@ -694,7 +695,7 @@ fun NotebookHome(
                                             segment == "books" -> Res.string.home_empty_books
                                             else -> Res.string.home_empty
                                         }), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Ink)
-                                        Text(stringResource(if (segment == "books") Res.string.home_empty_books_hint else if (favorites) Res.string.home_empty_favorites_hint else Res.string.home_empty_hint), Modifier.padding(top = 6.dp), fontSize = 13.sp, color = Muted)
+                                        Text(stringResource(if (segment == "books") Res.string.home_empty_books_hint else if (favorites) Res.string.home_empty_favorites_hint else Res.string.home_empty_hint), Modifier.padding(top = 6.dp), fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center)
                                     }
                                 }
                             }

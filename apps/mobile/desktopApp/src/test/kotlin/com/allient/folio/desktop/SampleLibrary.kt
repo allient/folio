@@ -45,6 +45,10 @@ internal object SampleLibrary {
         Notebook(id = "gone", title = "In the trash", deletedAt = 5),
     )
 
+    /** Three sheets long. */
+    val endless = Notebook(id = "diary", title = "Diary", infiniteCanvas = true, pages = listOf(NotebookPage(template = "inf-lines:beige:3:page",
+        strokes = List(12) { wave("Pen", .1f, .1f + it * .2f, .8f, colours[it % 4], 3f) })))
+
     fun write(directory: File, notes: List<Notebook> = notebooks): File {
         val media = File(directory, "sample-media").apply { mkdirs() }
         return File(FolioArchives(media.path, File(directory, "sample-scratch").path)

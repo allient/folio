@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.HorizontalDivider
@@ -89,7 +90,9 @@ private fun TabIcon(tab: HomeTab, on: Boolean) {
 }
 
 @Composable
-private fun TabLabel(tab: HomeTab, on: Boolean) = Text(stringResource(tab.label), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+private fun TabLabel(tab: HomeTab, on: Boolean) = Text(stringResource(tab.label), lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+    // A long word ("Einstellungen") gets a little smaller on a narrow phone, never cut.
+    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = .5.sp),
     textAlign = TextAlign.Center, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
 
 /** True where the tabs stand in [HomeRail]: the rail and each page's header are then one frame around a [PageSheet]. */

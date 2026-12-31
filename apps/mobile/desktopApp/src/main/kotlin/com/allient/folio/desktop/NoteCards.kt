@@ -70,6 +70,7 @@ import com.allient.folio.NotebookCovers
 import com.allient.folio.desktop.resources.Res
 import com.allient.folio.desktop.resources.favorites
 import com.allient.folio.desktop.resources.infinite_canvas
+import com.allient.folio.desktop.resources.endless_page
 import com.allient.folio.desktop.resources.items
 import com.allient.folio.desktop.resources.live
 import com.allient.folio.desktop.resources.note_open
