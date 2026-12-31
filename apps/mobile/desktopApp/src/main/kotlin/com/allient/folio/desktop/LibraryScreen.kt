@@ -1,5 +1,11 @@
 package com.allient.folio.desktop
 
+import com.allient.folio.home.BookCloth
+import com.allient.folio.home.DESK_ASPECT
+import com.allient.folio.home.DeskObject
+import com.allient.folio.home.DeskShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -155,8 +161,8 @@ import kotlin.math.sin
 internal fun Welcome(onTablet: () -> Unit, onOpen: () -> Unit, onRemove: (() -> Unit)?) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
         Row(Modifier.padding(bottom = 40.dp), Arrangement.spacedBy(24.dp), Alignment.Bottom) {
-            NotebookFrame(Modifier.width(120.dp).aspectRatio(1f / NOTEBOOK_FRAME)) { Lines() }
-            CanvasFrame(Modifier.width(192.dp).aspectRatio(1f / CANVAS_FRAME)) { Map() }
+            DeskObject(DeskShape.Notebook, BookCloth.Green, Modifier.width(120.dp).aspectRatio(DESK_ASPECT)) { Lines() }
+            DeskObject(DeskShape.Canvas, BookCloth.Green, Modifier.width(120.dp).aspectRatio(DESK_ASPECT)) { Map() }
         }
         Text(stringResource(Res.string.welcome_title), Modifier.semantics { heading() }, style = type(28, FontWeight.SemiBold, -.5f), textAlign = TextAlign.Center)
         Text(stringResource(Res.string.welcome_body), Modifier.padding(top = 8.dp, bottom = 32.dp).widthIn(max = 420.dp), style = type(15), color = FolioColors.Muted, textAlign = TextAlign.Center)
@@ -314,16 +320,16 @@ private fun Shelf(library: OpenLibrary, place: Place, state: DesktopState, choos
             heading("folders") { stringResource(Res.string.folders) }
             rows("folder", shown.folders, columns(196.dp), 12.dp, { it.id }) { folder, modifier -> FolderCard(folder, library.held(folder.id), modifier.takesFiles { state.dropped(it, folder.id) }, { state.chooseUploads(folder.id) }) { state.go(Place.Folder(folder.id)) } }
         }
-        fun section(name: String, title: @Composable () -> String, notes: List<Notebook>, least: Dp) {
+        fun section(name: String, title: @Composable () -> String, notes: List<Notebook>) {
             if (notes.isEmpty()) return
             heading(name, title)
             if (state.asList) items(notes, { it.id }) { note ->
-                NoteRow(note, state.pictures, note.id == live, place, state.sort, narrow, actions(note))
+                NoteRow(note, library.clothOf(note), state.pictures, note.id == live, place, state.sort, narrow, actions(note))
                 HorizontalDivider(color = FolioColors.Hairline)
-            } else rows(name, notes, columns(least), gap, { it.id }) { note, modifier -> NoteCard(note, state.pictures, note.id == live, place, state.sort, narrow, actions(note), modifier) }
+            } else rows(name, notes, columns(if (narrow) 128.dp else 164.dp), gap, { it.id }) { note, modifier -> NoteCard(note, library.clothOf(note), state.pictures, note.id == live, place, state.sort, narrow, actions(note), modifier) }
         }
-        section("notebooks", { stringResource(Res.string.kind_notebooks) }, shown.notebooks, if (narrow) 128.dp else 164.dp)
-        section("canvases", { stringResource(Res.string.kind_canvases) }, shown.canvases, if (narrow) 180.dp else 236.dp)
+        section("notebooks", { stringResource(Res.string.kind_notebooks) }, shown.notebooks)
+        section("canvases", { stringResource(Res.string.kind_canvases) }, shown.canvases)
     }
     menu.at?.let { at -> Box(Modifier.offset { at }) { PlaceMenu(menu, state) } }
 }
@@ -375,17 +381,22 @@ private fun Title(library: OpenLibrary, place: Place, state: DesktopState, shown
         ViewButton(Lucide.LayoutGrid, stringResource(Res.string.view_grid), "view-grid", !state.asList) { state.asList = false }
         ViewButton(Lucide.List, stringResource(Res.string.view_list), "view-list", state.asList) { state.asList = true }
     }
-    FlowRow(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
-        for (kind in NoteKind.entries) KindChip(kind, shown.count(kind), kind == state.kind) { state.kind = kind }
+    // The words stand on the line of the title, though each has room around it.
+    FlowRow(Modifier.padding(top = 4.dp).offset(x = (-12).dp)) {
+        for (kind in NoteKind.entries) KindTab(kind, shown.count(kind), kind == state.kind) { state.kind = kind }
     }
 }
 
+/** A filter in plain words over a line, as in the tablet's library. */
 @Composable
-private fun KindChip(kind: NoteKind, count: Int, chosen: Boolean, onClick: () -> Unit) {
+private fun KindTab(kind: NoteKind, count: Int, chosen: Boolean, onClick: () -> Unit) {
     val label = stringResource(when (kind) { NoteKind.All -> Res.string.kind_all; NoteKind.Notebooks -> Res.string.kind_notebooks; NoteKind.Canvases -> Res.string.kind_canvases })
-    Row(Modifier.height(36.dp).pressable(CircleShape, Role.RadioButton, onClick).background(if (chosen) FolioColors.AccentSoft else FolioColors.Background).border(1.dp, if (chosen) FolioColors.Sage else FolioColors.Line, CircleShape)
-        .semantics { selected = chosen }.testTag("filter-${kind.name.lowercase()}").padding(horizontal = 14.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-        Text(label, style = type(14, if (chosen) FontWeight.SemiBold else FontWeight.Medium))
+    val line = if (chosen) FolioColors.Sage else Color.Transparent
+    Row(Modifier.height(44.dp).pressable(RoundedCornerShape(8.dp), Role.RadioButton, onClick).drawBehind {
+        val edge = 12.dp.toPx(); val tall = 3.dp.toPx()
+        drawRoundRect(line, Offset(edge, size.height - tall), Size(size.width - 2 * edge, tall * 2), CornerRadius(tall))
+    }.semantics { selected = chosen }.testTag("filter-${kind.name.lowercase()}").padding(horizontal = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        Text(label, style = type(14, FontWeight.Medium), color = if (chosen) FolioColors.Sage else FolioColors.Muted)
         Text("$count", style = type(14), color = FolioColors.Muted)
     }
 }

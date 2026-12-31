@@ -3,7 +3,7 @@ import { askName, dialog, languageButton, menu, type Choice } from './dialogs';
 import { el, picture } from './dom';
 import { weight, type Asker, type Downloads, type Tell } from './files';
 import { Ask, Reply } from './link';
-import { above, between, branches, counted, foldersIn, itemsIn, itemsOf, kinds, sorted, within, type Folder, type Item, type Kind, type Library, type Place, type Sort } from './model';
+import { above, between, branches, counted, foldersIn, itemsIn, itemsOf, kinds, sorted, within, type Folder, type Item, type Kind, type Library, type Place, type Sort, clothOf, inkOn } from './model';
 import { statusLabel, type Tie } from './status';
 import { language, say } from './strings';
 
@@ -211,11 +211,18 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 	const cover = (item: Item, kept = true) => {
 		const known = kept ? faces.get(item.id) : undefined;
 		const shape = (face: HTMLElement) => { face.classList.toggle('wide', !!item.note && !item.note.cover && !item.note.canvas && item.note.shape < 1); face.classList.toggle('bound', !!item.note?.cover); };
-		if (known) { shape(known); return known; }
+		const dress = (face: HTMLElement) => {
+			shape(face);
+			const cloth = clothOf(list, item), read = item.book?.progress ?? 0;
+			face.style.setProperty('--cloth', cloth); face.style.setProperty('--on-cloth', inkOn(cloth));
+			// A ribbon hangs in a book that was begun, longer the further it was read.
+			face.classList.toggle('begun', read > 0 && read < 1); face.style.setProperty('--read', String(Math.min(1, Math.max(0, read))));
+		};
+		if (known) { dress(known); return known; }
 		const face = el('div', { class: `cover ${item.kind}` });
-		shape(face);
+		dress(face);
 		// Bound in cloth with its title until its cover is here, or when it has none.
-		if (item.book) { face.classList.add('cloth', `tint-${folderColors[[...item.id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % folderColors.length]}`); face.append(el('span', {}, item.title)); }
+		if (item.book) { face.classList.add('cloth', item.book.format.toLowerCase() === 'epub' ? 'bookbound' : 'sheaf'); face.append(el('span', {}, item.title)); }
 		if (kept) { faces.set(item.id, face); itemOf.set(face, item.id); }
 		else face.dataset.id = item.id;
 		paint(face, item.id);
@@ -232,15 +239,14 @@ export function library(ask: Asker, tell: Tell, open: (id: string) => void, leav
 		const book = item.book;
 		const face = el('button', { type: 'button', class: 'face', 'data-key': item.id, ...(picked ? { 'aria-pressed': String(!!on) } : {}), click: (event: MouseEvent) => press(event, item.id, () => openItem(item)) },
 			cover(item), el('span', { class: 'words' }, el('strong', { title: item.title }, item.title),
-				el('small', {}, live ? say.live : book ? book.author || book.format.toUpperCase() : item.kind === 'canvas' ? day.format(item.at) : pages(item.note!.pages)),
-				...(live ? [] : [el('small', { class: 'when' }, book ? progress(book.progress) : item.kind === 'canvas' ? '' : day.format(item.at))])));
+				el('small', {}, live ? say.live : book ? book.author || book.format.toUpperCase() : item.note!.endless ? say.endless : item.kind === 'canvas' ? day.format(item.at) : pages(item.note!.pages)),
+				...(live ? [] : [el('small', { class: 'when' }, book ? progress(book.progress) : item.kind === 'canvas' && !item.note!.endless ? '' : day.format(item.at))])));
 		const node = el('article', { class: `item ${item.kind}`, 'data-id': item.id }, face);
 		if (live) node.classList.add('islive');
 		if (item.favorite) node.append(el('span', { class: 'starred', role: 'img', 'aria-label': say.favorites }, icon('star')));
 		if (picked) { node.classList.add('picking'); node.append(el('span', { class: 'tick', 'aria-hidden': 'true' }, icon('check'))); }
 		else node.append(more(item.title, (at) => itemMenu(item, at), item.id));
 		byRight(node, (at) => (on ? pickedMenu(at) : itemMenu(item, at)));
-		if (book) node.style.setProperty('--read', String(Math.min(1, Math.max(0, book.progress))));
 		drag(node, () => (picked?.has(item.id) ? pickedThings() : thingsOf(item)));
 		return node;
 	};

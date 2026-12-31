@@ -1,7 +1,7 @@
 @font-face { font-family: "Folio Geist"; src: url(data:font/woff2;base64,%FONT%) format("woff2"); font-weight: 100 900 }
 /* The colours of FolioColors.kt, light and dark. */
-:root { --back: #fbf8f2; --side: #f6f1e6; --card: #fff; --tile: #fafafa; --ink: #1e2b28; --muted: #66716d; --line: #e6e1d6; --edge: #cbc5b8; --sage: #2f7a68; --on-sage: #fff; --soft: #e3efea; --shelf: #ded5c2; --desk: #e9e4d8; --warn: #fbeed2; --warn-ink: #5c4210; --bad: #a13a2c; --online: #1e8e3e; --offline: #c5221f; --side-width: 256px; --pad: 32px }
-@media (prefers-color-scheme: dark) { :root { --back: #14201d; --side: #0f1715; --card: #1e2b28; --tile: #2a3a36; --ink: #f6f1e6; --muted: #a3b0aa; --line: #2a3a36; --edge: #3b4d48; --sage: #7cc4b1; --on-sage: #10201c; --soft: #234339; --shelf: #3b4d48; --desk: #0f1715; --warn: #3a301a; --warn-ink: #f0dcb0; --bad: #f0a294; --online: #5bc27a; --offline: #f0736a } }
+:root { --back: #fbf8f2; --side: #f6f1e6; --card: #fff; --tile: #fafafa; --ink: #1e2b28; --muted: #66716d; --line: #e6e1d6; --edge: #cbc5b8; --sage: #2f7a68; --on-sage: #fff; --soft: #e3efea; --desk: #e9e4d8; --warn: #fbeed2; --warn-ink: #5c4210; --bad: #a13a2c; --online: #1e8e3e; --offline: #c5221f; --side-width: 256px; --pad: 32px }
+@media (prefers-color-scheme: dark) { :root { --back: #14201d; --side: #0f1715; --card: #1e2b28; --tile: #2a3a36; --ink: #f6f1e6; --muted: #a3b0aa; --line: #2a3a36; --edge: #3b4d48; --sage: #7cc4b1; --on-sage: #10201c; --soft: #234339; --desk: #0f1715; --warn: #3a301a; --warn-ink: #f0dcb0; --bad: #f0a294; --online: #5bc27a; --offline: #f0736a } }
 * { box-sizing: border-box; margin: 0 }
 [hidden] { display: none !important }
 html, body, main { height: 100% }
@@ -82,46 +82,45 @@ main.cut { display: flex; flex-direction: column } main.cut > .library, main.cut
 .heading .round:first-child { margin-left: -12px }
 .heading h1 { min-width: 0; font-size: 28px; font-weight: 600; line-height: 1.2; letter-spacing: -.025em; overflow-wrap: anywhere }
 .gap { flex: 1 }
-.chips { display: flex; gap: 8px; margin: 9px calc(-1 * var(--pad)) -3px; padding: 3px var(--pad); overflow-x: auto; scrollbar-width: none }
-.chip { flex: none; min-height: 40px; padding: 0 14px; border-radius: 20px; font-size: 15px } .chip small { color: var(--muted) }
-.chip[aria-pressed=true] { background: var(--sage); border-color: var(--sage); color: var(--on-sage) } .chip[aria-pressed=true] small { color: inherit }
+/* The words of Play's own tabs: the chosen one over a line. */
+.chips { display: flex; gap: 4px; margin: 6px calc(-1 * var(--pad)) 0; padding: 0 calc(var(--pad) - 12px); overflow-x: auto; scrollbar-width: none }
+.chip { position: relative; flex: none; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; font-size: 15px; font-weight: 500; color: var(--muted) } .chip:hover { background: none; color: var(--ink) } .chip small { font-weight: 400 }
+.chip:focus-visible { outline-offset: -3px } .chip[aria-pressed=true] { color: var(--sage) } .chip[aria-pressed=true]::after { content: ""; position: absolute; inset: auto 12px 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--sage) }
 .sort { flex: none; font-size: 15px } .heading > .round:last-child { margin-right: -10px }
 .crumbs { display: flex; flex-wrap: wrap; align-items: center; margin: 0 0 -6px -8px; color: var(--muted) } .crumbs button { min-height: 32px; max-width: 220px; padding: 0 8px; border: 0; border-radius: 8px; font-size: 14px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .crumbs .icon { width: 14px; height: 14px }
 .sections { display: grid; gap: 36px; margin-top: 24px } .sections > section { min-width: 0 }
 .sections h2 { margin-bottom: 14px; font-size: 17px; font-weight: 600; letter-spacing: -.01em }
 .grid { display: grid; gap: 26px 24px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) }
-.canvas-shelf .grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) }
 .item, .folder { position: relative; min-width: 0; border-radius: 14px }
 .face { display: block; width: 100%; padding: 0; border: 0; border-radius: 10px; text-align: left } .face:hover { background: none }
 .words { display: block; min-width: 0; padding: 10px 30px 0 2px } .words strong, .words small { display: block; overflow: hidden; text-overflow: ellipsis }
 .words small, .folder .words strong, .rows .words strong { white-space: nowrap }
 .item .words strong { margin-bottom: 2px; line-height: 1.3; overflow-wrap: break-word } .sections:not(.rows) .item .words strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2 }
 .words strong { font-size: 15px; font-weight: 600 } .words small { color: var(--muted) }
-/* The menu stands on the line of the title, under a cover as tall as its sort. */
-.item { container-type: inline-size; --tall: 133.34cqw } .item.canvas { --tall: 75cqw } .item.book { --tall: 140cqw }
-.item > .more { position: absolute; z-index: 1; right: -14px; top: calc(var(--tall) - 2px); color: var(--muted) } .item.book > .more { top: calc(var(--tall) + 8px) }
+/* Everything on the shelf has one size (DESK_ASPECT); what it is shows in its binding. The menu stands on the line of the title. */
+.item { container-type: inline-size; --tall: 148.15cqw }
+.item > .more { position: absolute; z-index: 1; right: -14px; top: calc(var(--tall) - 2px); color: var(--muted) }
 .islive .words small { color: var(--sage); font-weight: 600 }
-.cover { position: relative; overflow: hidden; background: #fff; border: 1px solid var(--edge) }
-.cover img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: top }
-.face:hover .cover, .islive .cover { border-color: var(--sage) }
-/* A notebook is bound at its left edge. A page lying on its side is shown whole, in the same frame. */
-.cover.notebook { aspect-ratio: 3 / 4; border-radius: 4px 12px 12px 4px }
-.cover.notebook::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 9px; background: var(--sage); opacity: .85; border-right: 1px solid #0002 }
-.cover.notebook img { left: 9px; width: calc(100% - 9px) }
-.cover.wide { background: var(--tile) } .cover.wide img { inset: 0 8% 0 calc(9px + 6%); width: calc(86% - 9px); object-fit: contain; object-position: center }
+/* The objects of the tablet's shelf: DeskObject in DeskObjects.kt. They are paper and cloth, the same in both themes. */
+.cover { position: relative; aspect-ratio: .675; background: #fff; border: 1px solid #d3d8da; box-shadow: 0 2px 7px #0000002e }
+.cover img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: inherit }
+.face:hover .cover { outline: 1.5px solid var(--sage); outline-offset: 2px } .islive .cover { outline: 2.5px solid var(--sage); outline-offset: 2px }
+/* A notebook: a spine of cloth, and the edges of the pages under the open one. A page lying on its side is shown whole. */
+.cover.notebook { border-radius: 4px 3px 3px 4px; box-shadow: 3px 0 0 -1px #d3d8da, 0 2px 7px #0000002e }
+.cover.notebook::after { content: ""; position: absolute; inset: -1px auto -1px -1px; width: 7.8%; border-radius: 4px 0 0 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--cloth) 82%, #000), var(--cloth) 33%, color-mix(in srgb, var(--cloth) 88%, #fff) 67%, color-mix(in srgb, var(--cloth) 78%, #000)) }
+.cover.notebook img { left: 7.8%; width: 92.2%; border-radius: 0 3px 3px 0 }
+.cover.wide { background: #eceeef } .cover.wide img { object-fit: contain; object-position: center }
 /* A cover is the picture of a whole book, with its own corners. */
-.cover.notebook.bound { border-color: transparent; background: none } .cover.notebook.bound::after { content: none } .cover.notebook.bound img { inset: 0; width: 100%; object-fit: contain; object-position: center }
-/* A canvas is a wide sheet that goes on. */
-.cover.canvas { aspect-ratio: 4 / 3; border-radius: 12px; background: #fff radial-gradient(#cbc5b8 1px, transparent 1.4px) 0 0 / 16px 16px } .cover.canvas img { object-position: center }
-/* Books stand on a board that runs the whole width, all of one height as in a series: the sides of a cover may be cut a little, a lying one is shown whole. */
-.book-shelf .grid { gap: 28px 26px; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); position: relative; margin-right: -16px; padding-right: 16px; overflow-x: clip }
-/* The board ends with the page; the last menu may reach past it. */
-.book-shelf .grid::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 16px; background: var(--back) }
-.cover.book { aspect-ratio: 5 / 7; border: 0; border-radius: 3px 8px 0 0 } .cover.book img { object-position: center } .cover.book.painted::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px #0002 }
-.book .face::before { content: ""; position: absolute; left: -26px; width: 200vw; aspect-ratio: auto; height: 7px; top: var(--tall); background: var(--shelf); border-top: 1px solid var(--edge) }
-.book .words { padding-top: 20px }
-.book .face::after { content: ""; position: absolute; left: 0; top: var(--tall); width: calc(100% * var(--read, 0)); height: 4px; background: var(--sage) }
-.cover.cloth { display: flex; align-items: flex-start; padding: 16% 12% 0; background: var(--tint); color: #1e2b28; border-radius: 3px 8px 0 0; box-shadow: inset 7px 0 #0000001a } .cover.cloth span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; font-size: clamp(11px, 10.5cqw, 16px); font-weight: 600; line-height: 1.25; hyphens: auto; overflow-wrap: break-word } .cover.cloth.painted { padding: 0; box-shadow: none } .cover.lying img { inset: 8%; width: 84%; height: 84%; object-fit: contain } .cloth.painted span { display: none }
+.cover.notebook.bound { border-color: transparent; background: none; box-shadow: none } .cover.notebook.bound::after { content: none } .cover.notebook.bound img { inset: 0; width: 100%; border-radius: 0; object-fit: contain; object-position: bottom }
+/* A canvas: one rounded sheet without edges to run out of. */
+.cover.canvas { border-radius: 13% / 8.8% } .cover.canvas img { object-position: center }
+/* A book of cloth, with its title until its cover is here or when it has none; a PDF is loose sheets. */
+.cover.book img { object-position: center }
+.cover.cloth { padding: 14% 9% 10% 15%; background: var(--cloth); color: var(--on-cloth) } .cover.cloth span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; font-size: clamp(11px, 10.8cqw, 22px); font-weight: 600; line-height: 1.2; letter-spacing: -.01em; hyphens: auto; overflow-wrap: break-word } .cloth.painted span { display: none }
+.cover.bookbound { border: 0; border-radius: 3px 5px 5px 3px } .cover.bookbound::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 9.6%; border-radius: 3px 0 0 3px; background: linear-gradient(90deg, #00000047, #ffffff29 33%, #00000029 67%, transparent) }
+.cover.sheaf { border-radius: 1px; box-shadow: 2px 2px 0 #f1f2f2, 2px 2px 0 .5px #d3d8da, 4px 4px 0 #d3d8da, 4px 5px 7px #0000002e } .cover.sheaf.painted { background: #fff }
+.cover.lying { background: #fff } .cover.lying img { object-fit: contain }
+.cover.begun::before { content: ""; position: absolute; z-index: 1; top: 0; right: 12px; width: 11px; height: calc(20% + 50% * var(--read)); background: #ffd43b; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 5px), 0 100%) } .item:has(.starred) .cover.begun::before { right: 44px }
 .starred { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--card); color: var(--sage); pointer-events: none } .starred .icon { width: 16px; height: 16px; fill: currentColor }
 .folders .grid { gap: 12px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)) }
 .folder { background: var(--card); border: 1px solid var(--line) } .folder:hover { border-color: var(--sage) }
@@ -133,17 +132,17 @@ main.cut { display: flex; flex-direction: column } main.cut > .library, main.cut
 .frame { position: absolute; z-index: 2; border: 1px solid var(--sage); border-radius: 3px; background: color-mix(in srgb, var(--sage) 14%, transparent); pointer-events: none }
 .caught { outline: 2px solid var(--sage); outline-offset: -1px }
 .into { outline: 3px solid var(--sage); outline-offset: 1px; background: var(--soft) !important }
-.tick { position: absolute; top: 8px; left: 16px; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--edge); border-radius: 50%; background: var(--card); color: transparent; pointer-events: none } .item.book .tick { left: 8px } .tick .icon { width: 16px; height: 16px; stroke-width: 3 }
+.tick { position: absolute; top: 8px; left: 16px; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--edge); border-radius: 50%; background: var(--card); color: transparent; pointer-events: none } .tick .icon { width: 16px; height: 16px; stroke-width: 3 }
 .folder .tick { top: calc(50% - 14px); left: auto; right: 10px } .folder:has([aria-pressed=true]) { border-color: var(--sage); background: var(--soft) }
 .item:has([aria-pressed=true]) .tick, .folder:has([aria-pressed=true]) .tick { background: var(--sage); border-color: var(--sage); color: var(--on-sage) }
-.item:has([aria-pressed=true]) .cover:not(.book) { border-color: var(--sage); box-shadow: 0 0 0 2px var(--sage) }
+.item:has([aria-pressed=true]) .cover { outline: 3px solid var(--sage); outline-offset: 1px }
 .selection { position: absolute; left: 50%; bottom: 20px; display: flex; align-items: center; gap: 6px; max-width: calc(100% - 24px); padding: 8px 8px 8px 18px; border: 1px solid var(--edge); border-radius: 18px; background: var(--card); box-shadow: 0 8px 30px #0000002e; transform: translateX(-50%); white-space: nowrap } .selection > button:not(.main) { border-color: transparent; padding: 0 12px }
 /* As a list */
 .rows section { gap: 0 } .rows section:not(.folders) .grid { grid-template-columns: minmax(0, 1fr); gap: 0 }
 .rows .item { border-bottom: 1px solid var(--line); border-radius: 0; container-type: normal } .rows .item .face { display: flex; align-items: center; gap: 16px; padding: 8px 88px 8px 4px } .rows .item .face:hover { background: var(--soft) }
-.rows .cover { flex: none; width: 44px; height: 56px; aspect-ratio: auto } .rows .cover.canvas { width: 60px; height: 44px; border-radius: 6px } .rows .cover.notebook { border-radius: 2px 6px 6px 2px } .rows .cover.notebook::after { width: 4px } .rows .cover.notebook img { left: 4px; width: calc(100% - 4px) } .rows .cover.notebook.bound img { left: 0; width: 100% } .rows .cover.cloth span { display: none }
-.rows .item .face { justify-content: flex-start } .rows .item .words { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 150px 150px; align-items: center; gap: 16px; padding: 0 } .rows .book .face::before, .rows .book .face::after { content: none }
-.rows .item > .more, .rows .item.book > .more { right: 0; top: calc(50% - 22px) } .rows .book-shelf .grid { margin-right: 0; padding-right: 0 } .rows .book-shelf .grid::after { content: none } .rows .starred { top: calc(50% - 14px); right: 48px; background: none } .rows .tick { left: auto !important; right: 8px; top: calc(50% - 14px) }
+.rows .cover { flex: none; width: 40px; box-shadow: none } .rows .cover.cloth { padding: 0 } .rows .cover.cloth span { display: none } .rows .cover.begun::before { right: 5px !important; width: 6px }
+.rows .item .face { justify-content: flex-start } .rows .item .words { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 150px 150px; align-items: center; gap: 16px; padding: 0 }
+.rows .item > .more { right: 0; top: calc(50% - 22px) } .rows .starred { top: calc(50% - 14px); right: 48px; background: none } .rows .tick { left: auto !important; right: 8px; top: calc(50% - 14px) }
 .empty { display: grid; justify-items: center; gap: 12px; padding: 72px 16px; color: var(--muted); text-align: center } .empty > .icon { width: 44px; height: 44px; stroke-width: 1.2; color: var(--sage) } .empty p { max-width: 44ch } .empty p:first-of-type { color: var(--ink) } .empty button { margin-top: 8px }
 
 /* Windows, menus and messages */
@@ -200,13 +199,15 @@ main:has(> .drop:not([hidden])) > .toast { display: none }
 .bar button[aria-pressed=true] { background: var(--sage); border-color: var(--sage); color: var(--on-sage) }
 .live { flex: none; width: 9px; height: 9px; margin: 0 4px 0 6px; border-radius: 50%; background: var(--sage) }
 .desk { flex: 1; min-height: 0; overflow: auto; padding: 20px; background: var(--desk) }
+/* One page that goes on: its sheets without a gap or an edge between them. */
+.endless .sheet { margin-bottom: 0; box-shadow: none } .endless .sheet:last-child { margin-bottom: 20px }
 .sheet { position: relative; margin: 0 auto 20px; background: #fff; box-shadow: 0 1px 6px #0003 } .sheet img { display: block; width: 100%; height: 100% }
 
 /* A large screen gets larger covers and more air, not an empty side. */
 @media (min-width: 1500px) {
 	:root { --side-width: 272px; --pad: 44px }
-	.grid { gap: 32px 28px; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)) } .canvas-shelf .grid { grid-template-columns: repeat(auto-fill, minmax(256px, 1fr)) }
-	.book-shelf .grid { gap: 34px 26px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)) } .folders .grid { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)) }
+	.grid { gap: 32px 28px; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)) }
+	.folders .grid { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)) }
 }
 .veil { display: none }
 @media (max-width: 860px) {
@@ -217,8 +218,8 @@ main:has(> .drop:not([hidden])) > .toast { display: none }
 	aside { position: fixed; inset: 0 auto 0 0; z-index: 4; width: min(300px, 86vw); visibility: hidden; transform: translateX(-100%); transition: transform .2s ease-out, visibility .2s }
 	.drawn aside { visibility: visible; transform: none }
 	.veil { position: fixed; inset: 0; z-index: 3; background: #0f171580 } .drawn .veil { display: block }
-	.sections { gap: 30px } .grid { gap: 20px 14px; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)) } .canvas-shelf .grid { gap: 18px 14px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) }
-	.book-shelf .grid { gap: 22px 18px; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)) } .folders .grid { gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) }
+	.sections { gap: 30px } .grid { gap: 20px 14px; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)) }
+	.folders .grid { gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) }
 	.folder .face { gap: 10px; padding: 10px 40px 10px 10px } .folder .folder-art { width: 38px }
 	.words { padding-right: 22px } .item > .more { right: -15px } .heading h1 { font-size: 25px }
 	.rows .item .words { grid-template-columns: minmax(0, 1fr); gap: 0 } .rows .item .face { gap: 12px } .rows .item > .more { right: -8px } .rows .starred { right: 34px }

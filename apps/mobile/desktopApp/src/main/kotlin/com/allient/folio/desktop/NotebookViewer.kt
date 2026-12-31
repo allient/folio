@@ -82,6 +82,7 @@ import com.allient.folio.LucideGlyph
 import com.allient.folio.Notebook
 import com.allient.folio.NotebookPage
 import com.allient.folio.PagePaper
+import com.allient.folio.endlessPage
 import com.allient.folio.desktop.resources.Res
 import com.allient.folio.desktop.resources.back
 import com.allient.folio.desktop.resources.follow
@@ -295,6 +296,11 @@ internal fun PageSheet(note: Notebook, page: NotebookPage, pictures: PagePicture
     }
 }
 
+/** Where the corner of a page of [size] pixels goes when it is moved [to]: in the middle while it is narrower than the window, else never past its edges. */
+internal fun withinWindow(to: Offset, size: Size, window: Size, margin: Float) = Offset(
+    if (size.width + 2 * margin <= window.width) (window.width - size.width) / 2f else to.x.coerceIn(window.width - size.width - margin, margin),
+    to.y.coerceIn(minOf(margin, window.height - size.height - margin), margin))
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun InfiniteViewer(note: Notebook, pictures: PagePictures, tools: BarTools) {
@@ -305,42 +311,58 @@ private fun InfiniteViewer(note: Notebook, pictures: PagePictures, tools: BarToo
     var window by remember { mutableStateOf(Size.Zero) }
     var zoom by remember(note.id) { mutableFloatStateOf(0f) }
     var origin by remember(note.id) { mutableStateOf(Offset.Zero) } // where the canvas's own corner is in the window
+    val endless = note.endlessPage != null
+    val box = remember(page) { PagePictures.bounds(page, note.pageRatio) }
+    val margin = with(LocalDensity.current) { 24.dp.toPx() }
+    /** An endless page keeps its sides and its two ends in the window. */
+    fun move(to: Offset) { origin = if (endless) withinWindow(to, Size(box.width * unit * zoom, box.height * unit * zoom), window, margin) else to }
     fun fit() {
         if (window == Size.Zero) return
-        val box = PagePictures.bounds(page, note.pageRatio)
+        // Its width, from the top: all of a long page would be a thin strip.
+        if (endless) { zoom = ((window.width - 2 * margin) / (box.width * unit)).coerceIn(.1f, 1f); return move(Offset(0f, margin)) }
         zoom = (minOf(window.width / box.width, window.height / box.height) * .94f / unit).coerceIn(.01f, 1f)
         origin = Offset(window.width / 2f - (box.left + box.width / 2f) * unit * zoom, window.height / 2f - (box.top + box.height / 2f) * unit * zoom)
     }
     fun zoomBy(factor: Float, at: Offset = Offset(window.width / 2f, window.height / 2f)) {
         val to = (zoom * factor).coerceIn(.01f, 5f)
-        origin = at - (at - origin) * (to / zoom)
+        val next = at - (at - origin) * (to / zoom)
         zoom = to
+        move(next)
     }
     LaunchedEffect(window == Size.Zero, note.id) { if (zoom == 0f) fit() }
+    // What listens to the pointer stays while the page grows on the tablet.
+    val latestMove by rememberUpdatedState<(Offset) -> Unit>(::move); val latestZoom by rememberUpdatedState<(Float, Offset) -> Unit>(::zoomBy)
+    LaunchedEffect(window, box) { if (endless && zoom > 0f) move(origin) }
     Column(Modifier.fillMaxSize().viewerKeys(tools.onBack, { zoomBy(it) }, ::fit) { key ->
         val step = 80f
-        origin += when (key) {
+        val by = when (key) {
             Key.DirectionLeft -> Offset(step, 0f); Key.DirectionRight -> Offset(-step, 0f)
             Key.DirectionUp -> Offset(0f, step); Key.DirectionDown -> Offset(0f, -step)
-            else -> return@viewerKeys false
+            else -> if (!endless) return@viewerKeys false else when (key) {
+                Key.PageDown, Key.Spacebar -> Offset(0f, -window.height * .8f); Key.PageUp -> Offset(0f, window.height * .8f)
+                Key.MoveHome -> Offset(0f, 1e7f); Key.MoveEnd -> Offset(0f, -1e7f)
+                else -> return@viewerKeys false
+            }
         }
+        move(origin + by)
         true
     }) {
         ViewerBar(note, 0, zoom, tools, { zoomBy(it) }, ::fit)
-        Canvas(Modifier.fillMaxSize().clipToBounds().testTag("infinite-canvas")
-            .wheelZoom { factor, at -> zoomBy(factor, at) }
+        Canvas(Modifier.fillMaxSize().clipToBounds().background(if (endless) FolioColors.Desk else Color.Transparent).testTag("infinite-canvas")
+            .wheelZoom { factor, at -> latestZoom(factor, at) }
             .pointerInput(Unit) { awaitPointerEventScope { while (true) {
                 val event = awaitPointerEvent()
                 val change = event.changes.first()
-                if (event.type == PointerEventType.Scroll && !change.isConsumed) { origin -= change.scrollDelta * 40f; change.consume() }
+                if (event.type == PointerEventType.Scroll && !change.isConsumed) { latestMove(origin - change.scrollDelta * 40f); change.consume() }
             } } }
-            .pointerInput(Unit) { detectDragGestures { change, drag -> change.consume(); origin += drag } }) {
+            .pointerInput(Unit) { detectDragGestures { change, drag -> change.consume(); latestMove(origin + drag) } }) {
             if (window != size) window = size
             if (zoom == 0f) return@Canvas
             val scale = unit * zoom
             drawIntoCanvas { canvas ->
                 val native = canvas.nativeCanvas
                 native.save(); native.translate(origin.x, origin.y); native.scale(scale, scale)
+                if (endless) native.clipRect(box)
                 paper.drawInfinitePaper(native, page.template, PAGE_UNITS, -origin.x / scale, -origin.y / scale, (size.width - origin.x) / scale, (size.height - origin.y) / scale, scale)
                 // The clip in page units is what the recording's R-tree is asked for.
                 native.clipRect(Rect(-origin.x / scale, -origin.y / scale, (size.width - origin.x) / scale, (size.height - origin.y) / scale))

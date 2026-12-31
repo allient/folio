@@ -3,6 +3,8 @@ package com.allient.folio.desktop
 import com.allient.folio.Notebook
 import com.allient.folio.NotebookPage
 import com.allient.folio.PagePaper
+import com.allient.folio.endlessPage
+import com.allient.folio.endlessSheets
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
@@ -40,18 +42,21 @@ internal object NotePdf {
     /** The longest side a PDF page may have. */
     private const val LONGEST_POINTS = 14_000f
 
-    /** Writes [note], or only the pages at [only], to [target]. An infinite canvas is one page around everything on it. */
+    /** Writes [note], or only the pages at [only], to [target]. An infinite canvas is one page around everything on it, an endless page a sheet for each page height. */
     fun write(note: Notebook, only: List<Int>?, target: OutputStream, checkActive: () -> Unit = {}, onPage: (Int) -> Unit = {}) {
         val pages = if (only == null) note.pages else only.map(note.pages::get)
         val pdf = Pdf(target)
         // Its own pictures: a whole book would push the ones on the screen out.
         val pictures = PagePictures()
         pages.forEachIndexed { index, page ->
-            checkActive()
-            val box = PagePictures.bounds(page, note.pageRatio)
-            val jpeg = drawJpeg(note, page, box, minOf(PIXELS / PAGE_UNITS, LONGEST / maxOf(box.width, box.height)), pictures, 93)
-            val points = minOf(POINTS / PAGE_UNITS, LONGEST_POINTS / maxOf(box.width, box.height))
-            pdf.page(jpeg.bytes, jpeg.width, jpeg.height, box.width * points, box.height * points)
+            val tall = PAGE_UNITS * note.pageRatio
+            val boxes = note.endlessPage?.let { endless -> List(endless.endlessSheets()) { Rect(0f, it * tall, PAGE_UNITS, (it + 1) * tall) } } ?: listOf(PagePictures.bounds(page, note.pageRatio))
+            for (box in boxes) {
+                checkActive()
+                val jpeg = drawJpeg(note, page, box, minOf(PIXELS / PAGE_UNITS, LONGEST / maxOf(box.width, box.height)), pictures, 93)
+                val points = minOf(POINTS / PAGE_UNITS, LONGEST_POINTS / maxOf(box.width, box.height))
+                pdf.page(jpeg.bytes, jpeg.width, jpeg.height, box.width * points, box.height * points)
+            }
             onPage(index + 1)
         }
         pdf.end()

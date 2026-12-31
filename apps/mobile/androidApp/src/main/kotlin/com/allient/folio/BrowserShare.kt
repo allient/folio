@@ -244,6 +244,7 @@ internal class BrowserShare(private val context: Context, private val post: (() 
                 // To the minute, or every stroke would send the list again.
                 JSONObject().put("id", it.id).put("title", it.title).put("pages", it.pages.size).put("canvas", it.infiniteCanvas).put("at", it.updatedAt.toMinute()).put("shape", it.shape().toDouble())
                     .put("opened", it.openedAt.toMinute()).put("made", it.createdAt.toMinute()).put("favorite", it.favorite).put("folder", it.folderId?.takeIf(known::contains) ?: JSONObject.NULL)
+                    .apply { if (it.endlessPage != null) put("endless", true) }
                     // Another one for another cover, and nothing about it: an own picture is a path.
                     .apply { it.coverChoice()?.let { cover -> put("cover", Integer.toHexString(cover.hashCode())) } }
             }))
@@ -268,8 +269,10 @@ internal class BrowserShare(private val context: Context, private val post: (() 
 
     private fun Notebook.outline(): ByteArray {
         versions = shownPages().associate { page -> page.id to (versions[page.id]?.takeIf { it.first === page } ?: (page to ++revision)) }
-        return JSONObject().put("id", id).put("title", title).put("current", currentPage())
-            .put("pages", JSONArray(shownPages().map { JSONArray().put(versions.getValue(it.id).second).put(shape().toDouble()) })).toString().toByteArray()
+        // An endless page goes over sheet by sheet: the browser puts them together without a gap, an older one shows pages.
+        val sheets = endlessPage?.let { page -> List(page.endlessSheets()) { page } }
+        return JSONObject().put("id", id).put("title", title).put("current", currentPage()).apply { if (sheets != null) put("endless", true) }
+            .put("pages", JSONArray((sheets ?: shownPages()).map { JSONArray().put(versions.getValue(it.id).second).put(shape().toDouble()) })).toString().toByteArray()
     }
 
     override fun answer(ask: Int, body: ByteArray): ViewReply? {
@@ -280,10 +283,12 @@ internal class BrowserShare(private val context: Context, private val post: (() 
                 ViewAsk.OPEN -> { opened = String(body); sent.remove(ViewReply.NOTE); server?.changed(); null }
                 ViewAsk.PAGE -> {
                     val note = now.note(opened) ?: return nothing
-                    val page = (if (body.size == 2) note.shownPages().getOrNull(ByteBuffer.wrap(body).short.toInt() and 0xFFFF) else null) ?: return nothing
+                    val index = if (body.size == 2) ByteBuffer.wrap(body).short.toInt() and 0xFFFF else return nothing
+                    val endless = note.endlessPage?.takeIf { index < it.endlessSheets() }
+                    val page = endless ?: note.shownPages().getOrNull(index) ?: return nothing
                     // A page changed since its number was sent gets the number of the next news.
                     val known = versions[page.id]?.takeIf { it.first === page }?.second ?: (++revision).also { versions = versions + (page.id to (page to it)) }
-                    ViewReply(ViewReply.PAGE, draw(note, page, PAGE_SCALE), revision = known)
+                    ViewReply(ViewReply.PAGE, draw(note, page, PAGE_SCALE, if (endless != null) index else 0), revision = known)
                 }
                 // `id`, or `id` and the number of one of its pages.
                 ViewAsk.THUMB -> String(body).lines().let { asked -> now.note(asked[0])?.let { note -> note.shownPages().getOrNull(if (asked.size > 1) asked[1].toIntOrNull() ?: -1 else note.currentPage())?.let { ViewReply(ViewReply.THUMB, draw(note, it, THUMB_SCALE)) } } } ?: nothing
@@ -307,7 +312,7 @@ internal class BrowserShare(private val context: Context, private val post: (() 
     private fun file(now: Shared, format: String, id: String, pages: String?): ViewReply? {
         if (format == "book") return now.book(id)?.file()?.let { file -> ViewReply(ViewReply.FILE, file.length()) { file.inputStream().buffered() } }
         val note = now.note(id) ?: return null
-        val file = when (format) { "pdf" -> files.exportPdf(if (pages == null) note else note.only(pages) ?: return null); "folio" -> files.exportBackup(note); else -> return null }
+        val file = when (format) { "pdf" -> files.exportPdf(if (pages == null || note.endlessPage != null) note else note.only(pages) ?: return null); "folio" -> files.exportBackup(note); else -> return null }
         return ViewReply(ViewReply.FILE, file.length()) { Disposable(file) }
     }
 
@@ -328,7 +333,7 @@ internal class BrowserShare(private val context: Context, private val post: (() 
     private fun Notebook.words() = listOf(title) + tags + this.pages.flatMap { page -> page.texts.map { it.text } + page.blocks.filter { it.kind == InkBlock.Sticky }.map { it.text } + page.outline }
 
     @Suppress("DEPRECATION")
-    private fun draw(note: Notebook, page: NotebookPage, scale: Float): ByteArray = webp(files.pagePicture(note, page, scale))
+    private fun draw(note: Notebook, page: NotebookPage, scale: Float, sheet: Int = 0): ByteArray = webp(files.pagePicture(note, page, scale, sheet))
     private fun webp(bitmap: Bitmap) = try { ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.WEBP, 90, it) }.toByteArray() } finally { bitmap.recycle() }
 
     private fun Notebook.coverChoice(): String? = if (infiniteCanvas) null else NotebookCovers.choiceOf(this).ifEmpty { null }

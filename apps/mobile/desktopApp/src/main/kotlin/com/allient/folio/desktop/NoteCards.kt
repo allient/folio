@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toComposeImageBitmap
@@ -80,6 +81,11 @@ import com.allient.folio.desktop.resources.show_in_folder
 import com.allient.folio.desktop.resources.upload_here
 import com.allient.folio.folioFontFamily
 import com.allient.folio.home.FolderArtwork
+import com.allient.folio.endlessPage
+import com.allient.folio.home.BookCloth
+import com.allient.folio.home.DESK_ASPECT
+import com.allient.folio.home.DeskObject
+import com.allient.folio.home.DeskShape
 import com.allient.folio.home.NotebookCover
 import com.allient.folio.home.NoteFolder
 import com.composables.icons.lucide.BookOpen
@@ -123,54 +129,27 @@ internal fun SmallButton(icon: ImageVector, label: String, tag: String, modifier
 /** What can be done with a note here. The tablet's notes are only read, so nothing changes them. */
 internal class NoteActions(val open: () -> Unit, val pdf: (() -> Unit)?, val pdfPages: (() -> Unit)?, val showInFolder: (() -> Unit)?)
 
-/** Bound on the left, cut on the right. */
-private val Bound = RoundedCornerShape(topStart = 2.dp, bottomStart = 2.dp, topEnd = 10.dp, bottomEnd = 10.dp)
-private val Sheet = RoundedCornerShape(4.dp)
-
-/** The frame of a notebook: its left edge is bound. */
-@Composable
-internal fun NotebookFrame(modifier: Modifier, live: Boolean = false, band: Dp = 7.dp, page: @Composable BoxScope.() -> Unit) {
-    Row(modifier.clip(Bound).background(FolioColors.Tile).border(if (live) 2.dp else 1.dp, if (live) FolioColors.Sage else FolioColors.Hairline, Bound)) {
-        Box(Modifier.width(band).fillMaxHeight().background(if (live) FolioColors.Sage else FolioColors.Line))
-        Box(Modifier.weight(1f).fillMaxHeight(), Alignment.Center, content = page)
-    }
-}
-
-/** The frame of an infinite canvas: a sheet lying on a dotted ground that goes on around it. */
-@Composable
-internal fun CanvasFrame(modifier: Modifier, live: Boolean = false, margin: Dp = 15.dp, sheet: @Composable BoxScope.() -> Unit) {
-    val dots = FolioColors.Line
-    Box(modifier.clip(Sheet).background(FolioColors.Tile).drawBehind {
-        val gap = 7.5.dp.toPx()
-        var y = gap / 2
-        while (y < size.height) { var x = gap / 2; while (x < size.width) { drawCircle(dots, .9.dp.toPx(), Offset(x, y)); x += gap }; y += gap }
-    }.border(if (live) 2.dp else 1.dp, if (live) FolioColors.Sage else FolioColors.Hairline, Sheet).padding(margin)) { Box(Modifier.fillMaxSize().background(FolioColors.Tile).border(1.dp, FolioColors.Line), content = sheet) }
-}
-
 /** An infinite canvas has no cover. */
 internal val Notebook.hasCover get() = !infiniteCanvas && NotebookCovers.choiceOf(this).isNotEmpty()
 
-/** The cover of [note], or its first page in its frame, which is the same for every notebook and for every canvas. */
+/** The cloth of a note's spine, as on the tablet: its folder's, else one of its own. */
+internal fun OpenLibrary.clothOf(note: Notebook): Color = folders.firstOrNull { it.id == note.folderId }?.let { BookCloth.of(it.color) } ?: BookCloth.clothFor(note.id)
+
+/** [note] as it lies on the tablet's shelf ([DeskObject]): closed under its cover, or open at its first page. All of them have one size. */
 @Composable
-private fun Cover(note: Notebook, pictures: PagePictures, live: Boolean, modifier: Modifier, small: Boolean = false) {
-    if (note.hasCover) return Box(modifier.testTag("frame-${note.title}").aspectRatio(1f / NOTEBOOK_FRAME).then(if (live) Modifier.border(2.dp, FolioColors.Sage, Bound).padding(4.dp) else Modifier), Alignment.Center) {
-        NotebookCover(NotebookCovers.choiceOf(note), Modifier.fillMaxSize().testTag("cover-${note.title}")) { path, area ->
+private fun Cover(note: Notebook, cloth: Color, pictures: PagePictures, live: Boolean, modifier: Modifier, small: Boolean = false) {
+    val shape = if (note.infiniteCanvas) DeskShape.Canvas else if (note.hasCover) DeskShape.Cover else DeskShape.Notebook
+    DeskObject(shape, cloth, modifier.testTag("frame-${note.title}").aspectRatio(DESK_ASPECT), frame = if (live) FolioColors.Sage else null, small = small) {
+        if (note.hasCover) return@DeskObject NotebookCover(NotebookCovers.choiceOf(note), Modifier.fillMaxSize().testTag("cover-${note.title}")) { path, area ->
             val own by produceState(pictures.coverReady(path)?.toComposeImageBitmap(), path) { if (value == null) value = pictures.cover(path)?.toComposeImageBitmap() }
             own?.let { Image(it, null, area, contentScale = ContentScale.Crop) }
         }
-    }
-    val width = with(LocalDensity.current) { (if (small) 56.dp else 240.dp).roundToPx() }
-    // Keyed by the page itself: it is another one after a change on the tablet.
-    val image by produceState(pictures.thumbnailReady(note, width)?.toComposeImageBitmap(), note.pages.firstOrNull(), width, pictures) { value = pictures.thumbnail(note, width)?.toComposeImageBitmap() }
-    val tagged = modifier.testTag("frame-${note.title}")
-    if (note.infiniteCanvas) CanvasFrame(tagged.aspectRatio(1f / CANVAS_FRAME), live, if (small) 4.dp else 15.dp) { image?.let { PagePicture(it, Modifier.fillMaxSize().padding(1.dp)) } }
-    else NotebookFrame(tagged.aspectRatio(1f / NOTEBOOK_FRAME), live, if (small) 3.dp else 7.dp) {
-        val wide = note.thumbnailRatio < NOTEBOOK_FRAME
-        image?.let {
-            // A wide page is whole, whatever that leaves free above and below.
-            if (wide) PagePicture(it, Modifier.padding(horizontal = if (small) 2.dp else 8.dp).fillMaxWidth().aspectRatio(1f / note.thumbnailRatio).border(1.dp, FolioColors.Hairline))
-            else PagePicture(it, Modifier.fillMaxSize())
-        }
+        val width = with(LocalDensity.current) { (if (small) 56.dp else 240.dp).roundToPx() }
+        // Keyed by the page itself: it is another one after a change on the tablet.
+        val image by produceState(pictures.thumbnailReady(note, width)?.toComposeImageBitmap(), note.pages.firstOrNull(), width, pictures) { value = pictures.thumbnail(note, width)?.toComposeImageBitmap() }
+        // A wide page is whole, whatever that leaves free above and below.
+        if (note.isWide) Box(Modifier.fillMaxSize().background(FolioColors.Tile), Alignment.Center) { image?.let { PagePicture(it, Modifier.fillMaxWidth().aspectRatio(1f / note.thumbnailRatio)) } }
+        else image?.let { PagePicture(it, Modifier.fillMaxSize()) }
     }
 }
 
@@ -232,19 +211,22 @@ private fun OptionsButton(note: Notebook, menu: MenuPlace, actions: NoteActions)
 private fun BoxScope.RightClickMenu(menu: MenuPlace, actions: NoteActions) { menu.at?.let { at -> Box(Modifier.align(Alignment.TopStart).offset { at }) { NoteMenu(menu, actions) } } }
 
 @Composable
-internal fun NoteCard(note: Notebook, pictures: PagePictures, live: Boolean, place: Place, sort: NoteSort, narrow: Boolean, actions: NoteActions, modifier: Modifier = Modifier) {
+internal fun NoteCard(note: Notebook, cloth: Color, pictures: PagePictures, live: Boolean, place: Place, sort: NoteSort, narrow: Boolean, actions: NoteActions, modifier: Modifier = Modifier) {
     val menu = remember { MenuPlace() }; val source = remember { MutableInteractionSource() }
     Box(modifier) {
         Column(Modifier.rightClick(menu).pressable(RoundedCornerShape(6.dp), Role.Button, source, null, actions.open).testTag("notebook-${note.title}")) {
-            // Only the picture darkens under the pointer: a shade over the whole card would touch the title.
-            Box(Modifier.clip(RoundedCornerShape(6.dp)).indication(source, ripple())) { Cover(note, pictures, live, Modifier.fillMaxWidth()) }
-            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Top) {
+            // Only the picture darkens under the pointer: a shade over the whole card would touch the title. Nothing cuts its shadow off.
+            Box {
+                Cover(note, cloth, pictures, live, Modifier.fillMaxWidth())
+                Box(Modifier.matchParentSize().clip(if (note.infiniteCanvas) RoundedCornerShape(13) else RoundedCornerShape(4.dp)).indication(source, ripple()))
+            }
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Top) {
                 Text(note.title, Modifier.weight(1f).padding(vertical = 5.dp), style = type(15, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Row(Modifier.padding(top = 1.dp), verticalAlignment = Alignment.CenterVertically) { FavoriteMark(note); OptionsButton(note, menu, actions) }
             }
             if (live) Text(stringResource(Res.string.live), Modifier.testTag("live-mark"), style = type(13, FontWeight.Medium), color = FolioColors.Sage)
             Row(Modifier.padding(end = 8.dp, bottom = 4.dp)) {
-                val size = if (note.infiniteCanvas) null else pluralStringResource(Res.plurals.pages, note.pages.size, note.pages.size)
+                val size = if (note.endlessPage != null) stringResource(Res.string.endless_page) else if (note.infiniteCanvas) null else pluralStringResource(Res.plurals.pages, note.pages.size, note.pages.size)
                 Column(Modifier.weight(1f)) {
                     Text(dateOf(note, place, sort), style = type(13), color = FolioColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (narrow && size != null) Text(size, style = type(13), color = FolioColors.Muted, maxLines = 1)
@@ -257,12 +239,12 @@ internal fun NoteCard(note: Notebook, pictures: PagePictures, live: Boolean, pla
 }
 
 @Composable
-internal fun NoteRow(note: Notebook, pictures: PagePictures, live: Boolean, place: Place, sort: NoteSort, narrow: Boolean, actions: NoteActions) {
+internal fun NoteRow(note: Notebook, cloth: Color, pictures: PagePictures, live: Boolean, place: Place, sort: NoteSort, narrow: Boolean, actions: NoteActions) {
     val menu = remember { MenuPlace() }
-    val size = if (note.infiniteCanvas) stringResource(Res.string.infinite_canvas) else pluralStringResource(Res.plurals.pages, note.pages.size, note.pages.size)
+    val size = if (note.endlessPage != null) stringResource(Res.string.endless_page) else if (note.infiniteCanvas) stringResource(Res.string.infinite_canvas) else pluralStringResource(Res.plurals.pages, note.pages.size, note.pages.size)
     Box {
         Row(Modifier.fillMaxWidth().rightClick(menu).pressable(RoundedCornerShape(8.dp), onClick = actions.open).testTag("notebook-${note.title}").padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(56.dp), Alignment.Center) { Cover(note, pictures, live, Modifier.width(if (note.infiniteCanvas) 56.dp else 40.dp), small = true) }
+            Box(Modifier.width(56.dp), Alignment.Center) { Cover(note, cloth, pictures, live, Modifier.width(40.dp), small = true) }
             Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
                 Text(note.title, style = type(15, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (live) Text(stringResource(Res.string.live), Modifier.testTag("live-mark"), style = type(13, FontWeight.Medium), color = FolioColors.Sage)

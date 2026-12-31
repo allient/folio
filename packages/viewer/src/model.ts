@@ -3,7 +3,7 @@ export type Library = { all: boolean; live: string | null; edit?: boolean; add?:
 export type FolderLook = { color: string; style: string };
 export type Folder = { id: string; title: string; depth: number; notes: string[]; parent?: string | null; color?: string; style?: string };
 type Filed = { id: string; title: string; opened?: number; made?: number; favorite?: boolean; folder?: string | null };
-export type NoteItem = Filed & { pages: number; canvas: boolean; at: number; shape: number; /** Something else for each cover; without it the note shows its page. */ cover?: string };
+export type NoteItem = Filed & { pages: number; canvas: boolean; at: number; shape: number; /** Something else for each cover; without it the note shows its page. */ cover?: string; /** A canvas as wide as a page that only grows downward. */ endless?: boolean };
 export type Book = Filed & { author: string; format: string; pages: number; progress: number; cover: boolean; size: number };
 
 export type Kind = 'notebook' | 'canvas' | 'book';
@@ -15,6 +15,22 @@ export type Sort = 'edited' | 'created' | 'name';
 export type Place = { in: 'library' | 'recent' | 'favorites' | Kind } | { in: 'folder'; id: string };
 
 export const RECENT = 24;
+
+// Bookcloth: BookCloth in DeskObjects.kt. A folder's things share its cloth, the others take one from their id, the same on every device.
+const cloths: Record<string, string> = { sage: '#2f7a68', blue: '#2c4a7c', lavender: '#6b3f69', rose: '#b5443a', peach: '#b0602e', sand: '#c0831b' };
+const own = [cloths.blue, cloths.rose, cloths.sage, cloths.sand, cloths.lavender];
+export function clothOf(list: Library, item: Pick<Item, 'id' | 'folder'>): string {
+	const folder = item.folder ? list.folders.find((it) => it.id === item.folder) : undefined;
+	if (folder?.color !== undefined) return /^#[0-9a-f]{6}$/i.test(folder.color) ? folder.color : cloths[folder.color] ?? cloths.sage;
+	let hash = 7;
+	for (let at = 0; at < item.id.length; at++) hash = (hash * 31 + item.id.charCodeAt(at)) & 0x7fffffff;
+	return own[hash % own.length];
+}
+/** What can be read on [cloth]: cream, or ink on a light one. */
+export function inkOn(cloth: string): string {
+	const [red, green, blue] = [1, 3, 5].map((at) => parseInt(cloth.slice(at, at + 2), 16) / 255).map((it) => (it <= 0.04045 ? it / 12.92 : ((it + 0.055) / 1.055) ** 2.4));
+	return 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.4 ? '#1e2b28' : '#fff6e6';
+}
 
 export const itemsOf = (list: Library): Item[] => [
 	...list.notes.map((note): Item => ({ id: note.id, kind: note.canvas ? 'canvas' : 'notebook', title: note.title, at: note.at, opened: note.opened ?? 0, made: note.made ?? note.at, favorite: !!note.favorite, folder: note.folder ?? null, note })),

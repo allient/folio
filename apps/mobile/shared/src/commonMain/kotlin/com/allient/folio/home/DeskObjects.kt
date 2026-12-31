@@ -74,7 +74,7 @@ object BookCloth {
  * Width over height of everything on the desk: a portrait page with its spine. One size for all, so a shelf reads as even
  * rows; what an item is shows in its binding, not in its size. A wide page lies whole inside it.
  */
-internal const val DESK_ASPECT = .675f
+const val DESK_ASPECT = .675f
 
 /** Width of a notebook's spine as a part of its page's width. */
 private const val SPINE = .085f

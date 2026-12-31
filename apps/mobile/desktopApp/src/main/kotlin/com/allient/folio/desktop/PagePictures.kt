@@ -4,6 +4,10 @@ import com.allient.folio.Notebook
 import com.allient.folio.NotebookPage
 import com.allient.folio.pageHeightRatio
 import com.allient.folio.worldContentBox
+import com.allient.folio.InfinitePaper
+import com.allient.folio.endlessPage
+import com.allient.folio.endlessSheets
+import com.allient.folio.home.DESK_ASPECT
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -24,12 +28,11 @@ internal const val PAGE_UNITS = 1200f
 /** Height / width of the pages of a notebook. */
 internal val Notebook.pageRatio get() = if (infiniteCanvas) 1.6f else pageHeightRatio(pageAspect)
 
-/** Height / width of the card of a notebook and of a canvas, whatever the shape of their pages. */
-internal const val NOTEBOOK_FRAME = 1.25f
-internal const val CANVAS_FRAME = .75f
+/** A page that does not stand upright in the card of a notebook. */
+internal val Notebook.isWide get() = !infiniteCanvas && pageRatio < 1.2f
 
-/** Height / width of the small picture of a note: a portrait page shows its top, a wide one is whole, a canvas has everything in view. */
-internal val Notebook.thumbnailRatio get() = if (infiniteCanvas) CANVAS_FRAME else minOf(pageRatio, NOTEBOOK_FRAME)
+/** Height / width of the small picture of a note: its first page, or a canvas in its card with everything in view. */
+internal val Notebook.thumbnailRatio get() = if (infiniteCanvas) 1f / DESK_ASPECT else pageRatio
 
 /**
  * Recorded drawings of pages. Working out the ink's shapes happens once, on a worker; showing the page, at any zoom, is
@@ -97,7 +100,12 @@ internal class PagePictures {
                 // Not kept as a page picture: a library shows many first pages and opens few.
                 val picture = ready(page) ?: record(page, note.pageRatio)
                 canvas.clear(com.allient.folio.PagePaper.argb(page.paperColor))
-                if (note.infiniteCanvas) {
+                if (note.endlessPage != null) {
+                    // Its top, as wide as it is.
+                    val scale = width / PAGE_UNITS
+                    canvas.scale(scale, scale)
+                    PagePainter(images).drawInfinitePaper(canvas, page.template, PAGE_UNITS, 0f, 0f, PAGE_UNITS, height / scale, scale)
+                } else if (note.infiniteCanvas) {
                     val box = bounds(page, note.pageRatio)
                     val scale = minOf(width / box.width, height / box.height) * .92f
                     canvas.translate((width - box.width * scale) / 2f - box.left * scale, (height - box.height * scale) / 2f - box.top * scale)
@@ -115,6 +123,8 @@ internal class PagePictures {
         /** What a page covers, in page units: the page itself, or everything on an infinite canvas. */
         fun bounds(page: NotebookPage, ratio: Float): Rect {
             if (!page.template.startsWith("inf-")) return Rect(0f, 0f, PAGE_UNITS, PAGE_UNITS * ratio)
+            // An endless page has its two sides and its top.
+            if (InfinitePaper.fixedWidth(page.template)) return Rect(0f, 0f, PAGE_UNITS, PAGE_UNITS * ratio * page.endlessSheets())
             val box = worldContentBox(page)
             val margin = PAGE_UNITS * .02f
             return Rect(box.left * PAGE_UNITS - margin, box.top * PAGE_UNITS * ratio - margin, box.right * PAGE_UNITS + margin, box.bottom * PAGE_UNITS * ratio + margin)

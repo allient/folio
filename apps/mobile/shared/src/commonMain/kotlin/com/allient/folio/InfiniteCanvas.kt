@@ -48,3 +48,9 @@ fun worldContentBox(page: NotebookPage): ContentBox {
 
 /** A box in normalized world coordinates. */
 data class ContentBox(val left: Float, val top: Float, val right: Float, val bottom: Float)
+
+/** The page of an endless page ([InfinitePaper.fixedWidth]); null for every other note. */
+val Notebook.endlessPage: NotebookPage? get() = pages.firstOrNull()?.takeIf { infiniteCanvas && InfinitePaper.fixedWidth(it.template) }
+
+/** How many sheets of a page's shape, one under the other, hold what is on an endless page. */
+fun NotebookPage.endlessSheets(): Int = kotlin.math.ceil(worldContentBox(this).bottom - .001f).toInt().coerceIn(1, 1000)

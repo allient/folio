@@ -7,7 +7,7 @@ import type { Library } from './model';
 import { statusLabel, type Tie } from './status';
 import { say } from './strings';
 
-export type Note = { id: string; title: string; current: number; pages: [revision: number, shape: number][] };
+export type Note = { id: string; title: string; current: number; pages: [revision: number, shape: number][]; /** The pages are the sheets of one page that goes on downward. */ endless?: boolean };
 
 const decoder = new TextDecoder();
 const json = <T>(blob: Blob) => JSON.parse(decoder.decode(blob.bytes)) as T;
@@ -113,7 +113,7 @@ function noteView(ask: Asker, files: Downloads, tie: Tie, back: () => void, leav
 		zoom = Math.min(4, Math.max(0.5, next)); layout();
 		desk.scrollTop = middle * desk.scrollHeight - desk.clientHeight / 2;
 	};
-	const save = el('button', { type: 'button', 'aria-label': say.downloadIt, title: say.downloadIt, class: 'round', click: () => { if (note) files.offer(note, edit, pick ? note.pages.length : 0); } }, icon('download'));
+	const save = el('button', { type: 'button', 'aria-label': say.downloadIt, title: say.downloadIt, class: 'round', click: () => { if (note) files.offer(note, edit, pick && !note.endless ? note.pages.length : 0); } }, icon('download'));
 	const full = el('button', { type: 'button', class: 'round roomy', 'aria-label': say.full, title: say.full, click: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()) }, icon('maximize'));
 	full.hidden = !document.fullscreenEnabled;
 	const end = el('button', { type: 'button', class: 'quiet', click: leave }, say.disconnect);
@@ -159,7 +159,8 @@ function noteView(ask: Asker, files: Downloads, tie: Tie, back: () => void, leav
 			const shape = note!.pages[index][1];
 			// The whole page where there is room for it; its full width on a phone, upright or on its side.
 			const fits = room.height < 520 ? room.width : Math.min(room.width, room.height / shape);
-			const width = Math.max(120, fits) * zoom;
+			// Whole pixels, so that no line shows between the sheets of an endless page.
+			const width = Math.round((Math.max(120, fits) * zoom) / 5) * 5;
 			sheet.box.style.width = `${width}px`; sheet.box.style.height = `${width * shape}px`;
 		});
 	};
@@ -167,7 +168,7 @@ function noteView(ask: Asker, files: Downloads, tie: Tie, back: () => void, leav
 	const onPage = () => {
 		const middle = desk.scrollTop + desk.offsetTop + desk.clientHeight / 2;
 		const at = sheets.findIndex((sheet) => sheet.box.offsetTop + sheet.box.offsetHeight + 20 >= middle);
-		place.textContent = sheets.length ? `${(at < 0 ? sheets.length - 1 : at) + 1} / ${sheets.length}` : '';
+		place.textContent = sheets.length && !note?.endless ? `${(at < 0 ? sheets.length - 1 : at) + 1} / ${sheets.length}` : '';
 	};
 	desk.addEventListener('scroll', onPage, { passive: true });
 	// Moving the note by hand means the person wants to look elsewhere.
@@ -192,6 +193,7 @@ function noteView(ask: Asker, files: Downloads, tie: Tie, back: () => void, leav
 			note = next;
 			title.textContent = note.title; document.title = `${note.title} - Folio`;
 			dot.hidden = dot.dataset.id !== note.id; followButton.hidden = dot.hidden;
+			desk.classList.toggle('endless', !!note.endless);
 			forget(sheets.splice(note.pages.length));
 			while (sheets.length < note.pages.length) {
 				const image = el('img', { alt: say.page.replace('{n}', String(sheets.length + 1)), hidden: true });
