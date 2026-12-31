@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertIsFocused
@@ -604,6 +605,24 @@ class DesktopAppTest {
         assertTrue(ground() != light); assertEquals("dark", ViewSettings(settings)["theme"]); shot("library-dark")
         onNodeWithTag("notebook-Heart").performClick(); waitForIdle(); shot("note-dark")
         runOnIdle { state.theme = DesktopTheme.Light; state.show(state.library!!.notebooks.first { it.title == "Big map" }) }; waitForIdle(); shot("canvas-light")
+    }
+
+    @Test fun theLanguageIsPickedAndKept() = app {
+        onNodeWithTag("language").performClick(); waitForIdle(); onNodeWithTag("language-es").performClick(); waitForIdle()
+        onNodeWithTag("language").assertContentDescriptionEquals("Idioma"); shot("welcome-es")
+        open(SampleLibrary.write(directory))
+        onNodeWithTag("theme").assertContentDescriptionEquals("Tema"); shot("library-es")
+        for ((tag, word) in listOf("tr" to "Dil", "zh" to "语言")) { runOnIdle { state.language = tag }; waitForIdle(); onNodeWithTag("language").assertContentDescriptionEquals(word) }
+        onNodeWithTag("language").performClick(); waitForIdle(); shot("languages")
+        onNodeWithTag("language-system").performClick(); waitForIdle()
+        onNodeWithTag("language").assertContentDescriptionEquals("Language"); assertEquals("", ViewSettings(settings)["language"]); assertEquals(Locale.ENGLISH, Locale.getDefault())
+    }
+
+    /** A text without its translation would show in English. */
+    @Test fun everyLanguageHasEveryText() {
+        val texts = File("src/main/composeResources")
+        fun names(folder: String) = Regex("<(?:string|plurals) name=\"([^\"]+)\"").findAll(File(texts, "$folder/strings.xml").readText()).map { it.groupValues[1] }.toSet()
+        for (language in com.allient.folio.AppLanguages.supported.map { it.tag } - "en") assertEquals(names("values"), names("values-$language"), language)
     }
 
     @Test fun anEndlessPageStaysBetweenItsSides() {
