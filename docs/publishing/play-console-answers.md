@@ -194,7 +194,7 @@ Not a government app. No financial features. No health features.
 
 Asked for since 1.1.0 (`FOREGROUND_SERVICE_DATA_SYNC`).
 
-- Type: **Data sync**. Task: **Backup and restore**; if the form says that is only for transfers over a network, **Local processing → Import or export**.
+- Type: **Data sync**. Task: **Local processing → Import or export** (the copy goes to a folder; Google describes **Backup and restore** as a transfer over the network).
 - Description: "When the person taps Back up now in Backup settings, Folio writes a backup file of all their notes and books to the folder they chose. A notification shows while it is being written. Automatic backups never use a foreground service."
 - If the task is interrupted: "The backup file is incomplete and is thrown away, so the person has no new backup. A library of several gigabytes takes longer than the time Android gives to ordinary background work."
 - Video: open **Backups**, tap **Back up now**, leave Folio and show the notification until it ends.

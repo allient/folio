@@ -31,7 +31,7 @@ internal fun PagesGrid(session: PdfReaderSession, page: Int, marks: List<ReaderA
         val grid = remember(pages, columns) { androidx.compose.foundation.lazy.grid.LazyGridState((pages.indexOf(page).coerceAtLeast(0) - columns).coerceAtLeast(0)) }
         val handle = remember { FastScrollState() }
         Box(Modifier.fillMaxSize().fastScrollDrag(handle)) {
-            LazyVerticalGrid(GridCells.Fixed(columns), Modifier.fillMaxSize().testTag("reader-pages-grid"), grid, PaddingValues(start = 16.dp, top = 12.dp, end = 32.dp, bottom = 12.dp),
+            LazyVerticalGrid(GridCells.Fixed(columns), Modifier.fillMaxSize().testTag("reader-pages-grid"), grid, PaddingValues(horizontal = 24.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(pages, key = { it }) { index ->
                     val strokes = ink[index].orEmpty()

@@ -39,7 +39,9 @@ class StarDictionariesTest {
     private fun texts(word: String) = store.find(word).map { it.word to it.parts.single().second }
 
     @Test fun aZippedDictionaryIsAddedReadAndRemoved() {
-        assertEquals(1, store.add(listOf(zip("../../words/en.ifo" to about, "words/en.idx" to index.toByteArray(), "words/en.dict.dz" to packed(text.toByteArray()), "words/en.syn" to synonyms()))) { })
+        // Android 14 refuses to open an archive with such a name at all.
+        val outside = if (android.os.Build.VERSION.SDK_INT < 34) "../../" else ""
+        assertEquals(1, store.add(listOf(zip("${outside}words/en.ifo" to about, "words/en.idx" to index.toByteArray(), "words/en.dict.dz" to packed(text.toByteArray()), "words/en.syn" to synonyms()))) { })
         assertEquals(listOf("Test words"), store.all().map { it.name })
         assertEquals(listOf("garden" to "A piece of ground for plants."), texts("Gardens"))
         assertEquals("The word as it is written comes first", listOf("run" to "To go fast.", "Run" to "A score."), texts("run"))

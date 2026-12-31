@@ -189,7 +189,7 @@ private fun PickLanguage(side: String, source: String?, target: String?, detecte
     }, onDismiss, noneLabel = if (side == "from") stringResource(R.string.reader_translate_auto) else null, onNone = {
         settings.edit().remove(SOURCE + bookId).apply()
         onDismiss(); onPicked(null)
-    }, all = BookTranslator.languages)
+    }, all = BookTranslator.languages, title = stringResource(R.string.tools_hw_language))
 }
 
 /**
@@ -267,7 +267,7 @@ internal fun TranslationDialog(passage: String, bookId: String, bookLanguage: su
                                 }
                                 Text(stringResource(R.string.reader_translate_once), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                             }
-                            source != null && target == null -> Button({ picking = "to" }, Modifier.testTag("translation-choose")) { Text(stringResource(R.string.tools_hw_language_title)) }
+                            source != null && target == null -> Button({ picking = "to" }, Modifier.testTag("translation-choose")) { Text(stringResource(R.string.reader_translate)) }
                             problem == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
                         }
                         problem?.let {

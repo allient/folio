@@ -207,14 +207,14 @@ internal fun NotebookPageManager(
         val listState = rememberLazyListState()
         val fastScroll = remember { FastScrollState() }
         when (tab) {
-            // A gutter on the right keeps the fast-scroll handle clear of the cards' menus; the handle sits outside the
+            // A gutter on the right keeps the fast-scroll handle clear of the cards' menus, and one as wide on the left keeps the pages centred; the handle sits outside the
             // reorder gesture, which only starts on a page's grip. The smaller minimum cell keeps phones at their three columns.
             0 -> Box(Modifier.weight(1f).fillMaxWidth().fastScrollDrag(fastScroll)) {
               if (gridMode) LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.fillMaxSize()
                 .pageReorder(reorder, notebook.pages.map { it.id }, gridState,
                     // Keeps the grid still when the first visible page is one of the two swapping.
                     { gridState.requestScrollToItem(gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset) }, onMovePage), state = gridState,
-                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 48.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                contentPadding = PaddingValues(horizontal = 32.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 gridItems(shownPages, key = { it.id }) { page ->
                     val index = shownPages.indexOfFirst { it.id == page.id }
                     ReorderablePage(reorder, page.id) {
@@ -226,7 +226,7 @@ internal fun NotebookPageManager(
                 }
             } else LazyColumn(Modifier.fillMaxSize()
                 .pageReorder(reorder, notebook.pages.map { it.id }, listState,
-                    { listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) }, onMovePage), state = listState, contentPadding = PaddingValues(start = 18.dp, top = 12.dp, end = 48.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    { listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset) }, onMovePage), state = listState, contentPadding = PaddingValues(horizontal = 32.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 itemsIndexed(shownPages, key = { _, page -> page.id }) { index, page ->
                     ReorderablePage(reorder, page.id) {
                     val checked = selecting && page.id in selectedIds

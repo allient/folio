@@ -60,6 +60,7 @@ class ReaderReadScrollTest {
     @Test fun oneFingerScrollsAfterAPenStrokeAndBackToRead() = inRead { scenario ->
         pickPen(); await { tool(scenario) == "Pen" }
         drag(.4f, .6f, .5f, MotionEvent.TOOL_TYPE_STYLUS)
+        click("reader-show-bar") // The bar hides at the first stroke.
         click("reader-read"); await { tool(scenario) == "Read" }
         Thread.sleep(1200)
         assertScrolls(scenario, "after a pen stroke and back to Read")
