@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">问问 Folio</string>
+    <string name="assistant_detail">为你书写、绘图和制作学习卡片的助手</string>
+</resources>

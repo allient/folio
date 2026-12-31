@@ -92,11 +92,12 @@ class MainActivity : ComponentActivity() {
         val backup = ViewModelProvider(this)[LocalBackupViewModel::class.java]
         val reader = ViewModelProvider(this)[ReaderViewModel::class.java]
         val folderSync = ViewModelProvider(this)[FolderSyncModel::class.java]
+        val assistant = ViewModelProvider(this)[AssistantState::class.java]
         LocalBackupScheduler.observeProcess(this)
         updates = PlayUpdates(this)
         if (savedInstanceState == null) updates.check()
         setContent {
-            androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue, LocalInAppBrowser provides { url -> openInAppBrowser(url) },
+            androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue, LocalInAppBrowser provides { url -> openInAppBrowser(url) }, LocalAssistant provides assistant,
                 LocalPenButtonTest provides { startActivity(android.content.Intent(this, PenButtonTestActivity::class.java)) }) {
                 Box(Modifier.fillMaxSize()) {
                     FolioApp(repository, backup, reader, folderSync, shortcut, { shortcut = null }) {
@@ -549,7 +550,13 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             infinite = note.infiniteCanvas, createdAt = note.createdAt, deletedAt = note.deletedAt, pageAspect = note.widePageAspect ?: 0f, cover = NotebookCovers.choiceOf(note),
                             blank = note.pages.all { it.strokes.isEmpty() && it.texts.isEmpty() && it.images.isEmpty() && it.blocks.isEmpty() },
                         ) } }
-                    com.allient.folio.home.NotebookHome(
+                    val chat = LocalAssistant.current
+                    if (chat != null) DisposableEffect(chat) {
+                        val desk = AssistantDesk(repository, show = { id, page -> if (repository.notebooks.any { it.id == id && it.deletedAt == 0L }) { repository.markOpened(id, page); openNotebookId = id } })
+                        chat.desk = desk; onDispose { }
+                    }
+                    AssistantSplit(chat, Modifier.fillMaxSize()) { com.allient.folio.home.NotebookHome(
+                        onOpenAssistant = chat?.let { { it.settings = true } }, onAsk = chat?.takeIf { it.store.ready }?.let { { if (it.open) it.close() else it.show() } },
                         today = today, banner = banner,
                         notebooks = homeNotebooks,
                         books = homeBooks,
@@ -710,7 +717,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         thumbnail = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { note ->
                             (note.pages.firstOrNull { it.id == note.lastViewedPageId } ?: note.pages.firstOrNull())?.let { NotebookPageThumbnail(it, modifier, bordered = false, pageAspect = note.widePageAspect) }
                         } },
-                    )
+                    ) }
                 } }
                 else -> Column(Modifier.fillMaxSize()) { StudySessionBar(study, onNext = ::openStep); Box(Modifier.weight(1f)) {
                   val shown by androidx.compose.runtime.rememberUpdatedState(current)

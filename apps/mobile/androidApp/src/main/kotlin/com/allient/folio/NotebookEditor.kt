@@ -278,7 +278,7 @@ internal fun NotebookEditor(
     var toolbarTools by remember {
         mutableStateOf(initialToolbarTools(preferences.getStringSet("toolbarTools", null)?.toSet(), preferences.getBoolean("toolbarBlockToolsAdded", false),
             preferences.getBoolean("toolbarLaserAdded", false), preferences.getBoolean("toolbarPagesAdded", false), preferences.getBoolean("toolbarStudyAdded", false),
-            preferences.getBoolean("toolbarStampsAdded", false), HomePreferencesStore.profession(context), preferences.getBoolean("toolbarBeautifyAdded", false), preferences.getBoolean("toolbarHideAdded", false)))
+            preferences.getBoolean("toolbarStampsAdded", false), HomePreferencesStore.profession(context), preferences.getBoolean("toolbarBeautifyAdded", false), preferences.getBoolean("toolbarHideAdded", false), preferences.getBoolean("toolbarAskAdded", false)))
     }
     var mode by remember { mutableStateOf(CanvasMode.Write) }
     var shape by remember { mutableStateOf(ShapeKind.Rectangle) }
@@ -379,8 +379,9 @@ internal fun NotebookEditor(
     var drawingViewportHeightPx by remember { mutableIntStateOf(0) }
     // The mini browser beside the note takes a part of the screen too.
     val web = rememberWebPanel(preferences)
+    val chat = LocalAssistant.current
     val beside = remember { BesideState(preferences) }
-    val pageFrame = rememberPageFrame(preferences, notebook.widePageAspect, notebook.infiniteCanvas, focusMode, inSplitView || web.split || beside.noteId != null, drawingViewportWidthPx, drawingViewportHeightPx, endlessPage = InfinitePaper.fixedWidth(page.template))
+    val pageFrame = rememberPageFrame(preferences, notebook.widePageAspect, notebook.infiniteCanvas, focusMode, inSplitView || web.split || beside.noteId != null || chat?.open == true, drawingViewportWidthPx, drawingViewportHeightPx, endlessPage = InfinitePaper.fixedWidth(page.template))
     val pageAspect = pageFrame.aspect
     // Zoom → Fit replaces the usual width by the one that shows the whole page, or fills the view.
     val pageFit = remember { PageFitChoice(preferences) }
@@ -418,7 +419,7 @@ internal fun NotebookEditor(
     LaunchedEffect(horizontalPageSwipe, longPressSelectEnabled) {
         preferences.edit().putBoolean("horizontalPageSwipe", horizontalPageSwipe).putBoolean("longPressSelectEnabled", longPressSelectEnabled).apply()
     }
-    LaunchedEffect(toolbarTools) { preferences.edit().putStringSet("toolbarTools", toolbarTools).putBoolean("toolbarBlockToolsAdded", true).putBoolean("toolbarLaserAdded", true).putBoolean("toolbarPagesAdded", true).putBoolean("toolbarStudyAdded", true).putBoolean("toolbarStampsAdded", true).putBoolean("toolbarBeautifyAdded", true).putBoolean("toolbarHideAdded", true).apply() }
+    LaunchedEffect(toolbarTools) { preferences.edit().putStringSet("toolbarTools", toolbarTools).putBoolean("toolbarBlockToolsAdded", true).putBoolean("toolbarLaserAdded", true).putBoolean("toolbarAskAdded", true).putBoolean("toolbarPagesAdded", true).putBoolean("toolbarStudyAdded", true).putBoolean("toolbarStampsAdded", true).putBoolean("toolbarBeautifyAdded", true).putBoolean("toolbarHideAdded", true).apply() }
     LaunchedEffect(eraserMode, eraserWidth, eraseActiveLayerOnly, autoReturnToPen) {
         preferences.edit().putString("eraserMode", eraserMode.name).putFloat("eraserWidth", eraserWidth)
             .putBoolean("eraseActiveLayerOnly", eraseActiveLayerOnly).putBoolean("autoReturnToPen", autoReturnToPen).apply()
@@ -468,7 +469,7 @@ internal fun NotebookEditor(
                 (minOf(item.offset + item.size, viewport.viewportEndOffset) - maxOf(item.offset, viewport.viewportStartOffset)).coerceAtLeast(0)
             }?.index
         }.collect { visibleIndex ->
-            if (effectivePageLayout == "Scroll" && visibleIndex != null && visibleIndex in notebook.pages.indices && pageIndex != visibleIndex && !web.settling && !beside.settling) {
+            if (effectivePageLayout == "Scroll" && visibleIndex != null && visibleIndex in notebook.pages.indices && pageIndex != visibleIndex && !web.settling && !beside.settling && chat?.settling != true) {
                 pageIndex = visibleIndex
             }
         }
@@ -540,6 +541,12 @@ internal fun NotebookEditor(
         if (open != page) { undoStack = (undoStack + page).takeLast(80); redoStack = emptyList(); page = open }
         val current = latestNotebook
         latestOnChange(current.copy(updatedAt = System.currentTimeMillis(), pages = current.pages.map { if (it.id == open.id) open else it.untagged(tag) }))
+    }
+    /** Puts [pages] after the open one, in one change, and turns to the first of them. */
+    fun insertPagesAfter(pages: List<NotebookPage>) {
+        canvas?.flushInput()
+        val all = latestNotebook.pages.map { if (it.id == page.id) page else it }.toMutableList(); val at = all.indexOfFirst { it.id == page.id } + 1
+        all.addAll(at, pages); onNotebookChange(latestNotebook.copy(pages = all, updatedAt = System.currentTimeMillis())); pageIndex = at
     }
     fun addPage(position: String = pagePlacement) {
         if (notebook.infiniteCanvas) { sheet = "pins"; return }
@@ -1108,6 +1115,11 @@ internal fun NotebookEditor(
             val center = canvas?.shownCenter()
             repository.importIntoNotebook(uri, notebook.id, "image", page.id, activeLayer, ImageDrop(center?.x ?: viewportCenterX, center?.y ?: viewportCenterY, 1f / pageShape))
         }, say = { message = it }, busy = { busy = it }, written = { beautifyHandled += it }))
+    if (chat != null) AssistantInEditor(chat, notebook.id, repository, AssistantDesk.OpenNote(note = { latestNotebook }, page = { canvas?.flushInput(); page },
+        aspect = { if (notebook.infiniteCanvas) 1.6f else canvas?.pageAspect?.takeIf { it > 0f } ?: pageAspect.takeIf { it > 0f } ?: 1.6f }, apply = ::applyPage,
+        add = { pages -> insertPagesAfter(pages) }, turn = { canvas?.flushInput(); pageIndex = it }, undo = { undoStack.isNotEmpty().also { if (it) undo() } },
+        pen = { type, colour, width -> assistantPen(brushState, selectedBrush, type, colour, width)?.let { brush -> canvas?.flushInput(); laser.on = false; brushState.update(brush); mode = CanvasMode.Write; selectedIds = emptySet(); true } ?: false },
+        review = { val due = dueFlashcards(latestNotebook).ifEmpty { flashcards(latestNotebook).map { it.second.id } }; if (due.isNotEmpty()) startReview(due); due.size }), onNavigateNotebook)
     val besideHost = BesideHost(notebooks = { repository.notebooks }, save = { id, changed -> repository.savePage(id, changed) },
         pen = { view ->
             view.brush = selectedBrush; view.threshold = threshold; view.pressureCurve = pressureCurve; view.pressureCurveEnabled = pressureCurveEnabled
@@ -1256,6 +1268,7 @@ internal fun NotebookEditor(
             if (has("Timer")) add(RailItem("Timer", active = timerPlan.isNotEmpty()) { InkRailButton(InkIcon.Timer, stringResource(R.string.timer_title), { openToolPanel("timer") }, timerPlan.isNotEmpty()) })
             if (has("Stamps")) add(RailItem("Stamps") { InkRailButton(InkIcon.Stamp, stringResource(R.string.editor_rail_stamps), { openToolPanel("stamps") }, sheet == "stamps") })
             if (has("Study")) add(RailItem("Study", active = studying || mode == CanvasMode.Cover) { InkRailButton(InkIcon.Study, stringResource(R.string.editor_rail_study), { openToolPanel("study") }, studying || mode == CanvasMode.Cover) })
+            if (has("Ask") && chat != null) add(RailItem("Ask", active = chat.open) { InkRailButton(InkIcon.Chat, stringResource(R.string.chat_tool), { canvas?.flushInput(); sheet = null; if (chat.open) chat.close() else { web.close(); beside.close(); chat.show() } }, chat.open, tag = "rail-ask") })
             if (has("Ruler")) add(RailItem("Ruler", active = rulerOn) { InkRailButton(InkIcon.Ruler, stringResource(R.string.editor_rail_ruler), { canvas?.flushInput(); rulerOn = !rulerOn }, rulerOn) })
             if (has("Zoom")) add(RailItem("Zoom") { InkRailButton(InkIcon.Zoom, "${(zoom * 100).toInt()}%", { openToolPanel("zoom") }, mode == CanvasMode.Pan) })
             if (has("Page layout") && !notebook.infiniteCanvas) add(RailItem("Page layout") { InkRailButton(InkIcon.Pages, stringResource(R.string.editor_rail_page), { openToolPanel("page layout") }) })
@@ -1478,7 +1491,7 @@ internal fun NotebookEditor(
                 })
                 // Listed in the bar's own order: drag a grip here, or long-press the bar, to rearrange both.
                 Text(stringResource(R.string.editor_toolbar_reorder_hint), fontSize = 12.sp, color = ChromeMuted)
-                val tools = listOf("Template", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Beautify", "Pressure", "Gestures", "Table", "Stickers", "Stamps", "Sticky", "Study", "Timer", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Web", "Beside", "Pages", "Page +", "Share", HideTools)
+                val tools = listOf("Template", "Layers", "Shapes", "Lasso", "Fill", "Laser", "Beautify", "Pressure", "Gestures", "Table", "Stickers", "Stamps", "Sticky", "Study", "Ask", "Timer", "Ruler", "Zoom", "Page layout", "Text", "Insert", "Web", "Beside", "Pages", "Page +", "Share", HideTools)
                     .filter { it != HideTools || toolsAtSide }.sortedBy { railOrder.indexOf(it) }
                 ReorderableToolList(railOrder, tools, { railOrder = it }, { saveRailOrder(preferences, railOrder) }) { tool ->
                     Text(toolbarToolLabel(tool), Modifier.weight(1f), fontSize = 14.sp)
@@ -2071,7 +2084,7 @@ internal fun NotebookEditor(
                 bars()
                 Box(Modifier.fillMaxWidth().height(1.dp).background(ChromeLine))
             }
-            BesideSplit(beside, besideHost, notebook, preferences, Modifier.weight(1f).fillMaxWidth()) { WebSplit(web, Modifier.fillMaxSize(), assist::sendPage, assist::addPicture) { Row(Modifier.fillMaxSize()) {
+            AssistantSplit(chat, Modifier.weight(1f).fillMaxWidth()) { BesideSplit(beside, besideHost, notebook, preferences, Modifier.fillMaxSize()) { WebSplit(web, Modifier.fillMaxSize(), assist::sendPage, assist::addPicture) { Row(Modifier.fillMaxSize()) {
                 if (!focusMode && railShown && !railOnRight) { Rail(); Box(Modifier.width(1.dp).fillMaxHeight().background(ChromeLine)) }
                 val spellingMarks = assist.marks(page)
                 Box(Modifier.weight(1f).fillMaxHeight().clipToBounds().onSizeChanged { drawingViewportWidthPx = it.width; drawingViewportHeightPx = it.height }) {
@@ -2583,7 +2596,7 @@ internal fun NotebookEditor(
                         modifier = Modifier.align(Alignment.TopCenter).padding(12.dp), onCoverAnswers = { canvas?.flushInput(); applyPage(CardPaper.covered(page)) })
                 }
                 if (!focusMode && railShown && railOnRight) { Box(Modifier.width(1.dp).fillMaxHeight().background(ChromeLine)); Rail() }
-            } } }
+            } } } }
         }
         if (beside.choosing) BesidePicker(notebook, repository.notebooks, onPick = { beside.open(notebook.id, it) }, onDraft = { beside.open(notebook.id, besideHost.draft()) }) { beside.choosing = false }
         if (showPages && !focusMode) {
@@ -2993,6 +3006,7 @@ internal fun toolbarToolLabel(tool: String): String = when (tool) {
     "Stickers" -> stringResource(R.string.editor_rail_stickers)
     "Sticky" -> stringResource(R.string.editor_sticky_note)
     "Study" -> stringResource(R.string.editor_rail_study)
+    "Ask" -> stringResource(R.string.chat_tool)
     "Stamps" -> stringResource(R.string.editor_rail_stamps)
     "Timer" -> stringResource(R.string.timer_title)
     "Ruler" -> stringResource(R.string.editor_rail_ruler)

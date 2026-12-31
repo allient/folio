@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">Folio’ya sor</string>
+    <string name="assistant_detail">Senin için yazan, çizen ve çalışma kartları yapan bir yardımcı</string>
+</resources>

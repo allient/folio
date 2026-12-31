@@ -249,7 +249,7 @@ private fun DarkBackgroundRow(selected: String, colourPicker: ColourPicker?, onS
 
 @Composable
 internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreferences) -> Unit, version: String, onOpenAbout: () -> Unit, bottomSpace: Dp, onOpenBackup: () -> Unit, onOpenPen: (() -> Unit)? = null, onOpenComputer: (() -> Unit)? = null, onOpenBrowser: (() -> Unit)? = null,
-    onOpenFolderSync: (() -> Unit)? = null, canLock: Boolean = false, colourPicker: ColourPicker? = null) {
+    onOpenFolderSync: (() -> Unit)? = null, onOpenAssistant: (() -> Unit)? = null, canLock: Boolean = false, colourPicker: ColourPicker? = null) {
     val style = LocalHomeStyle.current
     var confirmReset by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(HomeBackground).testTag("preferences-screen")) {
@@ -328,6 +328,11 @@ internal fun PreferencesScreen(value: HomePreferences, onChange: (HomePreference
                         PreferenceDivider()
                         PreferenceRow(stringResource(Res.string.sync_title), stringResource(Res.string.sync_detail),
                             Modifier.clickable(onClick = onOpenFolderSync).testTag("pref-folder-sync")) { HomeSymbol(Symbol.ChevronRight, Modifier.size(16.dp)) }
+                    }
+                    if (onOpenAssistant != null) {
+                        PreferenceDivider()
+                        PreferenceRow(stringResource(Res.string.assistant_title), stringResource(Res.string.assistant_detail),
+                            Modifier.clickable(onClick = onOpenAssistant).testTag("pref-assistant")) { HomeSymbol(Symbol.ChevronRight, Modifier.size(16.dp)) }
                     }
                     if (onOpenBrowser != null) {
                         PreferenceDivider()

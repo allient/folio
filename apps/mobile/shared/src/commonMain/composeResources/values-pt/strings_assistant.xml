@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">Pergunte ao Folio</string>
+    <string name="assistant_detail">Um assistente que escreve, desenha e faz cartões de estudo para você</string>
+</resources>

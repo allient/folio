@@ -146,6 +146,9 @@ internal enum class InkIcon(val path: String) {
     ToolCase("M3 8 H21 V20 H3 Z M9 8 V4 H15 V8 M3 13 H21"),
     WebWindow("M3 4 H21 V20 H3 Z M12 12 H18 V17 H12 Z"),
     WebStop("M6 6 H18 V18 H6 Z"),
+    Chat("M4 5 H20 V17 H12 L7 21 V17 H4 Z"),
+    Send("M12 20 V5 M6 11 L12 5 L18 11"),
+    Keyboard("M3 6 H21 V18 H3 Z M7 10 H8 M11 10 H12 M15 10 H16 M8 14 H16"),
     ResizeCorner("M20 8 L8 20 M20 15 L15 20"),
     Forward("M5 12 H19 M12 5 L19 12 L12 19"),
     /** Letters over a wavy line. */
@@ -239,6 +242,9 @@ internal val InkIcon.lucide: ImageVector?
         InkIcon.SwapSides -> Lucide.ArrowLeftRight
         InkIcon.MoveSideways -> Lucide.MoveHorizontal
         InkIcon.Check -> Lucide.Check
+        InkIcon.Chat -> Lucide.MessageCircle
+        InkIcon.Send -> Lucide.ArrowUp
+        InkIcon.Keyboard -> Lucide.Keyboard
         InkIcon.PanelTopClose -> Lucide.PanelTopClose
         InkIcon.Down -> Lucide.ChevronDown
         InkIcon.PanelLeftClose -> Lucide.PanelLeftClose

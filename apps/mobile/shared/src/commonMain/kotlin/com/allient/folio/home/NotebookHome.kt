@@ -92,7 +92,7 @@ const val FOLIO_DROP = "FolioDrop"
 private enum class HomeView { Home, Recent, Favorites }
 internal enum class Symbol(val icon: ImageVector) {
     Trash(FolioIcons.Trash), Copy(FolioIcons.Copy), Rename(FolioIcons.Rename), Share(FolioIcons.Share), Folder(FolioIcons.Folder),
-    All(FolioIcons.Grid), Star(FolioIcons.Favorite), Clock(FolioIcons.Recent), Hub(FolioIcons.Template), Tag(FolioIcons.Tag),
+    All(FolioIcons.Grid), Star(FolioIcons.Favorite), Clock(FolioIcons.Recent), Chat(FolioIcons.Chat), Hub(FolioIcons.Template), Tag(FolioIcons.Tag),
     Search(FolioIcons.Search), Menu(Lucide.Menu), Back(FolioIcons.Back), Plus(FolioIcons.Plus), Close(FolioIcons.Close), More(Lucide.Menu),
     Download(Lucide.Download), ChevronDown(FolioIcons.Down), Today(FolioIcons.Timer), Cards(FolioIcons.Flashcards), Smartphone(Lucide.Smartphone), ChevronRight(FolioIcons.Right),
     Check(FolioIcons.Check), Gear(FolioIcons.Settings), Info(FolioIcons.Info), Book(FolioIcons.Book), Notes(FolioIcons.Library),
@@ -154,6 +154,8 @@ fun NotebookHome(
     onOpenBrowser: (() -> Unit)? = null,
     /** Opens **Sync folder**; null where there is none (iPad). */
     onOpenFolderSync: (() -> Unit)? = null,
+    /** Opens the assistant's settings, and the assistant itself once it is set up. */
+    onOpenAssistant: (() -> Unit)? = null, onAsk: (() -> Unit)? = null,
     onExportLibraryBackup: () -> Unit = {},
     templatePreview: (@Composable (String, Modifier) -> Unit)? = null,
     /** Draws a template on a page of the chosen colour and shape; the New note sheet falls back to [templatePreview]. */
@@ -494,7 +496,7 @@ fun NotebookHome(
                             else -> settings.folders.firstOrNull { it.id == item.id }?.let { FolderArtwork(it.color, it.style, Modifier.fillMaxWidth(.85f).aspectRatio(1.35f)) }
                         }
                     }, onBack = { changeScreen("home") }, onRestore = { onRestore(it.kind, it.id) }, onDelete = { onDeleteForever(it.kind, setOf(it.id)) }, onEmpty = onEmptyTrash, bottomSpace = bottomSpace)
-                    "preferences" -> PreferencesScreen(preferences, onPreferencesChange, version = appVersion, onOpenAbout = { changeScreen("about") }, bottomSpace = bottomSpace, onOpenBackup = if (backups != null) ({ go("backups") }) else onOpenSettings, onOpenFolderSync = onOpenFolderSync, canLock = canLock, onOpenPen = onOpenPenSettings, onOpenComputer = onOpenComputer, onOpenBrowser = onOpenBrowser, colourPicker = coverPicker)
+                    "preferences" -> PreferencesScreen(preferences, onPreferencesChange, version = appVersion, onOpenAbout = { changeScreen("about") }, bottomSpace = bottomSpace, onOpenBackup = if (backups != null) ({ go("backups") }) else onOpenSettings, onOpenFolderSync = onOpenFolderSync, onOpenAssistant = onOpenAssistant, canLock = canLock, onOpenPen = onOpenPenSettings, onOpenComputer = onOpenComputer, onOpenBrowser = onOpenBrowser, colourPicker = coverPicker)
                     "about" -> AboutScreen(appVersion, bottomSpace, onBack = { changeScreen("preferences") })
                     else -> Column(Modifier.fillMaxSize()) {
                         val kinds = (if (onOpenBoard != null) segments + ("boards" to Res.string.home_segment_live) else segments).map { (id, label) -> id to stringResource(label) }
@@ -533,6 +535,7 @@ fun NotebookHome(
                                 else if (tag != null) MenuCaret(stringResource(Res.string.search_tags), { choosingTag = true })
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (onAsk != null) HomeIconButton(Symbol.Chat, stringResource(Res.string.assistant_title), false, onAsk, tag = "ask-folio")
                                     HomeIconButton(Symbol.Search, stringResource(Res.string.nav_search), false, { exitSelection(); search = ""; changeScreen("search") }, tag = "search-notebooks")
                                     // They look through the whole library, so a phone leaves their room to the name of the open folder. A second tap shows everything again.
                                     if (!favorites && (currentFolder == null || !compactBar)) {

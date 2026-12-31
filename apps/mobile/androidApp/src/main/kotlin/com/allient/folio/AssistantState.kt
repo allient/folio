@@ -1,0 +1,123 @@
+package com.allient.folio
+
+import android.app.Application
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.allient.folio.assistant.AssistantAgent
+import com.allient.folio.assistant.AssistantException
+import com.allient.folio.assistant.AssistantListener
+import com.allient.folio.assistant.AssistantTransport
+import com.allient.folio.assistant.Tokens
+import com.allient.folio.assistant.Trouble
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** One line of the conversation as it is shown. */
+@Stable
+internal sealed class ChatEntry {
+    class Question(val text: String) : ChatEntry()
+    class Answer : ChatEntry() { var text by mutableStateOf("") }
+    /** Something the assistant did, with what can be done about it. */
+    class Done(val text: String, val offer: AssistantOffer?) : ChatEntry() { var taken by mutableStateOf(false) }
+    class Problem(val trouble: Trouble, val detail: String, val question: String) : ChatEntry()
+}
+
+/**
+ * The conversation with the assistant. It belongs to the activity, not to a note's editor: the assistant may open another
+ * note while it works. It is kept in memory only, and gone with the activity.
+ */
+internal class AssistantState(application: Application) : AndroidViewModel(application) {
+    val store = AssistantStore.get(application)
+    var open by mutableStateOf(false); private set
+    val entries = mutableStateListOf<ChatEntry>()
+    /** The tool in use, "" while the model thinks, null when nothing goes on. */
+    var working by mutableStateOf<String?>(null); private set
+    var spent by mutableStateOf(Tokens()); private set
+    /** What was written or typed and not sent yet. */
+    var draft by mutableStateOf("")
+    var settings by mutableStateOf(false)
+    /** What the assistant can reach now; set by the screen in front. */
+    var desk by mutableStateOf(AssistantDesk(null))
+    /** Replaced in tests. */
+    var transport: AssistantTransport = AssistantHttp()
+    private var job: Job? = null
+    private var offered: AssistantOffer? = null
+    private var roomChangedAt = 0L
+    /** True while the note's pages take their new size (see WebPanelState.settling). */
+    val settling get() = android.os.SystemClock.uptimeMillis() - roomChangedAt < 600
+    fun roomChanged() { roomChangedAt = android.os.SystemClock.uptimeMillis() }
+
+    private var resources = application.resources
+    private val tools = AssistantTools(application, { resources }, { desk }, { offered = it })
+    private val agent = AssistantAgent(object : AssistantTransport {
+        override suspend fun post(url: String, headers: Map<String, String>, body: String, onLine: (String) -> Unit) = transport.post(url, headers, body, onLine)
+        override suspend fun get(url: String, headers: Map<String, String>) = transport.get(url, headers)
+    }, AssistantTools.SYSTEM) { tools.all }
+
+    /** The resources of the screen, which follow the language of the app. */
+    fun speak(resources: android.content.res.Resources) { this.resources = resources }
+
+    fun show() { if (!open) { roomChanged(); open = true; AppAnalytics.event("assistant_opened") } }
+    fun close() { if (open) { roomChanged(); open = false } }
+    fun clear() { stop(); entries.clear(); agent.clear(); spent = Tokens(); draft = "" }
+    fun stop() { job?.cancel(); job = null; working = null }
+
+    fun ask(question: String) {
+        val text = question.trim(); if (text.isEmpty() || working != null) return
+        if (!store.ready) { draft = text; settings = true; return }
+        entries.removeAll { it is ChatEntry.Problem }
+        entries += ChatEntry.Question(text); draft = ""; working = ""
+        AppAnalytics.event("assistant_asked", "service" to store.setup.service.id)
+        job = viewModelScope.launch {
+            var answer: ChatEntry.Answer? = null
+            val listener = object : AssistantListener {
+                override fun onText(piece: String) { val now = answer ?: ChatEntry.Answer().also { answer = it; entries += it }; now.text += piece; working = "" }
+                override fun onTool(name: String) { working = name; answer = null; offered = null }
+                override fun onDone(what: String) { entries += ChatEntry.Done(what, offered); offered = null; answer = null; working = "" }
+                override fun onAgain() { answer?.let(entries::remove); answer = null }
+            }
+            try {
+                // Beside a book the notes are read only now.
+                while (desk.repository?.loading == true) kotlinx.coroutines.delay(50)
+                val setup = store.setup; val key = withContext(Dispatchers.IO) { store.key(setup) } ?: throw AssistantException(Trouble.Key)
+                agent.ask(setup, key, text, place(), listener)
+                spent = agent.spent; working = null
+            } catch (stopped: CancellationException) { spent = agent.spent; throw stopped }
+            catch (error: AssistantException) { failed(error.trouble, error.detail, text) }
+            // Not reported with its message: it could hold words of the person.
+            catch (error: Exception) { AppAnalytics.recordFailure(error, "assistant"); failed(Trouble.Other, "", text) }
+        }
+    }
+
+    private fun failed(trouble: Trouble, detail: String, question: String) { spent = agent.spent; working = null; entries += ChatEntry.Problem(trouble, detail, question) }
+
+    /** Where the person is, told with each question: a line, not the page itself. */
+    private fun place(): String {
+        val open = desk.open; val book = desk.book?.document?.invoke()
+        val note = open?.note?.invoke()?.let { note -> val at = note.pages.indexOfFirst { it.id == open.page().id } + 1
+            "Open note: \"${note.title}\" (${note.id.take(8)}), " + if (note.infiniteCanvas) "an infinite canvas" else "page $at of ${note.pages.size}" }
+        return listOfNotNull(note, book?.let { "Open book: \"${it.title}\" (${it.id.take(8)}), page ${desk.book!!.page() + 1}" + if (it.pageCount > 0) " of ${it.pageCount}" else "" }).joinToString("\n").ifEmpty { "The library" }
+    }
+
+    /** Whether the page is still as the assistant left it, so that undoing takes back that and nothing else. */
+    fun canUndo(offer: AssistantOffer.Undo) = desk.open?.page?.invoke()?.let { it.id == offer.after.id && it == offer.after } == true
+    fun take(entry: ChatEntry.Done) {
+        when (val offer = entry.offer) {
+            is AssistantOffer.Undo -> if (canUndo(offer)) { desk.open?.apply?.invoke(offer.before); entry.taken = true }
+            is AssistantOffer.Open -> desk.show?.invoke(offer.note, offer.page)
+            null -> Unit
+        }
+    }
+}
+
+/** The assistant of this activity; null where there is none (previews, tests of a part). */
+internal val LocalAssistant = staticCompositionLocalOf<AssistantState?> { null }
