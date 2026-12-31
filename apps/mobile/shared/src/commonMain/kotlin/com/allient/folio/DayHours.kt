@@ -1,11 +1,14 @@
 package com.allient.folio
 
+import kotlin.math.roundToInt
+
 /** Something on a day from minute [from] to minute [to] of it, which stands in [column] of the [columns] side by side there. */
 data class HourBlock<T>(val item: T, val from: Int, val to: Int, val column: Int, val columns: Int)
 
 /** The hours of a day as the calendar draws them. */
 object DayHours {
     const val MINUTES = 1_440
+    private const val STEP = 15
 
     /** [items] with the minutes they begin and end at. Each takes at least [least] minutes of room, so its name can be read; those that would lie over each other share the width. */
     fun <T> lay(items: List<Triple<T, Int, Int>>, least: Int): List<HourBlock<T>> {
@@ -29,6 +32,12 @@ object DayHours {
         val start = day * CalendarEvent.DAY_MINUTES
         val from = minuteOf(stretch.from) - start; val to = minuteOf(stretch.to) - start
         return if (to < 0 || from >= MINUTES) null else from.coerceAtLeast(0).toInt()..to.coerceAtMost(MINUTES.toLong()).toInt()
+    }
+
+    /** Where something from minute [from] that lasts [length] begins when it is dragged [by] minutes: at a quarter of an hour, and all of it on its day. */
+    fun moved(from: Int, length: Int, by: Float): Int {
+        if (kotlin.math.abs(by) < STEP / 2f) return from
+        return (((from + by) / STEP).roundToInt() * STEP).coerceIn(0, (MINUTES - maxOf(length, STEP)) / STEP * STEP)
     }
 
     /** The hour a day opens at: one before [now] on today, else one before the first thing there, else the morning. */

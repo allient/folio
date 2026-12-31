@@ -75,4 +75,11 @@
     <string name="calendar_done">किया हुआ</string>
     <string name="calendar_ends">समाप्ति</string>
     <string name="calendar_no_end">तय नहीं</string>
+    <string name="calendar_type_time">समय भी लिख सकते हैं: “डॉक्टर %1$s”</string>
+    <string name="calendar_undo">पूर्ववत करें</string>
+    <string name="calendar_deleted">“%1$s” हटाया गया</string>
+    <string name="calendar_moved">नया समय: %1$s</string>
+    <string name="calendar_read_hand">मेरी लिखावट पढ़ें</string>
+    <string name="calendar_read_hand_detail">पहली बार भाषा डाउनलोड होती है (लगभग 20 MB)।</string>
+    <string name="calendar_read_hand_failed">पढ़ा नहीं जा सका। कनेक्शन जाँचें और फिर कोशिश करें।</string>
 </resources>

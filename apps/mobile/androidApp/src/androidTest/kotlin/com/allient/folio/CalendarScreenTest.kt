@@ -87,12 +87,26 @@ class CalendarScreenTest {
         Thread.sleep(700)
         File(context.cacheDir, "translate-cal-$name.png").outputStream().use { instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+    private var hand: CalendarPen? = null
+    private fun touch(tool: Int, vararg points: Pair<Float, Float>, hold: Long = 0) {
+        val start = SystemClock.uptimeMillis()
+        fun send(action: Int, x: Float, y: Float) = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, 1, arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = tool }),
+            arrayOf(MotionEvent.PointerCoords().apply { this.x = x; this.y = y; pressure = .7f; size = .1f }), 0, 0, 1f, 1f, 0, 0, if (tool == MotionEvent.TOOL_TYPE_STYLUS) InputDevice.SOURCE_STYLUS else InputDevice.SOURCE_TOUCHSCREEN, 0)
+            .let { instrumentation.uiAutomation.injectInputEvent(it, true); it.recycle() }
+        send(MotionEvent.ACTION_DOWN, points[0].first, points[0].second); Thread.sleep(hold)
+        for ((a, b) in points.toList().zipWithNext()) for (step in 1..8) { send(MotionEvent.ACTION_MOVE, a.first + (b.first - a.first) * step / 8, a.second + (b.second - a.second) * step / 8); Thread.sleep(12) }
+        send(MotionEvent.ACTION_UP, points.last().first, points.last().second)
+    }
+    private fun box(tag: String) = Rect().also { await(tag) { tag(tag) != null }; tag(tag)!!.getBoundsInScreen(it) }
+    private fun click(text: String) = text(text)!!.let { node -> generateSequence(node) { it.parent }.first { it.isClickable }.performAction(AccessibilityNodeInfo.ACTION_CLICK) }
+    private fun type(words: String) { await("a field") { find { it.isEditable } != null }; find { it.isEditable }!!.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, words) }) }
     private fun title(year: Int) = "Calendar $year"
     private fun events() = CalendarNotes.events(notes)
 
     private fun calendar(test: () -> Unit) = ActivityScenario.launch(MainActivity::class.java).use { scenario ->
         val words = calendarWords(context, Locale.US)
         scenario.onActivity { activity -> activity.setContent {
+            hand = rememberCalendarPen()
             val preferences = HomePreferences(profession = "other")
             FolioTheme(preferences, dark) { Box(Modifier.fillMaxSize().background(FolioColors.Background).semantics { testTagsAsResourceId = true }, contentAlignment = Alignment.Center) {
                 Box(width?.let { Modifier.size(it.dp, 720.dp) } ?: Modifier.fillMaxSize()) {
@@ -102,6 +116,9 @@ class CalendarScreenTest {
                             onSave = { notes = CalendarNotes.save(notes, it, ::title) }, onDelete = { notes = CalendarNotes.delete(notes, it) },
                             onWrite = { day -> CalendarNotes.openDay(notes, day, ::title).let { (all, _, page) -> notes = all; opened = page } }, onOpenPage = { opened = it.pageId },
                             pagePreview = { page, modifier -> notes.firstOrNull { it.id == page.notebookId }?.pages?.firstOrNull { it.id == page.pageId }?.let { NotebookPageThumbnail(it, modifier, bordered = false) } },
+                            hourPen = if (memo) { squares, hour, day, modifier, onTap, content -> HourPen(notes, { notes }, { notes = it }, squares, hour, day, hand!!, modifier, ::title, onTap, content) } else null,
+                            onMove = { before, after, from, to, ink -> val had = notes; val then = HourInk.drag(had, before, after, from, to, ink, ::title); notes = then; { notes = HourInk.undrag(notes, had, then, before, ::title) } },
+                            written = { day, minute -> HourInk.near(notes, day, minute).takeIf { it.isNotEmpty() }?.let { com.allient.folio.home.HandWritten(HourInk.begins(it)) { "By hand" } } },
                             asked = asked, onAskedShown = { asked = null }, notes = worked, books = read, onOpenBook = { book = it }, clock = { "4:05 PM" },
                             memo = if (memo) { day, modifier -> Box(modifier.background(FolioColors.Surface).semantics { contentDescription = "memo of $day" }) } else null, outside = outside))
                 }
@@ -269,6 +286,59 @@ class CalendarScreenTest {
             await("the words") { text("Lab") != null }
             text("Save")!!.let { node -> generateSequence(node) { it.parent }.first { it.isClickable }.performAction(AccessibilityNodeInfo.ACTION_CLICK) }
             await("an hour of it") { events().any { it.title == "Lab" && it.day == today + 1 && it.minute == 540 && it.length == 60 } }
+        }
+    }
+
+    @Test fun aTimeTypedWithTheNameIsSetAndADeletedEventComesBack() = calendar {
+        tap("calendar-add"); type("Dentist 3pm"); await("the time") { text("3:00 PM") != null }
+        click("Save"); await("the event") { events().singleOrNull()?.let { it.title == "Dentist" && it.minute == 15 * 60 && it.length == 60 } == true }
+        tap("calendar-event-0"); await("the window") { text("Delete") != null }; click("Delete")
+        await("gone") { events().isEmpty() && text("Undo") != null }
+        click("Undo"); await("back") { events().singleOrNull()?.title == "Dentist" }
+    }
+
+    /** The pen writes on an hour, over an event too; a finger there makes an event of it, scrolls, and drags one with its writing. */
+    @Test fun thePenWritesOnTheHoursAndAFingerDoesTheRest() {
+        memo = true
+        notes = CalendarNotes.save(emptyList(), CalendarEvent("walk", today, "Walk", minute = 9 * 60, length = 60), ::title)
+        val pen = MotionEvent.TOOL_TYPE_STYLUS; val finger = MotionEvent.TOOL_TYPE_FINGER
+        fun ink() = notes.flatMap { it.pages }.filter { WeekSheet.of(it.template) != null }.flatMap { it.strokes }
+        fun minute(stroke: InkStroke) = (stroke.points[0].y - WeekSheet.TOP) / WeekSheet.HOUR * 60
+        calendar {
+            tap("segment-day"); val walk = box("calendar-block-walk"); val hour = walk.height() / .97f; Thread.sleep(400)
+            val x = walk.left + 20f; val y = walk.exactCenterY() + hour * .2f
+            touch(pen, x to y, x + 60 to y + 10); await("over the event") { ink().size == 1 }
+            assertTrue("nothing opened", find { it.isEditable } == null); assertEquals(9 * 60 + 42f, minute(ink()[0]), 6f)
+            touch(pen, x to y + hour * 2, x + 60 to y + hour * 2 + 8); await("on a free hour") { ink().size == 2 }
+            assertEquals(11 * 60 + 42f, minute(ink()[1]), 6f)
+            Thread.sleep(900) // The hand that wrote is not a finger that taps.
+            touch(finger, x + 20 to y + hour * 2); await("its name as written") { text("By hand") != null }
+            click("Save"); await("an event at the half hour it was written at") { events().any { it.title == "By hand" && it.minute == 11 * 60 + 30 } }
+            Thread.sleep(500)
+            // The first one is held and dragged an hour later, with what is written on it.
+            touch(finger, walk.exactCenterX() to walk.exactCenterY(), walk.exactCenterX() to walk.exactCenterY() + hour, hold = 700)
+            await("moved") { events().first { it.id == "walk" }.minute == 10 * 60 }; assertEquals(10 * 60 + 42f, minute(ink()[0]), 6f)
+            await("the way back") { text("Undo") != null }; click("Undo")
+            await("back") { events().first { it.id == "walk" }.minute == 9 * 60 }; assertEquals(9 * 60 + 42f, minute(ink()[0]), 6f)
+            tap("segment-week"); val again = box("calendar-block-walk"); Thread.sleep(400)
+            touch(pen, again.left + 10f to again.exactCenterY() + hour * 5, again.left + 50f to again.exactCenterY() + hour * 5); await("in the week too") { ink().size == 3 }
+            assertEquals(today, HourInk.read(notes, HourSquares(today, 1, 2f)).last().day); assertEquals(14 * 60 + 30f, minute(ink()[2]), 6f)
+        }
+    }
+
+    /** In a week, work done during an event stands beside it; all that is written across the event still goes with it. */
+    @Test fun whatWasDoneMeanwhileDoesNotSplitTheWritingOfAnEvent() {
+        memo = true
+        val squares = HourSquares(today, 1, 2f)
+        val lines = List(4) { at -> InkStroke("Pen", 0xFF232927.toInt(), 2f, List(3) { InkPoint((.1f + at * .5f + it * .1f) / squares.across, 9.4f / (squares.across * WeekSheet.ASPECT), .5f) }) }
+        notes = HourInk.write(CalendarNotes.save(emptyList(), CalendarEvent("walk", today, "Walk", minute = 9 * 60, length = 60), ::title), squares, emptyList(), lines, ::title).first
+        worked = mapOf(today to listOf(DayNote("n", "p2", "Physics", at(today, 9, 50), times = listOf(Stretch(at(today, 9, 10), at(today, 9, 50))))))
+        calendar {
+            tap("segment-week"); val walk = box("calendar-block-walk"); Thread.sleep(400)
+            touch(MotionEvent.TOOL_TYPE_FINGER, walk.exactCenterX() to walk.exactCenterY(), walk.exactCenterX() to walk.exactCenterY() + walk.height() / .97f, hold = 700)
+            await("moved") { events().single().minute == 10 * 60 }
+            val at = notes.flatMap { it.pages }.filter { WeekSheet.of(it.template) != null }.flatMap { it.strokes }.map { ((it.points[0].y - WeekSheet.TOP) / WeekSheet.HOUR).toInt() }
+            assertEquals(listOf(10, 10, 10, 10), at)
         }
     }
 

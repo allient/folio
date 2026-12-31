@@ -9,4 +9,5 @@
     <string name="calendar_memo">Memo</string>
     <string name="calendar_memo_open">Open the whole page</string>
     <string name="calendar_memo_paper">Memo paper</string>
+    <string name="calendar_memo_hint">Write here, or right on the days and hours</string>
 </resources>

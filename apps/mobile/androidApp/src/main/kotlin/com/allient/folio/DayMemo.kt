@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -44,6 +45,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -139,6 +141,9 @@ private fun MemoPage(repository: NotebookViewModel, day: Int, hand: CalendarPen,
         }
         }
         HorizontalDivider(color = FolioColors.Hairline)
+        // Until something is written anywhere in the calendar, its first blank page says where the pen can go.
+        val written = remember(repository.notebooks.filter { it.calendar > 0 }) { repository.notebooks.any { note -> note.calendar > 0 && note.pages.any { it.strokes.isNotEmpty() } } }
+        Box(Modifier.fillMaxWidth().weight(1f)) {
         key(page.id) {
             AndroidView(factory = { InkCanvasView(it) {}.also { view -> settings.apply(view); canvas = view } },
                 update = { view ->
@@ -155,7 +160,10 @@ private fun MemoPage(repository: NotebookViewModel, day: Int, hand: CalendarPen,
                     view.onPenButton = { when (it) { PenClickAction.SwitchEraser, PenClickAction.PreviousTool -> { view.flushInput(); hand.erasing = !hand.erasing }; PenClickAction.Undo -> undo(); else -> Unit } }
                     if (!view.hasPendingEdits) { view.texts = page.texts; view.images = page.images; view.blocks = page.blocks; view.strokes = page.strokes }
                 },
-                modifier = Modifier.fillMaxWidth().weight(1f).clipToBounds().background(Color(PagePaper.argb(page.paperColor))).testTag("calendar-memo-page"))
+                modifier = Modifier.fillMaxSize().clipToBounds().background(Color(PagePaper.argb(page.paperColor))).testTag("calendar-memo-page"))
+        }
+        // It takes no touch: the pen writes through it.
+        if (!written) Text(stringResource(R.string.calendar_memo_hint), Modifier.align(Alignment.BottomCenter).padding(20.dp).background(Color(PagePaper.argb(page.paperColor)), RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 8.dp).testTag("calendar-memo-hint"), fontSize = 16.sp, lineHeight = 22.sp, textAlign = TextAlign.Center, color = Color(PagePaper.legible(page.paperColor, 0xFF7C8782.toInt(), 4.5f, 1f)))
         }
     }
     // A stroke under way when the day changes or the calendar is left is kept.

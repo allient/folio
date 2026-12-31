@@ -75,4 +75,11 @@
     <string name="calendar_done">Erledigt</string>
     <string name="calendar_ends">Endet</string>
     <string name="calendar_no_end">Nicht festgelegt</string>
+    <string name="calendar_type_time">Die Uhrzeit können Sie mit eintippen: „Zahnarzt %1$s“</string>
+    <string name="calendar_undo">Rückgängig</string>
+    <string name="calendar_deleted">„%1$s“ gelöscht</string>
+    <string name="calendar_moved">Verschoben: %1$s</string>
+    <string name="calendar_read_hand">Meine Handschrift lesen</string>
+    <string name="calendar_read_hand_detail">Beim ersten Mal wird die Sprache geladen (etwa 20 MB).</string>
+    <string name="calendar_read_hand_failed">Konnte nicht gelesen werden. Verbindung prüfen und erneut versuchen.</string>
 </resources>

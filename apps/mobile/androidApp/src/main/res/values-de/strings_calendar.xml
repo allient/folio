@@ -9,4 +9,5 @@
     <string name="calendar_memo">Memo</string>
     <string name="calendar_memo_open">Ganze Seite öffnen</string>
     <string name="calendar_memo_paper">Papier des Memos</string>
+    <string name="calendar_memo_hint">Hier schreiben, oder direkt auf Tage und Stunden</string>
 </resources>

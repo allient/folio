@@ -184,8 +184,8 @@ object CalendarNotes {
     /** The calendar notebook of [year] that is written in. */
     fun of(notebooks: List<Notebook>, year: Int): Notebook? = calendars(notebooks, year).firstOrNull()
 
-    /** Where a page stands in its calendar: a month's sheet before the days of the month. */
-    private fun place(page: NotebookPage): Int = if (page.day > 0) page.day * 2 else MonthSheet.of(page.template)?.let { CalendarDays.of(it.year, it.month, 1) * 2 - 1 } ?: 0
+    /** Where a page stands in its calendar: a month's sheet before the days of the month, a week's before its days. */
+    private fun place(page: NotebookPage): Int = if (page.day > 0) page.day * 2 else MonthSheet.of(page.template)?.let { CalendarDays.of(it.year, it.month, 1) * 2 - 1 } ?: WeekSheet.of(page.template)?.let { it.start * 2 - 1 } ?: 0
 
     /** [page] put in its place in the calendar of [year], made when there is none; and that calendar's id. */
     internal fun add(notebooks: List<Notebook>, year: Int, page: NotebookPage, title: (Int) -> String): Pair<List<Notebook>, String> {

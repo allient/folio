@@ -75,4 +75,11 @@
     <string name="calendar_done">Hecho</string>
     <string name="calendar_ends">Termina</string>
     <string name="calendar_no_end">Sin definir</string>
+    <string name="calendar_type_time">También puedes escribir la hora: «Dentista %1$s»</string>
+    <string name="calendar_undo">Deshacer</string>
+    <string name="calendar_deleted">«%1$s» eliminado</string>
+    <string name="calendar_moved">Movido: %1$s</string>
+    <string name="calendar_read_hand">Leer lo que escribí</string>
+    <string name="calendar_read_hand_detail">La primera vez se descarga el idioma (unos 20 MB).</string>
+    <string name="calendar_read_hand_failed">No se pudo leer. Revisa la conexión e inténtalo de nuevo.</string>
 </resources>

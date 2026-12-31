@@ -29,13 +29,30 @@ internal class CalendarPen(preferences: SharedPreferences, private val chosen: a
     var penId by chosen
     val pen get() = pens.firstOrNull { it.presetId == penId } ?: pens.first()
     var erasing by mutableStateOf(false)
-    /** How to take back each change made here, with the day whose page it was made on (0: the month itself). */
-    private val steps = mutableStateListOf<Pair<Int, () -> Unit>>()
+    /** Where something is written: the page of a day, the squares of a month or the hours. */
+    enum class Place { Page, Month, Hours }
+    private class Step(val place: Place, val days: Collection<Int>, val back: () -> Unit)
+    /** How to take back each change made here. */
+    private val steps = mutableStateListOf<Step>()
+    private var place by mutableStateOf(Place.Month); private var days by mutableStateOf(IntRange.EMPTY); private var page by mutableStateOf(true)
 
-    fun step(day: Int, back: () -> Unit) { steps += day to back; if (steps.size > 100) steps.removeAt(0) }
-    /** Only what is in sight is taken back: the month and the page of [day]. */
-    fun canUndo(day: Int) = steps.any { it.first == 0 || it.first == day }
-    fun undo(day: Int) { val at = steps.indexOfLast { it.first == 0 || it.first == day }; if (at >= 0) steps.removeAt(at).second() }
+    /** What is in sight now: [place] with its [days], and beside it the [page] of the chosen day. */
+    fun sees(place: Place, days: IntRange, page: Boolean) { this.place = place; this.days = days; this.page = page }
+    fun step(day: Int, back: () -> Unit) = step(Place.Page, listOf(day), back)
+    private fun step(place: Place, days: Collection<Int>, back: () -> Unit) { steps += Step(place, days, back); if (steps.size > 100) steps.removeAt(0) }
+    /** Only what is in sight is taken back. */
+    private fun last(day: Int) = steps.indexOfLast { if (it.place == Place.Page) page && day in it.days else it.place == place && it.days.all { on -> on in days } }
+    fun canUndo(day: Int) = last(day) >= 0
+    fun undo(day: Int) { val at = last(day); if (at >= 0) steps.removeAt(at).back() }
+
+    /** Saves [next], ink written on the calendar itself. Undo takes back only this change, and leaves a page that was made for it, blank. */
+    fun save(now: () -> List<Notebook>, onSave: (List<Notebook>) -> Unit, next: List<Notebook>, place: Place, days: Collection<Int>) {
+        fun pages(all: List<Notebook>) = all.filter { it.calendar > 0 }.flatMap { it.pages }.associateBy { it.id }
+        val had = pages(now())
+        val changed = pages(next).filter { (id, page) -> page !== had[id] }
+        step(place, days) { onSave(changed.entries.fold(now()) { all, (id, page) -> MonthInk.put(all, id) { MonthInk.back(it, had[id]?.strokes.orEmpty(), page.strokes) } }) }
+        onSave(next)
+    }
 }
 
 @Composable
@@ -80,12 +97,9 @@ private fun SquaresPen(repository: NotebookViewModel, squares: MonthSquares, fir
         given[0] = now
         // A stroke that went on as another one: the canvas has both at once, or the next stroke would take the second for erased.
         if (now.size != after.size) canvas?.ink?.strokes = now.map { it.shown }
-        fun pages(all: List<Notebook>) = all.filter { it.calendar > 0 }.flatMap { it.pages }.associateBy { it.id }
-        val had = pages(notes)
-        val changed = pages(next).filter { (id, page) -> page !== had[id] }
-        // Undo takes back only this change, and leaves a page that was made for it, blank.
-        hand.step(0) { repository.saveNotes(changed.entries.fold(repository.notebooks) { all, (id, page) -> MonthInk.put(all, id) { MonthInk.back(it, had[id]?.strokes.orEmpty(), page.strokes) } }) }
-        repository.saveNotes(next)
+        val was = before.associateBy { it.kept.id }; val are = now.associateBy { it.kept.id }
+        val days = (was.keys + are.keys).filter { was[it]?.kept !== are[it]?.kept }.map { (are[it] ?: was.getValue(it)).day }
+        hand.save({ repository.notebooks }, repository::saveNotes, next, CalendarPen.Place.Month, days)
     }
 
     AndroidView(factory = { MonthInkView(it).also { view -> settings.apply(view.ink); view.ink.template = CLEAR_PAPER; canvas = view } }, update = { view ->
@@ -98,16 +112,16 @@ private fun SquaresPen(repository: NotebookViewModel, squares: MonthSquares, fir
         if (!view.ink.hasPendingEdits && !view.ink.writing) { given[0] = shown; view.ink.strokes = shown.map { it.shown } }
     }, modifier = modifier.testTag("calendar-month-pen"))
     // A stroke under way when the month is left is kept.
-    DisposableEffect(Unit) { onDispose { canvas?.ink?.flushInput() } }
+    DisposableEffect(Unit) { hand.sees(CalendarPen.Place.Month, squares.start until squares.start + squares.weeks * 7, page = true); onDispose { canvas?.ink?.flushInput() } }
 }
 
 /** The ink over the month. Everything reaches the ink, so a pen that lands beside a resting hand writes; what a finger does alone is read here. */
-internal class MonthInkView(context: Context) : FrameLayout(context) {
+internal open class MonthInkView(context: Context) : FrameLayout(context) {
     val ink = InkCanvasView(context) {}.also { it.fingerDrawing = false; it.pinchToZoomEnabled = false; it.setBackgroundColor(Color.TRANSPARENT) }
     /** A tap, in fractions of the view. */
     var onDay: (Float, Float) -> Unit = { _, _ -> }
     var onTurn: (Int) -> Unit = {}
-    private val pen = PenProximity()
+    protected val pen = PenProximity()
     private val density = resources.displayMetrics.density
     private var finger = false
     private var startX = 0f
@@ -125,12 +139,12 @@ internal class MonthInkView(context: Context) : FrameLayout(context) {
     /** A short touch of the pen that is not part of writing: over the i, a dot follows other strokes. */
     fun isDot(stroke: InkStroke): Boolean {
         val box = stroke.bounds
-        return (box.right - box.left) * width < 5 * density && (box.bottom - box.top) * height < 5 * density &&
+        return (box.right - box.left) * ink.width < 5 * density && (box.bottom - box.top) * ink.height < 5 * density &&
             (stroke.points.lastOrNull()?.elapsedMillis ?: 0) < 300 && penDown - beforePen > DOT_ALONE_MS
     }
     fun wrote() { lastInk = penDown }
 
-    private fun isPen(event: MotionEvent) = (0 until event.pointerCount).any { event.getToolType(it).let { type -> type == MotionEvent.TOOL_TYPE_STYLUS || type == MotionEvent.TOOL_TYPE_ERASER } }
+    protected fun isPen(event: MotionEvent) = (0 until event.pointerCount).any { event.getToolType(it).let { type -> type == MotionEvent.TOOL_TYPE_STYLUS || type == MotionEvent.TOOL_TYPE_ERASER } }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         val withPen = isPen(event)
@@ -151,7 +165,8 @@ internal class MonthInkView(context: Context) : FrameLayout(context) {
         return true
     }
 
-    override fun dispatchHoverEvent(event: MotionEvent): Boolean { if (isPen(event)) pen.hovered(event.eventTime); return super.dispatchHoverEvent(event) }
+    protected fun hovered(event: MotionEvent) { if (isPen(event)) pen.hovered(event.eventTime) }
+    override fun dispatchHoverEvent(event: MotionEvent): Boolean { hovered(event); return super.dispatchHoverEvent(event) }
 
     private companion object { const val DOT_ALONE_MS = 1_200L }
 }

@@ -62,15 +62,25 @@ import com.allient.folio.DayNote
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPin
 import com.allient.folio.DayPage
+import com.allient.folio.HourSquares
 import com.allient.folio.MonthSquares
 import com.allient.folio.OutsideCalendar
 import com.allient.folio.OutsideLine
+import com.allient.folio.HourMarks
+import com.allient.folio.TypedTime
 import com.allient.folio.FolioColors
 import com.allient.folio.FolioIcons
 import com.allient.folio.LucideGlyph
 import knotes.shared.generated.resources.*
 import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 
 /** Dates and times in the person's language, from the platform. Months count from 1, weekdays from Monday (0). */
 class CalendarWords(
@@ -99,6 +109,8 @@ class CalendarHost(
     val words: CalendarWords,
     val onSave: (CalendarEvent) -> Unit,
     val onDelete: (String) -> Unit,
+    /** Saves an event dragged from one day to another, or to another hour, with what is written on it (the ids of [ink], or null where it is not seen), and gives the way back. */
+    val onMove: (before: CalendarEvent, after: CalendarEvent, from: Int, to: Int, ink: Set<String>?) -> (() -> Unit) = { before, after, _, _, _ -> onSave(after); { onSave(before) } },
     /** Opens the day's own page to write on, and makes it when there is none. */
     val onWrite: (Int) -> Unit,
     val onOpenPage: (DayPage) -> Unit,
@@ -119,6 +131,15 @@ class CalendarHost(
     val memo: (@Composable (day: Int, Modifier) -> Unit)? = null,
     /** The squares of the month for the pen, over the month itself, or null where there is no pen. It also takes the fingers there: a tap gives its day, a pull to a side turns the month. */
     val monthPen: (@Composable (MonthSquares, day: Int, Modifier, onDay: (Int) -> Unit, onTurn: (Int) -> Unit) -> Unit)? = null,
+    /** The hours of some days for the pen, or null where there is no pen: its content is what stands there, with the ink put in where it says; it is told what is written there. A dot of the pen gives how far across it is and its minute. */
+    val hourPen: (@Composable (HourSquares, hour: Dp, day: Int, Modifier, onTap: (x: Float, minute: Int) -> Unit, content: @Composable (ink: @Composable () -> Unit, marks: HourMarks) -> Unit) -> Unit)? = null,
+    /** The days written on by hand, on their square of the month and on their hours. */
+    val onMonth: Set<Int> = emptySet(),
+    val onHours: Set<Int> = emptySet(),
+    /** The eraser and Undo, for a view without the bar of the memo. */
+    val penTools: (@Composable (day: Int) -> Unit)? = null,
+    /** What is written by hand at an hour, or null where nothing is. */
+    val written: ((day: Int, minute: Int) -> HandWritten?)? = null,
     /** Calendars from outside Folio, or null where there are none to be had. */
     val outside: OutsideHost? = null,
     /** The weekday the person begins the week on, from Monday (0), or [WEEK_OF_DEVICE]. */
@@ -127,6 +148,9 @@ class CalendarHost(
     /** The minutes of local time since 1970 of an instant. */
     val minuteOf: (Long) -> Long = { it / 60_000 },
 )
+
+/** Writing on the hours, which begins at [minute]. [read] gives null when its language is not on the device, which is downloaded only when asked to, and "" when no words were found. */
+class HandWritten(val minute: Int, val read: suspend (download: Boolean) -> String?)
 
 /** The week begins where the device's region begins it. */
 const val WEEK_OF_DEVICE = -1
@@ -151,6 +175,8 @@ internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, botto
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     // The hour a new event was asked for at, or -1.
     var hour by rememberSaveable { mutableStateOf(-1) }
+    // Where it was tapped: what is written there is its name.
+    var tapped by rememberSaveable { mutableStateOf(-1) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     var calendars by rememberSaveable { mutableStateOf(false) }
     var looking by remember { mutableStateOf<DayLine?>(null) }
@@ -167,6 +193,14 @@ internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, botto
         val mine = CalendarNotes.on(host.events, on).filter { !it.done }.map { DayLine(it.title, it) }
         if (outside.isEmpty()) mine else (mine + outside.map { DayLine(it.title, null, it.outside, it.calendar) { looking = it } }).sortedBy { it.minute }
     } }
+    // What was just changed or deleted can be taken back for some seconds.
+    val said = remember { SnackbarHostState() }; val scope = rememberCoroutineScope(); val undo = stringResource(Res.string.calendar_undo)
+    fun say(message: suspend () -> String, back: () -> Unit) { scope.launch { said.currentSnackbarData?.dismiss(); if (said.showSnackbar(message(), undo, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) back() } }
+    fun shift(event: CalendarEvent, to: Int, minute: Int, ink: Set<String>?) {
+        val single = event.repeat.isEmpty()
+        val back = host.onMove(event, event.copy(day = if (single) to else event.day, minute = minute), if (single) event.day else to, to, ink)
+        say({ getString(Res.string.calendar_moved, (if (single && to != event.day) host.words.fullDay(to) + ", " else "") + host.words.time(minute)) }, back)
+    }
     fun move(by: Int) {
         val to = when (view) { CalendarView.Year -> CalendarDays.plusMonths(day, by * 12); CalendarView.Month -> CalendarDays.plusMonths(day, by); CalendarView.Week -> day + by * 7; CalendarView.Day -> day + by }
         if (to in CalendarDays.RANGE) day = to
@@ -187,7 +221,10 @@ internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, botto
             PageSheet {
                 if (!wide) ViewTabs(view, Modifier.padding(horizontal = pad - 14.dp)) { viewId = it }
                 Row(Modifier.fillMaxWidth().padding(start = pad, end = pad - 12.dp, top = if (wide) 8.dp else 0.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val heading = when (view) { CalendarView.Year -> date.year.toString(); CalendarView.Day -> words.fullDay(day); else -> words.monthYear(date.year, date.month) }
+                    val heading = when (view) { CalendarView.Year -> date.year.toString(); CalendarView.Day -> words.fullDay(day)
+                        // Beside the pen's tools there is room for the year only where it says something.
+                        CalendarView.Week -> if (date.year == CalendarDays.date(host.today).year) words.month(date.month) else words.monthYear(date.year, date.month)
+                        else -> words.monthYear(date.year, date.month) }
                     // A tap on the date goes to any other.
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         Row(Modifier.offset(x = (-10).dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClickLabel = stringResource(Res.string.calendar_choose)) { choosing = true }.heightIn(min = 48.dp).padding(horizontal = 10.dp).testTag("calendar-choose"), verticalAlignment = Alignment.CenterVertically) {
@@ -202,6 +239,7 @@ internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, botto
                         else -> CalendarDays.date(host.today).let { it.year == date.year && (view == CalendarView.Year || it.month == date.month) }
                     }
                     if (!here) TextButton({ day = host.today }, Modifier.heightIn(min = 48.dp).testTag("calendar-today")) { Text(stringResource(Res.string.calendar_today)) }
+                    if (view == CalendarView.Week && inPlace) host.penTools?.invoke(day)
                     // Every memo of the year is a page of one notebook: it opens where the chosen day is, or at the last one before it.
                     val memos = remember(host.pages, date.year) { host.pages.filterKeys { CalendarDays.date(it).year == date.year }.mapNotNull { (on, pages) -> pages.firstOrNull { it.own }?.let { on to it } }.sortedBy { it.first } }
                     if (memos.isNotEmpty()) HomeIconButton(Symbol.NewNotebook, stringResource(Res.string.calendar_year_memos, date.year.toString()), false, { host.onOpenPage((memos.lastOrNull { it.first <= day } ?: memos.first()).second) }, tag = "calendar-year-memos")
@@ -218,21 +256,22 @@ internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, botto
                         CalendarView.Year -> YearView(host, date.year, pad, bottomSpace, exams) { open(it, CalendarView.Month) }
                         CalendarView.Month -> MonthView(host, day, pad, bottomSpace, inPlace, linesOf, onEvent = { editing = it.id }, onAdd = { editing = "new" }, state = panel, onTurn = ::move) { open(it, CalendarView.Month) }
                         CalendarView.Week, CalendarView.Day -> key(view) {
-                            val hours: @Composable (Modifier) -> Unit = { HoursView(host, if (view == CalendarView.Day) listOf(day) else CalendarDays.weekStart(day, words.firstWeekday).let { first -> (first..first + 6).toList() }, linesOf, it,
-                                onEvent = { event -> editing = event.id }, onAdd = { on, at -> day = on; hour = at; editing = "new" }) { on -> open(on, CalendarView.Day) } }
+                            val hours: @Composable (Modifier) -> Unit = { HoursView(host, if (view == CalendarView.Day) listOf(day) else CalendarDays.weekStart(day, words.firstWeekday).let { first -> (first..first + 6).toList() }, linesOf, inPlace, it,
+                                onEvent = { event -> editing = event.id }, onAdd = { on, at -> day = on; hour = host.written?.invoke(on, at)?.minute ?: if (at < 0) at else at / 30 * 30; tapped = at; editing = "new" }, onMove = ::shift) { on -> open(on, CalendarView.Day) } }
                             DayByHours(host, day, view == CalendarView.Day, pad, bottomSpace, inPlace, { DayPanel(host, day, linesOf(day), true, { event -> editing = event.id }, { editing = "new" }, panel, it) }, hours)
                         }
                     }
                 }
             }
         }
+        SnackbarHost(said, Modifier.align(Alignment.BottomCenter).padding(bottom = (bottomSpace - 16.dp).coerceAtLeast(0.dp)).widthIn(max = 560.dp).testTag("calendar-said"))
     }
     host.outside?.let { if (calendars) OutsideCalendarsWindow(it, host) { calendars = false } }
     looking?.let { line -> OutsideWindow(line, day, words, { ExamSetting(folders, day, words) { folder, on -> onExam(mapOf(folder to if (on) day else 0)) } }) { looking = null } }
     if (choosing) DayPicker(day, { choosing = false }) { open(it, view); choosing = false }
     editing?.let { id ->
         val event = host.events.firstOrNull { it.id == id }
-        if (event != null || id == "new") EventDialog(event, day, hour, words, folders, onDismiss = { editing = null; hour = -1 }, onDelete = { host.onDelete(it); editing = null }) { saved, exams -> host.onSave(saved); if (exams.isNotEmpty()) onExam(exams); editing = null; hour = -1 }
+        if (event != null || id == "new") EventDialog(event, day, hour, remember(id, day, tapped) { if (id == "new" && hour >= 0) host.written?.invoke(day, tapped)?.read else null }, words, folders, onDismiss = { editing = null; hour = -1 }, onDelete = { host.onDelete(it); editing = null; event?.let { gone -> say({ getString(Res.string.calendar_deleted, gone.title) }) { host.onSave(gone) } } }) { saved, exams -> host.onSave(saved); if (exams.isNotEmpty()) onExam(exams); editing = null; hour = -1 }
         else LaunchedEffect(id) { editing = null }
     }
 }
@@ -272,10 +311,11 @@ private fun WeekdayRow(words: CalendarWords, size: Int = 13) = Row(Modifier.fill
 @Composable
 private fun YearView(host: CalendarHost, year: Int, pad: Dp, bottomSpace: Dp, exams: List<NoteFolder>, onMonth: (Int) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val columns = if (maxWidth >= 900.dp) 4 else if (maxWidth >= 560.dp) 3 else 2
-    val busy = remember(host.events, host.pages, exams, year) {
+    val busy = remember(host.events, host.pages, host.onMonth, host.onHours, exams, year) {
         val first = CalendarDays.of(year, 1, 1); val last = CalendarDays.of(year, 12, 31)
         // One pass over what happens in the year, never a look at every event for every day.
         HashSet<Int>().apply {
+            (host.onMonth + host.onHours).filterTo(this) { it in first..last }
             host.pages.forEach { (day, pages) -> if (day in first..last && pages.any { it.written || !it.own }) add(day) }
             exams.forEach { add(it.exam) }
             host.events.filter { !it.done }.forEach { event -> var on = event.next(first); while (on != null && on <= last) { add(on); on = event.next(on + 1) } }
@@ -317,7 +357,7 @@ private fun dayLabel(host: CalendarHost, day: Int, lines: List<DayLine>, written
         listOfNotNull(host.notes[day]?.let { stringResource(Res.string.calendar_notes) + ": " + it.size }, host.books[day]?.let { stringResource(Res.string.calendar_books) + ": " + it.size })).joinToString(", ")
 
 /** Whether anything was written, worked on or read on [day]. */
-private fun CalendarHost.used(day: Int) = written(day) || !notes[day].isNullOrEmpty() || !books[day].isNullOrEmpty()
+private fun CalendarHost.used(day: Int) = written(day) || day in onHours || !notes[day].isNullOrEmpty() || !books[day].isNullOrEmpty()
 
 private fun CalendarHost.written(day: Int) = pages[day].orEmpty().any { it.written || !it.own }
 
@@ -504,7 +544,7 @@ private fun DayTodos(host: CalendarHost, day: Int, todos: List<CalendarEvent>, s
     val style = LocalHomeStyle.current; val count = todos.size + 1
     val words = state.words
     DisposableEffect(Unit) { onDispose { state.typing = false } }
-    fun add() { if (words.isNotBlank()) { host.onSave(CalendarEvent(day = day, title = words.trim(), todo = true)); state.words = "" } }
+    fun add() { if (words.isNotBlank()) { val typed = TypedTime.read(words, host.words.clock24); host.onSave(CalendarEvent(day = day, title = typed?.title ?: words.trim(), minute = typed?.minute ?: -1, todo = true)); state.words = "" } }
     // The line to write stands first, where it does not move as the list grows.
     Row(Modifier.fillMaxWidth().clip(grouped(0, count)).background(FolioColors.Surface).heightIn(min = 52.dp).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         HomeSymbol(Symbol.Plus, Modifier.size(20.dp), tint = style.title)
@@ -660,13 +700,17 @@ private fun <T> SettingMenu(icon: ImageVector, name: String, options: List<Pair<
 /** Makes an event or changes one: what, when, whether to remind the person and whether it comes back. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EventDialog(event: CalendarEvent?, onDay: Int, atMinute: Int, words: CalendarWords, folders: List<NoteFolder>, onDismiss: () -> Unit, onDelete: (String) -> Unit, onSave: (CalendarEvent, exams: Map<String, Int>) -> Unit) =
+private fun EventDialog(event: CalendarEvent?, onDay: Int, atMinute: Int, written: (suspend (download: Boolean) -> String?)?, words: CalendarWords, folders: List<NoteFolder>, onDismiss: () -> Unit, onDelete: (String) -> Unit, onSave: (CalendarEvent, exams: Map<String, Int>) -> Unit) =
     HomeWindow(stringResource(if (event == null) Res.string.calendar_new_event else if (event.todo) Res.string.calendar_edit_todo else Res.string.calendar_edit_event), "calendar-event", onDismiss) {
         val from = event ?: CalendarEvent(day = onDay, title = "", minute = atMinute, length = if (atMinute >= 0) minOf(60, DayHours.MINUTES - atMinute) else 0)
         var title by rememberSaveable { mutableStateOf(from.title) }
         var day by rememberSaveable { mutableStateOf(from.day) }
         var minute by rememberSaveable { mutableStateOf(from.minute) }
         var length by rememberSaveable { mutableStateOf(from.length) }
+        // The time of a new event can be typed with its name, until it is set below.
+        var set by rememberSaveable { mutableStateOf(event != null) }
+        val typed = remember(title, set) { if (set) null else TypedTime.read(title, words.clock24) }
+        LaunchedEffect(typed?.minute, typed?.length, set) { if (!set) { minute = typed?.minute ?: from.minute; length = if (typed == null) from.length else if (typed.length > 0) typed.length else minOf(60, DayHours.MINUTES - typed.minute) } }
         var remind by rememberSaveable { mutableStateOf(from.remind) }
         var repeat by rememberSaveable { mutableStateOf(from.repeat) }
         // Folders made to have their exam on this day, or not any more: saved with the event, on the day it has then.
@@ -674,15 +718,32 @@ private fun EventDialog(event: CalendarEvent?, onDay: Int, atMinute: Int, words:
         var picking by rememberSaveable { mutableStateOf("") }
         // A new event begins with its name.
         val focus = remember { FocusRequester() }; val keyboard = LocalSoftwareKeyboardController.current
-        LaunchedEffect(Unit) { if (event == null && title.isEmpty()) focus.requestFocus() }
+        LaunchedEffect(Unit) { if (event == null && title.isEmpty() && written == null) focus.requestFocus() }
+        // What was written at this hour is its name, once the device can read it.
+        var unread by rememberSaveable { mutableStateOf(false) }; var reading by remember { mutableStateOf(false) }; var failed by rememberSaveable { mutableStateOf(false) }
+        val scope = rememberCoroutineScope()
+        fun read(download: Boolean) { scope.launch {
+            reading = download
+            val words = written?.invoke(download); reading = false
+            if (words == null) { unread = true; failed = download } else { unread = false; failed = words.isBlank(); if (title.isBlank()) title = words.trim().take(CalendarEvent.MAX_TITLE) }
+        } }
+        LaunchedEffect(Unit) { if (written != null && title.isEmpty()) read(false) }
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             OutlinedTextField(title, { title = it.replace('\n', ' ').take(CalendarEvent.MAX_TITLE) }, Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 8.dp).focusRequester(focus).testTag("calendar-event-title"),
                 label = { Text(stringResource(Res.string.calendar_event_title)) }, textStyle = LocalTextStyle.current.copy(fontSize = 18.sp, lineHeight = 24.sp), maxLines = 3, shape = RoundedCornerShape(14.dp),
+                supportingText = if (event == null) ({ Text(stringResource(Res.string.calendar_type_time, if (words.clock24) "15:00" else "3 pm"), Modifier.testTag("calendar-event-hint")) }) else null,
                 // Done puts the keyboard away: on a screen lying down it covers Save.
                 keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { keyboard?.hide() })
+            if (unread && title.isBlank()) Row(Modifier.fillMaxWidth().clickable(enabled = !reading, role = Role.Button) { read(true) }.heightIn(min = 60.dp).padding(horizontal = 24.dp, vertical = 8.dp).testTag("calendar-read-hand"), verticalAlignment = Alignment.CenterVertically) {
+                if (reading) CircularProgressIndicator(Modifier.size(21.dp), strokeWidth = 2.dp) else LucideGlyph(FolioIcons.Pencil, Modifier.size(21.dp), LocalHomeStyle.current.accent)
+                Column(Modifier.padding(start = 18.dp)) {
+                    Text(stringResource(Res.string.calendar_read_hand), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = LocalHomeStyle.current.title)
+                    Text(stringResource(if (failed && !reading) Res.string.calendar_read_hand_failed else Res.string.calendar_read_hand_detail), fontSize = 14.sp, lineHeight = 19.sp, color = FolioColors.Muted)
+                }
+            }
             Setting(FolioIcons.Calendar, stringResource(Res.string.calendar_day), words.shortDay(day), "calendar-event-day") { picking = "day" }
             // The whole line is the switch, so its name is said with it.
-            Row(Modifier.fillMaxWidth().toggleable(minute < 0, role = Role.Switch) { minute = if (it) -1 else 9 * 60 }.heightIn(min = 60.dp).padding(horizontal = 24.dp).testTag("calendar-event-all-day"), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().toggleable(minute < 0, role = Role.Switch) { set = true; minute = if (it) -1 else 9 * 60 }.heightIn(min = 60.dp).padding(horizontal = 24.dp).testTag("calendar-event-all-day"), verticalAlignment = Alignment.CenterVertically) {
                 LucideGlyph(FolioIcons.Light, Modifier.size(21.dp), FolioColors.Muted)
                 Text(stringResource(Res.string.calendar_all_day), Modifier.weight(1f).padding(start = 18.dp, end = 12.dp), fontSize = 16.sp, lineHeight = 21.sp, color = FolioColors.Ink)
                 PreferenceSwitch(minute < 0) {}
@@ -691,7 +752,7 @@ private fun EventDialog(event: CalendarEvent?, onDay: Int, atMinute: Int, words:
             if (minute >= 0 && !from.todo) {
                 val none = stringResource(Res.string.calendar_no_end)
                 val lengths = (LENGTHS + length).distinct().sorted().filter { it == length || minute + it <= DayHours.MINUTES }
-                SettingMenu(FolioIcons.Timer, stringResource(Res.string.calendar_ends), lengths.map { it to if (it == 0) none else words.time(minOf(minute + it, DayHours.MINUTES) % DayHours.MINUTES) }, length, "calendar-event-ends", "calendar-ends") { length = it }
+                SettingMenu(FolioIcons.Timer, stringResource(Res.string.calendar_ends), lengths.map { it to if (it == 0) none else words.time(minOf(minute + it, DayHours.MINUTES) % DayHours.MINUTES) }, length, "calendar-event-ends", "calendar-ends") { set = true; length = it }
             }
             SettingMenu(FolioIcons.Bell, stringResource(Res.string.calendar_reminder), (CalendarEvent.REMINDERS + remind).distinct().sorted().map { it to remindName(it) }, remind, "calendar-event-remind", "calendar-remind") { remind = it }
             if (!from.todo) SettingMenu(FolioIcons.Repeat, stringResource(Res.string.calendar_repeat), CalendarEvent.REPEATS.map { it to repeatName(it) }, repeat, "calendar-event-repeat", "calendar-repeat") { repeat = it }
@@ -700,7 +761,7 @@ private fun EventDialog(event: CalendarEvent?, onDay: Int, atMinute: Int, words:
         Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 24.dp, top = 12.dp, bottom = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             if (event != null) TextButton({ onDelete(event.id) }, Modifier.heightIn(min = 48.dp).testTag("calendar-event-delete")) { Text(stringResource(Res.string.calendar_delete), color = FolioColors.Danger) }
             Spacer(Modifier.weight(1f))
-            Button({ onSave(from.copy(day = day, title = title.trim(), minute = minute, remind = remind, repeat = repeat, length = if (minute < 0) 0 else length), exams.mapValues { (_, on) -> if (on) day else 0 }) }, Modifier.heightIn(min = 48.dp).testTag("calendar-event-save"), enabled = title.isNotBlank(), contentPadding = PaddingValues(horizontal = 28.dp)) {
+            Button({ onSave(from.copy(day = day, title = typed?.title ?: title.trim(), minute = minute, remind = remind, repeat = repeat, length = if (minute < 0) 0 else length), exams.mapValues { (_, on) -> if (on) day else 0 }) }, Modifier.heightIn(min = 48.dp).testTag("calendar-event-save"), enabled = title.isNotBlank(), contentPadding = PaddingValues(horizontal = 28.dp)) {
                 Text(stringResource(Res.string.calendar_save), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
         }
@@ -708,7 +769,7 @@ private fun EventDialog(event: CalendarEvent?, onDay: Int, atMinute: Int, words:
         if (picking == "time") {
             val state = rememberTimePickerState(minute.coerceAtLeast(0) / 60, minute.coerceAtLeast(0) % 60, words.clock24)
             AlertDialog({ picking = "" }, text = { TimePicker(state, Modifier.verticalScroll(rememberScrollState())) },
-                confirmButton = { TextButton({ minute = state.hour * 60 + state.minute; picking = "" }, Modifier.testTag("calendar-pick")) { Text(stringResource(Res.string.calendar_choose)) } },
+                confirmButton = { TextButton({ set = true; minute = state.hour * 60 + state.minute; picking = "" }, Modifier.testTag("calendar-pick")) { Text(stringResource(Res.string.calendar_choose)) } },
                 dismissButton = { TextButton({ picking = "" }) { Text(stringResource(Res.string.home_cancel)) } })
         }
     }

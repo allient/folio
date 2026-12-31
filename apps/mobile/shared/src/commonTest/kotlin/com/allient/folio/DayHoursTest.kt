@@ -5,6 +5,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class DayHoursTest {
+    @Test fun whatIsDraggedBeginsAtAQuarterAndStaysOnItsDay() {
+        assertEquals(10 * 60 + 15, DayHours.moved(9 * 60, 60, 78f)); assertEquals(9 * 60 + 7, DayHours.moved(9 * 60 + 7, 60, 6f), "hardly moved")
+        assertEquals(0, DayHours.moved(60, 30, -500f)); assertEquals(23 * 60, DayHours.moved(22 * 60, 60, 900f)); assertEquals(23 * 60 + 45, DayHours.moved(22 * 60, 0, 900f))
+    }
+
     private fun places(vararg items: Triple<String, Int, Int>) = DayHours.lay(items.toList(), 30).associate { it.item to listOf(it.from, it.to, it.column, it.columns) }
 
     @Test fun whatOverlapsSharesTheWidthAndTheRestHasItAll() {

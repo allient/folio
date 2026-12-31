@@ -107,6 +107,7 @@ internal fun rememberCalendarHost(repository: NotebookViewModel, books: List<Rea
     var weekStart by remember { mutableStateOf(settings.getInt(WEEK_START, WEEK_OF_DEVICE)) }
     val words = remember(resources, locale, weekStart) { calendarWords(context, locale, weekStart) }
     val hand = rememberCalendarPen()
+    val (onMonth, onHours) = remember(notebooks.filter { it.calendar > 0 }) { MonthInk.days(notebooks) to HourInk.days(notebooks) }
     fun title(year: Int) = resources.getString(R.string.calendar_notebook, year.toString())
     return CalendarHost(today, events, pages, words,
         onSave = { event ->
@@ -115,6 +116,11 @@ internal fun rememberCalendarHost(repository: NotebookViewModel, books: List<Rea
             if (event.remind >= 0 && !allowed && Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
         },
         onDelete = { id -> repository.saveNotes(CalendarNotes.delete(repository.notebooks, id)) },
+        onMove = { before, after, from, to, ink ->
+            val had = repository.notebooks; val then = HourInk.drag(had, before, after, from, to, ink, ::title)
+            repository.saveNotes(then);
+            { repository.saveNotes(HourInk.undrag(repository.notebooks, had, then, before, ::title)) }
+        },
         onWrite = { day ->
             val (notes, notebookId, pageId) = CalendarNotes.openDay(repository.notebooks, day, ::title, NotebookPage(template = memoPaper(settings)))
             if (notes !== repository.notebooks) repository.saveNotes(notes)
@@ -128,6 +134,9 @@ internal fun rememberCalendarHost(repository: NotebookViewModel, books: List<Rea
         notes = worked, books = readBooks, onOpenBook = onBook,
         clock = { at -> words.time(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).let { it.hour * 60 + it.minute }) },
         monthPen = { squares, day, modifier, onDay, onTurn -> MonthPen(repository, squares, words.firstWeekday, day, hand, modifier, ::title, onDay, onTurn) },
+        hourPen = { squares, hour, day, modifier, onTap, content -> HourPen(repository.notebooks, { repository.notebooks }, repository::saveNotes, squares, hour, day, hand, modifier, ::title, onTap, content) },
+        onMonth = onMonth, onHours = onHours,
+        penTools = { day -> PenTools(hand, day) }, written = { day, minute -> writtenAt(context, repository.notebooks, day, minute) },
         memo = { day, modifier -> DayMemo(repository, day, hand, modifier, ::title) { id, page -> onOpen(id, page) } }, outside = outsideHost,
         minuteOf = minuteOf, weekStart = weekStart, onWeekStart = { weekStart = it; settings.edit().putInt(WEEK_START, it).apply() })
 }
