@@ -1,6 +1,8 @@
-Folio 1.0.66
-- New: covers for your notebooks. Choose one of 178, or use your own picture.
-- Covers also show in FolioDrop and in Folio for Mac and Windows.
-- New: after an update, Folio shows what is new.
-- The dark theme is now easy to read in every window.
-- Fixed: Folio could close during the Back gesture.
+Folio 1.1.0
+- A new look: tabs at the bottom, shorter bars and pens drawn as real pens.
+- Books: translate passages, six kinds of marks, a dictionary with your own vocabulary, and sharp pages when you zoom.
+- Study: cards that are due, your book and your last canvas in one list.
+- Lock Folio, scan paper, import Anki decks.
+- Backups go on after you leave Folio.
+- Hold to draw every kind of arrow.
+- Fixed: flicker between folders, and gaps in small curves.

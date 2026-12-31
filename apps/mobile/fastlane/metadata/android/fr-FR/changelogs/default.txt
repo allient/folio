@@ -1,6 +1,8 @@
-Folio 1.0.66
-- Nouveau : des couvertures pour vos carnets. Choisissez-en une parmi 178 ou utilisez votre image.
-- Elles s’affichent aussi dans FolioDrop et dans Folio pour Mac et Windows.
-- Nouveau : après une mise à jour, Folio présente les nouveautés.
-- Le thème sombre est désormais lisible dans toutes les fenêtres.
-- Corrigé : Folio pouvait se fermer pendant le geste de retour.
+Folio 1.1.0
+- Nouveau design : onglets en bas, barres plus courtes, vrais stylos.
+- Livres : traduction, six styles de marques, dictionnaire avec votre vocabulaire, pages nettes en zoomant.
+- Étudier : cartes à revoir, livre et dernier canevas en une liste.
+- Verrouillez Folio, numérisez, importez des paquets Anki.
+- Les sauvegardes continuent hors de Folio.
+- Maintenez le stylo pour toutes sortes de flèches.
+- Corrigé : clignotement entre dossiers, trous dans les petites courbes.

@@ -630,10 +630,11 @@
     <string name="whats_new_title">Neuigkeiten</string>
     <string name="about_whats_new">Neu in dieser Version</string>
     <string name="whats_new_close">Verstanden</string>
-    <string name="whats_new_covers">Gib einem Notizbuch einen Einband: Wähle beim Erstellen einen von 178.</string>
-    <string name="whats_new_covers_existing">Auch vorhandene Notizbücher können einen bekommen: ▾ auf der Karte, dann Einband hinzufügen.</string>
-    <string name="whats_new_covers_own">Nimm ein eigenes Foto oder Bild als Einband.</string>
-    <string name="whats_new_dark">Dunkles Design: Jedes Fenster ist jetzt gut lesbar, auch die Druckkurven des Stifts.</string>
+    <string name="whats_new_look">Neues Design: Tabs unten, kürzere Leisten und deine Stifte als echte Stifte gezeichnet.</string>
+    <string name="whats_new_reader">In Büchern: Übersetze eine Stelle, markiere sie auf sechs Arten oder schlage ein Wort nach und speichere es in deinem Wortschatz.</string>
+    <string name="whats_new_study">Lernen zeigt in einer Liste, was als Nächstes dran ist: fällige Karten, dein Buch und deine letzte Leinwand.</string>
+    <string name="whats_new_lock">Sperre Folio mit Fingerabdruck, Gesicht oder Displaysperre: Einstellungen → Folio sperren.</string>
+    <string name="whats_new_backup">Backups haben einen eigenen Tab, und ein gestartetes Backup läuft weiter, wenn du Folio verlässt.</string>
     <string name="library_show_inside">Inhalt von %1$s anzeigen</string>
     <string name="library_hide_inside">Inhalt von %1$s ausblenden</string>
     <string name="library_column_size">Größe</string>

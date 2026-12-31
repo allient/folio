@@ -1,6 +1,8 @@
-Folio 1.0.66
-- Neu: Einbände für Notizbücher: 178 Motive, einfarbig oder dein eigenes Bild.
-- Einbände sind auch in FolioDrop und in Folio für Mac und Windows zu sehen.
-- Neu: Nach einem Update zeigt Folio, was neu ist.
-- Das dunkle Design ist jetzt in jedem Fenster gut lesbar.
-- Behoben: Folio konnte sich bei der Zurück-Geste schließen.
+Folio 1.1.0
+- Neues Design: Tabs unten, kürzere Leisten, echte Stifte.
+- Bücher: Stellen übersetzen, sechs Markierungen, Wörterbuch mit eigenem Wortschatz, scharfe Seiten beim Zoomen.
+- Lernen: fällige Karten, dein Buch und deine letzte Leinwand in einer Liste.
+- Folio sperren, Papier scannen, Anki-Stapel importieren.
+- Backups laufen nach dem Verlassen weiter.
+- Stift halten für Pfeile aller Art.
+- Behoben: Flackern zwischen Ordnern, Lücken in kleinen Kurven.

@@ -40,9 +40,9 @@ import org.jetbrains.compose.resources.stringResource
  * every language) and raise [RELEASE]; a release that leaves it alone shows nothing.
  */
 object WhatsNew {
-    const val RELEASE = 65
+    const val RELEASE = 67
 
-    internal val lines = listOf(Res.string.whats_new_covers, Res.string.whats_new_covers_existing, Res.string.whats_new_covers_own, Res.string.whats_new_dark)
+    internal val lines = listOf(Res.string.whats_new_look, Res.string.whats_new_reader, Res.string.whats_new_study, Res.string.whats_new_lock, Res.string.whats_new_backup)
 
     /** [seen] is the release told last, null when nothing was ever told; [updated] is false on a fresh install, where all is new. */
     fun due(seen: Int?, updated: Boolean): Boolean = if (seen == null) updated else seen < RELEASE

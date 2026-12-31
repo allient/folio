@@ -35,7 +35,7 @@ Folio is a calm, focused notebook for your stylus. Write by hand, sketch on an i
 • Pencil grain that stays on the paper as you zoom
 
 <b>Pages, or no edges at all</b>
-• 51 page templates: lined, grid, dots, Cornell, planner, Kanban, music staff, habit tracker and more
+• 93 page templates: lined, grid, dots, Cornell, planner, Kanban, music staff, habit tracker and more
 • Infinite canvas with pins, a minimap and "back to content"
 • Layers, lasso, shapes, fill, text boxes, tables, stickers, sticky notes and images
 • A ruler and a zoom window for detail work
@@ -192,7 +192,7 @@ Not a government app. No financial features. No health features.
 
 ### Foreground service permissions
 
-Asked for since the version after 1.0.66 (`FOREGROUND_SERVICE_DATA_SYNC`).
+Asked for since 1.1.0 (`FOREGROUND_SERVICE_DATA_SYNC`).
 
 - Type: **Data sync**. Task: **Backup and restore**; if the form says that is only for transfers over a network, **Local processing → Import or export**.
 - Description: "When the person taps Back up now in Backup settings, Folio writes a backup file of all their notes and books to the folder they chose. A notification shows while it is being written. Automatic backups never use a foreground service."

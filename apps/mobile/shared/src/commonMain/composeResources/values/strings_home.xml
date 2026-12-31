@@ -630,10 +630,11 @@
     <string name="whats_new_title">What’s new</string>
     <string name="about_whats_new">What’s new in this version</string>
     <string name="whats_new_close">Got it</string>
-    <string name="whats_new_covers">Give a notebook a cover: choose one of 178 when you create it.</string>
-    <string name="whats_new_covers_existing">Notebooks you already have can get one too: ▾ on the card, then Add cover.</string>
-    <string name="whats_new_covers_own">Use a photo or a picture of your own as a cover.</string>
-    <string name="whats_new_dark">Dark theme: every window is now easy to read, the pen pressure curves too.</string>
+    <string name="whats_new_look">A new look: tabs at the bottom, shorter bars, and your pens drawn as real pens.</string>
+    <string name="whats_new_reader">In books, translate a passage, mark it in six styles, or look a word up and save it to your vocabulary.</string>
+    <string name="whats_new_study">Study puts what is next in one list: cards that are due, your book and your last canvas.</string>
+    <string name="whats_new_lock">Lock Folio with your fingerprint, face or screen lock: Preferences → Lock Folio.</string>
+    <string name="whats_new_backup">Backups has its own tab, and Back up now goes on after you leave Folio.</string>
     <string name="library_show_inside">Show what is in %1$s</string>
     <string name="library_hide_inside">Hide what is in %1$s</string>
     <string name="library_column_size">Size</string>

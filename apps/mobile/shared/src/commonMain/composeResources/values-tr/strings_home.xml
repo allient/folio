@@ -630,10 +630,11 @@
     <string name="whats_new_title">Yenilikler</string>
     <string name="about_whats_new">Bu sürümdeki yenilikler</string>
     <string name="whats_new_close">Anladım</string>
-    <string name="whats_new_covers">Defterinize kapak verin: oluştururken 178 kapaktan birini seçin.</string>
-    <string name="whats_new_covers_existing">Mevcut defterlerinize de ekleyebilirsiniz: karttaki ▾, ardından Kapak ekle.</string>
-    <string name="whats_new_covers_own">Kendi fotoğrafınızı veya resminizi kapak yapın.</string>
-    <string name="whats_new_dark">Koyu tema: kalem basınç eğrileri dahil her pencere artık rahatça okunuyor.</string>
+    <string name="whats_new_look">Yeni görünüm: altta sekmeler, daha kısa çubuklar ve gerçek kalem gibi çizilmiş kalemleriniz.</string>
+    <string name="whats_new_reader">Kitaplarda bir bölümü çevirin, altı biçimde işaretleyin ya da bir kelimeye bakıp kelime listenize kaydedin.</string>
+    <string name="whats_new_study">Çalışma, sıradakileri tek listede toplar: zamanı gelen kartlar, kitabınız ve son tuvaliniz.</string>
+    <string name="whats_new_lock">Folio’yu parmak izi, yüz veya ekran kilidiyle kilitleyin: Tercihler → Folio’yu kilitle.</string>
+    <string name="whats_new_backup">Yedeklerin kendi sekmesi var ve başlattığınız yedekleme Folio’dan çıksanız da sürer.</string>
     <string name="library_show_inside">%1$s içeriğini göster</string>
     <string name="library_hide_inside">%1$s içeriğini gizle</string>
     <string name="library_column_size">Boyut</string>

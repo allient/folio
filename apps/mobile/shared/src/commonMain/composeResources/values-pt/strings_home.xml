@@ -622,10 +622,11 @@
     <string name="whats_new_title">Novidades</string>
     <string name="about_whats_new">Novidades desta versão</string>
     <string name="whats_new_close">Entendi</string>
-    <string name="whats_new_covers">Dê uma capa ao caderno: escolha uma das 178 ao criá-lo.</string>
-    <string name="whats_new_covers_existing">Os cadernos que você já tem também podem ter capa: ▾ no cartão e depois Adicionar capa.</string>
-    <string name="whats_new_covers_own">Use uma foto ou imagem sua como capa.</string>
-    <string name="whats_new_dark">Tema escuro: todas as janelas ficaram fáceis de ler, inclusive as curvas de pressão da caneta.</string>
+    <string name="whats_new_look">Novo visual: abas embaixo, barras mais curtas e suas canetas desenhadas como canetas de verdade.</string>
+    <string name="whats_new_reader">Nos livros, traduza um trecho, marque-o em seis estilos ou procure uma palavra e salve-a no seu vocabulário.</string>
+    <string name="whats_new_study">Estudar reúne em uma lista o que vem a seguir: cartões pendentes, seu livro e sua última tela.</string>
+    <string name="whats_new_lock">Bloqueie o Folio com a digital, o rosto ou o bloqueio de tela: Preferências → Bloquear o Folio.</string>
+    <string name="whats_new_backup">Backups tem sua própria aba, e o backup que você inicia continua mesmo depois de sair do Folio.</string>
     <string name="library_show_inside">Mostrar o conteúdo de %1$s</string>
     <string name="library_hide_inside">Ocultar o conteúdo de %1$s</string>
     <string name="library_column_size">Tamanho</string>

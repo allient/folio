@@ -647,10 +647,11 @@
     <string name="whats_new_title">Nouveautés</string>
     <string name="about_whats_new">Nouveautés de cette version</string>
     <string name="whats_new_close">Compris</string>
-    <string name="whats_new_covers">Donnez une couverture à un carnet : choisissez-en une parmi 178 à sa création.</string>
-    <string name="whats_new_covers_existing">Vos carnets existants peuvent aussi en avoir une : ▾ sur la carte, puis Ajouter une couverture.</string>
-    <string name="whats_new_covers_own">Utilisez une photo ou une image à vous comme couverture.</string>
-    <string name="whats_new_dark">Thème sombre : toutes les fenêtres sont maintenant faciles à lire, y compris les courbes de pression du stylet.</string>
+    <string name="whats_new_look">Nouveau design : des onglets en bas, des barres plus courtes et vos stylos dessinés comme de vrais stylos.</string>
+    <string name="whats_new_reader">Dans les livres, traduisez un passage, marquez-le de six façons ou cherchez un mot et gardez-le dans votre vocabulaire.</string>
+    <string name="whats_new_study">Étudier réunit la suite dans une seule liste : cartes à revoir, livre en cours et dernier canevas.</string>
+    <string name="whats_new_lock">Verrouillez Folio avec votre empreinte, votre visage ou le verrouillage de l’écran : Préférences → Verrouiller Folio.</string>
+    <string name="whats_new_backup">Les sauvegardes ont leur onglet, et celle que vous lancez continue même si vous quittez Folio.</string>
     <string name="library_show_inside">Afficher le contenu de %1$s</string>
     <string name="library_hide_inside">Masquer le contenu de %1$s</string>
     <string name="library_column_size">Taille</string>

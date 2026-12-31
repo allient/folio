@@ -76,7 +76,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 
 **Handwriting to text**
 - Select handwriting with the lasso → **Convert to text** to turn it into a typed text box, in 300+ languages, on your device. Line breaks are kept and the language is detected.
-- Give the text a handwritten look with ten free fonts.
+- Give the text a handwritten look with eighteen free fonts, or one of your own.
 - Write with the pen straight into any text field (Android 14+ with Gboard's stylus handwriting).
 - Pen buttons (Gestures → Pen buttons): a click runs an action, and each button can be held for erase, lasso or pan, also with the pen just above the screen. Works with the S Pen, OnePlus Stylo, Xiaomi Focus Pen Pro, Redmi Smart Pen, Lenovo Tab Pen Plus, HONOR Magic-Pencil 4s, Huawei M-Pencil (double-tap) and many others.
 
@@ -109,14 +109,15 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Write on PDF pages with every pen you saved in the notebook (colours and widths included), straight from the top bar with one tap. Your pens are shared between the reader and notebooks.
 - Highlight, underline, add notes and bookmarks. Long-press a word (finger or stylus) to select it and drag the large handles to extend; the selection toolbar can be dragged out of the way.
 - Marks as highlight, solid, wavy or dashed underline, light text on colour, or a cover that hides the words until you tap it, each with its own colour. Tap a mark to change it.
-- Listen to a passage alone, link it to a page, a website, another book or a note, make a quote card of it, or look a word up in StarDict dictionaries you add, all on the device.
+- Listen to a passage alone, link it to a page, a website, another book or a note, or make a quote card of it, all on the device.
+- Look a word up beside the text in StarDict dictionaries you add, and save it: saved words are underlined twice, open the dictionary with a tap, and make up a vocabulary list you can share.
+- Translate a passage on your device, or online if you choose to, and search the web beside the page (also Wikipedia and Wiktionary).
 - Adjust PDF text weight, sharpness, pale backgrounds and dark tones; keep time, battery and reading position in view.
 - Dark PDF pages that keep photos and figures in their own colours (Display → Colors → Page theme → Keep picture colours).
-- Select a word and look it up with the dictionary, translator or web search app you choose.
 - Go from one search result to the next with the page in sight, choose what a tap does in each part of the page, open another book without leaving the reader, and let the cover stand alone when two pages show.
 - Search, browse expandable chapters and subchapters, jump to any page and recognize text in scanned pages, all on the device.
 - Browser-style open-book tabs that keep their order; the tab menu switches, closes other tabs or hides the bar (bring it back from **More → Show book tabs**). Customize reading gestures.
-- Read aloud: listen to a PDF or EPUB with your device's offline voices, at your speed.
+- Read aloud: listen to a PDF or EPUB with your device's offline voices, at your speed and in the language you choose.
 - Study view: a book and a notebook side by side.
 - Export the annotated PDF, or your reading notes as Markdown.
 
@@ -125,6 +126,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Recent-note tabs for quick switching that keep their order, with the same tab menu and a show/hide option in **Customize Toolbar**.
 - A Trash that keeps deleted items for 7 or 30 days.
 - Smart backups to a folder you choose, keeping 2, 3, 10 or 22 versions; delete the ones you no longer need.
+- **Back up now** goes on after you leave Folio, also for libraries of several gigabytes.
 - Protect backups with a password, and lock Folio with your fingerprint, face or screen lock.
 - Export a notebook or only the pages you choose as PDF, a page as PNG, or a notebook as an editable `.folio` file.
 
@@ -170,7 +172,6 @@ Bug reports and ideas are welcome in [Issues](https://github.com/allient/folio/i
 
 ## Roadmap
 
-- Dark theme and more appearance options
 - Books in the sync folder
 - Encrypted sync files
 - An iPad version
@@ -193,7 +194,7 @@ Marquee Crop and Reset appear in the Crop row; Reset restores the fit controls.
 Reader split view (Display → Split view) supports the current document, another PDF/EPUB, handwritten study notes
 or text notes, with side-by-side or stacked panes and saved landscape orientation controls.
 
-In the PDF reader your saved pens (several highlighters in different colours, pens, pencils) stand in the bar above the page: tap one to write with it (the bar stays with undo and redo, or hides if you turn on Gestures → Hide the bar while writing, and then a finger tap in the middle shows it), and tap the pen in use again for its settings (type, size, colour, pressure). **Read** (or Back) returns to reading. Pens are shared with the notebook editor. The bar also has the eraser (single strokes or the whole page), undo and redo. Nothing is drawn unless a pen is picked.
+In the PDF reader your saved pens (several highlighters in different colours, pens, pencils) stand in the bar above the page: tap one to write with it (the bar hides at the first stroke, and a finger tap in the middle or on the small tab at the top shows it; Gestures → Hide the bar while writing keeps it in place), and tap the pen in use again for its settings (type, size, colour, pressure). **Read** (or Back) returns to reading. Pens are shared with the notebook editor. The bar also has the eraser (single strokes or the whole page), undo and redo. Nothing is drawn unless a pen is picked.
 
 In the PDF reader, hold a word and drag to select text, then drag either selection handle to adjust the passage. The selection toolbar marks the passage (tap a second time on a style for its colors) and has copy, note, translate, web, listen, search, dictionary, quote card and link. Tap a mark to change or remove it. Scanned pages need OCR first.
 

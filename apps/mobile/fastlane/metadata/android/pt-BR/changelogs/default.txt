@@ -1,6 +1,8 @@
-Folio 1.0.66
-- Novo: capas para seus cadernos. Escolha uma entre 178 ou use sua própria imagem.
-- As capas também aparecem no FolioDrop e no Folio para Mac e Windows.
-- Novo: após uma atualização, o Folio mostra as novidades.
-- O tema escuro agora é fácil de ler em todas as janelas.
-- Corrigido: o Folio podia fechar durante o gesto de voltar.
+Folio 1.1.0
+- Novo visual: abas embaixo, barras mais curtas e canetas de verdade.
+- Livros: traduza trechos, seis tipos de marcas, dicionário com seu vocabulário e páginas nítidas ao ampliar.
+- Estudar: cartões pendentes, seu livro e sua última tela em uma lista.
+- Bloqueie o Folio, digitalize papel, importe baralhos do Anki.
+- Os backups continuam ao sair do Folio.
+- Segure a caneta para todo tipo de seta.
+- Corrigido: piscadas entre pastas e falhas em curvas pequenas.

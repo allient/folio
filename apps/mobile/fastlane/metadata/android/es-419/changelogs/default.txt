@@ -1,6 +1,8 @@
-Folio 1.0.66
-- Nuevo: portadas para tus cuadernos. Elige una de 178 o usa tu propia imagen.
-- Las portadas también se ven en FolioDrop y en Folio para Mac y Windows.
-- Nuevo: después de actualizar, Folio muestra las novedades.
-- El tema oscuro ahora se lee bien en todas las ventanas.
-- Corregido: Folio podía cerrarse al hacer el gesto de volver atrás.
+Folio 1.1.0
+- Nuevo diseño: pestañas abajo, barras más cortas y lápices de verdad.
+- Libros: traduce pasajes, seis tipos de marcas, diccionario con tu vocabulario y páginas nítidas al ampliar.
+- Estudiar: tarjetas pendientes, tu libro y tu último lienzo en una lista.
+- Bloquea Folio, escanea papel, importa mazos de Anki.
+- Las copias continúan al salir de Folio.
+- Mantén el lápiz para todo tipo de flechas.
+- Corregido: parpadeo entre carpetas y huecos en curvas pequeñas.
