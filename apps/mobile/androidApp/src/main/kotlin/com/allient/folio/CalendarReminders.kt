@@ -43,9 +43,14 @@ internal object CalendarReminders {
     /** Minutes since 1970-01-01 on the clock of the wall, the count of [CalendarEvent.nextReminder]. */
     internal fun wallMinute(now: LocalDateTime = LocalDateTime.now()): Long = Math.floorDiv(now.toEpochSecond(ZoneOffset.UTC), 60L)
 
-    /** The instant of a minute of the wall clock. One that a clock change skips is the first one after it. */
-    internal fun instant(minute: Long, zone: ZoneId = ZoneId.systemDefault()): Long =
-        LocalDateTime.ofEpochSecond(minute * 60, 0, ZoneOffset.UTC).atZone(zone).toInstant().toEpochMilli()
+    /**
+     * The instant of a minute of the wall clock. One that a clock change skips is the first one after it; one that comes twice
+     * is the second time when the first is before [now].
+     */
+    internal fun instant(minute: Long, zone: ZoneId = ZoneId.systemDefault(), now: Long = 0): Long {
+        val at = LocalDateTime.ofEpochSecond(minute * 60, 0, ZoneOffset.UTC).atZone(zone)
+        return at.toInstant().toEpochMilli().takeIf { it >= now } ?: at.withLaterOffsetAtOverlap().toInstant().toEpochMilli()
+    }
 
     /** Keeps the events that remind and waits for the next one. What an earlier version of them still had to say is said first. */
     @Synchronized
@@ -56,7 +61,9 @@ internal object CalendarReminders {
         if (text == preferences.getString("events", "[]")) return ring(context)
         ring(context)
         // From now on: an event added this evening does not remind of this morning.
-        preferences.edit().putString("events", text).putLong("said", wallMinute()).apply()
+        val heard = heard(preferences); val ids = events.mapTo(HashSet()) { it.id }
+        heard.keys().asSequence().toList().forEach { if (it !in ids) heard.remove(it) }
+        preferences.edit().putString("events", text).putString("heard", heard.toString()).putLong("said", wallMinute()).apply()
         wait(context)
     }
 
@@ -66,11 +73,21 @@ internal object CalendarReminders {
         val preferences = preferences(context)
         val events = decode(preferences.getString("events", "[]").orEmpty())
         val said = preferences.getLong("said", now)
-        // A clock set back begins again from there.
-        if (said < now) due(events, maxOf(said, now - LATE), now).forEach { (event, day) -> show(context, event, day) }
+        // A clock set back (a flight to the west) begins again from there, so what was said is known by its event and minute.
+        if (said < now) {
+            val heard = heard(preferences)
+            for ((event, day) in due(events, maxOf(said, now - LATE), now)) {
+                val minute = event.reminderMinute(day)
+                if (heard.optLong(event.id, -1) != minute) { show(context, event, day); heard.put(event.id, minute) }
+            }
+            preferences.edit().putString("heard", heard.toString()).apply()
+        }
         preferences.edit().putLong("said", now).apply()
         wait(context)
     }
+
+    /** The minute each event last reminded of. */
+    private fun heard(preferences: android.content.SharedPreferences) = runCatching { JSONObject(preferences.getString("heard", "{}").orEmpty()) }.getOrDefault(JSONObject())
 
     /** The events that remind after [after] and up to [until], each once with the last day it reminds of. */
     internal fun due(events: List<CalendarEvent>, after: Long, until: Long): List<Pair<CalendarEvent, Int>> = events.mapNotNull { event ->
@@ -90,7 +107,7 @@ internal object CalendarReminders {
             WorkManager.getInstance(context).cancelUniqueWork(WORK)
             return
         }
-        val at = instant(next)
+        val at = instant(next, now = System.currentTimeMillis()).coerceAtLeast(System.currentTimeMillis())
         // The first is the punctual one; the second still rings while the device sleeps deeply.
         runCatching { alarms?.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW, exactish); alarms?.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, idle) }
             .onFailure { AppAnalytics.recordError(it, "calendar_alarm") }

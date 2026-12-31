@@ -72,6 +72,26 @@ class CalendarRemindersTest {
         Thread.sleep(500); assertTrue(shown().isEmpty())
     }
 
+    @Test fun aClockSetBackSaysNothingAgain() {
+        assumeTrue(StudyReminder.allowed(context))
+        val at = CalendarReminders.wallMinute() + 2
+        fun daily(id: String, title: String, minute: Long) = CalendarEvent(id, (minute / 1_440).toInt(), title, (minute % 1_440).toInt(), 0, CalendarEvent.DAY)
+        CalendarReminders.update(context, listOf(daily("a", "Pill", at)))
+        CalendarReminders.ring(context, at); waitUntil { shown().isNotEmpty() }; assertEquals(listOf("Pill"), shown())
+        manager.cancelAll(); waitUntil { shown().isEmpty() }
+        // Five hours back, and that minute comes again; the next day it rings as always.
+        CalendarReminders.ring(context, at - 300); CalendarReminders.ring(context, at); CalendarReminders.ring(context, at + 1)
+        Thread.sleep(500); assertTrue(shown().isEmpty())
+        CalendarReminders.ring(context, at + 1_440); waitUntil { shown().isNotEmpty() }; assertEquals(listOf("Pill"), shown())
+    }
+
+    @Test fun aMinuteThatComesTwiceIsTheOneAhead() {
+        val zone = ZoneId.of("Europe/Madrid"); val half = minute("2027-10-31T02:30")
+        val first = CalendarReminders.instant(half, zone)
+        assertEquals("2027-10-31T00:30:00Z", java.time.Instant.ofEpochMilli(first).toString())
+        assertEquals(first + 3_600_000, CalendarReminders.instant(half, zone, first + 1))
+    }
+
     @Test fun aNewListForgetsTheOldOne() {
         val far = CalendarEvent("a", day(2150, 1, 1), "Far", remind = 0)
         CalendarReminders.update(context, listOf(far, far.copy(id = "quiet", remind = -1)))

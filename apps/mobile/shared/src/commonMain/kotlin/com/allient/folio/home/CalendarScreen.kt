@@ -1,5 +1,10 @@
 package com.allient.folio.home
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -276,23 +281,28 @@ private fun MonthView(host: CalendarHost, day: Int, pad: Dp, bottomSpace: Dp, li
     val titles = maxWidth / 7 >= 72.dp
     val panel: @Composable (Modifier) -> Unit = { DayPanel(host, day, linesOf(day), onEvent, onOpen, it) }
     if (beside) Row(Modifier.fillMaxSize().padding(start = side, end = side), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = bottomSpace - 16.dp)) { MonthGrid(host, day, (room / 6 + 2.dp).coerceAtLeast(80.dp), true, linesOf, onDay) }
+        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = bottomSpace - 16.dp)) { 
+            // The grid has the height to itself: no week that is all of the next month, so the rest fit.
+            val weeks = CalendarDays.date(day).let { of -> CalendarDays.monthGrid(of.year, of.month, host.words.firstWeekday).filter { week -> week.any { CalendarDays.date(it).month == of.month } } }
+            MonthGrid(host, day, weeks, ((room - 6.dp) / weeks.size).coerceAtLeast(80.dp), true, linesOf, onDay)
+        }
         panel(Modifier.width(320.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = bottomSpace + 56.dp))
     }
     else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = side, end = side, bottom = bottomSpace + 56.dp)) {
-        MonthGrid(host, day, if (titles) (room * .12f).coerceIn(80.dp, 100.dp) else 54.dp, titles, linesOf, onDay)
+        // Always six weeks, so the day below stays where it is from month to month.
+        MonthGrid(host, day, CalendarDays.date(day).let { CalendarDays.monthGrid(it.year, it.month, host.words.firstWeekday) }, if (titles) (room * .12f).coerceIn(80.dp, 100.dp) else 54.dp, titles, linesOf, onDay)
         panel(Modifier.fillMaxWidth().padding(start = pad - side, end = pad - side, top = 12.dp))
     }
 }
 
 @Composable
-private fun MonthGrid(host: CalendarHost, chosen: Int, cell: Dp, titles: Boolean, linesOf: @Composable (Int) -> List<DayLine>, onDay: (Int) -> Unit) {
+private fun MonthGrid(host: CalendarHost, chosen: Int, weeks: List<List<Int>>, cell: Dp, titles: Boolean, linesOf: @Composable (Int) -> List<DayLine>, onDay: (Int) -> Unit) {
     val style = LocalHomeStyle.current
     val date = CalendarDays.date(chosen)
     val shown = ((cell - 38.dp) / 20.dp).toInt().coerceAtLeast(2)
     WeekdayRow(host.words)
     Column(Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(FolioColors.Surface)) {
-        CalendarDays.monthGrid(date.year, date.month, host.words.firstWeekday).forEachIndexed { index, week ->
+        weeks.forEachIndexed { index, week ->
             if (index > 0) HorizontalDivider(color = FolioColors.Hairline)
             Row(Modifier.fillMaxWidth().height(cell)) {
                 week.forEach { day ->
@@ -445,7 +455,9 @@ private fun EventRow(host: CalendarHost, index: Int, line: DayLine, shape: Round
         if (event != null) {
             val on = event.remind >= 0
             val label = stringResource(Res.string.calendar_reminder); val state = if (on) remindName(event.remind) else stringResource(Res.string.calendar_remind_never)
-            IconButton({ host.onSave(event.copy(remind = if (on) -1 else 0)) }, Modifier.size(52.dp).testTag("calendar-bell-$index").semantics { contentDescription = label; stateDescription = state }) {
+            // Turned off and on again, it rings as long before as it did.
+            var before by rememberSaveable(event.id) { mutableStateOf(0) }
+            IconButton({ if (on) before = event.remind; host.onSave(event.copy(remind = if (on) -1 else before)) }, Modifier.size(52.dp).testTag("calendar-bell-$index").semantics { contentDescription = label; stateDescription = state }) {
                 Box(Modifier.size(38.dp).background(if (on) LocalHomeStyle.current.soft else Color.Transparent, CircleShape), contentAlignment = Alignment.Center) {
                     LucideGlyph(FolioIcons.Bell, Modifier.size(20.dp), if (on) LocalHomeStyle.current.accent else FolioColors.Muted)
                 }
@@ -510,11 +522,13 @@ private fun EventDialog(event: CalendarEvent?, onDay: Int, words: CalendarWords,
         var repeat by rememberSaveable { mutableStateOf(from.repeat) }
         var picking by rememberSaveable { mutableStateOf("") }
         // A new event begins with its name.
-        val focus = remember { FocusRequester() }
+        val focus = remember { FocusRequester() }; val keyboard = LocalSoftwareKeyboardController.current
         LaunchedEffect(Unit) { if (event == null && title.isEmpty()) focus.requestFocus() }
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             OutlinedTextField(title, { title = it.replace('\n', ' ').take(CalendarEvent.MAX_TITLE) }, Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 8.dp).focusRequester(focus).testTag("calendar-event-title"),
-                label = { Text(stringResource(Res.string.calendar_event_title)) }, textStyle = LocalTextStyle.current.copy(fontSize = 18.sp, lineHeight = 24.sp), maxLines = 3, shape = RoundedCornerShape(14.dp))
+                label = { Text(stringResource(Res.string.calendar_event_title)) }, textStyle = LocalTextStyle.current.copy(fontSize = 18.sp, lineHeight = 24.sp), maxLines = 3, shape = RoundedCornerShape(14.dp),
+                // Done puts the keyboard away: on a screen lying down it covers Save.
+                keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { keyboard?.hide() })
             Setting(FolioIcons.Calendar, stringResource(Res.string.calendar_day), words.shortDay(day), "calendar-event-day") { picking = "day" }
             // The whole line is the switch, so its name is said with it.
             Row(Modifier.fillMaxWidth().toggleable(minute < 0, role = Role.Switch) { minute = if (it) -1 else 9 * 60 }.heightIn(min = 60.dp).padding(horizontal = 24.dp).testTag("calendar-event-all-day"), verticalAlignment = Alignment.CenterVertically) {

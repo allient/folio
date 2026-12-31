@@ -59,7 +59,8 @@ object CalendarDays {
 /**
  * Something on a day: a birthday, an appointment, a bill. It belongs to a calendar notebook ([Notebook.events]).
  * [minute] is the time as minutes since midnight, or -1 for the whole day. [remind] is how many minutes before it Folio
- * reminds the person (for a whole day, before [ALL_DAY_REMINDER]), or -1 for never.
+ * reminds the person (for a whole day, before [ALL_DAY_REMINDER]), or -1 for never. [edited] is when it was last saved:
+ * of two copies of an event, the newer one counts.
  */
 data class CalendarEvent(
     val id: String = newId(),
@@ -68,6 +69,7 @@ data class CalendarEvent(
     val minute: Int = -1,
     val remind: Int = -1,
     val repeat: String = "",
+    val edited: Long = 0,
 ) {
     val allDay get() = minute < 0
 
@@ -137,19 +139,32 @@ object CalendarNotes {
         for (note in notebooks) if (note.deletedAt == 0L) for (page in note.pages) if (page.day > 0)
             found.getOrPut(page.day) { mutableListOf() } += DayPage(note.id, page.id, note.title, note.calendar > 0,
                 page.strokes.isNotEmpty() || page.texts.isNotEmpty() || page.images.isNotEmpty() || page.blocks.isNotEmpty())
-        found.values.forEach { list -> list.sortByDescending { it.own } }
+        // One page is the day's own, whatever calendars there are; those of the others are listed under it.
+        val order = notebooks.filter { it.calendar > 0 }.sortedWith(OLDEST).withIndex().associate { it.value.id to it.index }
+        for ((day, all) in found) if (all.size > 1) {
+            val own = all.filter { it.own }.minByOrNull { order.getValue(it.notebookId) }
+            found[day] = all.map { if (it.own && it !== own) it.copy(own = false) else it }.sortedByDescending { it.own }.toMutableList()
+        }
         return found
     }
 
-    /** Every event once: a restored copy of a calendar holds the same ones again. */
+    private val OLDEST = compareBy<Notebook>({ it.createdAt }, { it.id })
+
+    /** [added] (a backup, a file) put before [notebooks]. Where there is a calendar of its year already, an added one is an ordinary note: its pages and events still show. */
+    fun join(added: List<Notebook>, notebooks: List<Notebook>): List<Notebook> {
+        val years = notebooks.mapNotNullTo(HashSet()) { note -> note.calendar.takeIf { it > 0 && note.deletedAt == 0L } }
+        return added.map { if (it.calendar in years) it.copy(calendar = 0) else it } + notebooks
+    }
+
+    /** Every event once, as it was saved last: a restored copy of a calendar holds the same ones again, maybe older. */
     fun events(notebooks: List<Notebook>): List<CalendarEvent> =
-        notebooks.filter { it.deletedAt == 0L }.flatMap { it.events }.distinctBy { it.id }
+        notebooks.filter { it.deletedAt == 0L }.flatMap { it.events }.sortedByDescending { it.edited }.distinctBy { it.id }
 
     fun on(events: List<CalendarEvent>, day: Int): List<CalendarEvent> = events.filter { it.occursOn(day) }.sortedWith(CalendarEvent.ORDER)
 
     /** The calendar notebook of [year]: the oldest, if two devices made one each. */
     fun of(notebooks: List<Notebook>, year: Int): Notebook? =
-        notebooks.filter { it.calendar == year && it.deletedAt == 0L }.minWithOrNull(compareBy({ it.createdAt }, { it.id }))
+        notebooks.filter { it.calendar == year && it.deletedAt == 0L }.minWithOrNull(OLDEST)
 
     /** The day's own page, made when there is none: the notes to save and where it is. [title] names a new calendar notebook. */
     fun openDay(notebooks: List<Notebook>, day: Int, title: (Int) -> String, page: NotebookPage = NotebookPage()): Triple<List<Notebook>, String, String> {
@@ -164,7 +179,7 @@ object CalendarNotes {
 
     /** [event] added, or put in the place of the one with its id wherever that is. */
     fun save(notebooks: List<Notebook>, event: CalendarEvent, title: (Int) -> String, page: NotebookPage = NotebookPage()): List<Notebook> {
-        val clean = event.copy(title = event.title.trim().take(CalendarEvent.MAX_TITLE))
+        val clean = event.copy(title = event.title.trim().take(CalendarEvent.MAX_TITLE), edited = nowMillis())
         if (notebooks.any { note -> note.deletedAt == 0L && note.events.any { it.id == event.id } }) return change(notebooks, event.id) { clean }
         val year = CalendarDays.date(event.day).year
         val made = if (of(notebooks, year) != null) notebooks else openDay(notebooks, event.day, title, page).first

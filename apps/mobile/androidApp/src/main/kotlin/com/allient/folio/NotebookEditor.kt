@@ -1284,7 +1284,7 @@ internal fun NotebookEditor(
                     ToolAction(InkIcon.Pages, source.title, stringResource(R.string.editor_add_first_page_here)) {
                         val original = source.pages.firstOrNull()
                         if (original != null) {
-                            val clone = original.copy(id = java.util.UUID.randomUUID().toString())
+                            val clone = original.copy(id = java.util.UUID.randomUUID().toString(), day = 0)
                             val pages = notebook.pages.toMutableList(); val at = when(pagePlacement) { "Before" -> safeIndex; "Last Page" -> pages.size; else -> safeIndex + 1 }
                             pages.add(at.coerceIn(0, pages.size), clone); onNotebookChange(notebook.copy(pages = pages, updatedAt = System.currentTimeMillis())); pageIndex = at
                         }

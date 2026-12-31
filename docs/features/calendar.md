@@ -19,13 +19,14 @@ A reminder of an all-day event counts from 9:00. Folio asks to show notification
 ## How it works
 
 - `CalendarDays.kt` (shared, no platform dates): a day is the number of days since 1970-01-01. `CalendarEvent.next` and `nextReminder` do the repeats; in a month without the day, its last day counts and later months keep the first one. `CalendarNotes` finds, adds and changes days and events in the list of notebooks.
-- Stored in the notebook, written only when set: `calendar` (the year) and `events` in the notebook, `day` in a page. Events do not belong to a page, so deleting a page deletes no reminder. Moving the calendar's notebook to Trash takes its events off the calendar; restoring it brings them back.
+- Stored in the notebook, written only when set: `calendar` (the year) and `events` in the notebook, `day` in a page. Events do not belong to a page, so deleting a page deletes no reminder. Moving the calendar's notebook to Trash takes its events off the calendar; restoring it brings them back. An event says when it was last saved (`edited`), and of two copies the newer counts, so a restored backup never puts an old time back; an event deleted since then does come back with it. A restored or conflict copy of a calendar is an ordinary note, whose pages are listed on their days.
 - `CalendarScreen.kt` (shared) is the tab; `CalendarModel.kt` (Android) gives it the notebooks, dates in the app's language and the first weekday of the device's region.
-- `CalendarReminders.kt`: the library writes the events that remind to the `calendar` preferences, and the alarm reads only those. Only the next one is waited for, worked out again after a change, a restart, a new time or a time zone. Two inexact alarms (one punctual, one that rings while the device sleeps) and a WorkManager job wait for the same minute, because some tablets drop alarms; `said` keeps the last minute that was handled, so nothing is shown twice.
+- `CalendarReminders.kt`: the library writes the events that remind to the `calendar` preferences, and the alarm reads only those. Only the next one is waited for, worked out again after a change, a restart, a new time or a time zone. Two inexact alarms (one punctual, one that rings while the device sleeps) and a WorkManager job wait for the same minute, because some tablets drop alarms; `said` keeps the last minute that was handled and `heard` the last one of each event, so nothing is shown twice, not even when the clock goes back.
 
 ## Limits
 
 - Folio 1.1.0 and earlier do not know these fields and drop them when they save the calendar's notebook, for example on another device of a sync folder.
-- The iPad has no calendar tab yet.
+- A `.folio` file of a calendar brings its events and reminders with it, also when somebody else made it.
+- The iPad has no calendar tab yet, and a copy made there keeps its days and events.
 
 Tests: `CalendarDaysTest`, `HomeTabTest` (shared), `CalendarScreenTest`, `CalendarRemindersTest`, `PageJsonTest`, `NotebookJsonReaderTest` (device).

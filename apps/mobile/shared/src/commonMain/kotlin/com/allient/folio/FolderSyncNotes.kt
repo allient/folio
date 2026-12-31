@@ -67,6 +67,7 @@ object SyncNotes {
 
     /** [note] as a note of its own called [copyId]. Its pages get the same new ids on every device, because the copies are one note. */
     fun copy(note: Notebook, copyId: String, title: String): Notebook = note.copy(id = copyId, title = title, openedAt = 0, lastViewedPageId = null, deletedAt = 0,
+        calendar = 0, // the note it is a copy of stays the calendar; the days and events of this one still show
         pages = note.pages.map { it.copy(id = SyncNames.derivedId("$copyId/${it.id}")) })
 
     /** The names of the folders [folderId] is in, from the root down. Nothing for a folder in Trash. */

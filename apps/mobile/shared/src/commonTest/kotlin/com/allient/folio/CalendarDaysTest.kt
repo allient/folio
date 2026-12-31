@@ -87,6 +87,28 @@ class CalendarDaysTest {
         assertTrue(all.map { it.duplicate("Copy") }.all { it.events.isEmpty() && it.calendar == 0 && it.pages.all { page -> page.day == 0 } })
     }
 
+    @Test fun anOlderCopyOfACalendarHidesNothing() {
+        val dentist = CalendarEvent("e", day(2027, 1, 10), "Dentist", 540, 60)
+        val old = CalendarNotes.save(emptyList(), dentist, ::title).single().let { it.copy(events = it.events.map { event -> event.copy(edited = 1_000) }) }
+        val now = CalendarNotes.save(listOf(old), dentist.copy(day = day(2027, 1, 15)), ::title)
+        // A restored backup comes first, with new ids and as if it was just changed.
+        val restored = CalendarNotes.join(listOf(old.copy(id = "0", updatedAt = Long.MAX_VALUE, pages = old.pages.map { it.copy(id = "old") })), now)
+        assertEquals(day(2027, 1, 15), CalendarNotes.events(restored).single().day); assertEquals(listOf(0, 2027), restored.map { it.calendar })
+        val pages = CalendarNotes.pages(restored).getValue(day(2027, 1, 10))
+        assertEquals(listOf(true, false), pages.map { it.own }); assertEquals("old", pages[1].pageId)
+        assertEquals(now.single().id, CalendarNotes.openDay(restored, day(2027, 1, 10), ::title).second)
+        assertEquals(2027, CalendarNotes.join(listOf(old), listOf(Notebook(title = "Other"))).first().calendar, "The only calendar stays one")
+        assertEquals(0, SyncNotes.copy(old, "copy", "Copy").calendar)
+    }
+
+    @Test fun ofTwoCalendarsOnePageIsTheDaysOwn() {
+        fun calendar(id: String, created: Long) = Notebook(id = id, title = id, calendar = 2027, createdAt = created, pages = listOf(NotebookPage(id = "p$id", day = 20_820)))
+        for (notes in listOf(calendar("a", 2), calendar("b", 1)).let { listOf(it, it.reversed()) }) {
+            assertEquals(listOf("pb" to true, "pa" to false), CalendarNotes.pages(notes).getValue(20_820).map { it.pageId to it.own })
+            assertEquals("b", CalendarNotes.openDay(notes, 20_820, ::title).second)
+        }
+    }
+
     @Test fun anyPageCanStandOnADay() {
         val note = Notebook(title = "Trip", pages = listOf(NotebookPage(id = "a"), NotebookPage(id = "b")))
         val marked = CalendarNotes.mark(note, "b", 20_800)

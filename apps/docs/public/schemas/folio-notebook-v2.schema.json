@@ -42,7 +42,8 @@
         "title": { "type": "string", "maxLength": 200 },
         "minute": { "type": "integer", "minimum": 0, "maximum": 1439, "description": "Minutes since midnight on the local clock. Missing: all day." },
         "remind": { "type": "integer", "minimum": 0, "maximum": 525600, "description": "Minutes before it to remind (all-day events count from 9:00). Missing: no reminder." },
-        "repeat": { "enum": ["day", "week", "month", "year"], "description": "Missing: once. In a month without its day, the last day." }
+        "repeat": { "enum": ["day", "week", "month", "year"], "description": "Missing: once. In a month without its day, the last day." },
+        "edited": { "type": "integer", "minimum": 1, "description": "When it was last saved, in milliseconds since 1970. Of two copies of an event, the newer counts." }
       },
       "additionalProperties": true
     },

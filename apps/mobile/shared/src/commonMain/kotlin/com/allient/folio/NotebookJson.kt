@@ -74,6 +74,7 @@ object NotebookJson {
                 if (event.minute >= 0) json.field("minute", event.minute)
                 if (event.remind >= 0) json.field("remind", event.remind)
                 if (event.repeat.isNotEmpty()) json.field("repeat", event.repeat)
+                if (event.edited > 0) json.field("edited", event.edited)
                 json.endObject()
             }
             json.endArray()
