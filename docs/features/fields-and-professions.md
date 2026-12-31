@@ -102,6 +102,8 @@ Every study cover is a card. The question is the page with that part hidden, and
 
 **The example.** A new install has a notebook, **The universe**, made in the app's language (`StudyExample`, shared; `studyExample` in `StudySession.kt`). Its first page has six cards, the first of them on a drawing of the Solar System, its second one answers to cover oneself and its third an exercise that went wrong. Where it is not there yet, **Try the example** on Today and on every page of **How it works** makes it. It asks the six cards at once and then leads to the second page, ready to cover. Going through it again makes only its first page's cards new. It is an ordinary notebook and can be deleted; `example` in the `study` preferences knows which one it is.
 
+After covering, a bar over the page says how many cards were made and **Review now** asks them (`CardsMadeBar`); it leaves with the next stroke, the page or its ×.
+
 **Reviewing.** The library's **Study** screen asks the due cards of every notebook (`ReviewScreen.kt`): one card at a time, shown as its own page zoomed to the covered part, with "1 of 11" and one way out. In a notebook, the Study panel starts with the cards that are due there today. The pencil at the top opens a sheet beside the card to answer by hand before seeing the answer; that sheet is not kept (`CardAndPaper`).
 - It asks each due card in page order, overdue cards first and new ones after.
 - It turns to the card's page and marks the asked cover in the warm accent (`CoverAsked`).

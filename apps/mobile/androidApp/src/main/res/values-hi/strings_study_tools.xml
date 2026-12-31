@@ -32,4 +32,8 @@
         <item quantity="other">दोहराने के लिए %1$d कार्ड</item>
     </plurals>
     <string name="circling_whole">पूरा पेज</string>
+    <plurals name="study_cards_made">
+        <item quantity="one">%d कार्ड बना</item>
+        <item quantity="other">%d कार्ड बने</item>
+    </plurals>
 </resources>

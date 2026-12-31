@@ -90,6 +90,8 @@ class StudyScreenTest : WebPanelScreen() {
                 screen.onActivity { val page = pagesOf(it).first(); page.getLocationOnScreen(at); width = page.width; height = page.height }
                 drag(at[0] + width * .1f to at[1] + height * .36f, at[0] + width * .6f to at[1] + height * .4f)
                 tap("study-try"); await("the card asked") { words("Tap a cover to reveal it") != null }
+                tap("study-done"); await("what was made") { words("1 card made") != null }
+                tap("study-made-review"); await("the card just made is asked") { node("review-show") != null }
             }
             val made = storage.load().single { it.id == study.example }
             assertEquals(listOf(6, 1, 0), made.pages.map { page -> page.blocks.count { it.kind == InkBlock.Cover } })

@@ -31,4 +31,7 @@
         <item quantity="other">%1$d 张卡片待复习</item>
     </plurals>
     <string name="circling_whole">整页</string>
+    <plurals name="study_cards_made">
+        <item quantity="other">已创建 %d 张卡片</item>
+    </plurals>
 </resources>

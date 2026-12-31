@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +24,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +66,33 @@ internal fun StudyBar(
             }
             if (covering && total > 0) TextButton(onTry, Modifier.testTag("study-try")) { Text(stringResource(R.string.study_example_try), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1) }
             TextButton(onDone, Modifier.testTag("study-done")) { Text(stringResource(R.string.editor_study_done), maxLines = 1) }
+        }
+    }
+}
+
+/**
+ * Says what became of the parts just covered once the bar for covering is gone, with the way to be asked them. It leaves
+ * with the next stroke, with the page or with its ×.
+ */
+@Composable
+internal fun CardsMadeBar(page: NotebookPage, covering: Boolean, busy: Boolean, onReview: (List<String>) -> Unit, modifier: Modifier = Modifier) {
+    val covers = page.blocks.filter { it.kind == InkBlock.Cover }
+    // The covers there were when covering began; null while there is nothing to say.
+    var before by rememberSaveable(page.id) { mutableStateOf<List<String>?>(null) }
+    var strokes by rememberSaveable(page.id) { mutableStateOf(0) }
+    LaunchedEffect(page.id, covering) { if (covering && before == null) before = covers.map { it.id }; if (covering) strokes = page.strokes.size }
+    val made = before?.let { old -> covers.filter { it.review.isEmpty() && it.id !in old }.map { it.id } }.orEmpty()
+    if (covering || busy || made.isEmpty() || page.strokes.size != strokes) return
+    Surface(modifier.widthIn(max = 560.dp).testTag("study-made"), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, ChromeLine), shadowElevation = 4.dp) {
+        Row(Modifier.padding(start = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(pluralStringResource(R.plurals.study_cards_made, made.size, made.size), Modifier.weight(1f, fill = false).padding(end = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            TextButton({ before = null; onReview(made) }, Modifier.testTag("study-made-review")) { Text(stringResource(R.string.study_panel_review), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1) }
+            val close = stringResource(R.string.editor_study_done)
+            androidx.compose.material3.IconButton({ before = null }, Modifier.testTag("study-made-close")) {
+                LucideGlyph(FolioIcons.Close, Modifier.size(18.dp).semantics { contentDescription = close }, ChromeMuted)
+            }
         }
     }
 }

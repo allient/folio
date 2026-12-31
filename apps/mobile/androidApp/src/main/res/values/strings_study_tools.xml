@@ -32,4 +32,8 @@
         <item quantity="other">%1$d cards to review</item>
     </plurals>
     <string name="circling_whole">Whole page</string>
+    <plurals name="study_cards_made">
+        <item quantity="one">%d card made</item>
+        <item quantity="other">%d cards made</item>
+    </plurals>
 </resources>

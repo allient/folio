@@ -2578,6 +2578,8 @@ internal fun NotebookEditor(
                             onDone = { canvas?.flushInput(); if (studying) { studying = false; revealedCovers = emptyList() } else mode = CanvasMode.Write },
                             modifier = Modifier.align(Alignment.TopCenter).padding(12.dp))
                     }
+                    CardsMadeBar(page, covering = mode == CanvasMode.Cover, busy = studying || reviewing || studyTools.circling != null || studyTools.rounds, onReview = ::startReview,
+                        modifier = Modifier.align(Alignment.TopCenter).padding(12.dp))
                 }
                 if (!focusMode && railShown && railOnRight) { Box(Modifier.width(1.dp).fillMaxHeight().background(ChromeLine)); Rail() }
             } } }
