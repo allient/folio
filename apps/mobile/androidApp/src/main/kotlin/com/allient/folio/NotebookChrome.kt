@@ -52,6 +52,8 @@ internal enum class InkIcon(val path: String) {
     ReaderWavy("M6 16 L12 3 L18 16 M8 12 H16 M3 21 Q5 18 7 21 Q9 24 11 21 Q13 18 15 21 Q17 24 21 20"),
     ReaderHighlight("M3 2 H21 V22 H3 Z M6 18 L12 5 L18 18 M8 14 H16"),
     ReaderBookmark("M6 3 H18 V22 L12 17 L6 22 Z"),
+    /** Filled: the page has a bookmark. */
+    ReaderBookmarked("M7 3 H17 Q19 3 19 5 V21 L12 16.5 L5 21 V5 Q5 3 7 3 Z"),
     ReaderHandwriting("M8 3 H16 V16 L12 22 L8 16 Z M8 6 H16 M8 16 H16 M12 6 V16 M11 20 H13"),
     SplitCurrent("M3 4 H21 V20 H3 Z M12 4 V20 M6 8 H9 M6 12 H9 M15 8 H18 M15 12 H18"),
     SplitAnother("M2 3 H8 L11 6 V21 H2 Z M8 3 V6 H11 M14 3 H20 L23 6 V21 H14 Z M20 3 V6 H23 M4 10 H8 M4 14 H8 M16 10 H20 M16 14 H20"),
@@ -297,7 +299,7 @@ internal fun InkSymbol(icon: InkIcon, modifier: Modifier = Modifier, color: Colo
     val path = remember(icon) { PathParser().parsePathString(icon.path).toPath() }
     Canvas(modifier.size(22.dp)) {
         scale(size.width / 24f, size.height / 24f, pivot = Offset.Zero) {
-            if (icon == InkIcon.Fill) {
+            if (icon == InkIcon.Fill || icon == InkIcon.ReaderBookmarked) {
                 path.fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
                 drawPath(path, color)
             } else drawPath(path, color, style = Stroke(1.5f, cap = StrokeCap.Round, join = StrokeJoin.Round))

@@ -62,7 +62,6 @@
     <string name="home_view_grid">ग्रिड</string>
     <string name="home_view_list">सूची</string>
     <string name="home_search_tags">टैग खोजें</string>
-    <string name="home_import_document">नोटबुक या दस्तावेज़ इंपोर्ट करें</string>
     <string name="home_export_library">पूरी लाइब्रेरी का बैकअप एक्सपोर्ट करें</string>
     <string name="home_search_label">नोटबुक, किताबें, टैग और टेक्स्ट खोजें</string>
     <string name="home_all_tags">सभी टैग</string>
@@ -240,13 +239,6 @@
     <string name="template_browse">टेम्पलेट देखें</string>
     <string name="template_no_recent">अभी कोई हाल का टेम्पलेट नहीं है</string>
     <string name="template_browse_all">सभी टेम्पलेट देखें</string>
-    <string name="template_hub_title">टेम्पलेट हब</string>
-    <string name="template_back_from_hub">टेम्पलेट हब से वापस जाएं</string>
-    <string name="template_recent">हाल के टेम्पलेट</string>
-    <string name="template_ready">इस्तेमाल के लिए तैयार · लोकल</string>
-    <string name="template_use">टेम्पलेट इस्तेमाल करें</string>
-    <string name="template_add">लाइब्रेरी में जोड़ें</string>
-    <string name="template_no_recent_hub">अभी कोई हाल का टेम्पलेट नहीं है। अपनी लोकल लाइब्रेरी में जोड़ने के लिए कोई टेम्पलेट चुनें।</string>
     <string name="template_category_all">सभी</string>
     <string name="template_category_recent">हाल के</string>
     <string name="template_category_general">सामान्य</string>

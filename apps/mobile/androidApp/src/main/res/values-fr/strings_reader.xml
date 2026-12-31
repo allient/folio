@@ -224,7 +224,6 @@
     <string name="reader_original_unchanged">Votre fichier d\'origine reste inchangé. Les surlignages, notes et signets sont enregistrés automatiquement.</string>
     <string name="reader_preparing_export">Préparation de l\'exportation…</string>
     <string name="reader_export_adjusted_pdf">Exporter le PDF ajusté (en images)</string>
-    <string name="reader_export_adjusted_pdf_note">Pages avec vos réglages de contraste et de luminosité, enregistrées en images. Pas de texte sélectionnable et un fichier plus volumineux.</string>
     <string name="reader_preparing_export_page">Préparation de l\'exportation… page %1$d sur %2$d</string>
     <string name="reader_cancel_export">Annuler l\'exportation</string>
 

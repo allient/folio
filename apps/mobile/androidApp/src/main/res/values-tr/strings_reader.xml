@@ -223,7 +223,6 @@
     <string name="reader_original_unchanged">Özgün dosyanız değişmez. Vurgular, notlar ve yer imleri otomatik olarak kaydedilir.</string>
     <string name="reader_preparing_export">Dışa aktarma hazırlanıyor…</string>
     <string name="reader_export_adjusted_pdf">Ayarlanmış PDF olarak dışa aktar (resim halinde)</string>
-    <string name="reader_export_adjusted_pdf_note">Sayfalar kontrast ve parlaklık ayarlarınızla resim olarak kaydedilir. Metin seçilemez ve dosya daha büyük olur.</string>
     <string name="reader_preparing_export_page">Dışa aktarma hazırlanıyor… sayfa %1$d / %2$d</string>
     <string name="reader_cancel_export">Dışa aktarmayı iptal et</string>
 

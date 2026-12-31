@@ -220,7 +220,6 @@
     <string name="reader_original_unchanged">你的原文件保持不变。高亮、笔记和书签会自动保存。</string>
     <string name="reader_preparing_export">正在准备导出…</string>
     <string name="reader_export_adjusted_pdf">导出已调整的 PDF（图片形式）</string>
-    <string name="reader_export_adjusted_pdf_note">按你的对比度和亮度设置渲染页面并保存为图片。没有可选文字，文件更大。</string>
     <string name="reader_preparing_export_page">正在准备导出… 第 %1$d / %2$d 页</string>
     <string name="reader_cancel_export">取消导出</string>
 

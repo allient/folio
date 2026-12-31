@@ -223,7 +223,6 @@
     <string name="reader_original_unchanged">Seu arquivo original não é alterado. Destaques, notas e marcadores são salvos automaticamente.</string>
     <string name="reader_preparing_export">Preparando a exportação…</string>
     <string name="reader_export_adjusted_pdf">Exportar PDF com ajustes (como imagens)</string>
-    <string name="reader_export_adjusted_pdf_note">Páginas com seu contraste e brilho, salvas como imagens. Sem texto selecionável e com um arquivo maior.</string>
     <string name="reader_preparing_export_page">Preparando a exportação… página %1$d de %2$d</string>
     <string name="reader_cancel_export">Cancelar exportação</string>
 

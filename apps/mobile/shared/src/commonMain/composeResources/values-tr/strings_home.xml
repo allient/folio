@@ -62,7 +62,6 @@
     <string name="home_view_grid">Izgara</string>
     <string name="home_view_list">Liste</string>
     <string name="home_search_tags">Etiketlerde ara</string>
-    <string name="home_import_document">Defter veya belge içe aktar</string>
     <string name="home_export_library">Tüm kitaplığın yedeğini dışa aktar</string>
     <string name="home_search_label">Defter, kitap, etiket ve metin ara</string>
     <string name="home_all_tags">Tüm etiketler</string>
@@ -240,13 +239,6 @@
     <string name="template_browse">Şablonlara göz at</string>
     <string name="template_no_recent">Henüz son kullanılan şablon yok</string>
     <string name="template_browse_all">Tüm şablonlara göz at</string>
-    <string name="template_hub_title">Şablon merkezi</string>
-    <string name="template_back_from_hub">Şablon merkezinden dön</string>
-    <string name="template_recent">Son kullanılan şablonlar</string>
-    <string name="template_ready">Kullanıma hazır · Yerel</string>
-    <string name="template_use">Şablonu kullan</string>
-    <string name="template_add">Kitaplığa ekle</string>
-    <string name="template_no_recent_hub">Henüz son kullanılan şablon yok. Yerel kitaplığınıza eklemek için bir şablon seçin.</string>
     <string name="template_category_all">Tümü</string>
     <string name="template_category_recent">Son kullanılan</string>
     <string name="template_category_general">Genel</string>

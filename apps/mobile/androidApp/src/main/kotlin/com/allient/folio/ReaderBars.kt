@@ -51,7 +51,7 @@ internal fun ReaderPlaceBar(
     } else InkToolButton(InkIcon.Search, stringResource(R.string.reader_search), onSearch, Modifier.testTag("reader-search"), buttonSize = 48.dp)
     onNotes?.let { InkToolButton(InkIcon.ReaderHandwriting, stringResource(R.string.reader_notes), it, Modifier.testTag("reader-notes"), buttonSize = 48.dp) }
     marked?.let { on ->
-        InkToolButton(InkIcon.ReaderBookmark, stringResource(if (on) R.string.reader_remove_bookmark else R.string.reader_bookmark), onMark,
+        InkToolButton(if (on) InkIcon.ReaderBookmarked else InkIcon.ReaderBookmark, stringResource(if (on) R.string.reader_remove_bookmark else R.string.reader_bookmark), onMark,
             Modifier.testTag("reader-bookmark").semantics { selected = on }, enabled = canMark, buttonSize = 48.dp, tint = if (on) FolioColors.SageStrong else ChromeInk)
     }
     InkToolButton(InkIcon.More, stringResource(R.string.reader_more), onMore, Modifier.testTag("reader-more"), buttonSize = 48.dp)

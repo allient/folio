@@ -62,7 +62,6 @@
     <string name="home_view_grid">Grid</string>
     <string name="home_view_list">List</string>
     <string name="home_search_tags">Search tags</string>
-    <string name="home_import_document">Import notebook or document</string>
     <string name="home_export_library">Export full library backup</string>
     <string name="home_search_label">Search notebooks, books, tags and text</string>
     <string name="home_all_tags">All tags</string>
@@ -240,13 +239,6 @@
     <string name="template_browse">Browse templates</string>
     <string name="template_no_recent">No recent templates yet</string>
     <string name="template_browse_all">Browse all templates</string>
-    <string name="template_hub_title">Template Hub</string>
-    <string name="template_back_from_hub">Back from Template Hub</string>
-    <string name="template_recent">Recent templates</string>
-    <string name="template_ready">Ready to use · Local</string>
-    <string name="template_use">Use template</string>
-    <string name="template_add">Add to library</string>
-    <string name="template_no_recent_hub">No recent templates yet. Select a template to add it to your local library.</string>
     <string name="template_category_all">All</string>
     <string name="template_category_recent">Recent</string>
     <string name="template_category_general">General</string>

@@ -26,7 +26,7 @@ class InterfaceColourTest {
         "FolioLoading.kt" to 2, // the pen that paints the mark
         "HomeModels.kt" to 8, // the accent presets
         "FolderEditorDialog.kt" to 4, // the folder drawing
-        "PaperTemplatePreview.kt" to 3, "NotebookHome.kt" to 4, // small drawings of a page
+        "NotebookHome.kt" to 4, // small drawings of a page
         "BrushColorPicker.kt" to 9, "DrawingToolsUi.kt" to 1, "InkColourStore.kt" to 1, // choosing a colour
         "LaserPointer.kt" to 1, // the light of the laser
         "ReaderActivity.kt" to 1, // the end of a PDF page, by the page's own theme

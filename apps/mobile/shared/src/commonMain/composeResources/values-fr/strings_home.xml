@@ -67,7 +67,6 @@
     <string name="home_view_grid">Grille</string>
     <string name="home_view_list">Liste</string>
     <string name="home_search_tags">Rechercher des étiquettes</string>
-    <string name="home_import_document">Importer un carnet ou un document</string>
     <string name="home_export_library">Exporter une sauvegarde complète de la bibliothèque</string>
     <string name="home_search_label">Rechercher carnets, livres, étiquettes et texte</string>
     <string name="home_all_tags">Toutes les étiquettes</string>
@@ -256,13 +255,6 @@
     <string name="template_browse">Parcourir les modèles</string>
     <string name="template_no_recent">Aucun modèle récent pour l'instant</string>
     <string name="template_browse_all">Parcourir tous les modèles</string>
-    <string name="template_hub_title">Galerie de modèles</string>
-    <string name="template_back_from_hub">Quitter la galerie de modèles</string>
-    <string name="template_recent">Modèles récents</string>
-    <string name="template_ready">Prêt à l'emploi · Local</string>
-    <string name="template_use">Utiliser le modèle</string>
-    <string name="template_add">Ajouter à la bibliothèque</string>
-    <string name="template_no_recent_hub">Aucun modèle récent pour l'instant. Sélectionnez un modèle pour l'ajouter à votre bibliothèque locale.</string>
     <string name="template_category_all">Tous</string>
     <string name="template_category_recent">Récents</string>
     <string name="template_category_general">Général</string>

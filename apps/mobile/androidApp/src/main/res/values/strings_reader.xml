@@ -222,7 +222,6 @@
     <string name="reader_original_unchanged">Your original file stays unchanged. Highlights, notes and bookmarks save automatically.</string>
     <string name="reader_preparing_export">Preparing export…</string>
     <string name="reader_export_adjusted_pdf">Export adjusted PDF (as pictures)</string>
-    <string name="reader_export_adjusted_pdf_note">Pages with your contrast and brightness settings, saved as pictures. No selectable text and a larger file.</string>
     <string name="reader_preparing_export_page">Preparing export… page %1$d of %2$d</string>
     <string name="reader_cancel_export">Cancel export</string>
 

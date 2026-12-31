@@ -1835,7 +1835,7 @@ class ReaderActivity : AppCompatActivity() {
                         if ("Note" in hiddenBarTools) ToolAction(InkIcon.Rename, stringResource(R.string.reader_add_note_here), more = false) { currentAnchor()?.let { editNote(it) }; panel = null }
                         if ("Listen" in hiddenBarTools) Box(Modifier.testTag("reader-read-aloud")) { ToolAction(InkIcon.Listen, stringResource(R.string.read_aloud), more = false) { readAloud() } }
                         ToolAction(InkIcon.SplitHorizontal, stringResource(R.string.reader_tab_split_view), more = false) { panel = null; chromeVisible = true; readerTab = "Split View" }
-                        if ("Bookmark" in hiddenBarTools && currentAnchor() != null) ToolAction(InkIcon.ReaderBookmark, stringResource(if (bookmark != null) R.string.reader_remove_bookmark else R.string.reader_bookmark), more = false) { toggleBookmark(); panel = null }
+                        if ("Bookmark" in hiddenBarTools && currentAnchor() != null) ToolAction(if (bookmark != null) InkIcon.ReaderBookmarked else InkIcon.ReaderBookmark, stringResource(if (bookmark != null) R.string.reader_remove_bookmark else R.string.reader_bookmark), more = false) { toggleBookmark(); panel = null }
                         if (pdf != null && "Select" in hiddenBarTools) ToolAction(InkIcon.Text, stringResource(R.string.reader_select), more = false) { selectText() }
                         if (pdf != null) ToolAction(InkIcon.Search, stringResource(if (recognizing) R.string.reader_recognizing else R.string.reader_recognize_scanned), more = false) { if (!recognizing) recognizeScannedPage() }
                         Box(Modifier.testTag("reader-open-another")) { ToolAction(InkIcon.LinkFile, stringResource(R.string.reader_open_another), more = false) { panel = "Books" } }
@@ -1843,7 +1843,7 @@ class ReaderActivity : AppCompatActivity() {
                         ToolAction(InkIcon.Share, stringResource(R.string.reader_export_reading_notes), more = false) { if (canExport) { export("notes"); panel = null } }
                         if (pdf != null) ToolAction(InkIcon.ReaderHighlight, stringResource(R.string.reader_export_annotated_pdf), more = false) { if (canExport) { export("pdf"); panel = null } }
                         if (pdf != null && ReaderAdjustedExport.isActive(imageAdjustments, pdfContrast, pdfBrightness, pdfEnhancement)) Box(Modifier.testTag("export-adjusted-pdf")) {
-                            ToolAction(InkIcon.Picture, stringResource(R.string.reader_export_adjusted_pdf), stringResource(R.string.reader_export_adjusted_pdf_note), more = false) { if (canExport) { export("adjusted"); panel = null } }
+                            ToolAction(InkIcon.Picture, stringResource(R.string.reader_export_adjusted_pdf), more = false) { if (canExport) { export("adjusted"); panel = null } }
                         }
                         Text(stringResource(R.string.reader_original_unchanged), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         ToolGroup(R.string.reader_more_tools)

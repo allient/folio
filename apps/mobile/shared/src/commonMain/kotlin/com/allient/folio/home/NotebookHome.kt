@@ -255,7 +255,6 @@ fun NotebookHome(
     val exitSelection = { selecting = false; selected = emptySet() }
     DisposableEffect(screen, search.isEmpty(), folderId, searchMode, tag, selecting, view, dragArmedId) {
         onBackAction(when {
-            screen == "hub-create" -> ({ screen = "create" })
             screen == "search" && search.isNotEmpty() -> ({ search = "" })
             screen == "about" -> ({ screen = "preferences" })
             screen != "home" -> ({ screen = "home" })
@@ -461,11 +460,6 @@ fun NotebookHome(
                             else -> onOpen(id)
                         } },
                         bottomSpace = bottomSpace, onHandwriting = if (preferences.searchHandwriting) null else ({ go("preferences") }))
-                    "hub", "hub-create" -> TemplateHub(settings, onSettingsChange, templatePreview, onBack = { changeScreen(if (screen == "hub-create") "create" else "home") }, onUse = { id ->
-                        selection = id; infiniteCanvas = false
-                        if (draftName.isBlank()) draftName = nextNotebookName
-                        changeScreen("create")
-                    })
                     "create" -> if (infiniteCanvas) NewCanvasSheet(draftName, { draftName = it }, infinitePattern, { infinitePattern = it }, canvasOpeningZoom, onCanvasOpeningZoom,
                         colourBook = PaperColourBook(newNoteMemory, onNewNoteMemory), colourPicker = colourPicker, endlessPage = endlessPage,
                         onClose = { changeScreen("home") },
@@ -555,9 +549,7 @@ fun NotebookHome(
                                             HorizontalDivider(color = HomeHairline)
                                             DropdownMenuItem(text = { Text(stringResource(Res.string.home_search_tags)) }, modifier = Modifier.testTag("home-search-tags"), onClick = { menu = false; viewName = HomeView.Home.name; folderId = null; searchMode = if (searchMode == "tags") "" else "tags" })
                                             if (compactBar) DropdownMenuItem(text = { Text(stringResource(Res.string.home_trash_title)) }, modifier = Modifier.testTag("home-menu-trash"), onClick = { menu = false; go("trash") })
-                                            DropdownMenuItem(text = { Text(stringResource(Res.string.template_hub_title)) }, modifier = Modifier.testTag("home-template-hub"), onClick = { menu = false; changeScreen("hub") })
-                                            DropdownMenuItem(text = { Text(stringResource(Res.string.home_import_document)) }, onClick = { menu = false; onImport() })
-                                            DropdownMenuItem(text = { Text(stringResource(Res.string.home_export_library)) }, modifier = Modifier.testTag("home-export-library-backup"), onClick = { menu = false; onExportLibraryBackup() })
+                                            if (backups == null) DropdownMenuItem(text = { Text(stringResource(Res.string.home_export_library)) }, modifier = Modifier.testTag("home-export-library-backup"), onClick = { menu = false; onExportLibraryBackup() })
                                             // The backup page has a tab where the host gives it.
                                             if (backups == null) DropdownMenuItem(text = { Text(stringResource(Res.string.backup_settings_title)) }, modifier = Modifier.testTag("home-settings"), onClick = { menu = false; onOpenSettings() })
                                         }
@@ -897,44 +889,6 @@ internal fun DrawScope.drawInfinitePaper(paper: InfinitePaper, gapScale: Float =
 }
 
 @Composable
-private fun TemplateHub(settings: LibrarySettings, onSettingsChange: (LibrarySettings) -> Unit, templatePreview: (@Composable (String, Modifier) -> Unit)?, onBack: () -> Unit, onUse: (String) -> Unit) {
-    var category by rememberSaveable { mutableStateOf("General") }
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().height(76.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            HomeIconButton(Symbol.Back, stringResource(Res.string.template_back_from_hub), false, onBack, tag = "back-from-template-hub")
-            Text(stringResource(Res.string.template_hub_title), Modifier.weight(1f), fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            HomeIconButton(Symbol.Download, stringResource(Res.string.template_recent), category == "Recent", { category = "Recent" }, tag = "recent-templates")
-        }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            NotebookTemplateCatalog.categories.forEach { value -> TextButton(onClick = { category = value }, colors = ButtonDefaults.textButtonColors(contentColor = Ink)) {
-                Text(templateCategoryName(value), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = if (category == value) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.then(if (category == value) Modifier.border(1.dp, Line, RoundedCornerShape(12.dp)).padding(6.dp) else Modifier.padding(6.dp)))
-            } }
-        }
-        HorizontalDivider(color = Line)
-        val shown = if (category == "Recent") NotebookTemplateCatalog.inCategory("Recent", settings.downloaded.toList()) else NotebookTemplateCatalog.inCategory(category).filter { it.id != "blank" }
-        LazyVerticalGrid(GridCells.Adaptive(166.dp), contentPadding = PaddingValues(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(shown, key = { it.id }) { paper -> Column(Modifier.border(1.dp, Ink, RoundedCornerShape(20.dp)).padding(10.dp)) {
-                TemplatePreview(paper.id, templatePreview, Modifier.fillMaxWidth().aspectRatio(.75f).background(com.allient.folio.FolioColors.Tile).padding(8.dp))
-                Text(templateName(paper), Modifier.padding(top = 10.dp), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium)
-                Text(stringResource(Res.string.template_ready), Modifier.padding(top = 8.dp).border(1.dp, Line, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 2.dp), fontSize = 9.sp, lineHeight = 13.sp, color = Muted)
-                Spacer(Modifier.height(38.dp))
-                val downloaded = paper.id in settings.downloaded
-                OutlinedButton(onClick = { if (downloaded) onUse(paper.id) else onSettingsChange(settings.copy(downloaded = settings.downloaded + paper.id)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("download-template-${paper.id}"), shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(4.dp)) { Text(stringResource(if (downloaded) Res.string.template_use else Res.string.template_add), fontSize = 12.sp, lineHeight = 16.sp) }
-            } }
-            if (shown.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(Res.string.template_no_recent_hub), Modifier.padding(16.dp), fontSize = 13.sp, lineHeight = 17.sp, color = Muted) }
-        }
-    }
-}
-
-@Composable
-private fun TemplatePreview(template: String, override: (@Composable (String, Modifier) -> Unit)?, modifier: Modifier = Modifier) {
-    if (override != null) { override(template, modifier); return }
-    if (template in setOf("daily", "time-block", "weekly", "monthly", "habit", "priority", "kanban", "revision", "vocabulary", "lab", "graph", "hex-grid", "sketch", "mind-map", "comic")) {
-        PaperTemplatePreview(template, modifier)
-    } else PaperPreview(template, modifier)
-}
-
-@Composable
 fun PaperPreview(template: String, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
     val headingText = templateHeading(template)
@@ -1080,7 +1034,7 @@ private fun CreateButton(open: Boolean, onOpen: (Boolean) -> Unit, onClick: () -
     FloatingActionButton(onClick, Modifier.testTag("create-notebook").semantics { contentDescription = label }, shape = RoundedCornerShape(16.dp), containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
         HomeSymbol(Symbol.Plus, Modifier.size(24.dp), tint = LocalContentColor.current)
     }
-    DropdownMenu(open, { onOpen(false) }, modifier = Modifier.penPressureFilter().widthIn(min = 260.dp, max = 340.dp)) { items(CreateMenu { onOpen(false) }) }
+    DropdownMenu(open, { onOpen(false) }, modifier = Modifier.penPressureFilter().widthIn(min = 320.dp, max = 360.dp)) { items(CreateMenu { onOpen(false) }) }
 }
 
 private fun deskShape(note: HomeNotebook) = if (note.infinite) DeskShape.Canvas else DeskShape.Notebook

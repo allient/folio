@@ -61,7 +61,6 @@
     <string name="home_view_grid">Grade</string>
     <string name="home_view_list">Lista</string>
     <string name="home_search_tags">Pesquisar tags</string>
-    <string name="home_import_document">Importar caderno ou documento</string>
     <string name="home_export_library">Exportar backup completo da biblioteca</string>
     <string name="home_search_label">Pesquisar cadernos, livros, tags e texto</string>
     <string name="home_all_tags">Todas as tags</string>
@@ -235,13 +234,6 @@
     <string name="template_browse">Ver modelos</string>
     <string name="template_no_recent">Nenhum modelo recente ainda</string>
     <string name="template_browse_all">Ver todos os modelos</string>
-    <string name="template_hub_title">Central de modelos</string>
-    <string name="template_back_from_hub">Voltar da central de modelos</string>
-    <string name="template_recent">Modelos recentes</string>
-    <string name="template_ready">Pronto para usar · Local</string>
-    <string name="template_use">Usar modelo</string>
-    <string name="template_add">Adicionar à biblioteca</string>
-    <string name="template_no_recent_hub">Nenhum modelo recente ainda. Selecione um modelo para adicioná-lo à sua biblioteca local.</string>
     <string name="template_category_all">Todos</string>
     <string name="template_category_recent">Recentes</string>
     <string name="template_category_general">Geral</string>

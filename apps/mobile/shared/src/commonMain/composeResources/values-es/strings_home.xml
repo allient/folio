@@ -61,7 +61,6 @@
     <string name="home_view_grid">Cuadrícula</string>
     <string name="home_view_list">Lista</string>
     <string name="home_search_tags">Buscar etiquetas</string>
-    <string name="home_import_document">Importar cuaderno o documento</string>
     <string name="home_export_library">Exportar copia de seguridad completa</string>
     <string name="home_search_label">Buscar cuadernos, libros, etiquetas y texto</string>
     <string name="home_all_tags">Todas las etiquetas</string>
@@ -235,13 +234,6 @@
     <string name="template_browse">Ver plantillas</string>
     <string name="template_no_recent">Aún no hay plantillas recientes</string>
     <string name="template_browse_all">Ver todas las plantillas</string>
-    <string name="template_hub_title">Centro de plantillas</string>
-    <string name="template_back_from_hub">Volver del centro de plantillas</string>
-    <string name="template_recent">Plantillas recientes</string>
-    <string name="template_ready">Lista para usar · Local</string>
-    <string name="template_use">Usar plantilla</string>
-    <string name="template_add">Agregar a la biblioteca</string>
-    <string name="template_no_recent_hub">Aún no hay plantillas recientes. Selecciona una plantilla para agregarla a tu biblioteca local.</string>
     <string name="template_category_all">Todas</string>
     <string name="template_category_recent">Recientes</string>
     <string name="template_category_general">General</string>

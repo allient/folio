@@ -62,7 +62,6 @@
     <string name="home_view_grid">Raster</string>
     <string name="home_view_list">Liste</string>
     <string name="home_search_tags">Tags durchsuchen</string>
-    <string name="home_import_document">Notizbuch oder Dokument importieren</string>
     <string name="home_export_library">Vollständige Bibliothekssicherung exportieren</string>
     <string name="home_search_label">Notizbücher, Bücher, Tags und Text durchsuchen</string>
     <string name="home_all_tags">Alle Tags</string>
@@ -240,13 +239,6 @@
     <string name="template_browse">Vorlagen durchsuchen</string>
     <string name="template_no_recent">Noch keine zuletzt verwendeten Vorlagen</string>
     <string name="template_browse_all">Alle Vorlagen durchsuchen</string>
-    <string name="template_hub_title">Vorlagen-Hub</string>
-    <string name="template_back_from_hub">Zurück vom Vorlagen-Hub</string>
-    <string name="template_recent">Zuletzt verwendete Vorlagen</string>
-    <string name="template_ready">Einsatzbereit · Lokal</string>
-    <string name="template_use">Vorlage verwenden</string>
-    <string name="template_add">Zur Bibliothek hinzufügen</string>
-    <string name="template_no_recent_hub">Noch keine zuletzt verwendeten Vorlagen. Wähle eine Vorlage aus, um sie deiner lokalen Bibliothek hinzuzufügen.</string>
     <string name="template_category_all">Alle</string>
     <string name="template_category_recent">Zuletzt</string>
     <string name="template_category_general">Allgemein</string>
