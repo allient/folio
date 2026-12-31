@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -129,7 +130,7 @@ internal fun ReviewScreen(
     var shown by rememberSaveable { mutableStateOf(false) }
     var history by remember { mutableStateOf(emptyList<Rated>()) }
     val paperChoice = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("study", android.content.Context.MODE_PRIVATE)
-    var paper by remember { mutableStateOf(paperChoice.getBoolean("review-paper", false)) }
+    var chosenPaper by remember { mutableStateOf(if (paperChoice.contains("review-paper")) paperChoice.getBoolean("review-paper", false) else null) }
     // How many cards there were, and those forgotten so far (one entry each time).
     val cards = rememberSaveable { queueText.size }
     var forgotten by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -142,6 +143,8 @@ internal fun ReviewScreen(
     val queue = queueText.mapNotNull(StudyCard::decode).filter { find(it) != null }
     val card = queue.firstOrNull()
     val current = card?.let(::find)
+    // Cards written by hand are answered by hand, until the person says otherwise.
+    val paper = chosenPaper ?: (current != null && current.second.template == CardPaper.ID)
 
     fun latest() = current?.let { (note, _, cover) -> SpacedRepetition.beforeExam(examsOf(note), today, cover.id) }
     fun rate(grade: Grade) {
@@ -188,7 +191,7 @@ internal fun ReviewScreen(
                     if (card != null) Text(place, color = FolioColors.Ink, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (card != null) Text(stringResource(R.string.review_place_of, asked.coerceAtMost(total), total), Modifier.testTag("review-position"), color = FolioColors.Muted, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1)
                 }
-                if (card != null) QuietAction(FolioIcons.Pencil, stringResource(R.string.review_paper), wide, "review-paper-toggle") { paper = !paper; paperChoice.edit().putBoolean("review-paper", paper).apply() }
+                if (card != null) QuietAction(FolioIcons.Pencil, stringResource(R.string.review_paper), wide, "review-paper-toggle") { chosenPaper = !paper; paperChoice.edit().putBoolean("review-paper", !paper).apply() }
                 if (history.isNotEmpty()) QuietAction(FolioIcons.Undo, stringResource(R.string.review_undo), wide, "review-undo", ::undo)
                 if (card != null) QuietAction(FolioIcons.Notebook, stringResource(R.string.review_open_page), wide, "review-open-page") { onOpenPage(card) }
             }
@@ -206,7 +209,10 @@ internal fun ReviewScreen(
                         if (found != null) BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                             val cardWidth = if (wide) minOf(maxWidth, 920.dp, maxHeight * 1.5f) else maxWidth
                             Card(found.first, found.second, found.third, revealed = shown && number == asked, onShow = { shown = true },
-                                Modifier.width(cardWidth).fillMaxHeight())
+                                CardPaper.room(found.second, found.third)?.let { room ->
+                                    val tall = (room.bottom - room.top + 2 * CardPaper.AROUND) * found.first.pageRatio
+                                    Modifier.align(Alignment.Center).width(minOf(cardWidth, maxHeight / tall)).aspectRatio(1 / tall)
+                                } ?: Modifier.width(cardWidth).fillMaxHeight())
                         }
                     } }
                     Text(stringResource(if (shown) R.string.study_example_remembered else R.string.study_example_ask), Modifier.padding(top = 18.dp).testTag("review-prompt"), color = FolioColors.Ink, fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -242,7 +248,7 @@ private fun Card(note: Notebook, page: NotebookPage, cover: InkBlock, revealed: 
     var box by remember { mutableStateOf(IntSize.Zero) }
     val place = InkBlock(id = cover.id, kind = cover.kind, x = cover.x, y = cover.y, width = cover.width, height = cover.height)
     val density = androidx.compose.ui.platform.LocalDensity.current.density
-    val view = remember(place, box, note.pageRatio, density) { if (box.width == 0) null else cardView(cover, box.width.toFloat(), box.height.toFloat(), note.pageRatio, note.infiniteCanvas, cardZoom(box.width / density)) }
+    val view = remember(place, box, note.pageRatio, density) { if (box.width == 0) null else cardView(cover, box.width.toFloat(), box.height.toFloat(), note.pageRatio, note.infiniteCanvas, cardZoom(box.width / density), CardPaper.room(page, cover)) }
     val picture = rememberCardPicture(page, view, box)
     val hiding = remember(cover.id) { Animatable(if (revealed) 0f else 1f) }
     LaunchedEffect(revealed) { hiding.animateTo(if (revealed) 0f else 1f, tween(if (revealed) 220 else 120)) }

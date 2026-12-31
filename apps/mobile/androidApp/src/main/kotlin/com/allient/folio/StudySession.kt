@@ -110,7 +110,13 @@ internal data class CardView(val pageWidth: Float, val pageHeight: Float, val le
  * Shows the covered part large enough to read with what stands around it. A page is never narrower than the card and
  * never runs out inside it; an infinite canvas has no edges to keep to.
  */
-internal fun cardView(cover: InkBlock, width: Float, height: Float, pageRatio: Float, infinite: Boolean, maxZoom: Float): CardView {
+internal fun cardView(cover: InkBlock, width: Float, height: Float, pageRatio: Float, infinite: Boolean, maxZoom: Float, room: CardPaper.Room? = null): CardView {
+    // A card written on card paper is shown alone and whole.
+    if (room != null) {
+        val tall = (room.bottom - room.top + 2 * CardPaper.AROUND) * pageRatio
+        val pageWidth = minOf(width, height / tall); val pageHeight = pageWidth * pageRatio
+        return CardView(pageWidth, pageHeight, (pageWidth - width) / 2, (room.top - CardPaper.AROUND) * pageHeight - (height - tall * pageWidth) / 2)
+    }
     // On a page every card has the same size, unless its cover would not fit; on a canvas things have any size.
     val zoom = if (infinite) (.44f / cover.width.coerceAtLeast(.02f)).coerceIn(.1f, maxOf(4f, maxZoom)) else (.8f / cover.width.coerceAtLeast(.02f)).coerceIn(1f, maxZoom)
     val pageWidth = width * zoom; val pageHeight = pageWidth * pageRatio
@@ -156,7 +162,7 @@ internal fun CardPreview(notebook: Notebook, today: Int, modifier: Modifier) {
     val page = notebook.pages.firstOrNull { it.id == card?.pageId } ?: return
     val asked = page.blocks.firstOrNull { it.id == card?.coverId } ?: return
     var box by remember { mutableStateOf(IntSize.Zero) }
-    val view = if (box.width == 0) null else cardView(asked, box.width.toFloat(), box.height.toFloat(), notebook.pageRatio, notebook.infiniteCanvas, 1.8f)
+    val view = if (box.width == 0) null else cardView(asked, box.width.toFloat(), box.height.toFloat(), notebook.pageRatio, notebook.infiniteCanvas, 1.8f, CardPaper.room(page, asked))
     val picture = rememberCardPicture(page, view, box)
     Canvas(modifier.onSizeChanged { box = it }) {
         drawIntoCanvas { canvas -> picture?.let { canvas.nativeCanvas.drawBitmap(it, 0f, 0f, null) } }

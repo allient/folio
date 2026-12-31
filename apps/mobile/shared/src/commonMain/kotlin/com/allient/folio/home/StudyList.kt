@@ -53,6 +53,8 @@ internal fun Cards(host: TodayHost, thing: @Composable (String, Modifier) -> Uni
     val cards = host.cards.sortedWith(compareByDescending<com.allient.folio.CardCount> { it.due }.thenBy { it.title.lowercase() })
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = FolioColors.Surface) {
         Column(Modifier.padding(8.dp)) {
+            // What the switches under it do.
+            Text(stringResource(Res.string.study_step_review), Modifier.align(Alignment.End).padding(start = 12.dp, end = 12.dp, top = 6.dp), fontSize = 14.sp, lineHeight = 19.sp, color = FolioColors.Muted)
             (if (all) cards else cards.take(CARDS_SHOWN)).forEach { count ->
                 val on = count.notebookId !in host.choice.leftOut
                 val label = stringResource(Res.string.study_cards_ask, count.title)

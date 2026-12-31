@@ -25,6 +25,12 @@ object CardPaper {
 
     val rooms = List(CARDS) { index -> (TOP + index * STEP).let { Room(it, it + QUESTION, it + CARD) } }
 
+    /** The card [cover] hides the answer of, or null on any other page. */
+    fun room(page: NotebookPage, cover: InkBlock): Room? = if (page.template != ID) null else rooms.firstOrNull { cover.y < it.bottom && cover.y + cover.height > it.line }
+
+    /** Paper that shows around a card asked on its own, as a fraction of the page's height. */
+    const val AROUND = .009f
+
     private class Mark(val x: Float, val y: Float, val layer: String)
 
     /** The middle of everything written on the page. A text starts at its anchor and stands above it. */
