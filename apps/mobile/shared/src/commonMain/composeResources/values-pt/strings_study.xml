@@ -12,8 +12,6 @@
     <string name="study_read">Ler %1$s</string>
     <string name="study_map">Trabalhar em %1$s</string>
     <string name="study_now">Agora</string>
-    <string name="study_empty_title">Sua próxima sessão aparecerá aqui</string>
-    <string name="study_empty_text">Abra um livro, comece uma tela infinita ou cubra parte de uma página para criar um cartão.</string>
     <string name="study_exams">Provas</string>
     <string name="study_add_exam">Adicionar data de prova</string>
     <string name="study_exam_which">Para qual pasta é?</string>
@@ -25,7 +23,7 @@
     <string name="study_exam_edit">Alterar a data da prova de %1$s</string>
     <string name="study_remembered">%1$d de %2$d cartões lembrados</string>
     <string name="study_no_cards_yet">Ainda não há cartões nesta pasta</string>
-    <string name="study_make_cards">Para criar um cartão, abra uma página e escolha Estudar e depois Desenhar tampas.</string>
+    <string name="study_make_cards">Arraste sobre a resposta em uma nota. A parte coberta é um cartão.</string>
     <string name="study_step_review">Revisar</string>
     <string name="study_step_read">Ler</string>
     <string name="study_step_map">Mapa</string>
@@ -61,12 +59,8 @@
     <string name="study_reminder_blocked">As notificações do Folio estão desativadas, então o lembrete não pode aparecer.</string>
     <string name="study_reminder_allow">Abrir configurações</string>
     <string name="study_session">Sua sessão</string>
-    <string name="study_suggested">Sugerido para você</string>
-    <string name="study_my_list">Minha lista</string>
     <string name="study_use_suggestions">Usar sugestões</string>
-    <string name="study_add">Adicionar um livro ou uma nota</string>
     <string name="study_choose">O que estudar</string>
-    <string name="study_remove">Tirar da lista: %1$s</string>
     <string name="study_cards">Cartões</string>
     <string name="study_cards_hint">Cada parte que você cobre em uma nota é um cartão.</string>
     <string name="study_cards_ask">Revisar os cartões de %1$s</string>
@@ -91,12 +85,30 @@
     <string name="study_how">Como funciona</string>
     <string name="study_guide_make">Crie um cartão</string>
     <string name="study_guide_review">Lembre-se</string>
-    <string name="study_guide_review_text">Pense no que está coberto, veja a resposta e diga como foi. O Folio pergunta de novo na hora certa.</string>
-    <string name="study_guide_list">Estude sua lista</string>
-    <string name="study_guide_list_text">O Folio sugere o que estudar. Tire itens com × ou adicione os seus e comece uma sessão com tempo.</string>
+    <string name="study_guide_review_text">Pense no que está coberto, veja a resposta e diga como foi.</string>
+    <string name="study_guide_list">Estude com tempo</string>
+    <string name="study_guide_list_text">Escolha o que estudar e por quanto tempo. O Folio abre uma coisa após a outra.</string>
     <string name="study_guide_exam">Prepare-se para uma prova</string>
     <string name="study_guide_exam_text">Dê uma data a uma pasta. Você vê os dias que faltam e de quantos cartões se lembra.</string>
     <string name="study_guide_place">Página %1$d de %2$d</string>
     <string name="study_guide_next">Avançar</string>
     <string name="study_guide_done">Entendi</string>
+    <string name="study_today">Hoje</string>
+    <string name="study_first_title">Crie seu primeiro cartão</string>
+    <string name="study_first_text">Cubra a resposta em uma nota. O Folio pergunta antes que você a esqueça.</string>
+    <string name="study_choose_note">Escolher uma nota</string>
+    <string name="study_new_cards">Criar cartões</string>
+    <string name="study_review_now">Revisar agora</string>
+    <string name="study_none_due">Tudo pronto por hoje</string>
+    <string name="study_next_due">Próximos cartões: %1$s</string>
+    <string name="study_timed">Estudar com tempo</string>
+    <string name="study_change">Alterar</string>
+    <string name="study_guide_return">Volta na hora certa</string>
+    <string name="study_guide_return_text">Cada vez que você acerta, o cartão espera mais. Se esqueceu, ele volta logo.</string>
+    <plurals name="study_due">
+        <item quantity="one">%1$d cartão para revisar</item>
+        <item quantity="many">%1$d cartões para revisar</item>
+        <item quantity="other">%1$d cartões para revisar</item>
+    </plurals>
+    <string name="study_notes_blank">Suas notas ainda estão vazias. Escreva algo e depois cubra.</string>
 </resources>

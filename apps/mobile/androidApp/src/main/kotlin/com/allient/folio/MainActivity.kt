@@ -514,7 +514,8 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onEnd = { study.update(null) },
                         onOpen = ::openStudy,
                         cardPreview = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { CardPreview(it, studyDay, modifier) } },
-                        reminder = reminder, choice = study.choice, onChoice = study::choose)
+                        reminder = reminder, choice = study.choice, onChoice = study::choose,
+                        onMakeCards = { id -> study.makingCardsIn = id; repository.markOpened(id); openNotebookId = id }, guideSeen = study.guideSeen, onGuideSeen = { study.markGuide(true) })
                     val homeNotebooks = remember(notebooks, inkText, resources, studyDay) { notebooks.map { note -> com.allient.folio.home.HomeNotebook(
                             note.id, note.title, note.pages.size, note.folderId, note.favorite, note.openedAt, note.updatedAt,
                             day(note.updatedAt),

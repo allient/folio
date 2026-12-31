@@ -12,8 +12,6 @@
     <string name="study_read">%1$s पढ़ें</string>
     <string name="study_map">%1$s पर काम करें</string>
     <string name="study_now">अभी</string>
-    <string name="study_empty_title">आपका अगला सत्र यहाँ दिखेगा</string>
-    <string name="study_empty_text">कोई किताब खोलें, अनंत कैनवास शुरू करें, या कार्ड बनाने के लिए पेज का कोई हिस्सा ढकें।</string>
     <string name="study_exams">परीक्षाएँ</string>
     <string name="study_add_exam">परीक्षा की तारीख जोड़ें</string>
     <string name="study_exam_which">यह किस फ़ोल्डर के लिए है?</string>
@@ -25,7 +23,7 @@
     <string name="study_exam_edit">%1$s की परीक्षा की तारीख बदलें</string>
     <string name="study_remembered">%2$d में से %1$d कार्ड याद हैं</string>
     <string name="study_no_cards_yet">इस फ़ोल्डर में अभी कोई कार्ड नहीं</string>
-    <string name="study_make_cards">कार्ड बनाने के लिए कोई पेज खोलें और अभ्यास, फिर आवरण बनाएँ चुनें।</string>
+    <string name="study_make_cards">किसी नोट में उत्तर पर खींचें। ढका हुआ हिस्सा एक कार्ड है।</string>
     <string name="study_step_review">दोहराएँ</string>
     <string name="study_step_read">पढ़ें</string>
     <string name="study_step_map">नक्शा</string>
@@ -58,12 +56,8 @@
     <string name="study_reminder_blocked">Folio की सूचनाएँ बंद हैं, इसलिए रिमाइंडर नहीं दिख सकता।</string>
     <string name="study_reminder_allow">सेटिंग खोलें</string>
     <string name="study_session">आपका सत्र</string>
-    <string name="study_suggested">आपके लिए सुझाव</string>
-    <string name="study_my_list">मेरी सूची</string>
     <string name="study_use_suggestions">सुझाव इस्तेमाल करें</string>
-    <string name="study_add">किताब या नोट जोड़ें</string>
     <string name="study_choose">क्या पढ़ना है</string>
-    <string name="study_remove">सूची से हटाएँ: %1$s</string>
     <string name="study_cards">कार्ड</string>
     <string name="study_cards_hint">नोट में आप जो हिस्सा ढकते हैं, वह एक कार्ड है।</string>
     <string name="study_cards_ask">%1$s के कार्ड दोहराएँ</string>
@@ -86,12 +80,29 @@
     <string name="study_how">यह कैसे काम करता है</string>
     <string name="study_guide_make">कार्ड बनाएँ</string>
     <string name="study_guide_review">याद करें</string>
-    <string name="study_guide_review_text">सोचें कि क्या ढका है, उत्तर देखें और बताएँ कैसा रहा। Folio सही समय पर फिर पूछेगा।</string>
-    <string name="study_guide_list">अपनी सूची पढ़ें</string>
-    <string name="study_guide_list_text">Folio सुझाता है कि क्या पढ़ें। × से हटाएँ या अपना जोड़ें, फिर समय वाला सत्र शुरू करें।</string>
+    <string name="study_guide_review_text">सोचें कि क्या ढका है, फिर उत्तर देखें और बताएँ कैसा रहा।</string>
+    <string name="study_guide_list">टाइमर के साथ पढ़ें</string>
+    <string name="study_guide_list_text">क्या और कितनी देर पढ़ना है, चुनें। Folio एक के बाद एक खोलता है।</string>
     <string name="study_guide_exam">परीक्षा की तैयारी करें</string>
     <string name="study_guide_exam_text">फ़ोल्डर को तारीख दें। बचे दिन और कितने कार्ड याद हैं, यह दिखेगा।</string>
     <string name="study_guide_place">पेज %1$d / %2$d</string>
     <string name="study_guide_next">आगे</string>
     <string name="study_guide_done">ठीक है</string>
+    <string name="study_today">आज</string>
+    <string name="study_first_title">अपना पहला कार्ड बनाएँ</string>
+    <string name="study_first_text">किसी नोट में उत्तर को ढकें। भूलने से पहले Folio आपसे पूछेगा।</string>
+    <string name="study_choose_note">नोट चुनें</string>
+    <string name="study_new_cards">कार्ड बनाएँ</string>
+    <string name="study_review_now">अभी दोहराएँ</string>
+    <string name="study_none_due">आज का काम पूरा</string>
+    <string name="study_next_due">अगले कार्ड: %1$s</string>
+    <string name="study_timed">टाइमर के साथ पढ़ें</string>
+    <string name="study_change">बदलें</string>
+    <string name="study_guide_return">यह समय पर लौटता है</string>
+    <string name="study_guide_return_text">जब भी आपको याद रहे, कार्ड ज़्यादा दिन रुकता है। भूल गए तो जल्दी फिर दिखता है।</string>
+    <plurals name="study_due">
+        <item quantity="one">दोहराने के लिए %1$d कार्ड</item>
+        <item quantity="other">दोहराने के लिए %1$d कार्ड</item>
+    </plurals>
+    <string name="study_notes_blank">आपके नोट अभी खाली हैं। पहले कुछ लिखें, फिर उसे ढकें।</string>
 </resources>

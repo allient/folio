@@ -11,9 +11,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -41,7 +48,8 @@ internal fun StudyBar(
         Row(Modifier.padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 when {
-                    covering -> stringResource(R.string.editor_study_drag_hint)
+                    // How many there are says that the last drag made a card.
+                    covering -> if (total == 0) stringResource(R.string.editor_study_drag_hint) else pluralStringResource(R.plurals.editor_study_count, total, total)
                     revealed == 0 -> stringResource(R.string.editor_study_tap_hint)
                     else -> stringResource(R.string.editor_study_progress, revealed, total)
                 },
@@ -55,4 +63,19 @@ internal fun StudyBar(
             TextButton(onDone, Modifier.testTag("study-done")) { Text(stringResource(R.string.editor_study_done), maxLines = 1) }
         }
     }
+}
+
+/** Starts covering in the notebook the Study screen opened for that, once. */
+@Composable
+internal fun MakeCardsWhenAsked(notebookId: String, start: () -> Unit) {
+    val study = StudyStore.get(LocalContext.current)
+    LaunchedEffect(notebookId, study.makingCardsIn) { if (study.makingCardsIn == notebookId) { study.makingCardsIn = null; start() } }
+}
+
+/** The way to the pages that explain Study, at the foot of the notebook's Study panel. */
+@Composable
+internal fun StudyHelp() {
+    var open by rememberSaveable { mutableStateOf(false) }
+    TextButton({ open = true }, Modifier.testTag("study-help")) { Text(stringResource(R.string.editor_study_how)) }
+    if (open) com.allient.folio.home.StudyGuide { open = false }
 }

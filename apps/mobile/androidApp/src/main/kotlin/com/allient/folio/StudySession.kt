@@ -35,6 +35,14 @@ internal class StudyStore private constructor(context: Context) {
         private set
     fun choose(value: StudyChoice) { choice = value; preferences.edit().putString("choice", value.encode()).apply() }
 
+    /** Whether the person has seen how Study works. */
+    var guideSeen: Boolean by mutableStateOf(preferences.getBoolean("guide-seen", false))
+        private set
+    fun markGuide(seen: Boolean) { guideSeen = seen; preferences.edit().putBoolean("guide-seen", seen).apply() }
+
+    /** The notebook the Study screen opened to make cards in, until its editor has started. */
+    var makingCardsIn: String? by mutableStateOf(null)
+
     fun update(value: StudyRun?) {
         run = value
         preferences.edit().apply { if (value == null) remove("run") else putString("run", value.encode()) }.apply()
@@ -66,12 +74,13 @@ internal fun rememberStudyToday(): Int {
 /** What every notebook has to review on [today]; notebooks without cards are left out. */
 internal fun studyCards(notebooks: List<Notebook>, today: Int): List<CardCount> = notebooks.mapNotNull { note ->
     if (note.deletedAt > 0) return@mapNotNull null
-    var total = 0; var due = 0
+    var total = 0; var due = 0; var next = 0
     for (page in note.pages) for (block in page.blocks) if (block.kind == InkBlock.Cover) {
         total++
-        if (SpacedRepetition.isDue(SpacedRepetition.decode(block.review), today)) due++
+        val review = SpacedRepetition.decode(block.review)
+        if (SpacedRepetition.isDue(review, today)) due++ else if (review != null && (next == 0 || review.due < next)) next = review.due
     }
-    if (total == 0) null else CardCount(note.id, note.title, note.folderId, due, total - due, total)
+    if (total == 0) null else CardCount(note.id, note.title, note.folderId, due, total - due, total, next)
 }
 
 /** One card to ask: a cover on a page of a notebook. */

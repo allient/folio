@@ -23,13 +23,17 @@ import knotes.shared.generated.resources.*
 private val Pages = listOf(
     Res.string.study_guide_make to Res.string.study_make_cards,
     Res.string.study_guide_review to Res.string.study_guide_review_text,
+    Res.string.study_guide_return to Res.string.study_guide_return_text,
     Res.string.study_guide_list to Res.string.study_guide_list_text,
     Res.string.study_guide_exam to Res.string.study_guide_exam_text,
 )
 
-/** How Study works: make a card, review it, the list, an exam. */
+/** How Study works: make a card, review it, when it comes back, a timed session, an exam. */
 @Composable
-internal fun StudyGuide(onDismiss: () -> Unit) = Guide("study-guide", Pages, onDismiss) { page, here -> GuideArt(page, here) }
+fun StudyGuide(onDismiss: () -> Unit) = Guide("study-guide", Pages, onDismiss) { page, here -> GuideArt(page, here) }
+
+/** Days on which the card of the guide comes back. */
+private val ReturnDays = setOf(0, 1, 4, 11)
 
 /** The picture of a page, without words. What it shows happens once when the page is [here]: a part is covered, an answer uncovered, an exam learned. */
 @Composable
@@ -64,19 +68,25 @@ private fun GuideArt(page: Int, here: Boolean) {
                 repeat(4) { grade -> Box(Modifier.size(46.dp, 26.dp).background(if (grade == 2) FolioColors.SageStrong else FolioColors.Surface, CircleShape), contentAlignment = Alignment.Center) { if (grade == 2) LucideGlyph(FolioIcons.Check, Modifier.size(15.dp), FolioColors.OnAccent) } }
             }
         }
-        2 -> Surface(Modifier.width(252.dp), shape = RoundedCornerShape(18.dp), color = FolioColors.Surface, shadowElevation = 4.dp) {
+        // A line of days: the card comes back on the marked ones, each further away.
+        2 -> Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            CardStack(Modifier.offset(x = (-24).dp + 234.dp * done.value).size(66.dp, 48.dp)) { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Box(Modifier.size(34.dp, 14.dp).background(FolioColors.Marker, RoundedCornerShape(3.dp))) } }
+            Row(Modifier.width(252.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                repeat(12) { day ->
+                    val asked = day in ReturnDays && done.value * 11 >= day
+                    Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(if (day in ReturnDays) 18.dp else 8.dp).background(if (asked) FolioColors.SageStrong else FolioColors.Muted.copy(alpha = .35f), CircleShape), contentAlignment = Alignment.Center) { if (asked) LucideGlyph(FolioIcons.Check, Modifier.size(11.dp), FolioColors.OnAccent) }
+                    }
+                }
+            }
+        }
+        3 -> Surface(Modifier.width(252.dp), shape = RoundedCornerShape(18.dp), color = FolioColors.Surface, shadowElevation = 4.dp) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 listOf(FolioIcons.Flashcards to 96.dp, FolioIcons.Book to 124.dp).forEach { (icon, width) ->
                     Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
                         LucideGlyph(icon, Modifier.size(22.dp), FolioColors.Ink)
                         Box(Modifier.padding(start = 14.dp).size(width, 7.dp).background(FolioColors.Hairline, CircleShape))
-                        Spacer(Modifier.weight(1f))
-                        LucideGlyph(FolioIcons.Close, Modifier.size(15.dp), FolioColors.Muted)
                     }
-                }
-                Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
-                    LucideGlyph(FolioIcons.Plus, Modifier.size(22.dp), FolioColors.Sage)
-                    Box(Modifier.padding(start = 14.dp).size(80.dp, 7.dp).background(FolioColors.Sage, CircleShape))
                 }
                 Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(36.dp).background(FolioColors.SageStrong, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { LucideGlyph(FolioIcons.Timer, Modifier.size(19.dp), FolioColors.OnAccent) }
             }

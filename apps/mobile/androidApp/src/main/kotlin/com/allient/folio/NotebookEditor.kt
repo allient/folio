@@ -961,6 +961,7 @@ internal fun NotebookEditor(
         if (selectedBrush.eraser) selectedBrush = previousPen
         mode = CanvasMode.Cover; sheet = null
     }
+    MakeCardsWhenAsked(notebook.id, ::startCovering)
     /** A code block: a sticky note drawn as code (monospace, line numbers, colours), opened in its panel to type. */
     fun addCodeBlock(text: String = "") {
         if (!requireEditableLayer()) return
@@ -1383,6 +1384,7 @@ internal fun NotebookEditor(
                     if (due.isEmpty()) stringResource(R.string.editor_study_review_none) else pluralStringResource(R.plurals.editor_study_review_detail, due.size, due.size)) {
                     if (due.isNotEmpty()) startReview(due)
                 }
+                StudyHelp()
             }
             "gestures" -> {
                 ToolToggle(stringResource(R.string.editor_write_with_finger), "", fingerDrawing, { fingerDrawing = it })

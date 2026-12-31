@@ -121,6 +121,9 @@ internal fun ReviewScreen(
     var asked by rememberSaveable { mutableIntStateOf(1) }
     var shown by rememberSaveable { mutableStateOf(false) }
     var history by remember { mutableStateOf(emptyList<Rated>()) }
+    // How many cards there were, and those forgotten so far (one entry each time).
+    val cards = rememberSaveable { queueText.size }
+    var forgotten by rememberSaveable { mutableStateOf(emptyList<String>()) }
     // A card whose cover, page or notebook is gone is passed over.
     fun find(card: StudyCard): Triple<Notebook, NotebookPage, InkBlock>? {
         val note = notebooks.firstOrNull { it.id == card.notebookId && it.deletedAt == 0L } ?: return null
@@ -138,7 +141,7 @@ internal fun ReviewScreen(
         onReview(here, SpacedRepetition.encode(SpacedRepetition.next(SpacedRepetition.decode(cover.review), grade, today)))
         // Again asks the card once more at the end.
         queueText = (queue.drop(1) + if (grade == Grade.Again) listOf(here) else emptyList()).map { it.encode() }
-        if (grade == Grade.Again) total += 1
+        if (grade == Grade.Again) { total += 1; forgotten = forgotten + here.encode() }
         asked += 1; shown = false
     }
     fun undo() {
@@ -146,7 +149,7 @@ internal fun ReviewScreen(
         history = history.dropLast(1)
         onReview(last.card, last.review)
         queueText = (listOf(last.card) + if (last.again) queue.dropLast(1) else queue).map { it.encode() }
-        if (last.again) total -= 1
+        if (last.again) { total -= 1; forgotten = forgotten - last.card.encode() }
         asked -= 1; shown = true
     }
 
@@ -178,7 +181,7 @@ internal fun ReviewScreen(
                 if (history.isNotEmpty()) QuietAction(FolioIcons.Undo, stringResource(R.string.review_undo), wide, "review-undo", ::undo)
                 if (card != null) QuietAction(FolioIcons.Notebook, stringResource(R.string.review_open_page), wide, "review-open-page") { onOpenPage(card) }
             }
-            if (card == null) Finished(doneLabel, onDone, Modifier.weight(1f).fillMaxWidth())
+            if (card == null) Finished(cards - forgotten.distinct().size, cards, doneLabel, onDone, Modifier.weight(1f).fillMaxWidth())
             else {
                 Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     AnimatedContent(card to asked, Modifier.weight(1f).fillMaxWidth(), transitionSpec = {
@@ -250,9 +253,10 @@ private fun RateButton(grade: Grade, days: Int, modifier: Modifier, onClick: () 
 
 /** Every card asked. */
 @Composable
-private fun Finished(label: String, onDone: () -> Unit, modifier: Modifier) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+private fun Finished(remembered: Int, cards: Int, label: String, onDone: () -> Unit, modifier: Modifier) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
     LucideGlyph(FolioIcons.Flashcards, Modifier.size(44.dp), FolioColors.Ink)
     Text(stringResource(R.string.review_finished), Modifier.padding(top = 20.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = FolioColors.Ink, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-.4).sp, fontWeight = FontWeight.SemiBold)
+    if (cards > 0) Text(stringResource(R.string.review_remembered, remembered, cards), Modifier.padding(top = 6.dp).testTag("review-remembered"), color = FolioColors.Muted, fontSize = 16.sp, lineHeight = 22.sp)
     Box(Modifier.padding(top = 28.dp).height(56.dp).widthIn(min = 160.dp).clickable(role = Role.Button, onClick = onDone).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp)).padding(horizontal = 24.dp).testTag("review-done"), contentAlignment = Alignment.Center) {
         Text(label, color = MaterialTheme.colorScheme.onPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }

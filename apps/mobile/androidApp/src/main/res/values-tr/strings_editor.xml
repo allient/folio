@@ -148,8 +148,8 @@
     <string name="editor_rail_study">Çalışma</string>
     <string name="editor_study_title">Çalışma</string>
     <string name="editor_cover">Örtü</string>
-    <string name="editor_study_draw">Örtü çiz</string>
-    <string name="editor_study_draw_detail">Gizlemek için bir kelimenin üzerinden sürükleyin</string>
+    <string name="editor_study_draw">Kart oluştur</string>
+    <string name="editor_study_draw_detail">Örtmek için yanıtın üzerinden sürükleyin</string>
     <string name="editor_study_mode">Alıştırma</string>
     <string name="editor_study_mode_empty">Önce bir örtü çizin</string>
     <string name="editor_study_mode_detail">Neyi gizlediğini görmek için her örtüye dokunun</string>
@@ -157,11 +157,11 @@
     <string name="editor_study_hide_all">Tümünü gizle</string>
     <string name="editor_study_done">Bitti</string>
     <string name="editor_study_tap_hint">Altını görmek için bir örtüye dokunun</string>
-    <string name="editor_study_drag_hint">Gizlemek istediğiniz yerin üzerinden sürükleyin</string>
+    <string name="editor_study_drag_hint">Örtmek için yanıtın üzerinden sürükleyin</string>
     <string name="editor_study_progress">%1$d / %2$d gösterildi</string>
     <plurals name="editor_study_count">
-        <item quantity="one">Bu sayfada %d örtü</item>
-        <item quantity="other">Bu sayfada %d örtü</item>
+        <item quantity="one">Bu sayfada %d kart</item>
+        <item quantity="other">Bu sayfada %d kart</item>
     </plurals>
     <string name="editor_text_color">Metin rengi</string>
     <string name="editor_alignment">Hizalama</string>
@@ -495,7 +495,7 @@
     <string name="review_position">Kart %1$d / %2$d</string>
     <string name="review_finished">Zamanı gelen tüm kartlar tekrar edildi</string>
     <string name="review_show">Yanıtı göster</string>
-    <string name="review_again">Tekrar</string>
+    <string name="review_again">Unuttum</string>
     <string name="review_hard">Zor</string>
     <string name="review_good">İyi</string>
     <string name="review_easy">Kolay</string>
@@ -509,7 +509,7 @@
         <item quantity="one">Bugün tekrar edilecek %d kart var. Her örtü bir karttır.</item>
         <item quantity="other">Bugün tekrar edilecek %d kart var. Her örtü bir karttır.</item>
     </plurals>
-    <string name="editor_study_review_none">Tekrar edilecek kart yok. Kart oluşturmak için örtü çizin.</string>
+    <string name="editor_study_review_none">Bugün tekrar edilecek kart yok</string>
     <string name="editor_make_flashcard">Çalışma kartı oluştur</string>
     <string name="editor_make_flashcard_detail">Daha sonra tekrar etmek için seçimi bir örtünün altına gizler</string>
     <string name="stamps_recent">Son kullanılanlar</string>
@@ -556,4 +556,6 @@
     <string name="lecture_failed">Kayıt yazıya dökülemedi. Konuşma modelinin inmesi için Folio’yu açık ve internete bağlı tutun, sonra tekrar deneyin.</string>
     <string name="finger_taps_two">İki parmakla çift dokunma</string>
     <string name="finger_taps_three">Üç parmakla çift dokunma</string>
+    <string name="editor_study_how">Nasıl çalışır?</string>
+    <string name="review_remembered">%2$d karttan %1$d tanesini ilk seferde hatırladınız</string>
 </resources>

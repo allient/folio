@@ -12,8 +12,6 @@
     <string name="study_read">Lire %1$s</string>
     <string name="study_map">Travailler sur %1$s</string>
     <string name="study_now">En cours</string>
-    <string name="study_empty_title">Votre prochaine séance apparaîtra ici</string>
-    <string name="study_empty_text">Ouvrez un livre, commencez un canevas infini ou cachez une partie de page pour créer une carte.</string>
     <string name="study_exams">Examens</string>
     <string name="study_add_exam">Ajouter une date d'examen</string>
     <string name="study_exam_which">Pour quel dossier ?</string>
@@ -25,7 +23,7 @@
     <string name="study_exam_edit">Modifier la date d'examen de %1$s</string>
     <string name="study_remembered">%1$d cartes retenues sur %2$d</string>
     <string name="study_no_cards_yet">Aucune carte dans ce dossier</string>
-    <string name="study_make_cards">Pour créer une carte, ouvrez une page et choisissez Réviser, puis Dessiner des caches.</string>
+    <string name="study_make_cards">Faites glisser sur la réponse dans une note. La partie masquée est une carte.</string>
     <string name="study_step_review">Réviser</string>
     <string name="study_step_read">Lire</string>
     <string name="study_step_map">Carte</string>
@@ -61,12 +59,8 @@
     <string name="study_reminder_blocked">Les notifications de Folio sont désactivées : le rappel ne peut pas s'afficher.</string>
     <string name="study_reminder_allow">Ouvrir les réglages</string>
     <string name="study_session">Votre séance</string>
-    <string name="study_suggested">Suggestions pour vous</string>
-    <string name="study_my_list">Ma liste</string>
     <string name="study_use_suggestions">Suggestions de Folio</string>
-    <string name="study_add">Ajouter un livre ou une note</string>
     <string name="study_choose">Que réviser</string>
-    <string name="study_remove">Retirer de la liste : %1$s</string>
     <string name="study_cards">Cartes</string>
     <string name="study_cards_hint">Chaque partie masquée dans une note est une carte.</string>
     <string name="study_cards_ask">Réviser les cartes de %1$s</string>
@@ -91,12 +85,30 @@
     <string name="study_how">Comment ça marche</string>
     <string name="study_guide_make">Créez une carte</string>
     <string name="study_guide_review">Souvenez-vous</string>
-    <string name="study_guide_review_text">Pensez à ce qui est caché, affichez la réponse et dites si c’était facile. Folio la redemande au bon moment.</string>
-    <string name="study_guide_list">Révisez votre liste</string>
-    <string name="study_guide_list_text">Folio suggère quoi réviser. Retirez avec × ou ajoutez ce que vous voulez, puis lancez une séance minutée.</string>
+    <string name="study_guide_review_text">Pensez à ce qui est masqué, puis affichez la réponse et dites comment c’était.</string>
+    <string name="study_guide_list">Étudiez avec un minuteur</string>
+    <string name="study_guide_list_text">Choisissez quoi étudier et combien de temps. Folio ouvre un élément après l’autre.</string>
     <string name="study_guide_exam">Préparez un examen</string>
     <string name="study_guide_exam_text">Donnez une date à un dossier. Vous voyez les jours restants et combien de ses cartes vous retenez.</string>
     <string name="study_guide_place">Page %1$d sur %2$d</string>
     <string name="study_guide_next">Suivant</string>
     <string name="study_guide_done">Compris</string>
+    <string name="study_today">Aujourd’hui</string>
+    <string name="study_first_title">Créez votre première carte</string>
+    <string name="study_first_text">Masquez la réponse dans une note. Folio vous la demande avant que vous ne l’oubliiez.</string>
+    <string name="study_choose_note">Choisir une note</string>
+    <string name="study_new_cards">Créer des cartes</string>
+    <string name="study_review_now">Réviser maintenant</string>
+    <string name="study_none_due">C’est fini pour aujourd’hui</string>
+    <string name="study_next_due">Prochaines cartes : %1$s</string>
+    <string name="study_timed">Étudier avec un minuteur</string>
+    <string name="study_change">Modifier</string>
+    <string name="study_guide_return">Elle revient à temps</string>
+    <string name="study_guide_return_text">Chaque fois que vous savez, la carte attend plus longtemps. Si vous avez oublié, elle revient vite.</string>
+    <plurals name="study_due">
+        <item quantity="one">%1$d carte à réviser</item>
+        <item quantity="many">%1$d cartes à réviser</item>
+        <item quantity="other">%1$d cartes à réviser</item>
+    </plurals>
+    <string name="study_notes_blank">Vos notes sont encore vides. Écrivez quelque chose, puis masquez-le.</string>
 </resources>

@@ -13,8 +13,8 @@ enum class StudyStepKind { Review, Read, Map, Write }
  */
 data class StudyStep(val kind: StudyStepKind, val target: String, val title: String, val minutes: Int, val detail: Int = 0)
 
-/** A notebook's cards on a given day. [remembered] ones were answered and are not due yet. */
-data class CardCount(val notebookId: String, val title: String, val folderId: String?, val due: Int, val remembered: Int, val total: Int)
+/** A notebook's cards on a given day. [remembered] ones were answered and are not due yet; the first of them comes back on [next] (a day since 1970-01-01, 0 for none). */
+data class CardCount(val notebookId: String, val title: String, val folderId: String?, val due: Int, val remembered: Int, val total: Int, val next: Int = 0)
 
 /** A book, canvas or notebook the person could go on with; [kind] says which when it is on their own list. */
 data class StudyMaterial(val id: String, val title: String, val openedAt: Long, val page: Int = 0, val kind: StudyStepKind = StudyStepKind.Read)
@@ -95,6 +95,12 @@ object StudyPlan {
 
     private fun reviewMinutes(due: Int, total: Int, alone: Boolean): Int =
         if (due == 0) 0 else min(ticks(due / CARDS_PER_MINUTE), if (alone) total else max(TICK_MINUTES, floorTicks(total * .4f)))
+
+    /** About how many minutes [due] cards take. */
+    fun reviewTime(due: Int): Int = if (due <= 0) 0 else kotlin.math.ceil(due / CARDS_PER_MINUTE).toInt()
+
+    /** The first day a card that was answered comes back, or null when none waits. */
+    fun nextDue(cards: List<CardCount>): Int? = cards.map { it.next }.filter { it > 0 }.minOrNull()
 
     /** Notebooks in the order a review visits them: the most cards due first. */
     fun order(cards: List<CardCount>): List<CardCount> = cards.filter { it.due > 0 }.sortedWith(compareByDescending<CardCount> { it.due }.thenBy { it.title.lowercase() })

@@ -148,8 +148,8 @@
     <string name="editor_rail_study">Estudiar</string>
     <string name="editor_study_title">Estudiar</string>
     <string name="editor_cover">Tapa</string>
-    <string name="editor_study_draw">Dibujar tapas</string>
-    <string name="editor_study_draw_detail">Arrastra sobre una palabra para ocultarla</string>
+    <string name="editor_study_draw">Crear tarjetas</string>
+    <string name="editor_study_draw_detail">Arrastra sobre la respuesta para taparla</string>
     <string name="editor_study_mode">Practicar</string>
     <string name="editor_study_mode_empty">Dibuja una cubierta primero</string>
     <string name="editor_study_mode_detail">Toca cada cubierta para ver lo que oculta</string>
@@ -157,12 +157,12 @@
     <string name="editor_study_hide_all">Ocultar todo</string>
     <string name="editor_study_done">Listo</string>
     <string name="editor_study_tap_hint">Toca una cubierta para verla</string>
-    <string name="editor_study_drag_hint">Arrastra sobre lo que quieras ocultar</string>
+    <string name="editor_study_drag_hint">Arrastra sobre la respuesta para taparla</string>
     <string name="editor_study_progress">%1$d de %2$d a la vista</string>
     <plurals name="editor_study_count">
-        <item quantity="one">%d tapa en esta página</item>
-        <item quantity="many">%d tapas en esta página</item>
-        <item quantity="other">%d tapas en esta página</item>
+        <item quantity="one">%d tarjeta en esta página</item>
+        <item quantity="many">%d tarjetas en esta página</item>
+        <item quantity="other">%d tarjetas en esta página</item>
     </plurals>
     <string name="editor_text_color">Color del texto</string>
     <string name="editor_alignment">Alineación</string>
@@ -502,7 +502,7 @@
     <string name="review_position">Tarjeta %1$d de %2$d</string>
     <string name="review_finished">Todas las tarjetas pendientes repasadas</string>
     <string name="review_show">Mostrar respuesta</string>
-    <string name="review_again">Otra vez</string>
+    <string name="review_again">La olvidé</string>
     <string name="review_hard">Difícil</string>
     <string name="review_good">Bien</string>
     <string name="review_easy">Fácil</string>
@@ -518,7 +518,7 @@
         <item quantity="many">%d tarjetas pendientes hoy. Cada tapa es una tarjeta.</item>
         <item quantity="other">%d tarjetas pendientes hoy. Cada tapa es una tarjeta.</item>
     </plurals>
-    <string name="editor_study_review_none">No hay tarjetas pendientes. Dibuja tapas para crear tarjetas.</string>
+    <string name="editor_study_review_none">Hoy no hay tarjetas por repasar</string>
     <string name="editor_make_flashcard">Crear una tarjeta</string>
     <string name="editor_make_flashcard_detail">Oculta la selección bajo una tapa para repasarla después</string>
     <string name="stamps_recent">Recientes</string>
@@ -565,4 +565,6 @@
     <string name="lecture_failed">No se pudo escribir la grabación. Deja Folio abierto y con conexión para descargar el modelo de voz e inténtalo de nuevo.</string>
     <string name="finger_taps_two">Doble toque con dos dedos</string>
     <string name="finger_taps_three">Doble toque con tres dedos</string>
+    <string name="editor_study_how">Cómo funciona</string>
+    <string name="review_remembered">Recordaste %1$d de %2$d a la primera</string>
 </resources>

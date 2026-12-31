@@ -148,8 +148,8 @@
     <string name="editor_rail_study">Study</string>
     <string name="editor_study_title">Study</string>
     <string name="editor_cover">Cover</string>
-    <string name="editor_study_draw">Draw covers</string>
-    <string name="editor_study_draw_detail">Drag over a word to hide it</string>
+    <string name="editor_study_draw">Make cards</string>
+    <string name="editor_study_draw_detail">Drag over the answer to cover it</string>
     <string name="editor_study_mode">Practice</string>
     <string name="editor_study_mode_empty">Draw a cover first</string>
     <string name="editor_study_mode_detail">Tap each cover to see what it hides</string>
@@ -157,11 +157,11 @@
     <string name="editor_study_hide_all">Hide all</string>
     <string name="editor_study_done">Done</string>
     <string name="editor_study_tap_hint">Tap a cover to reveal it</string>
-    <string name="editor_study_drag_hint">Drag over what to hide</string>
+    <string name="editor_study_drag_hint">Drag over the answer to cover it</string>
     <string name="editor_study_progress">%1$d of %2$d revealed</string>
     <plurals name="editor_study_count">
-        <item quantity="one">%d cover on this page</item>
-        <item quantity="other">%d covers on this page</item>
+        <item quantity="one">%d card on this page</item>
+        <item quantity="other">%d cards on this page</item>
     </plurals>
     <string name="editor_text_color">Text color</string>
     <string name="editor_alignment">Alignment</string>
@@ -495,7 +495,7 @@
     <string name="review_position">Card %1$d of %2$d</string>
     <string name="review_finished">All due cards reviewed</string>
     <string name="review_show">Show answer</string>
-    <string name="review_again">Again</string>
+    <string name="review_again">Forgot</string>
     <string name="review_hard">Hard</string>
     <string name="review_good">Good</string>
     <string name="review_easy">Easy</string>
@@ -509,7 +509,7 @@
         <item quantity="one">%d card due today. Each cover is a card.</item>
         <item quantity="other">%d cards due today. Each cover is a card.</item>
     </plurals>
-    <string name="editor_study_review_none">No cards due. Draw covers to make cards.</string>
+    <string name="editor_study_review_none">No cards to review today</string>
     <string name="editor_make_flashcard">Make a flashcard</string>
     <string name="editor_make_flashcard_detail">Hides the selection under a cover to review later</string>
     <string name="stamps_recent">Recent</string>
@@ -556,4 +556,6 @@
     <string name="lecture_failed">The recording could not be written out. Keep Folio open and connected to download the speech model, then try again.</string>
     <string name="finger_taps_two">Double-tap with two fingers</string>
     <string name="finger_taps_three">Double-tap with three fingers</string>
+    <string name="editor_study_how">How it works</string>
+    <string name="review_remembered">%1$d of %2$d remembered at once</string>
 </resources>

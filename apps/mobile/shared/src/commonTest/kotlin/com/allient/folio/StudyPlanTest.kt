@@ -99,4 +99,17 @@ class StudyPlanTest {
         for (choice in listOf(start, less, out, StudyChoice(items = emptyList()), start.withCards("a", false))) assertEquals(choice, StudyChoice.decode(choice.encode()))
         for (broken in listOf("", "2\n\n\nown", "x")) assertEquals(StudyChoice(), StudyChoice.decode(broken))
     }
+
+    @Test
+    fun theNextCardsComeOnTheFirstDayAnyOfThemWaitsFor() {
+        assertNull(StudyPlan.nextDue(cards(3)), "a card never answered waits for no day")
+        assertEquals(20_004, StudyPlan.nextDue(listOf(CardCount("a", "A", null, 0, 2, 2, next = 20_009), CardCount("b", "B", null, 0, 1, 1, next = 20_004), CardCount("c", "C", null, 1, 0, 1))))
+    }
+
+    @Test
+    fun aReviewTakesWholeMinutesAndNoneWithoutCards() {
+        assertEquals(0, StudyPlan.reviewTime(0))
+        assertEquals(1, StudyPlan.reviewTime(1))
+        assertEquals(10, StudyPlan.reviewTime(24))
+    }
 }
