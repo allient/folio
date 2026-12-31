@@ -378,7 +378,8 @@ private fun SampleCard() = Column(Modifier.fillMaxSize().padding(14.dp), vertica
 private fun ExamRow(exam: Exam, onReview: ((String) -> Unit)? = null, onMake: ((String) -> Unit)? = null, onEdit: () -> Unit) {
     val label = stringResource(Res.string.study_exam_edit, exam.folder.name)
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(FolioColors.Surface).clickable(onClickLabel = label, role = Role.Button, onClick = onEdit).padding(horizontal = 20.dp, vertical = 16.dp).testTag("exam-${exam.folder.id}")) {
-        LucideGlyph(FolioIcons.Exam, Modifier.size(20.dp), FolioColors.Ink)
+        // The folder as the library shows it, so its colour says which one it is.
+        FolderArtwork(exam.folder.color, exam.folder.style.takeIf { it != "mosaic" } ?: "classic", Modifier.size(46.dp, 37.dp))
         Column(Modifier.padding(start = 12.dp).weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(Res.string.study_exam_of, exam.folder.name), Modifier.weight(1f), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
