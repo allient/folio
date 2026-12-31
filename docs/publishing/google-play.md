@@ -16,8 +16,8 @@ Every step runs on your own computer. GitHub Actions only deploys the website.
 | Short and full description, English and Spanish (Latin America) | `apps/mobile/fastlane/metadata/android/en-US/` and `es-419/` |
 | App icon, 512×512 | `…/en-US/images/icon.png` |
 | Feature graphic, 1024×500 | `…/en-US/images/featureGraphic.png` |
-| Phone screenshots (4, 9:16) | `…/en-US/images/phoneScreenshots/` |
-| 7-inch and 10-inch tablet screenshots (7 each, 9:16) | `…/en-US/images/sevenInchScreenshots/`, `tenInchScreenshots/` |
+| Phone screenshots (8, 9:16) | `…/en-US/images/phoneScreenshots/` |
+| 7-inch and 10-inch tablet screenshots (8 each, 9:16) | `…/en-US/images/sevenInchScreenshots/`, `tenInchScreenshots/` |
 | Release notes | `…/<locale>/changelogs/default.txt` |
 | Privacy policy | `https://<your-docs-domain>/privacy/` (source: `apps/docs/src/pages/privacy.astro`) |
 | Release signing | Reads `apps/mobile/keystore.properties` |
@@ -139,7 +139,7 @@ Also answer the **Advertising ID** question (App content → Advertising ID): **
 
 Go to **Grow users → Store presence → Main store listing**. Either:
 
-- **Paste it by hand** from `apps/mobile/fastlane/metadata/android/en-US/`: `title.txt`, `short_description.txt`, `full_description.txt`, then upload `icon.png`, `featureGraphic.png` and the three screenshot folders. Add the Spanish translation (`es-419`) under **Manage translations**.
+- **Paste it by hand** from `apps/mobile/fastlane/metadata/android/en-US/`: `title.txt`, `short_description.txt`, `full_description.txt`, then upload `icon.png`, `featureGraphic.png` and the three screenshot folders. `scripts/store-images.py` draws the feature graphic and the screenshots. Add the Spanish translation (`es-419`) under **Manage translations**.
 - **Upload it with fastlane** after Step 7: `just play-metadata`.
 
 ### Step 7: Give fastlane access to Play (optional, recommended)

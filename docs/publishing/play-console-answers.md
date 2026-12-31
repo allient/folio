@@ -121,9 +121,9 @@ All files are in `apps/mobile/fastlane/metadata/android/en-US/images/`. The Span
 |---|---|---|
 | App icon | `icon.png` | 512×512 |
 | Feature graphic | `featureGraphic.png` | 1024×500 |
-| Phone screenshots | `phoneScreenshots/1_library.png` … `4_canvas.png` (4) | 1080×1920 |
-| 7-inch tablet screenshots | `sevenInchScreenshots/` (7) | 1440×2560 |
-| 10-inch tablet screenshots | `tenInchScreenshots/` (7) | 1440×2560 |
+| Phone screenshots | `phoneScreenshots/1_library.png` … `8_library-dark.png` (8) | 1080×1920 |
+| 7-inch tablet screenshots | `sevenInchScreenshots/` (8) | 1440×2560 |
+| 10-inch tablet screenshots | `tenInchScreenshots/` (8) | 1440×2560 |
 
 ## Release notes
 

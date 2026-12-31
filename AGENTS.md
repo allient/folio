@@ -38,6 +38,7 @@ packages/brand/              Brand kit v1.0 (logo, icons, Android launcher resou
 .github/workflows/docs.yml   Docs deploy
 .github/workflows/release.yml Tag `vX.Y.Z`: signed AAB to Play (Internal), stable GitHub Release with the APK and, when the desktop app changed, its installers
 scripts/sample-library.py    Makes the sample notes and books shown in the screenshots of the website and README, a library of its own to put on an emulator (never on a device with notes)
+scripts/store-images.py      Draws the feature graphic and screenshots of the Google Play listing around screenshots of that sample library
 justfile                     Common tasks (`just` lists them)
 ```
 
