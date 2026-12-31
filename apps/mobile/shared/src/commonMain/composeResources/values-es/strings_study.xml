@@ -111,4 +111,6 @@
         <item quantity="other">%1$d tarjetas por repasar</item>
     </plurals>
     <string name="study_notes_blank">Tus notas aún están vacías. Escribe algo y luego tápalo.</string>
+    <string name="study_guide_mistake">Aprende de tus errores</string>
+    <string name="study_guide_mistake_text">En una nota, abre Estudiar y encierra un ejercicio que fallaste. Folio te lo vuelve a preguntar hasta que lo sepas.</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.allient.folio
 
+import com.allient.folio.home.examsOf
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -945,11 +946,12 @@ internal fun NotebookEditor(
         if (owner.id == page.id) page = updated
         replacePage(updated)
     }
+    fun cardLatest(id: String) = SpacedRepetition.beforeExam(repository.library.folders.examsOf(notebook.folderId, studyToday()), studyToday(), id)
     fun gradeCard(grade: SpacedRepetition.Grade) {
         val id = reviewQueue.firstOrNull() ?: return
         val today = studyToday()
         val block = latestNotebook.pages.firstNotNullOfOrNull { p -> p.blocks.firstOrNull { it.id == id } }
-        if (block != null) setCoverReview(id, SpacedRepetition.encode(SpacedRepetition.next(SpacedRepetition.decode(block.review), grade, today)))
+        if (block != null) setCoverReview(id, SpacedRepetition.encode(SpacedRepetition.next(SpacedRepetition.decode(block.review), grade, today, cardLatest(id))))
         // Again asks the card once more at the end of this session.
         reviewQueue = reviewQueue.drop(1) + if (grade == SpacedRepetition.Grade.Again && block != null) listOf(id) else emptyList()
         if (grade == SpacedRepetition.Grade.Again) reviewTotal += 1
@@ -1125,6 +1127,54 @@ internal fun NotebookEditor(
             val made = Notebook(title = resources.getString(R.string.beside_draft_title, latestNotebook.title), folderId = latestNotebook.folderId, pages = listOf(NotebookPage(paperColor = page.paperColor)))
             repository.saveNotes(listOf(made) + repository.notebooks); made.id
         })
+    val studyTools = remember(notebook.id) { StudyTools() }
+    /** What is selected, of any kind. */
+    fun circled(): ObjectClipboard {
+        canvas?.flushInput()
+        canvas?.groupItems()?.let { return ObjectClipboard(it.images, it.texts, it.strokes, it.blocks.filter { block -> block.kind != InkBlock.Cover }) }
+        return ObjectClipboard(page.images.filter { it.id == selectedObjectId }, page.texts.filter { it.id == selectedObjectId }, page.strokes.filter { it.id in selectedIds }, page.blocks.filter { it.id == selectedBlockId && it.kind != InkBlock.Cover })
+    }
+    fun writeAgain() { canvas?.flushInput(); selectedIds = emptySet(); canvas?.clearGroup(); if (selectedBrush.eraser) selectedBrush = previousPen; mode = CanvasMode.Write }
+    fun circle(what: Circling) { canvas?.flushInput(); laser.on = false; endReview(); studying = false; studyTools.rounds = false; studyTools.circling = what; mode = CanvasMode.Lasso; sheet = null }
+    /** Puts the chosen exercise on a page of its own among the mistakes of the folder, and opens it beside to solve it. */
+    fun saveMistake() {
+        val chosen = circled().takeIf { !it.isEmpty() } ?: ObjectClipboard(page.images, page.texts, page.strokes, page.blocks.filter { it.kind != InkBlock.Cover })
+        if (chosen.isEmpty()) { message = resources.getString(R.string.study_page_empty); return }
+        val title = repository.library.folders.firstOrNull { it.id == latestNotebook.folderId }?.let { resources.getString(R.string.mistakes_of, it.name) } ?: resources.getString(R.string.mistakes_title)
+        val kept = context.getSharedPreferences("study", Context.MODE_PRIVATE)
+        val shape = FullPageShape.read(preferences, context)?.first ?: context.displayPortraitAspect()
+        val made = MistakePage.of(chosen, canvas?.pageShape ?: shape, shape, resources.getString(R.string.mistake_wrong), resources.getString(R.string.mistake_solution),
+            InkText(text = latestNotebook.title, kind = "link-note", target = notebook.id, size = 12f))
+        val book = StudyNotebooks.mistakes(kept, latestNotebook.folderId, repository.notebooks, title)
+        writeAgain()
+        val id = if (book != null) { repository.savePage(book.id, made); book.id }
+            else Notebook(title = title, folderId = latestNotebook.folderId, pages = listOf(made)).also { repository.saveNotes(listOf(it) + repository.notebooks); StudyNotebooks.keepMistakes(kept, it.folderId, it.id) }.id
+        AppAnalytics.event("study_tool", "kind" to "mistake")
+        if (inSplitView || id == notebook.id) message = resources.getString(R.string.mistake_saved) else { web.close(); beside.open(notebook.id, id, made.id) }
+    }
+    fun startRound(answers: Set<String>) {
+        canvas?.flushInput()
+        val next = StudyRounds.start(page, answers)
+        writeAgain()
+        if (next == page) { message = resources.getString(R.string.study_page_empty); return }
+        applyPage(next); activeLayer = startLayer(next.layers); studyTools.rounds = true
+        AppAnalytics.event("study_tool", "kind" to "round")
+    }
+    /** An empty sheet over the note, to write what is remembered of it; then both show side by side. */
+    fun writeFromMemory() {
+        canvas?.flushInput(); endReview(); writeAgain()
+        val kept = context.getSharedPreferences("study", Context.MODE_PRIVATE)
+        val sheetPage = NotebookPage(paperColor = page.paperColor)
+        val book = StudyNotebooks.memory(kept, notebook.id, repository.notebooks)
+        val last = book?.pages?.last()
+        val id = when {
+            book == null -> Notebook(title = resources.getString(R.string.memory_title, latestNotebook.title), folderId = latestNotebook.folderId, pages = listOf(sheetPage)).also { repository.saveNotes(listOf(it) + repository.notebooks); StudyNotebooks.keepMemory(kept, notebook.id, it.id) }.id
+            last!!.strokes.isEmpty() && last.texts.isEmpty() -> book.id
+            else -> { repository.savePage(book.id, sheetPage); book.id }
+        }
+        web.close(); beside.open(notebook.id, id, if (book != null && id == book.id && last!!.strokes.isEmpty() && last.texts.isEmpty()) last.id else sheetPage.id); beside.alone = true
+        AppAnalytics.event("study_tool", "kind" to "memory")
+    }
     /** Actions from the bar next to a selection that need the editor (clipboard, text editing, the full menu). */
     fun handleCanvasAction(action: CanvasAction) {
         when (action) {
@@ -1177,7 +1227,6 @@ internal fun NotebookEditor(
     val dialog = sheet
     /** Every tool the bar can hold; with [all], also the ones the person has not put on it (shown under More). */
     /** Back to the pen, whatever tool was in use: only one of them has the page. */
-    fun writeAgain() { canvas?.flushInput(); if (selectedBrush.eraser) selectedBrush = previousPen; mode = CanvasMode.Write; selectedIds = emptySet() }
     fun startLaser() { writeAgain(); sheet = null; showBrush = false }
     // Beautify works on what a pen writes: with the laser, the eraser or another tool it waits, and does not show as on.
     val beautifying = beautify && mode == CanvasMode.Write && !selectedBrush.eraser && !laser.on
@@ -1396,19 +1445,11 @@ internal fun NotebookEditor(
                 StampPicker(groups, group, { stampGroup = it; preferences.edit().putString("stampGroup", it).apply() }, recentStamps, ::addStamp)
             }
             "study" -> {
-                // In the order they are used: hide something, practice with it, then the scheduled review.
-                val covers = page.blocks.count { it.kind == InkBlock.Cover }
                 val due = remember(notebook) { dueFlashcards(notebook) }
-                ToolAction(InkIcon.CoverBox, stringResource(R.string.editor_study_draw), stringResource(R.string.editor_study_draw_detail)) { startCovering() }
-                ToolAction(InkIcon.Practice, stringResource(R.string.editor_study_mode),
-                    if (covers == 0) stringResource(R.string.editor_study_mode_empty) else pluralStringResource(R.plurals.editor_study_count, covers, covers) + " · " + stringResource(R.string.editor_study_mode_detail)) {
-                    if (covers == 0) startCovering()
-                    else { canvas?.flushInput(); studying = true; revealedCovers = emptyList(); reviewing = false; reviewQueue = emptyList(); if (mode == CanvasMode.Cover) mode = CanvasMode.Write; sheet = null }
-                }
-                ToolAction(InkIcon.Cards, stringResource(R.string.editor_study_review),
-                    if (due.isEmpty()) stringResource(R.string.editor_study_review_none) else pluralStringResource(R.plurals.editor_study_review_detail, due.size, due.size)) {
-                    if (due.isNotEmpty()) startReview(due)
-                }
+                StudyPanel(page, due.size, beside = !inSplitView, onReview = { startReview(due) }, onCover = { startCovering() },
+                    onPractice = { canvas?.flushInput(); studying = true; revealedCovers = emptyList(); reviewing = false; reviewQueue = emptyList(); if (mode == CanvasMode.Cover) mode = CanvasMode.Write; sheet = null },
+                    onMistake = { circle(Circling.Mistake) }, onMemory = { sheet = null; writeFromMemory() },
+                    onRounds = { if (StudyRounds.rounds(page).isEmpty()) circle(Circling.Answers) else { sheet = null; studyTools.rounds = true } })
                 StudyHelp()
             }
             "gestures" -> {
@@ -1661,6 +1702,7 @@ internal fun NotebookEditor(
                         ToolAction(InkIcon.Cards, stringResource(R.string.editor_make_flashcard), stringResource(R.string.editor_make_flashcard_detail)) {
                             canvas?.flushInput(); if (canvas?.coverSelection() == true) selectedIds = emptySet(); sheet = null
                         }
+                        ToolAction(InkIcon.Mistake, stringResource(R.string.mistake_save), stringResource(R.string.mistake_save_detail)) { sheet = null; saveMistake() }
                         ToolAction(InkIcon.Close, stringResource(R.string.editor_deselect)) { selectedIds = emptySet(); if (mode == CanvasMode.MoveSelection) mode = CanvasMode.Lasso; sheet = null }
                     }
                 }
@@ -2519,11 +2561,15 @@ internal fun NotebookEditor(
                         }
                         val block = current?.let { id -> notebook.pages.firstNotNullOfOrNull { p -> p.blocks.firstOrNull { it.id == id } } }
                         ReviewBar(position = reviewAsked.coerceAtMost(reviewTotal), total = reviewTotal, answered = current != null && current in revealedCovers,
-                            review = block?.let { SpacedRepetition.decode(it.review) }, finished = current == null,
+                            review = block?.let { SpacedRepetition.decode(it.review) }, latest = current?.let(::cardLatest), finished = current == null,
                             onShow = { current?.let { revealedCovers = (revealedCovers + it).distinct() } },
                             onGrade = ::gradeCard, onDone = { canvas?.flushInput(); endReview() },
                             modifier = Modifier.align(Alignment.TopCenter).padding(12.dp))
-                    } else if (studying || mode == CanvasMode.Cover) {
+                    } else if (studyTools.circling != null) CirclingBar(studyTools.circling!!, chosen = selectedIds.isNotEmpty() || selectedObjectId != null || selectedBlockId != null || canvas?.hasGroupSelection == true, onCancel = { studyTools.circling = null; writeAgain() }, modifier = Modifier.align(Alignment.TopCenter).padding(12.dp),
+                        onGo = { val what = studyTools.circling; studyTools.circling = null; if (what == Circling.Mistake) saveMistake() else startRound(circled().strokes.map { it.id }.toSet()) })
+                    else if (studyTools.rounds && StudyRounds.rounds(page).isNotEmpty()) RoundsBar(page, onShow = { canvas?.flushInput(); applyPage(StudyRounds.show(page, it)) }, onNew = { startRound(emptySet()) },
+                        onDone = { studyTools.rounds = false }, modifier = Modifier.align(Alignment.TopCenter).padding(12.dp))
+                    else if (studying || mode == CanvasMode.Cover) {
                         val pageCovers = page.blocks.filter { it.kind == InkBlock.Cover }.map { it.id }
                         val shown = pageCovers.count { it in revealedCovers }
                         StudyBar(covering = mode == CanvasMode.Cover && !studying, revealed = shown, total = pageCovers.size,
@@ -2966,6 +3012,8 @@ internal fun toolbarToolLabel(tool: String): String = when (tool) {
  */
 internal fun startLayer(layers: List<InkLayer>): String {
     val editable = { layer: InkLayer -> layer.visible && !layer.locked }
+    // While a page is solved again, the pen writes in the round on the screen.
+    StudyRounds.rounds(NotebookPage(layers = layers)).lastOrNull(editable)?.let { return it.id }
     val first = layers.first()
     if (editable(first)) return first.id
     return (layers.firstOrNull { it.id == "ink" && editable(it) } ?: layers.firstOrNull(editable) ?: first).id

@@ -17,9 +17,9 @@ The Study tab and the study tools of a notebook, easier to understand and closer
 ## Tasks
 - [x] T1 (S1, S2, S3) The Study tab in three places, the first card, the carousel, plainer words. Inline. Commit "The Study tab has three clear places…".
 - [x] T2 (S4) Two notebooks side by side. Inline.
-- [ ] T3 (S5) Mistakes as cards. Inline.
-- [ ] T4 (S6, S7) A new round and writing from memory. Inline.
-- [ ] T5 (S8) FSRS and the exam. Inline.
+- [x] T3 (S5) Mistakes as cards. Inline.
+- [x] T4 (S6, S7) A new round and writing from memory. Inline.
+- [x] T5 (S8) FSRS and the exam. Inline.
 - Later (S9): the assistant.
 
 ## Log
@@ -30,3 +30,7 @@ The Study tab and the study tools of a notebook, easier to understand and closer
 - T1 checked: build and lint without errors, shared tests, StudyScreenTest (2), StudyCoversDeviceTest and StudyReminderTest (9); seen on the emulator as an upright and a lying tablet, at phone size, light and dark. Not run: the whole device suite (for the release), a real tablet. Next: T2.
 - L4. User, same day: "continua no instales pen mi tablet por ahora usa emualdor  y peuba que fucnione bien solo 5 no hagas aun es un todo". T2 to T5 go on, on the emulator only; the assistant (S9) stays a TODO.
 - T2 checked: BesideNoteTest (2) on the emulator, seen upright and lying, with a notebook and a canvas beside. Docs come with T5.
+- L5. User, same day: "make sure imporve ux think you are a student and need to encounr easier to manage study module.. and intutive and valuable.." and "you cna use argent to use the feature". The Study panel now starts with what is due and groups the rest; an exam has its own review or its first cards; the carousel has a page about mistakes; "Practice again" became "Solve again", too close to "Practice".
+- T3 to T5 were written together because the panel, the review and the strings are the same ones.
+- An independent check of the dates found that setting an exam lost what was known of cards rated before FSRS, and that the cards of an exam all came back the evening before it; both fixed, with tests that go day by day until the exam. Known limits are in the feature doc.
+- T3 to T5 checked: build and lint without errors, shared tests, and on the emulator StudyToolsTest (3), StudyScreenTest (3), BesideNoteTest (2), StudyCovers, StudyReminder, Anki, ProfessionTools, GroupSelection, ConnectShapes, QuickStrokes, web panel and page JSON tests. FocusToolbarTest fails on this emulator: the row it looks for is below its eleven saved pens. Seen upright, at phone size and in the dark theme. Not run: the whole suite, a real tablet, iOS.

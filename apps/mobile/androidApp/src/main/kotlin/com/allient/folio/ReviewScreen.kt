@@ -113,6 +113,8 @@ internal fun ReviewScreen(
     onOpenPage: (StudyCard) -> Unit, onClose: () -> Unit,
     /** What leads on once every card was asked: the next step of a session, or back. */
     doneLabel: String, onDone: () -> Unit,
+    /** The exams of a notebook's folder: its cards come back before them. */
+    examsOf: (Notebook) -> List<Int>,
     /** In a session its own bar has the way out, so this screen shows no second one. */
     inSession: Boolean,
 ) {
@@ -121,6 +123,8 @@ internal fun ReviewScreen(
     var asked by rememberSaveable { mutableIntStateOf(1) }
     var shown by rememberSaveable { mutableStateOf(false) }
     var history by remember { mutableStateOf(emptyList<Rated>()) }
+    val paperChoice = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("study", android.content.Context.MODE_PRIVATE)
+    var paper by remember { mutableStateOf(paperChoice.getBoolean("review-paper", false)) }
     // How many cards there were, and those forgotten so far (one entry each time).
     val cards = rememberSaveable { queueText.size }
     var forgotten by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -134,11 +138,12 @@ internal fun ReviewScreen(
     val card = queue.firstOrNull()
     val current = card?.let(::find)
 
+    fun latest() = current?.let { (note, _, cover) -> SpacedRepetition.beforeExam(examsOf(note), today, cover.id) }
     fun rate(grade: Grade) {
         val here = card ?: return; val cover = current?.third ?: return
         if (!shown) return
         history = (history + Rated(here, cover.review, grade == Grade.Again)).takeLast(50)
-        onReview(here, SpacedRepetition.encode(SpacedRepetition.next(SpacedRepetition.decode(cover.review), grade, today)))
+        onReview(here, SpacedRepetition.encode(SpacedRepetition.next(SpacedRepetition.decode(cover.review), grade, today, latest())))
         // Again asks the card once more at the end.
         queueText = (queue.drop(1) + if (grade == Grade.Again) listOf(here) else emptyList()).map { it.encode() }
         if (grade == Grade.Again) { total += 1; forgotten = forgotten + here.encode() }
@@ -178,13 +183,14 @@ internal fun ReviewScreen(
                     if (card != null) Text(place, color = FolioColors.Ink, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (card != null) Text(stringResource(R.string.review_place_of, asked.coerceAtMost(total), total), Modifier.testTag("review-position"), color = FolioColors.Muted, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1)
                 }
+                if (card != null) QuietAction(FolioIcons.Pencil, stringResource(R.string.review_paper), wide, "review-paper-toggle") { paper = !paper; paperChoice.edit().putBoolean("review-paper", paper).apply() }
                 if (history.isNotEmpty()) QuietAction(FolioIcons.Undo, stringResource(R.string.review_undo), wide, "review-undo", ::undo)
                 if (card != null) QuietAction(FolioIcons.Notebook, stringResource(R.string.review_open_page), wide, "review-open-page") { onOpenPage(card) }
             }
             if (card == null) Finished(cards - forgotten.distinct().size, cards, doneLabel, onDone, Modifier.weight(1f).fillMaxWidth())
             else {
                 Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    AnimatedContent(card to asked, Modifier.weight(1f).fillMaxWidth(), transitionSpec = {
+                    CardAndPaper(paper, asked, Modifier.weight(1f).fillMaxWidth()) { place -> AnimatedContent(card to asked, place, transitionSpec = {
                         // The answered card leaves to the side it is filed on; undoing brings it back from there.
                         val direction = if (targetState.second >= initialState.second) 1 else -1
                         (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 8 * direction } + fadeIn(tween(200, 60))) togetherWith
@@ -196,14 +202,14 @@ internal fun ReviewScreen(
                             Card(found.first, found.second, found.third, revealed = shown && number == asked, wide, onShow = { shown = true },
                                 Modifier.width(cardWidth).fillMaxHeight())
                         }
-                    }
+                    } }
                     Box(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = if (wide) 32.dp else 20.dp).height(68.dp), contentAlignment = Alignment.Center) {
                         if (!shown) Row(Modifier.height(60.dp).widthIn(min = 176.dp).clickable(role = Role.Button) { shown = true }.background(MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp)).padding(horizontal = 24.dp).testTag("review-show"),
                             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.review_show), color = MaterialTheme.colorScheme.onPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         } else Row(Modifier.widthIn(max = 640.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (wide) 12.dp else 8.dp)) {
                             val review = current?.third?.let { SpacedRepetition.decode(it.review) }
-                            Grade.entries.forEach { grade -> RateButton(grade, SpacedRepetition.interval(review, grade), Modifier.weight(1f)) { rate(grade) } }
+                            Grade.entries.forEach { grade -> RateButton(grade, SpacedRepetition.interval(review, grade, today, latest()), Modifier.weight(1f)) { rate(grade) } }
                         }
                     }
                 }

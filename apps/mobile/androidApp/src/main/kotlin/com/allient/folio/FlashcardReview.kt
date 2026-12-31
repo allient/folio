@@ -52,6 +52,8 @@ internal fun ReviewBar(
     total: Int,
     answered: Boolean,
     review: SpacedRepetition.Review?,
+    /** The last day before an exam to ask this card, or null; see SpacedRepetition.beforeExam. */
+    latest: Int?,
     finished: Boolean,
     onShow: () -> Unit,
     onGrade: (Grade) -> Unit,
@@ -74,7 +76,7 @@ internal fun ReviewBar(
             if (!finished && !answered) TextButton(onShow, Modifier.heightIn(min = 48.dp).testTag("review-show")) { Text(stringResource(R.string.review_show), maxLines = 1) }
             if (!finished && answered) Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 Grade.entries.forEach { grade ->
-                    val days = SpacedRepetition.interval(review, grade)
+                    val days = SpacedRepetition.interval(review, grade, studyToday(), latest)
                     TextButton({ onGrade(grade) }, Modifier.heightIn(min = 48.dp).testTag("review-${grade.name.lowercase()}"),
                         contentPadding = PaddingValues(horizontal = 8.dp)) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {

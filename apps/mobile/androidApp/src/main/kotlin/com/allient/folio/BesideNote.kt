@@ -59,6 +59,8 @@ internal class BesideState(private val preferences: SharedPreferences) {
     private var redoSteps by mutableStateOf(emptyList<NotebookPage>())
     /** Whether the pen wrote here last, and not on the note itself. */
     var last by mutableStateOf(false)
+    /** Only the second note shows: writing from memory, until the two are compared. */
+    var alone by mutableStateOf(false)
     var canvas: InkCanvasView? = null
     /** Shows a page and saves it, without a step to undo; set by the pane while it is on the screen. */
     var put: ((NotebookPage) -> Unit)? = null
@@ -72,10 +74,10 @@ internal class BesideState(private val preferences: SharedPreferences) {
     fun open(note: String, beside: String, page: String? = null) {
         canvas?.flushInput(); forget()
         roomChangedAt = android.os.SystemClock.uptimeMillis()
-        noteId = beside; pageId = page; choosing = false
+        noteId = beside; pageId = page; choosing = false; alone = false
         preferences.edit().putString("besideNote.$note", beside).apply()
     }
-    fun close() { canvas?.flushInput(); forget(); roomChangedAt = android.os.SystemClock.uptimeMillis(); noteId = null; pageId = null }
+    fun close() { canvas?.flushInput(); forget(); roomChangedAt = android.os.SystemClock.uptimeMillis(); noteId = null; pageId = null; alone = false }
     fun share(value: Float) { roomChangedAt = android.os.SystemClock.uptimeMillis(); portion = value.coerceIn(SplitShares); preferences.edit().putFloat("besidePortion", portion).apply() }
     fun turnTo(page: String) { canvas?.flushInput(); forget(); pageId = page }
     private fun forget() { undoSteps = emptyList(); redoSteps = emptyList(); last = false }
@@ -123,10 +125,12 @@ internal fun BesideSplit(state: BesideState, host: BesideHost, current: Notebook
     Box(modifier.clipToBounds().onSizeChanged { room = it }) {
         Box(Modifier.fillMaxSize().padding(top = if (beside) 0.dp else taken, end = if (beside) taken else 0.dp)) { note() }
         if (other == null || room == IntSize.Zero) return@Box
-        val place = IntOffset(if (beside) room.width - share else 0, 0)
-        val size = with(density) { if (beside) Modifier.size(share.toDp(), room.height.toDp()) else Modifier.size(room.width.toDp(), share.toDp()) }
+        val place = IntOffset(if (beside && !state.alone) room.width - share else 0, 0)
+        // The note keeps its place under the sheet, so comparing does not lay it out again.
+        val size = with(density) { if (state.alone) Modifier.fillMaxSize() else if (beside) Modifier.size(share.toDp(), room.height.toDp()) else Modifier.size(room.width.toDp(), share.toDp()) }
         BesidePane(state, host, current, other, preferences, Modifier.offset { place }.then(size).testTag("beside-pane"))
-        SplitDivider(beside, along, share, divider, stringResource(R.string.beside_divider), "beside-divider", state::share)
+        androidx.activity.compose.BackHandler(state.alone) { state.alone = false }
+        if (!state.alone) SplitDivider(beside, along, share, divider, stringResource(R.string.beside_divider), "beside-divider", state::share)
     }
 }
 
@@ -150,8 +154,9 @@ private fun BesidePane(state: BesideState, host: BesideHost, current: Notebook, 
             if (index < note.pages.lastIndex) InkToolButton(InkIcon.Next, stringResource(R.string.editor_next_page), { state.turnTo(note.pages[index + 1].id) }, tag = "beside-next")
             else InkToolButton(InkIcon.PlusSmall, stringResource(R.string.editor_add_page), { state.canvas?.flushInput(); val added = page.blankLike(); host.save(note.id, added); state.turnTo(added.id) }, tag = "beside-add-page")
         }
-        InkToolButton(InkIcon.Copy, stringResource(R.string.beside_copy), { state.canvas?.flushInput(); host.copy(page) }, enabled = page.strokes.isNotEmpty() || page.texts.isNotEmpty() || page.images.isNotEmpty(), tag = "beside-copy")
-        InkToolButton(InkIcon.SwapSides, stringResource(R.string.beside_swap), { state.canvas?.flushInput(); host.swap(note.id, page.id) }, tag = "beside-swap")
+        if (state.alone) androidx.compose.material3.TextButton({ state.canvas?.flushInput(); state.alone = false }, Modifier.testTag("beside-compare")) { Text(stringResource(R.string.memory_compare), fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+        else InkToolButton(InkIcon.Copy, stringResource(R.string.beside_copy), { state.canvas?.flushInput(); host.copy(page) }, enabled = page.strokes.isNotEmpty() || page.texts.isNotEmpty() || page.images.isNotEmpty(), tag = "beside-copy")
+        if (!state.alone) InkToolButton(InkIcon.SwapSides, stringResource(R.string.beside_swap), { state.canvas?.flushInput(); host.swap(note.id, page.id) }, tag = "beside-swap")
         InkToolButton(InkIcon.Close, stringResource(R.string.beside_close), state::close, tag = "beside-close")
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(ChromeLine))

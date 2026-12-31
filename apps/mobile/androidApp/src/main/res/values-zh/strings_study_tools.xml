@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mistake_save">存为错题</string>
+    <string name="mistake_save_detail">保存题目，以便重做</string>
+    <string name="mistake_circle">圈出题目</string>
+    <string name="mistake_go">保存</string>
+    <string name="mistake_saved">已存入错题本</string>
+    <string name="mistakes_title">错题本</string>
+    <string name="mistake_wrong">错在哪里</string>
+    <string name="mistake_solution">解答</string>
+    <string name="study_page_empty">此页还没有内容</string>
+    <string name="rounds_again">重新做题</string>
+    <string name="rounds_again_detail">隐藏并保留答案，方便对比</string>
+    <string name="rounds_circle">圈出你的答案</string>
+    <string name="rounds_go">开始</string>
+    <string name="rounds_name">轮次</string>
+    <string name="rounds_number">第 %1$d 轮</string>
+    <string name="rounds_new">新一轮</string>
+    <string name="memory_write">默写</string>
+    <string name="memory_write_detail">在空白页上写，再与笔记对比</string>
+    <string name="memory_compare">对比</string>
+    <string name="memory_title">默写：%1$s</string>
+    <string name="review_paper">书写</string>
+    <string name="review_paper_hint">在此写下答案</string>
+    <string name="review_paper_clear">清除</string>
+    <string name="mistakes_of">错题本：%1$s</string>
+    <string name="study_panel_page">记住此页</string>
+    <string name="study_panel_exercises">练习题</string>
+    <string name="study_panel_review">立即复习</string>
+    <plurals name="study_panel_due">
+        <item quantity="other">%1$d 张卡片待复习</item>
+    </plurals>
+    <string name="circling_whole">整页</string>
+</resources>

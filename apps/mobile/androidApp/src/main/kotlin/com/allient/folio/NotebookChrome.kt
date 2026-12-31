@@ -131,6 +131,9 @@ internal enum class InkIcon(val path: String) {
     Screen("M4 3 H20 A2 2 0 0 1 22 5 V15 A2 2 0 0 1 20 17 H4 A2 2 0 0 1 2 15 V5 A2 2 0 0 1 4 3 M8 21 H16 M12 17 V21"),
     Web("M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2 M2 12 H22 M12 2 C7 7 7 17 12 22 C17 17 17 7 12 2"),
     WebSplit("M3 4 H21 V20 H3 Z M12 4 V20"),
+    Mistake("M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M9 9 L15 15 M15 9 L9 15"),
+    Rounds("M17 2 L21 6 L17 10 M3 11 V9 Q3 6 6 6 H21 M7 22 L3 18 L7 14 M21 13 V15 Q21 18 18 18 H3"),
+    Memory("M9 18 H15 M10 22 H14 M8 14 Q5 11 6 7 Q8 2 12 2 Q16 2 18 7 Q19 11 16 14 V16 H8 Z"),
     SwapSides("M8 3 L4 7 L8 11 M4 7 H20 M16 21 L20 17 L16 13 M20 17 H4"),
     Check("M5 12 L10 17 L20 7"),
     PanelTopClose("M3 3 H21 V21 H3 Z M3 9 H21 M9 16 L12 13 L15 16"),
@@ -230,6 +233,9 @@ internal val InkIcon.lucide: ImageVector?
         InkIcon.Redo -> FolioIcons.Redo
         InkIcon.Web -> FolioIcons.Globe
         InkIcon.WebSplit -> Lucide.Columns2
+        InkIcon.Mistake -> Lucide.CircleX
+        InkIcon.Rounds -> Lucide.Repeat
+        InkIcon.Memory -> Lucide.Brain
         InkIcon.SwapSides -> Lucide.ArrowLeftRight
         InkIcon.MoveSideways -> Lucide.MoveHorizontal
         InkIcon.Check -> Lucide.Check

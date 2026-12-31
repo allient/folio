@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mistake_save">Als Fehler sichern</string>
+    <string name="mistake_save_detail">Eine Aufgabe zum erneuten Lösen behalten</string>
+    <string name="mistake_circle">Kreise die Aufgabe ein</string>
+    <string name="mistake_go">Sichern</string>
+    <string name="mistake_saved">In „Fehler“ gesichert</string>
+    <string name="mistakes_title">Fehler</string>
+    <string name="mistake_wrong">Was falsch war</string>
+    <string name="mistake_solution">Lösung</string>
+    <string name="study_page_empty">Auf dieser Seite ist noch nichts</string>
+    <string name="rounds_again">Noch einmal lösen</string>
+    <string name="rounds_again_detail">Blendet deine Antworten aus und behält sie zum Vergleichen</string>
+    <string name="rounds_circle">Kreise deine Antworten ein</string>
+    <string name="rounds_go">Starten</string>
+    <string name="rounds_name">Runde</string>
+    <string name="rounds_number">Runde %1$d</string>
+    <string name="rounds_new">Neue Runde</string>
+    <string name="memory_write">Aus dem Gedächtnis schreiben</string>
+    <string name="memory_write_detail">Auf einer leeren Seite, dann mit der Notiz vergleichen</string>
+    <string name="memory_compare">Vergleichen</string>
+    <string name="memory_title">Aus dem Gedächtnis: %1$s</string>
+    <string name="review_paper">Schreiben</string>
+    <string name="review_paper_hint">Schreibe deine Antwort hier</string>
+    <string name="review_paper_clear">Löschen</string>
+    <string name="mistakes_of">Fehler: %1$s</string>
+    <string name="study_panel_page">Diese Seite merken</string>
+    <string name="study_panel_exercises">Aufgaben</string>
+    <string name="study_panel_review">Jetzt wiederholen</string>
+    <plurals name="study_panel_due">
+        <item quantity="one">%1$d Karte zu wiederholen</item>
+        <item quantity="other">%1$d Karten zu wiederholen</item>
+    </plurals>
+    <string name="circling_whole">Ganze Seite</string>
+</resources>

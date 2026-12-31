@@ -345,7 +345,8 @@ private fun pageActionEnabled(action: String, index: Int, pageCount: Int): Boole
 /** Layers are stored with English default names ("Layer 2"); those are shown translated, names the user typed as saved. */
 @Composable
 private fun layerLabel(name: String): String =
-    Regex("^Layer (\\d+)$").matchEntire(name)?.groupValues?.get(1)?.toIntOrNull()?.let { stringResource(R.string.panel_layer_default_name, it) } ?: name
+    Regex("^Layer (\\d+)$").matchEntire(name)?.groupValues?.get(1)?.toIntOrNull()?.let { stringResource(R.string.panel_layer_default_name, it) }
+        ?: StudyRounds.number(InkLayer(name = name))?.let { stringResource(R.string.rounds_number, it) } ?: name
 
 @Composable
 private fun PageActions(index: Int, pageCount: Int, onAction: (String) -> Unit) {

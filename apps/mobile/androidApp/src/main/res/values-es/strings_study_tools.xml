@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mistake_save">Guardar como error</string>
+    <string name="mistake_save_detail">Guarda un ejercicio para resolverlo otra vez</string>
+    <string name="mistake_circle">Encierra el ejercicio</string>
+    <string name="mistake_go">Guardar</string>
+    <string name="mistake_saved">Guardado en Errores</string>
+    <string name="mistakes_title">Errores</string>
+    <string name="mistake_wrong">Qué falló</string>
+    <string name="mistake_solution">Solución</string>
+    <string name="study_page_empty">Todavía no hay nada en esta página</string>
+    <string name="rounds_again">Resolver otra vez</string>
+    <string name="rounds_again_detail">Oculta tus respuestas y las guarda para comparar</string>
+    <string name="rounds_circle">Encierra tus respuestas</string>
+    <string name="rounds_go">Empezar</string>
+    <string name="rounds_name">Ronda</string>
+    <string name="rounds_number">Ronda %1$d</string>
+    <string name="rounds_new">Nueva ronda</string>
+    <string name="memory_write">Escribir de memoria</string>
+    <string name="memory_write_detail">En una página en blanco, y luego comparas con la nota</string>
+    <string name="memory_compare">Comparar</string>
+    <string name="memory_title">De memoria: %1$s</string>
+    <string name="review_paper">Escribir</string>
+    <string name="review_paper_hint">Escribe tu respuesta aquí</string>
+    <string name="review_paper_clear">Borrar</string>
+    <string name="mistakes_of">Errores: %1$s</string>
+    <string name="study_panel_page">Recordar esta página</string>
+    <string name="study_panel_exercises">Ejercicios</string>
+    <string name="study_panel_review">Repasar ahora</string>
+    <plurals name="study_panel_due">
+        <item quantity="one">%1$d tarjeta por repasar</item>
+        <item quantity="many">%1$d tarjetas por repasar</item>
+        <item quantity="other">%1$d tarjetas por repasar</item>
+    </plurals>
+    <string name="circling_whole">Toda la página</string>
+</resources>

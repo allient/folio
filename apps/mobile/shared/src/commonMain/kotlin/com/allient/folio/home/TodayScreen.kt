@@ -72,6 +72,8 @@ class TodayHost(
     val onChoice: (StudyChoice) -> Unit = {},
     /** Opens a notebook ready to cover the answers in it. */
     val onMakeCards: (String) -> Unit = {},
+    /** Asks the due cards of a folder and of those in it. */
+    val onReviewFolder: (String) -> Unit = {},
     /** False until the person has seen how Study works, which is then shown once by itself. */
     val guideSeen: Boolean = true,
     val onGuideSeen: () -> Unit = {},
@@ -90,7 +92,7 @@ class ReminderHost(
 )
 
 /** An exam as Today shows it: the folder it belongs to and how many of the folder's cards are remembered. */
-private data class Exam(val folder: NoteFolder, val days: Int, val remembered: Int, val total: Int)
+private data class Exam(val folder: NoteFolder, val days: Int, val remembered: Int, val total: Int, val due: Int)
 
 /**
  * Study in three places: Today (the cards to review and a timed session), Cards (which notes they come from) and Exams.
@@ -128,11 +130,13 @@ internal fun TodayScreen(
         val days = StudyPlan.daysLeft(folder.exam, host.today) ?: return@mapNotNull null
         val inside = folders.withSubfolders(setOf(folder.id))
         val cards = asked.filter { it.folderId in inside }
-        Exam(folder, days, cards.sumOf { it.remembered }, cards.sumOf { it.total })
+        Exam(folder, days, cards.sumOf { it.remembered }, cards.sumOf { it.total }, cards.sumOf { it.due })
     }.sortedBy { it.days }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf(false) }
+    // The folder of an exam the cards are for, if it has notes.
+    var pickingIn by rememberSaveable { mutableStateOf<String?>(null) }
     var explaining by rememberSaveable { mutableStateOf(!host.guideSeen) }
     var place by rememberSaveable { mutableStateOf("today") }
     val picture: @Composable (StudyStep, Modifier) -> Unit = { step, box ->
@@ -156,12 +160,12 @@ internal fun TodayScreen(
                 key(place) { Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(start = pad, end = pad, top = 16.dp, bottom = bottomSpace)) {
                     when (place) {
                         "cards" -> Column(Modifier.widthIn(max = 640.dp)) { Cards(host, thing) { picking = true } }
-                        "exams" -> Column(Modifier.widthIn(max = 640.dp)) { Exams(exams) { editing = it } }
+                        "exams" -> Column(Modifier.widthIn(max = 640.dp)) { Exams(exams, host.onReviewFolder, onMake = { pickingIn = it; picking = true }) { editing = it } }
                         else -> {
                             val session: @Composable (Modifier) -> Unit = { box -> Column(box) {
                                 if (run != null) Plan(host, steps, run, picture) else Session(host, steps, own != null, choice, { choosing = true }, picture)
-                                host.reminder?.let { ReminderRow(it) }
                                 exams.firstOrNull()?.let { exam -> Box(Modifier.padding(top = 12.dp)) { ExamRow(exam) { place = "exams" } } }
+                                host.reminder?.let { ReminderRow(it) }
                             } }
                             // A session under way has the review in it.
                             if (run != null) session(Modifier.widthIn(max = 640.dp))
@@ -174,7 +178,10 @@ internal fun TodayScreen(
         }
     }
     if (choosing) StudyListDialog(notebooks, books, folders, listed, asked.sumOf { it.due }.takeIf { host.cards.isNotEmpty() }, thing, { box -> CardStack(box) { StudyPlan.order(asked).firstOrNull()?.let { host.cardPreview(it.notebookId, Modifier.fillMaxSize()) } } }, ::toggle) { choosing = false }
-    if (picking) NotePicker(notebooks, folders, thing, onPick = { picking = false; host.onMakeCards(it) }) { picking = false }
+    if (picking) {
+        val inside = pickingIn?.let { id -> folders.withSubfolders(setOf(id)).let { all -> notebooks.filter { it.folderId in all && !it.blank } } }.orEmpty()
+        NotePicker(inside.ifEmpty { notebooks }, folders, thing, onPick = { picking = false; pickingIn = null; host.onMakeCards(it) }) { picking = false; pickingIn = null }
+    }
     if (explaining) StudyGuide { explaining = false; host.onGuideSeen() }
     editing?.let { id -> ExamDialog(folders, host.cards, folderEditor, id.ifEmpty { null }, host.today, onDismiss = { editing = null }) { folder, day -> onExam(folder, day); editing = null } }
 }
@@ -280,11 +287,11 @@ private fun Plan(host: TodayHost, steps: List<StudyStep>, run: StudyRun, thing: 
 
 /** The folders with an exam day, the next one first. */
 @Composable
-private fun Exams(exams: List<Exam>, onEdit: (String) -> Unit) {
+private fun Exams(exams: List<Exam>, onReview: (String) -> Unit, onMake: (String) -> Unit, onEdit: (String) -> Unit) {
     if (exams.isEmpty()) Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         FolderArtwork("sage", "papers", Modifier.size(112.dp, 90.dp))
         Text(stringResource(Res.string.study_guide_exam_text), Modifier.padding(top = 20.dp, bottom = 20.dp).widthIn(max = 400.dp), fontSize = 16.sp, lineHeight = 23.sp, color = FolioColors.Muted, textAlign = TextAlign.Center)
-    } else Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { exams.forEach { exam -> ExamRow(exam) { onEdit(exam.folder.id) } } }
+    } else Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { exams.forEach { exam -> ExamRow(exam, onReview, onMake) { onEdit(exam.folder.id) } } }
     MainButton(stringResource(Res.string.study_add_exam), "add-exam", Modifier.fillMaxWidth()) { onEdit("") }
 }
 
@@ -365,8 +372,9 @@ private fun SampleCard() = Column(Modifier.fillMaxSize().padding(14.dp), vertica
     Box(Modifier.fillMaxWidth(.65f).height(5.dp).background(DeskPageEdge, RoundedCornerShape(3.dp)))
 }
 
+/** With [onReview] and [onMake] it has the button for what to do next. */
 @Composable
-private fun ExamRow(exam: Exam, onEdit: () -> Unit) {
+private fun ExamRow(exam: Exam, onReview: ((String) -> Unit)? = null, onMake: ((String) -> Unit)? = null, onEdit: () -> Unit) {
     val cloth = BookCloth.of(exam.folder.color)
     val label = stringResource(Res.string.study_exam_edit, exam.folder.name)
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(FolioColors.Surface).clickable(onClickLabel = label, role = Role.Button, onClick = onEdit).padding(horizontal = 20.dp, vertical = 16.dp).testTag("exam-${exam.folder.id}")) {
@@ -383,6 +391,11 @@ private fun ExamRow(exam: Exam, onEdit: () -> Unit) {
             }
             Text(if (exam.total == 0) stringResource(Res.string.study_no_cards_yet) else stringResource(Res.string.study_remembered, exam.remembered, exam.total), Modifier.padding(top = 7.dp),
                 fontSize = 13.sp, lineHeight = 17.sp, color = FolioColors.Muted)
+            if (exam.due > 0 && onReview != null) FilledTonalButton({ onReview(exam.folder.id) }, Modifier.padding(top = 10.dp).heightIn(min = 48.dp).testTag("exam-review-${exam.folder.id}"), shape = RoundedCornerShape(12.dp)) {
+                Text(pluralStringResource(Res.plurals.study_review_cards, exam.due, exam.due), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            } else if (exam.total == 0 && onMake != null) FilledTonalButton({ onMake(exam.folder.id) }, Modifier.padding(top = 10.dp).heightIn(min = 48.dp).testTag("exam-make-${exam.folder.id}"), shape = RoundedCornerShape(12.dp)) {
+                Text(stringResource(Res.string.study_new_cards), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }

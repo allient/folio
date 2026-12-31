@@ -506,7 +506,6 @@ private fun SizeStep(symbol: String, label: String, enabled: Boolean, onClick: (
 /** The default dark ink of note text, and the inks a note can use; all stay readable on every note colour. */
 internal val StickyInk = 0xFF3A3326.toInt()
 /** A study cover's colour: a muted sage that reads as "hidden" on white, beige and dark paper. */
-internal val CoverFill = 0xFF6F9F92.toInt()
 /** Code blocks: a light panel, muted line numbers and comments, and colours for keywords, strings and numbers. */
 internal val CodeFill = 0xFFF3F4F1.toInt()
 internal val CodeGutter = 0xFF8A918E.toInt()

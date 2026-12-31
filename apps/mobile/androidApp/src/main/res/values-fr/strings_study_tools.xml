@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mistake_save">Enregistrer comme erreur</string>
+    <string name="mistake_save_detail">Gardez un exercice pour le refaire</string>
+    <string name="mistake_circle">Entourez l’exercice</string>
+    <string name="mistake_go">Enregistrer</string>
+    <string name="mistake_saved">Enregistré dans Erreurs</string>
+    <string name="mistakes_title">Erreurs</string>
+    <string name="mistake_wrong">Ce qui n’allait pas</string>
+    <string name="mistake_solution">Solution</string>
+    <string name="study_page_empty">Il n’y a encore rien sur cette page</string>
+    <string name="rounds_again">Refaire l’exercice</string>
+    <string name="rounds_again_detail">Masque vos réponses et les garde pour comparer</string>
+    <string name="rounds_circle">Entourez vos réponses</string>
+    <string name="rounds_go">Commencer</string>
+    <string name="rounds_name">Tour</string>
+    <string name="rounds_number">Tour %1$d</string>
+    <string name="rounds_new">Nouveau tour</string>
+    <string name="memory_write">Écrire de mémoire</string>
+    <string name="memory_write_detail">Sur une page vierge, puis comparez avec la note</string>
+    <string name="memory_compare">Comparer</string>
+    <string name="memory_title">De mémoire : %1$s</string>
+    <string name="review_paper">Écrire</string>
+    <string name="review_paper_hint">Écrivez votre réponse ici</string>
+    <string name="review_paper_clear">Effacer</string>
+    <string name="mistakes_of">Erreurs : %1$s</string>
+    <string name="study_panel_page">Retenir cette page</string>
+    <string name="study_panel_exercises">Exercices</string>
+    <string name="study_panel_review">Réviser maintenant</string>
+    <plurals name="study_panel_due">
+        <item quantity="one">%1$d carte à réviser</item>
+        <item quantity="many">%1$d cartes à réviser</item>
+        <item quantity="other">%1$d cartes à réviser</item>
+    </plurals>
+    <string name="circling_whole">Toute la page</string>
+</resources>

@@ -111,4 +111,6 @@
         <item quantity="other">%1$d cartões para revisar</item>
     </plurals>
     <string name="study_notes_blank">Suas notas ainda estão vazias. Escreva algo e depois cubra.</string>
+    <string name="study_guide_mistake">Aprenda com seus erros</string>
+    <string name="study_guide_mistake_text">Em uma nota, abra Estudar e circule um exercício que você errou. O Folio pergunta de novo até você saber.</string>
 </resources>

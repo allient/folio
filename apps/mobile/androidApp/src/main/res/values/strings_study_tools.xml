@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mistake_save">Save as mistake</string>
+    <string name="mistake_save_detail">Keep an exercise to solve it again</string>
+    <string name="mistake_circle">Circle the exercise</string>
+    <string name="mistake_go">Save</string>
+    <string name="mistake_saved">Saved in Mistakes</string>
+    <string name="mistakes_title">Mistakes</string>
+    <string name="mistake_wrong">What went wrong</string>
+    <string name="mistake_solution">Solution</string>
+    <string name="study_page_empty">There is nothing on this page yet</string>
+    <string name="rounds_again">Solve again</string>
+    <string name="rounds_again_detail">Hides your answers and keeps them to compare</string>
+    <string name="rounds_circle">Circle your answers</string>
+    <string name="rounds_go">Start</string>
+    <string name="rounds_name">Round</string>
+    <string name="rounds_number">Round %1$d</string>
+    <string name="rounds_new">New round</string>
+    <string name="memory_write">Write from memory</string>
+    <string name="memory_write_detail">On a blank page, then compare with the note</string>
+    <string name="memory_compare">Compare</string>
+    <string name="memory_title">From memory: %1$s</string>
+    <string name="review_paper">Write</string>
+    <string name="review_paper_hint">Write your answer here</string>
+    <string name="review_paper_clear">Clear</string>
+    <string name="mistakes_of">Mistakes: %1$s</string>
+    <string name="study_panel_page">Remember this page</string>
+    <string name="study_panel_exercises">Exercises</string>
+    <string name="study_panel_review">Review now</string>
+    <plurals name="study_panel_due">
+        <item quantity="one">%1$d card to review</item>
+        <item quantity="other">%1$d cards to review</item>
+    </plurals>
+    <string name="circling_whole">Whole page</string>
+</resources>

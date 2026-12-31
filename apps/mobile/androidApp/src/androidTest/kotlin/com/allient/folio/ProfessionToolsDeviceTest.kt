@@ -199,9 +199,9 @@ class ProfessionToolsDeviceTest {
         val note = Notebook(title = "cards", pages = listOf(NotebookPage(blocks = listOf(cover))))
         val back = deserializeNotebook(serializeNotebook(note)).pages.single().blocks.single()
         assertEquals(review, back.review)
-        assertEquals(20_001, SpacedRepetition.decode(back.review)!!.due)
-        assertEquals(listOf<String>(), dueFlashcards(note, 20_000))
-        assertEquals(listOf("c1"), dueFlashcards(note, 20_001))
+        assertEquals(20_002, SpacedRepetition.decode(back.review)!!.due)
+        assertEquals(listOf<String>(), dueFlashcards(note, 20_001))
+        assertEquals(listOf("c1"), dueFlashcards(note, 20_002))
         assertNotEquals("", NotebookJson.page(note.pages.single()).substringAfter("\"review\":\"", ""))
     }
 }

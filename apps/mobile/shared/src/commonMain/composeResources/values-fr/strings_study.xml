@@ -111,4 +111,6 @@
         <item quantity="other">%1$d cartes à réviser</item>
     </plurals>
     <string name="study_notes_blank">Vos notes sont encore vides. Écrivez quelque chose, puis masquez-le.</string>
+    <string name="study_guide_mistake">Apprenez de vos erreurs</string>
+    <string name="study_guide_mistake_text">Dans une note, ouvrez Réviser et entourez un exercice raté. Folio vous le redemande jusqu’à ce que vous le sachiez.</string>
 </resources>

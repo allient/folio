@@ -22,21 +22,6 @@ class StudyScreenTest : WebPanelScreen() {
     @Before fun fresh() = instrumentation.runOnMainSync { study.markGuide(false); study.choose(StudyChoice()); study.update(null) }
     @After fun putBack() = instrumentation.runOnMainSync { study.markGuide(seen); study.choose(choice); study.update(run) }
 
-    private fun words(text: String): AccessibilityNodeInfo? {
-        fun find(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? = when {
-            node == null -> null
-            node.text?.toString() == text -> node
-            else -> (0 until node.childCount).firstNotNullOfOrNull { find(node.getChild(it)) }
-        }
-        node("today") // Empties the cache.
-        return find(instrumentation.uiAutomation.rootInActiveWindow)
-    }
-    private fun press(text: String) {
-        await(text) { words(text) != null }; Thread.sleep(400)
-        val at = bounds(requireNotNull(words(text))); val down = android.os.SystemClock.uptimeMillis()
-        touch(down, android.view.MotionEvent.ACTION_DOWN, at.exactCenterX(), at.exactCenterY()); touch(down, android.view.MotionEvent.ACTION_UP, at.exactCenterX(), at.exactCenterY())
-        Thread.sleep(500)
-    }
     private fun open(page: NotebookPage, block: () -> Unit) {
         val storage = NotebookStorage(context)
         storage.save(storage.load().filterNot { it.id == id } + Notebook(id = id, title = "Study probe", updatedAt = System.currentTimeMillis() + 100_000, pages = listOf(page)))
@@ -45,7 +30,7 @@ class StudyScreenTest : WebPanelScreen() {
 
     @Test fun theGuideShowsOnceAndACardStartsFromStudy() = open(NotebookPage(texts = listOf(InkText(text = "Paris", x = .2f, y = .2f, size = 30f)))) {
         await("the guide") { words("How it works") != null && words("Next") != null }
-        repeat(4) { press("Next") }
+        repeat(5) { press("Next") }
         press("Got it")
         await("Study") { node("study-review") != null }
         assertTrue(study.guideSeen)
@@ -82,5 +67,29 @@ class StudyScreenTest : WebPanelScreen() {
             val (known, all) = Regex("(\\d+) of (\\d+)").find(said)!!.destructured
             assertEquals("Undo takes the forgotten card back: $said", all, known)
         }
+    }
+
+    @Test fun anExamAsksOnlyItsCardsAndBringsThemForward() {
+        instrumentation.runOnMainSync { study.markGuide(true) }
+        val storage = NotebookStorage(context); val before = storage.loadLibrary(); val today = studyToday()
+        val folder = com.allient.folio.home.NoteFolder("$id-folder", "Exam probe", exam = today + 20)
+        fun page(vararg reviews: String) = NotebookPage(blocks = reviews.mapIndexed { i, review -> InkBlock(id = "$id-${reviews.size}-$i", kind = InkBlock.Cover, x = .5f, y = .2f + i * .2f, width = .4f, height = .06f, review = review) })
+        // Another note with a due card, which is not of this exam.
+        val inside = Notebook(id = id, title = "Study probe", folderId = folder.id, updatedAt = System.currentTimeMillis() + 100_000, pages = listOf(page("", "d=${today + 90};i=95;e=2500;r=5;l=0")))
+        val other = Notebook(id = "$id-other", title = "Other probe", pages = listOf(page("")))
+        try {
+            storage.save(storage.load().filterNot { it.id == id } + inside + other, before.copy(folders = before.folders + folder))
+            ActivityScenario.launch(MainActivity::class.java).use {
+                screen = it; tap("nav-today"); tap("segment-exams"); tap("exam-review-${folder.id}")
+                await("the review") { node("review-position") != null }
+                assertEquals("1 of 1", node("review-position")!!.text.toString())
+                tap("review-show"); press("Easy"); tap("review-done"); await("the exams") { node("exam-${folder.id}") != null }
+                assertEquals("nothing left to ask", null, node("exam-review-${folder.id}"))
+            }
+            val moved = beforeNewExams(listOf(inside, other), before.folders + folder.copy(exam = 0), before.folders + folder, today)
+            val day = SpacedRepetition.decode(moved[0].pages[0].blocks[1].review)!!.due
+            assertTrue("$day is before the exam", day in today + 1 until today + 20)
+            assertEquals("a new card stays new", "", moved[0].pages[0].blocks[0].review); assertEquals(other, moved[1])
+        } finally { storage.save(storage.load().filterNot { it.id == id || it.id == other.id }, before) }
     }
 }

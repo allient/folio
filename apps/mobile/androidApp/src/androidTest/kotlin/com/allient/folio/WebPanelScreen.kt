@@ -135,6 +135,22 @@ abstract class WebPanelScreen {
         else instrumentation.uiAutomation.run { serviceInfo = serviceInfo }
         return find(instrumentation.uiAutomation.rootInActiveWindow)
     }
+    /** A piece of text on the screen: what has no tag, as in a dialog. */
+    internal fun words(text: String): AccessibilityNodeInfo? {
+        fun find(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? = when {
+            node == null -> null
+            node.text?.toString() == text -> node
+            else -> (0 until node.childCount).firstNotNullOfOrNull { find(node.getChild(it)) }
+        }
+        node("today") // Empties the cache.
+        return find(instrumentation.uiAutomation.rootInActiveWindow)
+    }
+    internal fun press(text: String) {
+        await(text) { words(text) != null }; Thread.sleep(400)
+        val at = bounds(requireNotNull(words(text))); val down = android.os.SystemClock.uptimeMillis()
+        touch(down, android.view.MotionEvent.ACTION_DOWN, at.exactCenterX(), at.exactCenterY()); touch(down, android.view.MotionEvent.ACTION_UP, at.exactCenterX(), at.exactCenterY())
+        Thread.sleep(500)
+    }
     internal fun bounds(node: AccessibilityNodeInfo) = Rect().also(node::getBoundsInScreen)
     internal fun await(what: String, ready: () -> Boolean) {
         val deadline = SystemClock.uptimeMillis() + 15_000

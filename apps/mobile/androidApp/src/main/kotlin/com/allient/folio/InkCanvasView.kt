@@ -1,6 +1,9 @@
 package com.allient.folio
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import android.os.Build
 import android.graphics.Canvas
@@ -922,7 +925,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         return false
     }
     // ---- Group selection: a lasso that takes several texts, images, notes and ink at once ----
-    private var group: GroupMembers? = null
+    private var group: GroupMembers? by mutableStateOf(null)
     private var groupBase: GroupContent? = null
     /** The arrows that hold the group's shapes without being in it: they follow, as when one shape moves. */
     private var groupLinks: ShapeLinks? = null

@@ -1,5 +1,6 @@
 package com.allient.folio
 
+import com.allient.folio.home.examsOf
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
@@ -162,4 +163,16 @@ internal fun friendlyDate(time: Long, now: Long): String {
         .let { return it.replaceFirstChar { c -> c.titlecase(locale) } }
     val pattern = when { ago in 2..6 -> "EEEE"; day.year == today.year -> "dMMM"; else -> "dMMMy" }
     return day.format(java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, pattern), locale)).replaceFirstChar { it.titlecase(locale) }
+}
+
+/** [notebooks] with the cards of folders that got an exam, or were moved into one with an exam, brought forward, so none waits until after it. */
+internal fun beforeNewExams(notebooks: List<Notebook>, before: List<com.allient.folio.home.NoteFolder>, after: List<com.allient.folio.home.NoteFolder>, today: Int): List<Notebook> = notebooks.map { note ->
+    val exams = after.examsOf(note.folderId, today) - before.examsOf(note.folderId, today).toSet()
+    if (exams.isEmpty()) return@map note
+    fun moved(block: InkBlock): InkBlock {
+        val latest = exams.mapNotNull { SpacedRepetition.forNewExam(it, today, block.id) }.minOrNull() ?: return block
+        val review = SpacedRepetition.decode(block.review)?.takeIf { block.kind == InkBlock.Cover } ?: return block
+        return SpacedRepetition.broughtForward(review, latest).let { if (it == review) block else block.copy(review = SpacedRepetition.encode(it)) }
+    }
+    if (note.pages.none { page -> page.blocks.any { moved(it) !== it } }) note else note.copy(pages = note.pages.map { page -> page.copy(blocks = page.blocks.map(::moved)) })
 }

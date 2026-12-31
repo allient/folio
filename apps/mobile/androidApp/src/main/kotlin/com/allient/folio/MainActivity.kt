@@ -1,5 +1,7 @@
 package com.allient.folio
 
+import com.allient.folio.home.withSubfolders
+import com.allient.folio.home.examsOf
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.asImageBitmap
@@ -456,11 +458,14 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     val began = remember { run != null }
                     // Ending the session ends its review as well.
                     if (began && run == null) LaunchedEffect(Unit) { reviewing = null }
-                    ReviewScreen(if (reviewing.isNullOrEmpty()) notebooks.filter { it.id !in study.choice.leftOut } else notebooks, studyDay, reviewing?.takeIf { it.isNotEmpty() },
+                    ReviewScreen(notebooks.filter { it.id !in study.choice.leftOut || it.id == reviewing }.filter { note ->
+                        reviewing?.takeIf { it.startsWith(REVIEW_FOLDER) }?.let { note.folderId in repository.library.folders.withSubfolders(setOf(it.removePrefix(REVIEW_FOLDER))) } ?: true
+                    }, studyDay, reviewing?.takeIf { it.isNotEmpty() && !it.startsWith(REVIEW_FOLDER) },
                         onReview = { card, review -> repository.saveNotes(repository.notebooks.map { note -> if (note.id != card.notebookId) note else note.copy(pages = note.pages.map { page ->
                             if (page.id != card.pageId) page else page.copy(blocks = page.blocks.map { if (it.id == card.coverId) it.copy(review = review) else it }) }) }) },
                         onOpenPage = { card -> repository.markOpened(card.notebookId, card.pageId); openNotebookId = card.notebookId },
                         onClose = { reviewing = null },
+                        examsOf = { note -> repository.library.folders.examsOf(note.folderId, studyDay) },
                         doneLabel = run?.steps?.getOrNull(run.step + 1)?.let { studyStepName(it.kind) } ?: stringResource(R.string.editor_study_done),
                         onDone = { if (run != null) { study.update(run.next(System.currentTimeMillis())); openStep() } else reviewing = null },
                         inSession = run != null)
@@ -515,6 +520,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onOpen = ::openStudy,
                         cardPreview = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { CardPreview(it, studyDay, modifier) } },
                         reminder = reminder, choice = study.choice, onChoice = study::choose,
+                        onReviewFolder = { reviewing = REVIEW_FOLDER + it },
                         onMakeCards = { id -> study.makingCardsIn = id; repository.markOpened(id); openNotebookId = id }, guideSeen = study.guideSeen, onGuideSeen = { study.markGuide(true) })
                     val homeNotebooks = remember(notebooks, inkText, resources, studyDay) { notebooks.map { note -> com.allient.folio.home.HomeNotebook(
                             note.id, note.title, note.pages.size, note.folderId, note.favorite, note.openedAt, note.updatedAt,
@@ -601,7 +607,12 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         appVersion = appVersion,
                         onBackAction = { homeBack = it },
                         settings = repository.library,
-                        onSettingsChange = repository::updateLibrary,
+                        onSettingsChange = { settings ->
+                            val before = repository.library.folders
+                            repository.updateLibrary(settings)
+                            // A new exam brings its cards forward, so none waits until after it.
+                            if (settings.folders != before) beforeNewExams(repository.notebooks, before, settings.folders, studyDay).let { if (it != repository.notebooks) repository.saveNotes(it) }
+                        },
                         isSaving = repository.isSaving,
                         onImport = { importDocument.launch(arrayOf("*/*")) },
                         onOpen = { id ->
@@ -832,3 +843,6 @@ private object LocalFolder : ActivityResultContracts.OpenDocumentTree() {
 
 /** True once this process has shown the opening animation. */
 private var openingAnimationShown = false
+
+/** Before the id of a folder whose cards are asked, where otherwise the id of a notebook stands. */
+private const val REVIEW_FOLDER = "folder:"

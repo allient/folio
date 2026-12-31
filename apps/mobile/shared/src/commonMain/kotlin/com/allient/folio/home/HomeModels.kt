@@ -194,3 +194,14 @@ internal val HomeHairline: Color get() = com.allient.folio.FolioColors.Hairline
 internal val HomeBackground: Color get() = com.allient.folio.FolioColors.Background
 internal val HomeSidebarBackground: Color get() = com.allient.folio.FolioColors.Sidebar
 internal val HomeDanger: Color get() = com.allient.folio.FolioColors.Danger
+
+/** The exams of folder [id] and of those it is in, on [today] or later (days since 1970-01-01). */
+fun List<NoteFolder>.examsOf(id: String?, today: Int): List<Int> {
+    val byId = associateBy { it.id }; val seen = mutableSetOf<String>(); val exams = mutableSetOf<Int>()
+    var folder = id?.let(byId::get)
+    while (folder != null && seen.add(folder.id)) {
+        if (folder.deletedAt == 0L && folder.exam > 0 && folder.exam >= today) exams += folder.exam
+        folder = parentOf(folder)?.let(byId::get)
+    }
+    return exams.sorted()
+}

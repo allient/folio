@@ -24,11 +24,12 @@ private val Pages = listOf(
     Res.string.study_guide_make to Res.string.study_make_cards,
     Res.string.study_guide_review to Res.string.study_guide_review_text,
     Res.string.study_guide_return to Res.string.study_guide_return_text,
+    Res.string.study_guide_mistake to Res.string.study_guide_mistake_text,
     Res.string.study_guide_list to Res.string.study_guide_list_text,
     Res.string.study_guide_exam to Res.string.study_guide_exam_text,
 )
 
-/** How Study works: make a card, review it, when it comes back, a timed session, an exam. */
+/** How Study works: make a card, review it, when it comes back, mistakes, a timed session, an exam. */
 @Composable
 fun StudyGuide(onDismiss: () -> Unit) = Guide("study-guide", Pages, onDismiss) { page, here -> GuideArt(page, here) }
 
@@ -80,7 +81,17 @@ private fun GuideArt(page: Int, here: Boolean) {
                 }
             }
         }
-        3 -> Surface(Modifier.width(252.dp), shape = RoundedCornerShape(18.dp), color = FolioColors.Surface, shadowElevation = 4.dp) {
+        // An exercise that went wrong, solved the next time.
+        3 -> Surface(Modifier.size(230.dp, 158.dp), shape = RoundedCornerShape(12.dp), color = FolioColors.Page, shadowElevation = 6.dp) {
+            Box(Modifier.padding(22.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(13.dp)) { Written(110.dp, 9.dp); Written(150.dp); Written(128.dp); Written(142.dp); Written(90.dp) }
+                val solved = done.value > .55f
+                Box(Modifier.align(Alignment.BottomEnd).size(48.dp).graphicsLayer { val s = if (solved) 1f else .86f; scaleX = s; scaleY = s }.background(if (solved) FolioColors.SageStrong else FolioColors.Danger, CircleShape), contentAlignment = Alignment.Center) {
+                    LucideGlyph(if (solved) FolioIcons.Check else FolioIcons.Close, Modifier.size(24.dp), FolioColors.OnAccent)
+                }
+            }
+        }
+        4 -> Surface(Modifier.width(252.dp), shape = RoundedCornerShape(18.dp), color = FolioColors.Surface, shadowElevation = 4.dp) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 listOf(FolioIcons.Flashcards to 96.dp, FolioIcons.Book to 124.dp).forEach { (icon, width) ->
                     Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {

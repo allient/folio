@@ -105,4 +105,6 @@
         <item quantity="other">%1$d cards to review</item>
     </plurals>
     <string name="study_notes_blank">Your notes are still empty. Write something first, then cover it.</string>
+    <string name="study_guide_mistake">Learn from your mistakes</string>
+    <string name="study_guide_mistake_text">In a note, open Study and circle an exercise you got wrong. Folio asks you for it again until you know it.</string>
 </resources>
