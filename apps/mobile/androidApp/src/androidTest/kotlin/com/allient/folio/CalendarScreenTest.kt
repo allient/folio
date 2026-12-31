@@ -29,6 +29,7 @@ import com.allient.folio.home.HomePreferences
 import com.allient.folio.home.LibrarySettings
 import com.allient.folio.home.NoteFolder
 import com.allient.folio.home.NotebookHome
+import com.allient.folio.home.OutsideHost
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -53,6 +54,9 @@ class CalendarScreenTest {
     private var worked by mutableStateOf(mapOf<Int, List<DayNote>>())
     private var read by mutableStateOf(mapOf<Int, List<DayBook>>())
     private var memo by mutableStateOf(false)
+    private var outside by mutableStateOf<OutsideHost?>(null)
+    private var exams by mutableStateOf(mapOf("f" to today + 9))
+    private var shown: Pair<String, Boolean>? = null
 
     private fun find(test: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
         fun look(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? = if (node == null || test(node)) node else (0 until node.childCount).firstNotNullOfOrNull { look(node.getChild(it)) }
@@ -90,14 +94,14 @@ class CalendarScreenTest {
             val preferences = HomePreferences(profession = "other")
             FolioTheme(preferences, dark) { Box(Modifier.fillMaxSize().background(FolioColors.Background).semantics { testTagsAsResourceId = true }, contentAlignment = Alignment.Center) {
                 Box(width?.let { Modifier.size(it.dp, 720.dp) } ?: Modifier.fillMaxSize()) {
-                    NotebookHome(notebooks = emptyList(), settings = LibrarySettings(folders = listOf(NoteFolder(id = "f", name = "Biology", exam = today + 9))), isSaving = false, onSettingsChange = {}, onImport = {},
+                    NotebookHome(notebooks = emptyList(), settings = LibrarySettings(folders = listOf(NoteFolder(id = "f", name = "Biology", exam = exams["f"] ?: 0))), isSaving = false, onSettingsChange = { all -> exams = all.folders.associate { it.id to it.exam } }, onImport = {},
                         onOpen = {}, onCreate = { _, _, _, _, _, _, _, _ -> }, onTrash = { _, _ -> }, onFavorite = {}, onMove = { _, _ -> }, thumbnail = { _, _ -> }, onRename = { _, _ -> }, onCopy = {}, onExport = { _, _ -> },
                         preferences = preferences, calendar = CalendarHost(today, events(), CalendarNotes.pages(notes), words,
                             onSave = { notes = CalendarNotes.save(notes, it, ::title) }, onDelete = { notes = CalendarNotes.delete(notes, it) },
                             onWrite = { day -> CalendarNotes.openDay(notes, day, ::title).let { (all, _, page) -> notes = all; opened = page } }, onOpenPage = { opened = it.pageId },
                             pagePreview = { page, modifier -> notes.firstOrNull { it.id == page.notebookId }?.pages?.firstOrNull { it.id == page.pageId }?.let { NotebookPageThumbnail(it, modifier, bordered = false) } },
                             asked = asked, onAskedShown = { asked = null }, notes = worked, books = read, onOpenBook = { book = it }, clock = { "4:05 PM" },
-                            memo = if (memo) { day, modifier -> Box(modifier.background(FolioColors.Surface).semantics { contentDescription = "memo of $day" }) } else null))
+                            memo = if (memo) { day, modifier -> Box(modifier.background(FolioColors.Surface).semantics { contentDescription = "memo of $day" }) } else null, outside = outside))
                 }
             } }
         } }
@@ -152,6 +156,45 @@ class CalendarScreenTest {
             tap("calendar-day-$today"); worked = emptyMap()
             tap("calendar-book-b"); await("the book") { book == "b" }
             width = 400; await("a phone opens the page instead") { tag("calendar-write") != null && find { it.contentDescription?.toString() == "memo of $today" } == null }
+        }
+    }
+
+    /** A calendar from outside: one event all day, one at an hour. */
+    private fun outsideHost(blocked: Boolean = false): OutsideHost {
+        val school = OutsideCalendar("a/1", "University", 0xFF7A4FC9.toInt()); val far = OutsideCalendar("device/1", "Personal", 0xFFDF7D00.toInt(), shown = false)
+        return OutsideHost(mapOf(today to listOf(OutsideLine(OutsideEvent("a/1", "Holiday", "", true, today.toLong(), today + 1L), -1, -1), OutsideLine(OutsideEvent("a/1", "Final exam", "Main hall", false, 0, 1), 14 * 60, 16 * 60))),
+            device = true, deviceCalendars = listOf(far), blocked = blocked, accounts = listOf(CalendarAccount("a", "me@example.com", listOf(school), 1)), reading = false,
+            onDevice = {}, onOpenSettings = {}, onShow = { id, on -> shown = id to on }, onAdd = { _, _, _, done -> done(CalendarProblem.Password) }, onRemove = {}, onRefresh = {}, onSeen = {}, visit = 0)
+    }
+    private fun tapText(words: String) = tap(words) { text(words) }
+
+    @Test fun anEventFromOutsideIsShownAndMakesAnExamDay() {
+        notes = CalendarNotes.save(emptyList(), CalendarEvent(id = "e", day = today, title = "Dentist", minute = 9 * 60), ::title); outside = outsideHost()
+        calendar {
+            assertTrue(tag("calendar-day-$today")!!.contentDescription.contains("Holiday, Dentist, Final exam"))
+            tap("segment-day"); tapText("Final exam")
+            await("its window") { text("Main hall") != null && text("University") != null }
+            assertNull("it cannot be changed", text("Delete"))
+            tapText("Exam day of"); tapText("Biology")
+            await("the exam moved to this day") { exams["f"] == today }
+            tap("the close button") { find { it.contentDescription?.toString() == "Close" } }
+            await("the exam on the day") { text("Exam: Biology") != null }
+        }
+        assertEquals("nothing of it is written into the notes", listOf("Dentist"), events().map { it.title })
+    }
+
+    @Test fun theCalendarsAreChosenAndARefusedPasswordSaysSo() {
+        outside = outsideHost()
+        calendar {
+            tap("home-calendar-calendars"); tapText("Personal")
+            await("the calendar is shown") { shown == "device/1" to true }
+            tapText("Add an account")
+            await("the fields") { find { it.isPassword } != null }
+            fun fill(words: String, node: () -> AccessibilityNodeInfo?) = node()!!.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, words) })
+            fill("me@example.com") { find { it.isEditable && !it.isPassword } }; fill("secret") { find { it.isPassword } }
+            await("it can connect") { text("Connect")?.let { node -> generateSequence(node) { it.parent }.first { it.isClickable }.isEnabled } == true }
+            tapText("Connect")
+            await("why not") { find { it.text?.startsWith("The user name or the password was not accepted") == true } != null }
         }
     }
 

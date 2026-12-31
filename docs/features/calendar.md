@@ -12,7 +12,18 @@ The **Calendar** tab shows a year, a month, a week or a day. In the month, a day
 - In a notebook, **Tools → Calendar** puts the open page on a day. The page stays where it is, and the day links to it. A copy of the page or the note is on no day.
 - The exam day of a folder (**Study**) shows too.
 
-There is no account and no exchange with other calendars.
+- The button beside the arrows opens **Calendars**: calendars from outside Folio, shown on their days with a point in their own colour.
+
+## Calendars from outside
+
+Folio shows these calendars and never changes them: there is no way to add, move or delete an event of theirs, and Folio's own events are not sent to them.
+
+- **On this device**: the calendars Android already keeps, from Google and any other account that syncs with Android. It needs the calendar permission, asked for when this is turned on.
+- **Add an account**: a CalDAV account. Namecheap Private Email, iCloud and Fastmail need only the user name and a password; **Other (CalDAV)** also needs the server's address, for Nextcloud and most others. Many providers want an app password made in their settings. Google takes no password for CalDAV: use **On this device** for it, and for any other calendar Android syncs.
+- Each calendar can be hidden. An account is read when the calendar opens, if the last time was more than 15 minutes ago, or with **Refresh**; what was read last stays visible offline. Three months back and a year ahead are read.
+- A tap on such an event shows its time, place and calendar.
+
+**Exam day of** in an event, Folio's or from outside, makes its day the exam day of a folder, and **Study** prepares for it. It copies the day once: if the event moves later, choose it again.
 
 ## Reminders
 
@@ -28,6 +39,11 @@ A reminder of an all-day event counts from 9:00. Folio asks to show notification
 - `DayWork.kt` (shared) decides what counts as work on a note: a page written on, added or given another paper; not opening, naming or moving it. `NoteEdits.kt` (Android) notes it with every save, at most once a minute for a page, in `note-edits.db`: day, note, page and times, never a title or anything written. It stays on the device. Books come from `ReadingStatistics`, which keeps the time read by day.
 - `DayMemo.kt` (Android) is the memo. A day gets its page with the first stroke, never by being looked at.
 
+- `OutsideCalendars.kt` (Android) keeps the accounts, what was last read and which calendars are hidden in `noBackupFilesDir/calendars`: never in the notes, a backup or the sync folder. The password is encrypted with a key of the Android KeyStore. Addresses, names and server errors are never logged or reported.
+- `CalDav.kt` finds the calendars from the server's address and reads their events, with PROPFIND and REPORT only. The password goes only over https and only to that server or another one of the same domain; a refused password is not tried again by itself. Answers are limited in size, and a document type in one is refused.
+- `ICalendar.kt` reads the events: time zones (also Outlook's names), repeats (`lib-recur`), dates taken out, moved or cancelled. What cannot be read is left out, one event at a time. `OutsideEvents.kt` (shared) puts them on days.
+- To try it without an account: run a CalDAV server on the computer (`uvx radicale`), `adb reverse tcp:5232 tcp:5232`, and add `http://localhost:5232` in a debug build, the only one that takes an address without https. `FOLIO_CALDAV="http://localhost:5232 user password"` makes `CalDavTest` use it too.
+
 ## Limits
 
 - Notes from before this, or changed on another device, show on the day they were made and the day of their last change only. The list of edits is not in backups.
@@ -36,4 +52,4 @@ A reminder of an all-day event counts from 9:00. Folio asks to show notification
 - A `.folio` file of a calendar brings its events and reminders with it, also when somebody else made it.
 - The iPad has no calendar tab yet. It keeps the days and events of the notes it saves, and a copy made there is on no day.
 
-Tests: `CalendarDaysTest`, `DayWorkTest`, `HomeTabTest` (shared), `CalendarScreenTest`, `NoteEditsTest`, `CalendarRemindersTest`, `PageJsonTest`, `NotebookJsonReaderTest` (device).
+Tests: `ICalendarTest`, `CalDavTest` (`:androidApp:testDebugUnitTest`), `CalendarDaysTest`, `DayWorkTest`, `OutsideDaysTest`, `HomeTabTest` (shared), `CalendarScreenTest`, `NoteEditsTest`, `CalendarRemindersTest`, `PageJsonTest`, `NotebookJsonReaderTest` (device).

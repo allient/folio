@@ -36,8 +36,8 @@ without the day uses its last one. Reminders use an inexact alarm, so no new per
 - [x] T6 S9: edits noted on the device (`note-edits.db`, not in backups), read with the days notes know themselves (inline)
 - [x] T7 S9-S10: the day's notes and books, and the memo beside them (inline)
 - [x] T8 S12: pages of each note; month without a row of tabs on a tablet, so the memo is taller (inline)
-- [ ] T9 S13-S14: calendars from outside, read only (inline)
-- [ ] T10 S15: an event as an exam day (inline)
+- [x] T9 S13-S14: calendars from outside, read only (inline)
+- [x] T10 S15: an event as an exam day (inline)
 
 ## Log
 
@@ -55,3 +55,4 @@ without the day uses its last one. Reminders use an inexact alarm, so no new per
 - BOOX Calendar: month on top; below it, left, tabs "Today's Notes" and "Today's Read" (title and the time of the last change), right, "Memo" with pen, eraser, delete and pages. No screen in between to write. Folio kept reading time by day already (`ReadingStatistics`); edits were not kept.
 - Tried on the tablet emulator, upright and sideways: a stroke in a notebook, a book read for a moment and a memo all show on their day; eraser, undo and the whole page work. An old note's last change is noted when a newer one replaces it, or it vanished from its day.
 - L5 (2026-12-31) "remebr use argent to test boox app and imporve /frontend-design ux experience use argent to test folio cmalendar. also I want on calnedar be able to see docuetn and pges I have edited before.. also add caldiv supprt as requested https://github.com/allient/folio/issues/52 i use namechip custom email i woul liek to have her emy calendar too ... so this can be good integrated woith study so users can schedulke they test or exams ... for people that work cladv and maybe google outlook or other calendar if possible... so they can schedule better palces to write and read..."
+- T9, T10 (2026-12-31): read only is an assumption, not asked for or refused by the user. Tried in the app against a local Radicale server (account added, wrong password, weekly class, exam) and a local Android calendar; the minified build reached Namecheap's server and said that a made-up password was refused. No real Namecheap, iCloud, Fastmail or Google account was tried. ML Kit still downloads its models with OkHttp 4.12.

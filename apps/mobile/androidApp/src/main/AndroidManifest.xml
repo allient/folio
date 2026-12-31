@@ -20,6 +20,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- The daily study reminder and the calendar's. Asked for only when one is turned on. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Asked only when the person turns on "Calendars on this device": Folio shows their events and changes none. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Voice notes are optional: don't hide Folio on Play from tablets without a microphone. -->
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- An invisible activity of the paper scanner is portrait only, which Google Play reads as needing a portrait screen. -->

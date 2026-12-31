@@ -29,7 +29,7 @@ const updated = 'December 30, 2026';
 				<p><strong>Your choice:</strong> turn it off any time in <em>Preferences › Privacy › Share anonymous usage statistics</em>. In the European Economic Area, the United Kingdom and Switzerland, Folio asks first and sends nothing unless you allow it. Google processes this data as described in <a href="https://policies.google.com/privacy">Google's privacy policy</a> and <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from apps</a>. Analytics data is kept for 14 months.</p>
 				<h2>Crash reports (Firebase Crashlytics)</h2>
 				<p>When Folio crashes or hits a serious error, it sends a crash report through Firebase Crashlytics: the error and the code location, the kind of screen you were on (library, notebook, canvas, reader or live board) and whether Folio shared the screen with another app, app version, device model, Android version, free memory and disk space, and the same anonymous app instance ID. Crash reports never include your notes, books, titles or file names. The same switch in <em>Preferences › Privacy</em> turns crash reports off, and in the EEA, UK and Switzerland they are sent only after you allow it. Crash reports are kept for 90 days.</p>
-				<p>Apart from these statistics, crash reports, live boards, the web panel, the update check, the scanner, and the model and font downloads below, Folio works fully offline. It has no advertising and no account. Text recognition (OCR), handwriting to text and the detection of the converted text's language run on the device; the first time you convert handwriting in a language, Folio downloads that language model from Google.</p>
+				<p>Apart from these statistics, crash reports, live boards, the web panel, calendar accounts you add, the update check, the scanner, and the model and font downloads below, Folio works fully offline. It has no advertising and no account. Text recognition (OCR), handwriting to text and the detection of the converted text's language run on the device; the first time you convert handwriting in a language, Folio downloads that language model from Google.</p>
 
 				<h2>Recordings as text and reading aloud</h2>
 				<p>When you ask Folio to write out a recording, the speech is recognized on your device by Google's on-device speech service (ML Kit). The recording and its text are not sent to us or to Google. The first time you use a language, its speech model is downloaded from Google. Books are read aloud only with voices installed on your device that work offline, so their text is not sent anywhere.</p>
@@ -46,6 +46,7 @@ const updated = 'December 30, 2026';
 				<ul>
 					<li><strong>Microphone</strong> (optional): used only when you record a voice note. The recording is saved inside the notebook on your device. You can deny this permission and use the rest of the app.</li>
 					<li><strong>Notifications</strong> (optional, Android 13 and later): asked for only when you turn on the daily study reminder or a reminder of the calendar. Events of the calendar stay on your device like your notes. While a backup you started is being made, Folio also shows a notification.</li>
+					<li><strong>Calendar</strong> (optional): asked for only when you turn on <em>Show the calendars of this device</em>. Folio reads the events Android keeps to show them in its calendar, changes none and sends them nowhere.</li>
 				</ul>
 
 				<h2>Files you choose</h2>
@@ -58,6 +59,9 @@ const updated = 'December 30, 2026';
 
 				<h2>Check spelling</h2>
 				<p>When you use <em>Check spelling</em>, Folio reads the handwriting on your device and gives the words of the page to the spell checker set in Android, usually part of your keyboard, whose own policy applies.</p>
+
+				<h2>Calendar accounts</h2>
+				<p>If you add a calendar account, Folio connects straight to the server you choose, over an encrypted connection, to read your calendars. It receives your user name and password and, as with any connection, your IP address; its own policy applies. The password, encrypted, and the events that were read stay on your device, outside backups, until you remove the account. We receive none of it.</p>
 
 				<h2>App lock</h2>
 				<p>If you turn on <em>Lock Folio</em>, Android checks your fingerprint, face, PIN, pattern or password. Folio only learns whether the check succeeded.</p>

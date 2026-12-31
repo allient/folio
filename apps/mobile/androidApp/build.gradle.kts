@@ -25,6 +25,12 @@ kotlin {
 }
 dependencies {
     implementation(project(":link"))
+    // Calendars from outside (CalDAV): Android's own client cannot send PROPFIND. An older one is there anyway, through other libraries.
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // The dates of a repeating event (RFC 5545).
+    implementation("org.dmfs:lib-recur:0.17.1")
+    testImplementation(libs.kotlin.testJunit)
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // Handwriting to text (lasso → Convert to text). Language models download on first use.
     implementation("com.google.mlkit:digital-ink-recognition:19.0.0")

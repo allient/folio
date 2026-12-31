@@ -53,7 +53,11 @@ import com.allient.folio.CalendarEvent
 import com.allient.folio.CalendarNotes
 import com.allient.folio.DayBook
 import com.allient.folio.DayNote
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.MapPin
 import com.allient.folio.DayPage
+import com.allient.folio.OutsideCalendar
+import com.allient.folio.OutsideLine
 import com.allient.folio.FolioColors
 import com.allient.folio.FolioIcons
 import com.allient.folio.LucideGlyph
@@ -106,31 +110,42 @@ class CalendarHost(
     val clock: (Long) -> String = { "" },
     /** The day's page to write on in place, or null where that is not possible: then it opens. Used only with enough room. */
     val memo: (@Composable (day: Int, Modifier) -> Unit)? = null,
+    /** Calendars from outside Folio, or null where there are none to be had. */
+    val outside: OutsideHost? = null,
 )
 
 private enum class CalendarView(val id: String) { Year("year"), Month("month"), Week("week"), Day("day") }
 
-/** An event or the exam of a folder on one day. */
-private class DayLine(val title: String, val event: CalendarEvent?)
+/** An event, one of another calendar ([outside]) or the exam of a folder on one day. */
+private class DayLine(val title: String, val event: CalendarEvent?, val outside: OutsideLine? = null, val calendar: OutsideCalendar? = null, val onOpen: (() -> Unit)? = null) {
+    val minute get() = event?.minute ?: outside?.minute ?: -1
+}
 
 /**
  * The calendar: a year, a month, a week or a day. The first three say what is on each day and whether something is written
  * there, and a tap goes closer; the day is where things are written, on a page like any other of a notebook.
  */
 @Composable
-internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, bottomSpace: Dp) {
+internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, bottomSpace: Dp, onExam: (folder: String, day: Int) -> Unit = { _, _ -> }) {
     var viewId by rememberSaveable { mutableStateOf(CalendarView.Month.id) }
     var day by rememberSaveable { mutableStateOf(host.today) }
     // An event being made ("new") or changed (its id).
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var choosing by rememberSaveable { mutableStateOf(false) }
+    var calendars by rememberSaveable { mutableStateOf(false) }
+    var looking by remember { mutableStateOf<DayLine?>(null) }
+    host.outside?.let { LaunchedEffect(it.visit) { it.onSeen() } }
     val view = CalendarView.entries.first { it.id == viewId }
     LaunchedEffect(host.asked) { host.asked?.let { day = it; viewId = CalendarView.Day.id; host.onAskedShown() } }
     val words = host.words
     val date = CalendarDays.date(day)
     val exams = remember(folders) { folders.filter { it.exam > 0 && it.deletedAt == 0L } }
     val examName: @Composable (NoteFolder) -> String = { stringResource(Res.string.calendar_exam, it.name) }
-    val linesOf: @Composable (Int) -> List<DayLine> = { on -> exams.filter { it.exam == on }.map { DayLine(examName(it), null) } + remember(host.events, on) { CalendarNotes.on(host.events, on) }.map { DayLine(it.title, it) } }
+    val linesOf: @Composable (Int) -> List<DayLine> = { on -> exams.filter { it.exam == on }.map { DayLine(examName(it), null) } + remember(host.events, on, host.outside) {
+        val outside = host.outside?.days?.get(on).orEmpty().map { line -> val calendar = host.outside?.calendar(line.event.calendar); DayLine(line.event.title.ifBlank { calendar?.name.orEmpty() }, null, line, calendar) }
+        val mine = CalendarNotes.on(host.events, on).map { DayLine(it.title, it) }
+        if (outside.isEmpty()) mine else (mine + outside.map { DayLine(it.title, null, it.outside, it.calendar) { looking = it } }).sortedBy { it.minute }
+    } }
     fun move(by: Int) {
         val to = when (view) { CalendarView.Year -> CalendarDays.plusMonths(day, by * 12); CalendarView.Month -> CalendarDays.plusMonths(day, by); CalendarView.Week -> day + by * 7; CalendarView.Day -> day + by }
         if (to in CalendarDays.RANGE) day = to
@@ -173,6 +188,7 @@ internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, botto
                         CalendarView.Day -> day == host.today
                     }
                     if (!here) TextButton({ day = host.today }, Modifier.heightIn(min = 48.dp).testTag("calendar-today")) { Text(stringResource(Res.string.calendar_today)) }
+                    if (host.outside != null) HomeIconButton(Symbol.Gear, stringResource(Res.string.calendars_title), false, { calendars = true }, tag = "calendar-calendars")
                     HomeIconButton(Symbol.ChevronLeft, stringResource(Res.string.calendar_previous), false, { move(-1) }, tag = "calendar-previous")
                     HomeIconButton(Symbol.ChevronRight, stringResource(Res.string.calendar_next), false, { move(1) }, tag = "calendar-next")
                 }
@@ -197,10 +213,12 @@ internal fun CalendarScreen(host: CalendarHost, folders: List<NoteFolder>, botto
             HomeSymbol(Symbol.Plus, Modifier.size(24.dp), tint = LocalContentColor.current)
         }
     }
+    host.outside?.let { if (calendars) OutsideCalendarsWindow(it, host.clock) { calendars = false } }
+    looking?.let { line -> OutsideWindow(line, day, words, { ExamSetting(folders, day, words, onExam) }) { looking = null } }
     if (choosing) DayPicker(day, { choosing = false }) { open(it, view); choosing = false }
     editing?.let { id ->
         val event = host.events.firstOrNull { it.id == id }
-        if (event != null || id == "new") EventDialog(event, day, words, onDismiss = { editing = null }, onDelete = { host.onDelete(it); editing = null }) { host.onSave(it); editing = null }
+        if (event != null || id == "new") EventDialog(event, day, words, { ExamSetting(folders, it, words, onExam) }, onDismiss = { editing = null }, onDelete = { host.onDelete(it); editing = null }) { host.onSave(it); editing = null }
         else LaunchedEffect(id) { editing = null }
     }
 }
@@ -343,7 +361,7 @@ private fun MonthView(host: CalendarHost, day: Int, pad: Dp, bottomSpace: Dp, in
 private fun MonthGrid(host: CalendarHost, chosen: Int, weeks: List<List<Int>>, cell: Dp, titles: Boolean, linesOf: @Composable (Int) -> List<DayLine>, onDay: (Int) -> Unit) {
     val style = LocalHomeStyle.current
     val date = CalendarDays.date(chosen)
-    val shown = ((cell - 38.dp) / 20.dp).toInt().coerceAtLeast(2)
+    val shown = ((cell - 36.dp) / 18.dp).toInt().coerceAtLeast(1)
     WeekdayRow(host.words)
     Column(Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(FolioColors.Surface)) {
         weeks.forEachIndexed { index, week ->
@@ -364,17 +382,21 @@ private fun MonthGrid(host: CalendarHost, chosen: Int, weeks: List<List<Int>>, c
                                 Spacer(Modifier.weight(1f))
                                 WorkSign(work, true, outside)
                             }
-                            // One line too many says how many are left instead, beside the last one that fits.
-                            val fits = if (lines.size > shown) shown - 1 else lines.size
-                            lines.take(fits).forEach { Chip(it, outside) }
-                            if (lines.size > fits) Text("+${lines.size - fits}", Modifier.padding(start = 5.dp), fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = FolioColors.Muted)
+                            // What does not fit is counted beside the last line that does.
+                            lines.take(shown).forEachIndexed { at, line ->
+                                val more = if (at == shown - 1) lines.size - shown else 0
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(Modifier.weight(1f)) { Chip(line, outside) }
+                                    if (more > 0) Text("+$more", Modifier.padding(start = 2.dp, end = 3.dp, bottom = 2.dp), fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = FolioColors.Muted)
+                                }
+                            }
                         } else {
                             DayNumber(day, day == host.today, outside, 28.dp)
                             if (!written) WorkSign(work, false, outside)
                             // Titles would be cut here: a point for each thing, up to three. The chosen day says them below.
                             Column(Modifier.padding(top = 2.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 if (written) PenLine()
-                                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(minOf(lines.size, 3)) { Box(Modifier.size(5.dp).background(if (outside) FolioColors.Muted.copy(alpha = .5f) else style.accent, CircleShape)) } }
+                                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(minOf(lines.size, 3)) { lines[it].let { line -> if (line.outside != null) CalendarDot(line.calendar, 5, outside) else Box(Modifier.size(5.dp).background(if (outside) FolioColors.Muted.copy(alpha = .5f) else style.accent, CircleShape)) } } }
                             }
                         }
                     }
@@ -385,7 +407,11 @@ private fun MonthGrid(host: CalendarHost, chosen: Int, weeks: List<List<Int>>, c
 }
 
 @Composable
-private fun Chip(line: DayLine, faint: Boolean) = Text(line.title, Modifier.padding(bottom = 2.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(LocalHomeStyle.current.soft.copy(alpha = if (faint) .5f else 1f)).padding(horizontal = 5.dp, vertical = 1.dp),
+private fun Chip(line: DayLine, faint: Boolean) = if (line.outside != null) Row(Modifier.padding(start = 3.dp, bottom = 2.dp).fillMaxWidth().height(18.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Its calendar's colour in a point, and no ground: what is Folio's own stands out.
+    CalendarDot(line.calendar, 6, faint)
+    Text(line.title, Modifier.padding(start = 4.dp), fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = FolioColors.Ink.copy(alpha = if (faint) .5f else .85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+} else Text(line.title, Modifier.padding(bottom = 2.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(LocalHomeStyle.current.soft.copy(alpha = if (faint) .5f else 1f)).padding(horizontal = 5.dp, vertical = 1.dp),
     fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = LocalHomeStyle.current.title.copy(alpha = if (faint) .6f else 1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 /** The chosen day beside or under its month: what is on it and its page, small. */
@@ -421,7 +447,7 @@ private fun DayList(host: CalendarHost, day: Int, lines: List<DayLine>, onEvent:
     val count = lines.size + pages.size
     val notes = host.notes[day].orEmpty(); val books = host.books[day].orEmpty()
     if (count == 0 && notes.isEmpty() && books.isEmpty() && !host.written(day)) Text(stringResource(Res.string.calendar_nothing), Modifier.padding(top = 4.dp, bottom = 10.dp), fontSize = 15.sp, lineHeight = 21.sp, color = FolioColors.Muted)
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         lines.forEachIndexed { index, line -> EventRow(host, index, line, grouped(index, count), onEvent) }
         pages.forEachIndexed { index, page ->
             Row(Modifier.fillMaxWidth().clip(grouped(lines.size + index, count)).background(FolioColors.Surface).clickable(role = Role.Button) { host.onOpenPage(page) }.padding(12.dp).testTag("calendar-page-${page.pageId}"), verticalAlignment = Alignment.CenterVertically) {
@@ -499,7 +525,7 @@ private fun WeekView(host: CalendarHost, start: Int, pad: Dp, bottomSpace: Dp, l
     val preview: @Composable (Int, Modifier) -> Unit = { day, modifier ->
         host.pages[day].orEmpty().firstOrNull { it.written || !it.own }?.let { host.pagePreview(it, modifier.clip(RoundedCornerShape(6.dp)).border(1.dp, FolioColors.Hairline, RoundedCornerShape(6.dp))) }
     }
-    val time: @Composable (DayLine) -> Unit = { line -> line.event?.takeIf { !it.allDay }?.let { Text(host.words.time(it.minute), fontSize = 12.sp, lineHeight = 16.sp, color = FolioColors.Muted) } }
+    val time: @Composable (DayLine) -> Unit = { line -> line.minute.takeIf { it >= 0 }?.let { Text(host.words.time(it), fontSize = 12.sp, lineHeight = 16.sp, color = FolioColors.Muted) } }
     if (maxWidth >= 840.dp) Row(Modifier.fillMaxSize().padding(start = pad, end = pad, top = 4.dp, bottom = bottomSpace), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         days.forEach { day ->
             val lines = linesOf(day); val label = dayLabel(host, day, lines, host.written(day))
@@ -522,7 +548,7 @@ private fun WeekView(host: CalendarHost, start: Int, pad: Dp, bottomSpace: Dp, l
                     DayNumber(day, day == host.today, false, 36.dp)
                 }
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp).align(Alignment.CenterVertically), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    lines.forEach { line -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { if (line.event?.allDay == false) Box(Modifier.width(66.dp)) { time(line) }; Text(line.title, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
+                    lines.forEach { line -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { if (line.minute >= 0) Box(Modifier.width(66.dp)) { time(line) }; Text(line.title, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
                 }
                 preview(day, Modifier.width(56.dp).aspectRatio(.625f))
             }
@@ -560,10 +586,11 @@ private fun DayView(host: CalendarHost, day: Int, lines: List<DayLine>, wide: Bo
 @Composable
 private fun EventRow(host: CalendarHost, index: Int, line: DayLine, shape: RoundedCornerShape, onEvent: (CalendarEvent) -> Unit) {
     val event = line.event
-    Row(Modifier.fillMaxWidth().clip(shape).background(FolioColors.Surface).then(if (event != null) Modifier.clickable(role = Role.Button) { onEvent(event) } else Modifier).heightIn(min = 64.dp).padding(start = 18.dp, end = 4.dp).testTag("calendar-event-$index"), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(shape).background(FolioColors.Surface).then(if (event != null) Modifier.clickable(role = Role.Button) { onEvent(event) } else line.onOpen?.let { Modifier.clickable(role = Role.Button, onClick = it) } ?: Modifier).heightIn(min = 64.dp).padding(start = 18.dp, end = 4.dp).testTag("calendar-event-$index"), verticalAlignment = Alignment.CenterVertically) {
+        if (line.outside != null) Box(Modifier.padding(end = 12.dp)) { CalendarDot(line.calendar, 10) }
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
             Text(line.title, fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            val detail = listOfNotNull(event?.takeIf { !it.allDay }?.let { host.words.time(it.minute) }, event?.repeat?.takeIf { it.isNotEmpty() }?.let { repeatName(it) }).joinToString(" · ")
+            val detail = listOfNotNull(event?.takeIf { !it.allDay }?.let { host.words.time(it.minute) }, event?.repeat?.takeIf { it.isNotEmpty() }?.let { repeatName(it) }, line.outside?.let { outsideTime(it, host.words) }, line.outside?.event?.place?.takeIf { it.isNotEmpty() }).joinToString(" · ")
             if (detail.isNotEmpty()) Text(detail, fontSize = 14.sp, lineHeight = 19.sp, color = FolioColors.Muted)
         }
         if (event != null) {
@@ -626,7 +653,7 @@ private fun <T> SettingMenu(icon: ImageVector, name: String, options: List<Pair<
 /** Makes an event or changes one: what, when, whether to remind the person and whether it comes back. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EventDialog(event: CalendarEvent?, onDay: Int, words: CalendarWords, onDismiss: () -> Unit, onDelete: (String) -> Unit, onSave: (CalendarEvent) -> Unit) =
+private fun EventDialog(event: CalendarEvent?, onDay: Int, words: CalendarWords, exam: @Composable (Int) -> Unit, onDismiss: () -> Unit, onDelete: (String) -> Unit, onSave: (CalendarEvent) -> Unit) =
     HomeWindow(stringResource(if (event == null) Res.string.calendar_new_event else Res.string.calendar_edit_event), "calendar-event", onDismiss) {
         val from = event ?: CalendarEvent(day = onDay, title = "")
         var title by rememberSaveable { mutableStateOf(from.title) }
@@ -653,6 +680,7 @@ private fun EventDialog(event: CalendarEvent?, onDay: Int, words: CalendarWords,
             if (minute >= 0) Setting(FolioIcons.Recent, stringResource(Res.string.calendar_time), words.time(minute), "calendar-event-time") { picking = "time" }
             SettingMenu(FolioIcons.Bell, stringResource(Res.string.calendar_reminder), (CalendarEvent.REMINDERS + remind).distinct().sorted().map { it to remindName(it) }, remind, "calendar-event-remind", "calendar-remind") { remind = it }
             SettingMenu(FolioIcons.Repeat, stringResource(Res.string.calendar_repeat), CalendarEvent.REPEATS.map { it to repeatName(it) }, repeat, "calendar-event-repeat", "calendar-repeat") { repeat = it }
+            exam(day)
         }
         Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 24.dp, top = 12.dp, bottom = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             if (event != null) TextButton({ onDelete(event.id) }, Modifier.heightIn(min = 48.dp).testTag("calendar-event-delete")) { Text(stringResource(Res.string.calendar_delete), color = FolioColors.Danger) }
@@ -669,5 +697,49 @@ private fun EventDialog(event: CalendarEvent?, onDay: Int, words: CalendarWords,
                 dismissButton = { TextButton({ picking = "" }) { Text(stringResource(Res.string.home_cancel)) } })
         }
     }
+
+/** An event of another calendar: what it says, and what Folio can do with it, which is to prepare for it. */
+@Composable
+private fun OutsideWindow(line: DayLine, day: Int, words: CalendarWords, exam: @Composable () -> Unit, onDismiss: () -> Unit) = HomeWindow(line.title, "calendar-outside", onDismiss) {
+    val outside = line.outside ?: return@HomeWindow
+    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+        @Composable fun Fact(text: String, sign: @Composable () -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(21.dp), contentAlignment = Alignment.Center) { sign() }
+            Text(text, Modifier.padding(start = 18.dp), fontSize = 16.sp, lineHeight = 22.sp, color = FolioColors.Ink)
+        }
+        Fact(words.fullDay(day) + "\n" + (outsideTime(outside, words) ?: stringResource(Res.string.calendar_all_day))) { LucideGlyph(FolioIcons.Recent, Modifier.size(21.dp), FolioColors.Muted) }
+        if (outside.event.place.isNotEmpty()) Fact(outside.event.place) { LucideGlyph(Lucide.MapPin, Modifier.size(21.dp), FolioColors.Muted) }
+        line.calendar?.let { Fact(it.name) { CalendarDot(it, 14) } }
+        exam()
+    }
+}
+
+private fun outsideTime(line: OutsideLine, words: CalendarWords) = when {
+    line.minute >= 0 && line.until >= 0 -> words.time(line.minute) + " – " + words.time(line.until)
+    line.minute >= 0 -> words.time(line.minute)
+    line.until >= 0 -> "– " + words.time(line.until)
+    else -> null
+}
+
+/** Makes [day] the exam day of a folder, which Study then prepares for. It says what is so for the day, whatever event it is asked from. */
+@Composable
+private fun ExamSetting(folders: List<NoteFolder>, day: Int, words: CalendarWords, onExam: (String, Int) -> Unit) {
+    val shown = folders.filter { it.deletedAt == 0L }
+    if (shown.isEmpty()) return
+    val on = shown.filter { it.exam == day }
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Setting(FolioIcons.Flashcards, stringResource(Res.string.calendar_exam_of), on.joinToString { it.name }.ifEmpty { stringResource(Res.string.calendar_exam_none) }, "calendar-exam") { open = true }
+        Box(Modifier.align(Alignment.BottomEnd).padding(end = 24.dp)) {
+            DropdownMenu(open, { open = false }, Modifier.widthIn(min = 200.dp)) {
+                shown.forEach { folder -> DropdownMenuItem({
+                    // Choosing it moves the exam it has.
+                    Column { Text(folder.name, fontSize = 16.sp); if (folder.exam > 0 && folder.exam != day) Text(words.fullDay(folder.exam), fontSize = 13.sp, lineHeight = 18.sp, color = FolioColors.Muted) }
+                }, { open = false; onExam(folder.id, if (folder.exam == day) 0 else day) }, Modifier.testTag("calendar-exam-${folder.id}"),
+                    trailingIcon = if (folder.exam == day) { { LucideGlyph(FolioIcons.Check, Modifier.size(18.dp), LocalHomeStyle.current.accent) } } else null) }
+            }
+        }
+    }
+}
 
 private const val DAY = 86_400_000L

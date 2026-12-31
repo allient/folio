@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.allient.folio.home.CalendarHost
 import com.allient.folio.home.CalendarWords
+import com.allient.folio.home.OutsideHost
 import com.allient.folio.reader.ReaderDocument
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -88,6 +89,17 @@ internal fun rememberCalendarHost(repository: NotebookViewModel, books: List<Rea
         read.mapValues { (_, times) -> times.mapNotNull { time -> here[time.hash]?.let { DayBook(it.id, it.title, time.at, time.millis) } } }.filterValues { it.isNotEmpty() }
     }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = StudyReminder.allowed(context) }
+    val outside = remember { OutsideCalendars.of(context) }
+    var refused by remember { mutableStateOf(false) }
+    val askCalendars = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refused = !it; if (it) outside.showDevice(true) }
+    val mayRead = remember(resumed, refused, outside.device) { outside.allowed() }
+    val outsideDays = remember(outside.events, today) { val zone = ZoneId.systemDefault(); OutsideDays.byDay(outside.events) { at -> Instant.ofEpochMilli(at).atZone(zone).toLocalDateTime().let { it.toLocalDate().toEpochDay() * CalendarEvent.DAY_MINUTES + it.hour * 60 + it.minute } } }
+    val outsideHost = remember(outsideDays, outside.device, outside.deviceCalendars, outside.accounts, outside.reading, mayRead, refused, resumed) {
+        OutsideHost(outsideDays, outside.device, outside.deviceCalendars, blocked = !mayRead && (refused || outside.device), outside.accounts, outside.reading,
+            onDevice = { on -> if (on && !outside.allowed()) askCalendars.launch(Manifest.permission.READ_CALENDAR) else outside.showDevice(on) },
+            onOpenSettings = { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))) } },
+            onShow = outside::showCalendar, onAdd = outside::add, onRemove = outside::remove, onRefresh = { outside.refresh(now = true) }, onSeen = { outside.refresh() }, visit = resumed)
+    }
     val locale = LocalConfiguration.current.locales[0]
     val words = remember(resources, locale) { calendarWords(context, locale) }
     fun title(year: Int) = resources.getString(R.string.calendar_notebook, year.toString())
@@ -110,5 +122,5 @@ internal fun rememberCalendarHost(repository: NotebookViewModel, books: List<Rea
         blocked = !allowed, onOpenSettings = { openNotificationSettings(context) }, asked = asked, onAskedShown = onAskedShown,
         notes = worked, books = readBooks, onOpenBook = onBook,
         clock = { at -> words.time(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).let { it.hour * 60 + it.minute }) },
-        memo = { day, modifier -> DayMemo(repository, day, modifier, ::title) { id, page -> onOpen(id, page) } })
+        memo = { day, modifier -> DayMemo(repository, day, modifier, ::title) { id, page -> onOpen(id, page) } }, outside = outsideHost)
 }
