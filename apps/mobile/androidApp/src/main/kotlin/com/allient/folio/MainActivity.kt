@@ -520,7 +520,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             val language = HandwritingRecognizer.language(context)
                             inkIndex.update(notebooks, language,
                                 read = { HandwritingRecognizer.recognizeLines(it, language).firstOrNull().orEmpty() },
-                                onFailure = { AppAnalytics.recordError(it, "ink_search") },
+                                onFailure = { AppAnalytics.recordDownload(it, "ink_search") },
                             ) { texts -> withContext(Dispatchers.Main) { inkText = texts } }
                         }
                     }

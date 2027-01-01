@@ -59,7 +59,7 @@ internal fun BeautifySetupDialog(onReady: () -> Unit, onDismiss: () -> Unit) {
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                AppAnalytics.recordError(error, "beautify_setup")
+                AppAnalytics.recordDownload(error, "beautify_setup")
                 problem = R.string.tools_hw_download_failed
             } finally {
                 download = null

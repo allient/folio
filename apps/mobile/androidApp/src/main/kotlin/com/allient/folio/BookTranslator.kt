@@ -68,7 +68,7 @@ internal object BookTranslator {
     }
 
     suspend fun download(tags: List<String>) = tags.forEach { tag ->
-        RemoteModelManager.getInstance().download(TranslateRemoteModel.Builder(tag).build(), DownloadConditions.Builder().build()).await()
+        onceMore { RemoteModelManager.getInstance().download(TranslateRemoteModel.Builder(tag).build(), DownloadConditions.Builder().build()).await() }
     }
 
     suspend fun translate(text: String, source: String, target: String): String {
@@ -161,7 +161,7 @@ internal fun WordTranslation(word: String, bookId: String, bookLanguage: suspend
                 else { problem = null; loading = true; scope.launch {
                     try { BookTranslator.download(missing); attempt++ }
                     catch (error: CancellationException) { throw error }
-                    catch (error: Exception) { AppAnalytics.recordFailure(error, "translate_download"); problem = R.string.tools_hw_download_failed }
+                    catch (error: Exception) { AppAnalytics.recordDownload(error, "translate_download"); problem = R.string.tools_hw_download_failed }
                     finally { loading = false }
                 } }
             }, Modifier.testTag("word-download")) { Text(stringResource(R.string.reader_translate_download, missing.joinToString { BookTranslator.nativeName(it) }, missing.size * BookTranslator.MODEL_MB)) }
@@ -235,7 +235,7 @@ internal fun TranslationDialog(passage: String, bookId: String, bookLanguage: su
         download = scope.launch {
             try { BookTranslator.download(wanted); again() }
             catch (error: CancellationException) { throw error }
-            catch (error: Exception) { AppAnalytics.recordFailure(error, "translate_download"); problem = R.string.tools_hw_download_failed }
+            catch (error: Exception) { AppAnalytics.recordDownload(error, "translate_download"); problem = R.string.tools_hw_download_failed }
             finally { download = null }
         }
     }

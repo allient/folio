@@ -133,7 +133,7 @@ internal object HandwritingRecognizer {
     suspend fun download(tag: String): DigitalInkRecognitionModel {
         val model = model(tag) ?: throw UserInputException(R.string.error_handwriting_language, "Handwriting in this language isn't supported.")
         val manager = RemoteModelManager.getInstance()
-        if (!manager.isModelDownloaded(model).await()) manager.download(model, DownloadConditions.Builder().build()).await()
+        if (!manager.isModelDownloaded(model).await()) onceMore { manager.download(model, DownloadConditions.Builder().build()).await() }
         return model
     }
 

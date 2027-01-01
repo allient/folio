@@ -273,7 +273,12 @@ internal class NotebookStorage(context: Context) {
     }
 
     private fun copyDatabase(copy: SQLiteDatabase, checkActive: () -> Unit, onRowCopied: () -> Unit) {
-        copy.execSQL("ATTACH DATABASE ? AS live", arrayOf(databaseFile.path))
+        /**
+         * A save that takes longer than SQLite waits (2.5 s) makes a read fail as locked; then the row is read once the
+         * save is done. Not always under the lock: taking it again for every row could keep a save waiting.
+         */
+        fun reading(copyRow: () -> Unit) = try { copyRow() } catch (_: android.database.sqlite.SQLiteDatabaseLockedException) { synchronized(LOCK) { copyRow() } }
+        reading { copy.execSQL("ATTACH DATABASE ? AS live", arrayOf(databaseFile.path)) }
         // The copy is thrown away after the backup, so it need not survive a crash.
         copy.execSQL("PRAGMA main.synchronous = OFF")
         val tables = mapOf(
@@ -285,7 +290,7 @@ internal class NotebookStorage(context: Context) {
         copy.execSQL("CREATE INDEX main.pages_notebook_position ON pages(notebook_id, position)")
         val names = tables.mapValues { (_, columns) -> columns.split(", ").joinToString { it.substringBefore(' ') } }
         /** Inside SQLite, so a page of any size never reaches the Java heap. */
-        fun copyAgain(table: String, key: String, id: String) {
+        fun copyAgain(table: String, key: String, id: String) = reading {
             copy.execSQL("DELETE FROM main.$table WHERE $key = ?", arrayOf(id))
             copy.execSQL("INSERT INTO main.$table(${names[table]}) SELECT ${names[table]} FROM live.$table WHERE $key = ?", arrayOf(id))
         }
@@ -300,7 +305,7 @@ internal class NotebookStorage(context: Context) {
                 for (row in rows) {
                     checkActive()
                     // A row saved again gets a new place, which can be one still to come here: it replaces its older copy.
-                    copy.execSQL("INSERT OR REPLACE INTO main.$table(${names[table]}) SELECT ${names[table]} FROM live.$table WHERE rowid = $row")
+                    reading { copy.execSQL("INSERT OR REPLACE INTO main.$table(${names[table]}) SELECT ${names[table]} FROM live.$table WHERE rowid = $row") }
                     onRowCopied()
                 }
             }

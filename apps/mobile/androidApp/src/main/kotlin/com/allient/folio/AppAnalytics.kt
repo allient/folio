@@ -70,6 +70,9 @@ object AppAnalytics {
     /** [recordError] for failures whose message may hold a file name or other user text: only the type and the code location are sent. */
     fun recordFailure(error: Throwable, where: String) = recordError(HandledFailure(error), where)
 
+    /** [recordError] for a download, or what needs one first: a connection that was lost is no fault of Folio, so it is not sent. */
+    fun recordDownload(error: Throwable, where: String) { if (!error.lostConnection()) recordError(error, where) }
+
     /** Logs a screen view and keeps [name] as the `screen` key of crash reports, so a crash says where it happened. */
     fun screen(name: String) {
         WindowModeTracker.front?.let { screens[it] = name }
@@ -153,6 +156,18 @@ object AppAnalytics {
         "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU",
         "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO", "GB", "CH",
     )
+}
+
+/** Whether the network failed: no connection, or one that was cut, refused or too slow. */
+internal fun Throwable.lostConnection() = generateSequence(this) { it.cause }.take(16).any {
+    it is java.net.SocketException || it is java.net.SocketTimeoutException || it is java.net.UnknownHostException || it is javax.net.ssl.SSLException
+}
+
+/** Runs [download], and once more after a moment when the connection was lost on the way. */
+internal suspend fun <T> onceMore(pause: Long = 2_000, download: suspend () -> T): T = try { download() } catch (error: Exception) {
+    if (error is kotlinx.coroutines.CancellationException || !error.lostConnection()) throw error
+    kotlinx.coroutines.delay(pause)
+    download()
 }
 
 /** What is reported of a handled failure: its type and stack, never its message or cause. */

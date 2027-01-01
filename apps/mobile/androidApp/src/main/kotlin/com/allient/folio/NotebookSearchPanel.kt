@@ -35,7 +35,7 @@ internal fun NotebookSearchPanel(notebook: Notebook, query: String, onQuery: (St
             read = { HandwritingRecognizer.recognizeLines(it, language).firstOrNull().orEmpty() },
             onFailure = { if (failure == null) failure = it },
         ) { withContext(Dispatchers.Main) { ink = it } }
-        failure?.let { AppAnalytics.recordError(it, "ink_search") }
+        failure?.let { AppAnalytics.recordDownload(it, "ink_search") }
         failed = failure != null
         reading = false
     }

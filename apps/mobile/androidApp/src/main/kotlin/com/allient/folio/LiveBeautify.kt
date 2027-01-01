@@ -308,7 +308,7 @@ internal fun BeautifyButton(on: Boolean, onChange: (Boolean) -> Unit, /** On, bu
                 HandwritingRecognizer.recognize(listOf(InkStroke("Pen", 0, 2f, listOf(InkPoint(.1f, .1f, .5f), InkPoint(.12f, .12f, .5f)))), tag)
             }
         } catch (error: CancellationException) { throw error
-        } catch (error: Exception) { AppAnalytics.recordError(error, "live_beautify_language"); android.widget.Toast.makeText(context, resources.getString(R.string.tools_hw_download_failed), android.widget.Toast.LENGTH_LONG).show() }
+        } catch (error: Exception) { AppAnalytics.recordDownload(error, "live_beautify_language"); android.widget.Toast.makeText(context, resources.getString(R.string.tools_hw_download_failed), android.widget.Toast.LENGTH_LONG).show() }
     }
     if (languages) LanguagePickerDialog(language, HandwritingRecognizer.recentLanguages(context), { tag ->
         languages = false; language = tag; HandwritingRecognizer.setLanguage(context, tag); fetch(tag)

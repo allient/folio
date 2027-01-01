@@ -158,6 +158,37 @@ class BackupSnapshotTest {
         assertTrue(saves > 0)
     }
 
+    /** A big save on a slow device keeps the database busy for longer than SQLite waits, 2.5 s (Crashlytics, 1.1.0). */
+    @Test
+    fun aSaveThatTakesLongDoesNotFailTheBackup() {
+        val journal = File(context.getDatabasePath("knotes.db").path + "-journal")
+        // The journal is filled only inside the save's transaction; between saves it can stay, empty.
+        // While the database is copied, and while what was saved meanwhile is copied again.
+        for (row in listOf(3, 8)) {
+            storage.save(listOf(note("a", pages = 4)))
+            val writing = java.util.concurrent.CountDownLatch(1)
+            val slow = note("a", pages = 4, seed = 9).let { note -> note.copy(pages = object : AbstractList<NotebookPage>() {
+                override val size get() = note.pages.size
+                override fun get(index: Int): NotebookPage {
+                    if (writing.count > 0 && journal.length() > 0) { writing.countDown(); Thread.sleep(3_500) }
+                    return note.pages[index]
+                }
+            }) }
+            var failure: Throwable? = null
+            val saving = Thread { try { storage.save(listOf(slow)) } catch (error: Throwable) { failure = error } }
+            var copied = 0
+            val outcome = run(onRowCopied = {
+                if (++copied == 2) storage.save(listOf(note("a", pages = 4, seed = 5)))
+                if (copied == row) { saving.start(); assertTrue("the save is under way", writing.await(10, java.util.concurrent.TimeUnit.SECONDS)) }
+            })
+            saving.join(); assertNull(failure)
+            val archive = File((outcome as LocalBackupRunner.Outcome.Saved).version.id)
+            assertEquals("save after row $row", content(listOf(note("a", pages = 4, seed = 9))), content(restore(archive)))
+            archive.delete()
+        }
+        assertNoSnapshotLeft()
+    }
+
     private fun assertOneMoment(archive: File, library: (Int) -> List<Notebook>) {
         val restored = restore(archive)
         val seeds = restored.map { it.title.substringAfter(' ').toInt() }.distinct()
