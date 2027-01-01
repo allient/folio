@@ -26,6 +26,7 @@ kotlin {
 dependencies {
     implementation(project(":link"))
     // Calendars from outside (CalDAV): Android's own client cannot send PROPFIND. An older one is there anyway, through other libraries.
+    // Kept at 4.x: 5.x for Android reads its list of domains from the app, so CalDavTest (the password stays with its server) cannot run here.
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // The dates of a repeating event (RFC 5545).
     implementation("org.dmfs:lib-recur:0.17.1")
@@ -57,7 +58,7 @@ dependencies {
     implementation("androidx.ink:ink-brush:1.1.0-alpha14")
     implementation("androidx.ink:ink-strokes:1.1.0-alpha14")
     implementation("androidx.ink:ink-rendering:1.1.0-alpha14")
-    implementation("com.github.luben:zstd-jni:1.6.0-2@aar")
+    implementation("com.github.luben:zstd-jni:1.6.0-3@aar")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     // Scan paper: the scanner's screens live in Google Play services; no camera permission of our own.
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")

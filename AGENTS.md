@@ -18,7 +18,7 @@ Engineering guide for Folio, for human contributors and coding agents. Read it b
 
 Bun workspaces and Turborepo: apps in `apps/`, shared packages in `packages/`.
 
-Use Bun 1.4.4 or later (the minimum patched version for CVE-2026-111497). The root
+Use Bun 1.5.0, as pinned (1.4.4 is the minimum patched version for CVE-2026-111497). The root
 `packageManager` field pins the version installed by the docs GitHub Actions workflow.
 
 ```

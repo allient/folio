@@ -1,7 +1,7 @@
 {
   "name": "folio",
   "private": true,
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.5.0",
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {
     "dev": "turbo run dev",
@@ -13,6 +13,9 @@
     "test:android": "turbo run test --filter=@folio/mobile"
   },
   "devDependencies": {
-    "turbo": "^2.11.17"
+    "turbo": "^2.11.19"
+  },
+  "overrides": {
+    "ws": "^8.23.4"
   }
 }
