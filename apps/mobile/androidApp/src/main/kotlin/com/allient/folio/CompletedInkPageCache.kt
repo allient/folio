@@ -17,6 +17,8 @@ internal class CompletedInkPageCache {
     // drawn at the zoom it was recorded at (`layerScale`): a zoomed-out page made at full size and then shrunk lost
     // pieces of its thin lines (issue #33), and a zoomed-out map costs one texture per frame while panning and pinching.
     private var layers: List<RenderNode?> = emptyList()
+    // Nodes with highlighter ink above the live stroke: multiplied with the page under them, so never in a texture of their own.
+    private var tinting: Set<RenderNode> = emptySet()
     private var layerScale = 1f
     // The layers' top left corner, in whole layer pixels: on a whole screen pixel the texture is copied, not blurred.
     private var layerLeft = 0
@@ -32,7 +34,7 @@ internal class CompletedInkPageCache {
     fun draw(canvas: Canvas, page: NotebookPage, contentRevision: Long, w: Int, h: Int, scale: Float,
              images: Map<String, Bitmap>, filesDir: File, ink: JetpackInkEngine, activeLayerId: String,
              live: (Canvas) -> Unit, unbounded: Boolean = false, visible: android.graphics.RectF? = null,
-             sharp: Map<String, PicturePart> = emptyMap()) {
+             sharp: Map<String, PicturePart> = emptyMap(), ground: HighlightGround = HighlightGround(page) { PictureTone.dark(images[it.path]) }) {
         // While a pinch is on, the view is not given: the window stays and the picture is only scaled.
         val culling = unbounded && page.strokes.size >= CULL_MIN_STROKES && (visible != null || window != null)
         val nextWindow = if (!culling) null else if (visible != null) recordingWindow(visible, window) else window
@@ -55,6 +57,7 @@ internal class CompletedInkPageCache {
             extent = nextExtent
             val next = mutableListOf<RenderNode?>()
             val used = mutableSetOf<String>()
+            val nextTinting = mutableSetOf<RenderNode>()
             fun record(key: String, source: Any, draw: (Canvas) -> Unit) {
                 used += key
                 val previous = blocks[key]
@@ -88,20 +91,22 @@ internal class CompletedInkPageCache {
                 val cutoff = if (window == null) 0f else detailCutoff(layerStrokes.filter { strokeInView(it, extent, w.toFloat(), h.toFloat()) }
                     .map { strokeScreenSize(it, w.toFloat(), h.toFloat(), scale) }, FULL_DETAIL_MAX)
                 layerStrokes.chunked(32).forEachIndexed { index, strokes ->
+                    val multiplied = strokes.filterTo(HashSet()) { ground.multiplies(it) }.mapTo(HashSet()) { it.id }
                     if (window == null) {
-                        record("${layer.id}/ink/$index", strokes) { target ->
-                            for (stroke in strokes) NotebookRenderer.drawStroke(target, stroke, w.toFloat(), h.toFloat(), ink, scale)
+                        record("${layer.id}/ink/$index", strokes to multiplied) { target ->
+                            NotebookRenderer.drawStrokes(target, strokes, w.toFloat(), h.toFloat(), { it.id in multiplied }) { NotebookRenderer.drawStroke(target, it, w.toFloat(), h.toFloat(), ink, scale) }
                         }
                     } else {
                         // Only the ink in the window, and ink too small to see is left out or drawn simply: nothing else is worth the time.
                         val near = strokes.filter { strokeInView(it, extent, w.toFloat(), h.toFloat()) && strokeScreenSize(it, w.toFloat(), h.toFloat(), scale) >= INVISIBLE_PIXELS }
-                        if (near.isNotEmpty()) record("${layer.id}/ink/$index", Triple(near, extent, cutoff)) { target ->
-                            for (stroke in near) {
+                        if (near.isNotEmpty()) record("${layer.id}/ink/$index", listOf(near, extent, cutoff, multiplied)) { target ->
+                            NotebookRenderer.drawStrokes(target, near, w.toFloat(), h.toFloat(), { it.id in multiplied }) { stroke ->
                                 if (strokeScreenSize(stroke, w.toFloat(), h.toFloat(), scale) < cutoff) SimpleInk.draw(target, stroke, w.toFloat(), h.toFloat(), scale)
                                 else NotebookRenderer.drawStroke(target, stroke, w.toFloat(), h.toFloat(), ink, scale)
                             }
                         }
                     }
+                    if (multiplied.isNotEmpty()) blocks["${layer.id}/ink/$index"]?.takeIf { "${layer.id}/ink/$index" in used }?.let { nextTinting += it.node }
                 }
                 if (layer.id == activeLayerId) next += null // live ink below this layer's text
                 val above = layerObjects.filter { PageOrder.z(it) >= PageOrder.INK }
@@ -115,7 +120,7 @@ internal class CompletedInkPageCache {
             val iterator = blocks.iterator()
             while (iterator.hasNext()) { val entry = iterator.next(); if (entry.key !in used) { entry.value.node.discardDisplayList(); iterator.remove() } }
             commands = next; revision = contentRevision; width = w; height = h; zoom = scale
-            layers.forEach { it?.discardDisplayList() }
+            layers.forEach { if (it != null && it !in tinting) it.discardDisplayList() }; tinting = nextTinting
             layerScale = if (unbounded) scale else minOf(scale, 1f)
             layerLeft = kotlin.math.floor(extent.left * layerScale).toInt(); layerTop = kotlin.math.floor(extent.top * layerScale).toInt()
             val layerWidth = kotlin.math.ceil(extent.right * layerScale).toInt() - layerLeft; val layerHeight = kotlin.math.ceil(extent.bottom * layerScale).toInt() - layerTop
@@ -124,7 +129,7 @@ internal class CompletedInkPageCache {
                 else flatten(next, layerWidth, layerHeight)
         }
         if (layers.isEmpty()) { for (node in commands) if (node == null) live(canvas) else canvas.drawRenderNode(node); return }
-        for (node in layers) if (node == null) live(canvas) else {
+        for (node in layers) if (node == null) live(canvas) else if (node in tinting) canvas.drawRenderNode(node) else {
             canvas.save(); canvas.scale(1f / layerScale, 1f / layerScale); canvas.translate(layerLeft.toFloat(), layerTop.toFloat())
             canvas.drawRenderNode(node); canvas.restore()
         }
@@ -146,7 +151,12 @@ internal class CompletedInkPageCache {
             layer.setUseCompositingLayer(true, null)
             out += layer; group = mutableListOf()
         }
-        for (node in nodes) if (node == null) { close(); out += null } else group += node
+        var overPage = false
+        for (node in nodes) when {
+            node == null -> { close(); out += null; overPage = true }
+            overPage && node in tinting -> { close(); out += node }
+            else -> group += node
+        }
         close()
         return out
     }
@@ -162,7 +172,7 @@ internal class CompletedInkPageCache {
     }
 
     fun release() {
-        layers.forEach { it?.discardDisplayList() }; layers = emptyList()
+        layers.forEach { it?.discardDisplayList() }; layers = emptyList(); tinting = emptySet()
         blocks.values.forEach { it.node.discardDisplayList() }; blocks.clear(); commands = emptyList(); revision = -1L
     }
 }

@@ -1284,7 +1284,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
 
     private fun resetFrontInk() { if (Build.VERSION.SDK_INT >= 29) frontInk?.reset() }
     private fun canUseFrontInk() = Build.VERSION.SDK_INT >= 29 && isHardwareAccelerated && frontInk != null &&
-        !NaturalMediaRenderer.supports(activeBrush.name) && !ink.drawsLiveInPasses(activeBrush) &&
+        // A highlighter is mixed with the page, which ink on a surface of its own cannot be.
+        activeBrush.name != HighlightGround.HIGHLIGHTER && !NaturalMediaRenderer.supports(activeBrush.name) && !ink.drawsLiveInPasses(activeBrush) &&
         mode == CanvasMode.Write && !activeBrush.eraser && editable(activeLayerId) &&
         layers.lastOrNull { it.visible }?.id == activeLayerId && texts.none { it.layerId == activeLayerId }
 
@@ -1361,9 +1362,16 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (!lifting) lift.clear()
         val page = cachedPage ?: NotebookPage(id = "render-cache", strokes = lift.without(if (Build.VERSION.SDK_INT >= 29) strokes.filterNot { frontInk?.isPending(it.id) == true } else strokes, false) { it.id }, template = template,
             layers = layers, texts = lift.without(texts, true) { it.id }, images = images, blocks = blocks, paperColor = paperColor).also { cachedPage = it }
+        // With the pictures there are now: one still being read counts as light.
+        val ground = HighlightGround(page) { PictureTone.dark(imageBitmaps[it.path]) }
         fun drawLive(target: Canvas) {
             if (editable(activeLayerId)) {
-                if (activePoints.isNotEmpty() && (Build.VERSION.SDK_INT < 29 || frontInk?.hasActive != true)) ink.drawLive(target, width, documentHeight, zoomValue)
+                if (activePoints.isNotEmpty() && (Build.VERSION.SDK_INT < 29 || frontInk?.hasActive != true)) {
+                    val blend = if (activeBrush.name == HighlightGround.HIGHLIGHTER && ground.multipliesAt(activePoints[0].x, activePoints[0].y)) NotebookRenderer.multiply else null
+                    if (blend != null) target.saveLayer(null, blend)
+                    ink.drawLive(target, width, documentHeight, zoomValue)
+                    if (blend != null) target.restore()
+                }
                 shapeEnd?.let { connect.drawTargetAt(target, shapeKind, Offset(it.x * width, it.y * documentHeight)) }
                 shapeStroke()?.let { NotebookRenderer.drawStroke(target, it, width.toFloat(), documentHeight.toFloat()) }
             }
@@ -1372,7 +1380,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             val commands = pageCommands ?: CompletedInkPageCache().also { pageCommands = it }
             // What the screen shows, in page pixels; not given during a pinch, which only scales the picture it started from.
             val visible = if (pinchZoom != null) null else RectF(-panX / zoomValue, -panY / zoomValue, (width - panX) / zoomValue, (height - panY) / zoomValue)
-            commands.draw(canvas, page, contentRevision, width, documentHeight, pinchZoom ?: zoomValue, imageBitmaps, context.filesDir, ink, activeLayerId, ::drawLive, infiniteCanvas, visible, sharp.parts)
+            commands.draw(canvas, page, contentRevision, width, documentHeight, pinchZoom ?: zoomValue, imageBitmaps, context.filesDir, ink, activeLayerId, ::drawLive, infiniteCanvas, visible, sharp.parts, ground)
         } else {
             // Software/API 25–28 fallback preserves the same layer order and vector data.
             val index = layers.indexOfFirst { it.id == activeLayerId }.coerceAtLeast(0)
@@ -1380,14 +1388,14 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             fun over(layerId: String, z: Float) = layerId == activeLayerId && z >= PageOrder.INK
             NotebookRenderer.drawPage(canvas, page.copy(layers = layers.take(index + 1), texts = page.texts.filterNot { over(it.layerId, it.z) },
                 images = images.filterNot { over(it.layerId, it.z) }, blocks = blocks.filterNot { over(it.layerId, it.z) }),
-                width, documentHeight, context.filesDir, allowImageDecode = false, ink = ink, viewportZoom = zoomValue, imageBitmaps = imageBitmaps, covers = false, sharp = sharp.parts)
+                width, documentHeight, context.filesDir, allowImageDecode = false, ink = ink, viewportZoom = zoomValue, imageBitmaps = imageBitmaps, covers = false, sharp = sharp.parts, ground = ground)
             drawLive(canvas)
             NotebookRenderer.drawPage(canvas, page.copy(layers = layers.drop(index), strokes = page.strokes.filter { it.layerId != activeLayerId },
                 texts = page.texts.filter { it.layerId != activeLayerId || it.z >= PageOrder.INK }, images = images.filter { it.layerId != activeLayerId || it.z >= PageOrder.INK },
                 blocks = blocks.filter { it.layerId != activeLayerId || it.z >= PageOrder.INK }),
-                width, documentHeight, context.filesDir, allowImageDecode = false, ink = ink, viewportZoom = zoomValue, imageBitmaps = imageBitmaps, drawBackground = false, covers = false, sharp = sharp.parts)
+                width, documentHeight, context.filesDir, allowImageDecode = false, ink = ink, viewportZoom = zoomValue, imageBitmaps = imageBitmaps, drawBackground = false, covers = false, sharp = sharp.parts, ground = ground)
         }
-        lift.draw(canvas, strokes, texts, layers, width, documentHeight, context.filesDir, ink, zoomValue)
+        lift.draw(canvas, strokes, texts, layers, width, documentHeight, context.filesDir, ink, zoomValue, ground)
         NotebookRenderer.drawCovers(canvas, NotebookPage(blocks = blockContent, layers = layers), width.toFloat(), documentHeight.toFloat(), studying, revealedCovers, currentCover)
         val coverFrom = coverStart; val coverTo = coverEnd
         if (mode == CanvasMode.Cover && coverFrom != null && coverTo != null) canvas.drawRect(

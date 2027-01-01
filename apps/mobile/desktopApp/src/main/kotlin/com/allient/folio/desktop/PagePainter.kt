@@ -3,6 +3,7 @@ package com.allient.folio.desktop
 import com.allient.folio.CardColours
 import com.allient.folio.CodeHighlight
 import com.allient.folio.InfinitePaper
+import com.allient.folio.HighlightGround
 import com.allient.folio.InkBlock
 import com.allient.folio.InkImage
 import com.allient.folio.InkPoint
@@ -43,6 +44,8 @@ import kotlin.math.roundToInt
 internal class PagePainter(private val images: PageImages) {
     private val paint = Paint()
     private val natural = NaturalMedia()
+    private val multiply = Paint().apply { blendMode = org.jetbrains.skia.BlendMode.MULTIPLY }
+    private val tones = java.util.WeakHashMap<org.jetbrains.skia.Image, Boolean>()
 
     private fun fresh() = paint.apply { reset(); isAntiAlias = true }
 
@@ -52,11 +55,14 @@ internal class PagePainter(private val images: PageImages) {
             canvas.drawRect(Rect(0f, 0f, w, h), fresh().apply { color = PagePaper.argb(page.paperColor) })
             drawPageTemplate(SkiaPageCanvas(canvas), page.template, w, h, page.paperColor)
         }
+        val ground = HighlightGround(page) { dark(images[it.path]) }
         for (layer in page.layers) {
             if (!layer.visible) continue
             val objects = PageOrder.objects(page, layer.id)
             for (item in objects) if (PageOrder.z(item) < PageOrder.INK) drawObject(canvas, item, w, h)
-            for (stroke in page.strokes) if (stroke.layerId == layer.id) drawStroke(canvas, stroke, w, h)
+            for (stroke in page.strokes) if (stroke.layerId == layer.id) {
+                if (ground.multiplies(stroke)) drawMultiplied(canvas, stroke, w, h) else drawStroke(canvas, stroke, w, h)
+            }
             for (item in objects) if (PageOrder.z(item) >= PageOrder.INK) drawObject(canvas, item, w, h)
         }
         drawCovers(canvas, page, w, h)
@@ -184,6 +190,20 @@ internal class PagePainter(private val images: PageImages) {
     }
 
     // ---- Ink
+
+    /** Highlighter ink leaves what is under it as dark as it is (see [HighlightGround]). */
+    private fun drawMultiplied(canvas: Canvas, stroke: InkStroke, w: Float, h: Float) {
+        val box = stroke.bounds; val pad = stroke.width * w / 600f * 1.5f + 2f
+        canvas.saveLayer(Rect.makeLTRB(box.left * w - pad, box.top * h - pad, box.right * w + pad, box.bottom * h + pad), multiply)
+        drawStroke(canvas, stroke, w, h)
+        canvas.restore()
+    }
+
+    private fun dark(image: org.jetbrains.skia.Image?): Boolean = image != null && tones.getOrPut(image) {
+        val small = org.jetbrains.skia.Bitmap().apply { allocN32Pixels(24, 24) }
+        Canvas(small).run { clear(0); drawImageRect(image, Rect.makeWH(image.width.toFloat(), image.height.toFloat()), Rect.makeWH(24f, 24f), FilterMipmap(FilterMode.LINEAR, MipmapMode.LINEAR), null, true) }
+        HighlightGround.mostlyDark(IntArray(24 * 24) { small.getColor(it % 24, it / 24) })
+    }
 
     private fun drawStroke(canvas: Canvas, stroke: InkStroke, w: Float, h: Float) {
         if (stroke.points.isEmpty()) return

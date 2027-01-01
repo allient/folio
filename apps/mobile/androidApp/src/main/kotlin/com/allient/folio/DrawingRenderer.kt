@@ -10,7 +10,7 @@ import android.graphics.Typeface
 import java.io.File
 
 /** No paper at all: the ink lies over what is under the view. Never stored with a page. */
-internal const val CLEAR_PAPER = "clear"
+internal const val CLEAR_PAPER = HighlightGround.CLEAR
 
 /** One renderer for the editor, page thumbnails, PNG and PDF output. */
 internal object NotebookRenderer {
@@ -24,10 +24,14 @@ internal object NotebookRenderer {
     // Exports run on workers; mutable drawing scratch and native Ink caches are thread confined.
     private val local = ThreadLocal.withInitial { Scratch() }
 
+    /** Lays highlighter ink on the page so that what is under it stays as dark as it is ([HighlightGround]); before Android 10 it is painted. */
+    val multiply: Paint? = if (android.os.Build.VERSION.SDK_INT >= 29) Paint().apply { blendMode = android.graphics.BlendMode.MULTIPLY } else null
+
     fun drawPage(canvas: Canvas, page: NotebookPage, width: Int, height: Int, filesDir: File? = null,
                  allowImageDecode: Boolean = true, ink: JetpackInkEngine? = null, viewportZoom: Float = 1f,
                  imageBitmaps: Map<String, android.graphics.Bitmap>? = null, drawBackground: Boolean = true, covers: Boolean = true,
-                 sharp: Map<String, PicturePart> = emptyMap()) {
+                 sharp: Map<String, PicturePart> = emptyMap(), ground: HighlightGround? = null) {
+        val highlights by lazy(LazyThreadSafetyMode.NONE) { ground ?: HighlightGround(page) { image -> PictureTone.dark(if (imageBitmaps != null) imageBitmaps[image.path] else NotebookImageStore.get(image.path, filesDir, allowImageDecode)) } }
         val w = width.toFloat()
         val h = height.toFloat()
         if (drawBackground && page.template != CLEAR_PAPER && !page.template.startsWith("inf-")) { canvas.drawColor(PagePaper.argb(page.paperColor)); drawPageTemplate(AndroidPageCanvas(canvas), page.template, w, h, page.paperColor) }
@@ -39,7 +43,8 @@ internal object NotebookRenderer {
             for (item in objects) if (PageOrder.z(item) < PageOrder.INK) drawObject(canvas, item, w, h, scratch, filesDir, allowImageDecode, imageBitmaps, sharp)
             // A big canvas skips the ink that is not in the clip (the view, when this draws to the screen).
             val clip = if (page.strokes.size >= CULL_MIN_STROKES) canvas.clipBounds else null
-            for (stroke in page.strokes) if (stroke.layerId == layer.id && (clip == null || strokeInView(stroke, clip, w, h))) drawStroke(canvas, stroke, w, h, ink, viewportZoom)
+            val strokes = page.strokes.filter { it.layerId == layer.id && (clip == null || strokeInView(it, clip, w, h)) }
+            drawStrokes(canvas, strokes, w, h, { it.brush == HighlightGround.HIGHLIGHTER && highlights.multiplies(it) }) { drawStroke(canvas, it, w, h, ink, viewportZoom) }
             for (item in objects) if (PageOrder.z(item) >= PageOrder.INK) drawObject(canvas, item, w, h, scratch, filesDir, allowImageDecode, imageBitmaps, sharp)
         }
         if (covers) drawCovers(canvas, page, w, h)
@@ -251,8 +256,41 @@ internal object NotebookRenderer {
         canvas.drawPath(hidden, paint); paint.pathEffect = null
     }
 
-    fun drawStroke(canvas: Canvas, stroke: InkStroke, width: Float, height: Float, ink: JetpackInkEngine? = null, viewportZoom: Float = 1f) {
+    /**
+     * Draws [strokes] in their order with [draw], the [multiplied] ones multiplied with the page. A layer for each of them made a
+     * page with hundreds of highlights slow while zoomed in, so those close together share one. A stroke that touches none of the
+     * waiting ones looks the same drawn before or after them.
+     */
+    fun drawStrokes(canvas: Canvas, strokes: List<InkStroke>, width: Float, height: Float, multiplied: (InkStroke) -> Boolean, draw: (InkStroke) -> Unit) {
+        val blend = multiply
+        if (blend == null || strokes.none(multiplied)) { strokes.forEach(draw); return }
+        fun box(stroke: InkStroke) = stroke.bounds.let { b -> val pad = stroke.width * width / 600f * .75f + 1f; RectF(b.left * width - pad, b.top * height - pad, b.right * width + pad, b.bottom * height + pad) }
+        val waiting = mutableListOf<InkStroke>(); val boxes = mutableListOf<RectF>(); val whole = RectF(); var covered = 0f
+        fun flush() {
+            if (waiting.isEmpty()) return
+            val room = waiting.maxOf { it.width } * width / 600f
+            canvas.saveLayer(whole.left - room, whole.top - room, whole.right + room, whole.bottom + room, blend); waiting.forEach(draw); canvas.restore()
+            waiting.clear(); boxes.clear(); covered = 0f
+        }
+        for (stroke in strokes) {
+            if (stroke.points.isEmpty()) continue
+            val box = box(stroke)
+            if (!multiplied(stroke)) { if (boxes.any { RectF.intersects(it, box) }) flush(); draw(stroke); continue }
+            val area = box.width() * box.height()
+            if (waiting.isNotEmpty()) {
+                val joined = RectF(whole).apply { union(box) }
+                // Far apart, one layer would be mostly empty and as big as the page.
+                if (joined.width() * joined.height() > 3f * (covered + area)) flush() else whole.set(joined)
+            }
+            if (waiting.isEmpty()) whole.set(box)
+            waiting += stroke; boxes += box; covered += area
+        }
+        flush()
+    }
+
+    fun drawStroke(canvas: Canvas, stroke: InkStroke, width: Float, height: Float, ink: JetpackInkEngine? = null, viewportZoom: Float = 1f, multiplied: Boolean = false) {
         if (stroke.points.isEmpty()) return
+        if (multiplied) { drawStrokes(canvas, listOf(stroke), width, height, { true }) { drawStroke(canvas, it, width, height, ink, viewportZoom) }; return }
         if (SolidPen.isCoded(stroke)) { drawSolid(canvas, stroke, width, height); return }
         if (stroke.engine == "shape-v1") {
             val scratch = local.get()!!
@@ -470,4 +508,17 @@ internal object NotebookRenderer {
         CodeHighlight.Kind.Number -> CodeNumber
     }
 
+}
+
+/** Whether a picture is mostly dark, looked at once per bitmap in a few of its pixels. */
+internal object PictureTone {
+    private val known = java.util.WeakHashMap<android.graphics.Bitmap, Boolean>()
+    fun dark(bitmap: android.graphics.Bitmap?): Boolean {
+        if (bitmap == null || bitmap.isRecycled) return false
+        synchronized(known) { known[bitmap] }?.let { return it }
+        val readable = if (android.os.Build.VERSION.SDK_INT >= 26 && bitmap.config == android.graphics.Bitmap.Config.HARDWARE) bitmap.copy(android.graphics.Bitmap.Config.ARGB_8888, false) ?: return false else bitmap
+        val side = 24
+        val pixels = IntArray(side * side) { readable.getPixel((it % side * 2 + 1) * readable.width / (side * 2), (it / side * 2 + 1) * readable.height / (side * 2)) }
+        return HighlightGround.mostlyDark(pixels).also { synchronized(known) { known[bitmap] = it } }
+    }
 }

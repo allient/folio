@@ -38,11 +38,11 @@ internal class DragLift {
         (if (texts) this.texts else strokes).let { lifted -> if (lifted.isEmpty()) all else all.filterNot { id(it) in lifted } }
 
     /** Draws the lifted strokes and words as they are now, in the order they have on the page. */
-    fun draw(canvas: Canvas, allStrokes: List<InkStroke>, allTexts: List<InkText>, layers: List<InkLayer>, width: Int, height: Int, filesDir: File, ink: JetpackInkEngine, zoom: Float) {
+    fun draw(canvas: Canvas, allStrokes: List<InkStroke>, allTexts: List<InkText>, layers: List<InkLayer>, width: Int, height: Int, filesDir: File, ink: JetpackInkEngine, zoom: Float, ground: HighlightGround) {
         if (!active) return
         for (layer in layers) {
             if (!layer.visible) continue
-            if (strokes.isNotEmpty()) for (s in allStrokes) if (s.layerId == layer.id && s.id in strokes) NotebookRenderer.drawStroke(canvas, s, width.toFloat(), height.toFloat(), ink, zoom)
+            if (strokes.isNotEmpty()) for (s in allStrokes) if (s.layerId == layer.id && s.id in strokes) NotebookRenderer.drawStroke(canvas, s, width.toFloat(), height.toFloat(), ink, zoom, ground.multiplies(s))
             if (texts.isEmpty()) continue
             val words = allTexts.filter { it.layerId == layer.id && it.id in texts }
             if (words.isNotEmpty()) NotebookRenderer.drawPage(canvas, NotebookPage(id = "lifted", layers = listOf(layer), texts = words), width, height, filesDir,

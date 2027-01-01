@@ -31,6 +31,13 @@ class PagePainterTest {
     /** Height in pixels of what is not paper in the column [x]. */
     private fun Bitmap.thickness(x: Int) = (0 until height).count { getColor(x, it) != WHITE }
 
+    @Test fun theHighlighterLeavesWordsBlackAndShowsOnDarkPaper() {
+        val word = line("Fineliner", 0xFF000000.toInt(), 10f); val mark = line("Highlighter", 0x66FFEB3B, 60f)
+        val light = draw(NotebookPage(strokes = listOf(word, mark)))
+        assertTrue(Color.getR(light.getColor(300, 480)) < 8, "the word stays black"); assertTrue(Color.getB(light.getColor(300, 465)) in 165..190, "the paper is as yellow as before")
+        assertTrue(Color.getR(draw(NotebookPage(paperColor = "#111111", strokes = listOf(mark))).getColor(300, 480)) > 90)
+    }
+
     @Test fun penWidthFollowsPressureAsOnAndroid() {
         assertEquals(20f * 1.45f, draw(NotebookPage(strokes = listOf(line("Pen")))).thickness(300).toFloat(), 2f)
         assertEquals(20f * .28f, draw(NotebookPage(strokes = listOf(line("Pen", pressure = 0f)))).thickness(300).toFloat(), 2f)
