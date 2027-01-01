@@ -6,8 +6,6 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewConfiguration
-import kotlin.math.hypot
 
 /** A word that looks misspelled, by its [box] in parts of the page; or one that was searched for ([found]). */
 internal class SpellingMark(val id: String, val box: RectF, val found: Boolean = false)
@@ -21,9 +19,7 @@ internal class SpellingMarks(private val view: View) {
     var marks: List<SpellingMark> = emptyList()
         set(value) { if (field !== value) { field = value; view.invalidate() } }
     var onTap: (String) -> Unit = {}
-    private var held: MotionEvent? = null
-    private var tapped: String? = null
-    private var replaying = false
+    private val hold = TapHold(view)
     private val density = view.resources.displayMetrics.density
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = WAVE }
     private val band = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = (FOUND and 0xFFFFFF) or (0x40 shl 24) }
@@ -60,40 +56,7 @@ internal class SpellingMarks(private val view: View) {
     }
 
     /** [hit] is the mark under a finger or pen that lands. True when the event is used here. */
-    fun touch(event: MotionEvent, hit: () -> String?): Boolean {
-        if (replaying) return false
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                forget()
-                tapped = if (marks.isEmpty()) null else hit()
-                if (tapped != null) held = MotionEvent.obtain(event)
-                return tapped != null
-            }
-            MotionEvent.ACTION_MOVE -> {
-                val down = held ?: return false
-                if (hypot(event.x - down.x, event.y - down.y) <= ViewConfiguration.get(view.context).scaledTouchSlop) return true
-                replay()
-            }
-            MotionEvent.ACTION_POINTER_DOWN -> if (held != null) replay()
-            MotionEvent.ACTION_UP -> {
-                val id = tapped ?: return false
-                forget()
-                view.performClick(); onTap(id)
-                return true
-            }
-            MotionEvent.ACTION_CANCEL -> { val had = held != null; forget(); return had }
-        }
-        return false
-    }
-
-    private fun replay() {
-        val down = held ?: return
-        held = null; tapped = null
-        replaying = true
-        try { view.onTouchEvent(down) } finally { replaying = false; down.recycle() }
-    }
-
-    private fun forget() { held?.recycle(); held = null; tapped = null }
+    fun touch(event: MotionEvent, hit: () -> String?): Boolean = hold.touch(event, { if (marks.isEmpty()) null else hit() }) { onTap(it) }
 
     companion object {
         /** Red that can be told from ink on white, dark and coloured paper alike: a mark on the page, not part of the theme. */

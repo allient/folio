@@ -362,12 +362,16 @@ private fun PageActions(index: Int, pageCount: Int, onAction: (String) -> Unit) 
 
 @Composable
 internal fun LayerControls(
-    page: NotebookPage,
+    wholePage: NotebookPage,
     activeLayerId: String,
     onActiveLayer: (String) -> Unit,
-    onChange: (NotebookPage) -> Unit,
+    onPage: (NotebookPage) -> Unit,
     onChooseDestination: ((NotebookPage, String) -> Unit)? = null,
 ) {
+    // What waits with folded notes is no layer of the person's.
+    val page = StickyFold.listed(wholePage)
+    val waiting = wholePage.layers - page.layers.toSet()
+    fun onChange(changed: NotebookPage) = onPage(if (waiting.isEmpty()) changed else changed.copy(layers = changed.layers + waiting))
     var deleting by remember(page.id) { mutableStateOf<InkLayer?>(null) }
     var renaming by remember(page.id) { mutableStateOf<String?>(null) }
     var layerName by remember(page.id) { mutableStateOf("") }
@@ -445,7 +449,7 @@ internal fun LayerControls(
                 .background(if (lifted) FolioColors.Surface else if (layer.id == activeLayerId) FolioColors.AccentSoft else FolioColors.SurfaceRaised)
                 .border(if (layer.id == activeLayerId) 2.dp else 1.dp, if (layer.id == activeLayerId) FolioColors.SageStrong else ChromeLine, RoundedCornerShape(16.dp))
                 .clickable(enabled = onChooseDestination == null || (layer.visible && !layer.locked)) {
-                    if (onChooseDestination != null) onChooseDestination(page, layer.id) else onActiveLayer(layer.id)
+                    if (onChooseDestination != null) onChooseDestination(wholePage, layer.id) else onActiveLayer(layer.id)
                 }.padding(8.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (reorderable) LayerGrip(stringResource(R.string.panel_drag_layer, layerLabel(layer.name)), lifted)

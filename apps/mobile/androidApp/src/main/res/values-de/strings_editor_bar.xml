@@ -28,4 +28,7 @@
     <string name="editor_add_pen">Stift hinzufügen</string>
     <string name="editor_rail_hide">Ausblenden</string>
     <string name="editor_rail_show">Einblenden</string>
+    <string name="editor_sticky_hand">Von Hand</string>
+    <string name="editor_sticky_type">Mit Tastatur</string>
+    <string name="editor_straight_already">Die Schrift ist schon gerade</string>
 </resources>

@@ -177,7 +177,8 @@ private fun BesidePane(state: BesideState, host: BesideHost, current: Notebook, 
                 view.onStrokesChanged = { strokes -> apply(page.copy(strokes = strokes.filter { s -> page.layers.any { it.id == s.layerId } })) }
                 view.onObjectsChanged = { texts, images -> apply(page.copy(texts = texts, images = images)) }
                 view.onBlocksChanged = { blocks, strokes, texts, images -> apply(page.copy(blocks = blocks, strokes = strokes, texts = texts, images = images)) }
-                view.onGroupChanged = { strokes, texts, images, blocks -> apply(page.copy(strokes = strokes, texts = texts, images = images, blocks = blocks)) }
+                view.onGroupChanged = { strokes, texts, images, blocks -> apply(StickyFold.tidy(page.copy(strokes = strokes, texts = texts, images = images, blocks = blocks))) }
+                view.onNoteFolded = { apply(page.copy(strokes = it.strokes, texts = it.texts, images = it.images, blocks = it.blocks, layers = it.layers)) }
                 view.layers = page.layers; view.activeLayerId = layer.id; view.template = page.template; view.paperColor = page.paperColor
                 view.singlePageFingerSwipeEnabled = !note.infiniteCanvas
                 view.onHorizontalFingerSwipe = { by -> note.pages.getOrNull(index + by)?.let { state.turnTo(it.id) } }

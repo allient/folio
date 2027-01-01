@@ -155,6 +155,8 @@ private fun MemoPage(repository: NotebookViewModel, day: Int, hand: CalendarPen,
                     // The lasso eraser can take these too.
                     view.onObjectsChanged = { texts, images -> save { it.copy(texts = texts, images = images) } }
                     view.onBlocksChanged = { blocks, strokes, texts, images -> save { it.copy(blocks = blocks, strokes = strokes, texts = texts, images = images) } }
+                    view.onGroupChanged = { strokes, texts, images, blocks -> save { it.copy(strokes = strokes, texts = texts, images = images, blocks = blocks) } }
+                    view.onNoteFolded = { after -> save { it.copy(strokes = after.strokes, texts = after.texts, images = after.images, blocks = after.blocks, layers = after.layers) } }
                     view.onPenDown = { if (FingerDrawing.penUsed(preferences)) { fingers = false; Toast.makeText(context, R.string.pen_detected_finger_writing_off, Toast.LENGTH_LONG).show() } }
                     view.onPenButton = { when (it) { PenClickAction.SwitchEraser, PenClickAction.PreviousTool -> { view.flushInput(); hand.erasing = !hand.erasing }; PenClickAction.Undo -> undo(); else -> Unit } }
                     if (!view.hasPendingEdits) { view.texts = page.texts; view.images = page.images; view.blocks = page.blocks; view.strokes = page.strokes }

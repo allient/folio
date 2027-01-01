@@ -72,6 +72,7 @@ object LegacyNotebookJson {
                         .apply { if (block.textColor != 0) put("textColor", block.textColor) }
                         .apply { if (block.review.isNotEmpty()) put("review", block.review) }
                         .apply { if (block.code) put("code", true) }
+                        .apply { if (block.folded.isNotEmpty()) put("folded", block.folded) }
                 })).apply { PagePaper.stored(page.paperColor).let { if (it.isNotEmpty()) put("paperColor", it) } }.apply { if (page.day > 0) put("day", page.day) }
         }))
 

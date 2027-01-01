@@ -52,3 +52,14 @@ Strokes are not otherwise linked to the table: a stroke written outside it and l
 - Sticker set is built-in emoji (five categories); there is no sticker search, recents, or imported sticker packs.
 - Exports use the shared page renderer, so blocks are drawn in PNG and PDF exports; this has not been checked on a real export yet.
 - Stickers and sticky notes were built but not exercised on a device yet.
+
+## Sticky notes by hand, typed and folded
+
+**Sticky** asks for the colour and how the note is made:
+
+- **Write by hand:** the note appears where there is room on the screen and the pen writes on it at once. It grows with the writing, and Undo takes back the stroke and the growth together.
+- **Type:** the note opens with the keyboard.
+
+The arrow in a note's corner folds it to a slim strip with its first words (a small scribble when it was written by hand), and what is written or placed on it goes with it. A tap on the strip, with pen or finger, opens it again as it was. **Fold** is also in the bar of a selected note.
+
+Stored as `folded` in the note's block, written only while it is folded: the open size and the id of a hidden layer that holds what was on it. Versions that do not know it show a small note and a hidden layer, and lose nothing. The iPad app shows the strip as a small note and cannot open it yet.

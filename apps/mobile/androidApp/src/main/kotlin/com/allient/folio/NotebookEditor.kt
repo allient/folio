@@ -477,11 +477,12 @@ internal fun NotebookEditor(
     val writingTags = remember(notebook.id, notebook.pages) { tagReader.of(notebook.pages) }
     fun replacePage(updated: NotebookPage) {
         val current = latestNotebook
-        latestOnChange(current.copy(updatedAt = System.currentTimeMillis(), pages = current.pages.map { if (it.id == updated.id) updated else it }))
+        val kept = StickyFold.tidy(updated)
+        latestOnChange(current.copy(updatedAt = System.currentTimeMillis(), pages = current.pages.map { if (it.id == kept.id) kept else it }))
     }
     fun applyPage(changed: NotebookPage) {
         // Lines leave room for the words written on them, whatever changed those words.
-        val updated = canvas?.connect?.relabelled(page, changed) ?: changed
+        val updated = StickyFold.tidy(canvas?.connect?.relabelled(page, changed) ?: changed)
         if (updated == page) return
         undoStack = (undoStack + page).takeLast(80); beside.last = false
         redoStack = emptyList()
@@ -494,7 +495,10 @@ internal fun NotebookEditor(
      * to the page [direction] away: to its top when going down, its bottom when going up. Both pages change in one save;
      * the note's own page gets an undo step. With no page there, the drag is kept as a plain move.
      */
-    fun moveNoteToPage(from: NotebookPage, blockId: String, direction: Int, strokeIds: Set<String>, objectIds: Set<String>) {
+    fun moveNoteToPage(before: NotebookPage, blockId: String, direction: Int, strokesOn: Set<String>, objectsOn: Set<String>) {
+        // A folded note opens on the page it goes to.
+        val waiting = StickyFold.contentOf(before, blockId); val from = StickyFold.open(before, blockId)
+        val strokeIds = if (from === before) strokesOn else waiting; val objectIds = if (from === before) objectsOn else waiting
         val pages = latestNotebook.pages.map { if (it.id == page.id && from.id != page.id) page else if (it.id == from.id) from else it }
         val fromIndex = pages.indexOfFirst { it.id == from.id }
         val target = fromIndex + direction
@@ -979,11 +983,22 @@ internal fun NotebookEditor(
     }
     fun addStickyNote() {
         laser.endFor("sticky")
-        if (!requireEditableLayer()) return
-        val box = placeBlock(.3f, .85f)
-        val note = newSticky(box.left, box.top, box.width(), box.height(), activeLayer)
-        // The note opens in its panel with the keyboard up: text, colour and size in one place.
-        addBlock(note); sheet = "note"
+        if (requireEditableLayer()) sheet = "add note"
+    }
+    fun addStickyNote(colour: Int, byHand: Boolean) {
+        val middle = placeBlock(if (byHand) .36f else .3f, if (byHand) .6f else .85f)
+        val view = canvas; val spanX = .5f / zoom.coerceAtLeast(.01f); val spanY = (view?.viewportSpanY ?: 1f) / 2f
+        val shown = android.graphics.RectF(viewportCenterX - spanX, viewportCenterY - spanY, viewportCenterX + spanX, viewportCenterY + spanY)
+        if (!notebook.infiniteCanvas || endlessPage) { shown.left = shown.left.coerceAtLeast(.02f); shown.right = shown.right.coerceAtMost(.98f); shown.top = shown.top.coerceAtLeast(.01f) }
+        if (!notebook.infiniteCanvas) shown.bottom = shown.bottom.coerceAtMost(.99f)
+        fun box(left: Float, top: Float, right: Float, bottom: Float) = android.graphics.RectF(left, top, right, bottom).takeIf { android.graphics.RectF.intersects(it, shown) }
+        val taken = page.strokes.mapNotNull { s -> s.bounds.let { box(it.left, it.top, it.right + .001f, it.bottom + .001f) } } + page.texts.mapNotNull { box(it.x, it.y - .02f, it.x + it.boxWidth, it.y + .03f * (1 + it.text.count { c -> c == '\n' })) } +
+            page.images.filter { it.layerId != "template-page" }.mapNotNull { box(it.x, it.y, it.x + it.width, it.y + it.height) } + page.blocks.mapNotNull { box(it.x, it.y, it.x + it.width, it.y + it.height) }
+        val place = freePlace(middle, shown, taken)
+        val note = newSticky(place.left, place.top, place.width(), place.height(), activeLayer, colour)
+        addBlock(note)
+        // Typed, it opens in its panel with the keyboard up. By hand, the pen writes on it at once, and it grows with the writing.
+        if (!byHand) sheet = "note" else { canvas?.deselectObject(); selectedBlockId = null; if (selectedBrush.eraser) selectedBrush = previousPen; mode = CanvasMode.Write }
     }
     /**
      * Places [stamp] as one editable shape stroke in the middle of the view, a third of the visible width across, in the
@@ -1137,7 +1152,7 @@ internal fun NotebookEditor(
             view.fingerDrawing = fingerDrawing; view.pinchToZoomEnabled = pinchToZoom; view.penButtons = penButtons; view.onPenButton = { penButton(it) }
             view.holdForShapes = holdForShapes; view.holdErases = holds.erases; view.holdMillis = holds.millis; view.scribbleErases = scribble.on; view.straightHighlighter = straightHighlighter
         },
-        copy = { from -> objectClipboard = ObjectClipboard(from.images, from.texts, from.strokes, from.blocks.filter { it.kind != InkBlock.Cover }); clipboard = emptyList(); paste() },
+        copy = { from -> objectClipboard = StickyFold.whole(ObjectClipboard(from.images, from.texts, from.strokes, from.blocks.filter { it.kind != InkBlock.Cover }), from); clipboard = emptyList(); paste() },
         swap = { id, at -> canvas?.flushInput(); val here = page.id; beside.open(id, notebook.id, here); onNavigateNotebook(id, at) },
         draft = {
             val made = Notebook(title = resources.getString(R.string.beside_draft_title, latestNotebook.title), folderId = latestNotebook.folderId, pages = listOf(NotebookPage(paperColor = page.paperColor)))
@@ -1196,7 +1211,7 @@ internal fun NotebookEditor(
         when (action) {
             CanvasAction.Copy, CanvasAction.Cut -> if (canvas?.hasGroupSelection == true) {
                 canvas?.groupItems()?.let { items ->
-                    objectClipboard = ObjectClipboard(items.images, items.texts, items.strokes, items.blocks); clipboard = emptyList()
+                    objectClipboard = StickyFold.whole(ObjectClipboard(items.images, items.texts, items.strokes, items.blocks), page); clipboard = emptyList()
                     if (action == CanvasAction.Cut) { canvas?.flushInput(); canvas?.runGroupAction(CanvasAction.Delete) }
                 }
             } else if (selectedObjectId != null) {
@@ -1223,6 +1238,18 @@ internal fun NotebookEditor(
             CanvasAction.More -> sheet = "selection"
             CanvasAction.SearchWeb -> page.texts.firstOrNull { it.id == selectedObjectId }?.let { assist.searchText(it.text) }
             CanvasAction.Connector, CanvasAction.Words -> openConnectSheet(connectSheet, action, selectedIds)
+            CanvasAction.Straighten -> {
+                canvas?.flushInput()
+                val writing = writingStrokes(page).filter { it.id in selectedIds && editableLayer(it.layerId) }
+                val shape = canvas?.pageShape ?: 1.6f; val limited = !notebook.infiniteCanvas || endlessPage
+                scope.launch {
+                    val straight = withContext(Dispatchers.Default) { StraightWriting.straightened(writing, shape, limited) }
+                    if (straight === writing) { message = resources.getString(R.string.editor_straight_already); return@launch }
+                    // What changed meanwhile stays as it is now.
+                    val was = writing.associateBy { it.id }; val moved = straight.associateBy { it.id }
+                    applyPage(page.copy(strokes = page.strokes.map { if (it === was[it.id]) moved.getValue(it.id) else it }))
+                }
+            }
             CanvasAction.ToText -> { canvas?.flushInput(); sheet = "to text" }
             CanvasAction.Edit -> if (page.blocks.any { it.id == selectedBlockId && it.kind == InkBlock.Table }) sheet = "table"
                 else page.blocks.firstOrNull { it.id == selectedBlockId && it.kind == InkBlock.Sticky }?.let { sheet = "note" }
@@ -1577,6 +1604,7 @@ internal fun NotebookEditor(
                     }
                 }
                 "table" -> TableSheet(tableDraft, { tableDraft = it }, ::addTable)
+                "add note" -> AddStickyNote(preferences, ::addStickyNote)
                 "stickers" -> StickerSheet(HomePreferencesStore.profession(context), ::addSticker)
                 "pins" -> {
                     Text(stringResource(R.string.editor_pins_intro), fontSize = 12.sp, color = ChromeMuted)
@@ -2280,6 +2308,7 @@ internal fun NotebookEditor(
                                         view.onBlockSelectionChanged = { id -> if (id != selectedBlockId) { cellSelection = null; cellAnchor = null }; selectedBlockId = id }
                                         view.onBlocksChanged = { updatedBlocks, updatedStrokes, updatedTexts, updatedImages -> applyPage(page.copy(blocks = updatedBlocks, strokes = updatedStrokes, texts = updatedTexts, images = updatedImages)) }
                                         view.onGroupChanged = { updatedStrokes, updatedTexts, updatedImages, updatedBlocks -> applyPage(page.copy(strokes = updatedStrokes, texts = updatedTexts, images = updatedImages, blocks = updatedBlocks)) }
+                                        view.onNoteFolded = { applyPage(page.copy(strokes = it.strokes, texts = it.texts, images = it.images, blocks = it.blocks, layers = it.layers)) }
                                         view.zoomWindow = zoomBox; view.zoomWindowRatio = zoomRatio; view.onZoomWindowChanged = { zoomBox = it }
                                         view.eraserWidth = eraserWidth; view.eraseActiveLayerOnly = eraseActiveLayerOnly; view.lassoKind = lassoKind; view.picks = studyTools.circling?.let { studyTools.picks }
                                         view.onEraseFinished = { if (autoReturnToPen) { selectedBrush = previousPen; mode = CanvasMode.Write } }
@@ -2725,6 +2754,7 @@ private fun NotebookPageCanvas(
                 // Tables and sticky notes (issue #15: the Scroll layout never drew them).
                 view.onBlocksChanged = { blocks, strokes, texts, images -> onPageChange(model.copy(blocks = blocks, strokes = strokes, texts = texts, images = images)) }
                 view.onGroupChanged = { strokes, texts, images, blocks -> onPageChange(model.copy(strokes = strokes, texts = texts, images = images, blocks = blocks)) }
+                view.onNoteFolded = { onPageChange(model.copy(strokes = it.strokes, texts = it.texts, images = it.images, blocks = it.blocks, layers = it.layers)) }
                 view.onBlockSelectionChanged = { id -> if (isActive) onBlockSelection(id) }
                 view.onBlockPastEdge = onBlockPastEdge
                 view.onCanvasAction = { if (isActive) onCanvasAction(it) }; view.canPaste = canPaste
@@ -2948,6 +2978,7 @@ private fun editorSheetTitle(sheet: String): String = when (sheet) {
     "paper" -> stringResource(R.string.editor_rail_paper)
     "table" -> stringResource(R.string.editor_rail_table)
     "stickers" -> stringResource(R.string.editor_rail_stickers)
+    "add note" -> stringResource(R.string.editor_sticky_note)
     "pins" -> stringResource(R.string.editor_rail_pins)
     "templates" -> stringResource(R.string.editor_sheet_templates)
     "pens" -> stringResource(R.string.editor_sheet_pens)

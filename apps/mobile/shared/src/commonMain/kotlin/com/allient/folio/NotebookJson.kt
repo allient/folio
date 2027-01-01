@@ -163,6 +163,7 @@ object NotebookJson {
             if (block.textColor != 0) json.field("textColor", block.textColor)
             if (block.review.isNotEmpty()) json.field("review", block.review)
             if (block.code) json.field("code", true)
+            if (block.folded.isNotEmpty()) json.field("folded", block.folded)
             json.endObject()
         }
         json.endArray()

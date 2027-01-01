@@ -394,6 +394,7 @@ internal object NotebookRenderer {
     }
 
     private fun drawSticky(canvas: Canvas, block: InkBlock, left: Float, top: Float, right: Float, bottom: Float, w: Float, paint: Paint) {
+        if (StickyFold.isFolded(block)) { drawFoldedNote(canvas, block, left, top, right, bottom, w, paint); return }
         if (block.code) { drawCode(canvas, block, left, top, right, bottom, w, paint); return }
         val fold = minOf(right - left, bottom - top) * .16f
         val path = local.get()!!.path.apply { rewind(); moveTo(left, top); lineTo(right, top); lineTo(right, bottom - fold); lineTo(right - fold, bottom); lineTo(left, bottom); close() }

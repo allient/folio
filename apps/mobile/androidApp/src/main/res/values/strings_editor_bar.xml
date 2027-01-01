@@ -29,4 +29,7 @@
     <string name="editor_add_pen">Add pen</string>
     <string name="editor_rail_hide">Hide</string>
     <string name="editor_rail_show">Show</string>
+    <string name="editor_sticky_hand">Write by hand</string>
+    <string name="editor_sticky_type">Type</string>
+    <string name="editor_straight_already">This writing is already straight</string>
 </resources>

@@ -28,4 +28,7 @@
     <string name="editor_add_pen">添加画笔</string>
     <string name="editor_rail_hide">隐藏</string>
     <string name="editor_rail_show">显示</string>
+    <string name="editor_sticky_hand">手写</string>
+    <string name="editor_sticky_type">键盘输入</string>
+    <string name="editor_straight_already">字迹已经是平直的</string>
 </resources>

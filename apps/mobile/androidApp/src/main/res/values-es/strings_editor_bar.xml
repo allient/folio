@@ -28,4 +28,7 @@
     <string name="editor_add_pen">Añadir lápiz</string>
     <string name="editor_rail_hide">Ocultar</string>
     <string name="editor_rail_show">Mostrar</string>
+    <string name="editor_sticky_hand">Escribir a mano</string>
+    <string name="editor_sticky_type">Con el teclado</string>
+    <string name="editor_straight_already">La escritura ya está recta</string>
 </resources>

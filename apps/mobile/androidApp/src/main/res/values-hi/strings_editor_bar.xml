@@ -28,4 +28,7 @@
     <string name="editor_add_pen">पेन जोड़ें</string>
     <string name="editor_rail_hide">छिपाएँ</string>
     <string name="editor_rail_show">दिखाएँ</string>
+    <string name="editor_sticky_hand">हाथ से लिखें</string>
+    <string name="editor_sticky_type">टाइप करें</string>
+    <string name="editor_straight_already">लिखावट पहले से सीधी है</string>
 </resources>

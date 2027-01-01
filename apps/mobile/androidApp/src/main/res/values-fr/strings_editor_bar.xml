@@ -28,4 +28,7 @@
     <string name="editor_add_pen">Ajouter un stylo</string>
     <string name="editor_rail_hide">Masquer</string>
     <string name="editor_rail_show">Afficher</string>
+    <string name="editor_sticky_hand">Écrire à la main</string>
+    <string name="editor_sticky_type">Au clavier</string>
+    <string name="editor_straight_already">L\'écriture est déjà droite</string>
 </resources>

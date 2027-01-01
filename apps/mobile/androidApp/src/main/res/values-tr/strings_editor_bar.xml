@@ -28,4 +28,7 @@
     <string name="editor_add_pen">Kalem ekle</string>
     <string name="editor_rail_hide">Gizle</string>
     <string name="editor_rail_show">Göster</string>
+    <string name="editor_sticky_hand">Elle yaz</string>
+    <string name="editor_sticky_type">Klavyeyle yaz</string>
+    <string name="editor_straight_already">Yazı zaten düz</string>
 </resources>

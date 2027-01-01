@@ -230,7 +230,7 @@ class NotebookJsonReader(private val fontFileUsable: (String) -> Boolean = { tru
                 block.optBoolean("headerRow", true), block.optBoolean("headerColumn", true), block.number("borderWidth", 3f, 0f, 16f),
                 block.optInt("borderColor", 0xFF8E8E93.toInt()), block.optInt("headerFill", 0xFFC0C0C3.toInt()),
                 block.optArray("merges")?.let { a -> (0 until a.length).mapNotNull { i -> a.optArray(i)?.takeIf { it.length == 4 }?.let { m -> List(4) { k -> m.optInt(k) } } } }.orEmpty(),
-                block.number("z", 1f, -1e6f, 1e6f), block.optInt("textColor", 0), block.optString("review", "").take(200), block.optBoolean("code", false))
+                block.number("z", 1f, -1e6f, 1e6f), block.optInt("textColor", 0), block.optString("review", "").take(200), block.optBoolean("code", false), block.optString("folded", "").take(200))
         }
         val referencedLayers = (strokes.map { it.layerId } + texts.map { it.layerId } + images.map { it.layerId } + blocks.map { it.layerId }).distinct()
         val recoveredLayers = referencedLayers.filter { id -> layers.none { it.id == id } }.map { InkLayer(id = it, name = "Recovered layer") }

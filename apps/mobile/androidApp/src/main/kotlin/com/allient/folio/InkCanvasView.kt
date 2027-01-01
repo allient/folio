@@ -31,11 +31,14 @@ private const val ROTATE_HANDLE_DP = 40f
 /** Buttons of the bar shown next to a selection. Copy, Edit and More are handled by the editor. */
 internal enum class CanvasAction(val icon: InkIcon) {
     ToText(InkIcon.ToText), Cut(InkIcon.Cut), Copy(InkIcon.Copy), Paste(InkIcon.Paste), Edit(InkIcon.Rename), MirrorX(InkIcon.FlipHorizontal), MirrorY(InkIcon.FlipVertical),
-    RotateLeft(InkIcon.Rotate), Rotate(InkIcon.RotateRight), Fill(InkIcon.Fill), SearchWeb(InkIcon.Web), Arrange(InkIcon.BringFront), Connector(InkIcon.Connector), Words(InkIcon.Text), Delete(InkIcon.Trash), More(InkIcon.More);
+    RotateLeft(InkIcon.Rotate), Rotate(InkIcon.RotateRight), Fill(InkIcon.Fill), SearchWeb(InkIcon.Web), Arrange(InkIcon.BringFront), Connector(InkIcon.Connector), Words(InkIcon.Text), Straighten(InkIcon.Straighten), Fold(InkIcon.FoldNote), Delete(InkIcon.Trash), More(InkIcon.More);
 
     /** Clipboard, styling and the full menu live in the editor; the canvas only reports them. */
-    val handledByEditor get() = this in setOf(ToText, Cut, Copy, Paste, Edit, Fill, SearchWeb, Arrange, Connector, Words, More)
+    val handledByEditor get() = this in setOf(ToText, Cut, Copy, Paste, Edit, Fill, SearchWeb, Arrange, Connector, Words, Straighten, More)
 }
+
+/** Where a tap on a note's arrow or on a folded note is not something else. */
+private val FOLDING_MODES by lazy { setOf(CanvasMode.Write, CanvasMode.Lasso, CanvasMode.MoveSelection, CanvasMode.Pan, CanvasMode.Objects) }
 
 internal enum class CanvasMode { Write, Lasso, MoveSelection, Shape, Pan, FreeZoom, Fill, Objects, ColorPicker, ZoomWindow, Cover }
 /** Smart takes whole strokes, Freeform (**Exact area**) just what is in the loop, cutting the ink that crosses it. */
@@ -374,9 +377,9 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         set(value) { if (field != value) { field = value; invalidate() } }
     private val strokeActions get() = if (connect.connector() != null) listOf(CanvasAction.Connector, CanvasAction.Words, CanvasAction.Copy, CanvasAction.Delete, CanvasAction.More)
         // A shape is not writing: it takes words instead of being read as one.
-        else listOfNotNull(if (connect.shape() != null) CanvasAction.Words else CanvasAction.ToText, CanvasAction.Copy, CanvasAction.Paste.takeIf { canPaste },
+        else listOfNotNull(if (connect.shape() != null) CanvasAction.Words else CanvasAction.ToText, CanvasAction.Straighten.takeIf { connect.shape() == null }, CanvasAction.Copy, CanvasAction.Paste.takeIf { canPaste },
         CanvasAction.MirrorX, CanvasAction.MirrorY, CanvasAction.RotateLeft, CanvasAction.Rotate, CanvasAction.Fill, CanvasAction.Delete, CanvasAction.More)
-    private fun blockActions(block: InkBlock) = if (block.kind == InkBlock.Cover) listOf(CanvasAction.Delete) else if (block.kind == InkBlock.Sticky) listOf(CanvasAction.Edit, CanvasAction.Arrange, CanvasAction.Delete) else listOf(CanvasAction.Edit, CanvasAction.Fill, CanvasAction.Arrange, CanvasAction.Delete)
+    private fun blockActions(block: InkBlock) = if (block.kind == InkBlock.Cover) listOf(CanvasAction.Delete) else if (block.kind == InkBlock.Sticky) listOfNotNull(CanvasAction.Edit, CanvasAction.Fold.takeIf { onNoteFolded != null }, CanvasAction.Arrange, CanvasAction.Delete) else listOf(CanvasAction.Edit, CanvasAction.Fill, CanvasAction.Arrange, CanvasAction.Delete)
     private fun objectActions() = listOfNotNull(CanvasAction.Edit.takeIf { selectedObjectIsText }, CanvasAction.Copy, CanvasAction.Cut,
         CanvasAction.MirrorX, CanvasAction.MirrorY, CanvasAction.RotateLeft, CanvasAction.Rotate, CanvasAction.SearchWeb.takeIf { selectedObjectIsText }, CanvasAction.Arrange, CanvasAction.Delete)
     private val rotateGlyph by lazy { androidx.core.graphics.PathParser.createPathFromPathData(InkIcon.RotateRight.path) }
@@ -495,6 +498,26 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         set(value) { if (field != value) { field = value; postInvalidateOnAnimation() } }
     /** A touch that selected a block without moving it, with the page-normalised point. */
     var onBlockTap: (String, Float, Float) -> Unit = { _, _, _ -> }
+    /** A sticky note was folded or opened: the strokes, texts, images, blocks and layers of the page after it. Null where notes can't be. */
+    var onNoteFolded: ((NotebookPage) -> Unit)? = null
+    private val folds = NoteFolds(this)
+    private fun foldableNotes() = if (onNoteFolded == null) emptyList() else blockContent.filter { it.kind == InkBlock.Sticky && editable(it.layerId) }
+    private fun foldNote(id: String) {
+        val done = onNoteFolded ?: return
+        finishGesture(); if (selectedBlockId != null) deselectObject()
+        val page = NotebookPage(strokes = strokes, layers = layers, texts = texts, images = images, blocks = blockContent)
+        done(StickyFold.toggled(page, id, NoteFolds.tall(documentHeight, resources.displayMetrics.density), sides = !boundless, bottom = !infiniteCanvas))
+    }
+    /** The handwritten note [stroke] was written on, grown to hold it; null when nothing changes. */
+    private fun grownNote(stroke: InkStroke): InkBlock? {
+        if (stroke.brush == "Highlighter" || stroke.brush == "Marker") return null
+        val notes = blockContent.filter { it.kind == InkBlock.Sticky && editable(it.layerId) }.ifEmpty { return null }
+        val ink = stroke.bounds; val x = (ink.left + ink.right) / 2f; val y = (ink.top + ink.bottom) / 2f
+        val note = notes.lastOrNull { x in it.x..it.x + it.width && y in it.y..it.y + it.height }
+        val shape = documentHeight.toFloat() / width.coerceAtLeast(1)
+        fun grown(it: InkBlock) = StickyGrowth.grown(it, ink, shape, sides = !boundless, bottom = !infiniteCanvas)
+        return if (note != null) grown(note) else notes.asReversed().firstNotNullOfOrNull(::grown)
+    }
     private var blockTouch = Offset.Zero
     private var draggingBlock = false
     private var resizingBlock = false
@@ -877,6 +900,11 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             onAddPin(position(pinStart.x, pinStart.y)); postInvalidateOnAnimation()
         }
     }
+    private fun foldTap(event: MotionEvent): Boolean = folds.touch(event, {
+        if (mode !in FOLDING_MODES || picks != null || selectedStrokeIds.isNotEmpty() || selectedObjectId != null || group != null || penErasing(event)) null
+        else position(event.x, event.y).let { folds.at(it.x, it.y, foldableNotes().filter { note -> note.id != selectedBlockId }, width, documentHeight, zoomValue) }
+    }, ::foldNote)
+    private fun penErasing(event: MotionEvent) = (mode == CanvasMode.Write && brush.eraser) || event.getToolType(0) == MotionEvent.TOOL_TYPE_ERASER
     private fun blankAt(point: Offset): Boolean {
         val radius = dp(18f) / width.coerceAtLeast(1) / zoomValue
         // The eraser's reach below (radius, the widest stroke, a pixel), as a fraction of the page's height on the shorter side too.
@@ -889,6 +917,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     var onObjectsChanged: (List<InkText>, List<InkImage>) -> Unit = { _, _ -> }
     var onObjectSelectionChanged: (String?, Boolean) -> Unit = { _, _ -> }
     private fun applyBlockAction(block: InkBlock, action: CanvasAction) {
+        if (action == CanvasAction.Fold) { foldNote(block.id); return }
         if (action != CanvasAction.Delete) { onCanvasAction(action); return }
         if (!editable(block.layerId)) return
         blockContent = blockContent.filterNot { it.id == block.id }
@@ -1169,6 +1198,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     /** Page height / width, for views (zoom window) that must map ink the same way. */
     val pageAspect: Float get() = documentHeight.toFloat() / width.coerceAtLeast(1)
     internal fun editable(id: String) = layers.any { it.id == id && it.visible && !it.locked }
+    /** Where a point of the page is in this view. */
+    internal fun inView(x: Float, y: Float) = Offset(panX + x * width * zoomValue, panY + y * documentHeight * zoomValue)
     private fun position(x: Float, y: Float) = Offset((x - panX) / zoomValue / width.coerceAtLeast(1), (y - panY) / zoomValue / documentHeight.coerceAtLeast(1))
     private fun gesturePosition(x: Float, y: Float): Offset {
         if (gestureMode == CanvasMode.Pan) return Offset(x, y)
@@ -1334,6 +1365,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             snapGuidesY.forEach { canvas.drawLine(0f, it, width.toFloat(), it, guide) }
         }
         if (unwritten.isNotEmpty()) fadeUnwritten(canvas)
+        if (!studying) folds.draw(canvas, foldableNotes().filter { it.id != selectedBlockId }, width, documentHeight, zoomValue)
         spelling.draw(canvas, width, documentHeight, zoomValue)
         selectionBounds()?.let { drawTransformBox(canvas, it) }
         blockContent.firstOrNull { it.id == selectedBlockId }?.let { block ->
@@ -1507,6 +1539,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             return true
         }
         if (studying && handleCoverTap(event)) return true
+        if (!studying && foldTap(event)) return true
         if (spelling.touch(event) { if (selectedStrokeIds.isEmpty() && selectedObjectId == null && !(mode == CanvasMode.Write && isStylus(event.getToolType(0)))) position(event.x, event.y).let { spelling.at(it.x, it.y, width, documentHeight, zoomValue) } else null }) return true
         if (ruler.visible && handleRulerTouch(event)) { penState?.grabbed = true; return true }
         when (event.actionMasked) {
@@ -2478,7 +2511,10 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             if (Build.VERSION.SDK_INT >= 29 && frontInk?.hasActive == true) frontInk?.finish(committed)
             else ink.finish(committed)
             activePoints.clear()
-            strokes = strokes + committed; lastWritten = committed.id to android.os.SystemClock.uptimeMillis(); onStrokesChanged(strokes)
+            strokes = strokes + committed; lastWritten = committed.id to android.os.SystemClock.uptimeMillis()
+            val note = grownNote(committed)
+            if (note == null) onStrokesChanged(strokes)
+            else { blockContent = blockContent.map { if (it.id == note.id) note else it }; contentChanged(); onGroupChanged(strokes, textContent, imageContent, blockContent) }
             if (fingerStroke) rememberFingerStroke(committed)
         }
     }

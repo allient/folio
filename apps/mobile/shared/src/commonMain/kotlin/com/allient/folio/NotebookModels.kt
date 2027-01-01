@@ -123,6 +123,8 @@ data class InkBlock(
     val review: String = "",
     /** A sticky note shown as a code block (monospace, line numbers, coloured keywords); JSON `code`, written only when set. Older versions show a plain note. */
     val code: Boolean = false,
+    /** A folded sticky note's size and the layer with what was on it ([StickyFold]); JSON `folded`, written only when set. */
+    val folded: String = "",
 ) { companion object { const val Table = "table"; const val Sticky = "sticky"; const val Cover = StudyCovers.KIND } }
 
 data class NoteAttachment(

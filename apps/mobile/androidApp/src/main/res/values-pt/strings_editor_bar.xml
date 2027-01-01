@@ -28,4 +28,7 @@
     <string name="editor_add_pen">Adicionar caneta</string>
     <string name="editor_rail_hide">Ocultar</string>
     <string name="editor_rail_show">Mostrar</string>
+    <string name="editor_sticky_hand">Escrever à mão</string>
+    <string name="editor_sticky_type">Com o teclado</string>
+    <string name="editor_straight_already">A escrita já está reta</string>
 </resources>
