@@ -1522,7 +1522,7 @@ internal fun NotebookEditor(
                     ToolToggle(stringResource(R.string.editor_single_finger_scroll), stringResource(R.string.editor_single_finger_scroll_detail), singleFingerSwipe, { singleFingerSwipe = it })
                 }
             }
-            "search" -> NotebookSearchPanel(notebook, draft, { draft = it }) { pageIndex = it; sheet = null }
+            "search" -> NotebookSearchPanel(notebook, draft, { draft = it }) { pageIndex = it; sheet = null; assist.showMatches(notebook.pages[it], draft) }
             "all tools" -> {
                 val share = LocalShareNote.current
                 fun action(id: String, icon: InkIcon, label: Int, onClick: () -> Unit) = RailItem(id) { InkRailButton(icon, stringResource(label), onClick, tag = "all-${stableControlSlug(id)}") }

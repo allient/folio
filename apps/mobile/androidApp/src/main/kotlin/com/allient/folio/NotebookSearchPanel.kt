@@ -41,7 +41,7 @@ internal fun NotebookSearchPanel(notebook: Notebook, query: String, onQuery: (St
     }
     OutlinedTextField(query, onQuery, label = { Text(stringResource(R.string.editor_search_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
     val results = if (query.isBlank()) emptyList() else notebook.pages.withIndex().filter { (_, page) ->
-        matchesSearch(query, page.outline, page.texts.joinToString(" ") { it.text }, page.strokes.flatMap { it.tags }.joinToString(" "), ink[page.id].orEmpty())
+        matchesSearch(query, page.outline, page.texts.joinToString(" ") { it.text }, page.blocks.joinToString("\n") { it.text }, page.strokes.flatMap { it.tags }.joinToString(" "), ink[page.id].orEmpty())
     }
     results.forEach { (index, page) ->
         ToolAction(InkIcon.Pages, stringResource(R.string.editor_page_number, index + 1),

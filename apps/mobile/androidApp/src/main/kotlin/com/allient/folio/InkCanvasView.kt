@@ -1102,6 +1102,12 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         panX = width / 2f - x * width * zoomValue; panY = height / 2f - y * documentHeight * zoomValue
         constrainPan(); onZoomChanged(zoomValue); invalidate()
     }
+    /** Moves the page so [box] (parts of the page) is on the screen, when it is not. */
+    fun bringIntoView(box: RectF) {
+        val left = panX + box.left * width * zoomValue; val right = panX + box.right * width * zoomValue
+        val top = panY + box.top * documentHeight * zoomValue; val bottom = panY + box.bottom * documentHeight * zoomValue
+        if (left < 0f || top < 0f || right > width || bottom > height) jumpTo(box.centerX(), box.centerY())
+    }
     fun locateContent() {
         val points = strokes.flatMap { it.points }
         val xs = points.map { it.x } + texts.map { it.x } + images.map { it.x }

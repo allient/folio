@@ -2,6 +2,7 @@ package com.allient.folio
 
 import android.content.Context
 import android.content.res.Resources
+import android.graphics.RectF
 import android.net.Uri
 import android.webkit.WebSettings
 import androidx.compose.foundation.BorderStroke
@@ -34,6 +35,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -134,11 +136,48 @@ internal class NoteAssist(private val context: Context, private val resources: R
         }
     }
 
-    /** What the canvas underlines. */
+    /** What the canvas underlines, and what a search marked. */
     @Composable
-    fun marks(page: NotebookPage): List<SpellingMark> = words(page).let { words -> remember(words) { words.orEmpty().map { SpellingMark(it.id, it.box) } } }
+    fun marks(page: NotebookPage): List<SpellingMark> {
+        val words = words(page); val search = matches
+        return remember(words, search, page) { words.orEmpty().map { SpellingMark(it.id, it.box) } + search?.takeIf { it.isOn(page) }?.marks.orEmpty() }
+    }
 
-    fun pick(id: String) { picked = found?.firstOrNull { it.id == id } }
+    private class Matches(val page: NotebookPage, val marks: List<SpellingMark>) {
+        /** Until the page is written on or changed. */
+        fun isOn(now: NotebookPage) = now.id == page.id && now.strokes.size == page.strokes.size && now.texts == page.texts && now.blocks == page.blocks
+    }
+    private var matches by mutableStateOf<Matches?>(null)
+    private var search: Job? = null
+
+    /** Marks where [query] stands on [page], which a search opened (issue #60). Handwriting is read, so its marks come a moment later. */
+    fun showMatches(page: NotebookPage, query: String) {
+        search?.cancel()
+        fun mark(boxes: List<RectF>) { matches = Matches(page, boxes.mapIndexed { index, box -> SpellingMark("$FOUND$index", box, found = true) }) }
+        search = scope.launch {
+            val typed = withContext(Dispatchers.Default) { SearchMarks.typed(page, query, host.canvas()?.pageShape ?: 1.6f) }
+            mark(typed); show(page, typed)
+            val language = HandwritingRecognizer.language(context)
+            if (!HomePreferencesStore(context).read().searchHandwriting) return@launch
+            try {
+                if (!HandwritingRecognizer.isDownloaded(language)) return@launch
+                val written = withContext(Dispatchers.Default) { SearchMarks.written(page, query) { HandwritingRecognizer.recognize(it, language).firstOrNull() } }
+                if (written.isNotEmpty()) { mark(typed + written); if (typed.isEmpty()) show(page, written) }
+            } catch (error: CancellationException) { throw error }
+            // The page is open all the same.
+            catch (error: Exception) { AppAnalytics.recordFailure(error, "search_marks") }
+        }
+    }
+
+    /** Brings the first of [boxes] into view when the page is larger than the screen. */
+    private suspend fun show(page: NotebookPage, boxes: List<RectF>) {
+        val first = boxes.minByOrNull { it.top } ?: return
+        // The page opens first.
+        repeat(20) { if (host.page().id != page.id) delay(50) }
+        host.canvas()?.takeIf { host.page().id == page.id }?.bringIntoView(first)
+    }
+
+    fun pick(id: String) { if (id.startsWith(FOUND)) { matches = null; return }; picked = found?.firstOrNull { it.id == id } }
 
     /** Reads and checks the page, or only its strokes in [only]. */
     fun checkSpelling(only: Set<String>? = null) {
@@ -216,6 +255,7 @@ internal fun rememberNoteAssist(web: WebPanelState, files: NotebookFiles, host: 
     return assist
 }
 
+private const val FOUND = "found-"
 private const val WEB_TEXT_SIZE = 18f
 private const val SMALLEST_WEB_TEXT = 11f
 

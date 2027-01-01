@@ -19,4 +19,10 @@ class RecentChoicesTest {
         assertTrue(matchesSearch("", "Deutsch"))
         assertFalse(matchesSearch("fran", "Deutsch", "German", "de-DE"))
     }
+
+    @Test fun everyPlaceOfAWordIsFoundWhateverItsCapitals() {
+        assertEquals(listOf(0..4, 10..14), searchPlaces("Solar and SOLAR", " solar "))
+        assertEquals(emptyList(), searchPlaces("Solar", "moon"))
+        assertEquals(emptyList(), searchPlaces("Solar", "  "))
+    }
 }
