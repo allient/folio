@@ -63,22 +63,50 @@ object StudyRounds {
     fun shown(page: NotebookPage): Int = rounds(page).let { all -> (all.lastOrNull { it.visible } ?: all.lastOrNull())?.let(::number) ?: 0 }
 
     /**
-     * [page] ready for a new round. The first time the [answers] go to the first round: the ink given, or all of it that can
-     * be changed when none is. After that everything written since the last round began is in its layer already.
+     * [page] ready for a new round. The first time the [answers] go to the first round: the ink, texts, pictures and notes given,
+     * or all the ink that can be changed when none is. Answers that can't be moved hide nothing else in their place. After that everything written since the last round began is in its layer already.
      */
     fun start(page: NotebookPage, answers: Set<String> = emptySet()): NotebookPage {
         val done = rounds(page)
         val last = done.lastOrNull()?.let(::number) ?: 0
         // A round nobody wrote in is still the new one.
-        if (last > 0 && page.strokes.none { it.layerId == done.last().id }) return show(page, last)
+        if (last > 0 && !written(page, done.last())) return show(page, last)
         if (last > 0) return show(page.copy(layers = page.layers + InkLayer(name = "Round ${last + 1}")), last + 1)
         val open = page.layers.filter { it.visible && !it.locked }.map { it.id }.toSet()
-        val moved = page.strokes.filter { it.layerId in open && (answers.isEmpty() || it.id in answers) }.map { it.id }.toSet()
-        if (moved.isEmpty()) return page
+        fun goes(id: String, layer: String) = layer in open && id in answers
         val first = InkLayer(name = "Round 1")
-        return show(page.copy(layers = page.layers + first + InkLayer(name = "Round 2"), strokes = page.strokes.map { if (it.id in moved) it.copy(layerId = first.id) else it }), 2)
+        val next = page.copy(
+            strokes = page.strokes.map { if (goes(it.id, it.layerId) || answers.isEmpty() && it.layerId in open) it.copy(layerId = first.id) else it },
+            texts = page.texts.map { if (goes(it.id, it.layerId)) it.copy(layerId = first.id) else it },
+            images = page.images.map { if (goes(it.id, it.layerId)) it.copy(layerId = first.id) else it },
+            blocks = page.blocks.map { if (it.kind != InkBlock.Cover && goes(it.id, it.layerId)) it.copy(layerId = first.id) else it })
+        if (!written(next, first)) return page
+        return show(next.copy(layers = page.layers + first + InkLayer(name = "Round 2")), 2)
+    }
+
+    /** Whether there is anything in the round on [layer]. */
+    fun written(page: NotebookPage, layer: InkLayer): Boolean = page.strokes.any { it.layerId == layer.id } || page.texts.any { it.layerId == layer.id } ||
+        page.images.any { it.layerId == layer.id } || page.blocks.any { it.layerId == layer.id }
+
+    /** [page] when the person is done: a last round nobody wrote in goes, and with no other left to compare the page is as it was before. */
+    fun end(page: NotebookPage): NotebookPage {
+        val done = rounds(page); val last = done.lastOrNull() ?: return page
+        if (done.size < 2 || written(page, last)) return page
+        val without = page.copy(layers = page.layers - last)
+        val first = done.first()
+        val home = without.layers.firstOrNull { number(it) == null && it.visible && !it.locked }?.id
+        if (done.size > 2 || home == null) return show(without, number(done[done.size - 2])!!)
+        return without.copy(layers = without.layers - first,
+            strokes = without.strokes.map { if (it.layerId == first.id) it.copy(layerId = home) else it }, texts = without.texts.map { if (it.layerId == first.id) it.copy(layerId = home) else it },
+            images = without.images.map { if (it.layerId == first.id) it.copy(layerId = home) else it }, blocks = without.blocks.map { if (it.layerId == first.id) it.copy(layerId = home) else it })
     }
 
     /** Shows only round [number]; what is not part of a round stays as it is. */
     fun show(page: NotebookPage, number: Int): NotebookPage = page.copy(layers = page.layers.map { layer -> number(layer)?.let { layer.copy(visible = it == number) } ?: layer })
+}
+
+/** This earlier or later state of a page with its cards as they were rated since ([now]): Undo takes back what was drawn, never a rating. */
+fun NotebookPage.withReviewsOf(now: NotebookPage): NotebookPage {
+    val rated = now.blocks.filter { it.kind == InkBlock.Cover }.associate { it.id to it.review }
+    return if (blocks.none { it.id in rated && rated[it.id] != it.review }) this else copy(blocks = blocks.map { b -> rated[b.id]?.let { b.copy(review = it) } ?: b })
 }

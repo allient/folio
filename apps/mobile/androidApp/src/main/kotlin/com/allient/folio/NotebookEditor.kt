@@ -712,13 +712,13 @@ internal fun NotebookEditor(
     fun undo() {
         canvas?.flushInput(); beside.canvas?.flushInput()
         if (beside.undoes(undoStack.isNotEmpty())) beside.undo() else if (undoStack.isNotEmpty()) {
-            beside.last = false; redoStack = redoStack + page; page = undoStack.last(); undoStack = undoStack.dropLast(1); selectedIds = emptySet(); if (page.layers.none { it.id == activeLayer }) activeLayer = startLayer(page.layers); replacePage(page)
+            beside.last = false; redoStack = redoStack + page; page = undoStack.last().withReviewsOf(page); undoStack = undoStack.dropLast(1); selectedIds = emptySet(); if (page.layers.none { it.id == activeLayer }) activeLayer = startLayer(page.layers); replacePage(page)
         }
     }
     fun redo() {
         canvas?.flushInput(); beside.canvas?.flushInput()
         if (beside.redoes(redoStack.isNotEmpty())) beside.redo() else if (redoStack.isNotEmpty()) {
-            beside.last = false; undoStack = (undoStack + page).takeLast(80); page = redoStack.last(); redoStack = redoStack.dropLast(1); selectedIds = emptySet(); if (page.layers.none { it.id == activeLayer }) activeLayer = startLayer(page.layers); replacePage(page)
+            beside.last = false; undoStack = (undoStack + page).takeLast(80); page = redoStack.last().withReviewsOf(page); redoStack = redoStack.dropLast(1); selectedIds = emptySet(); if (page.layers.none { it.id == activeLayer }) activeLayer = startLayer(page.layers); replacePage(page)
         }
     }
     fun updateBrush(brush: BrushStyle) { brushState.update(brush); mode = CanvasMode.Write }
@@ -1153,10 +1153,10 @@ internal fun NotebookEditor(
         return ObjectClipboard(page.images.filter { it.id == selectedObjectId }, page.texts.filter { it.id == selectedObjectId }, page.strokes.filter { it.id in selectedIds }, page.blocks.filter { it.id == selectedBlockId && it.kind != InkBlock.Cover })
     }
     fun writeAgain() { canvas?.flushInput(); selectedIds = emptySet(); canvas?.clearGroup(); if (selectedBrush.eraser) selectedBrush = previousPen; mode = CanvasMode.Write }
-    fun circle(what: Circling) { canvas?.flushInput(); laser.on = false; endReview(); studying = false; studyTools.rounds = false; studyTools.circling = what; mode = CanvasMode.Lasso; sheet = null }
+    fun circle(what: Circling) { writeAgain(); canvas?.deselectObject(); selectedObjectId = null; selectedBlockId = null; studyTools.picks.loops = emptyList(); laser.on = false; endReview(); studying = false; studyTools.rounds = false; studyTools.circling = what; mode = CanvasMode.Lasso; sheet = null }
     /** Puts the chosen exercise on a page of its own among the mistakes of the folder, and opens it beside to solve it. */
-    fun saveMistake() {
-        val chosen = circled().takeIf { !it.isEmpty() } ?: ObjectClipboard(page.images, page.texts, page.strokes, page.blocks.filter { it.kind != InkBlock.Cover })
+    fun saveMistake(picked: ObjectClipboard = circled()) {
+        val chosen = picked.takeIf { !it.isEmpty() } ?: ObjectClipboard(page.images, page.texts, page.strokes, page.blocks.filter { it.kind != InkBlock.Cover })
         if (chosen.isEmpty()) { message = resources.getString(R.string.study_page_empty); return }
         val title = repository.library.folders.firstOrNull { it.id == latestNotebook.folderId }?.let { resources.getString(R.string.mistakes_of, it.name) } ?: resources.getString(R.string.mistakes_title)
         val kept = context.getSharedPreferences("study", Context.MODE_PRIVATE)
@@ -1465,7 +1465,7 @@ internal fun NotebookEditor(
             }
             "study" -> {
                 val due = remember(notebook) { dueFlashcards(notebook) }
-                StudyPanel(page, due.size, beside = !inSplitView, onReview = { startReview(due) }, onCover = { startCovering() },
+                StudyPanel(page, due, nextCards(notebook), beside = !inSplitView, onReview = { startReview(due) }, onCover = { startCovering() },
                     onPractice = { canvas?.flushInput(); studying = true; revealedCovers = emptyList(); reviewing = false; reviewQueue = emptyList(); if (mode == CanvasMode.Cover) mode = CanvasMode.Write; sheet = null },
                     onMistake = { circle(Circling.Mistake) }, onMemory = { sheet = null; writeFromMemory() },
                     onRounds = { if (StudyRounds.rounds(page).isEmpty()) circle(Circling.Answers) else { sheet = null; studyTools.rounds = true } })
@@ -2171,7 +2171,7 @@ internal fun NotebookEditor(
                                             tiltCurveEnabled = tiltCurveEnabled, tiltCurve = tiltCurve,
                                             mode = mode, shape = shape, shapeFilled = shapeFilled, shapeFillColor = shapeFillColor, shapeBorderNone = shapeBorderNone, shapeColor = shapeColor, shapeWidth = shapeWidth,
                                             shapeLineStyle = shapeLineStyle, fillColor = fillColor, eraserMode = eraserMode, eraserWidth = eraserWidth,
-                                            eraseActiveLayerOnly = eraseActiveLayerOnly, lassoKind = lassoKind, fingerDrawing = fingerDrawing, pinchToZoom = pinchToZoom,
+                                            eraseActiveLayerOnly = eraseActiveLayerOnly, lassoKind = lassoKind, picks = studyTools.circling?.let { studyTools.picks }, fingerDrawing = fingerDrawing, pinchToZoom = pinchToZoom,
                                             penButtons = penButtons, onPenButton = { penButton(it) },
                                             holdForShapes = holdForShapes, holds = holds, scribble = scribble, straightHighlighter = straightHighlighter, unwritten = unwritten,
                                             spelling = if (model.id == page.id) spellingMarks else emptyList(), onSpellingTapped = assist::pick,
@@ -2285,7 +2285,7 @@ internal fun NotebookEditor(
                                         view.onBlocksChanged = { updatedBlocks, updatedStrokes, updatedTexts, updatedImages -> applyPage(page.copy(blocks = updatedBlocks, strokes = updatedStrokes, texts = updatedTexts, images = updatedImages)) }
                                         view.onGroupChanged = { updatedStrokes, updatedTexts, updatedImages, updatedBlocks -> applyPage(page.copy(strokes = updatedStrokes, texts = updatedTexts, images = updatedImages, blocks = updatedBlocks)) }
                                         view.zoomWindow = zoomBox; view.zoomWindowRatio = zoomRatio; view.onZoomWindowChanged = { zoomBox = it }
-                                        view.eraserWidth = eraserWidth; view.eraseActiveLayerOnly = eraseActiveLayerOnly; view.lassoKind = lassoKind
+                                        view.eraserWidth = eraserWidth; view.eraseActiveLayerOnly = eraseActiveLayerOnly; view.lassoKind = lassoKind; view.picks = studyTools.circling?.let { studyTools.picks }
                                         view.onEraseFinished = { if (autoReturnToPen) { selectedBrush = previousPen; mode = CanvasMode.Write } }
                                         view.layers = page.layers; view.activeLayerId = activeLayer; view.template = page.template; view.paperColor = page.paperColor
                                         view.fingerDrawing = fingerDrawing; view.pinchToZoomEnabled = pinchToZoom
@@ -2587,11 +2587,12 @@ internal fun NotebookEditor(
                             onShow = { current?.let { revealedCovers = (revealedCovers + it).distinct() } },
                             onGrade = ::gradeCard, onDone = { canvas?.flushInput(); endReview() },
                             // Away from the card, so the bar never lies over its question.
-                            modifier = Modifier.align(if (block != null && block.y < .5f) Alignment.BottomCenter else Alignment.TopCenter).padding(12.dp))
-                    } else if (studyTools.circling != null) CirclingBar(studyTools.circling!!, chosen = selectedIds.isNotEmpty() || selectedObjectId != null || selectedBlockId != null || canvas?.hasGroupSelection == true, onCancel = { studyTools.circling = null; writeAgain() }, modifier = Modifier.align(Alignment.TopCenter).padding(12.dp),
-                        onGo = { val what = studyTools.circling; studyTools.circling = null; if (what == Circling.Mistake) saveMistake() else startRound(circled().strokes.map { it.id }.toSet()) })
+                            low = block != null && block.y < .5f, next = if (current == null) nextCards(notebook) else null)
+                    } else if (studyTools.circling != null) CirclingBar(studyTools.circling!!, chosen = !studyTools.picks.of(page).isEmpty(), any = page.strokes.isNotEmpty() || studyTools.circling == Circling.Mistake, onCancel = { studyTools.circling = null; writeAgain() }, modifier = Modifier.align(Alignment.TopCenter).padding(12.dp),
+                        onGo = { canvas?.flushInput(); val what = studyTools.circling; val picked = studyTools.picks.of(page); studyTools.circling = null
+                            if (what == Circling.Mistake) saveMistake(picked) else startRound((picked.strokes.map { it.id } + picked.texts.map { it.id } + picked.images.map { it.id } + picked.blocks.map { it.id }).toSet()) })
                     else if (studyTools.rounds && StudyRounds.rounds(page).isNotEmpty()) RoundsBar(page, onShow = { canvas?.flushInput(); applyPage(StudyRounds.show(page, it)) }, onNew = { startRound(emptySet()) },
-                        onDone = { studyTools.rounds = false }, modifier = Modifier.align(Alignment.TopCenter).padding(12.dp))
+                        onDone = { canvas?.flushInput(); studyTools.rounds = false; StudyRounds.end(page).let { if (it != page) { applyPage(it); activeLayer = startLayer(it.layers) } } }, modifier = Modifier.align(Alignment.TopCenter).padding(12.dp))
                     else if (studying || mode == CanvasMode.Cover) {
                         val pageCovers = page.blocks.filter { it.kind == InkBlock.Cover }.map { it.id }
                         val shown = pageCovers.count { it in revealedCovers }
@@ -2669,6 +2670,7 @@ private fun NotebookPageCanvas(
     eraserWidth: Float,
     eraseActiveLayerOnly: Boolean,
     lassoKind: LassoKind,
+    picks: CirclePicks?,
     fingerDrawing: Boolean,
     penButtons: PenButtonSettings,
     onPenButton: (PenClickAction) -> Unit,
@@ -2737,7 +2739,7 @@ private fun NotebookPageCanvas(
                 view.mode = mode; view.shapeKind = shape; view.shapeFilled = shapeFilled; view.shapeFillColor = shapeFillColor; view.shapeBorderNone = shapeBorderNone; view.shapeColor = shapeColor
                 view.shapeWidth = shapeWidth; view.shapeLineStyle = shapeLineStyle; view.fillColor = fillColor
                 view.onColorPicked = onColorPicked; view.eraserMode = eraserMode; view.eraserWidth = eraserWidth
-                view.eraseActiveLayerOnly = eraseActiveLayerOnly; view.lassoKind = lassoKind
+                view.eraseActiveLayerOnly = eraseActiveLayerOnly; view.lassoKind = lassoKind; view.picks = picks
                 view.onEraseFinished = onEraseFinished
                 view.layers = model.layers; view.activeLayerId = activeLayerId; view.template = model.template; view.paperColor = model.paperColor
                 view.fingerDrawing = fingerDrawing; view.pinchToZoomEnabled = pinchToZoom; view.singleFingerVerticalSwipe = swipeEnabled

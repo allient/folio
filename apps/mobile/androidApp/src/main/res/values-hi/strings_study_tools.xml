@@ -1,21 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mistake_save">गलती के रूप में सहेजें</string>
-    <string name="mistake_save_detail">किसी अभ्यास को दोबारा हल करने के लिए रखें</string>
-    <string name="mistake_circle">अभ्यास पर घेरा बनाएँ</string>
+    <string name="mistake_save">गलती सहेजें</string>
+    <string name="mistake_save_detail">अभ्यास को आपकी “गलतियाँ” नोटबुक में कॉपी करता है, ताकि किसी और दिन हल करें</string>
+    <string name="mistake_circle">जो अभ्यास गलत हुआ, उस पर घेरा बनाएँ</string>
     <string name="mistake_go">सहेजें</string>
     <string name="mistake_saved">गलतियाँ में सहेजा गया</string>
     <string name="mistakes_title">गलतियाँ</string>
     <string name="mistake_wrong">क्या गलत हुआ</string>
     <string name="mistake_solution">हल</string>
     <string name="study_page_empty">इस पेज पर अभी कुछ नहीं है</string>
-    <string name="rounds_again">फिर से हल करें</string>
-    <string name="rounds_again_detail">आपके उत्तर छिपाता है और तुलना के लिए रखता है</string>
-    <string name="rounds_circle">अपने उत्तरों पर घेरा बनाएँ</string>
-    <string name="rounds_go">शुरू करें</string>
-    <string name="rounds_name">दौर</string>
-    <string name="rounds_number">दौर %1$d</string>
-    <string name="rounds_new">नया दौर</string>
+    <string name="rounds_again">मेरे उत्तर छिपाएँ</string>
+    <string name="rounds_again_detail">पेज फिर से हल करें और अपने पुराने उत्तर से तुलना करें</string>
+    <string name="rounds_circle">छिपाने के लिए हर उत्तर पर घेरा बनाएँ</string>
+    <string name="rounds_go">छिपाएँ</string>
+    <string name="rounds_number">प्रयास %1$d</string>
+    <string name="rounds_new">फिर कोशिश करें</string>
     <string name="memory_write">याद से लिखें</string>
     <string name="memory_write_detail">खाली पेज पर, फिर नोट से तुलना करें</string>
     <string name="memory_compare">तुलना करें</string>
@@ -31,7 +30,7 @@
         <item quantity="one">दोहराने के लिए %1$d कार्ड</item>
         <item quantity="other">दोहराने के लिए %1$d कार्ड</item>
     </plurals>
-    <string name="circling_whole">पूरा पेज</string>
+    <string name="circling_whole">पूरा पेज सहेजें</string>
     <plurals name="study_cards_made">
         <item quantity="one">%d कार्ड बना</item>
         <item quantity="other">%d कार्ड बने</item>
@@ -45,4 +44,8 @@
     <string name="review_next">अगले कार्ड: %1$s</string>
     <string name="review_remind">मुझे रोज़ याद दिलाएँ</string>
     <string name="review_reminded">Folio आपको लगभग %1$s बजे याद दिलाएगा</string>
+    <string name="practice_free">इन्हें फिर देखें। इनके दिन नहीं बदलते</string>
+    <string name="memory_hint">नोट का जो याद है, यहाँ लिखें। फिर क्या छूटा, देखने के लिए %1$s पर टैप करें।</string>
+    <string name="rounds_all">मेरा लिखा सब छिपाएँ</string>
+    <string name="rounds_hint">आपके उत्तर छिपे हैं। उन्हें फिर लिखें, फिर तुलना के लिए %1$s पर टैप करें।</string>
 </resources>

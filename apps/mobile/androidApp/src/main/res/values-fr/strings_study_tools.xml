@@ -1,21 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mistake_save">Enregistrer comme erreur</string>
-    <string name="mistake_save_detail">Gardez un exercice pour le refaire</string>
-    <string name="mistake_circle">Entourez l’exercice</string>
+    <string name="mistake_save">Garder une erreur</string>
+    <string name="mistake_save_detail">Copie un exercice dans votre carnet Erreurs, pour le refaire un autre jour</string>
+    <string name="mistake_circle">Entourez l’exercice que vous avez raté</string>
     <string name="mistake_go">Enregistrer</string>
     <string name="mistake_saved">Enregistré dans Erreurs</string>
     <string name="mistakes_title">Erreurs</string>
     <string name="mistake_wrong">Ce qui n’allait pas</string>
     <string name="mistake_solution">Solution</string>
     <string name="study_page_empty">Il n’y a encore rien sur cette page</string>
-    <string name="rounds_again">Refaire l’exercice</string>
-    <string name="rounds_again_detail">Masque vos réponses et les garde pour comparer</string>
-    <string name="rounds_circle">Entourez vos réponses</string>
-    <string name="rounds_go">Commencer</string>
-    <string name="rounds_name">Tour</string>
-    <string name="rounds_number">Tour %1$d</string>
-    <string name="rounds_new">Nouveau tour</string>
+    <string name="rounds_again">Masquer mes réponses</string>
+    <string name="rounds_again_detail">Refaites la page et comparez avec ce que vous aviez écrit</string>
+    <string name="rounds_circle">Entourez chaque réponse à masquer</string>
+    <string name="rounds_go">Masquer</string>
+    <string name="rounds_number">Essai %1$d</string>
+    <string name="rounds_new">Réessayer</string>
     <string name="memory_write">Écrire de mémoire</string>
     <string name="memory_write_detail">Sur une page vierge, puis comparez avec la note</string>
     <string name="memory_compare">Comparer</string>
@@ -32,7 +31,7 @@
         <item quantity="many">%1$d cartes à réviser</item>
         <item quantity="other">%1$d cartes à réviser</item>
     </plurals>
-    <string name="circling_whole">Toute la page</string>
+    <string name="circling_whole">Garder toute la page</string>
     <plurals name="study_cards_made">
         <item quantity="one">%d carte créée</item>
         <item quantity="many">%d cartes créées</item>
@@ -48,4 +47,8 @@
     <string name="review_next">Prochaines cartes : %1$s</string>
     <string name="review_remind">Me le rappeler chaque jour</string>
     <string name="review_reminded">Folio vous le rappelle vers %1$s</string>
+    <string name="practice_free">Revoyez-les. Leurs dates ne changent pas</string>
+    <string name="memory_hint">Écrivez ici ce dont vous vous souvenez de la note. Touchez ensuite %1$s pour voir ce qui manquait.</string>
+    <string name="rounds_all">Masquer tout ce que j’ai écrit</string>
+    <string name="rounds_hint">Vos réponses sont masquées. Réécrivez-les, puis touchez %1$s pour comparer.</string>
 </resources>

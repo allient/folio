@@ -44,10 +44,31 @@ class StudyPagesTest {
         assertEquals(3, StudyRounds.shown(third)); assertEquals(listOf("Round 3"), StudyRounds.rounds(third).filter { it.visible }.map { it.name })
     }
 
+    @Test fun onlyWhatWasCircledIsHiddenAlsoWhenItIsTypedAndAnUnusedTryLeavesNothingBehind() {
+        val page = NotebookPage(strokes = listOf(line("drawing", 0f, 0f, 1f, 0f)), texts = listOf(InkText(id = "question", text = "Q"), InkText(id = "answer", text = "A")))
+        val hidden = StudyRounds.start(page, setOf("answer"))
+        val layer = StudyRounds.rounds(hidden).first().id
+        assertEquals(listOf("answer"), hidden.texts.filter { it.layerId == layer }.map { it.id })
+        assertEquals("ink", hidden.strokes.single().layerId, "a drawing nobody circled stays")
+        assertEquals(page, StudyRounds.start(page, setOf("gone")), "nothing else is hidden instead")
+        assertEquals(page, StudyRounds.end(hidden))
+        val solved = hidden.copy(strokes = hidden.strokes + line("new", 0f, .6f, 1f, .6f, hidden.layers.last().id))
+        assertEquals(solved, StudyRounds.end(solved), "a try that was used stays")
+        assertEquals(1 + 2, StudyRounds.end(StudyRounds.start(solved)).layers.size)
+    }
+
     @Test fun withoutAnswersNothingChangesAndLockedInkStays() {
         val empty = NotebookPage(); assertEquals(empty, StudyRounds.start(empty))
         val page = NotebookPage(layers = listOf(InkLayer(id = "sheet", name = "Page", locked = true), InkLayer(id = "ink", name = "Layer 1")),
             strokes = listOf(line("printed", 0f, 0f, 1f, 0f, "sheet"), line("mine", 0f, .5f, 1f, .5f)))
         assertEquals("sheet", StudyRounds.start(page).strokes.first { it.id == "printed" }.layerId)
+    }
+
+    @Test fun undoKeepsTheRatingsOfCards() {
+        val before = NotebookPage(blocks = listOf(InkBlock(id = "card", kind = InkBlock.Cover), InkBlock(id = "note", kind = InkBlock.Sticky)))
+        val now = before.copy(strokes = listOf(line("new", 0f, 0f, 1f, 0f)), blocks = before.blocks.map { if (it.id == "card") it.copy(review = "d=9;i=3") else it })
+        val undone = before.withReviewsOf(now)
+        assertTrue(undone.strokes.isEmpty()); assertEquals(listOf("d=9;i=3", ""), undone.blocks.map { it.review })
+        assertEquals(before, before.withReviewsOf(before))
     }
 }

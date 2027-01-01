@@ -1,21 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mistake_save">Als Fehler sichern</string>
-    <string name="mistake_save_detail">Eine Aufgabe zum erneuten Lösen behalten</string>
-    <string name="mistake_circle">Kreise die Aufgabe ein</string>
+    <string name="mistake_save">Einen Fehler merken</string>
+    <string name="mistake_save_detail">Kopiert eine Aufgabe in dein Notizbuch „Fehler“, um sie später zu lösen</string>
+    <string name="mistake_circle">Kreise die falsch gelöste Aufgabe ein</string>
     <string name="mistake_go">Sichern</string>
     <string name="mistake_saved">In „Fehler“ gesichert</string>
     <string name="mistakes_title">Fehler</string>
     <string name="mistake_wrong">Was falsch war</string>
     <string name="mistake_solution">Lösung</string>
     <string name="study_page_empty">Auf dieser Seite ist noch nichts</string>
-    <string name="rounds_again">Noch einmal lösen</string>
-    <string name="rounds_again_detail">Blendet deine Antworten aus und behält sie zum Vergleichen</string>
-    <string name="rounds_circle">Kreise deine Antworten ein</string>
-    <string name="rounds_go">Starten</string>
-    <string name="rounds_name">Runde</string>
-    <string name="rounds_number">Runde %1$d</string>
-    <string name="rounds_new">Neue Runde</string>
+    <string name="rounds_again">Meine Antworten ausblenden</string>
+    <string name="rounds_again_detail">Löse die Seite noch einmal und vergleiche mit vorher</string>
+    <string name="rounds_circle">Kreise jede Antwort ein, die weg soll</string>
+    <string name="rounds_go">Ausblenden</string>
+    <string name="rounds_number">Versuch %1$d</string>
+    <string name="rounds_new">Neuer Versuch</string>
     <string name="memory_write">Aus dem Gedächtnis schreiben</string>
     <string name="memory_write_detail">Auf einer leeren Seite, dann mit der Notiz vergleichen</string>
     <string name="memory_compare">Vergleichen</string>
@@ -31,7 +30,7 @@
         <item quantity="one">%1$d Karte zu wiederholen</item>
         <item quantity="other">%1$d Karten zu wiederholen</item>
     </plurals>
-    <string name="circling_whole">Ganze Seite</string>
+    <string name="circling_whole">Ganze Seite sichern</string>
     <plurals name="study_cards_made">
         <item quantity="one">%d Karte erstellt</item>
         <item quantity="other">%d Karten erstellt</item>
@@ -45,4 +44,8 @@
     <string name="review_next">Nächste Karten: %1$s</string>
     <string name="review_remind">Täglich erinnern</string>
     <string name="review_reminded">Folio erinnert dich gegen %1$s</string>
+    <string name="practice_free">Noch einmal ansehen. Ihre Tage bleiben gleich</string>
+    <string name="memory_hint">Schreibe hier, was du von der Notiz noch weißt. Tippe dann auf %1$s, um zu sehen, was gefehlt hat.</string>
+    <string name="rounds_all">Alles Geschriebene ausblenden</string>
+    <string name="rounds_hint">Deine Antworten sind ausgeblendet. Schreibe sie neu und tippe zum Vergleichen auf %1$s.</string>
 </resources>

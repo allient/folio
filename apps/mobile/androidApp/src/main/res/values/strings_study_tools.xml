@@ -1,21 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mistake_save">Save as mistake</string>
-    <string name="mistake_save_detail">Keep an exercise to solve it again</string>
-    <string name="mistake_circle">Circle the exercise</string>
+    <string name="mistake_save">Save a mistake</string>
+    <string name="mistake_save_detail">Copies an exercise to your Mistakes notebook, to solve it another day</string>
+    <string name="mistake_circle">Circle the exercise you got wrong</string>
     <string name="mistake_go">Save</string>
     <string name="mistake_saved">Saved in Mistakes</string>
     <string name="mistakes_title">Mistakes</string>
     <string name="mistake_wrong">What went wrong</string>
     <string name="mistake_solution">Solution</string>
     <string name="study_page_empty">There is nothing on this page yet</string>
-    <string name="rounds_again">Solve again</string>
-    <string name="rounds_again_detail">Hides your answers and keeps them to compare</string>
-    <string name="rounds_circle">Circle your answers</string>
-    <string name="rounds_go">Start</string>
-    <string name="rounds_name">Round</string>
-    <string name="rounds_number">Round %1$d</string>
-    <string name="rounds_new">New round</string>
+    <string name="rounds_again">Hide my answers</string>
+    <string name="rounds_again_detail">Solve the page again and compare with what you wrote</string>
+    <string name="rounds_circle">Circle each answer to hide</string>
+    <string name="rounds_go">Hide</string>
+    <string name="rounds_number">Try %1$d</string>
+    <string name="rounds_new">Try again</string>
     <string name="memory_write">Write from memory</string>
     <string name="memory_write_detail">On a blank page, then compare with the note</string>
     <string name="memory_compare">Compare</string>
@@ -31,7 +30,7 @@
         <item quantity="one">%1$d card to review</item>
         <item quantity="other">%1$d cards to review</item>
     </plurals>
-    <string name="circling_whole">Whole page</string>
+    <string name="circling_whole">Save the whole page</string>
     <plurals name="study_cards_made">
         <item quantity="one">%d card made</item>
         <item quantity="other">%d cards made</item>
@@ -45,4 +44,8 @@
     <string name="review_next">Next cards: %1$s</string>
     <string name="review_remind">Remind me each day</string>
     <string name="review_reminded">Folio reminds you about %1$s</string>
+    <string name="practice_free">Look at them again. Their days stay the same</string>
+    <string name="memory_hint">Write here what you remember of the note. Then tap %1$s to see what was missing.</string>
+    <string name="rounds_all">Hide all I wrote</string>
+    <string name="rounds_hint">Your answers are hidden. Write them again, then tap %1$s to compare.</string>
 </resources>

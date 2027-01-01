@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -183,6 +184,10 @@ private fun BesidePane(state: BesideState, host: BesideHost, current: Notebook, 
                 if (!view.hasPendingEdits) { view.texts = page.texts; view.images = page.images; view.blocks = page.blocks; view.strokes = page.strokes }
             })
         }
+        // An empty sheet says what it is for, until the pen starts.
+        if (state.alone && page.strokes.isEmpty() && page.texts.isEmpty() && page.images.isEmpty() && page.blocks.isEmpty())
+            Text(stringResource(R.string.memory_hint, stringResource(R.string.memory_compare)), Modifier.align(Alignment.TopCenter).padding(horizontal = 32.dp, vertical = 56.dp).widthIn(max = 420.dp).testTag("memory-hint"),
+                color = Color(PagePaper.inkOn(page.paperColor, 0xFF232927.toInt())).copy(alpha = .6f), fontSize = 18.sp, lineHeight = 26.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 

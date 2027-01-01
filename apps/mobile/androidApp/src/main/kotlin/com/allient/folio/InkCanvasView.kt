@@ -113,6 +113,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = FolioColors.Selection.toArgb() }
     private val selectionHandleBackground = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val lassoPath = Path()
+    private val circledPaint by lazy { Paint().apply { color = selectionPaint.color; alpha = 36; style = Paint.Style.FILL; isAntiAlias = true } }
     private fun contentChanged() { cachedPage = null; contentRevision++; postInvalidateOnAnimation() }
     private var activePoints = mutableListOf<InkPoint>()
     private var activePointerId = MotionEvent.INVALID_POINTER_ID
@@ -438,6 +439,9 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     var onColorPicked: (Int) -> Unit = {}
     var lassoKind: LassoKind = LassoKind.Smart
         set(value) { if (field != value) finishGesture(); field = value }
+    /** While something is to be circled for a study tool: loops only mark what they hold ([CirclePicks]) and select nothing. */
+    internal var picks: CirclePicks? = null
+        set(value) { if (field !== value) { field = value; postInvalidateOnAnimation() } }
     var eraserMode: EraserMode = EraserMode.Stroke
         set(value) { if (field != value) finishGesture(); field = value }
     var eraserWidth: Float = 22f
@@ -1359,6 +1363,10 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
                 drawTransformFrame(canvas, bounds, sides = false)
                 drawActionBar(canvas, selectionActionRects(bounds, groupActions.size), groupActions)
             }
+        }
+        picks?.takeIf { it.owner === this }?.loops?.forEach { loop ->
+            lassoPath.rewind(); loop.around.forEachIndexed { i, at -> if (i == 0) lassoPath.moveTo(at.x * width, at.y * documentHeight) else lassoPath.lineTo(at.x * width, at.y * documentHeight) }
+            lassoPath.close(); canvas.drawPath(lassoPath, circledPaint); canvas.drawPath(lassoPath, selectionPaint)
         }
         if (lasso.isNotEmpty()) {
             val polygon = lassoPolygon()
@@ -2574,13 +2582,14 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         // A tap or a tiny loop with the lasso picks the object under it.
         val tiny = lasso.isNotEmpty() && (lasso.maxOf { it.x } - lasso.minOf { it.x }) * width < dp(12f) &&
             (lasso.maxOf { it.y } - lasso.minOf { it.y }) * documentHeight < dp(12f)
-        if (!erase && gestureMode == CanvasMode.Lasso && tiny) {
+        if (!erase && gestureMode == CanvasMode.Lasso && tiny && picks == null) {
             val tap = lasso.first()
             val picked = if (selectObjectIn(emptyList(), tap)) emptyList() else connect.pick(Offset(tap.x * width, tap.y * documentHeight), polygon)
             lasso.clear()
             if (picked.isNotEmpty()) { selectedStrokeIds = picked.map { it.id }.toSet(); onSelectionChanged(selectedStrokeIds) }
             return
         }
+        if (!erase && picks != null) { picks?.let { circle(it, polygon, tiny) }; lasso.clear(); return }
         if (polygon.size >= 3) {
             val found = strokeIndex.near(strokes, polygon.minOf { it.x }, polygon.minOf { it.y }, polygon.maxOf { it.x }, polygon.maxOf { it.y }, .00001f)
                 .filter { (if (erase) canErase(it) else editable(it.layerId)) && InkGeometry.intersects(it, polygon) }
@@ -2604,6 +2613,18 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             else if (!erase) { selectedStrokeIds = ids; onSelectionChanged(ids) }
         }
         lasso.clear()
+    }
+    /** Keeps the loop [polygon] with what it holds; a tap in a loop takes it back. */
+    private fun circle(picks: CirclePicks, polygon: List<Offset>, tap: Boolean) {
+        if (picks.owner !== this) { picks.owner?.postInvalidateOnAnimation(); picks.owner = this; picks.loops = emptyList() }
+        if (tap) { picks.loops.lastOrNull { loop -> polygon.firstOrNull()?.let { InkGeometry.contains(it, loop.around) } == true }?.let { picks.loops -= it }; postInvalidateOnAnimation(); return }
+        if (polygon.size < 3) return
+        val near = strokeIndex.near(strokes, polygon.minOf { it.x }, polygon.minOf { it.y }, polygon.maxOf { it.x }, polygon.maxOf { it.y }, .00001f).filter { editable(it.layerId) && InkGeometry.mostlyInside(it, polygon) }
+        val objects = objectsInLasso(polygon, besides = true)
+        val covers = blockContent.filter { it.kind == InkBlock.Cover }.map { it.id }.toSet()
+        val held = objects.copy(strokes = near.map { it.id }.toSet(), blocks = objects.blocks - covers)
+        if (held.count > 0) picks.loops += CirclePicks.Loop(polygon.toList(), held)
+        postInvalidateOnAnimation()
     }
     /** The free lasso takes just what is in the loop: ink that crosses its line is cut there, and the rest stays. */
     private fun takeExactly(found: List<InkStroke>, polygon: List<Offset>): List<InkStroke> {

@@ -1,21 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mistake_save">存为错题</string>
-    <string name="mistake_save_detail">保存题目，以便重做</string>
-    <string name="mistake_circle">圈出题目</string>
+    <string name="mistake_save">保存错题</string>
+    <string name="mistake_save_detail">把题目复制到“错题本”，改天再做</string>
+    <string name="mistake_circle">圈出做错的题目</string>
     <string name="mistake_go">保存</string>
     <string name="mistake_saved">已存入错题本</string>
     <string name="mistakes_title">错题本</string>
     <string name="mistake_wrong">错在哪里</string>
     <string name="mistake_solution">解答</string>
     <string name="study_page_empty">此页还没有内容</string>
-    <string name="rounds_again">重新做题</string>
-    <string name="rounds_again_detail">隐藏并保留答案，方便对比</string>
-    <string name="rounds_circle">圈出你的答案</string>
-    <string name="rounds_go">开始</string>
-    <string name="rounds_name">轮次</string>
-    <string name="rounds_number">第 %1$d 轮</string>
-    <string name="rounds_new">新一轮</string>
+    <string name="rounds_again">隐藏我的答案</string>
+    <string name="rounds_again_detail">重新做这一页，再与之前写的对比</string>
+    <string name="rounds_circle">圈出每个要隐藏的答案</string>
+    <string name="rounds_go">隐藏</string>
+    <string name="rounds_number">第 %1$d 次</string>
+    <string name="rounds_new">再做一次</string>
     <string name="memory_write">默写</string>
     <string name="memory_write_detail">在空白页上写，再与笔记对比</string>
     <string name="memory_compare">对比</string>
@@ -30,7 +29,7 @@
     <plurals name="study_panel_due">
         <item quantity="other">%1$d 张卡片待复习</item>
     </plurals>
-    <string name="circling_whole">整页</string>
+    <string name="circling_whole">保存整页</string>
     <plurals name="study_cards_made">
         <item quantity="other">已创建 %d 张卡片</item>
     </plurals>
@@ -42,4 +41,8 @@
     <string name="review_next">下次复习：%1$s</string>
     <string name="review_remind">每天提醒我</string>
     <string name="review_reminded">Folio 会在 %1$s 左右提醒你</string>
+    <string name="practice_free">再看一遍，复习日期不变</string>
+    <string name="memory_hint">在这里写下你记得的笔记内容，然后点按“%1$s”看看漏了什么。</string>
+    <string name="rounds_all">隐藏我写的全部内容</string>
+    <string name="rounds_hint">你的答案已隐藏。重新写一遍，再点按“%1$s”对比。</string>
 </resources>

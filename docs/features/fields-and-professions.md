@@ -125,13 +125,17 @@ Days are counted from 1970-01-01 in local time (`studyToday`).
 
 **Storage.** The schedule is stored on the cover as `review` (JSON, written only when set), for example `d=20123;i=3;e=2500;r=2;l=0;s=1100;f=2118` (`s` is the stability in hundredths of a day, `f` the difficulty in thousandths; versions that schedule by the ease skip both). Older versions drop the field when they save the page, and the card then starts again as new.
 
-**Mistakes.** Study → **Save as mistake**, or **More** on a lasso selection: circle an exercise (without a circle the button says **Whole page**) and it is copied to a page of its own in the notebook **Mistakes: folder**, with room for what went wrong and the solution under one cover. That cover is a card, so the review shows the exercise alone. The page opens beside the note to write on at once (`MistakePage`, shared).
+**Save a mistake.** For an exercise you got wrong. Study → **Save a mistake**, draw a circle around the exercise (without one the button says **Save the whole page**) and **Save**: it is copied to a page of its own in the notebook **Mistakes: folder**, with room for what went wrong and the solution under one cover. That cover is a card, so another day the review shows the exercise alone. The page opens beside the note to write on at once (`MistakePage`, shared). **More** on a lasso selection has it too.
 
-**Solve again.** The answers you circle, or all the ink that can be changed, go to a layer named **Round 1**, which is hidden, and the pen writes in Round 2. The bar shows any round with one tap (`StudyRounds`, shared). Nothing new is stored: rounds are layers with those names.
+**Hide my answers.** To solve a page of exercises again. Study → **Hide my answers**, circle each old answer, one after another (a tap in a circle takes it back), and **Hide**; without a circle the button says **Hide all I wrote**, which is the ink only. The answers, written or typed, go to a hidden layer named **Round 1** and the pen writes in Round 2; the bar calls them **Try 1** and **Try 2**, and a tap on one shows it (`StudyRounds`, shared). **Done** without having written anything puts the page back as it was. Nothing new is stored: tries are layers with those names. A page whose answers are cards does not offer it, because the cards hide them already.
 
-**Write from memory.** An empty sheet covers the note; **Compare** puts both side by side. The sheets of a note are kept in a notebook of their own.
+The circles are kept by `CirclePicks`, apart from the lasso's selection, so no handles or buttons cover the page.
+
+**Write from memory.** To see what you really know of a note. An empty sheet covers the note and says what to do until the pen starts: write all you remember, then tap **Compare**, which puts both side by side. The sheets of a note are kept in a notebook of their own.
 
 **Side by side.** Tools → **Side by side** opens a second notebook or canvas beside the note, or above it in portrait (`BesideNote.kt`). Both share the bar's pens, and Undo works on the side the pen wrote on last. The bar over it turns and adds pages, copies its page's content to the note, changes the sides and closes it. A note remembers what was beside it.
+
+**Review and Practice.** The Study panel offers one of them at a time. **Review now** asks the cards whose day has come, and the rating decides when each comes back (Easy: in days, Forgot: today). Once there are none the panel says when the next ones come, and **Practice** shows the page's cards again without changing their days. The review's bar can be dragged by any part of it and then stays there for the next cards (`DraggedBar`).
 
 Test tags: `review-bar`, `review-show`, `review-again|hard|good|easy`, `review-done`.
 

@@ -1,21 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mistake_save">Salvar como erro</string>
-    <string name="mistake_save_detail">Guarde um exercício para resolver de novo</string>
-    <string name="mistake_circle">Circule o exercício</string>
+    <string name="mistake_save">Salvar um erro</string>
+    <string name="mistake_save_detail">Copia um exercício para o seu caderno Erros, para resolver outro dia</string>
+    <string name="mistake_circle">Circule o exercício que você errou</string>
     <string name="mistake_go">Salvar</string>
     <string name="mistake_saved">Salvo em Erros</string>
     <string name="mistakes_title">Erros</string>
     <string name="mistake_wrong">O que deu errado</string>
     <string name="mistake_solution">Solução</string>
     <string name="study_page_empty">Ainda não há nada nesta página</string>
-    <string name="rounds_again">Resolver de novo</string>
-    <string name="rounds_again_detail">Oculta suas respostas e as guarda para comparar</string>
-    <string name="rounds_circle">Circule suas respostas</string>
-    <string name="rounds_go">Começar</string>
-    <string name="rounds_name">Rodada</string>
-    <string name="rounds_number">Rodada %1$d</string>
-    <string name="rounds_new">Nova rodada</string>
+    <string name="rounds_again">Ocultar minhas respostas</string>
+    <string name="rounds_again_detail">Resolva a página de novo e compare com o que escreveu</string>
+    <string name="rounds_circle">Circule cada resposta para ocultar</string>
+    <string name="rounds_go">Ocultar</string>
+    <string name="rounds_number">Tentativa %1$d</string>
+    <string name="rounds_new">Tentar de novo</string>
     <string name="memory_write">Escrever de memória</string>
     <string name="memory_write_detail">Em uma página em branco, depois compare com a nota</string>
     <string name="memory_compare">Comparar</string>
@@ -32,7 +31,7 @@
         <item quantity="many">%1$d cartões para revisar</item>
         <item quantity="other">%1$d cartões para revisar</item>
     </plurals>
-    <string name="circling_whole">Página inteira</string>
+    <string name="circling_whole">Salvar a página inteira</string>
     <plurals name="study_cards_made">
         <item quantity="one">%d cartão criado</item>
         <item quantity="many">%d cartões criados</item>
@@ -48,4 +47,8 @@
     <string name="review_next">Próximos cartões: %1$s</string>
     <string name="review_remind">Lembrar-me todos os dias</string>
     <string name="review_reminded">O Folio avisa você por volta das %1$s</string>
+    <string name="practice_free">Veja-os de novo. As datas não mudam</string>
+    <string name="memory_hint">Escreva aqui o que você lembra da nota. Depois toque em %1$s para ver o que faltou.</string>
+    <string name="rounds_all">Ocultar tudo o que escrevi</string>
+    <string name="rounds_hint">Suas respostas estão ocultas. Escreva de novo e toque em %1$s para comparar.</string>
 </resources>

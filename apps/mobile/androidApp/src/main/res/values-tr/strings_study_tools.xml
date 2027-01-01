@@ -1,21 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mistake_save">Hata olarak kaydet</string>
-    <string name="mistake_save_detail">Yeniden çözmek için bir alıştırmayı sakla</string>
-    <string name="mistake_circle">Alıştırmayı daire içine alın</string>
+    <string name="mistake_save">Bir hatayı sakla</string>
+    <string name="mistake_save_detail">Bir alıştırmayı Hatalar defterinize kopyalar, başka bir gün çözmek için</string>
+    <string name="mistake_circle">Yanlış yaptığınız alıştırmayı daire içine alın</string>
     <string name="mistake_go">Kaydet</string>
     <string name="mistake_saved">Hatalar’a kaydedildi</string>
     <string name="mistakes_title">Hatalar</string>
     <string name="mistake_wrong">Neresi yanlıştı</string>
     <string name="mistake_solution">Çözüm</string>
     <string name="study_page_empty">Bu sayfada henüz bir şey yok</string>
-    <string name="rounds_again">Yeniden çöz</string>
-    <string name="rounds_again_detail">Yanıtlarınızı gizler ve karşılaştırmak için saklar</string>
-    <string name="rounds_circle">Yanıtlarınızı daire içine alın</string>
-    <string name="rounds_go">Başla</string>
-    <string name="rounds_name">Tur</string>
-    <string name="rounds_number">Tur %1$d</string>
-    <string name="rounds_new">Yeni tur</string>
+    <string name="rounds_again">Yanıtlarımı gizle</string>
+    <string name="rounds_again_detail">Sayfayı yeniden çözün ve yazdıklarınızla karşılaştırın</string>
+    <string name="rounds_circle">Gizlenecek her yanıtı daire içine alın</string>
+    <string name="rounds_go">Gizle</string>
+    <string name="rounds_number">Deneme %1$d</string>
+    <string name="rounds_new">Yeniden dene</string>
     <string name="memory_write">Hafızadan yaz</string>
     <string name="memory_write_detail">Boş bir sayfada, sonra notla karşılaştırın</string>
     <string name="memory_compare">Karşılaştır</string>
@@ -31,7 +30,7 @@
         <item quantity="one">Tekrar edilecek %1$d kart</item>
         <item quantity="other">Tekrar edilecek %1$d kart</item>
     </plurals>
-    <string name="circling_whole">Tüm sayfa</string>
+    <string name="circling_whole">Tüm sayfayı sakla</string>
     <plurals name="study_cards_made">
         <item quantity="one">%d kart oluşturuldu</item>
         <item quantity="other">%d kart oluşturuldu</item>
@@ -45,4 +44,8 @@
     <string name="review_next">Sonraki kartlar: %1$s</string>
     <string name="review_remind">Her gün hatırlat</string>
     <string name="review_reminded">Folio size %1$s civarında hatırlatır</string>
+    <string name="practice_free">Yeniden bakın. Günleri değişmez</string>
+    <string name="memory_hint">Nottan hatırladıklarınızı buraya yazın. Sonra neyin eksik olduğunu görmek için %1$s düğmesine dokunun.</string>
+    <string name="rounds_all">Yazdığım her şeyi gizle</string>
+    <string name="rounds_hint">Yanıtlarınız gizli. Yeniden yazın, sonra karşılaştırmak için %1$s düğmesine dokunun.</string>
 </resources>
