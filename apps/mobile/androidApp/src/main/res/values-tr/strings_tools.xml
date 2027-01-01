@@ -132,7 +132,6 @@
     <string name="brush_title_width">%1$s · %2$s</string>
     <string name="brush_px">%1$.1f px</string>
     <string name="brush_reset">Kalemi varsayılan ayarlarına sıfırla</string>
-    <string name="brush_add">Hazır kalem ekle</string>
     <string name="brush_delete">Hazır kalemi sil</string>
     <string name="brush_more">Diğer ayarlar</string>
     <string name="brush_more_summary">Opaklık %%%1$d</string>

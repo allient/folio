@@ -95,7 +95,7 @@ internal fun TemplateCropDialog(path: String, sizeId: String, startLandscape: Bo
         onConfirm(cx - frameW / iw / 2f, cy - frameH / ih / 2f, cx + frameW / iw / 2f, cy + frameH / ih / 2f, landscape)
     }
     val vertical = stringResource(R.string.template_vertical); val horizontal = stringResource(R.string.template_horizontal)
-    Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { PenReach {
         Column(Modifier.fillMaxSize().background(FolioColors.Stage).safeDrawingPadding()) {
             Text(stringResource(R.string.template_crop_hint), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), color = FolioColors.OnStage.copy(alpha = .8f), fontSize = 13.sp, lineHeight = 17.sp)
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -161,7 +161,7 @@ internal fun TemplateCropDialog(path: String, sizeId: String, startLandscape: Bo
                 }
             }
         }
-    }
+    } }
 }
 
 private const val MIN_ZOOM = .15f

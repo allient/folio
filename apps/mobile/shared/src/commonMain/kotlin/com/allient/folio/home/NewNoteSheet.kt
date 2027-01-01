@@ -1,5 +1,6 @@
 package com.allient.folio.home
 
+import com.allient.folio.DropdownMenu
 import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -27,7 +28,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -66,7 +66,6 @@ import com.allient.folio.NotebookTemplateCatalog
 import com.allient.folio.PagePaper
 import com.allient.folio.Professions
 import com.allient.folio.infinitePaperColorName
-import com.allient.folio.penPressureFilter
 import com.allient.folio.templateCategoryName
 import com.allient.folio.templateName
 import knotes.shared.generated.resources.*
@@ -401,7 +400,7 @@ fun FlatSelect(tag: String, description: String, choices: List<Choice>, selected
                 drawPath(triangle, HomeInk)
             }
         }
-        DropdownMenu(open, { open = false }, modifier = Modifier.penPressureFilter()) {
+        DropdownMenu(open, { open = false }) {
             choices.forEach { choice ->
                 val on = choice.id == current.id
                 DropdownMenuItem(text = { Text(choice.label, color = if (on) primary else HomeInk) }, modifier = Modifier.heightIn(min = 48.dp).testTag("$tag-${choice.id}").semantics { choice.description?.let { contentDescription = it } },
@@ -426,7 +425,7 @@ private fun RowActions(tag: String, choice: Choice, onChosen: () -> Unit) {
         IconButton({ open = true }, Modifier.size(48.dp).testTag("$tag-${choice.id}-more").semantics { contentDescription = choice.actionsLabel }) {
             Icon(Lucide.Ellipsis, null, Modifier.size(20.dp), tint = HomeMuted)
         }
-        DropdownMenu(open, { open = false }, modifier = Modifier.penPressureFilter()) {
+        DropdownMenu(open, { open = false }) {
             choice.actions.forEach { action ->
                 DropdownMenuItem(text = { Text(action.label, color = HomeInk) }, modifier = Modifier.heightIn(min = 48.dp).testTag(action.id),
                     onClick = { open = false; onChosen(); action.onClick() })

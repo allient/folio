@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
@@ -156,7 +155,7 @@ private fun CardTarget(choices: List<Pair<String, String>>, target: String, onPi
             Text(current, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("▾")
         }
-        DropdownMenu(open, { open = false }, Modifier.heightIn(max = 360.dp).penPressureFilter()) {
+        DropdownMenu(open, { open = false }, Modifier.heightIn(max = 360.dp)) {
             choices.forEach { (id, title) ->
                 DropdownMenuItem({ Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (id == target) FontWeight.SemiBold else null) }, { open = false; onPick(id) },
                     Modifier.testTag("card-target-$id"))

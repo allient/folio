@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -94,7 +93,7 @@ private fun ScribbleNote(scribble: ScribbleErase, edits: Any?, onUndo: () -> Uni
     val shownAt = remember { edits }
     LaunchedEffect(edits) { if (edits !== shownAt) scribble.close(understood = false) }
     LaunchedEffect(Unit) { delay(NOTE_MILLIS); scribble.close(understood = true) }
-    Popup(Alignment.TopEnd, with(LocalDensity.current) { IntOffset(0, 52.dp.roundToPx()) }, properties = PopupProperties(focusable = false)) {
+    Popup(Alignment.TopEnd, with(LocalDensity.current) { IntOffset(0, 52.dp.roundToPx()) }, properties = PopupProperties(focusable = false)) { PenReach {
         Surface(shape = MaterialTheme.shapes.medium, color = FolioColors.Surface, border = BorderStroke(1.dp, ChromeLine), shadowElevation = 6.dp,
             modifier = Modifier.padding(8.dp).widthIn(max = 320.dp).semantics { testTagsAsResourceId = true; liveRegion = LiveRegionMode.Polite }.testTag("scribble-note")) {
             Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 4.dp)) {
@@ -106,7 +105,7 @@ private fun ScribbleNote(scribble: ScribbleErase, edits: Any?, onUndo: () -> Uni
                 }
             }
         }
-    }
+    } }
 }
 
 private const val NOTE_MILLIS = 12_000L

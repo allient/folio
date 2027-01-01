@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.core.Spring
@@ -220,7 +219,6 @@ private fun WidthButton(brush: BrushStyle, onAll: () -> Unit, onChange: (BrushSt
                 Box(Modifier.width(17.dp).height((1.5f + part * 9f).dp).background(ChromeInk, CircleShape))
             }
         }
-        // As the palette: no penPressureFilter, which swallows a pen's tap.
         DropdownMenu(open, { open = false }, Modifier.semantics { testTagsAsResourceId = true }) {
             Column(Modifier.padding(horizontal = 12.dp).width(300.dp)) {
                 val usual = brushes.firstOrNull { it.name == brush.name }?.width ?: brush.width

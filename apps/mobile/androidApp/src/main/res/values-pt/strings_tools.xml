@@ -132,7 +132,6 @@
     <string name="brush_title_width">%1$s · %2$s</string>
     <string name="brush_px">%1$.1f px</string>
     <string name="brush_reset">Redefinir o pincel para os valores padrão</string>
-    <string name="brush_add">Adicionar predefinição de pincel</string>
     <string name="brush_delete">Excluir predefinição de pincel</string>
     <string name="brush_more">Mais ajustes</string>
     <string name="brush_more_summary">Opacidade %1$d%%</string>

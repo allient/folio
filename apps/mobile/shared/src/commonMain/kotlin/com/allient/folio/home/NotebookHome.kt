@@ -1,10 +1,10 @@
 package com.allient.folio.home
 
+import com.allient.folio.DropdownMenu
 import com.allient.folio.newFolderId
 import com.allient.folio.FolioDialogSurface
 import com.allient.folio.FolioIcons
 
-import com.allient.folio.penPressureFilter
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -559,7 +559,7 @@ fun NotebookHome(
                                     Box {
                                         HomeIconButton(Symbol.Dots, stringResource(Res.string.home_library_menu), menu || sortMenu, { menu = !menu }, tag = "library-menu")
                                         val check: @Composable (Boolean) -> Unit = { on -> if (on) HomeSymbol(Symbol.Check, Modifier.size(18.dp), tint = style.accent) }
-                                        DropdownMenu(menu, { menu = false }, modifier = Modifier.penPressureFilter()) {
+                                        DropdownMenu(menu, { menu = false }) {
                                             DropdownMenuItem(text = { Text(stringResource(Res.string.home_select)) }, modifier = Modifier.testTag("home-select"), onClick = { menu = false; selecting = true; selected = emptySet() })
                                             DropdownMenuItem(text = { Text(stringResource(Res.string.home_sort_by_current, sortName(preferences.sort))) }, modifier = Modifier.testTag("home-sort"),
                                                 trailingIcon = { HomeSymbol(Symbol.ChevronRight, Modifier.size(14.dp)) }, onClick = { menu = false; sortMenu = true })
@@ -575,7 +575,7 @@ fun NotebookHome(
                                             // The backup page has a tab where the host gives it.
                                             if (backups == null) DropdownMenuItem(text = { Text(stringResource(Res.string.backup_settings_title)) }, modifier = Modifier.testTag("home-settings"), onClick = { menu = false; onOpenSettings() })
                                         }
-                                        DropdownMenu(sortMenu, { sortMenu = false }, modifier = Modifier.penPressureFilter()) {
+                                        DropdownMenu(sortMenu, { sortMenu = false }) {
                                             Text(stringResource(Res.string.home_sort_by), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 12.sp, color = Muted)
                                             HomeSort.all.forEach { (id, _) ->
                                                 DropdownMenuItem(text = { Text(sortName(id)) }, modifier = Modifier.testTag("home-sort-$id"), trailingIcon = { check(preferences.sort == id) },
@@ -1082,7 +1082,7 @@ private fun CreateButton(open: Boolean, onOpen: (Boolean) -> Unit, onClick: () -
     FloatingActionButton(onClick, Modifier.testTag("create-notebook").semantics { contentDescription = label }, shape = RoundedCornerShape(16.dp), containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
         HomeSymbol(Symbol.Plus, Modifier.size(24.dp), tint = LocalContentColor.current)
     }
-    DropdownMenu(open, { onOpen(false) }, modifier = Modifier.penPressureFilter().widthIn(min = 320.dp, max = 360.dp)) { items(CreateMenu { onOpen(false) }) }
+    DropdownMenu(open, { onOpen(false) }, modifier = Modifier.widthIn(min = 320.dp, max = 360.dp)) { items(CreateMenu { onOpen(false) }) }
 }
 
 private fun deskShape(note: HomeNotebook) = if (note.infinite) DeskShape.Canvas else DeskShape.Notebook

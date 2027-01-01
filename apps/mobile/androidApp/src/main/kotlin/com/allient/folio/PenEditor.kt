@@ -60,7 +60,7 @@ private fun PenEditor(pens: BrushPresetsState, onDismiss: () -> Unit) {
         }
     }) {
         // Each has its own scroll position, so a pen's settings start at the top.
-        if (brush != null) return@ToolDialog BrushSettings(brush, pens.presets, pens::change, onAdd = { before = null; pens.addCopy(brush); editing = null }, onDelete = { remove(brush.presetId); editing = null })
+        if (brush != null) return@ToolDialog BrushSettings(brush, pens.presets, pens::change, onDelete = { remove(brush.presetId); editing = null })
         val ids = pens.presets.map { it.presetId }
         ReorderableToolList(ids, ids, { before = null; pens.arrange(it) }, {}) { id ->
             val brush = pens.presets.firstOrNull { it.presetId == id } ?: return@ReorderableToolList

@@ -132,7 +132,6 @@
     <string name="brush_title_width">%1$s · %2$s</string>
     <string name="brush_px">%1$.1f px</string>
     <string name="brush_reset">Reset brush to preset defaults</string>
-    <string name="brush_add">Add brush preset</string>
     <string name="brush_delete">Delete brush preset</string>
     <string name="brush_more">More settings</string>
     <string name="brush_more_summary">Opacity %1$d%%</string>

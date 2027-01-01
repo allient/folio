@@ -1,5 +1,6 @@
 package com.allient.folio.home
 
+import com.allient.folio.PenReach
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,7 +57,7 @@ fun AddOwnTemplateTile(shape: Float, tag: String = "custom-template", withPdf: B
         }
         Text(add, Modifier.fillMaxWidth().padding(top = 6.dp), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, color = HomeInk)
     }
-    if (open) ModalBottomSheet(onDismissRequest = { open = false }, containerColor = FolioBrand.Cream, modifier = Modifier.testTag("$tag-sheet")) {
+    if (open) ModalBottomSheet(onDismissRequest = { open = false }, containerColor = FolioBrand.Cream, modifier = Modifier.testTag("$tag-sheet")) { PenReach {
         Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 20.dp)) {
             Text(add, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), fontSize = 14.sp, lineHeight = 18.sp, color = HomeMuted)
             listOf(Triple("camera", Res.string.custom_template_camera, Lucide.Camera), Triple("gallery", Res.string.custom_template_gallery, Lucide.Image), Triple("pdf", Res.string.custom_template_pdf, Lucide.FileText)).filter { withPdf || it.first != "pdf" }.forEach { (source, label, icon) ->
@@ -68,7 +69,7 @@ fun AddOwnTemplateTile(shape: Float, tag: String = "custom-template", withPdf: B
             }
             TextButton(onClick = { open = false }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("$tag-cancel")) { Text(stringResource(Res.string.custom_template_cancel), fontSize = 16.sp) }
         }
-    }
+    } }
 }
 
 /**

@@ -61,7 +61,7 @@ internal val InkPalette = listOf(0xFF252525, 0xFF555555, 0xFF888888, 0xFFBBBBBB,
 /** Brush preset editor (type, variant, size, opacity, pressure, texture, colour); [onPickFromPage] null hides page picking. */
 @Composable
 internal fun BrushSettings(brush: BrushStyle, presets: List<BrushStyle>, onChange: (BrushStyle) -> Unit,
-    onAdd: () -> Unit, onDelete: () -> Unit, onPickFromPage: (((Int) -> Unit) -> Unit)? = null) {
+    onDelete: () -> Unit, onPickFromPage: (((Int) -> Unit) -> Unit)? = null) {
     val label = brushLabel(brush)
     // "Paint brush" is the stored type id; only the text shown is translated.
     val paint = brush.name == "Paint brush"
@@ -107,10 +107,7 @@ internal fun BrushSettings(brush: BrushStyle, presets: List<BrushStyle>, onChang
             }
         }
         if (styles.size > 1) PenStyles(styles, brush.variant) { onChange(BrushCatalog.switchTo(brush, it)) }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { BrushPreview(brush) }
-            InkToolButton(InkIcon.Add, stringResource(R.string.brush_add), onAdd, buttonSize = 48.dp, tag = "Add brush preset")
-        }
+        BrushPreview(brush)
         PenWidth(brush, onChange)
         palette.chunked(8).forEach { row -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             row.forEach { value ->

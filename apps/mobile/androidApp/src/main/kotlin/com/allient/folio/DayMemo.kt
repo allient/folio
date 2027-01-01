@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -119,7 +118,7 @@ private fun MemoPage(repository: NotebookViewModel, day: Int, hand: CalendarPen,
             Box {
                 var choosing by remember { mutableStateOf(false) }
                 InkToolButton(InkIcon.TodoPaper, stringResource(R.string.calendar_memo_paper), { choosing = true }, selected = choosing, buttonSize = 48.dp, tag = "memo-paper")
-                DropdownMenu(choosing, { choosing = false }, Modifier.penPressureFilter()) {
+                DropdownMenu(choosing, { choosing = false }) {
                     MEMO_PAPERS.forEach { id ->
                         DropdownMenuItem({ Text(templateName(NotebookTemplateCatalog.all.first { it.id == id })) }, {
                             choosing = false; canvas?.flushInput()

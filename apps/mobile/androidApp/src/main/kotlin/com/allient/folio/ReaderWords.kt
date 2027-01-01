@@ -228,7 +228,7 @@ internal fun WordScreen(start: String, place: String?, bookId: String, bookLangu
     val lookup = rememberLookup(word.trim())
     val here = place != null && word.trim() == place
     if (here) KeepMeaning(lookup, saved, onSave)
-    Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { PenReach {
         Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.testTag("word-screen"), color = MaterialTheme.colorScheme.surface) {
             Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) { Column(Modifier.widthIn(max = 840.dp).fillMaxSize()) {
                 Row(Modifier.padding(start = 4.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -267,7 +267,7 @@ internal fun WordScreen(start: String, place: String?, bookId: String, bookLangu
                 }
             } }
         }
-    }
+    } }
 }
 
 /** The dictionaries added, each with a way off, and the button that adds one. */

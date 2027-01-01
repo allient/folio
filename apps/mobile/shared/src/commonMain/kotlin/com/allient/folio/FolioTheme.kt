@@ -110,7 +110,7 @@ fun FolioTheme(preferences: HomePreferences, dark: Boolean = folioDark(preferenc
     SideEffect { if (inFront && lifecycle.currentState == Lifecycle.State.RESUMED && FolioColors.dark != dark) FolioColors.dark = dark }
     SideEffect { if (inFront && FolioColors.darkBackground != background) FolioColors.darkBackground = background }
     MaterialTheme(colorScheme = folioColorScheme(accent, dark).scheme(), shapes = folioShapes(preferences.corners), typography = folioTypography()) {
-        CompositionLocalProvider(LocalHomeStyle provides homeStyle(preferences, dark), content = content)
+        CompositionLocalProvider(LocalHomeStyle provides homeStyle(preferences, dark)) { PenReach(content = content) }
     }
 }
 
@@ -118,5 +118,5 @@ fun FolioTheme(preferences: HomePreferences, dark: Boolean = folioDark(preferenc
 @Composable
 fun FolioDialogSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     // The text colour is named: Material finds it by the background's value, which in the dark theme is also surfaceVariant's, and took the muted one.
-    Surface(modifier, shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = MaterialTheme.colorScheme.onSurface, tonalElevation = 0.dp, content = content)
+    Surface(modifier, shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = MaterialTheme.colorScheme.onSurface, tonalElevation = 0.dp) { PenReach(Modifier.penPressureFilter(), content) }
 }

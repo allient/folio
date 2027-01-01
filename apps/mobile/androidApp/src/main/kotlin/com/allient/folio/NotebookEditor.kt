@@ -65,7 +65,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
@@ -722,7 +721,6 @@ internal fun NotebookEditor(
         }
     }
     fun updateBrush(brush: BrushStyle) { brushState.update(brush); mode = CanvasMode.Write }
-    fun addBrush() { brushState.add(if (selectedBrush.eraser) previousPen else selectedBrush); mode = CanvasMode.Write; showBrush = true }
     fun deleteBrush() { if (brushState.delete()) mode = CanvasMode.Write }
     fun stopRecording() {
         canvas?.flushInput()
@@ -1597,7 +1595,7 @@ internal fun NotebookEditor(
                             Text(pin.name, Modifier.weight(1f).clickable { canvas?.jumpTo(pin.x, pin.y, pin.zoom); sheet = null }.padding(12.dp), fontSize = 13.sp)
                             Box {
                                 InkToolButton(InkIcon.More, stringResource(R.string.editor_pin_options, pin.name), { pinMenu = pin.id }, tag = english.getString(R.string.editor_pin_options, pin.name))
-                                DropdownMenu(pinMenu == pin.id, { pinMenu = null }, modifier = Modifier.penPressureFilter()) {
+                                DropdownMenu(pinMenu == pin.id, { pinMenu = null }) {
                                     DropdownMenuItem(text = { Text(stringResource(R.string.editor_rename)) }, onClick = { editingPin = pin; pinName = pin.name; pendingPin = Offset(pin.x, pin.y); pinMenu = null })
                                     DropdownMenuItem(text = { Text(stringResource(R.string.editor_delete)) }, onClick = { latestOnChange(latestNotebook.copy(pins = latestNotebook.pins.filterNot { it.id == pin.id }, updatedAt = System.currentTimeMillis())); pinMenu = null })
                                 }
@@ -1633,7 +1631,7 @@ internal fun NotebookEditor(
                             sheet = null
                         })
                 }
-                "pens" -> BrushSettings(if (selectedBrush.eraser) previousPen else selectedBrush, brushState.options, ::updateBrush, ::addBrush, ::deleteBrush, ::pickPageColor)
+                "pens" -> BrushSettings(if (selectedBrush.eraser) previousPen else selectedBrush, brushState.options, ::updateBrush, ::deleteBrush, ::pickPageColor)
                 "layers" -> LayerControls(page, activeLayer, { activeLayer = it }, ::applyPage)
                 "shapes" -> {
                     val shapeWidthMm = brushWidthMillimetres(shapeWidth, drawingViewportWidthPx, panelXdpi)
@@ -2083,7 +2081,7 @@ internal fun NotebookEditor(
             BrushPresetBar(brushState.presets, selectedBrush.presetId, highlighted = !laser.on && !selectedBrush.eraser && mode == CanvasMode.Write && sheet == null,
                     reselectOpensSettings = mode == CanvasMode.Write && !laser.on, maxVisible = pens, settingsOpen = showBrush, onSettingsOpenChange = { showBrush = it },
                     onSelect = { brush -> laser.on = false; selectedBrush = brush; mode = CanvasMode.Write; selectedIds = emptySet() }, onMove = brushState::move, edit = { EditPensButton(brushState) }) {
-                    BrushSettings(selectedBrush, brushState.options, ::updateBrush, ::addBrush, ::deleteBrush, ::pickPageColor)
+                    BrushSettings(selectedBrush, brushState.options, ::updateBrush, ::deleteBrush, ::pickPageColor)
                 }
         }
     }
@@ -2530,7 +2528,7 @@ internal fun NotebookEditor(
                             // The rail's own buttons, so each works and is set here as it is there.
                             items = railItems(all = true, signs = true).map { if (it.id == "Page +") RailItem(it.id) { InkRailButton(InkIcon.AddPage, pageLabel, ::addPage) } else it },
                             allOpen = sheet == "all tools", onAll = { openToolPanel("all tools") }, onRestoreBrushes = brushState::restore,
-                            brushSettings = { BrushSettings(selectedBrush, brushState.options, ::updateBrush, ::addBrush, ::deleteBrush, ::pickPageColor) })
+                            brushSettings = { BrushSettings(selectedBrush, brushState.options, ::updateBrush, ::deleteBrush, ::pickPageColor) })
                     }
                     if (recording) Surface(Modifier.align(Alignment.BottomCenter).padding(12.dp).widthIn(max = 420.dp).fillMaxWidth(),
                         color = FolioColors.Surface, shape = RoundedCornerShape(16.dp), shadowElevation = 6.dp,

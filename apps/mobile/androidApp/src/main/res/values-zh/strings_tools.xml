@@ -132,7 +132,6 @@
     <string name="brush_title_width">%1$s · %2$s</string>
     <string name="brush_px">%1$.1f px</string>
     <string name="brush_reset">将画笔重置为预设默认值</string>
-    <string name="brush_add">添加画笔预设</string>
     <string name="brush_delete">删除画笔预设</string>
     <string name="brush_more">更多设置</string>
     <string name="brush_more_summary">不透明度 %1$d%%</string>

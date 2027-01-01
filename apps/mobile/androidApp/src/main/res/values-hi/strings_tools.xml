@@ -132,7 +132,6 @@
     <string name="brush_title_width">%1$s · %2$s</string>
     <string name="brush_px">%1$.1f px</string>
     <string name="brush_reset">ब्रश को प्रीसेट की डिफ़ॉल्ट सेटिंग पर रीसेट करें</string>
-    <string name="brush_add">ब्रश प्रीसेट जोड़ें</string>
     <string name="brush_delete">ब्रश प्रीसेट मिटाएं</string>
     <string name="brush_more">और सेटिंग</string>
     <string name="brush_more_summary">अपारदर्शिता %1$d%%</string>

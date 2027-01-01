@@ -12,10 +12,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 val LocalPenThreshold = compositionLocalOf { 0f }
 
 /**
- * Ignores pen contact lighter than [LocalPenThreshold] inside this element, so a hovering pen
+ * Ignores pen contact that never gets firmer than [LocalPenThreshold] inside this element, so a hovering pen
  * cannot pick a menu item. Used for menus, whose popups do not pass through the screen's touch filter.
- * A pen that pressed firmly once is heard until it lifts: its last event has hardly any pressure, and without it no
- * tap was ever a click (issue #53).
+ * Only the lift of such a contact is taken away, which is what would make it a click. Nothing is taken before: a tap starts
+ * light and ends with hardly any pressure, and without either end it was never a click (issue #53).
  */
 fun Modifier.penPressureFilter(): Modifier = composed {
     val threshold = LocalPenThreshold.current
@@ -27,7 +27,7 @@ fun Modifier.penPressureFilter(): Modifier = composed {
                 event.changes.forEach {
                     if (it.type != PointerType.Stylus && it.type != PointerType.Eraser) return@forEach
                     if (it.pressed && it.pressure > threshold) pressing += it.id
-                    if (it.id !in pressing) it.consume()
+                    if (it.previousPressed && !it.pressed && it.id !in pressing) it.consume()
                     if (!it.pressed) pressing -= it.id
                 }
             }

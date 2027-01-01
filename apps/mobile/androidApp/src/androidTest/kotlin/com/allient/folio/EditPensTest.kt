@@ -10,7 +10,7 @@ class EditPensTest : WebPanelScreen() {
     private fun saved() = BrushPresetStore(editor).load().presets.map { it.presetId }
 
     private fun threePens(): List<String> {
-        val store = BrushPresetStore(editor); val pens = store.load().options.first().let { pen -> List(3) { pen.copy(presetId = "test-pen-$it", label = "Pen $it", color = 0xFF252525.toInt()) } }
+        val store = BrushPresetStore(editor); val pens = store.load().options.first().let { pen -> List(3) { pen.copy(presetId = "test-pen-$it", label = "Pen $it", color = 0xFF252525.toInt(), width = brushes.first { it.name == pen.name }.width) } }
         editor.edit().apply { repeat(40) { remove("brush-preset-id-$it") } }.commit()
         store.save(pens, pens); Thread.sleep(300)
         return pens.map { it.presetId }

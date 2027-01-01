@@ -230,9 +230,8 @@ internal fun readerBrushes(presets: List<BrushStyle>, selected: BrushStyle): Lis
                         onLongClick = { onBrush(slot.brush); onSettings(true) })
                     .semantics { contentDescription = description; selected = active }, first = slot === slots.first(), last = slot === slots.last())
                 DropdownMenu(settings && slot.brush.presetId == brushes.selected.presetId, onDismissRequest = { onSettings(false) },
-                    modifier = Modifier.semantics { testTagsAsResourceId = true }.penPressureFilter().width(400.dp).heightIn(max = 900.dp)) {
+                    modifier = Modifier.semantics { testTagsAsResourceId = true }.width(400.dp).heightIn(max = 900.dp)) {
                     BrushSettings(brushes.selected, brushes.options, onBrushChange,
-                        onAdd = { val added = brushes.add(brushes.selected); onBrush(added); onSettings(true) },
                         onDelete = { if (brushes.delete()) { onBrush(brushes.selected); onSettings(false) } })
                 }
             }

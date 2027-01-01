@@ -45,7 +45,7 @@ class MyInkColoursTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { it.setContent {
                 Column(Modifier.safeDrawingPadding().width(340.dp).verticalScroll(rememberScrollState()).semantics { testTagsAsResourceId = true }) {
-                    BrushSettings(brush.value, listOf(brush.value), { changed -> brush.value = changed }, {}, {})
+                    BrushSettings(brush.value, listOf(brush.value), { changed -> brush.value = changed }, {})
                 }
             } }
             click("my-color-12AB34")
@@ -68,7 +68,7 @@ class MyInkColoursTest {
             scenario.onActivity { it.setContent {
                 // Away from the edge, where Android takes a sideways drag as Back.
                 Column(Modifier.safeDrawingPadding().padding(start = 120.dp).width(340.dp).verticalScroll(rememberScrollState()).semantics { testTagsAsResourceId = true }) {
-                    BrushSettings(brush.value, listOf(brush.value), { changed -> brush.value = changed }, {}, {})
+                    BrushSettings(brush.value, listOf(brush.value), { changed -> brush.value = changed }, {})
                 }
             } }
             drag(colours[0], colours[2], hold = false)

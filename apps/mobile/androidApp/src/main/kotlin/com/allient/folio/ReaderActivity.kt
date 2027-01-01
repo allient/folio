@@ -1256,7 +1256,7 @@ class ReaderActivity : AppCompatActivity() {
                         }
                     }
                 }
-                if (textBounds != null) androidx.compose.ui.window.Popup(popupPositionProvider = positionProvider) {
+                if (textBounds != null) androidx.compose.ui.window.Popup(popupPositionProvider = positionProvider) { PenReach {
                     Surface(Modifier.width(minOf(readerWidth - 24.dp, if (passage.window == "word") WordPanelWidth else SelectionBarWidth).coerceAtLeast(1.dp)).zIndex(2f),
                         shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shadowElevation = 6.dp) {
                         val mark = passage.mark(selection, model.annotations)
@@ -1301,7 +1301,7 @@ class ReaderActivity : AppCompatActivity() {
                             onUnlink = { mark?.let { put(marked(selection, it.documentId, it, it.markStyle ?: MarkStyle.Highlight, it.color, link = null)) } },
                         )
                     }
-                }
+                } }
             }
 
             if (panel == null && chromeVisible && selected == null) Dialog(
@@ -1408,7 +1408,7 @@ class ReaderActivity : AppCompatActivity() {
                         }
                     },
                 ) {
-            if (chromeVisible) Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().onSizeChanged { topChromeHeight = it.height }.background(MaterialTheme.colorScheme.surface).zIndex(1f)) {
+            if (chromeVisible) Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().onSizeChanged { topChromeHeight = it.height }.background(MaterialTheme.colorScheme.surface).zIndex(1f)) { PenReach { Column {
             topChrome()
             if (tool == "Select" && pdf != null && selected == null) Text(stringResource(R.string.reader_hint_select),Modifier.padding(horizontal=16.dp,vertical=4.dp),style=MaterialTheme.typography.bodySmall)
             if (chromeVisible && tool == "Pen" && !drawingToolbar && pdf != null) Text(stringResource(R.string.reader_hint_pen),Modifier.padding(horizontal=16.dp,vertical=4.dp),style=MaterialTheme.typography.bodySmall)
@@ -1418,12 +1418,12 @@ class ReaderActivity : AppCompatActivity() {
                 TextButton(onClick = { picturePage = -1 }) { Text(stringResource(R.string.reader_dismiss)) }
             }
             if (chromeVisible) readerNotice?.let { notice -> Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically) { Text(notice,Modifier.weight(1f),style=MaterialTheme.typography.bodySmall);TextButton(onClick={readerNotice=null}){Text(stringResource(R.string.reader_dismiss))} } }
-            }
+            } } }
             if (chromeVisible && selected == null && readerTab != "Contents") Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = paneHeight * .65f).onSizeChanged { bottomChromeHeight = it.height }.zIndex(1f)) {
             if (readerTab in ReaderPanels) Box(Modifier.weight(1f, fill = false).fillMaxWidth(), contentAlignment = Alignment.Center) {
             // Beside the card is the page: a tap there puts the card away.
             Spacer(Modifier.matchParentSize().clickable(interactionSource = null, indication = null) { readerTab = "Progress" })
-            ReaderDisplayCard(readerTab, { readerTab = it }, { readerTab = "Progress" }, Modifier.padding(12.dp)) {
+            PenReach { ReaderDisplayCard(readerTab, { readerTab = it }, { readerTab = "Progress" }, Modifier.padding(12.dp)) {
             when (readerTab) {
                 "Format" -> {
                     if (pdf != null) {
@@ -1520,7 +1520,7 @@ class ReaderActivity : AppCompatActivity() {
                     if (studyMode) TextButton(onClick = { studyMode = false }, Modifier.align(Alignment.End).padding(end = 16.dp)) { Text(stringResource(R.string.reader_close_split_view)) }
                 }
             }
-            }
+            } }
             }
             if (voice.open) ReadAloudBar(voice, ::openVoiceSettings, Modifier.align(Alignment.CenterHorizontally).padding(12.dp))
             if (search.open >= 0) BookSearchBar(search, { panel = "Search" }, Modifier.align(Alignment.CenterHorizontally).padding(12.dp))
@@ -1807,7 +1807,7 @@ class ReaderActivity : AppCompatActivity() {
                 }
             } else ReaderPane(Modifier.fillMaxSize())
         } }
-        panel?.let { active -> ModalBottomSheet(onDismissRequest={search.leaveList();panel=null}, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = active in setOf("Gestures", "Search", "Books"))) {
+        panel?.let { active -> ModalBottomSheet(onDismissRequest={search.leaveList();panel=null}, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = active in setOf("Gestures", "Search", "Books"))) { PenReach {
             Column(Modifier.semantics { testTagsAsResourceId = true }.fillMaxWidth().padding(horizontal=24.dp).padding(bottom=24.dp).heightIn(max=600.dp)) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(readerPanelTitle(active), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
@@ -1828,7 +1828,7 @@ class ReaderActivity : AppCompatActivity() {
                     "Pen settings" -> Column(Modifier.verticalScroll(rememberScrollState())) {
                         Text(stringResource(R.string.reader_pen_settings_hint), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodySmall)
                         BrushSettings(brushState.selected, brushState.options, { brush -> brushState.update(brush) },
-                            onAdd = { brushState.add(brushState.selected) }, onDelete = { brushState.delete() })
+                            onDelete = { brushState.delete() })
                     }
                     "Books" -> BooksPanel(model.documents.filter { it.deletedAt == 0L }, doc, pdf?.pageCount, model.pendingWrites > 0) { switchBook(it) }
                     "Gestures" -> {
@@ -1941,7 +1941,7 @@ class ReaderActivity : AppCompatActivity() {
                     }
                 }
             }
-        } }
+        } } }
         translating?.let { passage ->
             TranslationDialog(passage, doc?.id.orEmpty(), bookLanguage = ::bookLanguage, onNote = { words -> translating = null; (selected?.anchor ?: currentAnchor())?.let { editNote(it, passage); noteDraft = words } },
                 onOnline = { address -> translating = null; openWeb(address) }, onDismiss = { translating = null })

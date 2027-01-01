@@ -39,7 +39,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -284,7 +283,7 @@ private fun SelectedPagesPdf(onPdf: (share: Boolean) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Box {
         InkToolButton(InkIcon.Share, stringResource(R.string.panel_pages_as_pdf), { menu = true }, tag = "Pages as PDF")
-        DropdownMenu(menu, { menu = false }, modifier = Modifier.penPressureFilter()) {
+        DropdownMenu(menu, { menu = false }) {
             DropdownMenuItem(text = { Text(stringResource(R.string.editor_save_pdf)) }, leadingIcon = { InkSymbol(InkIcon.Save) }, onClick = { menu = false; onPdf(false) }, modifier = Modifier.testTag("pages-save-pdf"))
             DropdownMenuItem(text = { Text(stringResource(R.string.editor_share_pdf)) }, leadingIcon = { InkSymbol(InkIcon.Share) }, onClick = { menu = false; onPdf(true) }, modifier = Modifier.testTag("pages-share-pdf"))
         }
@@ -318,7 +317,7 @@ private fun PageManagerCard(page: NotebookPage, index: Int, selected: Boolean, o
                 Text(stringResource(R.string.panel_page_number, index + 1), Modifier.weight(1f).padding(start = 4.dp), fontSize = 13.sp, color = ChromeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (checked == null) Box {
                     InkToolButton(InkIcon.More, stringResource(R.string.panel_page_actions, index + 1), { menu = true }, buttonSize = 44.dp, tag = "Page ${index + 1} actions")
-                    DropdownMenu(menu, { menu = false }, modifier = Modifier.penPressureFilter()) {
+                    DropdownMenu(menu, { menu = false }) {
                         pageActions.forEach { (action, label) ->
                             DropdownMenuItem(text = { Text(stringResource(label)) }, enabled = pageActionEnabled(action, index, pageCount),
                                 onClick = { menu = false; onPageAction(page.id, action) })
@@ -353,7 +352,7 @@ private fun PageActions(index: Int, pageCount: Int, onAction: (String) -> Unit) 
     var menu by remember(index) { mutableStateOf(false) }
     Box {
         InkToolButton(InkIcon.More, stringResource(R.string.panel_page_actions, index + 1), { menu = true }, buttonSize = 48.dp, tag = "Page ${index + 1} actions")
-        DropdownMenu(menu, { menu = false }, modifier = Modifier.penPressureFilter()) {
+        DropdownMenu(menu, { menu = false }) {
             pageActions.forEach { (action, label) ->
                 DropdownMenuItem(text = { Text(stringResource(label)) }, enabled = pageActionEnabled(action, index, pageCount), onClick = { menu = false; onAction(action) })
             }
@@ -472,7 +471,7 @@ internal fun LayerControls(
                     tag = if (layer.locked) "Unlock ${layer.name}" else "Lock ${layer.name}")
                 Box {
                     InkToolButton(InkIcon.More, stringResource(R.string.panel_layer_actions, name), { menu = true }, buttonSize = 36.dp, tag = "${layer.name} actions")
-                    DropdownMenu(menu, { menu = false }, modifier = Modifier.penPressureFilter()) {
+                    DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.tools_rename)) }, onClick = { menu = false; renaming = layer.id; layerName = name })
                         DropdownMenuItem(text = { Text(stringResource(R.string.panel_move_up)) }, enabled = page.layers.indexOf(layer) < page.layers.lastIndex, onClick = { menu = false; moveLayer(layer, 1) })
                         DropdownMenuItem(text = { Text(stringResource(R.string.panel_move_down)) }, enabled = page.layers.indexOf(layer) > 0, onClick = { menu = false; moveLayer(layer, -1) })

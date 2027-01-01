@@ -132,7 +132,6 @@
     <string name="brush_title_width">%1$s · %2$s</string>
     <string name="brush_px">%1$.1f px</string>
     <string name="brush_reset">Pinsel auf Standardwerte der Vorgabe zurücksetzen</string>
-    <string name="brush_add">Pinselvorgabe hinzufügen</string>
     <string name="brush_delete">Pinselvorgabe löschen</string>
     <string name="brush_more">Weitere Einstellungen</string>
     <string name="brush_more_summary">Deckkraft %1$d %%</string>

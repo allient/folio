@@ -123,7 +123,7 @@ internal fun PdfTemplatePicker(uri: android.net.Uri, files: NotebookFiles, templ
         catch (error: Throwable) { onError(error); onClose() }
     }
     DisposableEffect(uri) { onDispose { holder.dispose() } }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) { PenReach {
         Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(.94f).fillMaxHeight(.9f).clip(RoundedCornerShape(24.dp)).background(Cream).testTag("template-pdf-picker")) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onClose, modifier = Modifier.heightIn(min = 48.dp).testTag("template-pdf-close")) { Text(stringResource(R.string.template_pdf_close), fontSize = 15.sp, color = Sage) }
@@ -186,5 +186,5 @@ internal fun PdfTemplatePicker(uri: android.net.Uri, files: NotebookFiles, templ
                 }
             }
         }
-    }
+    } }
 }

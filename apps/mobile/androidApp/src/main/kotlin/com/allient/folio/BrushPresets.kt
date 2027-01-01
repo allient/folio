@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -201,7 +200,7 @@ internal fun BrushPresetBar(
             item(key = "edit") { edit() }
         }
         DropdownMenu(settingsOpen, onDismissRequest = { onSettingsOpenChange(false) },
-            modifier = Modifier.semantics { testTagsAsResourceId = true }.penPressureFilter().width(400.dp).heightIn(max = 900.dp)) { settings() }
+            modifier = Modifier.semantics { testTagsAsResourceId = true }.width(400.dp).heightIn(max = 900.dp)) { settings() }
     }
 }
 
