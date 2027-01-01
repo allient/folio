@@ -84,6 +84,7 @@ import kotlin.math.roundToInt
 class ReaderActivity : AppCompatActivity() {
     override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(AppLocales.wrap(newBase))
     private lateinit var model: ReaderViewModel
+    private lateinit var assistant: AssistantState
     // The notebook library is loaded only when study mode (or linking a notebook) needs it, not every time a book opens.
     private var notebookRepositoryOrNull: NotebookViewModel? = null
     private val notebookRepository: NotebookViewModel get() = notebookRepositoryOrNull
@@ -131,6 +132,7 @@ class ReaderActivity : AppCompatActivity() {
         epubMargins = settings.getFloat("epubMargins", 1f).toDouble()
         requestedOrientation = readerOrientation(settings.getInt("readerLandscape", 0))
         model = ViewModelProvider(this)[ReaderViewModel::class.java]
+        assistant = ViewModelProvider(this)[AssistantState::class.java]
         lifecycleScope.launch {
             try {
                 model.load(requireNotNull(intent.getStringExtra("documentId")))
@@ -166,13 +168,28 @@ class ReaderActivity : AppCompatActivity() {
                         if (study.run == null) SideEffect { sessionBarHeight = 0 }
                         Box(Modifier.weight(1f)) {
                             val web = rememberWebPanel(remember { getSharedPreferences("editor", MODE_PRIVATE) })
-                            WebSplit(web, Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, onPagePicture = null, onAddPicture = null) { ReaderContent(web) }
+                            if (assistant.open || assistant.working != null) AssistantWithBook()
+                            AssistantSplit(assistant, Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) { WebSplit(web, Modifier.fillMaxSize(), onPagePicture = null, onAddPicture = null) { ReaderContent(web) } }
                             BrowserShare.current?.let { BrowserShareUi(it, 72.dp) }
                             ComputerLink.current?.let { ComputerLinkUi(it, 72.dp) }
                         }
                     }
                 }
             }
+        }
+    }
+    /** Gives the assistant the open book, and the notebooks once it is opened: cards about a book are a note. */
+    @Composable private fun AssistantWithBook() {
+        val notes = remember { notebookRepository }
+        DisposableEffect(Unit) {
+            assistant.desk = AssistantDesk(notes, book = AssistantDesk.OpenBook({ model.current },
+                page = { if (pdf != null) page else publication?.readingOrder?.indexOfFirst { link -> navigator?.currentLocator?.value?.href?.let { link.url().isEquivalent(it) } == true }?.coerceAtLeast(0) ?: 0 },
+                turn = { to -> if (pdf != null) goToPage(to) else publication?.let { book -> book.readingOrder.getOrNull(to)?.let(book::locatorFromLink) }?.let { leavePlace(); navigator?.go(it) } },
+                mark = { words -> val session = pdf; val on = page
+                    val found = if (session == null || words.isBlank()) null else withContext(Dispatchers.IO) { session.searchPage(on, words.trim()).firstOrNull() }
+                    val id = model.current?.id
+                    if (found == null || id == null) false else { model.save(marked(PdfSelection(found.anchor, found.match), id, null, MarkStyle.Highlight, MarkStyle.Highlight.color(settings))); true } }))
+            onDispose { assistant.desk = AssistantDesk(null) }
         }
     }
     // API 36+ displays may ignore app orientation requests even at phone-sized
@@ -1167,12 +1184,13 @@ class ReaderActivity : AppCompatActivity() {
                         "Notebook" -> InkRailButton(InkIcon.SplitHandwriting, stringResource(R.string.reader_tool_notebook), { if (studyMode) studyMode = false else { chromeVisible = false; openStudyMode() } }, studyMode && splitContent == "Handwritten Notes", tag = "reader-notebook")
                         "Note" -> InkRailButton(InkIcon.Rename, stringResource(R.string.reader_kind_note), { currentAnchor()?.let { editNote(it) } }, tag = "reader-note")
                         "Select" -> InkRailButton(InkIcon.Text, stringResource(R.string.reader_select), { selectText() }, tool == "Select", tag = "reader-select")
+                        "Ask" -> InkRailButton(InkIcon.Chat, stringResource(R.string.chat_tool), { chromeVisible = false; panel = null; if (assistant.open) assistant.close() else { web.close(); assistant.show() } }, assistant.open, tag = "reader-ask")
                         "Listen" -> InkRailButton(InkIcon.Listen, stringResource(R.string.reader_tool_listen), { readAloud() }, tag = "reader-listen")
                     } }
                     barToolOrder.filter { pdf != null || it !in PDF_BAR_TOOLS }.forEach { id ->
                         key(id) {
                             when (id) {
-                                "Notebook", "Note", "Select", "Listen" -> bookAction(id)
+                                "Notebook", "Note", "Select", "Listen", "Ask" -> bookAction(id)
                                 "Eraser" -> eraser(); "Laser" -> laserAction(); "History" -> history()
                                 "Gestures" -> gesturesAction()
                             }
@@ -1873,7 +1891,7 @@ class ReaderActivity : AppCompatActivity() {
                         Text(stringResource(R.string.reader_customize_toolbar_hint), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 8.dp))
                         val labels = mapOf("Eraser" to R.string.reader_eraser, "Laser" to R.string.tools_laser_short, "History" to R.string.reader_undo_redo,
                             "Bookmark" to R.string.reader_bookmark, "Gestures" to R.string.reader_gestures,
-                            "Notebook" to R.string.reader_tool_notebook, "Note" to R.string.reader_kind_note, "Select" to R.string.reader_select, "Listen" to R.string.reader_tool_listen)
+                            "Notebook" to R.string.reader_tool_notebook, "Note" to R.string.reader_kind_note, "Select" to R.string.reader_select, "Listen" to R.string.reader_tool_listen, "Ask" to R.string.chat_tool)
                         val rows = barToolOrder.filter { pdf != null || it !in PDF_BAR_TOOLS }
                         ReorderableToolList(barToolOrder, rows, { barToolOrder = it }, { settings.edit().putString("barToolOrder", barToolOrder.joinToString(",")).apply() }) { id ->
                             Text(stringResource(labels.getValue(id)), Modifier.weight(1f), fontSize = 14.sp)
@@ -2179,9 +2197,9 @@ private const val READING_TICK_MS = 30_000L
 private const val EPUB_END = .98
 /** As wide as the reader's eraser always was (32 dp). */
 private const val READER_ERASER_MM = 5.1f
-private val DEFAULT_BAR_TOOLS = listOf("Eraser", "History", "Bookmark", "Select", "Note", "Listen", "Notebook", "Laser", "Gestures")
+private val DEFAULT_BAR_TOOLS = listOf("Eraser", "History", "Bookmark", "Select", "Note", "Listen", "Notebook", "Ask", "Laser", "Gestures")
 /** The default orders of earlier versions, which were also saved when nobody had moved a tool. */
-private val EARLIER_BAR_TOOLS = setOf("Eraser,History,Bookmark,Laser,Gestures,Doc", "Eraser,History,Bookmark,Laser,Gestures",
+private val EARLIER_BAR_TOOLS = setOf("Eraser,History,Bookmark,Select,Note,Listen,Notebook,Laser,Gestures", "Eraser,History,Bookmark,Laser,Gestures,Doc", "Eraser,History,Bookmark,Laser,Gestures",
     "Eraser,History,Bookmark,Laser,Notebook,Note,Select,Listen,Gestures", "Eraser,History,Bookmark,Laser,Gestures,Notebook,Note,Select,Listen")
 /** Those that need a PDF: an EPUB has no pages to write on or select in this way. */
 private val PDF_BAR_TOOLS = setOf("Eraser", "Laser", "History", "Select")

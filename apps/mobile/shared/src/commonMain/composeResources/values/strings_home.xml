@@ -484,6 +484,7 @@
     <string name="template_cornell_square">Square Cornell</string>
     <string name="template_reading_journal">Reading journal</string>
     <string name="template_error_book">Error book</string>
+    <string name="template_study_cards">Study cards</string>
     <string name="template_class_schedule">Class schedule</string>
     <string name="template_yearly">Yearly planner</string>
     <string name="template_task_planner">Task planner</string>

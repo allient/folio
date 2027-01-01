@@ -148,8 +148,8 @@
     <string name="editor_rail_study">अभ्यास</string>
     <string name="editor_study_title">अध्ययन</string>
     <string name="editor_cover">आवरण</string>
-    <string name="editor_study_draw">आवरण बनाएँ</string>
-    <string name="editor_study_draw_detail">किसी शब्द को छिपाने के लिए उस पर खींचें</string>
+    <string name="editor_study_draw">कार्ड बनाएँ</string>
+    <string name="editor_study_draw_detail">उत्तर को ढकने के लिए उस पर टैप करें</string>
     <string name="editor_study_mode">अभ्यास करें</string>
     <string name="editor_study_mode_empty">पहले एक आवरण बनाएँ</string>
     <string name="editor_study_mode_detail">हर आवरण पर टैप करके देखें कि उसके नीचे क्या है</string>
@@ -157,11 +157,11 @@
     <string name="editor_study_hide_all">सब छिपाएँ</string>
     <string name="editor_study_done">हो गया</string>
     <string name="editor_study_tap_hint">दिखाने के लिए किसी आवरण पर टैप करें</string>
-    <string name="editor_study_drag_hint">जो छिपाना है उस पर खींचें</string>
+    <string name="editor_study_drag_hint">उत्तर को ढकने के लिए उस पर टैप करें</string>
     <string name="editor_study_progress">%2$d में से %1$d दिखे</string>
     <plurals name="editor_study_count">
-        <item quantity="one">इस पेज पर %d आवरण</item>
-        <item quantity="other">इस पेज पर %d आवरण</item>
+        <item quantity="one">इस पेज पर %d कार्ड</item>
+        <item quantity="other">इस पेज पर %d कार्ड</item>
     </plurals>
     <string name="editor_text_color">टेक्स्ट का रंग</string>
     <string name="editor_alignment">संरेखण</string>
@@ -495,21 +495,21 @@
     <string name="review_position">कार्ड %1$d / %2$d</string>
     <string name="review_finished">सभी बकाया कार्ड दोहरा लिए गए</string>
     <string name="review_show">उत्तर दिखाएँ</string>
-    <string name="review_again">फिर से</string>
+    <string name="review_again">भूल गए</string>
     <string name="review_hard">कठिन</string>
     <string name="review_good">ठीक</string>
     <string name="review_easy">आसान</string>
-    <string name="review_soon">जल्द</string>
+    <string name="review_soon">आज</string>
     <plurals name="review_days">
-        <item quantity="one">%d दिन</item>
-        <item quantity="other">%d दिन</item>
+        <item quantity="one">%d दिन में</item>
+        <item quantity="other">%d दिन में</item>
     </plurals>
     <string name="editor_study_review">फ़्लैशकार्ड दोहराएँ</string>
     <plurals name="editor_study_review_detail">
         <item quantity="one">आज %d कार्ड बकाया है। हर कवर एक कार्ड है।</item>
         <item quantity="other">आज %d कार्ड बकाया हैं। हर कवर एक कार्ड है।</item>
     </plurals>
-    <string name="editor_study_review_none">कोई कार्ड बकाया नहीं। कार्ड बनाने के लिए कवर बनाएँ।</string>
+    <string name="editor_study_review_none">आज दोहराने के लिए कोई कार्ड नहीं</string>
     <string name="editor_make_flashcard">फ़्लैशकार्ड बनाएँ</string>
     <string name="editor_make_flashcard_detail">चुने हुए हिस्से को कवर के नीचे छिपाता है ताकि बाद में दोहरा सकें</string>
     <string name="stamps_recent">हाल के</string>
@@ -556,4 +556,6 @@
     <string name="lecture_failed">रिकॉर्डिंग लिखी नहीं जा सकी। स्पीच मॉडल डाउनलोड करने के लिए Folio खुला और कनेक्टेड रखें, फिर कोशिश करें।</string>
     <string name="finger_taps_two">दो उँगलियों से डबल-टैप</string>
     <string name="finger_taps_three">तीन उँगलियों से डबल-टैप</string>
+    <string name="editor_study_how">यह कैसे काम करता है</string>
+    <string name="review_remembered">%2$d में से %1$d पहली बार में याद रहे</string>
 </resources>

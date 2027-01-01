@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The example notebook of Study and the words around it. -->
+<resources>
+    <string name="study_example_title">Das Universum</string>
+    <string-array name="study_example_questions">
+        <item>Was ist im Zentrum des Sonnensystems?</item>
+        <item>Welcher Planet ist der größte?</item>
+        <item>Wie lange braucht das Sonnenlicht zu uns?</item>
+        <item>Wie heißt unsere Galaxie?</item>
+        <item>Wie alt ist das Universum?</item>
+    </string-array>
+    <string-array name="study_example_answers">
+        <item>Die Sonne</item>
+        <item>Jupiter</item>
+        <item>Etwa 8 Minuten</item>
+        <item>Die Milchstraße</item>
+        <item>Etwa 13,8 Milliarden Jahre</item>
+    </string-array>
+    <string name="study_example_planet_question">Welcher ist der dritte Planet von der Sonne aus?</string>
+    <string name="study_example_planet">Erde</string>
+    <string name="study_example_turn">Jetzt du</string>
+    <string name="study_example_turn_hint">Tippe auf jede Antwort, um sie zu verdecken. Tippe dann auf %1$s.</string>
+    <string-array name="study_example_turn_questions">
+        <item>Welcher Planet ist der Sonne am nächsten?</item>
+        <item>Was hält die Planeten auf ihrer Bahn?</item>
+        <item>Wie viele Monde hat der Mars?</item>
+    </string-array>
+    <string-array name="study_example_turn_answers">
+        <item>Merkur</item>
+        <item>Die Schwerkraft der Sonne</item>
+        <item>Zwei</item>
+    </string-array>
+    <string name="study_example_wrong">Eine falsch gelöste Aufgabe</string>
+    <string name="study_example_wrong_hint">Tippe auf %1$s, dann auf %2$s, und kreise die Aufgabe mit der falschen Antwort ein.</string>
+    <string name="study_example_exercise">Licht legt 300.000 km pro Sekunde zurück.\nWie weit kommt es in 8 Minuten?</string>
+    <string name="study_example_answer">300.000 × 8 = 2.400.000 km</string>
+    <string name="study_example_solution">8 Minuten sind 480 Sekunden.\n300.000 × 480 = 144.000.000 km</string>
+    <string name="study_example_try">Ausprobieren</string>
+    <string name="study_example_ask">Was ist unter dem gelben Teil?</string>
+    <string name="study_example_remembered">Hast du es gewusst?</string>
+    <string name="study_example_make">Jetzt selbst eine Karte machen</string>
+    <string name="review_comes_back">Folio fragt dich wieder:</string>
+</resources>

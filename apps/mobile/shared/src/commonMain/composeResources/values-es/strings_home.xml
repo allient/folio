@@ -476,6 +476,7 @@
     <string name="template_cornell_square">Cornell cuadriculado</string>
     <string name="template_reading_journal">Diario de lectura</string>
     <string name="template_error_book">Cuaderno de errores</string>
+    <string name="template_study_cards">Tarjetas de estudio</string>
     <string name="template_class_schedule">Horario de clases</string>
     <string name="template_yearly">Planificador anual</string>
     <string name="template_task_planner">Planificador de tareas</string>

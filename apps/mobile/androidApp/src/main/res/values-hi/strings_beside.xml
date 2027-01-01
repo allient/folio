@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="beside_tool">साथ-साथ</string>
+    <string name="beside_choose">इस नोट के साथ खोलें</string>
+    <string name="beside_draft">नया ड्राफ़्ट</string>
+    <string name="beside_draft_title">ड्राफ़्ट: %1$s</string>
+    <string name="beside_search">नोट खोजें</string>
+    <string name="beside_none">कोई और नोट नहीं</string>
+    <string name="beside_copy">दूसरे नोट में कॉपी करें</string>
+    <string name="beside_swap">जगह बदलें</string>
+    <string name="beside_close">साथ वाला नोट बंद करें</string>
+    <string name="beside_divider">आकार बदलने के लिए खींचें</string>
+</resources>

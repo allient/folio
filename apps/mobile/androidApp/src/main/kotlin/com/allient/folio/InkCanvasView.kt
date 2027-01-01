@@ -1,6 +1,9 @@
 package com.allient.folio
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import android.os.Build
 import android.graphics.Canvas
@@ -922,7 +925,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         return false
     }
     // ---- Group selection: a lasso that takes several texts, images, notes and ink at once ----
-    private var group: GroupMembers? = null
+    private var group: GroupMembers? by mutableStateOf(null)
     private var groupBase: GroupContent? = null
     /** The arrows that hold the group's shapes without being in it: they follow, as when one shape moves. */
     private var groupLinks: ShapeLinks? = null
@@ -1416,7 +1419,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             MotionEvent.ACTION_UP -> {
                 val start = coverStart; val end = position(event.x, event.y)
                 coverStart = null; coverEnd = null
-                if (start != null) StudyCovers.dragged(start.x, start.y, end.x, end.y, clampY = !infiniteCanvas)?.let(::addCover)
+                if (start != null) StudyCovers.dragged(start.x, start.y, end.x, end.y, clampY = !infiniteCanvas).let { if (it != null) addCover(it) else coverTapped(start.x, start.y) }
                 postInvalidateOnAnimation()
             }
         }
@@ -1437,6 +1440,21 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         selectedStrokeIds = emptySet(); onSelectionChanged(emptySet())
         if (inkBounds == null) deselectObject()
         return true
+    }
+
+    /** A tap covers the answer under it: a text, or the line of writing. On a cover just made it takes that off again; one with a review stays. */
+    private fun coverTapped(x: Float, y: Float) {
+        if (width <= 0 || documentHeight <= 0) return
+        val under = blockContent.lastOrNull { it.kind == InkBlock.Cover && editable(it.layerId) && x in it.x..it.x + it.width && y in it.y..it.y + it.height }
+        if (under != null) {
+            if (under.review.isEmpty()) { blockContent = blockContent.filterNot { it.id == under.id }; contentChanged(); onBlocksChanged(blockContent, strokes, texts, images) }
+            return
+        }
+        val ratio = documentHeight.toFloat() / width
+        val text = texts.lastOrNull { text -> layers.any { it.id == text.layerId && it.visible } && textBounds(text).apply { inset(-width * .012f, -width * .012f) }.contains(x * width, y * documentHeight) }
+        val box = if (text != null) textBounds(text).let { StudyCovers.padded(it.left / width, it.top / documentHeight, it.right / width, it.bottom / documentHeight, ratio) }
+            else StudyCovers.around(strokeIndex.near(strokes, 0f, y, 1f, y, .15f).filter { s -> layers.any { it.id == s.layerId && it.visible } }.map { it.bounds }, x, y, ratio)
+        box?.let(::addCover)
     }
 
     private fun addCover(box: FloatArray) {

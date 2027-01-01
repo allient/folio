@@ -111,6 +111,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - Marks as highlight, solid, wavy or dashed underline, light text on colour, or a cover that hides the words until you tap it, each with its own colour. Tap a mark to change it.
 - Listen to a passage alone, link it to a page, a website, another book or a note, or make a quote card of it, all on the device.
 - Look a word up beside the text in StarDict dictionaries you add, and save it: saved words are underlined twice, open the dictionary with a tap, and make up a vocabulary list you can share.
+- **Ask Folio**: an assistant beside your notes and books, asked by hand or by keyboard, that writes, draws flowcharts, erases, and makes study cards from a topic, a page or a book. It uses your own API key (Claude, OpenAI, Gemini, OpenRouter or a compatible address) and is off until you add one.
 - Translate a passage on your device, or online if you choose to, and search the web beside the page (also Wikipedia and Wiktionary).
 - Adjust PDF text weight, sharpness, pale backgrounds and dark tones; keep time, battery and reading position in view.
 - Dark PDF pages that keep photos and figures in their own colours (Display → Colors → Page theme → Keep picture colours).
@@ -135,7 +136,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 
 ## Privacy
 
-Folio works offline and your notes and books leave your device only if you export them or choose a backup or sync folder. There is no account and no advertising. Folio shares anonymous usage statistics (which screens and features are used, never your content) through Google Analytics; you can turn this off in Preferences, and users in the EU, UK and Switzerland are asked first. The microphone is used only when you record a voice note, and notifications only for the study reminder, if you turn it on. Read the full [privacy policy](apps/docs/src/pages/privacy.astro).
+Folio works offline and your notes and books leave your device only if you export them or choose a backup or sync folder, or ask the assistant with your own key. There is no account and no advertising. Folio shares anonymous usage statistics (which screens and features are used, never your content) through Google Analytics; you can turn this off in Preferences, and users in the EU, UK and Switzerland are asked first. The microphone is used only when you record a voice note, and notifications only for the study reminder, if you turn it on. Read the full [privacy policy](apps/docs/src/pages/privacy.astro).
 
 ## Get Folio
 

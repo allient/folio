@@ -506,7 +506,6 @@ private fun SizeStep(symbol: String, label: String, enabled: Boolean, onClick: (
 /** The default dark ink of note text, and the inks a note can use; all stay readable on every note colour. */
 internal val StickyInk = 0xFF3A3326.toInt()
 /** A study cover's colour: a muted sage that reads as "hidden" on white, beige and dark paper. */
-internal val CoverFill = 0xFF6F9F92.toInt()
 /** Code blocks: a light panel, muted line numbers and comments, and colours for keywords, strings and numbers. */
 internal val CodeFill = 0xFFF3F4F1.toInt()
 internal val CodeGutter = 0xFF8A918E.toInt()
@@ -514,6 +513,6 @@ internal val CodeKeyword = 0xFF2F7A68.toInt()
 internal val CodeString = 0xFFAE6140.toInt()
 internal val CodeNumber = 0xFF5A5A9C.toInt()
 /** The cover a flashcard review is asking: Folio's warm accent, so it stands apart from the others. */
-internal val CoverAsked = 0xFFC9803A.toInt()
+internal val CoverAsked = 0xFFFFD43B.toInt()
 private val StickyInks = listOf(StickyInk, 0xFF000000.toInt(), 0xFF6B6B6B.toInt(), 0xFF1F4E8C.toInt(), 0xFF287463.toInt(), 0xFFA6392B.toInt(), 0xFF6A3E8E.toInt())
 

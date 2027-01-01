@@ -26,6 +26,7 @@ object FolioIcons {
     val Folder: ImageVector by lazy { icon("folder", "M20.5 11.5V8.5A1.5 1.5 0 0 0 19 7h-7L9.8 4.5H5A1.5 1.5 0 0 0 3.5 6v12A1.5 1.5 0 0 0 5 19.5h14a1.5 1.5 0 0 0 1.5-1.5", 20.5f, 14.8f, 1.6f) }
     val FolderNew: ImageVector by lazy { icon("folder-new", "M20.5 11.5V8.5A1.5 1.5 0 0 0 19 7h-7L9.8 4.5H5A1.5 1.5 0 0 0 3.5 6v12A1.5 1.5 0 0 0 5 19.5h14a1.5 1.5 0 0 0 1.5-1.5M12 10.5v5.5M9.25 13.25h5.5", 20.5f, 14.8f, 1.6f) }
     val Recent: ImageVector by lazy { icon("recent", "M20.5 12a8.5 8.5 0 1 1-4.6-7.55M12 7.5V12l3 2", 19.3f, 7.4f, 1.6f) }
+    val Chat: ImageVector by lazy { icon("chat", "M20.5 11.7a8.3 7.7 0 0 1-8.5 7.6 9.4 9.4 0 0 1-3.7-.8L4 19.8l1.3-3.9A7.2 7.2 0 0 1 3.5 11.7 8.3 7.7 0 0 1 12 4a8.3 7.7 0 0 1 8.5 7.7Z", 12f, 11.7f, 1.5f) }
     val Favorite: ImageVector by lazy { icon("favorite", "M12 3.5l2.6 5.4l5.9.8l-4.3 4.1l1 5.9L12 16.9l-5.2 2.8l1-5.9L3.5 9.7l5.9-.8z", 12f, 12.3f, 1.6f) }
     val Trash: ImageVector by lazy { icon("trash", "M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.5h6.4a1.5 1.5 0 0 0 1.5-1.5l.25-4", 17.3f, 11.2f, 1.6f) }
     val Search: ImageVector by lazy { icon("search", "M17 10.5a6.5 6.5 0 1 1-13 0a6.5 6.5 0 1 1 13 0M15.2 15.2l2.6 2.6", 20.4f, 20.4f, 1.6f) }

@@ -135,6 +135,22 @@ abstract class WebPanelScreen {
         else instrumentation.uiAutomation.run { serviceInfo = serviceInfo }
         return find(instrumentation.uiAutomation.rootInActiveWindow)
     }
+    /** A piece of text on the screen: what has no tag, as in a dialog. */
+    internal fun words(text: String): AccessibilityNodeInfo? {
+        fun find(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? = when {
+            node == null -> null
+            node.text?.toString() == text -> node
+            else -> (0 until node.childCount).firstNotNullOfOrNull { find(node.getChild(it)) }
+        }
+        node("today") // Empties the cache.
+        return find(instrumentation.uiAutomation.rootInActiveWindow)
+    }
+    internal fun press(text: String) {
+        await(text) { words(text) != null }; Thread.sleep(400)
+        val at = bounds(requireNotNull(words(text))); val down = android.os.SystemClock.uptimeMillis()
+        touch(down, android.view.MotionEvent.ACTION_DOWN, at.exactCenterX(), at.exactCenterY()); touch(down, android.view.MotionEvent.ACTION_UP, at.exactCenterX(), at.exactCenterY())
+        Thread.sleep(500)
+    }
     internal fun bounds(node: AccessibilityNodeInfo) = Rect().also(node::getBoundsInScreen)
     internal fun await(what: String, ready: () -> Boolean) {
         val deadline = SystemClock.uptimeMillis() + 15_000
@@ -151,6 +167,19 @@ abstract class WebPanelScreen {
         touch(down, MotionEvent.ACTION_DOWN, from.first, from.second)
         for (step in 1..12) { Thread.sleep(16); touch(down, MotionEvent.ACTION_MOVE, from.first + (to.first - from.first) * step / 12, from.second + (to.second - from.second) * step / 12) }
         touch(down, MotionEvent.ACTION_UP, to.first, to.second); Thread.sleep(700)
+    }
+    /** A stroke of the pen. */
+    internal fun write(from: Pair<Float, Float>, to: Pair<Float, Float>) {
+        val down = SystemClock.uptimeMillis()
+        fun pen(action: Int, x: Float, y: Float) {
+            val properties = MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_STYLUS }
+            val coords = MotionEvent.PointerCoords().apply { this.x = x; this.y = y; pressure = .6f; size = 1f }
+            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 1, arrayOf(properties), arrayOf(coords), 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_STYLUS, 0)
+            instrumentation.uiAutomation.injectInputEvent(event, true); event.recycle()
+        }
+        pen(MotionEvent.ACTION_DOWN, from.first, from.second)
+        for (step in 1..12) { Thread.sleep(16); pen(MotionEvent.ACTION_MOVE, from.first + (to.first - from.first) * step / 12, from.second + (to.second - from.second) * step / 12) }
+        pen(MotionEvent.ACTION_UP, to.first, to.second); Thread.sleep(700)
     }
     internal fun touch(down: Long, action: Int, x: Float, y: Float) {
         val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0).apply { source = InputDevice.SOURCE_TOUCHSCREEN }

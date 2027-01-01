@@ -106,6 +106,9 @@ internal class InkSearchIndex(private val directory: File) {
         return texts(pages)
     }
 
+    /** What is already known of the handwriting of a notebook, by page id; reads no ink. */
+    fun known(note: String): Map<String, String> = texts(load(note))
+
     fun clear() { directory.deleteRecursively() }
 
     private fun signature(strokes: List<InkStroke>, language: String): String {

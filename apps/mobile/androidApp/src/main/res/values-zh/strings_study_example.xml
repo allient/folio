@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The example notebook of Study and the words around it. -->
+<resources>
+    <string name="study_example_title">宇宙</string>
+    <string-array name="study_example_questions">
+        <item>太阳系的中心是什么？</item>
+        <item>最大的行星是哪一颗？</item>
+        <item>太阳光到达地球需要多久？</item>
+        <item>我们的星系叫什么？</item>
+        <item>宇宙的年龄是多少？</item>
+    </string-array>
+    <string-array name="study_example_answers">
+        <item>太阳</item>
+        <item>木星</item>
+        <item>约 8 分钟</item>
+        <item>银河系</item>
+        <item>约 138 亿年</item>
+    </string-array>
+    <string name="study_example_planet_question">离太阳第三近的行星是哪颗？</string>
+    <string name="study_example_planet">地球</string>
+    <string name="study_example_turn">轮到你了</string>
+    <string name="study_example_turn_hint">点按每个答案，把它盖住。然后点按“%1$s”。</string>
+    <string-array name="study_example_turn_questions">
+        <item>离太阳最近的行星是哪一颗？</item>
+        <item>是什么让行星留在轨道上？</item>
+        <item>火星有几颗卫星？</item>
+    </string-array>
+    <string-array name="study_example_turn_answers">
+        <item>水星</item>
+        <item>太阳的引力</item>
+        <item>两颗</item>
+    </string-array>
+    <string name="study_example_wrong">一道做错的题</string>
+    <string name="study_example_wrong_hint">点按“%1$s”，再点按“%2$s”，然后圈出题目和错误答案。</string>
+    <string name="study_example_exercise">光每秒传播 300,000 千米。\n8 分钟能传播多远？</string>
+    <string name="study_example_answer">300,000 × 8 = 2,400,000 千米</string>
+    <string name="study_example_solution">8 分钟是 480 秒。\n300,000 × 480 = 144,000,000 千米</string>
+    <string name="study_example_try">试一试</string>
+    <string name="study_example_ask">黄色部分下面是什么？</string>
+    <string name="study_example_remembered">你答对了吗？</string>
+    <string name="study_example_make">现在自己做一张卡片</string>
+    <string name="review_comes_back">Folio 会再次问你：</string>
+</resources>

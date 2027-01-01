@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The example notebook of Study and the words around it. -->
+<resources>
+    <string name="study_example_title">ब्रह्मांड</string>
+    <string-array name="study_example_questions">
+        <item>सौरमंडल के केंद्र में क्या है?</item>
+        <item>सबसे बड़ा ग्रह कौन सा है?</item>
+        <item>सूर्य का प्रकाश हम तक कितनी देर में आता है?</item>
+        <item>हमारी आकाशगंगा का नाम क्या है?</item>
+        <item>ब्रह्मांड कितना पुराना है?</item>
+    </string-array>
+    <string-array name="study_example_answers">
+        <item>सूर्य</item>
+        <item>बृहस्पति</item>
+        <item>लगभग 8 मिनट</item>
+        <item>मिल्की वे</item>
+        <item>लगभग 13.8 अरब वर्ष</item>
+    </string-array>
+    <string name="study_example_planet_question">सूर्य से तीसरा ग्रह कौन-सा है?</string>
+    <string name="study_example_planet">पृथ्वी</string>
+    <string name="study_example_turn">अब आपकी बारी</string>
+    <string name="study_example_turn_hint">हर उत्तर को ढकने के लिए उस पर टैप करें। फिर %1$s पर टैप करें।</string>
+    <string-array name="study_example_turn_questions">
+        <item>सूर्य के सबसे पास कौन सा ग्रह है?</item>
+        <item>ग्रहों को कक्षा में क्या रखता है?</item>
+        <item>मंगल के कितने चंद्रमा हैं?</item>
+    </string-array>
+    <string-array name="study_example_turn_answers">
+        <item>बुध</item>
+        <item>सूर्य का गुरुत्वाकर्षण</item>
+        <item>दो</item>
+    </string-array>
+    <string name="study_example_wrong">एक गलत हुआ अभ्यास</string>
+    <string name="study_example_wrong_hint">%1$s पर, फिर %2$s पर टैप करें, और अभ्यास व गलत उत्तर को घेरें।</string>
+    <string name="study_example_exercise">प्रकाश हर सेकंड 3,00,000 किमी चलता है।\n8 मिनट में वह कितनी दूर जाता है?</string>
+    <string name="study_example_answer">3,00,000 × 8 = 24,00,000 किमी</string>
+    <string name="study_example_solution">8 मिनट में 480 सेकंड होते हैं।\n3,00,000 × 480 = 14,40,00,000 किमी</string>
+    <string name="study_example_try">आज़माएँ</string>
+    <string name="study_example_ask">पीले हिस्से के नीचे क्या है?</string>
+    <string name="study_example_remembered">क्या आपको पता था?</string>
+    <string name="study_example_make">अब खुद एक कार्ड बनाएँ</string>
+    <string name="review_comes_back">Folio आपसे फिर पूछेगा:</string>
+</resources>

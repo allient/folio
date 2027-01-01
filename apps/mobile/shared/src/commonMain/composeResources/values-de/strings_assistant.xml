@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">Folio fragen</string>
+    <string name="assistant_detail">Ein Assistent, der für dich schreibt, zeichnet und Lernkarten macht</string>
+    <string name="study_ask_cards">Folio darum bitten</string>
+    <string name="study_ask_cards_text">Schreib ein Thema auf und erhalte Fragen mit Antworten</string>
+</resources>

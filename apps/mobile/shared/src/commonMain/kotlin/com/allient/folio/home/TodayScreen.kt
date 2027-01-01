@@ -6,8 +6,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -26,6 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -67,6 +70,18 @@ class TodayHost(
     /** The person's own list and whose cards they left out. */
     val choice: StudyChoice = StudyChoice(),
     val onChoice: (StudyChoice) -> Unit = {},
+    /** Opens a notebook ready to cover the answers in it. */
+    val onMakeCards: (String) -> Unit = {},
+    /** Opens the paper to write new cards on by hand, kept in a folder or in none. */
+    val onWriteCards: (String?) -> Unit = {},
+    /** Asks the assistant for cards about a topic; null while there is no assistant. */
+    val onAskCards: (() -> Unit)? = null,
+    /** Asks the due cards of a folder and of those in it. */
+    val onReviewFolder: (String) -> Unit = {},
+    /** Goes through the example notebook, which is made the first time. Null hides it. */
+    val onExample: (() -> Unit)? = null,
+    /** Closes the offer of the example on Today; null when it is not offered (any more). */
+    val onExampleClosed: (() -> Unit)? = null,
 )
 
 /** The daily reminder as the Study screen shows it. Times are minutes since midnight; [at] is null while it is off. */
@@ -82,12 +97,12 @@ class ReminderHost(
 )
 
 /** An exam as Today shows it: the folder it belongs to and how many of the folder's cards are remembered. */
-private data class Exam(val folder: NoteFolder, val days: Int, val remembered: Int, val total: Int)
+private data class Exam(val folder: NoteFolder, val days: Int, val remembered: Int, val total: Int, val due: Int)
 
 /**
- * What to study now, as a short list: tap one thing to open it, or start a timed session that goes through them in order.
- * Folio suggests the list until the person takes something off or adds something; from then on it is theirs. Beside it,
- * which notes the cards come from and how the exams are coming along. There are no streaks and no scores, and a day without study says nothing.
+ * Study in three places: Today (the cards to review and a timed session), Cards (which notes they come from) and Exams.
+ * Folio suggests what a session goes through until the person changes it; from then on the list is theirs. There are no
+ * streaks and no scores, and a day without study says nothing.
  */
 @Composable
 internal fun TodayScreen(
@@ -120,11 +135,19 @@ internal fun TodayScreen(
         val days = StudyPlan.daysLeft(folder.exam, host.today) ?: return@mapNotNull null
         val inside = folders.withSubfolders(setOf(folder.id))
         val cards = asked.filter { it.folderId in inside }
-        Exam(folder, days, cards.sumOf { it.remembered }, cards.sumOf { it.total })
+        Exam(folder, days, cards.sumOf { it.remembered }, cards.sumOf { it.total }, cards.sumOf { it.due })
     }.sortedBy { it.days }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var choosing by rememberSaveable { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    // The folder of an exam the cards are for, if it has notes.
+    var pickingIn by rememberSaveable { mutableStateOf<String?>(null) }
     var explaining by rememberSaveable { mutableStateOf(false) }
+    var place by rememberSaveable { mutableStateOf("today") }
+    val picture: @Composable (StudyStep, Modifier) -> Unit = { step, box ->
+        if (step.kind == StudyStepKind.Review) CardStack(box.width(76.dp).aspectRatio(1.25f)) { host.cardPreview(step.target, Modifier.fillMaxSize()) }
+        else thing(step.target, box.fillMaxHeight().aspectRatio(DESK_ASPECT, matchHeightConstraintsFirst = true))
+    }
 
     BoxWithConstraints(Modifier.fillMaxSize().testTag("today")) {
         val wide = maxWidth >= 860.dp
@@ -135,55 +158,143 @@ internal fun TodayScreen(
                 PageTitle(stringResource(Res.string.sidebar_today), Modifier.weight(1f))
                 HowItWorks("study-how") { explaining = true }
             }
-            PageSheet { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = pad, end = pad, top = if (LocalRail.current) 24.dp else 0.dp, bottom = bottomSpace)) {
-            val planPart: @Composable (Modifier) -> Unit = { modifier ->
-                Column(modifier) {
-                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(if (run != null) Res.string.study_session else if (own == null) Res.string.study_suggested else Res.string.study_my_list), Modifier.weight(1f).semantics { heading() },
-                            fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-.2).sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
-                        if (run == null && own != null) TextButton({ host.onChoice(choice.copy(items = null)) }, Modifier.heightIn(min = 48.dp).testTag("study-suggest")) { Text(stringResource(Res.string.study_use_suggestions)) }
+            PageSheet { Column(Modifier.fillMaxSize()) {
+                // The words start where the cards under them do.
+                FilterTabs(listOf("today" to stringResource(Res.string.study_today), "cards" to stringResource(Res.string.study_cards), "exams" to stringResource(Res.string.study_exams)),
+                    place, { place = it }, Modifier.padding(start = pad - 14.dp, end = pad, top = if (LocalRail.current) 12.dp else 0.dp))
+                key(place) { Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(start = pad, end = pad, top = 16.dp, bottom = bottomSpace)) {
+                    when (place) {
+                        "cards" -> Column(Modifier.widthIn(max = 640.dp)) { Cards(host, thing) { picking = true } }
+                        "exams" -> Column(Modifier.widthIn(max = 640.dp)) { Exams(exams, host.onReviewFolder, onMake = { pickingIn = it; picking = true }) { editing = it } }
+                        else -> {
+                            val session: @Composable (Modifier) -> Unit = { box -> Column(box) {
+                                if (run != null) Plan(host, steps, run, picture) else if (steps.isEmpty() && own == null) TimerRow { choosing = true } else Session(host, steps, own != null, choice, { choosing = true }, picture)
+                                exams.firstOrNull()?.let { exam -> Box(Modifier.padding(top = 12.dp)) { ExamRow(exam, onMake = { pickingIn = it; picking = true }) { place = "exams" } } }
+                                host.reminder?.let { ReminderRow(it) }
+                            } }
+                            host.onExampleClosed?.let { close -> if (run == null && host.onExample != null) ExampleRow(host.onExample, close, Modifier.widthIn(max = if (wide) 2000.dp else 640.dp)) }
+                            // A session under way has the review in it.
+                            if (run != null) session(Modifier.widthIn(max = 640.dp))
+                            else if (wide) Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) { Review(host, asked, { picking = true }, Modifier.weight(1f)); session(Modifier.weight(1f)) }
+                            else { Review(host, asked, { picking = true }, Modifier.widthIn(max = 640.dp).fillMaxWidth()); Spacer(Modifier.height(16.dp)); session(Modifier.widthIn(max = 640.dp)) }
+                        }
                     }
-                    Plan(host, steps, run, asked.count { it.due > 0 }, onAdd = { choosing = true }, onRemove = { toggle(if (it.kind == StudyStepKind.Review) StudyChoice.CARDS else it.target) }) { step, box ->
-                        if (step.kind == StudyStepKind.Review) CardStack(box.width(76.dp).aspectRatio(1.25f)) { host.cardPreview(step.target, Modifier.fillMaxSize()) }
-                        else thing(step.target, box.fillMaxHeight().aspectRatio(DESK_ASPECT, matchHeightConstraintsFirst = true))
-                    }
-                    host.reminder?.let { ReminderRow(it) }
-                }
-            }
-            val examPart: @Composable (Modifier) -> Unit = { modifier ->
-                Column(modifier) {
-                    Cards(host, thing)
-                    Spacer(Modifier.height(32.dp))
-                    Heading(stringResource(Res.string.study_exams))
-                    exams.forEach { exam -> ExamRow(exam) { editing = exam.folder.id } }
-                    TextButton({ editing = "" }, Modifier.offset(x = (-12).dp).heightIn(min = 48.dp).testTag("add-exam")) {
-                        LucideGlyph(FolioIcons.Plus, Modifier.size(18.dp), FolioColors.Ink)
-                        Text(stringResource(Res.string.study_add_exam), Modifier.padding(start = 10.dp), color = FolioColors.Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                    }
-                }
-            }
-            if (wide) Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) { planPart(Modifier.weight(1.7f).widthIn(max = 640.dp)); examPart(Modifier.weight(1f).widthIn(max = 400.dp)) }
-            else { planPart(Modifier.fillMaxWidth()); Spacer(Modifier.height(32.dp)); examPart(Modifier.fillMaxWidth()) }
+                } }
             } }
         }
     }
     if (choosing) StudyListDialog(notebooks, books, folders, listed, asked.sumOf { it.due }.takeIf { host.cards.isNotEmpty() }, thing, { box -> CardStack(box) { StudyPlan.order(asked).firstOrNull()?.let { host.cardPreview(it.notebookId, Modifier.fillMaxSize()) } } }, ::toggle) { choosing = false }
-    if (explaining) StudyGuide { explaining = false }
+    if (picking) {
+        val inside = pickingIn?.let { id -> folders.withSubfolders(setOf(id)).let { all -> notebooks.filter { it.folderId in all && !it.blank } } }.orEmpty()
+        NotePicker(inside.ifEmpty { notebooks }, folders, thing, onWrite = { val folder = pickingIn; picking = false; pickingIn = null; host.onWriteCards(folder) }, onAsk = host.onAskCards?.let { ask -> { picking = false; pickingIn = null; ask() } }, onPick = { picking = false; pickingIn = null; host.onMakeCards(it) }) { picking = false; pickingIn = null }
+    }
+    if (explaining) StudyGuide(host.onExample?.let { start -> { explaining = false; start() } }) { explaining = false }
     editing?.let { id -> ExamDialog(folders, host.cards, folderEditor, id.ifEmpty { null }, host.today, onDismiss = { editing = null }) { folder, day -> onExam(folder, day); editing = null } }
 }
 
+/** Offers the example until it was tried or closed: doing it once explains more than reading. */
 @Composable
-private fun Heading(text: String) = Text(text, Modifier.padding(bottom = 6.dp).semantics { heading() }, fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-.2).sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
+private fun ExampleRow(onTry: () -> Unit, onClose: () -> Unit, modifier: Modifier) = Row(modifier.padding(bottom = 16.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(FolioColors.AccentSoft).padding(start = 20.dp, top = 8.dp, bottom = 16.dp, end = 4.dp).testTag("study-example")) {
+    Column(Modifier.weight(1f).padding(top = 8.dp)) {
+        Text(stringResource(Res.string.study_example_title), Modifier.semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
+        Text(stringResource(Res.string.study_example_text), Modifier.padding(top = 2.dp), fontSize = 15.sp, lineHeight = 21.sp, color = FolioColors.Ink)
+        MainButton(stringResource(Res.string.study_example_try), "study-example-try", Modifier.padding(top = 14.dp), onTry)
+    }
+    val close = stringResource(Res.string.study_example_close)
+    Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClose).testTag("study-example-close").semantics { contentDescription = close }, contentAlignment = Alignment.Center) { LucideGlyph(FolioIcons.Close, Modifier.size(20.dp), FolioColors.Ink) }
+}
 
-/** The list and, under it, the one button that starts it. A session under way shows where it is and goes on instead. */
+/** The cards to review today, and the one button that asks them. Without any card it helps to make the first. */
 @Composable
-private fun Plan(host: TodayHost, steps: List<StudyStep>, run: StudyRun?, notesWithCards: Int, onAdd: () -> Unit, onRemove: (StudyStep) -> Unit, thing: @Composable (StudyStep, Modifier) -> Unit) {
+private fun Review(host: TodayHost, asked: List<CardCount>, onMake: () -> Unit, modifier: Modifier) {
+    val due = asked.sumOf { it.due }
+    Surface(modifier, shape = RoundedCornerShape(20.dp), color = FolioColors.Surface) {
+        Column(Modifier.padding(20.dp).testTag("study-review")) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(112.dp, 92.dp), contentAlignment = Alignment.Center) {
+                    val next = StudyPlan.order(asked).firstOrNull()
+                    if (next != null) CardStack(Modifier.fillMaxSize()) { host.cardPreview(next.notebookId, Modifier.fillMaxSize()) }
+                    else if (host.cards.isEmpty()) CardStack(Modifier.fillMaxSize()) { SampleCard() }
+                    else Box(Modifier.size(64.dp).background(FolioColors.Well, CircleShape), contentAlignment = Alignment.Center) { LucideGlyph(FolioIcons.Check, Modifier.size(30.dp), FolioColors.Sage) }
+                }
+                Column(Modifier.padding(start = 20.dp).weight(1f)) {
+                    Text(when {
+                        host.cards.isEmpty() -> stringResource(Res.string.study_first_title)
+                        due > 0 -> pluralStringResource(Res.plurals.study_due, due, due)
+                        else -> stringResource(Res.string.study_none_due)
+                    }, Modifier.semantics { heading() }, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-.3).sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
+                    val notes = asked.count { it.due > 0 }; val minutes = StudyPlan.reviewTime(due)
+                    val detail = when {
+                        host.cards.isEmpty() -> stringResource(Res.string.study_first_text)
+                        due > 0 -> pluralStringResource(Res.plurals.study_from_notes, notes, notes) + " · " + pluralStringResource(Res.plurals.study_minutes, minutes, minutes)
+                        else -> StudyPlan.nextDue(asked)?.let { stringResource(Res.string.study_next_due, examDays(it - host.today)) }
+                    }
+                    if (detail != null) Text(detail, Modifier.padding(top = 4.dp), fontSize = 15.sp, lineHeight = 21.sp, color = FolioColors.Muted)
+                }
+            }
+            if (host.cards.isEmpty()) MainButton(stringResource(Res.string.study_new_cards), "study-first-card", Modifier.padding(top = 20.dp).fillMaxWidth(), onMake)
+            else if (due > 0) MainButton(stringResource(Res.string.study_review_now), "study-review-now", Modifier.padding(top = 20.dp).fillMaxWidth()) {
+                host.onOpen(StudyStep(StudyStepKind.Review, StudyPlan.order(asked).first().notebookId, "", StudyPlan.reviewTime(due), due))
+            }
+            // More cards can always be made from here; it is the main thing to do only when nothing waits.
+            if (host.cards.isNotEmpty() && due > 0) TextButton(onMake, Modifier.padding(top = 6.dp).fillMaxWidth().heightIn(min = 48.dp).testTag("study-make"), shape = RoundedCornerShape(14.dp)) {
+                Text(stringResource(Res.string.study_new_cards), color = FolioColors.SageStrong, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            } else if (host.cards.isNotEmpty()) FilledTonalButton(onMake, Modifier.padding(top = 20.dp).fillMaxWidth().height(54.dp).testTag("study-make"), shape = RoundedCornerShape(14.dp)) {
+                Text(stringResource(Res.string.study_new_cards), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun MainButton(text: String, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) = Button(onClick, modifier.height(54.dp).testTag(tag), shape = RoundedCornerShape(14.dp),
+    colors = ButtonDefaults.buttonColors(containerColor = FolioColors.SageStrong, contentColor = FolioColors.OnAccent)) { Text(text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+
+/** What a timed session goes through, in order, and the button that starts it. A tap on one thing opens it on its own. */
+@Composable
+private fun Session(host: TodayHost, steps: List<StudyStep>, own: Boolean, choice: StudyChoice, onChange: () -> Unit, picture: @Composable (StudyStep, Modifier) -> Unit) = Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = FolioColors.Surface) {
+    Column(Modifier.padding(vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(Res.string.study_timed), Modifier.weight(1f).semantics { heading() }, fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = (-.2).sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
+            if (steps.isNotEmpty()) TextButton(onChange, Modifier.heightIn(min = 48.dp).testTag("study-add")) { Text(stringResource(Res.string.study_change), fontSize = 15.sp, fontWeight = FontWeight.Medium) }
+        }
+        if (steps.size > 1) Text(stringResource(Res.string.study_in_order), Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp), fontSize = 14.sp, lineHeight = 19.sp, color = FolioColors.Muted)
+        if (steps.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+            steps.forEachIndexed { index, step ->
+                Column(Modifier.width(108.dp).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button) { host.onOpen(step) }.padding(8.dp).testTag("study-step-$index"), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(84.dp, 72.dp), contentAlignment = Alignment.Center) { picture(step, Modifier) }
+                    Text(if (step.kind == StudyStepKind.Review) stringResource(Res.string.study_cards) else step.title, Modifier.padding(top = 10.dp), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(pluralStringResource(Res.plurals.study_minutes, step.minutes, step.minutes), fontSize = 13.sp, lineHeight = 18.sp, color = FolioColors.Muted, maxLines = 1)
+                }
+            }
+        }
+        if (own) TextButton({ host.onChoice(choice.copy(items = null)) }, Modifier.padding(start = 8.dp).heightIn(min = 48.dp).testTag("study-suggest")) { Text(stringResource(Res.string.study_use_suggestions), fontSize = 15.sp) }
+        if (steps.isEmpty()) TextButton(onChange, Modifier.padding(start = 8.dp).heightIn(min = 48.dp).testTag("study-add")) { Text(stringResource(Res.string.study_choose), fontSize = 15.sp, fontWeight = FontWeight.Medium) }
+        else Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 20.dp, top = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            LengthMenu(host.length, host.onLength)
+            OutlinedButton({ host.onStart(steps) }, Modifier.height(54.dp).weight(1f).testTag("study-start"), shape = RoundedCornerShape(14.dp)) { Text(stringResource(Res.string.study_start), color = FolioColors.SageStrong, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+    }
+}
+
+/** The timed session while there is nothing to put in it: one line, which opens the list to choose from. */
+@Composable
+private fun TimerRow(onChoose: () -> Unit) = Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(FolioColors.Surface).clickable(role = Role.Button, onClick = onChoose).heightIn(min = 56.dp).padding(horizontal = 20.dp).testTag("study-add"),
+    verticalAlignment = Alignment.CenterVertically) {
+    LucideGlyph(FolioIcons.Timer, Modifier.size(20.dp), FolioColors.Ink)
+    Text(stringResource(Res.string.study_timed), Modifier.padding(start = 12.dp).weight(1f), fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = FolioColors.Ink)
+    LucideGlyph(FolioIcons.Right, Modifier.size(18.dp), FolioColors.Muted)
+}
+
+/** The session under way: what is done, where it is, and the way on. */
+@Composable
+private fun Plan(host: TodayHost, steps: List<StudyStep>, run: StudyRun, thing: @Composable (StudyStep, Modifier) -> Unit) {
+    Text(stringResource(Res.string.study_session), Modifier.padding(bottom = 10.dp).semantics { heading() }, fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-.2).sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = FolioColors.Surface) {
         Column(Modifier.padding(8.dp)) {
-            if (steps.isEmpty()) EmptyPlan()
             steps.forEachIndexed { index, step ->
-                val now = run?.step == index
-                val done = run != null && index < run.step
+                val now = run.step == index
+                val done = index < run.step
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (now) FolioColors.Well else Color.Transparent)
                     .clickable(role = Role.Button) { if (now) host.onContinue() else host.onOpen(step) }.heightIn(min = 92.dp).padding(horizontal = 12.dp, vertical = 10.dp).testTag("study-step-$index"),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -193,32 +304,29 @@ private fun Plan(host: TodayHost, steps: List<StudyStep>, run: StudyRun?, notesW
                         val minutes = pluralStringResource(Res.plurals.study_minutes, step.minutes, step.minutes)
                         Text(when {
                             now -> stringResource(Res.string.study_now) + " · " + minutes
-                            step.kind == StudyStepKind.Review && run == null && notesWithCards > 1 -> pluralStringResource(Res.plurals.study_from_notes, notesWithCards, notesWithCards) + " · " + minutes
                             step.kind == StudyStepKind.Read && step.detail > 0 -> stringResource(Res.string.home_page_chip, step.detail) + " · " + minutes
                             else -> minutes
                         }, Modifier.padding(top = 3.dp), fontSize = 15.sp, lineHeight = 20.sp, color = FolioColors.Muted, maxLines = 2)
                     }
-                    if (run != null) LucideGlyph(if (done) FolioIcons.Check else FolioIcons.Right, Modifier.padding(end = 8.dp).size(20.dp), FolioColors.Muted)
-                    else {
-                        val remove = stringResource(Res.string.study_remove, stepTitle(step))
-                        IconButton({ onRemove(step) }, Modifier.size(48.dp).testTag("study-remove-$index").semantics { contentDescription = remove }) { LucideGlyph(FolioIcons.Close, Modifier.size(19.dp), FolioColors.Muted) }
-                    }
+                    LucideGlyph(if (done) FolioIcons.Check else FolioIcons.Right, Modifier.padding(end = 8.dp).size(20.dp), FolioColors.Muted)
                 }
             }
-            if (run == null) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onAdd).heightIn(min = 56.dp).padding(horizontal = 12.dp).testTag("study-add"), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(76.dp), contentAlignment = Alignment.Center) { LucideGlyph(FolioIcons.Plus, Modifier.size(21.dp), FolioColors.Sage) }
-                Text(stringResource(Res.string.study_add), Modifier.padding(horizontal = 16.dp), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium, color = FolioColors.Sage)
-            }
-            if (steps.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (run != null) TextButton(host.onEnd, Modifier.height(54.dp).testTag("today-end")) { Text(stringResource(Res.string.study_end), color = FolioColors.Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
-                else LengthMenu(host.length, host.onLength)
-                Button({ if (run != null) host.onContinue() else host.onStart(steps) }, Modifier.height(54.dp).weight(1f).testTag("study-start"), shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = FolioColors.SageStrong, contentColor = FolioColors.OnAccent)) {
-                    Text(stringResource(if (run != null) Res.string.study_continue else Res.string.study_start), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                }
+            Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(host.onEnd, Modifier.height(54.dp).testTag("today-end")) { Text(stringResource(Res.string.study_end), color = FolioColors.Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
+                MainButton(stringResource(Res.string.study_continue), "study-start", Modifier.weight(1f), host.onContinue)
             }
         }
     }
+}
+
+/** The folders with an exam day, the next one first. */
+@Composable
+private fun Exams(exams: List<Exam>, onReview: (String) -> Unit, onMake: (String) -> Unit, onEdit: (String) -> Unit) {
+    if (exams.isEmpty()) Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        FolderArtwork("sage", "papers", Modifier.size(112.dp, 90.dp))
+        Text(stringResource(Res.string.study_guide_exam_text), Modifier.padding(top = 20.dp, bottom = 20.dp).widthIn(max = 400.dp), fontSize = 16.sp, lineHeight = 23.sp, color = FolioColors.Muted, textAlign = TextAlign.Center)
+    } else Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { exams.forEach { exam -> ExamRow(exam, onReview, onMake) { onEdit(exam.folder.id) } } }
+    MainButton(stringResource(Res.string.study_add_exam), "add-exam", Modifier.fillMaxWidth()) { onEdit("") }
 }
 
 /** One quiet line under the plan: whether Folio says once a day that cards are due. Tap to turn it on, change its time or turn it off. */
@@ -290,39 +398,39 @@ internal fun CardStack(modifier: Modifier, top: @Composable () -> Unit) = Box(mo
     Surface(Modifier.fillMaxSize(), shape = shape, color = FolioColors.Page, shadowElevation = 6.dp) { top() }
 }
 
+/** A page with a covered line, for a library without cards. */
 @Composable
-private fun EmptyPlan() = Column(Modifier.fillMaxWidth().widthIn(max = 520.dp).padding(horizontal = 14.dp, vertical = 16.dp)) {
-    CardStack(Modifier.size(150.dp, 108.dp)) {
-        Box(Modifier.fillMaxSize().padding(14.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                Box(Modifier.fillMaxWidth(.8f).height(5.dp).background(DeskPageEdge, RoundedCornerShape(3.dp)))
-                Box(Modifier.fillMaxWidth(.55f).height(18.dp).background(FolioColors.Marker, RoundedCornerShape(3.dp)))
-                Box(Modifier.fillMaxWidth(.65f).height(5.dp).background(DeskPageEdge, RoundedCornerShape(3.dp)))
-            }
-        }
-    }
-    Text(stringResource(Res.string.study_empty_title), Modifier.padding(top = 22.dp), fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink)
-    Text(stringResource(Res.string.study_empty_text), Modifier.padding(top = 6.dp), fontSize = 15.sp, lineHeight = 22.sp, color = FolioColors.Muted)
+private fun SampleCard() = Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Box(Modifier.fillMaxWidth(.8f).height(5.dp).background(DeskPageEdge, RoundedCornerShape(3.dp)))
+    Box(Modifier.fillMaxWidth(.55f).height(18.dp).background(FolioColors.Marker, RoundedCornerShape(3.dp)))
+    Box(Modifier.fillMaxWidth(.65f).height(5.dp).background(DeskPageEdge, RoundedCornerShape(3.dp)))
 }
 
+/** With [onReview] and [onMake] it has the button for what to do next. */
 @Composable
-private fun ExamRow(exam: Exam, onEdit: () -> Unit) {
-    val cloth = BookCloth.of(exam.folder.color)
+private fun ExamRow(exam: Exam, onReview: ((String) -> Unit)? = null, onMake: ((String) -> Unit)? = null, onEdit: () -> Unit) {
     val label = stringResource(Res.string.study_exam_edit, exam.folder.name)
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = label, role = Role.Button, onClick = onEdit).padding(vertical = 10.dp).testTag("exam-${exam.folder.id}")) {
-        ClothSwatch(cloth, Modifier.padding(top = 2.dp))
-        Column(Modifier.padding(start = 18.dp).weight(1f)) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(FolioColors.Surface).clickable(onClickLabel = label, role = Role.Button, onClick = onEdit).padding(horizontal = 20.dp, vertical = 16.dp).testTag("exam-${exam.folder.id}")) {
+        // The folder as the library shows it, so its colour says which one it is.
+        FolderArtwork(exam.folder.color, exam.folder.style.takeIf { it != "mosaic" } ?: "classic", Modifier.size(46.dp, 37.dp))
+        Column(Modifier.padding(start = 12.dp).weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(exam.folder.name, Modifier.weight(1f), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(Res.string.study_exam_of, exam.folder.name), Modifier.weight(1f), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = FolioColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(examDays(exam.days),
                     fontSize = 15.sp, lineHeight = 20.sp, color = FolioColors.Ink)
             }
-            val part = StudyPlan.progress(exam.remembered, exam.total)
-            Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(FolioColors.Well)) {
-                if (part > 0f) Box(Modifier.fillMaxHeight().fillMaxWidth(part).background(cloth, RoundedCornerShape(3.dp)))
+            // Without cards there is nothing to measure, and an empty bar says nothing.
+            if (exam.total > 0) Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(FolioColors.Well)) {
+                val part = StudyPlan.progress(exam.remembered, exam.total)
+                if (part > 0f) Box(Modifier.fillMaxHeight().fillMaxWidth(part).background(FolioColors.SageStrong, RoundedCornerShape(3.dp)))
             }
             Text(if (exam.total == 0) stringResource(Res.string.study_no_cards_yet) else stringResource(Res.string.study_remembered, exam.remembered, exam.total), Modifier.padding(top = 7.dp),
                 fontSize = 13.sp, lineHeight = 17.sp, color = FolioColors.Muted)
+            if (exam.due > 0 && onReview != null) FilledTonalButton({ onReview(exam.folder.id) }, Modifier.padding(top = 10.dp).heightIn(min = 48.dp).testTag("exam-review-${exam.folder.id}"), shape = RoundedCornerShape(12.dp)) {
+                Text(pluralStringResource(Res.plurals.study_review_cards, exam.due, exam.due), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            } else if (exam.total == 0 && onMake != null) FilledTonalButton({ onMake(exam.folder.id) }, Modifier.padding(top = 10.dp).heightIn(min = 48.dp).testTag("exam-make-${exam.folder.id}"), shape = RoundedCornerShape(12.dp)) {
+                Text(stringResource(Res.string.study_new_cards), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }

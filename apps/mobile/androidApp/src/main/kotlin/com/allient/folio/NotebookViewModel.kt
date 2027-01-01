@@ -140,6 +140,12 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     fun markOpened(id: String, pageId: String? = null) = core.markOpened(id, pageId)
     fun saveNotes(updated: List<Notebook>) = core.saveNotes(updated)
 
+    /** Saves [page] of another note than the one being edited, at its end when the note does not have it yet. */
+    internal fun savePage(notebookId: String, page: NotebookPage) = saveNotes(notebooks.map { note ->
+        if (note.id != notebookId) note
+        else note.copy(updatedAt = System.currentTimeMillis(), pages = if (note.pages.any { it.id == page.id }) note.pages.map { if (it.id == page.id) page else it } else note.pages + page)
+    })
+
     /** Puts [page] in the place of the one with its id. [undoable]: the note is open, and its editor makes this a step to undo. */
     internal fun replacePage(notebookId: String, page: NotebookPage, undoable: Boolean) = onMain {
         val before = notebooks.firstOrNull { it.id == notebookId }?.pages?.firstOrNull { it.id == page.id } ?: return@onMain
@@ -755,9 +761,11 @@ private class AndroidLibraryMessages(private val application: Application) : Lib
         else -> failure.userMessage(resources(), R.string.error_save_notebooks)
     }
     override fun firstSave(failure: Throwable) = failure.userMessage(resources(), R.string.error_save_first_notebook)
-    override fun firstNotebook(): Notebook {
+    override fun firstNotebook() = firstNote(resources().getString(R.string.default_first_notebook), dark())
+    override fun firstNotebooks() = listOf(firstNotebook(), studyExample(application, resources(), dark()).also { StudyStore.get(application).keepExample(it.id) })
+    private fun dark(): Boolean {
         val theme = HomePreferencesStore(application).read().theme
         val night = application.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
-        return firstNote(resources().getString(R.string.default_first_notebook), dark = theme == "dark" || (theme != "light" && night))
+        return theme == "dark" || (theme != "light" && night)
     }
 }

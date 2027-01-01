@@ -1,5 +1,7 @@
 package com.allient.folio
 
+import com.allient.folio.home.withSubfolders
+import com.allient.folio.home.examsOf
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.asImageBitmap
@@ -90,11 +92,12 @@ class MainActivity : ComponentActivity() {
         val backup = ViewModelProvider(this)[LocalBackupViewModel::class.java]
         val reader = ViewModelProvider(this)[ReaderViewModel::class.java]
         val folderSync = ViewModelProvider(this)[FolderSyncModel::class.java]
+        val assistant = ViewModelProvider(this)[AssistantState::class.java]
         LocalBackupScheduler.observeProcess(this)
         updates = PlayUpdates(this)
         if (savedInstanceState == null) updates.check()
         setContent {
-            androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue, LocalInAppBrowser provides { url -> openInAppBrowser(url) },
+            androidx.compose.runtime.CompositionLocalProvider(LocalPenThreshold provides PenSettings.thresholdState.floatValue, LocalInAppBrowser provides { url -> openInAppBrowser(url) }, LocalAssistant provides assistant,
                 LocalPenButtonTest provides { startActivity(android.content.Intent(this, PenButtonTestActivity::class.java)) }) {
                 Box(Modifier.fillMaxSize()) {
                     FolioApp(repository, backup, reader, folderSync, shortcut, { shortcut = null }) {
@@ -316,6 +319,10 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
             else -> "notebook"
         })
         if (previousNotebookId != null && previousNotebookId != openNotebookId) LocalBackupScheduler.soon(context)
+        // Answers written on card paper are cards, also when the person just left.
+        previousNotebookId?.takeIf { it != openNotebookId }?.let { left -> repository.notebooks.firstOrNull { it.id == left && it.deletedAt == 0L } }?.let { note ->
+            CardPaper.covered(note).let { made -> if (made !== note) repository.saveNotes(repository.notebooks.map { if (it.id == note.id) made else it }) }
+        }
         previousNotebookId = openNotebookId
     }
     fun openBackupFolderPicker(enable: Boolean) {
@@ -456,14 +463,20 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     val began = remember { run != null }
                     // Ending the session ends its review as well.
                     if (began && run == null) LaunchedEffect(Unit) { reviewing = null }
-                    ReviewScreen(if (reviewing.isNullOrEmpty()) notebooks.filter { it.id !in study.choice.leftOut } else notebooks, studyDay, reviewing?.takeIf { it.isNotEmpty() },
+                    ReviewScreen(notebooks.filter { it.id !in study.choice.leftOut || it.id == reviewing }.filter { note ->
+                        reviewing?.takeIf { it.startsWith(REVIEW_FOLDER) }?.let { note.folderId in repository.library.folders.withSubfolders(setOf(it.removePrefix(REVIEW_FOLDER))) } ?: true
+                    }, studyDay, reviewing?.takeIf { it.isNotEmpty() && !it.startsWith(REVIEW_FOLDER) },
                         onReview = { card, review -> repository.saveNotes(repository.notebooks.map { note -> if (note.id != card.notebookId) note else note.copy(pages = note.pages.map { page ->
                             if (page.id != card.pageId) page else page.copy(blocks = page.blocks.map { if (it.id == card.coverId) it.copy(review = review) else it }) }) }) },
                         onOpenPage = { card -> repository.markOpened(card.notebookId, card.pageId); openNotebookId = card.notebookId },
                         onClose = { reviewing = null },
+                        examsOf = { note -> repository.library.folders.examsOf(note.folderId, studyDay) },
                         doneLabel = run?.steps?.getOrNull(run.step + 1)?.let { studyStepName(it.kind) } ?: stringResource(R.string.editor_study_done),
                         onDone = { if (run != null) { study.update(run.next(System.currentTimeMillis())); openStep() } else reviewing = null },
-                        inSession = run != null)
+                        inSession = run != null, reminder = reminder, onMakeOne = notebooks.firstOrNull { it.id == study.example && it.deletedAt == 0L }
+                            // Only on the way through the example, or while nobody has cards of their own.
+                            ?.takeIf { example -> run == null && (reviewing == example.id || studyCards(notebooks, studyDay).all { it.notebookId == example.id }) }
+                            ?.let { example -> StudyExample.turn(example)?.let { page -> { reviewing = null; study.makingCardsIn = example.id; repository.markOpened(example.id, page.id); openNotebookId = example.id } } })
                 }
                 current == null -> libraryStateHolder.SaveableStateProvider("library") { Column(Modifier.fillMaxSize()) {
                     val banner: @Composable () -> Unit = {
@@ -514,7 +527,21 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         onEnd = { study.update(null) },
                         onOpen = ::openStudy,
                         cardPreview = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { CardPreview(it, studyDay, modifier) } },
-                        reminder = reminder, choice = study.choice, onChoice = study::choose)
+                        reminder = reminder, choice = study.choice, onChoice = study::choose,
+                        onReviewFolder = { reviewing = REVIEW_FOLDER + it },
+                        onMakeCards = { id -> study.makingCardsIn = id; repository.markOpened(id); openNotebookId = id },
+                        onWriteCards = { folder ->
+                            val old = notebooks.firstOrNull { it.id in study.cardNotes && it.deletedAt == 0L && it.folderId == folder }
+                            val (note, page) = CardPaper.next(old, resources.getString(R.string.study_my_cards), PagePaper.stored(NewNoteMemory().startColour(FolioColors.dark)), folder)
+                            if (note !== old) { study.keepCardNote(note.id); repository.saveNotes(repository.notebooks.filter { it.id != note.id } + note) }
+                            repository.markOpened(note.id, page.id); openNotebookId = note.id
+                        }, 
+                        onAskCards = LocalAssistant.current?.takeIf { it.store.ready }?.let { { it.showForCards() } },
+                        onExample = {
+                            val old = notebooks.firstOrNull { it.id == study.example && it.deletedAt == 0L }
+                            val note = old?.let(StudyExample::again) ?: studyExample(context, resources, FolioColors.dark)
+                            repository.saveNotes(repository.notebooks.filter { it.id != note.id } + note); study.keepExample(note.id); reviewing = note.id
+                        }, onExampleClosed = if (study.example.isEmpty()) ({ study.keepExample("-") }) else null)
                     val homeNotebooks = remember(notebooks, inkText, resources, studyDay) { notebooks.map { note -> com.allient.folio.home.HomeNotebook(
                             note.id, note.title, note.pages.size, note.folderId, note.favorite, note.openedAt, note.updatedAt,
                             day(note.updatedAt),
@@ -524,7 +551,13 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                             infinite = note.infiniteCanvas, createdAt = note.createdAt, deletedAt = note.deletedAt, pageAspect = note.widePageAspect ?: 0f, cover = NotebookCovers.choiceOf(note),
                             blank = note.pages.all { it.strokes.isEmpty() && it.texts.isEmpty() && it.images.isEmpty() && it.blocks.isEmpty() },
                         ) } }
-                    com.allient.folio.home.NotebookHome(
+                    val chat = LocalAssistant.current
+                    if (chat != null) DisposableEffect(chat) {
+                        val desk = AssistantDesk(repository, show = { id, page -> if (repository.notebooks.any { it.id == id && it.deletedAt == 0L }) { repository.markOpened(id, page); openNotebookId = id } })
+                        chat.desk = desk; onDispose { }
+                    }
+                    AssistantSplit(chat, Modifier.fillMaxSize()) { com.allient.folio.home.NotebookHome(
+                        onOpenAssistant = chat?.let { { it.settings = true } }, onAsk = chat?.takeIf { it.store.ready }?.let { { if (it.open) it.close() else it.show() } },
                         today = today, banner = banner,
                         notebooks = homeNotebooks,
                         books = homeBooks,
@@ -600,7 +633,12 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         appVersion = appVersion,
                         onBackAction = { homeBack = it },
                         settings = repository.library,
-                        onSettingsChange = repository::updateLibrary,
+                        onSettingsChange = { settings ->
+                            val before = repository.library.folders
+                            repository.updateLibrary(settings)
+                            // A new exam brings its cards forward, so none waits until after it.
+                            if (settings.folders != before) beforeNewExams(repository.notebooks, before, settings.folders, studyDay).let { if (it != repository.notebooks) repository.saveNotes(it) }
+                        },
                         isSaving = repository.isSaving,
                         onImport = { importDocument.launch(arrayOf("*/*")) },
                         onOpen = { id ->
@@ -680,7 +718,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                         thumbnail = { id, modifier -> notebooks.firstOrNull { it.id == id }?.let { note ->
                             (note.pages.firstOrNull { it.id == note.lastViewedPageId } ?: note.pages.firstOrNull())?.let { NotebookPageThumbnail(it, modifier, bordered = false, pageAspect = note.widePageAspect) }
                         } },
-                    )
+                    ) }
                 } }
                 else -> Column(Modifier.fillMaxSize()) { StudySessionBar(study, onNext = ::openStep); Box(Modifier.weight(1f)) {
                   val shown by androidx.compose.runtime.rememberUpdatedState(current)
@@ -831,3 +869,6 @@ private object LocalFolder : ActivityResultContracts.OpenDocumentTree() {
 
 /** True once this process has shown the opening animation. */
 private var openingAnimationShown = false
+
+/** Before the id of a folder whose cards are asked, where otherwise the id of a notebook stands. */
+private const val REVIEW_FOLDER = "folder:"

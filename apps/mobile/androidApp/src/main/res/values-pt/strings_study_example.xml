@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The example notebook of Study and the words around it. -->
+<resources>
+    <string name="study_example_title">O universo</string>
+    <string-array name="study_example_questions">
+        <item>O que fica no centro do Sistema Solar?</item>
+        <item>Qual é o maior planeta?</item>
+        <item>Quanto tempo a luz do Sol leva até nós?</item>
+        <item>Como se chama a nossa galáxia?</item>
+        <item>Qual é a idade do universo?</item>
+    </string-array>
+    <string-array name="study_example_answers">
+        <item>O Sol</item>
+        <item>Júpiter</item>
+        <item>Cerca de 8 minutos</item>
+        <item>Via Láctea</item>
+        <item>Cerca de 13,8 bilhões de anos</item>
+    </string-array>
+    <string name="study_example_planet_question">Qual é o terceiro planeta a partir do Sol?</string>
+    <string name="study_example_planet">Terra</string>
+    <string name="study_example_turn">Sua vez</string>
+    <string name="study_example_turn_hint">Toque em cada resposta para cobri-la. Depois toque em %1$s.</string>
+    <string-array name="study_example_turn_questions">
+        <item>Qual planeta fica mais perto do Sol?</item>
+        <item>O que mantém os planetas em órbita?</item>
+        <item>Quantas luas Marte tem?</item>
+    </string-array>
+    <string-array name="study_example_turn_answers">
+        <item>Mercúrio</item>
+        <item>A gravidade do Sol</item>
+        <item>Duas</item>
+    </string-array>
+    <string name="study_example_wrong">Um exercício que deu errado</string>
+    <string name="study_example_wrong_hint">Toque em %1$s, depois em %2$s, e circule o exercício e a resposta errada.</string>
+    <string name="study_example_exercise">A luz percorre 300.000 km por segundo.\nQuanto percorre em 8 minutos?</string>
+    <string name="study_example_answer">300.000 × 8 = 2.400.000 km</string>
+    <string name="study_example_solution">8 minutos são 480 segundos.\n300.000 × 480 = 144.000.000 km</string>
+    <string name="study_example_try">Testar</string>
+    <string name="study_example_ask">O que há sob a parte amarela?</string>
+    <string name="study_example_remembered">Você sabia?</string>
+    <string name="study_example_make">Agora faça você um cartão</string>
+    <string name="review_comes_back">O Folio pergunta de novo:</string>
+</resources>

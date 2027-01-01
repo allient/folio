@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="beside_tool">Lado a lado</string>
+    <string name="beside_choose">Abrir ao lado desta nota</string>
+    <string name="beside_draft">Novo rascunho</string>
+    <string name="beside_draft_title">Rascunho: %1$s</string>
+    <string name="beside_search">Buscar notas</string>
+    <string name="beside_none">Nenhuma outra nota</string>
+    <string name="beside_copy">Copiar para a outra nota</string>
+    <string name="beside_swap">Trocar de lado</string>
+    <string name="beside_close">Fechar a nota ao lado</string>
+    <string name="beside_divider">Arraste para mudar o tamanho</string>
+</resources>

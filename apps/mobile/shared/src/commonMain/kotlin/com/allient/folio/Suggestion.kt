@@ -124,6 +124,9 @@ private fun NotebookPage.taken(aspect: Float, widthOf: (String, InkText) -> Floa
             Taken(left, text.y - high, left + width, text.y - high + lines.size * high * LINE * text.lineSpacing.coerceIn(.6f, 2.5f))
         }
 
+/** Where the free part of this page starts, under all there is, as a fraction of its height; null when nothing is on it. */
+internal fun NotebookPage.foot(aspect: Float, widthOf: (line: String, like: InkText) -> Float): Float? = taken(aspect, widthOf).maxOfOrNull { it.bottom }
+
 private fun place(taken: List<Taken>, width: Float, height: Float, edge: Float, endless: Boolean): Pair<Float, Float>? {
     val below = taken.maxOfOrNull { it.bottom }?.plus(GAP) ?: MARGIN
     if (endless) return edge to below
@@ -145,7 +148,7 @@ private fun place(taken: List<Taken>, width: Float, height: Float, edge: Float, 
 }
 
 /** [wrappedLines], with a word that is wider than a whole line (a long address, or Chinese, which has no spaces) cut where it has to be. */
-private fun brokenLines(text: String, maxWidth: Float, widthOf: (String) -> Float): List<String> = wrappedLines(text, maxWidth, widthOf).flatMap { line ->
+internal fun brokenLines(text: String, maxWidth: Float, widthOf: (String) -> Float): List<String> = wrappedLines(text, maxWidth, widthOf).flatMap { line ->
     if (widthOf(line) <= maxWidth) return@flatMap listOf(line)
     val out = mutableListOf<String>(); var start = 0
     while (start < line.length) {

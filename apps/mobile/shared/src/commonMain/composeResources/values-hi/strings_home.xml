@@ -484,6 +484,7 @@
     <string name="template_cornell_square">चौकोर कॉर्नेल</string>
     <string name="template_reading_journal">पढ़ने की डायरी</string>
     <string name="template_error_book">गलतियों की कॉपी</string>
+    <string name="template_study_cards">अध्ययन कार्ड</string>
     <string name="template_class_schedule">कक्षा समय-सारणी</string>
     <string name="template_yearly">वार्षिक प्लानर</string>
     <string name="template_task_planner">कार्य प्लानर</string>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mistake_save">गलती के रूप में सहेजें</string>
+    <string name="mistake_save_detail">किसी अभ्यास को दोबारा हल करने के लिए रखें</string>
+    <string name="mistake_circle">अभ्यास पर घेरा बनाएँ</string>
+    <string name="mistake_go">सहेजें</string>
+    <string name="mistake_saved">गलतियाँ में सहेजा गया</string>
+    <string name="mistakes_title">गलतियाँ</string>
+    <string name="mistake_wrong">क्या गलत हुआ</string>
+    <string name="mistake_solution">हल</string>
+    <string name="study_page_empty">इस पेज पर अभी कुछ नहीं है</string>
+    <string name="rounds_again">फिर से हल करें</string>
+    <string name="rounds_again_detail">आपके उत्तर छिपाता है और तुलना के लिए रखता है</string>
+    <string name="rounds_circle">अपने उत्तरों पर घेरा बनाएँ</string>
+    <string name="rounds_go">शुरू करें</string>
+    <string name="rounds_name">दौर</string>
+    <string name="rounds_number">दौर %1$d</string>
+    <string name="rounds_new">नया दौर</string>
+    <string name="memory_write">याद से लिखें</string>
+    <string name="memory_write_detail">खाली पेज पर, फिर नोट से तुलना करें</string>
+    <string name="memory_compare">तुलना करें</string>
+    <string name="memory_title">याद से: %1$s</string>
+    <string name="review_paper">लिखें</string>
+    <string name="review_paper_hint">अपना उत्तर यहाँ लिखें</string>
+    <string name="review_paper_clear">मिटाएँ</string>
+    <string name="mistakes_of">गलतियाँ: %1$s</string>
+    <string name="study_panel_page">यह पेज याद रखें</string>
+    <string name="study_panel_exercises">अभ्यास</string>
+    <string name="study_panel_review">अभी दोहराएँ</string>
+    <plurals name="study_panel_due">
+        <item quantity="one">दोहराने के लिए %1$d कार्ड</item>
+        <item quantity="other">दोहराने के लिए %1$d कार्ड</item>
+    </plurals>
+    <string name="circling_whole">पूरा पेज</string>
+    <plurals name="study_cards_made">
+        <item quantity="one">%d कार्ड बना</item>
+        <item quantity="other">%d कार्ड बने</item>
+    </plurals>
+    <string name="study_my_cards">मेरे कार्ड</string>
+    <string name="study_paper_hint">एक प्रश्न लिखें और रेखा के नीचे उसका उत्तर</string>
+    <plurals name="study_paper_ready">
+        <item quantity="one">%d कार्ड तैयार</item>
+        <item quantity="other">%d कार्ड तैयार</item>
+    </plurals>
+    <string name="review_next">अगले कार्ड: %1$s</string>
+    <string name="review_remind">मुझे रोज़ याद दिलाएँ</string>
+    <string name="review_reminded">Folio आपको लगभग %1$s बजे याद दिलाएगा</string>
+</resources>

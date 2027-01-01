@@ -49,6 +49,7 @@ object NotebookTemplateCatalog {
         NotebookTemplate("cornell-square", "Square Cornell", "Learn"),
         NotebookTemplate("reading-journal", "Reading journal", "Learn"),
         NotebookTemplate("error-book", "Error book", "Learn"),
+        NotebookTemplate(CardPaper.ID, "Study cards", "Learn"),
         NotebookTemplate("class-schedule", "Class schedule", "Learn"),
         NotebookTemplate("yearly", "Yearly planner", "Planner"),
         NotebookTemplate("task-planner", "Task planner", "Planner"),

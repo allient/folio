@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="beside_tool">Nebeneinander</string>
+    <string name="beside_choose">Neben dieser Notiz öffnen</string>
+    <string name="beside_draft">Neuer Entwurf</string>
+    <string name="beside_draft_title">Entwurf: %1$s</string>
+    <string name="beside_search">Notizen suchen</string>
+    <string name="beside_none">Keine anderen Notizen</string>
+    <string name="beside_copy">In die andere Notiz kopieren</string>
+    <string name="beside_swap">Seiten tauschen</string>
+    <string name="beside_close">Notiz daneben schließen</string>
+    <string name="beside_divider">Ziehen, um die Größe zu ändern</string>
+</resources>

@@ -230,6 +230,8 @@ Leave everything else unticked, including **Audio files → Voice or sound recor
 | Required or optional? | **Users can choose whether this data is collected** |
 | Why is this data collected? | **Analytics**. Add **App functionality** for Crash logs and Diagnostics |
 
+**Ask Folio** (from the version that has it): notes go to an AI service only when the person asks, with their own key, after a notice that says so. Google does not count a transfer the person starts and expects as *sharing*, and Folio's developer receives nothing, so the answers above are meant to stay; read [the definition](https://support.google.com/googleplay/android-developer/answer/10787469) again before you send the form. The [AI-generated content policy](https://support.google.com/googleplay/android-developer/answer/14094294) applies to the chat: answers are reported in the app with **⋯ → Report an answer**. If the form asks about AI features, say so.
+
 **Step 5: Preview.** It must show: data collected (App activity, App info and performance, Device or other IDs), no data shared, encrypted in transit, deletion can be requested.
 
 ## Keep it in sync

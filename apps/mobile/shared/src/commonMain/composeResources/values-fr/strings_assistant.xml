@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">Demander à Folio</string>
+    <string name="assistant_detail">Un assistant qui écrit, dessine et crée des cartes d’étude pour vous</string>
+    <string name="study_ask_cards">Les demander à Folio</string>
+    <string name="study_ask_cards_text">Écrivez un sujet et recevez des questions avec leurs réponses</string>
+</resources>

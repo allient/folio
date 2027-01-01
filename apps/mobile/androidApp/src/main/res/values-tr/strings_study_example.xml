@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The example notebook of Study and the words around it. -->
+<resources>
+    <string name="study_example_title">Evren</string>
+    <string-array name="study_example_questions">
+        <item>Güneş Sistemi’nin merkezinde ne var?</item>
+        <item>En büyük gezegen hangisi?</item>
+        <item>Güneş ışığı bize ne kadar sürede ulaşır?</item>
+        <item>Galaksimizin adı ne?</item>
+        <item>Evren kaç yaşında?</item>
+    </string-array>
+    <string-array name="study_example_answers">
+        <item>Güneş</item>
+        <item>Jüpiter</item>
+        <item>Yaklaşık 8 dakikada</item>
+        <item>Samanyolu</item>
+        <item>Yaklaşık 13,8 milyar yaşında</item>
+    </string-array>
+    <string name="study_example_planet_question">Güneş’e en yakın üçüncü gezegen hangisi?</string>
+    <string name="study_example_planet">Dünya</string>
+    <string name="study_example_turn">Sıra sizde</string>
+    <string name="study_example_turn_hint">Kapatmak için her yanıta dokunun. Sonra %1$s düğmesine dokunun.</string>
+    <string-array name="study_example_turn_questions">
+        <item>Güneş’e en yakın gezegen hangisi?</item>
+        <item>Gezegenleri yörüngede ne tutar?</item>
+        <item>Mars’ın kaç uydusu var?</item>
+    </string-array>
+    <string-array name="study_example_turn_answers">
+        <item>Merkür</item>
+        <item>Güneş’in kütle çekimi</item>
+        <item>İki</item>
+    </string-array>
+    <string name="study_example_wrong">Yanlış çözülen bir soru</string>
+    <string name="study_example_wrong_hint">%1$s, sonra %2$s öğesine dokunun ve soruyu yanlış yanıtla birlikte daire içine alın.</string>
+    <string name="study_example_exercise">Işık saniyede 300.000 km yol alır.\n8 dakikada ne kadar yol alır?</string>
+    <string name="study_example_answer">300.000 × 8 = 2.400.000 km</string>
+    <string name="study_example_solution">8 dakika 480 saniyedir.\n300.000 × 480 = 144.000.000 km</string>
+    <string name="study_example_try">Deneyin</string>
+    <string name="study_example_ask">Sarı bölümün altında ne var?</string>
+    <string name="study_example_remembered">Bildiniz mi?</string>
+    <string name="study_example_make">Şimdi kendiniz bir kart yapın</string>
+    <string name="review_comes_back">Folio size yeniden sorar:</string>
+</resources>

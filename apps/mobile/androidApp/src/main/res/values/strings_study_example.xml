@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The example notebook of Study and the words around it. -->
+<resources>
+    <string name="study_example_title">The universe</string>
+    <string-array name="study_example_questions">
+        <item>What is at the center of the Solar System?</item>
+        <item>Which planet is the largest?</item>
+        <item>How long does sunlight take to reach us?</item>
+        <item>What is our galaxy called?</item>
+        <item>How old is the universe?</item>
+    </string-array>
+    <string-array name="study_example_answers">
+        <item>The Sun</item>
+        <item>Jupiter</item>
+        <item>About 8 minutes</item>
+        <item>The Milky Way</item>
+        <item>About 13.8 billion years</item>
+    </string-array>
+    <string name="study_example_planet_question">Which is the third planet from the Sun?</string>
+    <string name="study_example_planet">Earth</string>
+    <string name="study_example_turn">Your turn</string>
+    <string name="study_example_turn_hint">Tap each answer to cover it. Then tap %1$s.</string>
+    <string-array name="study_example_turn_questions">
+        <item>Which planet is closest to the Sun?</item>
+        <item>What keeps the planets in their orbits?</item>
+        <item>How many moons does Mars have?</item>
+    </string-array>
+    <string-array name="study_example_turn_answers">
+        <item>Mercury</item>
+        <item>The Sun’s gravity</item>
+        <item>Two</item>
+    </string-array>
+    <string name="study_example_wrong">An exercise gone wrong</string>
+    <string name="study_example_wrong_hint">Tap %1$s, then %2$s, and circle the exercise and the wrong answer.</string>
+    <string name="study_example_exercise">Light travels 300,000 km each second.\nHow far does it get in 8 minutes?</string>
+    <string name="study_example_answer">300,000 × 8 = 2,400,000 km</string>
+    <string name="study_example_solution">8 minutes are 480 seconds.\n300,000 × 480 = 144,000,000 km</string>
+    <string name="study_example_try">Try it</string>
+    <string name="study_example_ask">What is under the yellow part?</string>
+    <string name="study_example_remembered">Did you know it?</string>
+    <string name="study_example_make">Now make a card yourself</string>
+    <string name="review_comes_back">Folio asks you again:</string>
+</resources>

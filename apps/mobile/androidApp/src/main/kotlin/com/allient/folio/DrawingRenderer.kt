@@ -60,7 +60,7 @@ internal object NotebookRenderer {
             if (studying && cover.id !in revealed) {
                 paint.style = Paint.Style.FILL; paint.pathEffect = null; paint.color = colour
                 canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint)
-                paint.color = Color.argb(170, 255, 255, 255); paint.textAlign = Paint.Align.CENTER; paint.isFakeBoldText = true
+                paint.color = if (cover.id == current) Color.argb(190, 40, 34, 12) else Color.argb(170, 255, 255, 255); paint.textAlign = Paint.Align.CENTER; paint.isFakeBoldText = true
                 paint.textSize = minOf(bottom - top, right - left) * .55f
                 canvas.drawText("?", (left + right) / 2f, (top + bottom) / 2f - (paint.ascent() + paint.descent()) / 2f, paint)
                 paint.isFakeBoldText = false; paint.textAlign = Paint.Align.LEFT

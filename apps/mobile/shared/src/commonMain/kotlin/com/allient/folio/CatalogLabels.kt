@@ -25,6 +25,7 @@ internal fun templateNameRes(id: String): StringResource? = when (id) {
     "cornell-square" -> Res.string.template_cornell_square
     "reading-journal" -> Res.string.template_reading_journal
     "error-book" -> Res.string.template_error_book
+    CardPaper.ID -> Res.string.template_study_cards
     "class-schedule" -> Res.string.template_class_schedule
     "yearly" -> Res.string.template_yearly
     "task-planner" -> Res.string.template_task_planner

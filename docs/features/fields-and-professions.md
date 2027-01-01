@@ -90,32 +90,48 @@ The Text box editor's **Symbols** row has sets (`SymbolSets`): arrows and marks,
 ## Flashcards (spaced repetition)
 
 Every study cover is a card. The question is the page with that part hidden, and the answer is the part itself. Two ways to make cards:
-- draw covers with **Study → Draw covers**;
+- write them by hand: **Study → Make cards → Write new cards** opens **My cards** on the paper **Study cards** (`CardPaper`, shared, template `study-cards`): four cards, each with room for a question and, under a dashed line, its answer. Folio covers every written answer on **Done** or on leaving the notebook, so nothing has to be drawn. The paper is also on the **Learn** shelf and works in any notebook. A cover taken off comes back while its answer is there; erase the answer to delete the card;
+- **Study → Make cards** in a note: a tap covers the answer under it (a text, or the line of writing: `StudyCovers.around`), a drag covers any part, and a tap on a cover without a review takes it off;
 - lasso some ink and choose **More → Make a flashcard** (`InkCanvasView.coverSelection`).
 
-**The Study screen.** Folio suggests a list: the cards that are due, the book you opened last and have not finished, and the canvas you worked on last.
-- **×** takes something off the list and **Add a book or note** puts anything of your library on it. From then on the list is yours; **Use suggestions** goes back to Folio's.
-- A tap opens one thing. **Start session** goes through the list in order with a clock that shares the chosen time.
-- **Cards** shows which notes the cards come from. A tap opens the note, where cards are made and deleted. The switch leaves its cards out of the review, the daily reminder and the widget; the cards stay in the note.
-- **Exams** gives a folder a date and shows how many of its cards you know. Folders show as a tree, and **New folder** makes one there.
-- **How it works**, at the top, explains all this in four short pages.
+**The Study screen** has three tabs.
+- **Today** starts with the cards: how many are due and **Review now**, or that the day is done and when the next cards come. Without any card it offers to make the first one. Under it, **Study with a timer** goes through a few things in order with a clock that shares the chosen time: the due cards, the book you opened last and have not finished, and the canvas you worked on last. A tap on one opens it alone. **Change** makes the list yours; **Use suggestions** goes back to Folio's.
+- **Cards** shows which notes the cards come from. A tap opens the note, where cards are made and deleted. The switch leaves its cards out of the review, the daily reminder and the widget; the cards stay in the note. **Make cards** asks for a note and opens it ready to cover the answers.
+- **Exams** gives a folder a date and shows how many of its cards you know. Its button reviews only the cards of that folder, or makes the first ones from its notes. Folders show as a tree, and **New folder** makes one there.
 
-**Reviewing.** The library's **Study** screen lists what to do now and asks the due cards of every notebook (`ReviewScreen.kt`): one card at a time, shown as its own page zoomed to the covered part, with "1 of 11" and one way out. In a notebook, Study → **Review flashcards** shows how many cards are due there today.
+**How it works** explains all this in six short pages. It never opens by itself: a first visit offers the example instead, and the pages wait at the top of Study and in a notebook's Study panel.
+
+**The example.** A new install has a notebook, **The universe**, made in the app's language (`StudyExample`, shared; `studyExample` in `StudySession.kt`). Its first page has six cards, the first of them on a drawing of the Solar System, its second one answers to cover oneself and its third an exercise that went wrong. Where it is not there yet, **Try the example** on Today and on every page of **How it works** makes it. It asks the six cards at once and then leads to the second page, ready to cover. Going through it again makes only its first page's cards new. It is an ordinary notebook and can be deleted; `example` in the `study` preferences knows which one it is.
+
+After covering, a bar over the page says how many cards were made and **Review now** asks them (`CardsMadeBar`); it leaves with the next stroke, the page or its ×.
+
+**Reviewing.** A card from card paper is asked alone, with a sheet under it (beside it when the screen is wide) to write the answer by hand; the pencil at the top turns the sheet on or off for every card. **Forgot** and **Good** stand out, **Hard** and **Easy** are quiet. The end says when the next cards come and offers the daily reminder while it is off. The library's **Study** screen asks the due cards of every notebook (`ReviewScreen.kt`): one card at a time, shown as its own page zoomed to the covered part, with "1 of 11" and one way out. In a notebook, the Study panel starts with the cards that are due there today. The pencil at the top opens a sheet beside the card to answer by hand before seeing the answer; that sheet is not kept (`CardAndPaper`).
 - It asks each due card in page order, overdue cards first and new ones after.
 - It turns to the card's page and marks the asked cover in the warm accent (`CoverAsked`).
-- After **Show answer** (or a tap on the cover), the reader rates the card Again, Hard, Good or Easy. Each button shows the days until the card comes back.
-- Again asks the card once more at the end of the session.
+- After **Show answer** (or a tap on the cover), the reader rates the card Forgot, Hard, Good or Easy. Each button says when Folio asks the card again.
+- Forgot (`Grade.Again` in the code) asks the card once more at the end of the session.
+- At the end it says how many cards were remembered at once.
 - Ratings are saved without an undo step (`setCoverReview`).
 
-**Scheduling.** `SpacedRepetition` (shared) is SM-2-like:
-- intervals for Good answers: 1, 3, then the previous interval × ease;
-- ease starts at 2.5 and has a floor of 1.3;
-- Hard lowers the ease by 0.15, Easy raises it by 0.15;
-- Again resets the card and counts a lapse.
+**Scheduling.** `SpacedRepetition` (shared) follows FSRS-6 with its published default weights (Open Spaced Repetition; the formulas are written here anew, no library is used):
+- a card has a stability, the days after which it is still remembered nine times in ten, and a difficulty from 1 to 10;
+- it comes back when that chance is reached, so a new card answered Good waits 2 days, then 11, 46 and 163;
+- Forgot makes the stability small again but keeps part of it, and asks the card once more today;
+- a card rated before Folio used FSRS starts from the interval and ease it had. `ease` is still kept up for older versions.
+
+**Before an exam** every card of the folder is asked once more in the last week, each on a day of its own so they don't come together (`beforeExam`). Setting a date, or moving a folder into one that has a date, brings later cards forward (`beforeNewExams`) without losing what is known of them. A note moved alone into such a folder keeps its days until its cards are rated, taking a date off does not move cards back, and the iPad does not use exam dates yet.
 
 Days are counted from 1970-01-01 in local time (`studyToday`).
 
-**Storage.** The schedule is stored on the cover as `review` (JSON, written only when set), for example `d=20123;i=3;e=2500;r=2;l=0`. Older versions drop the field when they save the page, and the card then starts again as new.
+**Storage.** The schedule is stored on the cover as `review` (JSON, written only when set), for example `d=20123;i=3;e=2500;r=2;l=0;s=1100;f=2118` (`s` is the stability in hundredths of a day, `f` the difficulty in thousandths; versions that schedule by the ease skip both). Older versions drop the field when they save the page, and the card then starts again as new.
+
+**Mistakes.** Study → **Save as mistake**, or **More** on a lasso selection: circle an exercise (without a circle the button says **Whole page**) and it is copied to a page of its own in the notebook **Mistakes: folder**, with room for what went wrong and the solution under one cover. That cover is a card, so the review shows the exercise alone. The page opens beside the note to write on at once (`MistakePage`, shared).
+
+**Solve again.** The answers you circle, or all the ink that can be changed, go to a layer named **Round 1**, which is hidden, and the pen writes in Round 2. The bar shows any round with one tap (`StudyRounds`, shared). Nothing new is stored: rounds are layers with those names.
+
+**Write from memory.** An empty sheet covers the note; **Compare** puts both side by side. The sheets of a note are kept in a notebook of their own.
+
+**Side by side.** Tools → **Side by side** opens a second notebook or canvas beside the note, or above it in portrait (`BesideNote.kt`). Both share the bar's pens, and Undo works on the side the pen wrote on last. The bar over it turns and adds pages, copies its page's content to the note, changes the sides and closes it. A note remembers what was beside it.
 
 Test tags: `review-bar`, `review-show`, `review-again|hard|good|easy`, `review-done`.
 

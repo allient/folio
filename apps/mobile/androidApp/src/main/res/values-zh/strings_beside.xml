@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="beside_tool">并排</string>
+    <string name="beside_choose">在此笔记旁打开</string>
+    <string name="beside_draft">新草稿</string>
+    <string name="beside_draft_title">草稿：%1$s</string>
+    <string name="beside_search">搜索笔记</string>
+    <string name="beside_none">没有其他笔记</string>
+    <string name="beside_copy">复制到另一个笔记</string>
+    <string name="beside_swap">交换位置</string>
+    <string name="beside_close">关闭旁边的笔记</string>
+    <string name="beside_divider">拖动以调整大小</string>
+</resources>
