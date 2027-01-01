@@ -15,11 +15,16 @@ import java.io.File
 /** Export adds editable standard annotations to the original, preserving its text and vectors. */
 internal object ReaderExport {
     /** Draws an ink annotation's appearance: a round-capped polyline in the pen colour, inside the box of the annotation. */
-    private fun drawInk(document: PDDocument, annotation: PDAnnotationMarkup, ink: FloatArray, width: Float, color: PDColor) {
+    private fun drawInk(document: PDDocument, annotation: PDAnnotationMarkup, ink: FloatArray, width: Float, color: PDColor, opacity: Float, highlighter: Boolean) {
         val stream = PDAppearanceStream(document)
         stream.bBox = annotation.rectangle
         stream.resources = com.tom_roush.pdfbox.pdmodel.PDResources()
         com.tom_roush.pdfbox.pdmodel.PDPageContentStream(document, stream).use { out ->
+            // A highlighter tints the page as on the screen: opaque, it hid the words under it.
+            if (highlighter || opacity < 1f) out.setGraphicsStateParameters(com.tom_roush.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState().apply {
+                strokingAlphaConstant = opacity
+                if (highlighter) blendMode = com.tom_roush.pdfbox.pdmodel.graphics.blend.BlendMode.MULTIPLY
+            })
             out.setStrokingColor(color)
             out.setLineWidth(width)
             out.setLineCapStyle(1)
@@ -93,7 +98,7 @@ internal object ReaderExport {
                     // PDFBox gives every annotation it draws its own 400 KB buffer, so a few thousand strokes ran out of memory even when thinned:
                     // ink is drawn here into the document's shared one instead.
                     val stroke=inkStroke
-                    if(stroke!=null&&annotation is PDAnnotationMarkup)drawInk(document,annotation,stroke,inkWidth,rgb) else annotation.constructAppearances()
+                    if(stroke!=null&&annotation is PDAnnotationMarkup)drawInk(document,annotation,stroke,inkWidth,rgb,(a.color ushr 24)/255f,anchor.optString("brush")=="Highlighter") else annotation.constructAppearances()
                 }
                 try { document.save(output) }
                 catch (error: java.io.IOException) { if (document.isEncrypted) throw UserInputException(R.string.error_export_pdf_encrypted, "This PDF is encrypted, so it can't be exported with annotations. Export your reading notes instead.", cause = error) else throw error }

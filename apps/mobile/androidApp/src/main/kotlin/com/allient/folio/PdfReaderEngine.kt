@@ -3,6 +3,7 @@ package com.allient.folio
 import androidx.compose.ui.geometry.Offset
 import android.content.Context
 import android.graphics.*
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.view.*
 import com.allient.folio.reader.*
@@ -387,7 +388,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     var onMarkTap: (ReaderAnnotation, note: Boolean) -> Boolean = { _, _ -> false }
     /** Covered passages that are being shown. */
     var openCovers: Set<String> = emptySet()
-        set(value) { if (field != value) { field = value; marksLayerFor = null; invalidate() } }
+        set(value) { if (field != value) { field = value; highlightLayer.forget(); markLayer.forget(); invalidate() } }
     var onSelectionBounds: (anchor: String, boundsInWindow: RectF) -> Unit = { _, _ -> }
     var onInk: (String) -> Unit = {}
     var onPageTurn: (forward: Boolean) -> Unit = {}
@@ -490,10 +491,8 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
      * The finished marks flattened into one image while a stroke is written. Redrawing every brush stroke on each pen
      * move made a page slower with every stroke, until writing lagged and strokes broke into dots.
      */
-    private var marksLayer: Bitmap? = null
-    private var marksLayerFor: List<Projection>? = null
-    private val marksLayerBounds = RectF()
-    private val marksLayerArea = Rect()
+    private val highlightLayer = MarksLayer { canvas, b -> projections.forEach { if (it.highlights) drawMark(canvas, it, b) } }
+    private val markLayer = MarksLayer { canvas, b -> projections.forEach { if (!it.highlights) drawMark(canvas, it, b) }; projections.forEach { drawNote(canvas, it, b) } }
     /** False while Fit Screen/Fit Width trims blank margins: the trim only places the page, ink still shows anywhere on it. */
     private var clipToCrop = true
     private val pageBounds = RectF()
@@ -1175,22 +1174,55 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         else canvas.clipRect(b)
     }
     /**
-     * The finished marks as one image of the part of the page on screen, rebuilt only when the marks, the page position
+     * Some of the finished marks as one image of the part of the page on screen, rebuilt only when the marks, the page position
      * or that part change. In continuous scroll a zoomed page is far taller than the screen, so never the whole view.
      */
-    private fun marksLayer(b: RectF): Bitmap? {
-        if (!getLocalVisibleRect(visible)) visible.set(0, 0, width, height)
-        val cached = marksLayer
-        if (cached != null && marksLayerFor === projections && marksLayerBounds == b && marksLayerArea == visible) return cached
-        val layer = cached?.takeIf { it.width == visible.width() && it.height == visible.height() } ?: try {
-            cached?.recycle(); marksLayer = null
-            Bitmap.createBitmap(visible.width(), visible.height(), Bitmap.Config.ARGB_8888)
-        } catch (_: OutOfMemoryError) { return null }
-        layer.eraseColor(Color.TRANSPARENT)
-        val target = Canvas(layer); target.translate(-visible.left.toFloat(), -visible.top.toFloat()); clipPage(target, b)
-        projections.forEach { drawMark(target, it, b) }; projections.forEach { drawNote(target, it, b) }
-        marksLayer = layer; marksLayerFor = projections; marksLayerBounds.set(b); marksLayerArea.set(visible)
-        return layer
+    private inner class MarksLayer(private val marks: (Canvas, RectF) -> Unit) {
+        private var image: Bitmap? = null
+        private var shown: List<Projection>? = null
+        private val place = RectF()
+        private val area = Rect()
+        fun forget() { shown = null }
+        fun release() { image?.recycle(); image = null; shown = null }
+        fun draw(canvas: Canvas, b: RectF) { image(b)?.let { canvas.drawBitmap(it, area.left.toFloat(), area.top.toFloat(), null) } ?: marks(canvas, b) }
+        private fun image(b: RectF): Bitmap? {
+            if (!getLocalVisibleRect(visible)) visible.set(0, 0, width, height)
+            val cached = image
+            if (cached != null && shown === projections && place == b && area == visible) return cached
+            val layer = cached?.takeIf { it.width == visible.width() && it.height == visible.height() } ?: try {
+                release()
+                Bitmap.createBitmap(visible.width(), visible.height(), Bitmap.Config.ARGB_8888)
+            } catch (_: OutOfMemoryError) { return null }
+            layer.eraseColor(Color.TRANSPARENT)
+            val target = Canvas(layer); target.translate(-visible.left.toFloat(), -visible.top.toFloat()); clipPage(target, b)
+            marks(target, b)
+            image = layer; shown = projections; place.set(b); area.set(visible)
+            return layer
+        }
+    }
+    /** Highlighter ink and highlighted passages, which tint the page and leave its words as they are. */
+    private val Projection.highlights get() = if (stroke != null) stroke.brush == "Highlighter"
+        else annotation.kind == AnnotationKind.HIGHLIGHT && annotation.markStyle != MarkStyle.Cover && annotation.markStyle != MarkStyle.Inverse
+    private val multiply = if (Build.VERSION.SDK_INT >= 29) Paint().apply { blendMode = android.graphics.BlendMode.MULTIPLY } else null
+    /**
+     * All highlights, the one being drawn too, under the other marks. They are multiplied with the page, so black words stay
+     * black; painted over them, they turned them brown. On a page that shows dark they are painted: multiplied, they would be gone.
+     */
+    private fun drawHighlights(canvas: Canvas, b: RectF, live: Boolean) {
+        val saved = projections.any { it.highlights }; val pending = pendingInk.any { it.projection.highlights }
+        if (!saved && !pending && !live) return
+        val dark = (androidx.core.graphics.ColorUtils.calculateLuminance(matte or Color.BLACK) < .2) != nightPages
+        val layer = if (multiply != null && !dark) canvas.saveLayer(null, multiply) else canvas.save()
+        if (saved) { if (stroke.isNotEmpty()) highlightLayer.draw(canvas, b) else projections.forEach { if (it.highlights) drawMark(canvas, it, b) } }
+        pendingInk.forEach { if (it.projection.highlights) drawMark(canvas, it.projection, b) }
+        if (live) drawLive(canvas, b)
+        canvas.restoreToCount(layer)
+    }
+    /** Same engine as the saved stroke, so the live line already looks final. */
+    private fun drawLive(canvas: Canvas, b: RectF) {
+        val live = canvas.save(); canvas.translate(b.left, b.top)
+        ink.drawLive(canvas, b.width().toInt(), ReaderInk.strokeHeight(b.width()).toInt(), 1f)
+        canvas.restoreToCount(live)
     }
     private val recolours = HashMap<Int, android.graphics.ColorMatrixColorFilter>()
     private fun recoloured(paper: Int) = recolours.getOrPut(paper) {
@@ -1311,10 +1343,11 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         // Marks wait for the page image, so they never show on a blank page ahead of it. While a stroke is written they
         // come from one cached image, so each pen move costs the same however many marks the page holds.
         if (bitmap != null) {
-            val layer = if (stroke.isNotEmpty()) marksLayer(b) else null
-            if (layer != null) canvas.drawBitmap(layer, marksLayerArea.left.toFloat(), marksLayerArea.top.toFloat(), null) else { projections.forEach { drawMark(canvas, it, b) }; projections.forEach { drawNote(canvas, it, b) } }
+            drawHighlights(canvas, b, live = stroke.isNotEmpty() && strokeBrush?.name == "Highlighter")
+            if (stroke.isNotEmpty()) markLayer.draw(canvas, b)
+            else { projections.forEach { if (!it.highlights) drawMark(canvas, it, b) }; projections.forEach { drawNote(canvas, it, b) } }
         }
-        pendingInk.forEach { drawMark(canvas, it.projection, b) }
+        pendingInk.forEach { if (!it.projection.highlights) drawMark(canvas, it.projection, b) }
         drawEraser(canvas, b)
         shownTop = (edge - b.top) / b.height()
         drawScreenEnd(canvas, b)
@@ -1341,10 +1374,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
             paint.color = Color.rgb(47, 122, 104)
         }
         if (stroke.isNotEmpty() && strokeBrush != null) {
-            // Same engine as the saved stroke, so the live line already looks final.
-            val live = canvas.save(); canvas.translate(b.left, b.top)
-            ink.drawLive(canvas, b.width().toInt(), ReaderInk.strokeHeight(b.width()).toInt(), 1f)
-            canvas.restoreToCount(live)
+            if (bitmap == null || strokeBrush?.name != "Highlighter") drawLive(canvas, b)
         } else if (stroke.isNotEmpty()) {
             drawPath.rewind()
             stroke.forEachIndexed { i,p -> val x=b.left+p.x*b.width();val y=b.top+p.y*b.height();if(i==0)drawPath.moveTo(x,y)else drawPath.lineTo(x,y) }
@@ -1688,7 +1718,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
         if (!scope.isActive) { scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate); scheduleRender(); updateProjections() }
     }
     override fun onDetachedFromWindow() { removeCallbacks(longPress); fingerGesture?.recycle(); fingerGesture = null; penInContact = false; penState.fingers -= this; if (penState.contact === this) penState.contact = null; fingerBlocked = false; viewTreeObserver.removeOnPreDrawListener(watchDetail); scope.cancel(); bitmap = null; leaving = null; dropDetail(); clearStroke(); ink.release()
-        projectionCache = emptyMap(); marksLayer?.recycle(); marksLayer = null; marksLayerFor = null; super.onDetachedFromWindow() }
+        projectionCache = emptyMap(); highlightLayer.release(); markLayer.release(); super.onDetachedFromWindow() }
 }
 
 /** The bubble of a note, in dp. */
