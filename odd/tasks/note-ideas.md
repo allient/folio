@@ -13,8 +13,8 @@ Tests: `:androidApp:connected` classes one at a time on emulator-5554 (upright),
 - All: pen first, little text, 8 languages, `FolioColors` tokens, stored fields written only when set, no server, no API key, no new permission.
 
 ## Tasks
-- [ ] T1 S1 search marks (inline)
-- [ ] T7 S7 tools at the top, combined (inline; next after T1)
+- [x] T1 S1 search marks (inline)
+- [x] T7 S7 tools at the top, combined (inline; next after T1)
 - [ ] T2 S2 fold sticky notes (inline)
 - [ ] T3 S3 two ways to add a note (inline)
 - [ ] T4 S4 straighten (inline)

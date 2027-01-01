@@ -13,7 +13,10 @@
     <string name="editor_insert_media">图片、录音与文件</string>
     <string name="editor_insert_page">页面内容</string>
     <string name="editor_insert_links">链接</string>
-    <string name="editor_tools_side">在侧边显示工具</string>
+    <string name="editor_tools_left">左侧</string>
+    <string name="editor_tools_right">右侧</string>
+    <string name="editor_tools_bar">与笔一起</string>
+    <string name="editor_tools_top">全部在顶部</string>
     <string name="editor_hide_tools">隐藏工具</string>
     <string name="editor_show_tools">显示工具</string>
     <!-- The kinds of eraser, beside its picture. -->

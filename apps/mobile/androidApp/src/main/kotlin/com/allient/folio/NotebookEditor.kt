@@ -267,10 +267,10 @@ internal fun NotebookEditor(
         preferences.registerOnSharedPreferenceChangeListener(listener)
         onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    var railOnRight by remember { mutableStateOf(preferences.getBoolean("railOnRight", false)) }
-    // The tools stand in a rail at the side; on a phone, where it would take the page's width, in the top bar until the person asks for it.
     val wideDevice = LocalConfiguration.current.smallestScreenWidthDp >= 600
-    var toolsAtSide by remember { mutableStateOf(preferences.getBoolean("sideTools", wideDevice || railOnRight)) }
+    var toolsPlace by remember { mutableStateOf(ToolsPlace.read(preferences, wideDevice)) }
+    val railOnRight = toolsPlace == ToolsPlace.Right
+    val toolsAtSide = toolsPlace.atSide
     val railFold = rememberRailFold(preferences)
     val railShown = toolsAtSide && !railFold.folded
     var railOrder by remember { mutableStateOf(readRailOrder(preferences)) }
@@ -403,12 +403,12 @@ internal fun NotebookEditor(
         else if (notebook.infiniteCanvas && !endlessPage && canvasOpeningZoom != 1f) view.post { view.setZoom(canvasOpeningZoom) }
     }
 
-    LaunchedEffect(threshold, pressureCurve, pressureCurveEnabled, velocityCurveEnabled, velocityCurve, tiltCurveEnabled, tiltCurve, profileName, fingerDrawing, railOnRight, toolsAtSide) {
+    LaunchedEffect(threshold, pressureCurve, pressureCurveEnabled, velocityCurveEnabled, velocityCurve, tiltCurveEnabled, tiltCurve, profileName, fingerDrawing) {
         preferences.edit().putFloat("threshold", threshold)
             .putBoolean("pressureCurveEnabled", pressureCurveEnabled).putResponseCurve(CurveChannel.Pressure, pressureCurve)
             .putBoolean("velocityCurveEnabled", velocityCurveEnabled).putResponseCurve(CurveChannel.Velocity, velocityCurve)
             .putBoolean("tiltCurveEnabled", tiltCurveEnabled).putResponseCurve(CurveChannel.Tilt, tiltCurve)
-            .putString("profile", profileName).putBoolean(FingerDrawing.KEY, fingerDrawing).putBoolean("railOnRight", railOnRight).putBoolean("sideTools", toolsAtSide).apply()
+            .putString("profile", profileName).putBoolean(FingerDrawing.KEY, fingerDrawing).apply()
     }
     LaunchedEffect(pageLayout, showPageBoundary, singleFingerSwipe) {
         preferences.edit().putString("pageLayout", pageLayout).putBoolean("showPageBoundary", showPageBoundary)
@@ -1482,15 +1482,8 @@ internal fun NotebookEditor(
                 PenButtonsSettings(penButtons, { penButtons = it }, Modifier.padding(vertical = 8.dp))
             }
             "customize toolbar" -> {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.editor_tools_side), Modifier.weight(1f), fontSize = 14.sp)
-                    Switch(toolsAtSide, onCheckedChange = { toolsAtSide = it; if (it) railFold.folded = false }, Modifier.testTag("tools-at-side"))
-                }
-                if (toolsAtSide) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.editor_toolbar_on_right), Modifier.weight(1f), fontSize = 14.sp)
-                    Switch(railOnRight, onCheckedChange = { railOnRight = it })
-                }
-                ToolToggle(stringResource(R.string.editor_show_note_tabs), stringResource(R.string.editor_show_note_tabs_detail), showNoteTabs, {
+                ToolsPlaceChoice(toolsPlace) { toolsPlace = it; it.save(preferences); railFold.folded = false }
+                if (toolsPlace != ToolsPlace.Top) ToolToggle(stringResource(R.string.editor_show_note_tabs), stringResource(R.string.editor_show_note_tabs_detail), showNoteTabs, {
                     showNoteTabs = it; preferences.edit().putBoolean("showNoteTabs", it).apply()
                 })
                 // Listed in the bar's own order: drag a grip here, or long-press the bar, to rearrange both.
@@ -2042,7 +2035,7 @@ internal fun NotebookEditor(
     val bars: @Composable () -> Unit = {
         val screenWidthDp = LocalConfiguration.current.screenWidthDp
         val compactBar = screenWidthDp < 600
-        EditorPlaceBar(compactBar, notebook.title, if (showNoteTabs) ({
+        @Composable fun Places() = EditorPlaceBar(compactBar, notebook.title, if (showNoteTabs) ({
                 DocumentTabs(recentNotes, notebook.id,
                     listTitle = stringResource(R.string.editor_recent_notes), tagPrefix = "notebook-note", height = PlaceBarHeight,
                     onHideTabs = { showNoteTabs = false; preferences.edit().putBoolean("showNoteTabs", false).apply() },
@@ -2065,7 +2058,7 @@ internal fun NotebookEditor(
             page = if (notebook.infiniteCanvas) -1 else safeIndex, pageCount = notebook.pages.size, onPage = { canvas?.flushInput(); pageIndex = it }, onPages = { canvas?.flushInput(); showPages = true },
             onAddPage = { addPage("Last Page") }, onPins = { sheet = "pins" }, saveFailed = saveError != null, onSaveAgain = { message = saveError; save() }, onFocus = { focusMode = true; sheet = null },
             tags = (notebook.tags + writingTags.keys).distinctBy { it.lowercase() }, onTags = { canvas?.flushInput(); selectedIds = emptySet(); sheet = "tags" })
-        EditorWriteBar(brushState.presets.size, compactBar, writing = mode == CanvasMode.Write && !selectedBrush.eraser && !laser.on, brush = selectedBrush, erasing = selectedBrush.eraser && mode == CanvasMode.Write && sheet == null,
+        @Composable fun Write() = EditorWriteBar(brushState.presets.size, compactBar, writing = mode == CanvasMode.Write && !selectedBrush.eraser && !laser.on, brush = selectedBrush, erasing = selectedBrush.eraser && mode == CanvasMode.Write && sheet == null,
             undo = if (undoStack.isNotEmpty() || beside.undoes(false)) ::undo else null, redo = if (redoStack.isNotEmpty() || beside.redoes(false)) ::redo else null,
             onEraser = { laser.on = false; if (selectedBrush.eraser && mode == CanvasMode.Write) sheet = "eraser" else selectEraser() },
             scribbleSign = { ScribbleSign(scribble, undoStack.lastOrNull(), ::undo, tag = english.getString(R.string.editor_scribble_erase)) },
@@ -2076,20 +2069,25 @@ internal fun NotebookEditor(
                 CanvasMode.Fill -> { { InkSymbol(InkIcon.Fill, Modifier.size(20.dp), FolioColors.SageStrong) } }
                 else -> null
             },
-            tools = if (toolsAtSide) null else railItems(all = false), order = railOrder, allOpen = sheet == "all tools", onAll = { openToolPanel("all tools") }, onBrush = ::updateBrush, onPenSettings = { sheet = null; showBrush = true },
-            options = activeToolLabel(mode, selectedBrush.eraser, shape, shapeFilled, lassoKind, eraserMode, short = LocalConfiguration.current.screenWidthDp < 840), optionsColour = if (mode == CanvasMode.Fill) fillColor else null, onOptions = { sheet = activeToolSheet(mode) }) { pens ->
+            tools = if (toolsPlace != ToolsPlace.Bar) null else railItems(all = false), order = railOrder, allOpen = sheet == "all tools", onAll = { openToolPanel("all tools") }, onBrush = ::updateBrush, onPenSettings = { sheet = null; showBrush = true },
+            options = activeToolLabel(mode, selectedBrush.eraser, shape, shapeFilled, lassoKind, eraserMode, short = LocalConfiguration.current.screenWidthDp < 840), optionsColour = if (mode == CanvasMode.Fill) fillColor else null, onOptions = { sheet = activeToolSheet(mode) }, end = if (toolsPlace == ToolsPlace.Top) ({ FoldTop(railFold, it) }) else null) { pens ->
             BrushPresetBar(brushState.presets, selectedBrush.presetId, highlighted = !laser.on && !selectedBrush.eraser && mode == CanvasMode.Write && sheet == null,
                     reselectOpensSettings = mode == CanvasMode.Write && !laser.on, maxVisible = pens, settingsOpen = showBrush, onSettingsOpenChange = { showBrush = it },
                     onSelect = { brush -> laser.on = false; selectedBrush = brush; mode = CanvasMode.Write; selectedIds = emptySet() }, onMove = brushState::move, edit = { EditPensButton(brushState) }) {
                     BrushSettings(selectedBrush, brushState.options, ::updateBrush, ::deleteBrush, ::pickPageColor)
                 }
         }
+        if (toolsPlace == ToolsPlace.Top) TopTools(notebook.title, compactBar, writeBarWidth(brushState.presets.size), if (notebook.infiniteCanvas) Color(PagePaper.argb(InfinitePaper.parse(page.template)?.color.orEmpty())) else FolioColors.Desk,
+            railItems(all = false), railOrder, railFold.folded, { StartPlace(backLabel, { save(); onBack() }, { canvas?.flushInput(); draft = ""; sheet = "search" }, compactBar, if (undoStack.isNotEmpty() || beside.undoes(false)) ::undo else null, if (redoStack.isNotEmpty() || beside.redoes(false)) ::redo else null) },
+            { PagePlace(40.dp, 52.dp, 44.dp, if (notebook.infiniteCanvas) -1 else safeIndex, notebook.pages.size, { canvas?.flushInput(); pageIndex = it }, { canvas?.flushInput(); showPages = true }, { addPage("Last Page") }, { sheet = "pins" }, saveError != null, { message = saveError; save() }, { focusMode = true; sheet = null }) },
+            startWidth = if (compactBar) 132.dp else 88.dp, pageWidth = (if (notebook.infiniteCanvas) 92.dp else if (notebook.pages.size < 100) 178.dp else 210.dp) + if (saveError != null) 48.dp else 0.dp) { Write() }
+        else { Places(); Write() }
     }
     Box(Modifier.fillMaxSize().background(FolioColors.Surface)) {
         Column(Modifier.fillMaxSize()) {
             if (!focusMode) {
                 bars()
-                Box(Modifier.fillMaxWidth().height(1.dp).background(ChromeLine))
+                if (toolsPlace != ToolsPlace.Top) Box(Modifier.fillMaxWidth().height(1.dp).background(ChromeLine))
             }
             AssistantSplit(chat, Modifier.weight(1f).fillMaxWidth()) { BesideSplit(beside, besideHost, notebook, preferences, Modifier.fillMaxSize()) { WebSplit(web, Modifier.fillMaxSize(), assist::sendPage, assist::addPicture) { Row(Modifier.fillMaxSize()) {
                 if (!focusMode && railShown && !railOnRight) { Rail(); Box(Modifier.width(1.dp).fillMaxHeight().background(ChromeLine)) }

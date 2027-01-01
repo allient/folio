@@ -13,7 +13,10 @@
     <string name="editor_insert_media">Imagens, som e arquivos</string>
     <string name="editor_insert_page">Na página</string>
     <string name="editor_insert_links">Links</string>
-    <string name="editor_tools_side">Mostrar as ferramentas na lateral</string>
+    <string name="editor_tools_left">Esquerda</string>
+    <string name="editor_tools_right">Direita</string>
+    <string name="editor_tools_bar">Entre as canetas</string>
+    <string name="editor_tools_top">Tudo no topo</string>
     <string name="editor_hide_tools">Ocultar as ferramentas</string>
     <string name="editor_show_tools">Mostrar as ferramentas</string>
     <!-- The kinds of eraser, beside its picture. -->

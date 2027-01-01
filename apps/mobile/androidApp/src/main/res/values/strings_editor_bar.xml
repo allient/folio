@@ -13,7 +13,11 @@
     <string name="editor_insert_media">Pictures, sound and files</string>
     <string name="editor_insert_page">On the page</string>
     <string name="editor_insert_links">Links</string>
-    <string name="editor_tools_side">Show the tools at the side</string>
+    <!-- Where the tools stand, under a small picture of it. -->
+    <string name="editor_tools_left">Left</string>
+    <string name="editor_tools_right">Right</string>
+    <string name="editor_tools_bar">Among the pens</string>
+    <string name="editor_tools_top">All at the top</string>
     <string name="editor_hide_tools">Hide the tools</string>
     <string name="editor_show_tools">Show the tools</string>
     <!-- The kinds of eraser, beside its picture. -->

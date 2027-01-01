@@ -252,7 +252,6 @@
     <string name="editor_touch_zoom">İki parmakla yakınlaştır</string>
     <string name="editor_swipe_pages">Sayfa değiştirmek için sola/sağa kaydır</string>
     <string name="editor_long_press_select">Seçmek için uzun bas</string>
-    <string name="editor_toolbar_on_right">Araç çubuğu sağda</string>
     <string name="editor_customize_toolbar">Araç çubuğunu özelleştir</string>
     <string name="editor_layout_single_page">Tek sayfa</string>
     <string name="editor_layout_scroll">Kaydırmalı</string>

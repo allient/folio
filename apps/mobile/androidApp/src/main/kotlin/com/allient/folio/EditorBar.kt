@@ -370,33 +370,54 @@ internal fun EditorPlaceBar(compact: Boolean, title: String, tabs: (@Composable 
     else Text(title, Modifier.weight(1f).padding(horizontal = 8.dp), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = ChromeInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
     if (!compact) TagSign(tags, 150.dp, onTags)
     // Close together beside the tabs, which need the room; a phone has no tabs here.
-    val near = if (compact) 48.dp else 34.dp
+    PagePlace(if (compact) 48.dp else 34.dp, if (compact) 44.dp else 36.dp, if (compact) 48.dp else 40.dp, page, pageCount, onPage, onPages, onAddPage, onPins, saveFailed, onSaveAgain, onFocus)
+}
+
+/** The page with the ones beside it, and Focus mode. [page] is -1 on an infinite canvas. */
+@Composable
+internal fun PagePlace(near: Dp, number: Dp, focus: Dp, page: Int, pageCount: Int, onPage: (Int) -> Unit, onPages: () -> Unit, onAddPage: () -> Unit, onPins: () -> Unit, saveFailed: Boolean, onSaveAgain: () -> Unit, onFocus: () -> Unit) {
     if (page < 0) Bar(InkIcon.Tag, R.string.editor_canvas_pins, onClick = onPins)
     else {
         val label = stringResource(R.string.editor_page_manager_position, page + 1, pageCount)
         Bar(InkIcon.Previous, R.string.editor_previous_page, page > 0, width = near) { onPage(page - 1) }
-        Box(Modifier.widthIn(min = if (compact) 44.dp else 36.dp).height(48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onPages).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+        Box(Modifier.widthIn(min = number).height(48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onPages).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
             Text("${page + 1} / $pageCount", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = ChromeInk, maxLines = 1)
         }
         if (page < pageCount - 1) Bar(InkIcon.Next, R.string.editor_next_page, width = near) { onPage(page + 1) }
         else Bar(InkIcon.PlusSmall, R.string.editor_add_page, width = near, onClick = onAddPage)
     }
     if (saveFailed) Bar(InkIcon.Save, R.string.editor_save_failed_retry, tint = FolioColors.Danger, onClick = onSaveAgain)
-    Bar(InkIcon.Expand, R.string.editor_focus_mode, width = if (compact) 48.dp else 40.dp, onClick = onFocus)
+    Bar(InkIcon.Expand, R.string.editor_focus_mode, width = focus, onClick = onFocus)
 }
+
+/** What [TopTools] has at its left: back, search and, on a phone, undo and redo, which its pens have no room for. */
+@Composable
+internal fun StartPlace(backLabel: String, onBack: () -> Unit, onSearch: () -> Unit, compact: Boolean, undo: (() -> Unit)?, redo: (() -> Unit)?) {
+    InkToolButton(InkIcon.Back, backLabel, onBack, buttonSize = 44.dp)
+    if (compact) History(undo, redo, 44.dp) else Bar(InkIcon.Search, R.string.editor_search, width = 44.dp, onClick = onSearch)
+}
+
+/** Folds the tools under the pens away in [TopTools], and back. */
+@Composable
+internal fun FoldTop(fold: RailFold, width: Dp) = Box(if (fold.folded) Modifier else Modifier.rotate(180f)) {
+    InkToolButton(InkIcon.Down, stringResource(if (fold.folded) R.string.editor_show_tools else R.string.editor_hide_tools), { fold.folded = !fold.folded }, Modifier.testTag("top-tools-fold").width(width), buttonSize = 48.dp, iconSize = BarIcon)
+}
+
+/** How wide the bar with [penCount] pens wants to be in [TopTools]: seven pens, and room for what the tool in use is set to. */
+internal fun writeBarWidth(penCount: Int): Dp = penStrip(penCount, MOST_PENS) + HistorySlot * 2 + ChromeDividerRoom * 2 + BarSlot * 4 + 112.dp
 
 /** The second row, what you write with: the pens ([pens], told how many may show), the eraser, a few tools, the look of the pen in use and, always last, All tools. */
 @Composable
 internal fun EditorWriteBar(penCount: Int, compact: Boolean, writing: Boolean, brush: BrushStyle, erasing: Boolean, undo: (() -> Unit)?, redo: (() -> Unit)?, onEraser: () -> Unit, scribbleSign: @Composable () -> Unit,
     /** The Scribble to erase sign is there. */ scribbling: Boolean, /** Tools at the side that are on: they show here too, lit, and open their settings. */ on: List<RailItem>,
     optionsIcon: (@Composable () -> Unit)?, tools: List<RailItem>?, order: List<String>, allOpen: Boolean, onAll: () -> Unit, onBrush: (BrushStyle) -> Unit, onPenSettings: () -> Unit,
-    options: String?, optionsColour: Int?, onOptions: () -> Unit, pens: @Composable (Int) -> Unit,
+    options: String?, optionsColour: Int?, onOptions: () -> Unit, /** After Tools. */ end: (@Composable (Dp) -> Unit)? = null, pens: @Composable (Int) -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxWidth().height(EditorBarHeight).background(FolioColors.Surface)) {
     val roomy = maxWidth >= 1080.dp
     // Beside the pens a phone keeps the eraser, the Scribble to erase sign, Tools and one more tool when they are up here.
     val signs = on.take(if (compact) 2 else 4)
     val slot = if (compact) 48.dp else BarSlot
-    val taken = BarSlot * signs.size + if (scribbling) slot else 0.dp
+    val taken = BarSlot * signs.size + (if (scribbling) slot else 0.dp) + if (end != null) slot else 0.dp
     // What stays beside the pens: undo, redo, the eraser and Tools with the lines between them (a phone has the first two in the row above), and three tools when they are up here.
     val beside = taken + 8.dp + slot * 2 + (if (compact) 0.dp else HistorySlot * 2) + ChromeDividerRoom * (if (compact) 1 else 2) + if (tools == null) 0.dp else ChromeDividerRoom + ToolSlot * (if (compact) 1 else 3)
     // The width and two colours, beside five pens. Where they don't fit the width goes, then the colours. Their room is kept with another tool too, so the pens never move.
@@ -422,5 +443,6 @@ internal fun EditorWriteBar(penCount: Int, compact: Boolean, writing: Boolean, b
         if (colours) QuickStyle(brush, width = style == 3, onAll = onPenSettings, onChange = onBrush)
         else if (tools != null && options != null && !compact) ToolOptions(options, optionsColour, optionsIcon, onOptions)
         InkToolButton(InkIcon.ToolCase, stringResource(R.string.editor_all_tools), onAll, Modifier.testTag("rail-add").width(slot), selected = allOpen, iconSize = BarIcon)
+        end?.invoke(slot)
     }
 }

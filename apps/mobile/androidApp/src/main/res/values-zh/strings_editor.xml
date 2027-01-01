@@ -251,7 +251,6 @@
     <string name="editor_touch_zoom">触摸缩放</string>
     <string name="editor_swipe_pages">左右滑动翻页</string>
     <string name="editor_long_press_select">长按选择</string>
-    <string name="editor_toolbar_on_right">工具栏位于右侧</string>
     <string name="editor_customize_toolbar">自定义工具栏</string>
     <string name="editor_layout_single_page">单页</string>
     <string name="editor_layout_scroll">滚动</string>

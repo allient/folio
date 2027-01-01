@@ -252,7 +252,6 @@
     <string name="editor_touch_zoom">Zoomen per Berührung</string>
     <string name="editor_swipe_pages">Nach links/rechts wischen zum Blättern</string>
     <string name="editor_long_press_select">Gedrückt halten zum Auswählen</string>
-    <string name="editor_toolbar_on_right">Werkzeugleiste rechts</string>
     <string name="editor_customize_toolbar">Werkzeugleiste anpassen</string>
     <string name="editor_layout_single_page">Einzelseite</string>
     <string name="editor_layout_scroll">Scrollen</string>

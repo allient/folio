@@ -253,7 +253,6 @@
     <string name="editor_touch_zoom">Toucher pour zoomer</string>
     <string name="editor_swipe_pages">Balayer à gauche/droite pour changer de page</string>
     <string name="editor_long_press_select">Appui long pour sélectionner</string>
-    <string name="editor_toolbar_on_right">Barre d\'outils à droite</string>
     <string name="editor_customize_toolbar">Personnaliser la barre d\'outils</string>
     <string name="editor_layout_single_page">Page unique</string>
     <string name="editor_layout_scroll">Défilement</string>

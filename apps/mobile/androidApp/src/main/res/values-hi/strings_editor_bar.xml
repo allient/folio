@@ -13,7 +13,10 @@
     <string name="editor_insert_media">तस्वीर, आवाज़ और फ़ाइलें</string>
     <string name="editor_insert_page">पेज पर</string>
     <string name="editor_insert_links">लिंक</string>
-    <string name="editor_tools_side">टूल किनारे पर दिखाएँ</string>
+    <string name="editor_tools_left">बाएँ</string>
+    <string name="editor_tools_right">दाएँ</string>
+    <string name="editor_tools_bar">पेन के साथ</string>
+    <string name="editor_tools_top">सब ऊपर</string>
     <string name="editor_hide_tools">टूल छिपाएँ</string>
     <string name="editor_show_tools">टूल दिखाएँ</string>
     <!-- The kinds of eraser, beside its picture. -->

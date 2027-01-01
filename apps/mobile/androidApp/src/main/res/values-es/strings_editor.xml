@@ -253,7 +253,6 @@
     <string name="editor_touch_zoom">Zoom táctil</string>
     <string name="editor_swipe_pages">Desliza a izquierda o derecha para cambiar de página</string>
     <string name="editor_long_press_select">Mantener pulsado para seleccionar</string>
-    <string name="editor_toolbar_on_right">Barra a la derecha</string>
     <string name="editor_customize_toolbar">Personalizar barra</string>
     <string name="editor_layout_single_page">Una página</string>
     <string name="editor_layout_scroll">Desplazamiento</string>

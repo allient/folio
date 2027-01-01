@@ -252,7 +252,6 @@
     <string name="editor_touch_zoom">छूकर ज़ूम करें</string>
     <string name="editor_swipe_pages">पेज बदलने के लिए बाएं/दाएं स्वाइप करें</string>
     <string name="editor_long_press_select">चुनने के लिए देर तक दबाएं</string>
-    <string name="editor_toolbar_on_right">टूलबार दाईं ओर</string>
     <string name="editor_customize_toolbar">टूलबार कस्टमाइज़ करें</string>
     <string name="editor_layout_single_page">एक पेज</string>
     <string name="editor_layout_scroll">स्क्रॉल</string>

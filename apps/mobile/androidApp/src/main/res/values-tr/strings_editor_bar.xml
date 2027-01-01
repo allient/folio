@@ -13,7 +13,10 @@
     <string name="editor_insert_media">Resimler, ses ve dosyalar</string>
     <string name="editor_insert_page">Sayfa üzerinde</string>
     <string name="editor_insert_links">Bağlantılar</string>
-    <string name="editor_tools_side">Araçları yan tarafta göster</string>
+    <string name="editor_tools_left">Sol</string>
+    <string name="editor_tools_right">Sağ</string>
+    <string name="editor_tools_bar">Kalemlerin yanında</string>
+    <string name="editor_tools_top">Hepsi üstte</string>
     <string name="editor_hide_tools">Araçları gizle</string>
     <string name="editor_show_tools">Araçları göster</string>
     <!-- The kinds of eraser, beside its picture. -->

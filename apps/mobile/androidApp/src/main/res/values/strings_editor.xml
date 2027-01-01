@@ -252,7 +252,6 @@
     <string name="editor_touch_zoom">Touch to zoom</string>
     <string name="editor_swipe_pages">Swipe left/right to change page</string>
     <string name="editor_long_press_select">Long press to select</string>
-    <string name="editor_toolbar_on_right">Toolbar on the right</string>
     <string name="editor_customize_toolbar">Customize Toolbar</string>
     <string name="editor_layout_single_page">Single Page</string>
     <string name="editor_layout_scroll">Scroll</string>
