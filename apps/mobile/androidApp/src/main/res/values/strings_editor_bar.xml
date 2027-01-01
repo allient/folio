@@ -32,4 +32,14 @@
     <string name="editor_sticky_hand">Write by hand</string>
     <string name="editor_sticky_type">Type</string>
     <string name="editor_straight_already">This writing is already straight</string>
+    <string name="video_title">Video</string>
+    <string name="video_link">YouTube link</string>
+    <string name="video_add">Add video</string>
+    <string name="video_from_device">From this device</string>
+    <string name="video_play">Play or pause</string>
+    <string name="video_close">Close video</string>
+    <string name="video_position">Position in the video</string>
+    <string name="video_cannot_play">This video can’t be played</string>
+    <string name="video_unsupported">This video format cannot be opened.</string>
+    <string name="video_too_large">The video is too large. The limit is 128 MB.</string>
 </resources>

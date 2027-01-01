@@ -31,4 +31,14 @@
     <string name="editor_sticky_hand">Escrever à mão</string>
     <string name="editor_sticky_type">Com o teclado</string>
     <string name="editor_straight_already">A escrita já está reta</string>
+    <string name="video_title">Vídeo</string>
+    <string name="video_link">Link do YouTube</string>
+    <string name="video_add">Adicionar vídeo</string>
+    <string name="video_from_device">Deste dispositivo</string>
+    <string name="video_play">Reproduzir ou pausar</string>
+    <string name="video_close">Fechar o vídeo</string>
+    <string name="video_position">Posição no vídeo</string>
+    <string name="video_cannot_play">Não é possível reproduzir este vídeo</string>
+    <string name="video_unsupported">Não é possível abrir este formato de vídeo.</string>
+    <string name="video_too_large">O vídeo é grande demais. O limite é de 128 MB.</string>
 </resources>

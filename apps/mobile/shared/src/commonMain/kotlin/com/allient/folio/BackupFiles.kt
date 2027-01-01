@@ -43,7 +43,7 @@ object ArchivePaths {
 
     /** Every file a page refers to, one per reference: with the note's attachments, what [visit] finds in its JSON. */
     fun pagePaths(page: NotebookPage): List<String> =
-        (page.images.map { it.path } + page.texts.flatMap { it.fontFiles }).filter { it.isNotBlank() }
+        (page.images.flatMap { listOf(it.path, it.video) } + page.texts.flatMap { it.fontFiles }).filter { it.isNotBlank() }
 
     /** Replaces every non-blank string under a key `"path"`, wherever it sits in [value], by what [map] returns. */
     fun visit(value: Any, map: (String) -> String) {

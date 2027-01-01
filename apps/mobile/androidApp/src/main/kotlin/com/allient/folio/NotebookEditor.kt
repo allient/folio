@@ -812,6 +812,22 @@ internal fun NotebookEditor(
             catch (error: OutOfMemoryError) { message = resources.getString(R.string.error_import_file) }
         }
     }
+    /** Half the page wide, in the middle of what's on screen. */
+    fun pictureDrop(): ImageDrop {
+        val pageShape = if (notebook.infiniteCanvas) 1.6f else canvas?.pageAspect?.takeIf { it > 0f } ?: pageAspect.takeIf { it > 0f } ?: 1.6f
+        val center = canvas?.shownCenter()
+        return ImageDrop(center?.x ?: viewportCenterX, center?.y ?: viewportCenterY, 1f / pageShape)
+    }
+    /** A YouTube video: its picture on the page, asked of YouTube now, plays there. */
+    fun addVideo(video: VideoLink) {
+        val pageId = page.id; val layer = activeLayer; val drop = pictureDrop(); sheet = null
+        scope.launch {
+            val picture = try { withContext(Dispatchers.IO) { WebPictures.fetch(context, video.picture, null) } } catch (error: kotlinx.coroutines.CancellationException) { throw error }
+                // Offline, or a video YouTube has no picture of: a plain one stands for it.
+                catch (_: Exception) { Uri.EMPTY }
+            repository.importIntoNotebook(picture, notebook.id, "video", pageId, layer, drop, video.address)
+        }
+    }
     val insertFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val target = importKind
@@ -819,6 +835,7 @@ internal fun NotebookEditor(
             val destinationLayer = importLayerId
             importKind = null; importPageId = null; sheet = null
             if (target == "template" && destinationId != null) chooseTemplate(uri, destinationId)
+            else if (target == "video") repository.importIntoNotebook(uri, notebook.id, target, destinationId, destinationLayer, pictureDrop())
             else if (target != null) repository.importIntoNotebook(uri, notebook.id, target, destinationId, destinationLayer)
         }
     }
@@ -1331,6 +1348,7 @@ internal fun NotebookEditor(
                     R.string.editor_insert_media to listOfNotNull(
                         tile("image", InkIcon.Picture, R.string.editor_image) { if (requireEditableLayer()) pick("image", "image/*") },
                         tile("photo", InkIcon.Camera, R.string.editor_take_photo) { if (requireEditableLayer()) { importKind = "photo"; importPageId = page.id; importLayerId = activeLayer; sheet = null; try { takePhoto.launch(CameraCapture.target(context)) } catch (_: android.content.ActivityNotFoundException) { importKind = null; message = resources.getString(R.string.editor_error_camera) } catch (error: SecurityException) { AppAnalytics.recordFailure(error, "camera-refused"); importKind = null; message = resources.getString(R.string.editor_error_camera) /* refused, e.g. inside an app cloner whose camera permission is off */ } } },
+                        tile("video", InkIcon.Video, R.string.video_title) { if (requireEditableLayer()) { draft = ""; sheet = "video" } },
                         tile("scan", InkIcon.Scan, R.string.scan_paper) { if (requireEditableLayer()) { sheet = null; scanPaper() } }.takeIf { canScanPaper(context) },
                         tile("record", InkIcon.Microphone, if (recording) R.string.editor_stop_recording else R.string.editor_record_audio) {
                             if (recording) stopRecording()
@@ -1420,10 +1438,13 @@ internal fun NotebookEditor(
                 } }
                 if (repository.notebooks.none { it.id != notebook.id && it.deletedAt == 0L }) Text(stringResource(R.string.editor_create_notebook_to_link), fontSize = 12.sp, color = ChromeMuted)
             }
+            "video" -> AddVideo(draft, { draft = it }, onLink = ::addVideo) { importKind = "video"; importPageId = page.id; importLayerId = activeLayer; sheet = null; insertFile.launch(arrayOf("video/*")) }
             "website link" -> {
                 OutlinedTextField(draft, { draft = it }, label = { Text(stringResource(R.string.editor_website_url)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 val address = webAddress(draft)
                 TextButton(enabled = address != null, onClick = {
+                    val video = address?.let(VideoLink::of)
+                    if (video != null && requireEditableLayer()) { addVideo(video); return@TextButton }
                     if (address != null && requireEditableLayer()) {
                         val (x, y) = nextMarkerPosition()
                         applyPage(page.copy(texts = page.texts + InkText(text = Uri.parse(address).host ?: address, x = x, y = y, layerId = activeLayer, kind = "link-web", target = address)))
@@ -2316,7 +2337,7 @@ internal fun NotebookEditor(
                                         view.onBlockSelectionChanged = { id -> if (id != selectedBlockId) { cellSelection = null; cellAnchor = null }; selectedBlockId = id }
                                         view.onBlocksChanged = { updatedBlocks, updatedStrokes, updatedTexts, updatedImages -> applyPage(page.copy(blocks = updatedBlocks, strokes = updatedStrokes, texts = updatedTexts, images = updatedImages)) }
                                         view.onGroupChanged = { updatedStrokes, updatedTexts, updatedImages, updatedBlocks -> applyPage(page.copy(strokes = updatedStrokes, texts = updatedTexts, images = updatedImages, blocks = updatedBlocks)) }
-                                        view.onNoteFolded = { applyPage(page.copy(strokes = it.strokes, texts = it.texts, images = it.images, blocks = it.blocks, layers = it.layers)) }
+                                        view.video.onProblem = { message = resources.getString(it) }; view.onNoteFolded = { applyPage(page.copy(strokes = it.strokes, texts = it.texts, images = it.images, blocks = it.blocks, layers = it.layers)) }
                                         view.zoomWindow = zoomBox; view.zoomWindowRatio = zoomRatio; view.onZoomWindowChanged = { zoomBox = it }
                                         view.eraserWidth = eraserWidth; view.eraseActiveLayerOnly = eraseActiveLayerOnly; view.lassoKind = lassoKind; view.picks = studyTools.circling?.let { studyTools.picks }
                                         view.onEraseFinished = { if (autoReturnToPen) { selectedBrush = previousPen; mode = CanvasMode.Write } }
@@ -2986,6 +3007,7 @@ private fun editorSheetTitle(sheet: String): String = when (sheet) {
     "paper" -> stringResource(R.string.editor_rail_paper)
     "table" -> stringResource(R.string.editor_rail_table)
     "stickers" -> stringResource(R.string.editor_rail_stickers)
+    "video" -> stringResource(R.string.video_title)
     "add note" -> stringResource(R.string.editor_sticky_note)
     "pins" -> stringResource(R.string.editor_rail_pins)
     "templates" -> stringResource(R.string.editor_sheet_templates)

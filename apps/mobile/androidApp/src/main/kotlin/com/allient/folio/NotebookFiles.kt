@@ -723,7 +723,7 @@ internal class NotebookFiles(
             }) { page ->
                 checkActive()
                 val text = NotebookJson.page(page.copy(
-                    images = page.images.map { it.copy(path = assets.entry(it.path)) },
+                    images = page.images.map { it.copy(path = assets.entry(it.path), video = assets.entry(it.video)) },
                     texts = page.texts.map { item -> if (item.fontFiles.isEmpty()) item else item.copy(fontFiles = item.fontFiles.map(assets::entry)) },
                 ))
                 requireUser(text.length <= limits.pageChars, R.string.error_backup_data_too_large) { "A page exceeds the backup limit." }
@@ -846,6 +846,30 @@ internal class NotebookFiles(
         val image = copyAttachment(uri)
         try { return listOf(NotebookPage(images = listOf(fitPicture(image.path, pageAspect)))) }
         catch (error: Throwable) { File(image.path).delete(); throw error }
+    }
+
+    /** A video as its picture, which plays where it stands ([NoteVideo]). */
+    fun importVideo(uri: Uri): List<NotebookPage> {
+        val video = copyAttachment(uri, MAX_VIDEO_BYTES, R.string.video_too_large); val written = mutableListOf(File(video.path))
+        try {
+            val picture = VideoPicture.of(written.first()); requireUser(picture != null, R.string.video_unsupported) { "This video cannot be opened." }
+            return listOf(NotebookPage(images = listOf(fitPicture(still(picture!!, written)).copy(video = video.path))))
+        } catch (error: Throwable) { written.forEach(File::delete); throw error }
+    }
+
+    /** A YouTube video as its picture, [uri], or a plain one when there was none. */
+    fun importVideoLink(uri: Uri, link: String): List<NotebookPage> {
+        val written = mutableListOf<File>()
+        try {
+            val picture = if (uri == Uri.EMPTY) null else input(uri).use { BitmapFactory.decodeStream(it) }
+            return listOf(NotebookPage(images = listOf(fitPicture(still(VideoPicture.wide(picture), written)).copy(link = link))))
+        } catch (error: Throwable) { written.forEach(File::delete); throw error }
+    }
+
+    private fun still(picture: android.graphics.Bitmap, written: MutableList<File>): String {
+        val file = File(mediaDir, "${UUID.randomUUID()}_video.jpg").also { written += it }
+        file.outputStream().use { check(picture.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it)) { "The picture could not be written" } }
+        return file.path
     }
 
     /** The picture at [path] as an image as large as fits a page of [pageAspect], centred; refuses a file that is not a picture. */
@@ -1238,7 +1262,7 @@ internal class NotebookFiles(
         }
     }
 
-    fun copyAttachment(uri: Uri): NoteAttachment {
+    fun copyAttachment(uri: Uri, limit: Long = 20L * 1024 * 1024, @androidx.annotation.StringRes tooLarge: Int = R.string.error_file_too_large): NoteAttachment {
         var name = uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { null } ?: "Attachment"
         // Metadata is optional: some document providers expose a readable stream without a query.
         runCatching {
@@ -1251,7 +1275,7 @@ internal class NotebookFiles(
             ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase())
             ?: "application/octet-stream"
         val file = File(mediaDir, "${UUID.randomUUID()}_${safeName(name)}")
-        try { input(uri).use { source -> file.outputStream().use { boundedCopy(source, it, 20L * 1024 * 1024) } } }
+        try { input(uri).use { source -> file.outputStream().use { boundedCopy(source, it, limit, tooLarge) } } }
         catch (error: Throwable) { file.delete(); throw error }
         return NoteAttachment(name = name, path = file.absolutePath, mimeType = mime)
     }
@@ -1339,6 +1363,8 @@ internal class NotebookFiles(
         const val MAX_BACKUP_ENTRIES = BackupSizes.MAX_BACKUP_ENTRIES
         const val MAX_METADATA_BYTES = BackupSizes.MAX_METADATA_BYTES
         const val MAX_ASSET_BYTES = BackupSizes.MAX_ASSET_BYTES
+        /** As large as a file in a backup or a .folio file may be. */
+        const val MAX_VIDEO_BYTES = MAX_ASSET_BYTES
         const val MAX_BACKUP_BYTES = BackupSizes.MAX_BACKUP_BYTES
         const val ZSTD_LEVEL = 3
         private const val WRITE_SLICE = 64 * 1024

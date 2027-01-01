@@ -22,7 +22,7 @@ object SyncNotes {
     private fun withoutPlace(note: Notebook) = forFile(note).copy(title = "", updatedAt = 0, createdAt = 0)
     private fun named(path: String, media: (String) -> String) = if (path.isBlank()) path else media(path)
     private fun withMedia(page: NotebookPage, media: (String) -> String) = page.copy(
-        images = page.images.map { it.copy(path = named(it.path, media)) },
+        images = page.images.map { it.copy(path = named(it.path, media), video = named(it.video, media)) },
         texts = page.texts.map { item -> if (item.fontFiles.isEmpty()) item else item.copy(fontFiles = item.fontFiles.map { named(it, media) }) },
     )
 

@@ -91,6 +91,10 @@ data class InkImage(
     val flipY: Boolean = false,
     /** Stacking order within the layer; see PageOrder. */
     val z: Float = 0f,
+    /** The file of the video this is a picture of. JSON `video` with a `path`, written only when set; older versions show the picture. */
+    val video: String = "",
+    /** The address of the YouTube video this is a picture of ([VideoLink]). JSON `link`, written only when set. */
+    val link: String = "",
 )
 
 /**

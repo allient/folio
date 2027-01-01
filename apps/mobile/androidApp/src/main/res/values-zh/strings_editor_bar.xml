@@ -31,4 +31,14 @@
     <string name="editor_sticky_hand">手写</string>
     <string name="editor_sticky_type">键盘输入</string>
     <string name="editor_straight_already">字迹已经是平直的</string>
+    <string name="video_title">视频</string>
+    <string name="video_link">YouTube 链接</string>
+    <string name="video_add">添加视频</string>
+    <string name="video_from_device">从此设备选择</string>
+    <string name="video_play">播放或暂停</string>
+    <string name="video_close">关闭视频</string>
+    <string name="video_position">视频位置</string>
+    <string name="video_cannot_play">无法播放此视频</string>
+    <string name="video_unsupported">无法打开此视频格式。</string>
+    <string name="video_too_large">视频太大。上限为 128 MB。</string>
 </resources>

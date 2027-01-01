@@ -31,4 +31,14 @@
     <string name="editor_sticky_hand">Elle yaz</string>
     <string name="editor_sticky_type">Klavyeyle yaz</string>
     <string name="editor_straight_already">Yazı zaten düz</string>
+    <string name="video_title">Video</string>
+    <string name="video_link">YouTube bağlantısı</string>
+    <string name="video_add">Video ekle</string>
+    <string name="video_from_device">Bu cihazdan</string>
+    <string name="video_play">Oynat veya duraklat</string>
+    <string name="video_close">Videoyu kapat</string>
+    <string name="video_position">Videodaki konum</string>
+    <string name="video_cannot_play">Bu video oynatılamıyor</string>
+    <string name="video_unsupported">Bu video biçimi açılamıyor.</string>
+    <string name="video_too_large">Video çok büyük. Sınır 128 MB.</string>
 </resources>

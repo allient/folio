@@ -119,7 +119,7 @@ class LibraryFeed(private val stamp: (path: String) -> String?) {
     private fun name(page: NotebookPage): Named {
         val files = HashMap<String, String>()
         fun name(path: String): String = fileName(path)?.also { files[it] = path }.orEmpty()
-        val bytes = NotebookJson.page(page.copy(images = page.images.map { it.copy(path = name(it.path)) },
+        val bytes = NotebookJson.page(page.copy(images = page.images.map { it.copy(path = name(it.path), video = "") },
             texts = page.texts.map { text -> if (text.fontFiles.isEmpty()) text else text.copy(fontFiles = text.fontFiles.map(::name).filter { it.isNotEmpty() }) })).encodeToByteArray()
         return Named(page, pageName(bytes), files).also { ready = it to bytes }
     }

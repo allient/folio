@@ -139,6 +139,7 @@ internal enum class InkIcon(val path: String) {
     Check("M5 12 L10 17 L20 7"),
     PanelTopClose("M3 3 H21 V21 H3 Z M3 9 H21 M9 16 L12 13 L15 16"),
     Down("M6 9 L12 15 L18 9"),
+    Video("M4 6.5 H14 Q15.5 6.5 15.5 8 V16 Q15.5 17.5 14 17.5 H4 Q2.5 17.5 2.5 16 V8 Q2.5 6.5 4 6.5 Z M15.5 10.8 L21.5 7.5 V16.5 L15.5 13.2"),
     /** A written line that slants, and the one it becomes. */
     Straighten("M3 11 L5.5 5.5 L8 10 L10.5 4.5 L13 9 L15.5 3.5 L18 7.5 M3 19 H21 M17.5 15.5 L21 19 L17.5 22.5"),
     /** Folds a note, or opens it. */

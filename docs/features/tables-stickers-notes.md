@@ -71,3 +71,13 @@ Text pasted into a text box or a typed sticky note keeps its bold, italics, unde
 In a text box, **Bold**, **Italic** and **Underline** change only the selected words when some are selected, and the whole box otherwise.
 
 Stored as `styles` beside `text`, written only when set: the length of the text, then ranges with a number that adds up bold 1, italic 2, underline 4, crossed out 8, heading 16, title 32 and code 64 (`11;2-6:1`). Versions that do not know it show the plain words.
+
+## Videos and GIFs
+
+**Insert → Video** takes a YouTube link or a video from the device. It stands on the page as a picture that can be moved, turned, resized and written on like any other, and the round sign in its middle plays it right there. A tap pauses a video of the device and shows a bar to move through it; the cross ends it. The pen keeps writing beside it while it plays. A YouTube link typed under **Link to Website** becomes a video too, and a link with a time (`t=90`) starts there.
+
+An animated GIF inserted with **Image** has the same sign and moves until the cross is tapped (Android 9 or later).
+
+Limits: a video file can have up to 128 MB, and every backup that holds the note takes it along. YouTube needs the internet, and some videos may only be watched on YouTube itself. On the desktop app, in the browser and on the iPad a video is its picture.
+
+Stored in the picture: `video` with the `path` of the file, or `link` with the address. Versions that do not know them show the picture.

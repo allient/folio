@@ -61,7 +61,7 @@ class PageJsonTest {
             InkText(id = "t4", text = "a bold word", styles = "11;2-6:1"),
             InkText(id = "t3", text = "Course site", kind = "link-web", target = "https://example.com", color = 0xFF1F4E8C.toInt(), fill = 0xFFFDDC8C.toInt()),
         ),
-        images = listOf(InkImage(id = "i1", path = "media/images/p/q.jpg", x = .25f, y = .3333f, width = .6f, height = .4f, rotation = -45f, flipY = true, z = 2f)),
+        images = listOf(InkImage(id = "i1", path = "media/images/p/q.jpg", x = .25f, y = .3333f, width = .6f, height = .4f, rotation = -45f, flipY = true, z = 2f), InkImage(id = "i2", path = "a.jpg", video = "media/v.mp4"), InkImage(id = "i3", path = "b.jpg", link = "https://www.youtube.com/watch?v=aBcDeFgH-_1")),
         blocks = listOf(
             InkBlock(id = "b1", kind = InkBlock.Table, rows = listOf(.25f, .75f), columns = listOf(.5f, .5f), merges = listOf(listOf(0, 0, 1, 1), listOf(1, 0, 1, 1)), textColor = 0xFF112233.toInt(), fill = 0x11223344),
             InkBlock(id = "b2", kind = InkBlock.Sticky, text = "sticky \"note\"", textColor = 0),

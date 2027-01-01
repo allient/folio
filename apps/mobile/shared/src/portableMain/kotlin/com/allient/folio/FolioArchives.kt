@@ -104,7 +104,7 @@ class FolioArchives(private val media: String, private val scratch: String) {
         files.sink(to).zstdCompress().buffer().use { out ->
             NotebookJson.notebook(note.copy(attachments = note.attachments.map { it.copy(path = assets.entry(it.path)) }, coverImage = note.coverImage.ifEmpty { null }?.let(assets::entry).orEmpty()), { out.writeUtf8(it) }) { page ->
                 NotebookJson.page(page.copy(
-                    images = page.images.map { it.copy(path = assets.entry(it.path)) },
+                    images = page.images.map { it.copy(path = assets.entry(it.path), video = if (it.video.isEmpty()) "" else assets.entry(it.video)) },
                     texts = page.texts.map { item -> if (item.fontFiles.isEmpty()) item else item.copy(fontFiles = item.fontFiles.map(assets::entry)) },
                 ))
             }

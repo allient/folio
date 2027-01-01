@@ -19,9 +19,10 @@ Tests: `:androidApp:connected` classes one at a time on emulator-5554 (upright),
 - [x] T3 S3 two ways to add a note (inline)
 - [x] T4 S4 straighten (inline)
 - [x] T5 S5 formatted paste (inline)
-- [ ] T6 S6 videos and GIFs (inline)
+- [x] T6 S6 videos and GIFs (inline)
 
 ## Log
 - L1 2027-01-01, the user: "DO 2 TO 6. alo I whave an Iida on postis 7 ways of add tehm optima 1 add andwritten oneas apaddpaed to sspace and second by typng"
 - L2 Folding: what rests on the note moves to a hidden layer of its own (`InkBlock.folded` names it), so every tool already leaves it alone and an older version shows an ordinary hidden layer, losing nothing.
 - L3 2027-01-01, the user: "relates to 1 I see use use notevine [Image #222] it has tools at top can we add an option to combine toolbar at top now we have localtion left or rigjth adn compress is good I am thinkin a new mode top combined  like this [Image #223]"
+- L4 2027-01-01, commits: T1 a22136ff, T7 b711697f, T2-T4 82e53dee, T5 63476008, T6 the next one. Evidence: focused device tests on emulator-5554 (137 passed in one run), lint, shared host tests. YouTube: plays in real time muted on the emulator, and stands still there with sound; with sound not proven on a real device yet. Found by testing: strokes that touch must move as one letter when straightening; YouTube's own controls may not be covered.

@@ -146,7 +146,11 @@ object NotebookJson {
         for (image in page.images) {
             json.beginObject().field("id", image.id).field("path", image.path).field("x", finite(image.x).toDouble()).field("y", finite(image.y).toDouble())
             json.field("width", finite(image.width, .6f).toDouble()).field("height", finite(image.height, .4f).toDouble()).field("layerId", image.layerId)
-            json.field("rotation", finite(image.rotation).toDouble()).field("flipX", image.flipX).field("flipY", image.flipY).field("z", finite(image.z).toDouble()).endObject()
+            json.field("rotation", finite(image.rotation).toDouble()).field("flipX", image.flipX).field("flipY", image.flipY).field("z", finite(image.z).toDouble())
+            // A "path" key, so archives take the video along.
+            if (image.video.isNotEmpty()) json.name("video").beginObject().field("path", image.video).endObject()
+            if (image.link.isNotEmpty()) json.field("link", image.link)
+            json.endObject()
         }
         json.endArray()
         json.name("blocks").beginArray()

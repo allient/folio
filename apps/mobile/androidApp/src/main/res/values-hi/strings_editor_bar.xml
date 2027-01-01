@@ -31,4 +31,14 @@
     <string name="editor_sticky_hand">हाथ से लिखें</string>
     <string name="editor_sticky_type">टाइप करें</string>
     <string name="editor_straight_already">लिखावट पहले से सीधी है</string>
+    <string name="video_title">वीडियो</string>
+    <string name="video_link">YouTube लिंक</string>
+    <string name="video_add">वीडियो जोड़ें</string>
+    <string name="video_from_device">इस डिवाइस से</string>
+    <string name="video_play">चलाएँ या रोकें</string>
+    <string name="video_close">वीडियो बंद करें</string>
+    <string name="video_position">वीडियो में स्थिति</string>
+    <string name="video_cannot_play">यह वीडियो नहीं चल सकता</string>
+    <string name="video_unsupported">यह वीडियो फ़ॉर्मैट नहीं खुल सकता।</string>
+    <string name="video_too_large">वीडियो बहुत बड़ा है। सीमा 128 MB है।</string>
 </resources>

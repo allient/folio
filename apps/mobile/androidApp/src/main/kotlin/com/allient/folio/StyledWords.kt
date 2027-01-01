@@ -33,7 +33,8 @@ import androidx.compose.ui.unit.em
 internal object StyledWords {
     private fun Paint.wear(run: TextRun, base: Typeface, size: Float, underlined: Boolean) {
         textSize = size * run.scale
-        val style = (if (run.bold) Typeface.BOLD else 0) or (if (run.italic) Typeface.ITALIC else 0) or base.style
+        val bold = run.bold || base.isBold; val italic = run.italic || base.isItalic
+        val style = when { bold && italic -> Typeface.BOLD_ITALIC; bold -> Typeface.BOLD; italic -> Typeface.ITALIC; else -> Typeface.NORMAL }
         typeface = when { run.code -> Typeface.create(Typeface.MONOSPACE, style); style != base.style -> Typeface.create(base, style); else -> base }
         isUnderlineText = underlined || run.underline; isStrikeThruText = run.strike
     }

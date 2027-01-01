@@ -110,7 +110,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     private val completedImports = linkedMapOf<String, Notebook>()
     private val files = NotebookFiles(application)
     private data class EditorImportRequest(val uri: Uri, val notebookId: String, val kind: String, val pageId: String?, val layerId: String, val drop: ImageDrop? = null,
-        val pdfPage: Int = 0, val allPages: Boolean = false)
+        val pdfPage: Int = 0, val allPages: Boolean = false, val link: String = "")
     private data class EditorImportResult(val request: EditorImportRequest, val pages: List<NotebookPage> = emptyList(), val attachment: NoteAttachment? = null, val id: String = UUID.randomUUID().toString())
     private data class RecordingPlacement(val notebookId: String, val pageId: String?, val layerId: String)
     private data class CompletedRecording(val placement: RecordingPlacement, val attachment: NoteAttachment)
@@ -213,13 +213,13 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
     }
 
     /** [drop] places an image at a page point (0..1, from drag and drop) at half its fitted size instead of filling the page. */
-    internal fun importIntoNotebook(uri: Uri, notebookId: String, kind: String, pageId: String?, layerId: String, drop: ImageDrop? = null) {
+    internal fun importIntoNotebook(uri: Uri, notebookId: String, kind: String, pageId: String?, layerId: String, drop: ImageDrop? = null, link: String = "") {
         onMain {
             if (notebooks.any { it.id == notebookId && it.infiniteCanvas } && kind in listOf("pdf", "page-image")) {
                 importError = text(R.string.error_canvas_no_pages)
                 return@onMain
             }
-            waitingEditorImports.addLast(EditorImportRequest(uri, notebookId, kind, pageId, layerId, drop))
+            waitingEditorImports.addLast(EditorImportRequest(uri, notebookId, kind, pageId, layerId, drop, link = link))
             startNextImport()
         }
     }
@@ -526,6 +526,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
             try {
                 val result = when (request.kind) {
                     "image" -> EditorImportResult(request, pages = files.importImages(request.uri))
+                    "video" -> EditorImportResult(request, pages = if (request.link.isEmpty()) files.importVideo(request.uri) else files.importVideoLink(request.uri, request.link))
                     "page-image" -> EditorImportResult(request, pages = files.importImages(request.uri, pageAspect))
                     "pdf" -> EditorImportResult(request, pages = files.importPdfPages(request.uri, pageAspect))
                     "template" -> EditorImportResult(request, pages = listOf(NotebookPage(images = listOf(files.importTemplate(request.uri, pageAspect, request.pdfPage)))))
@@ -534,7 +535,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                 synchronized(lock) { completedEditorImports[result.id] = result }
                 postMain {
                     try {
-                        val previousPage = if (request.kind == "image" || (request.kind == "template" && !request.allPages)) notebooks.firstOrNull { it.id == request.notebookId }?.pages?.firstOrNull { it.id == request.pageId } else null
+                        val previousPage = if (request.kind == "image" || request.kind == "video" || (request.kind == "template" && !request.allPages)) notebooks.firstOrNull { it.id == request.notebookId }?.pages?.firstOrNull { it.id == request.pageId } else null
                         val skipped = if (request.kind != "template") 0 else notebooks.firstOrNull { it.id == request.notebookId }?.pages
                             ?.count { (request.allPages || it.id == request.pageId) && !it.canTakeTemplate() } ?: 0
                         val merged = mergeEditorImport(notebooks, result)
@@ -565,7 +566,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
         val request = result.request
         val target = notes.firstOrNull { it.id == request.notebookId } ?: return null
         val updated = when (request.kind) {
-            "image" -> {
+            "image", "video" -> {
                 val page = target.pages.firstOrNull { it.id == request.pageId } ?: return null
                 val layer = page.layers.firstOrNull { it.id == request.layerId && it.visible && !it.locked }
                     ?: page.layers.firstOrNull { it.visible && !it.locked }
@@ -599,7 +600,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
         return notes.map { if (it.id == target.id) updated else it }
     }
 
-    private fun deleteImportedResult(result: EditorImportResult) = deleteOwnedFiles(result.pages.flatMap { it.images }.map { it.path } + listOfNotNull(result.attachment?.path))
+    private fun deleteImportedResult(result: EditorImportResult) = deleteOwnedFiles(result.pages.flatMap { it.images }.flatMap { listOf(it.path, it.video) }.filter { it.isNotEmpty() } + listOfNotNull(result.attachment?.path))
 
     private fun deleteOwnedFiles(paths: List<String>) {
         val media = File(getApplication<Application>().filesDir, "media").canonicalPath + File.separator

@@ -62,6 +62,7 @@ object LegacyNotebookJson {
                     JSONObject().put("id", image.id).put("path", image.path).put("x", finite(image.x).toDouble()).put("y", finite(image.y).toDouble())
                         .put("width", finite(image.width, .6f).toDouble()).put("height", finite(image.height, .4f).toDouble()).put("layerId", image.layerId)
                         .put("rotation", finite(image.rotation).toDouble()).put("flipX", image.flipX).put("flipY", image.flipY).put("z", finite(image.z).toDouble())
+                        .apply { if (image.video.isNotEmpty()) put("video", JSONObject().put("path", image.video)); if (image.link.isNotEmpty()) put("link", image.link) }
                 })).put("blocks", array(page.blocks.map { block ->
                     JSONObject().put("id", block.id).put("kind", block.kind).put("x", finite(block.x).toDouble()).put("y", finite(block.y).toDouble())
                         .put("width", finite(block.width, .5f).toDouble()).put("height", finite(block.height, .3f).toDouble()).put("layerId", block.layerId)

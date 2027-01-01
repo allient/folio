@@ -126,7 +126,9 @@
         "y": { "type": "number", "minimum": 0, "maximum": 1 },
         "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
         "height": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
-        "layerId": { "type": "string" }
+        "layerId": { "type": "string" },
+        "video": { "type": "object", "description": "Optional. The video this is the picture of.", "properties": { "path": { "type": "string" } } },
+        "link": { "type": "string", "description": "Optional. The address of the YouTube video this is the picture of." }
       },
       "additionalProperties": true
     },

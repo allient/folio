@@ -247,7 +247,8 @@ object LegacyNotebookReader {
         val images = page.objects("images").map { image ->
             InkImage(image.id(), image.optString("path", ""), image.coordinate("x", note, .1f), image.coordinate("y", note, .1f),
                 image.number("width", .6f, .001f, 1f), image.number("height", .4f, .001f, 1f), image.layer(),
-                image.number("rotation", 0f, -360f, 360f), image.optBoolean("flipX", false), image.optBoolean("flipY", false), image.number("z", 0f, -1e6f, 1e6f))
+                image.number("rotation", 0f, -360f, 360f), image.optBoolean("flipX", false), image.optBoolean("flipY", false), image.number("z", 0f, -1e6f, 1e6f),
+                image.optJSONObject("video")?.optString("path", "").orEmpty(), image.optString("link", ""))
         }
         val blocks = page.objects("blocks").map { block ->
             fun fractions(key: String) = block.optJSONArray(key)?.let { a -> (0 until a.length()).map { a.optDouble(it, 0.0).toFloat().coerceIn(.001f, 1f) } }.orEmpty()

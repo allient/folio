@@ -501,6 +501,9 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     /** A sticky note was folded or opened: the strokes, texts, images, blocks and layers of the page after it. Null where notes can't be. */
     var onNoteFolded: ((NotebookPage) -> Unit)? = null
     private val folds = NoteFolds(this)
+    /** Plays the videos and moving pictures of the page where they stand. */
+    internal val video = NoteVideo(this)
+    private fun playable() = imageContent.filter { image -> image.plays && layers.any { it.id == image.layerId && it.visible } }
     private fun foldableNotes() = if (onNoteFolded == null) emptyList() else blockContent.filter { it.kind == InkBlock.Sticky && editable(it.layerId) }
     private fun foldNote(id: String) {
         val done = onNoteFolded ?: return
@@ -904,6 +907,10 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (mode !in FOLDING_MODES || picks != null || selectedStrokeIds.isNotEmpty() || selectedObjectId != null || group != null || penErasing(event)) null
         else position(event.x, event.y).let { folds.at(it.x, it.y, foldableNotes().filter { note -> note.id != selectedBlockId }, width, documentHeight, zoomValue) }
     }, ::foldNote)
+    private fun videoTap(event: MotionEvent): Boolean = video.touch(event, {
+        if (mode !in FOLDING_MODES || picks != null || selectedStrokeIds.isNotEmpty() || selectedObjectId != null || group != null || penErasing(event)) null
+        else position(event.x, event.y).let { video.at(it.x, it.y, playable(), width, documentHeight, zoomValue) }
+    }) { id -> imageContent.firstOrNull { it.id == id }?.let { finishGesture(); video.play(it, width, documentHeight, zoomValue, panY + it.y * documentHeight * zoomValue) } }
     private fun penErasing(event: MotionEvent) = (mode == CanvasMode.Write && brush.eraser) || event.getToolType(0) == MotionEvent.TOOL_TYPE_ERASER
     private fun blankAt(point: Offset): Boolean {
         val radius = dp(18f) / width.coerceAtLeast(1) / zoomValue
@@ -1275,6 +1282,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     }
     // All input belongs to our pressure filter; the authoring child only renders accepted samples.
     override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
+        if (video.takes(event)) return false
         val pointerType = if (event.pointerCount > 0) event.getToolType(0) else MotionEvent.TOOL_TYPE_UNKNOWN
         val pointerIsStylus = isStylus(pointerType)
         val pointerIsMouse = pointerType == MotionEvent.TOOL_TYPE_MOUSE
@@ -1292,6 +1300,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         finishGesture()
         if (Build.VERSION.SDK_INT >= 29) frontInk?.detach()
         frontInk = null
+        video.stop()
         cancelImageLoad?.invoke(); cancelImageLoad = null
         viewTreeObserver.removeOnPreDrawListener(watchPictures); sharp.release()
         strokeIndex.clear(); dragPlan = null
@@ -1365,6 +1374,8 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             snapGuidesY.forEach { canvas.drawLine(0f, it, width.toFloat(), it, guide) }
         }
         if (unwritten.isNotEmpty()) fadeUnwritten(canvas)
+        video.follow(playable(), panX, panY, width, documentHeight, zoomValue)
+        video.draw(canvas, playable(), width, documentHeight, zoomValue)
         if (!studying) folds.draw(canvas, foldableNotes().filter { it.id != selectedBlockId }, width, documentHeight, zoomValue)
         spelling.draw(canvas, width, documentHeight, zoomValue)
         selectionBounds()?.let { drawTransformBox(canvas, it) }
@@ -1540,6 +1551,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         }
         if (studying && handleCoverTap(event)) return true
         if (!studying && foldTap(event)) return true
+        if (videoTap(event)) return true
         if (spelling.touch(event) { if (selectedStrokeIds.isEmpty() && selectedObjectId == null && !(mode == CanvasMode.Write && isStylus(event.getToolType(0)))) position(event.x, event.y).let { spelling.at(it.x, it.y, width, documentHeight, zoomValue) } else null }) return true
         if (ruler.visible && handleRulerTouch(event)) { penState?.grabbed = true; return true }
         when (event.actionMasked) {
