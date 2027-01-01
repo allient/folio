@@ -1,25 +1,25 @@
 package com.allient.folio
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -38,10 +39,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -84,40 +85,62 @@ internal fun ReviewBar(
     next: Int? = null,
 ) {
     DraggedBar(low) { dragged ->
-    Surface(dragged.widthIn(max = 620.dp).testTag("review-bar"), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, ChromeLine), shadowElevation = 4.dp) {
-        // Two lines, so it fits a phone: the card's place and Done, then Show answer or the four ratings together.
-        Column(Modifier.padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.padding(top = 8.dp).size(32.dp, 4.dp).background(ChromeLine, CircleShape))
-            val status = when {
-                finished -> stringResource(R.string.review_finished)
-                else -> stringResource(R.string.review_position, position, total)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(status, Modifier.padding(horizontal = 10.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                    fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                TextButton(onDone, Modifier.heightIn(min = 48.dp).testTag("review-done")) { Text(stringResource(R.string.editor_study_done), maxLines = 1) }
-            }
-            if (finished && next != null) Text(stringResource(R.string.review_next, pluralStringResource(R.plurals.review_days, next, next)), Modifier.padding(start = 10.dp, end = 10.dp, bottom = 14.dp).testTag("review-next"), fontSize = 13.sp, color = ChromeMuted)
-            if (!finished && answered) Text(stringResource(R.string.review_comes_back), fontSize = 12.sp, color = ChromeMuted, maxLines = 1)
-            if (!finished && !answered) TextButton(onShow, Modifier.heightIn(min = 48.dp).testTag("review-show")) { Text(stringResource(R.string.review_show), maxLines = 1) }
-            if (!finished && answered) Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                Grade.entries.forEach { grade ->
-                    val days = SpacedRepetition.interval(review, grade, studyToday(), latest)
-                    TextButton({ onGrade(grade) }, Modifier.heightIn(min = 48.dp).testTag("review-${grade.name.lowercase()}"),
-                        contentPadding = PaddingValues(horizontal = 8.dp)) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(stringResource(gradeName(grade)), maxLines = 1, fontWeight = if (grade == Grade.Good || grade == Grade.Again) FontWeight.Bold else FontWeight.Normal, fontSize = 14.sp)
-                            Text(if (days == 0) stringResource(R.string.review_soon) else pluralStringResource(R.plurals.review_days, days, days),
-                                maxLines = 1, fontSize = 11.sp, color = ChromeMuted, textAlign = TextAlign.Center)
+        // One width and two lines over the buttons, before and after the answer, so the bar stays still under the finger.
+        Surface(dragged.widthIn(max = 440.dp).fillMaxWidth().testTag("review-bar"), shape = RoundedCornerShape(28.dp), color = FolioColors.SurfaceRaised, contentColor = FolioColors.Ink, shadowElevation = 6.dp) {
+            Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
+                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).size(32.dp, 4.dp).background(FolioColors.Line, CircleShape))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).padding(start = 8.dp, top = 4.dp, bottom = 10.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+                        Text(stringResource(if (finished) R.string.review_finished else if (answered) R.string.study_example_remembered else R.string.study_example_ask),
+                            fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        val detail = when {
+                            finished -> next?.let { stringResource(R.string.review_next, pluralStringResource(R.plurals.review_days, it, it)) }
+                            // What the days on the buttons mean.
+                            answered -> stringResource(R.string.review_comes_back)
+                            else -> stringResource(R.string.review_position, position, total)
                         }
+                        if (detail != null) Text(detail, if (finished) Modifier.testTag("review-next") else Modifier, fontSize = 13.sp, lineHeight = 18.sp, color = FolioColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
+                    // Leaving is a cross here: Done beside the ratings read as one of them.
+                    if (!finished) InkToolButton(InkIcon.Close, stringResource(R.string.review_close), onDone, tag = "review-done")
+                }
+                when {
+                    finished -> BarButton(stringResource(R.string.editor_study_done), "review-done", onDone)
+                    !answered -> BarButton(stringResource(R.string.review_show), "review-show", onShow)
+                    else -> RateButtons(review, studyToday(), latest, onGrade = onGrade)
                 }
             }
         }
     }
-    }
 }
+
+@Composable
+private fun BarButton(label: String, tag: String, onClick: () -> Unit) =
+    Button(onClick, Modifier.fillMaxWidth().height(RateHeight).testTag(tag), shape = CircleShape) { Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+
+private val RateHeight = 60.dp
+
+/**
+ * How it went, as one group of four joined buttons, from forgotten to easy, each with the day the card comes back. Good is
+ * the usual answer and the filled one. The same in the notebook's review bar and the review of all cards.
+ */
+@Composable
+internal fun RateButtons(review: SpacedRepetition.Review?, today: Int, latest: Int?, modifier: Modifier = Modifier, onGrade: (Grade) -> Unit) =
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        Grade.entries.forEachIndexed { i, grade ->
+            val days = SpacedRepetition.interval(review, grade, today, latest); val good = grade == Grade.Good
+            val first = if (i == 0) 30.dp else 8.dp; val last = if (i == Grade.entries.lastIndex) 30.dp else 8.dp
+            Column(Modifier.weight(1f).height(RateHeight).clip(RoundedCornerShape(topStart = first, bottomStart = first, topEnd = last, bottomEnd = last))
+                .background(if (good) MaterialTheme.colorScheme.primary else FolioColors.AccentSoft).clickable(role = Role.Button) { onGrade(grade) }
+                .testTag("review-${grade.name.lowercase()}").padding(horizontal = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                val ink = if (good) MaterialTheme.colorScheme.onPrimary else FolioColors.Ink
+                Text(stringResource(gradeName(grade)), color = ink, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (days == 0) stringResource(R.string.review_soon) else pluralStringResource(R.plurals.review_days, days, days),
+                    color = if (good) ink else FolioColors.Muted, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
 
 internal fun gradeName(grade: Grade) = when (grade) {
     Grade.Again -> R.string.review_again

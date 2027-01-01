@@ -222,10 +222,7 @@ internal fun ReviewScreen(
                         if (!shown) Row(Modifier.height(60.dp).widthIn(min = 176.dp).clickable(role = Role.Button) { shown = true }.background(MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp)).padding(horizontal = 24.dp).testTag("review-show"),
                             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.review_show), color = MaterialTheme.colorScheme.onPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        } else Row(Modifier.widthIn(max = 640.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (wide) 12.dp else 8.dp)) {
-                            val review = current?.third?.let { SpacedRepetition.decode(it.review) }
-                            Grade.entries.forEach { grade -> RateButton(grade, SpacedRepetition.interval(review, grade, today, latest()), Modifier.weight(1f)) { rate(grade) } }
-                        }
+                        } else RateButtons(current?.third?.let { SpacedRepetition.decode(it.review) }, today, latest(), Modifier.widthIn(max = 560.dp), ::rate)
                     }
                 }
             }
@@ -261,19 +258,6 @@ private fun Card(note: Notebook, page: NotebookPage, cover: InkBlock, revealed: 
             drawIntoCanvas { it.nativeCanvas.drawBitmap(picture, 0f, 0f, null) }
             drawCardCovers(page, cover.id, view, hiding.value, paper)
         }
-    }
-}
-
-/** How it went. Forgot and Good are what most answers need, so they stand out; Hard and Easy are quiet beside them. */
-@Composable
-private fun RateButton(grade: Grade, days: Int, modifier: Modifier, onClick: () -> Unit) {
-    val good = grade == Grade.Good; val main = good || grade == Grade.Again; val shape = RoundedCornerShape(16.dp)
-    Column(modifier.height(68.dp).clip(shape).background(if (good) MaterialTheme.colorScheme.primary else if (main) FolioColors.Surface else androidx.compose.ui.graphics.Color.Transparent)
-        .then(if (main) Modifier else Modifier.border(1.dp, FolioColors.Line, shape)).clickable(role = Role.Button, onClick = onClick).testTag("review-${grade.name.lowercase()}"),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        val ink = if (good) MaterialTheme.colorScheme.onPrimary else FolioColors.Ink
-        Text(stringResource(gradeName(grade)), color = ink, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = if (main) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(if (days == 0) stringResource(R.string.review_soon) else pluralStringResource(R.plurals.review_days, days, days), color = if (good) ink else FolioColors.Muted, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

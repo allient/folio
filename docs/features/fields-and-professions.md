@@ -135,7 +135,7 @@ The circles are kept by `CirclePicks`, apart from the lasso's selection, so no h
 
 **Side by side.** Tools → **Side by side** opens a second notebook or canvas beside the note, or above it in portrait (`BesideNote.kt`). Both share the bar's pens, and Undo works on the side the pen wrote on last. The bar over it turns and adds pages, copies its page's content to the note, changes the sides and closes it. A note remembers what was beside it.
 
-**Review and Practice.** The Study panel offers one of them at a time. **Review now** asks the cards whose day has come, and the rating decides when each comes back (Easy: in days, Forgot: today). Once there are none the panel says when the next ones come, and **Practice** shows the page's cards again without changing their days. The review's bar can be dragged by any part of it and then stays there for the next cards (`DraggedBar`).
+**Review and Practice.** The Study panel offers one of them at a time. **Review now** asks the cards whose day has come, and the rating decides when each comes back (Easy: in days, Forgot: today). Once there are none the panel says when the next ones come, and **Practice** shows the page's cards again without changing their days. The review's bar can be dragged by any part of it and then stays there for the next cards (`DraggedBar`). Its four ratings are one group of joined buttons, Good filled, the same as in the review of all cards (`RateButtons`); leaving is its ×.
 
 Test tags: `review-bar`, `review-show`, `review-again|hard|good|easy`, `review-done`.
 
