@@ -25,6 +25,12 @@ internal object NotebookImageStore {
         { runnable -> Thread(runnable, "folio-image-decoder") },
     )
 
+    /** The file of a picture at [path], if it is one of Folio's own. Call on a worker thread. */
+    fun owned(path: String, filesDir: File): File? {
+        val source = File(path).let { if (it.isAbsolute) it else File(filesDir, path) }
+        return source.takeIf { it.isFile && it.canonicalPath.startsWith(File(filesDir, "media").canonicalPath + File.separator) }
+    }
+
     fun get(path: String, filesDir: File?, allowDecode: Boolean, maxEdge: Int = 2400): Bitmap? {
         val source = File(path).let { if (it.isAbsolute || filesDir == null) it else File(filesDir, path) }
         val edge = maxEdge.coerceIn(1, 2400)

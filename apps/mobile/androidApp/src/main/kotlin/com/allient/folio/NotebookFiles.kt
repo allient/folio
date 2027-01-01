@@ -868,9 +868,9 @@ internal class NotebookFiles(
      */
     fun importTemplate(uri: Uri, pageAspect: Float = 0f, pdfPage: Int = 0): InkImage =
         if (!isPdf(uri)) importImages(uri, pageAspect).single().images.single()
-        else withPdf(uri) { renderer ->
+        else withPdf(uri) { renderer, sources ->
             val written = mutableListOf<File>()
-            try { pictureOfPage(renderer, pdfPage.coerceIn(0, renderer.pageCount - 1), pageAspect, written) }
+            try { pictureOfPage(renderer, pdfPage.coerceIn(0, renderer.pageCount - 1), pageAspect, written, sources) }
             catch (error: Throwable) { written.forEach(File::delete); throw error }
         }
 
@@ -880,10 +880,10 @@ internal class NotebookFiles(
         runCatching { input(uri).use { stream -> val head = ByteArray(5); stream.read(head) == 5 && String(head) == "%PDF-" } }.getOrDefault(false)
 
     /** Call on a worker thread. */
-    fun pdfPageCount(uri: Uri): Int = withPdf(uri) { it.pageCount }
+    fun pdfPageCount(uri: Uri): Int = withPdf(uri, takePages = false) { renderer, _ -> renderer.pageCount }
 
     /** Opens a copy of an untrusted PDF within the import limits (size, free storage, page count). */
-    private fun <T> withPdf(uri: Uri, use: (PdfRenderer) -> T): T {
+    private fun <T> withPdf(uri: Uri, takePages: Boolean = true, use: (PdfRenderer, PdfPages?) -> T): T {
         // PdfRenderer requires a seekable descriptor; SAF providers may return a pipe.
         val localPdf = File(context.cacheDir, "pdf-import-${UUID.randomUUID()}.pdf")
         try {
@@ -893,7 +893,7 @@ internal class NotebookFiles(
                 // Each page becomes a picture, so pages (not file size) are what a notebook import is capped on.
                 requireUser(renderer.pageCount <= MAX_PDF_PAGES, R.string.error_pdf_too_many_pages, renderer.pageCount, MAX_PDF_PAGES) {
                     "This PDF has ${renderer.pageCount} pages; a notebook holds up to $MAX_PDF_PAGES. Open it as a book instead." }
-                use(renderer)
+                (if (takePages) PdfPages.open(context, localPdf) else null).use { pages -> use(renderer, pages) }
             } }
         } finally { localPdf.delete() }
     }
@@ -957,8 +957,8 @@ internal class NotebookFiles(
         }
     }
 
-    /** Page [index] as a picture in [mediaDir], fitted inside a notebook page; its file is added to [written]. */
-    private fun pictureOfPage(renderer: PdfRenderer, index: Int, aspect: Float, written: MutableList<File>): InkImage {
+    /** Page [index] as a picture in [mediaDir], fitted inside a notebook page; its file is added to [written] and holds the page itself from [sources] ([PagePdf]). */
+    private fun pictureOfPage(renderer: PdfRenderer, index: Int, aspect: Float, written: MutableList<File>, sources: PdfPages?): InkImage {
         // Wide pages are shown across a landscape screen, so they get more pixels than the 1200-wide portrait page.
         val pageWidth = if (aspect > 0f) 1920f else 1200f
         val pageHeight = pageWidth * pageHeightRatio(aspect)
@@ -971,6 +971,7 @@ internal class NotebookFiles(
                 bitmap.eraseColor(Color.WHITE)
                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                 file.outputStream().use { out -> check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) }
+                sources?.page(index)?.let { PagePdf.attach(file, it) }
             } finally { bitmap.recycle() }
             InkImage(path = file.absolutePath, x = (1f - width) / 2f, y = (1f - height) / 2f, width = width, height = height)
         }
@@ -984,9 +985,9 @@ internal class NotebookFiles(
     fun importPdfPages(uri: Uri, pageAspect: Float? = null): ImportedPages {
         val copied = mutableListOf<File>()
         try {
-            return withPdf(uri) { renderer ->
+            return withPdf(uri) { renderer, sources ->
                 val aspect = pageAspect ?: renderer.openPage(0).use { first -> landscapePageAspect(first.width, first.height) }
-                ImportedPages((0 until renderer.pageCount).map { index -> NotebookPage(images = listOf(pictureOfPage(renderer, index, aspect, copied))) }, aspect)
+                ImportedPages((0 until renderer.pageCount).map { index -> NotebookPage(images = listOf(pictureOfPage(renderer, index, aspect, copied, sources))) }, aspect)
             }
         } catch (error: Throwable) { copied.forEach(File::delete); throw error }
     }

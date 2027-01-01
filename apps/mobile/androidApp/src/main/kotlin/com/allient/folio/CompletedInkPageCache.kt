@@ -31,7 +31,8 @@ internal class CompletedInkPageCache {
 
     fun draw(canvas: Canvas, page: NotebookPage, contentRevision: Long, w: Int, h: Int, scale: Float,
              images: Map<String, Bitmap>, filesDir: File, ink: JetpackInkEngine, activeLayerId: String,
-             live: (Canvas) -> Unit, unbounded: Boolean = false, visible: android.graphics.RectF? = null) {
+             live: (Canvas) -> Unit, unbounded: Boolean = false, visible: android.graphics.RectF? = null,
+             sharp: Map<String, PicturePart> = emptyMap()) {
         // While a pinch is on, the view is not given: the window stays and the picture is only scaled.
         val culling = unbounded && page.strokes.size >= CULL_MIN_STROKES && (visible != null || window != null)
         val nextWindow = if (!culling) null else if (visible != null) recordingWindow(visible, window) else window
@@ -77,10 +78,10 @@ internal class CompletedInkPageCache {
                 // Objects under the ink, back to front (see PageOrder).
                 val layerObjects = PageOrder.objects(page, layer.id)
                 val below = layerObjects.filter { PageOrder.z(it) < PageOrder.INK }
-                if (below.isNotEmpty()) record("${layer.id}/below", below to images) { target ->
+                if (below.isNotEmpty()) record("${layer.id}/below", Triple(below, images, sharp)) { target ->
                     NotebookRenderer.drawPage(target, page.copy(layers = listOf(layer), strokes = emptyList(), images = below.filterIsInstance<InkImage>(),
                         blocks = below.filterIsInstance<InkBlock>(), texts = below.filterIsInstance<InkText>()), w, h, filesDir,
-                        allowImageDecode = false, imageBitmaps = images, drawBackground = false, covers = false)
+                        allowImageDecode = false, imageBitmaps = images, drawBackground = false, covers = false, sharp = sharp)
                 }
                 val layerStrokes = page.strokes.filter { it.layerId == layer.id }
                 // With a window: how big a stroke has to look to get its full shape (see detailCutoff).
@@ -104,10 +105,10 @@ internal class CompletedInkPageCache {
                 }
                 if (layer.id == activeLayerId) next += null // live ink below this layer's text
                 val above = layerObjects.filter { PageOrder.z(it) >= PageOrder.INK }
-                if (above.isNotEmpty()) record("${layer.id}/above", above to images) { target ->
+                if (above.isNotEmpty()) record("${layer.id}/above", Triple(above, images, sharp)) { target ->
                     NotebookRenderer.drawPage(target, page.copy(layers = listOf(layer), strokes = emptyList(), images = above.filterIsInstance<InkImage>(),
                         blocks = above.filterIsInstance<InkBlock>(), texts = above.filterIsInstance<InkText>()), w, h, filesDir,
-                        allowImageDecode = false, imageBitmaps = images, drawBackground = false, covers = false)
+                        allowImageDecode = false, imageBitmaps = images, drawBackground = false, covers = false, sharp = sharp)
                 }
             }
             } finally { ink.sprayDabBudget = NaturalMediaRenderer.UNLIMITED }

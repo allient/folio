@@ -26,7 +26,8 @@ internal object NotebookRenderer {
 
     fun drawPage(canvas: Canvas, page: NotebookPage, width: Int, height: Int, filesDir: File? = null,
                  allowImageDecode: Boolean = true, ink: JetpackInkEngine? = null, viewportZoom: Float = 1f,
-                 imageBitmaps: Map<String, android.graphics.Bitmap>? = null, drawBackground: Boolean = true, covers: Boolean = true) {
+                 imageBitmaps: Map<String, android.graphics.Bitmap>? = null, drawBackground: Boolean = true, covers: Boolean = true,
+                 sharp: Map<String, PicturePart> = emptyMap()) {
         val w = width.toFloat()
         val h = height.toFloat()
         if (drawBackground && page.template != CLEAR_PAPER && !page.template.startsWith("inf-")) { canvas.drawColor(PagePaper.argb(page.paperColor)); drawPageTemplate(AndroidPageCanvas(canvas), page.template, w, h, page.paperColor) }
@@ -35,11 +36,11 @@ internal object NotebookRenderer {
             if (!layer.visible) continue
             // Images, notes and text are stacked by their z; ink sits at a fixed level between them.
             val objects = PageOrder.objects(page, layer.id)
-            for (item in objects) if (PageOrder.z(item) < PageOrder.INK) drawObject(canvas, item, w, h, scratch, filesDir, allowImageDecode, imageBitmaps)
+            for (item in objects) if (PageOrder.z(item) < PageOrder.INK) drawObject(canvas, item, w, h, scratch, filesDir, allowImageDecode, imageBitmaps, sharp)
             // A big canvas skips the ink that is not in the clip (the view, when this draws to the screen).
             val clip = if (page.strokes.size >= CULL_MIN_STROKES) canvas.clipBounds else null
             for (stroke in page.strokes) if (stroke.layerId == layer.id && (clip == null || strokeInView(stroke, clip, w, h))) drawStroke(canvas, stroke, w, h, ink, viewportZoom)
-            for (item in objects) if (PageOrder.z(item) >= PageOrder.INK) drawObject(canvas, item, w, h, scratch, filesDir, allowImageDecode, imageBitmaps)
+            for (item in objects) if (PageOrder.z(item) >= PageOrder.INK) drawObject(canvas, item, w, h, scratch, filesDir, allowImageDecode, imageBitmaps, sharp)
         }
         if (covers) drawCovers(canvas, page, w, h)
     }
@@ -79,16 +80,16 @@ internal object NotebookRenderer {
     }
 
     private fun drawObject(canvas: Canvas, item: Any, w: Float, h: Float, scratch: Scratch, filesDir: File?, allowImageDecode: Boolean,
-                           imageBitmaps: Map<String, android.graphics.Bitmap>?) {
+                           imageBitmaps: Map<String, android.graphics.Bitmap>?, sharp: Map<String, PicturePart>) {
         when (item) {
-            is InkImage -> drawImage(canvas, item, w, h, scratch, filesDir, allowImageDecode, imageBitmaps)
+            is InkImage -> drawImage(canvas, item, w, h, scratch, filesDir, allowImageDecode, imageBitmaps, sharp)
             is InkBlock -> drawBlock(canvas, item, w, h)
             is InkText -> if (item.kind != "plain") drawEmbedCard(canvas, item, w, h, scratch) else drawText(canvas, item, w, h, scratch)
         }
     }
 
     private fun drawImage(canvas: Canvas, image: InkImage, w: Float, h: Float, scratch: Scratch, filesDir: File?, allowImageDecode: Boolean,
-                          imageBitmaps: Map<String, android.graphics.Bitmap>?) {
+                          imageBitmaps: Map<String, android.graphics.Bitmap>?, sharp: Map<String, PicturePart>) {
         val bitmap = (if (imageBitmaps != null) imageBitmaps[image.path] else NotebookImageStore.get(image.path, filesDir, allowImageDecode)) ?: return
         scratch.bounds.set(image.x * w, image.y * h, (image.x + image.width) * w, (image.y + image.height) * h)
         val transformed = image.rotation != 0f || image.flipX || image.flipY
@@ -98,6 +99,11 @@ internal object NotebookRenderer {
             canvas.scale(if (image.flipX) -1f else 1f, if (image.flipY) -1f else 1f, scratch.bounds.centerX(), scratch.bounds.centerY())
         }
         canvas.drawBitmap(bitmap, null, scratch.bounds, scratch.imagePaint)
+        sharp[image.id]?.let { part ->
+            val left = image.x * w; val top = image.y * h; val width = image.width * w; val height = image.height * h
+            scratch.bounds.set(left + part.place.left * width, top + part.place.top * height, left + part.place.right * width, top + part.place.bottom * height)
+            canvas.drawBitmap(part.bitmap, null, scratch.bounds, scratch.imagePaint)
+        }
         if (transformed) canvas.restore()
     }
 

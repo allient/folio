@@ -109,6 +109,12 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
     private var pageCommands: CompletedInkPageCache? = null
     private var cancelImageLoad: (() -> Unit)? = null
     private var imageBitmaps: Map<String, android.graphics.Bitmap> = emptyMap()
+    /** PDF pages among the pictures, sharp at any zoom. Only the recording of the pictures is made again. */
+    private val sharp = SharpPictures(this) { contentRevision++; postInvalidateOnAnimation() }
+    // Before each frame, because a page also moves with the list around it, which tells the view nothing.
+    private val watchPictures = android.view.ViewTreeObserver.OnPreDrawListener {
+        sharp.follow(images, imageBitmaps, panX, panY, width * zoomValue, documentHeight * zoomValue, moving = pinchZoom != null); true
+    }
     private var imagePaths: List<String> = emptyList()
     private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = FolioColors.Selection.toArgb() }
     private val selectionHandleBackground = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
@@ -1213,7 +1219,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         layers.lastOrNull { it.visible }?.id == activeLayerId && texts.none { it.layerId == activeLayerId }
 
     override fun onAttachedToWindow() {
-        super.onAttachedToWindow(); loadImages()
+        super.onAttachedToWindow(); loadImages(); viewTreeObserver.addOnPreDrawListener(watchPictures)
         // Not on Mali GPUs before Android 14: the layer's surface made libhwui abort (LowLatencyInk).
         if (Build.VERSION.SDK_INT >= 29 && isHardwareAccelerated && LowLatencyInk.safe(context)) {
             frontInk = FrontBufferedInkController(this, ink, {
@@ -1250,6 +1256,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
         if (Build.VERSION.SDK_INT >= 29) frontInk?.detach()
         frontInk = null
         cancelImageLoad?.invoke(); cancelImageLoad = null
+        viewTreeObserver.removeOnPreDrawListener(watchPictures); sharp.release()
         strokeIndex.clear(); dragPlan = null
         if (Build.VERSION.SDK_INT >= 29) pageCommands?.release()
         pageCommands = null
@@ -1294,7 +1301,7 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             val commands = pageCommands ?: CompletedInkPageCache().also { pageCommands = it }
             // What the screen shows, in page pixels; not given during a pinch, which only scales the picture it started from.
             val visible = if (pinchZoom != null) null else RectF(-panX / zoomValue, -panY / zoomValue, (width - panX) / zoomValue, (height - panY) / zoomValue)
-            commands.draw(canvas, page, contentRevision, width, documentHeight, pinchZoom ?: zoomValue, imageBitmaps, context.filesDir, ink, activeLayerId, ::drawLive, infiniteCanvas, visible)
+            commands.draw(canvas, page, contentRevision, width, documentHeight, pinchZoom ?: zoomValue, imageBitmaps, context.filesDir, ink, activeLayerId, ::drawLive, infiniteCanvas, visible, sharp.parts)
         } else {
             // Software/API 25–28 fallback preserves the same layer order and vector data.
             val index = layers.indexOfFirst { it.id == activeLayerId }.coerceAtLeast(0)
@@ -1302,12 +1309,12 @@ internal class InkCanvasView(context: Context, onChanged: (List<InkStroke>) -> U
             fun over(layerId: String, z: Float) = layerId == activeLayerId && z >= PageOrder.INK
             NotebookRenderer.drawPage(canvas, page.copy(layers = layers.take(index + 1), texts = page.texts.filterNot { over(it.layerId, it.z) },
                 images = images.filterNot { over(it.layerId, it.z) }, blocks = blocks.filterNot { over(it.layerId, it.z) }),
-                width, documentHeight, context.filesDir, allowImageDecode = false, ink = ink, viewportZoom = zoomValue, imageBitmaps = imageBitmaps, covers = false)
+                width, documentHeight, context.filesDir, allowImageDecode = false, ink = ink, viewportZoom = zoomValue, imageBitmaps = imageBitmaps, covers = false, sharp = sharp.parts)
             drawLive(canvas)
             NotebookRenderer.drawPage(canvas, page.copy(layers = layers.drop(index), strokes = page.strokes.filter { it.layerId != activeLayerId },
                 texts = page.texts.filter { it.layerId != activeLayerId || it.z >= PageOrder.INK }, images = images.filter { it.layerId != activeLayerId || it.z >= PageOrder.INK },
                 blocks = blocks.filter { it.layerId != activeLayerId || it.z >= PageOrder.INK }),
-                width, documentHeight, context.filesDir, allowImageDecode = false, ink = ink, viewportZoom = zoomValue, imageBitmaps = imageBitmaps, drawBackground = false, covers = false)
+                width, documentHeight, context.filesDir, allowImageDecode = false, ink = ink, viewportZoom = zoomValue, imageBitmaps = imageBitmaps, drawBackground = false, covers = false, sharp = sharp.parts)
         }
         lift.draw(canvas, strokes, texts, layers, width, documentHeight, context.filesDir, ink, zoomValue)
         NotebookRenderer.drawCovers(canvas, NotebookPage(blocks = blockContent, layers = layers), width.toFloat(), documentHeight.toFloat(), studying, revealedCovers, currentCover)

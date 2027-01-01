@@ -52,6 +52,21 @@ class PenPanelsTest : WebPanelScreen() {
         }
     }
 
+    /** The menu of a pen of the bar, with the types and the colours in it: most taps of a Xiaomi pen chose nothing there (issue #53). */
+    @Test fun thePenChoosesATypeAndAColourInTheMenuOfAPen() {
+        val store = BrushPresetStore(editor); val pen = store.load().options.first().let { BrushCatalog.default("Pen").copy(presetId = "test-pen-0", label = it.label, color = 0xFF252525.toInt()) }
+        editor.edit().apply { repeat(40) { remove("brush-preset-id-$it") } }.commit(); store.save(listOf(pen), listOf(pen)); Thread.sleep(300)
+        fun saved() = BrushPresetStore(editor).load().presets.first { it.presetId == pen.presetId }
+        notebook("Single Page", listOf(NotebookPage())) {
+            await("the bar") { node("preset-test-pen-0") != null }; penTap(node("preset-test-pen-0")!!, 6f)
+            await("the pen's menu") { node("pen-more") != null }; Thread.sleep(600)
+            for (type in listOf("Marker", "Pencil", "Spray", "Pen")) {
+                penTap(described(context.getString(R.string.brush_type_description, type))!!, 12f); await("$type, not ${saved().name}") { saved().name == type }
+            }
+            for (colour in listOf("B33E3E", "345C91")) { penTap(described("#$colour")!!, 12f); await("the colour $colour") { saved().color and 0xFFFFFF == colour.toInt(16) } }
+        }
+    }
+
     @Test fun thePenStillScrollsAPanel() = notebook("Single Page", listOf(NotebookPage())) {
         tap("rail-add"); await("the tools") { node("more-tools") != null }; Thread.sleep(600)
         val panel = bounds(node("more-tools")!!)
