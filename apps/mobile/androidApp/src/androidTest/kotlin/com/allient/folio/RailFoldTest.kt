@@ -41,6 +41,9 @@ class RailFoldTest : WebPanelScreen() {
             val written = pages().first().strokes.size
             assertTrue("and writes where the tab is", written > 0)
             Thread.sleep(800)
+            penOverTheTab(0f); await("the rail back from a pen's tap (issue #58)") { node("rail-lasso") != null }; Thread.sleep(600)
+            assertEquals("which leaves no dot", written, pages().first().strokes.size)
+            tap("rail-fold"); await("the rail folded again") { node("rail-unfold") != null }; Thread.sleep(800)
             tap("rail-unfold"); await("the rail back from the tab") { node("rail-lasso") != null }
             assertNull(node("rail-unfold")); assertEquals("A finger on the tab never writes", written, pages().first().strokes.size)
         }

@@ -967,12 +967,15 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
     private val strokeTimes = mutableListOf<Long>()
     private var strokeBrush: BrushStyle? = null
     private val ink = JetpackInkEngine()
-    private fun startStroke(point: PointF, event: MotionEvent) {
+    private fun startStroke(event: MotionEvent) {
         stroke.clear(); strokePressures.clear(); strokeTimes.clear(); ink.clearLive()
         strokeBrush = brush?.takeUnless { it.eraser }
-        addStrokePoint(point, event.getPressure(0), 0L, event)
+        addStrokePoint(event.x, event.y, event.getPressure(0), 0L, event)
     }
-    private fun addStrokePoint(point: PointF, raw: Float, elapsed: Long, event: MotionEvent) {
+    private fun addStrokePoint(x: Float, y: Float, raw: Float, elapsed: Long, event: MotionEvent) {
+        // Ink begins on the page: what the pen touches beside it, on the desk, is no dot on its edge (issue #59).
+        if (stroke.isEmpty() && !bounds().contains(x, y)) return
+        val point = normalize(x, y)
         val stylus = event.getToolType(0) == MotionEvent.TOOL_TYPE_STYLUS || event.getToolType(0) == MotionEvent.TOOL_TYPE_ERASER
         val active = strokeBrush
         val pressure = if (!stylus || !raw.isFinite()) 1f else active?.mapPressure(raw.coerceIn(0f, 1f)) ?: raw.coerceIn(0f, 1f)
@@ -1521,7 +1524,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                     val corners = listOf(PointF(rect.left, rect.top), PointF(rect.right, rect.top), PointF(rect.right, rect.bottom), PointF(rect.left, rect.bottom))
                     cropHandle = corners.indexOfFirst { hypot(event.x - b.left - it.x * b.width(), event.y - b.top - it.y * b.height()) < dp(28f) }
                 }
-                parent?.requestDisallowInterceptTouchEvent(!scrolling || (tool != "Read" && tool != "Pan") || (zoom > 1f && !documentZoom)); previous = PointF(event.x,event.y); gestureStartX = event.x; gestureStartY = event.y; downAt = event.eventTime; start = normalize(event.x,event.y); drawing = true; if (tool == "Pen" && draggingHandle < 0) startStroke(start, event); if (tool == "Eraser") { eraser.clear(); eraseWaiting = documentZoom && !FingerDrawing.isPen(event, 0); if (!eraseWaiting && !restartAtMove) eraseAt(event.x, event.y) }; return true }
+                parent?.requestDisallowInterceptTouchEvent(!scrolling || (tool != "Read" && tool != "Pan") || (zoom > 1f && !documentZoom)); previous = PointF(event.x,event.y); gestureStartX = event.x; gestureStartY = event.y; downAt = event.eventTime; start = normalize(event.x,event.y); drawing = true; if (tool == "Pen" && draggingHandle < 0) startStroke(event); if (tool == "Eraser") { eraser.clear(); eraseWaiting = documentZoom && !FingerDrawing.isPen(event, 0); if (!eraseWaiting && !restartAtMove) eraseAt(event.x, event.y) }; return true }
             MotionEvent.ACTION_POINTER_DOWN -> {
                 removeCallbacks(longPress); selecting = false; draggingHandle = -1; dropSelectionJob(); drawing = false; clearStroke(); finishErasing(cancelled = true)
                 // In a scrolling book the list handles two fingers (penDocumentScroll).
@@ -1532,7 +1535,7 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                 if (restartAtMove) {
                     restartAtMove = false
                     gestureStartX = event.x; gestureStartY = event.y; start = normalize(event.x, event.y); previous = PointF(event.x, event.y)
-                    if (tool == "Pen" && drawing) startStroke(start, event)
+                    if (tool == "Pen" && drawing) startStroke(event)
                     if (tool == "Eraser" && drawing) eraseAt(event.x, event.y)
                     return true
                 }
@@ -1557,8 +1560,8 @@ internal class PdfPageReaderView(context: Context) : View(context), PenPage {
                         if (documentZoom) { clampPan(); invalidate(); onDocumentZoom(zoom, panX, 0f) } else { panY += event.y - previous.y; clampPan() }
                     }
                     if (tool == "Pen" && drawing && stroke.size < 10000) {
-                        for (i in 0 until event.historySize) addStrokePoint(normalize(event.getHistoricalX(i),event.getHistoricalY(i)), event.getHistoricalPressure(i), event.getHistoricalEventTime(i) - downAt, event)
-                        addStrokePoint(normalize(event.x,event.y), event.pressure, event.eventTime - downAt, event)
+                        for (i in 0 until event.historySize) addStrokePoint(event.getHistoricalX(i), event.getHistoricalY(i), event.getHistoricalPressure(i), event.getHistoricalEventTime(i) - downAt, event)
+                        addStrokePoint(event.x, event.y, event.pressure, event.eventTime - downAt, event)
                     }
                 }
                 if (tool == "MarqueeCrop" && cropHandle >= 0) cropSelection?.let { rect ->

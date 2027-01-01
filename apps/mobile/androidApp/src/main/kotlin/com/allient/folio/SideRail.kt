@@ -60,7 +60,7 @@ internal fun FoldRail(onRight: Boolean, fold: RailFold) {
 
 /**
  * Only while the rail is folded away: a small tab at the page's lower corner, on the rail's side, that brings it back. It
- * only shows and names itself; its touches are read by [railTabTouch], so a pen writes on the paper under it.
+ * only shows and names itself; its touches are read by [railTabTouch], so a pen can write on the paper under it.
  */
 @Composable
 internal fun RailTab(onRight: Boolean, fold: RailFold, modifier: Modifier) {
@@ -76,8 +76,8 @@ internal fun RailTab(onRight: Boolean, fold: RailFold, modifier: Modifier) {
 }
 
 /**
- * On the box the page fills, before the page gets a touch: a finger's tap on [RailTab] brings the rail back. A pen is left
- * to the page, and so is a hand resting while the pen writes ([palm]).
+ * On the box the page fills, before the page gets a touch: a tap on [RailTab] brings the rail back. A pen's stroke is
+ * left to the page, and so is a hand resting while the pen writes ([palm]).
  */
 @Composable
 internal fun Modifier.railTabTouch(shown: Boolean, onRight: Boolean, fold: RailFold, palm: (Long) -> Boolean): Modifier {
@@ -85,7 +85,10 @@ internal fun Modifier.railTabTouch(shown: Boolean, onRight: Boolean, fold: RailF
         (if (onRight) size.width - at.x else at.x) in 0f..TabTouch.width.toPx() }) { fold.folded = false }
 }
 
-/** A finger's tap where [onTab] says, taken before what lies under it gets it; a pen and a resting hand ([palm]) are left alone. */
+/**
+ * A tap where [onTab] says, taken before what lies under it gets it; a resting hand ([palm]) is left alone. A pen may be about
+ * to write there, so the page gets its touch at once, and only a short tap in one place is taken back when it lifts (issues #58, #59).
+ */
 @Composable
 private fun Modifier.tabTouch(shown: Boolean, key: Any, palm: (Long) -> Boolean, onTab: Density.(Offset, IntSize) -> Boolean, onTap: () -> Unit): Modifier {
     val currentPalm by rememberUpdatedState(palm)
@@ -94,7 +97,18 @@ private fun Modifier.tabTouch(shown: Boolean, key: Any, palm: (Long) -> Boolean,
         fun onTab(at: Offset) = onTab(at, size)
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = true, pass = PointerEventPass.Initial)
-            if (down.type == PointerType.Stylus || down.type == PointerType.Eraser || !onTab(down.position) || currentPalm(down.uptimeMillis)) return@awaitEachGesture
+            if (!onTab(down.position)) return@awaitEachGesture
+            if (down.type == PointerType.Stylus || down.type == PointerType.Eraser) {
+                while (true) {
+                    val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                    if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop || change.uptimeMillis - down.uptimeMillis > viewConfiguration.longPressTimeoutMillis) break
+                    // Taken here, the page under it gets a cancelled touch and keeps no dot.
+                    if (change.changedToUp()) { change.consume(); tapped(); break }
+                    if (!change.pressed) break
+                }
+                return@awaitEachGesture
+            }
+            if (currentPalm(down.uptimeMillis)) return@awaitEachGesture
             down.consume()
             while (true) {
                 val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
@@ -118,7 +132,7 @@ internal fun TopBarTab(modifier: Modifier, onShow: () -> Unit) {
     }
 }
 
-/** The touches of [TopBarTab], on the box it stands in: a finger only, so a pen writes on the paper under it. */
+/** The touches of [TopBarTab], on the box it stands in: a tap; a pen's stroke goes to the paper under it. */
 @Composable
 internal fun Modifier.topBarTabTouch(shown: Boolean, palm: (Long) -> Boolean, onShow: () -> Unit): Modifier =
     tabTouch(shown, Unit, palm, onTab = { at, size -> at.y < TopTabTouch.height.toPx() && kotlin.math.abs(at.x - size.width / 2f) < TopTabTouch.width.toPx() / 2 }, onShow)
