@@ -22,6 +22,11 @@ internal object FolioFilledIcons {
         solid("M4.5 8.6H17A2.4 2.4 0 0 1 19.4 11v7.5A2.4 2.4 0 0 1 17 20.9H4.5A2.4 2.4 0 0 1 2.1 18.5V11A2.4 2.4 0 0 1 4.5 8.6M12.65 14.75a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0")
         line("M6.5 5.9h13A1.9 1.9 0 0 1 21.4 7.8V15.5M9 3h9", 1.9f)
     } }
+    val Calendar: ImageVector by lazy { icon("calendar-filled") {
+        // The page under its rings, with a gap below the head and the day left open.
+        solid("M5.5 4.6h13A2.4 2.4 0 0 1 20.9 7v2.1H3.1V7A2.4 2.4 0 0 1 5.5 4.6M3.1 10.9h17.8v7.6a2.4 2.4 0 0 1-2.4 2.4h-13a2.4 2.4 0 0 1-2.4-2.4zM17.7 15.6a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0")
+        line("M8.5 3.4v1.6M15.5 3.4v1.6", 1.9f)
+    } }
     val Favorite: ImageVector by lazy { icon("favorite-filled") {
         solid("M12 3.5l2.6 5.4l5.9.8l-4.3 4.1l1 5.9L12 16.9l-5.2 2.8l1-5.9L3.5 9.7l5.9-.8z", 1.6f)
     } }

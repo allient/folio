@@ -10,6 +10,8 @@ fun drawPageTemplate(canvas: PageCanvas, template: String, w: Float, h: Float, p
     val legacy = PagePaper.isLegacy(paper)
     fun tone(colour: Int, minContrast: Float, coverage: Float = .5f) = if (legacy) colour else PagePaper.legible(paper, colour, minContrast, coverage)
     val paint = PagePaint().apply { val small = w < 700f; color = ruleColor; strokeWidth = if (small) 1f else (w / 1200f).coerceAtLeast(.5f) }
+    MonthSheet.of(template)?.let { it.draw(canvas, w, h, paint, tone(if (dark) Argb.rgb(222, 222, 218) else Argb.rgb(72, 76, 78), 4.5f, 1f), ruleColor); return }
+    WeekSheet.of(template)?.let { it.draw(canvas, w, h, paint, tone(if (dark) Argb.rgb(222, 222, 218) else Argb.rgb(72, 76, 78), 4.5f, 1f), ruleColor); return }
     val left = w * .07f; val right = w * .93f
     fun heading(label: String) { paint.color = tone(if (dark) Argb.rgb(222, 222, 218) else Argb.rgb(72, 76, 78), 4.5f, 1f); paint.textSize = w * .032f; paint.style = PaintStyle.FILL; canvas.drawText(label, left, h * .075f, paint); paint.color = ruleColor }
     fun ruled(start: Float = h * .09f, end: Float = h * .95f, gap: Float = w / if (template == "wide-ruled" || template == "english" || template == "custom-ruled") 15f else 24f) {

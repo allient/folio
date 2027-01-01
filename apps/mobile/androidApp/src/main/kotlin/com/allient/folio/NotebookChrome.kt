@@ -46,6 +46,7 @@ internal val ChromeMuted: Color get() = FolioColors.ChromeMuted
 internal val ChromeLine: Color get() = FolioColors.ChromeLine
 
 internal enum class InkIcon(val path: String) {
+    TodoPaper("M3 5 H8 V10 H3 Z M12 7.5 H21 M3 16.5 L5 18.5 L8.5 14.5 M12 17 H21"),
     ReaderTabList("M3 6 H5 M8 6 H21 M3 12 H5 M8 12 H21 M3 18 H5 M8 18 H21"),
     ReaderUnderline("M6 16 L12 3 L18 16 M8 12 H16 M4 21 H20"),
     ReaderDashed("M6 16 L12 3 L18 16 M8 12 H16 M4 21 H7 M10 21 H13 M16 21 H20"),
@@ -182,6 +183,7 @@ internal enum class InkIcon(val path: String) {
     Share("M15 3 L21 9 L15 15 M21 9 H12 Q6 9 6 15 M5 4 H2 V22 H20 V18"),
     Zoom("M16 10 A6 6 0 1 1 4 10 A6 6 0 1 1 16 10 M15 15 L21 21 M7 10 H13 M10 7 V13"),
     Hand("M7 13 V5 Q9 2 11 5 V11 V3 Q13 0 15 3 V11 V5 Q17 2 19 5 V13 V9 Q22 7 22 11 V16 Q22 22 15 22 H12 L4 15 Q2 11 6 13 L9 16"),
+    Calendar("M5.5 5.5 H18.5 A1.5 1.5 0 0 1 20 7 V18.5 A1.5 1.5 0 0 1 18.5 20 H5.5 A1.5 1.5 0 0 1 4 18.5 V7 A1.5 1.5 0 0 1 5.5 5.5 M4 10 H20 M8.5 3.5 V7.5 M15.5 3.5 V7.5"),
     Tag("M3 3 H12 L22 13 L13 22 L3 12 Z M7 7 H8 V8 H7 Z"),
     Flip("M12 2 V22 M8 5 L2 19 H8 Z M16 5 L22 19 H16 Z"),
     Copy("M9 8 H18 Q20 8 20 10 V20 Q20 22 18 22 H9 Q7 22 7 20 V10 Q7 8 9 8 Z M15 4 H5 Q3 4 3 6 V17 M10 12 H17 M10 16 H17"),
@@ -222,6 +224,7 @@ internal val InkIcon.lucide: ImageVector?
         InkIcon.Play -> Lucide.Play
         InkIcon.Pause -> Lucide.Pause
         InkIcon.Search -> FolioIcons.Search
+        InkIcon.Calendar -> FolioIcons.Calendar
         InkIcon.Picture -> FolioIcons.Image
         InkIcon.LinkFile -> FolioIcons.File
         InkIcon.Globe -> FolioIcons.Globe

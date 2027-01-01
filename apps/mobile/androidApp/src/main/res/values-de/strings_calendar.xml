@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_name">Kalender</string>
+    <!-- The notebook a year of the calendar is kept in; %1$s is the year. -->
+    <string name="calendar_notebook">Kalender %1$s</string>
+    <string name="calendar_page_title">Für welchen Tag ist diese Seite?</string>
+    <string name="calendar_page_save">Diesem Tag zuordnen</string>
+    <string name="calendar_page_remove">Entfernen</string>
+    <string name="calendar_memo">Memo</string>
+    <string name="calendar_memo_open">Ganze Seite öffnen</string>
+    <string name="calendar_memo_paper">Papier des Memos</string>
+    <string name="calendar_memo_hint">Hier schreiben, oder direkt auf Tage und Stunden</string>
+</resources>

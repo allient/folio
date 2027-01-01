@@ -488,6 +488,7 @@
     <string name="template_class_schedule">Ders programı</string>
     <string name="template_yearly">Yıllık planlayıcı</string>
     <string name="template_task_planner">Görev planlayıcı</string>
+    <string name="template_day_plan">Gün planı</string>
     <string name="template_time_matrix">Zaman matrisi</string>
     <string name="template_legal_ruled">Hukuk tipi çizgili</string>
     <string name="template_essay">Kompozisyon kâğıdı</string>

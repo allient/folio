@@ -882,7 +882,7 @@ internal fun NotebookEditor(
             "outline" -> { actionPageId = id; draft = target.outline; sheet = "outline" }
             "delete" -> { if (current.pages.size > 1) { actionPageId = id; sheet = "delete page" } }
             "duplicate" -> {
-                val copied = target.copy(id = UUID.randomUUID().toString(), strokes = target.strokes.map { it.copy(id = UUID.randomUUID().toString()) }, texts = target.texts.map { it.copy(id = UUID.randomUUID().toString()) }, images = target.images.map { it.copy(id = UUID.randomUUID().toString()) })
+                val copied = target.copy(id = UUID.randomUUID().toString(), day = 0, strokes = target.strokes.map { it.copy(id = UUID.randomUUID().toString()) }, texts = target.texts.map { it.copy(id = UUID.randomUUID().toString()) }, images = target.images.map { it.copy(id = UUID.randomUUID().toString()) })
                 changePages(current.withPageInserted(index + 1, copied), copied.id)
             }
             "move-up" -> movePage(id, index - 1)
@@ -1378,7 +1378,7 @@ internal fun NotebookEditor(
                     ToolAction(InkIcon.Pages, source.title, stringResource(R.string.editor_add_first_page_here)) {
                         val original = source.pages.firstOrNull()
                         if (original != null) {
-                            val clone = original.copy(id = java.util.UUID.randomUUID().toString())
+                            val clone = original.copy(id = java.util.UUID.randomUUID().toString(), day = 0)
                             val pages = notebook.pages.toMutableList(); val at = when(pagePlacement) { "Before" -> safeIndex; "Last Page" -> pages.size; else -> safeIndex + 1 }
                             pages.add(at.coerceIn(0, pages.size), clone); onNotebookChange(notebook.copy(pages = pages, updatedAt = System.currentTimeMillis())); pageIndex = at
                         }
@@ -1536,6 +1536,7 @@ internal fun NotebookEditor(
                     share?.let { action("Browser", InkIcon.Screen, R.string.share_title) { sheet = null; it() } },
                     action("Rename", InkIcon.Rename, R.string.editor_rename) { draft = notebook.title; sheet = "rename" },
                     action("Tags", InkIcon.Tag, R.string.editor_sheet_tags) { selectedIds = emptySet(); draft = ""; sheet = "tags" },
+                    action("Calendar", InkIcon.Calendar, R.string.calendar_name) { sheet = "calendar" },
                     action("Recordings", InkIcon.Microphone, R.string.editor_recordings) { sheet = "recordings" },
                     action("Spelling", InkIcon.Spelling, R.string.spelling_check) { sheet = null; assist.checkSpelling() },
                     action("Drawing scale", InkIcon.Dimension, R.string.editor_drawing_scale) { sheet = "drawing scale" },
@@ -1558,7 +1559,8 @@ internal fun NotebookEditor(
             }
         }
     }
-    if (dialog != null && dialog !in listOf("pressure", "image", "pdf", "attachment")) {
+    if (dialog == "calendar") PageDayDialog(page.day, { sheet = null }) { canvas?.flushInput(); applyPage(page.copy(day = it)); sheet = null }
+    if (dialog != null && dialog !in listOf("pressure", "image", "pdf", "attachment", "calendar")) {
         ToolDialog(if (dialog == "note" && page.blocks.firstOrNull { it.id == selectedBlockId }?.code == true) stringResource(R.string.editor_code_block) else editorSheetTitle(dialog), { sheet = null },
             expanded = dialog == "shapes", tall = dialog == "all tools", flush = dialog == "templates",
             // Stickers and stamps keep one size whichever tab is open (a short tab no longer shrinks the dialog).

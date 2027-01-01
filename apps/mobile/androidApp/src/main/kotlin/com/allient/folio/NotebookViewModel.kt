@@ -132,7 +132,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
 
     private val core = LibraryCore(
         AndroidLibraryBackend(application, storage, writer), AndroidLibraryScheduler(main, worker), AndroidLibraryMessages(application),
-        beforeSave = ::noteInkWritten, onLoaded = ::startNextImport,
+        beforeSave = { updated -> noteInkWritten(updated); NoteEdits.note(getApplication(), notebooks, updated) }, onLoaded = ::startNextImport,
     )
 
     init { core.start() }
@@ -424,7 +424,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
                             folders = library.folders + imported.settings.folders,
                             downloaded = library.downloaded + imported.settings.downloaded,
                         )
-                        saveNotes(imported.notebooks + notebooks)
+                        saveNotes(CalendarNotes.join(imported.notebooks, notebooks))
                         importedLibraryCount = imported.notebooks.size
                         importing = false
                         startNextImport()
@@ -489,7 +489,7 @@ internal class NotebookViewModel(application: Application) : AndroidViewModel(ap
             // Merge against the current state after disk work, including edits made meanwhile.
             // The folder may have been deleted while the file was read: then the notebook goes to the root.
             val folder = folderId?.takeIf { id -> library.activeFolders.any { it.id == id } }
-            saveNotes(listOf(imported.copy(folderId = folder)) + notebooks)
+            saveNotes(CalendarNotes.join(listOf(imported.copy(folderId = folder)), notebooks))
             synchronized(lock) { completedImports.remove(imported.id) }
             then()
         }

@@ -121,9 +121,9 @@ All files are in `apps/mobile/fastlane/metadata/android/en-US/images/`. The Span
 |---|---|---|
 | App icon | `icon.png` | 512×512 |
 | Feature graphic | `featureGraphic.png` | 1024×500 |
-| Phone screenshots | `phoneScreenshots/1_library.png` … `4_canvas.png` (4) | 1080×1920 |
-| 7-inch tablet screenshots | `sevenInchScreenshots/` (7) | 1440×2560 |
-| 10-inch tablet screenshots | `tenInchScreenshots/` (7) | 1440×2560 |
+| Phone screenshots | `phoneScreenshots/1_library.png` … `8_library-dark.png` (8) | 1080×1920 |
+| 7-inch tablet screenshots | `sevenInchScreenshots/` (8) | 1440×2560 |
+| 10-inch tablet screenshots | `tenInchScreenshots/` (8) | 1440×2560 |
 
 ## Release notes
 
@@ -189,6 +189,10 @@ IARC questionnaire. Category: **Utility, Productivity, Communication, or Other**
 ### Government apps, financial features, health
 
 Not a government app. No financial features. No health features.
+
+### Calendar permission
+
+From the version after 1.1.0 on: `READ_CALENDAR`, asked for only when the person turns on **Calendars → Show the calendars of this device**. The events are read on the device to be shown and are sent nowhere, so nothing is added to the Data safety form. Check in Play Console whether the permission needs an answer of its own.
 
 ### Foreground service permissions
 

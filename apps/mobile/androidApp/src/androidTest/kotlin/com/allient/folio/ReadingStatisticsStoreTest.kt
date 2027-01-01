@@ -31,6 +31,9 @@ class ReadingStatisticsStoreTest {
         assertEquals(listOf("Book 1" to 65_000L, "Book 2" to 10_000L), summary.books.map { it.title to it.millis })
         assertEquals(5_000L, summary.todayMillis); assertEquals(3, summary.annotations)
         assertEquals("one sitting is one session", 3, sessions())
+        val days = store.days()
+        assertEquals("the last one first", listOf(Triple("hash 2", 10_000L, 1_100_000L), Triple("hash 1", 60_000L, 1_030_000L)), days.getValue(100).map { Triple(it.hash, it.millis, it.at) })
+        assertEquals(listOf("hash 1"), days.getValue(101).map { it.hash })
     }
 
     @Test fun aBreakStartsANewSession() {

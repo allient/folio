@@ -6,6 +6,7 @@
     <string name="search">Rechercher des notes</string>
     <string name="nothing_found">Aucune note trouvée</string>
     <string name="infinite_canvas">Canevas infini</string>
+    <string name="language">Langue</string>
     <string name="theme">Thème</string>
     <string name="theme_system">Système</string>
     <string name="theme_light">Clair</string>

@@ -54,9 +54,12 @@ fun NotebookPage.withoutTemplatePicture(): NotebookPage {
 
 /** The empty page added next to this one: the same paper, and the same template picture. */
 fun NotebookPage.blankLike(): NotebookPage {
-    val blank = NotebookPage(template = template, paperColor = paperColor)
+    val blank = NotebookPage(template = if (calendarSheet) "blank" else template, paperColor = paperColor)
     val pictures = templatePictures()
     val layer = layers.firstOrNull { it.id == TEMPLATE_LAYER }
     if (pictures.isEmpty() || layer == null) return blank
     return blank.copy(layers = listOf(layer.copy(locked = true)) + blank.layers, images = pictures.map { it.copy(id = newId()) })
 }
+
+/** A month or a week of the calendar, which is told by its template: there is one of each, so it is neither repeated nor given other paper lines. */
+val NotebookPage.calendarSheet get() = MonthSheet.of(template) != null || WeekSheet.of(template) != null

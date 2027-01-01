@@ -1,5 +1,7 @@
 package com.allient.folio.desktop
 
+import java.util.Locale
+import com.allient.folio.AppLanguages
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -92,6 +94,11 @@ internal class DesktopState(private val workspace: Workspace, internal val kept:
     var sort get() = order; set(value) { order = value; settings["sort"] = value.name }
     private var look by mutableStateOf(DesktopTheme.of(settings["theme"]))
     var theme get() = look; set(value) { look = value; settings["theme"] = value.id }
+    private val computers = Locale.getDefault()
+    private var speech by mutableStateOf(AppLanguages.choice(settings["language"].orEmpty()).also(::speak))
+    /** "" for the computer's language. Texts, dates and numbers all read the JVM's default locale. */
+    var language get() = speech; set(value) { speak(value); speech = value; settings["language"] = value }
+    private fun speak(tag: String) = Locale.setDefault(if (tag.isEmpty()) computers else Locale.forLanguageTag(tag))
     private var rows by mutableStateOf(settings["view"] == "list")
     /** Rows instead of cards. */
     var asList get() = rows; set(value) { rows = value; settings["view"] = if (value) "list" else "grid" }

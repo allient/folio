@@ -66,6 +66,22 @@ object NotebookJson {
         if (note.cover.isNotEmpty()) json.field("cover", note.cover)
         // A key "path", as pictures and attachments have, so whatever renames files in an archive finds it.
         if (note.coverImage.isNotEmpty()) json.name("coverPicture").beginObject().field("path", note.coverImage).endObject()
+        if (note.calendar > 0) json.field("calendar", note.calendar)
+        if (note.events.isNotEmpty()) {
+            json.name("events").beginArray()
+            for (event in note.events) {
+                json.beginObject().field("id", event.id).field("day", event.day).field("title", event.title)
+                if (event.minute >= 0) json.field("minute", event.minute)
+                if (event.remind >= 0) json.field("remind", event.remind)
+                if (event.repeat.isNotEmpty()) json.field("repeat", event.repeat)
+                if (event.edited > 0) json.field("edited", event.edited)
+                if (event.todo) json.field("todo", true)
+                if (event.done) json.field("doneOn", event.doneOn)
+                if (event.length > 0) json.field("length", event.length)
+                json.endObject()
+            }
+            json.endArray()
+        }
         json.name("pins").beginArray()
         for (pin in note.pins) json.beginObject().field("id", pin.id).field("name", pin.name).field("x", pin.x).field("y", pin.y).field("zoom", pin.zoom).endObject()
         json.endArray()
@@ -151,6 +167,7 @@ object NotebookJson {
         }
         json.endArray()
         PagePaper.stored(page.paperColor).let { if (it.isNotEmpty()) json.field("paperColor", it) }
+        if (page.day > 0) json.field("day", page.day)
         json.endObject()
     }
 

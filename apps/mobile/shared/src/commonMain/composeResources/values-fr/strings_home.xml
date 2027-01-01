@@ -505,6 +505,7 @@
     <string name="template_class_schedule">Emploi du temps</string>
     <string name="template_yearly">Planificateur annuel</string>
     <string name="template_task_planner">Planificateur de tâches</string>
+    <string name="template_day_plan">Plan du jour</string>
     <string name="template_time_matrix">Matrice du temps</string>
     <string name="template_legal_ruled">Réglure juridique</string>
     <string name="template_essay">Papier de rédaction</string>

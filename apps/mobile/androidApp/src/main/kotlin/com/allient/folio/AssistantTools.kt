@@ -221,6 +221,7 @@ internal class AssistantTools(private val context: Context, private val resource
         },
         AssistantTool("set_paper", "Changes the paper of the open page.", listOf(Field("color", FieldKind.Text, "white, beige, dark or #RRGGBB", false), Field("lines", FieldKind.Text, required = false, choices = PAPERS.keys.toList()))) { input ->
             val open = desk().open ?: return@AssistantTool noNote; val page = open.page(); if (open.note().infiniteCanvas) return@AssistantTool ToolAnswer.failed("Not on an infinite canvas")
+            if (page.calendarSheet && input.words("lines") != null) return@AssistantTool ToolAnswer.failed("A month or week of the calendar keeps its lines")
             val paper = input.words("color")?.lowercase()?.let { if (it == "white") "" else PagePaper.stored(it).ifEmpty { return@AssistantTool ToolAnswer.failed("No such color") } } ?: page.paperColor
             changed(page, page.copy(paperColor = paper, template = input.words("lines")?.let { PAPERS[it] } ?: page.template), open); ToolAnswer("Done", done = text(R.string.chat_done_paper))
         },

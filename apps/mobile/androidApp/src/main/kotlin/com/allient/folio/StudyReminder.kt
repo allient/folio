@@ -78,6 +78,8 @@ internal object AppShortcut {
     const val NEW_NOTE = "new-note"
     /** Opens what was open last, looked up again when it is tapped. */
     const val LAST = "last"
+    /** Followed by a day: opens the calendar there. */
+    const val CALENDAR = "calendar:"
 
     fun intent(context: Context, what: String?): Intent = Intent(context, MainActivity::class.java)
         .setAction("com.allient.folio.OPEN." + (what ?: "home"))
@@ -159,10 +161,15 @@ internal fun rememberReminderHost(): ReminderHost {
             if (time != null && !allowed && Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
         },
         onOpenSettings = {
-            val intent = if (Build.VERSION.SDK_INT >= 26) Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
-                else Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))
-            runCatching { context.startActivity(intent) }
+            openNotificationSettings(context)
         })
+}
+
+/** Folio's page in Android's settings where its notifications are allowed. */
+internal fun openNotificationSettings(context: Context) {
+    val intent = if (Build.VERSION.SDK_INT >= 26) Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+        else Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))
+    runCatching { context.startActivity(intent) }
 }
 
 /** The home screen widget: cards to review, what was open last, and a new note. It reads the summary, never the library. */

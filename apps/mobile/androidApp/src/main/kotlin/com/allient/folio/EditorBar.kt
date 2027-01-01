@@ -309,7 +309,7 @@ private val ToolGroups = listOf(
     R.string.editor_tools_write to listOf("Lasso", "Shapes", "Fill", "Ruler", "Laser", "Beautify", "Pan"),
     R.string.editor_tools_add to listOf("Text", "Insert", "Sticky", "Table", "Stickers", "Stamps"),
     R.string.editor_tools_page to listOf("Pages", "Page +", "Template", "Paper", "Pins", "Layers", "Page layout", "Zoom", "Paste", "Clear", "Delete page"),
-    R.string.editor_more_notebook to listOf("Search", "Share", "Browser", "Rename", "Tags", "Recordings"),
+    R.string.editor_more_notebook to listOf("Search", "Share", "Browser", "Rename", "Tags", "Calendar", "Recordings"),
     R.string.editor_tools_more to listOf("Ask", "Study", "Beside", "Timer", "Web", "Spelling"),
     R.string.editor_tools_settings to listOf("Gestures", "Pressure", "Drawing scale", HideTools),
 )

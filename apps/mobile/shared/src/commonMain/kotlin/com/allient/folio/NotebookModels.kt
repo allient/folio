@@ -151,6 +151,8 @@ data class NotebookPage(
     val blocks: List<InkBlock> = emptyList(),
     /** "beige", "dark" or a "#RRGGBB" ([com.allient.folio.PagePaper]); empty is white, and so is anything else. Written only when set. */
     val paperColor: String = "",
+    /** The day this page stands on in the calendar ([CalendarDays]), 0 for none. Written only when set. */
+    val day: Int = 0,
 )
 
 data class Notebook(
@@ -180,6 +182,10 @@ data class Notebook(
     val cover: String = "",
     /** The note's own copy of a picture the person uses as its cover; it wins over [cover]. "" for none. Written only when set. */
     val coverImage: String = "",
+    /** The year whose days this notebook holds as pages, 0 for every other note. Written only when set. */
+    val calendar: Int = 0,
+    /** What is on the calendar; only calendar notebooks have any. Written only when set. */
+    val events: List<CalendarEvent> = emptyList(),
 )
 
 /** Page shapes a notebook may have besides the default portrait one: wide pages, from 1:4 to square. */

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_name">कैलेंडर</string>
+    <!-- The notebook a year of the calendar is kept in; %1$s is the year. -->
+    <string name="calendar_notebook">कैलेंडर %1$s</string>
+    <string name="calendar_page_title">यह पेज किस दिन का है?</string>
+    <string name="calendar_page_save">इस दिन पर रखें</string>
+    <string name="calendar_page_remove">हटाएं</string>
+    <string name="calendar_memo">मेमो</string>
+    <string name="calendar_memo_open">पूरा पेज खोलें</string>
+    <string name="calendar_memo_paper">मेमो का काग़ज़</string>
+    <string name="calendar_memo_hint">यहाँ लिखें, या सीधे दिनों और घंटों पर</string>
+</resources>

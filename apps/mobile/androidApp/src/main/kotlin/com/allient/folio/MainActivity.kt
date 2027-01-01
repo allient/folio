@@ -377,9 +377,12 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
     }
     fun openStep() = openStudy(study.run?.current)
     LaunchedEffect(studyNext, repository.loading) { if (studyNext && !repository.loading) { studyNext = false; openStep() } }
+    // The day a calendar reminder was tapped for.
+    var calendarDay by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(shortcut, repository.loading, reader.loading) {
         if (shortcut == null || repository.loading || reader.loading || repository.loadError != null) return@LaunchedEffect
         onShortcutDone(); showSettings = false; showFolderSync = false; showComputer = false; reviewing = null
+        if (shortcut.startsWith(AppShortcut.CALENDAR)) { openNotebookId = null; calendarDay = shortcut.removePrefix(AppShortcut.CALENDAR).toIntOrNull()?.takeIf { it in CalendarDays.RANGE } }
         when (shortcut) {
             AppShortcut.REVIEW -> { openNotebookId = null; if (studyCards(repository.notebooks, studyToday()).any { it.due > 0 && it.notebookId !in study.choice.leftOut }) reviewing = "" }
             AppShortcut.LAST -> studySummary(repository.notebooks, reader.documents).last?.let { last ->
@@ -400,6 +403,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
         val notes = repository.notebooks; val books = reader.documents; val leftOut = study.choice.leftOut
         withContext(Dispatchers.Default) { if (StudySummaryStore(context).write(studySummary(notes, books, leftOut))) StudyWidget.refresh(context) }
     }
+    CalendarRemindersEffect(repository.notebooks, !repository.loading && repository.loadError == null)
     val reminder = rememberReminderHost()
     BackHandler(enabled = current == null && reviewing != null && !importing) { reviewing = null }
     BackHandler(enabled = current == null && reviewing == null && homeBack != null && !importing) { homeBack?.invoke() }
@@ -559,6 +563,7 @@ private fun FolioApp(repository: NotebookViewModel, backup: LocalBackupViewModel
                     AssistantSplit(chat, Modifier.fillMaxSize()) { com.allient.folio.home.NotebookHome(
                         onOpenAssistant = chat?.let { { it.settings = true } }, onAsk = chat?.takeIf { it.store.ready }?.let { { if (it.open) it.close() else it.show() } },
                         today = today, banner = banner,
+                        calendar = rememberCalendarHost(repository, reader.documents, studyDay, calendarDay, { calendarDay = null }, ::openReader) { id, pageId -> repository.markOpened(id, pageId); openNotebookId = id },
                         notebooks = homeNotebooks,
                         books = homeBooks,
                         bookCover = { id, modifier -> reader.documents.firstOrNull { it.id == id }?.let { doc ->

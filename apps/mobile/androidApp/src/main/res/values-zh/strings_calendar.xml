@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_name">日历</string>
+    <!-- The notebook a year of the calendar is kept in; %1$s is the year. -->
+    <string name="calendar_notebook">%1$s 年日历</string>
+    <string name="calendar_page_title">这一页属于哪一天？</string>
+    <string name="calendar_page_save">放到这一天</string>
+    <string name="calendar_page_remove">移除</string>
+    <string name="calendar_memo">备忘</string>
+    <string name="calendar_memo_open">打开整页</string>
+    <string name="calendar_memo_paper">备忘纸张</string>
+    <string name="calendar_memo_hint">在这里书写，或直接写在日期和时间上</string>
+</resources>

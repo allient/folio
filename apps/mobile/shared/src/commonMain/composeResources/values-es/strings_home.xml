@@ -480,6 +480,7 @@
     <string name="template_class_schedule">Horario de clases</string>
     <string name="template_yearly">Planificador anual</string>
     <string name="template_task_planner">Planificador de tareas</string>
+    <string name="template_day_plan">Plan del día</string>
     <string name="template_time_matrix">Matriz de tiempo</string>
     <string name="template_legal_ruled">Rayado legal</string>
     <string name="template_essay">Papel de ensayo</string>

@@ -15,6 +15,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -47,6 +48,7 @@ import com.allient.folio.desktop.resources.cancel
 import com.allient.folio.desktop.resources.file_menu
 import com.allient.folio.desktop.resources.full_screen
 import com.allient.folio.desktop.resources.link_title
+import com.allient.folio.desktop.resources.language
 import com.allient.folio.desktop.resources.ok
 import com.allient.folio.desktop.resources.open_file
 import com.allient.folio.desktop.resources.pdf_notebook
@@ -85,7 +87,7 @@ internal interface Choose {
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = HomePreferences(), choose: Choose, fullScreen: Boolean = false, copy: (String) -> Boolean = ::copyText, leave: () -> Unit = {}, onFullScreen: () -> Unit = {}) {
+internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = HomePreferences(), choose: Choose, fullScreen: Boolean = false, copy: (String) -> Boolean = ::copyText, leave: () -> Unit = {}, onFullScreen: () -> Unit = {}) = key(state.language) { // every text is read again in a new language
     var removing by remember { mutableStateOf(false) }
     val closeUpload = { state.choosing = false }
     FolioTheme(if (state.theme == DesktopTheme.System) preferences else preferences.copy(theme = state.theme.id)) {
@@ -101,6 +103,7 @@ internal fun DesktopApp(state: DesktopState, preferences: HomePreferences = Home
                 else -> LibraryScreen(library, state, choose, if (state.isKept) { { removing = true } } else null)
             }
             Column(Modifier.align(Alignment.BottomEnd).padding(16.dp).padding(bottom = if (library != null && note == null) UPLOAD_ROOM else 0.dp).width(320.dp), Arrangement.spacedBy(8.dp)) { PdfCard(state); UploadsCard(state) }
+            if (library == null) LanguageButton(state, Modifier.align(Alignment.TopEnd).padding(12.dp))
             if (library == null) UpdateLabel(state.updates, Modifier.align(Alignment.BottomStart).padding(16.dp).width(248.dp))
             if (state.opening && library != null) Box(Modifier.fillMaxSize().background(FolioColors.Background.copy(alpha = .7f)).testTag("opening"), Alignment.Center) { CircularProgressIndicator() }
             state.problem?.let { problem ->
@@ -146,6 +149,7 @@ fun main(args: Array<String>) {
         }) {
             val scope = rememberCoroutineScope()
             val state = remember { DesktopState(workspace, kept, scope, settings, Assistants.socket(data), { Updates(settings, File(data, "update"), it) }).also { Runtime.getRuntime().addShutdownHook(Thread(it.assistants::close)) } }
+            state.language // read here, so the menus follow it
             val open = stringResource(Res.string.open_file); val upload = stringResource(Res.string.upload); val savePdf = stringResource(Res.string.pdf_notebook); val assistant = stringResource(Res.string.assistant_title)
             val choose = object : Choose {
                 private fun files(title: String, several: Boolean, vararg ends: String): List<File> {
@@ -198,6 +202,7 @@ fun main(args: Array<String>) {
                 Menu(stringResource(Res.string.view_menu)) {
                     Item(stringResource(Res.string.search), enabled = state.library != null, shortcut = KeyShortcut(Key.F, meta = mac, ctrl = !mac), onClick = state::search)
                     Menu(stringResource(Res.string.theme)) { for (each in DesktopTheme.entries) RadioButtonItem(stringResource(each.label), selected = each == state.theme) { state.theme = each } }
+                    Menu(stringResource(Res.string.language)) { for ((tag, name) in languageChoices()) RadioButtonItem(name, selected = tag == state.language) { state.language = tag } }
                     Item(stringResource(Res.string.full_screen), shortcut = if (mac) KeyShortcut(Key.F, meta = true, ctrl = true) else null, onClick = ::turnFullScreen)
                 }
                 Menu(stringResource(Res.string.help_menu)) { Item(updates, onClick = state.updates::show) }

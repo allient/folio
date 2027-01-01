@@ -77,9 +77,11 @@ fun Notebook.keepingChangesSince(shown: Notebook, now: Notebook): Notebook = cop
     favorite = if (favorite == shown.favorite) now.favorite else favorite,
     cover = if (cover == shown.cover && coverImage == shown.coverImage) now.cover else cover,
     coverImage = if (cover == shown.cover && coverImage == shown.coverImage) now.coverImage else coverImage,
+    events = if (events == shown.events) now.events else events,
 )
 
 /** A copy of the note called [title], with ids of its own. */
 fun Notebook.duplicate(title: String): Notebook = copy(id = newId(), title = title, updatedAt = nowMillis(), openedAt = 0, lastViewedPageId = null,
-    pages = pages.map { page -> page.copy(id = newId(), strokes = page.strokes.map { it.copy(id = newId()) }, texts = page.texts.map { it.copy(id = newId()) }, images = page.images.map { it.copy(id = newId()) }) },
+    // The copy is a note of its own: the calendar keeps showing the first one.
+    calendar = 0, events = emptyList(), pages = pages.map { page -> page.copy(id = newId(), day = 0, strokes = page.strokes.map { it.copy(id = newId()) }, texts = page.texts.map { it.copy(id = newId()) }, images = page.images.map { it.copy(id = newId()) }) },
     attachments = attachments.map { it.copy(id = newId()) })

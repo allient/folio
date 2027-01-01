@@ -83,6 +83,7 @@ object FolioIcons {
     val Back: ImageVector by lazy { icon("back", "M16 12H5M11 5.5L4.5 12l6.5 6.5", 20f, 12f, 1.6f) }
     val Undo: ImageVector by lazy { icon("undo", "M8.5 5L4 9.5L8.5 14M4 9.5h9.5a5.3 5.3 0 0 1 4.9 7", 16f, 19f, 1.6f) }
     val Redo: ImageVector by lazy { icon("redo", "M15.5 5L20 9.5L15.5 14M20 9.5h-9.5a5.3 5.3 0 0 0-4.9 7", 8f, 19f, 1.6f) }
+    val Repeat: ImageVector by lazy { icon("repeat", "M4.5 11.5V10a3 3 0 0 1 3-3H19M16 4l3 3l-3 3M19.5 12.5V14a3 3 0 0 1-3 3H5M8 14l-3 3l3 3") }
     val Bell: ImageVector by lazy { icon("bell", "M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5M4.5 16.5h15M12 5.5V3.5", 12f, 19.9f, 1.7f) }
     val Sync: ImageVector by lazy { icon("sync", "M19.5 10a8 8 0 0 0-14.4-2.2M4.5 14a8 8 0 0 0 14.4 2.2M5 4v4h4", 18.8f, 19.6f, 1.6f) }
     val Listen: ImageVector by lazy { icon("listen", "M4 9.8v4.4h3.4l4.6 3.8V6L7.4 9.8zM17.6 7.2a7 7 0 0 1 0 9.6", 15.6f, 12f, 1.5f) }
@@ -92,6 +93,8 @@ object FolioIcons {
     val Check: ImageVector by lazy { icon("check", "M5 12.5l4.5 4.5L19 7") }
     val More: ImageVector by lazy { icon("more", "M5.4 12a.6.6 0 1 1-1.2 0a.6.6 0 1 1 1.2 0M19.8 12a.6.6 0 1 1-1.2 0a.6.6 0 1 1 1.2 0", 12f, 12f, 1.6f) }
     val Down: ImageVector by lazy { icon("down", "M6 9.5l6 6l6-6") }
+    val Left: ImageVector by lazy { icon("left", "M14.5 6l-6 6l6 6") }
+    val Calendar: ImageVector by lazy { icon("calendar", "M5.5 5.5h13A1.5 1.5 0 0 1 20 7v11.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5V7a1.5 1.5 0 0 1 1.5-1.5M4 10h16M8.5 3.5v4M15.5 3.5v4", 15.8f, 15.2f, 1.7f) }
     val Right: ImageVector by lazy { icon("right", "M9.5 6l6 6l-6 6") }
     val Share: ImageVector by lazy { icon("share", "M12 14.5V4M8 7.5l4-4l4 4M5 13V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-1", 19f, 14.3f, 1.6f) }
     val Import: ImageVector by lazy { icon("import", "M12 3.5v11M8 10.5l4 4l4-4M5 13V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-1", 19f, 14.3f, 1.6f) }

@@ -25,6 +25,7 @@ New computers are let in only while that screen is open on the device. Once conn
 - **Follow**: the note open on the tablet opens on the computer, and each stroke shows when the pen lifts.
 - **Library**: folders, notebooks and infinite canvases, as a grid or a list, with recent notes and favorites. Notebooks show the covers chosen on the tablet (Folio 1.0.65 or later on both).
 - **Theme**: the computer's, light or dark, with the button beside the name in the sidebar or **View → Theme**. The paper of your notes stays as it is.
+- **Language**: the computer's, or one of the eight, with the button beside the theme or **View → Language**.
 - **Search**: titles, tags, typed text and page outlines. Handwriting too, once **Preferences → Search handwriting** is on in the tablet.
 - **Save as PDF**: a whole notebook or the pages you choose. Each page is a picture, so its text can't be selected.
 - **Upload files**: PDF and EPUB as books; PDF, EPUB, Word and PowerPoint as notebooks; `.folio` notebooks. They are added to the tablet. A card in the corner shows each file and all of them together, up to 100 %. Files dropped on a folder go into it, and a right click on a folder, or beside everything, has **Upload files here**. Folders are made and notes moved on the tablet, or in the browser with FolioDrop.

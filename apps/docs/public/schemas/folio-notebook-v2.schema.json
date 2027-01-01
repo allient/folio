@@ -19,6 +19,8 @@
     "pageAspect": { "type": "number", "minimum": 0.25, "maximum": 1, "description": "Wide pages: page height / width for every page, set when a landscape document is imported. Missing (or out of range): the device's own portrait page." },
     "cover": { "type": "string", "pattern": "^(sage|blue|lavender|rose|peach|sand|#[0-9A-F]{6}|art:[a-z0-9-]+)$", "description": "The notebook's cover: a cloth colour or one of Folio's drawings. Missing: none. A reader that does not know a drawing shows plain cloth and keeps the value." },
     "coverPicture": { "type": "object", "required": ["path"], "properties": { "path": { "type": "string", "pattern": "^assets/[^/].*$" } }, "additionalProperties": true, "description": "A picture of the person's own as the cover; it wins over cover. Missing: none." },
+    "calendar": { "type": "integer", "minimum": 1970, "maximum": 2199, "description": "The year of the calendar this notebook holds. Missing: an ordinary notebook." },
+    "events": { "type": "array", "items": { "$ref": "#/$defs/event" }, "description": "Events of the calendar kept in this notebook. Written only when there are any; versions that don't know them drop them when they save the note." },
     "tags": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
     "attachments": {
       "type": "array",
@@ -31,6 +33,23 @@
     }
   },
   "$defs": {
+    "event": {
+      "type": "object",
+      "required": ["id", "day", "title"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "day": { "type": "integer", "minimum": 1, "maximum": 84005, "description": "Days since 1970-01-01 of the first (or only) time." },
+        "title": { "type": "string", "maxLength": 200 },
+        "minute": { "type": "integer", "minimum": 0, "maximum": 1439, "description": "Minutes since midnight on the local clock. Missing: all day." },
+        "remind": { "type": "integer", "minimum": 0, "maximum": 525600, "description": "Minutes before it to remind (all-day events count from 9:00). Missing: no reminder." },
+        "repeat": { "enum": ["day", "week", "month", "year"], "description": "Missing: once. In a month without its day, the last day." },
+        "edited": { "type": "integer", "minimum": 1, "description": "When it was last saved, in milliseconds since 1970. Of two copies of an event, the newer counts." },
+        "todo": { "type": "boolean", "description": "Something to do by that day, not something that happens then. Missing: false." },
+        "doneOn": { "type": "integer", "description": "The day it was done, counted as day is, for what is to do. Missing: not done." },
+        "length": { "type": "integer", "minimum": 1, "maximum": 1440, "description": "Minutes it lasts from minute, at most to the end of its day. Missing: its end is not known." }
+      },
+      "additionalProperties": true
+    },
     "point": {
       "type": "object",
       "required": ["x", "y", "pressure", "elapsedMillis"],
@@ -118,6 +137,7 @@
         "template": { "type": "string" },
         "outline": { "type": "string" },
         "paperColor": { "anyOf": [ { "enum": ["beige", "dark"] }, { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" } ], "description": "Page colour: beige, dark, or a custom #RRGGBB; absent means white, and so does any other value. Versions that don't know a value read the page as white and drop the field when they save the note." },
+        "day": { "type": "integer", "minimum": 1, "maximum": 84005, "description": "The day of the calendar this page is for, in days since 1970-01-01. Missing: none." },
         "layers": { "type": "array", "items": { "$ref": "#/$defs/layer" } },
         "strokes": { "type": "array", "items": { "$ref": "#/$defs/stroke" } },
         "texts": { "type": "array", "items": { "$ref": "#/$defs/text" } },

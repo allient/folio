@@ -218,7 +218,7 @@ fun IosLibrary.addPageLike(noteId: String, pageId: String, template: String, whe
 /** Copies the first page of another notebook in; the new page's place. */
 fun IosLibrary.addPageFrom(noteId: String, pageId: String, source: String, where: String): Int {
     val first = notebook(source)?.pages?.firstOrNull() ?: return 0
-    return insert(noteId, pageId, where, first.copy(id = newId()))
+    return insert(noteId, pageId, where, first.copy(id = newId(), day = 0))
 }
 
 private fun IosLibrary.insert(noteId: String, pageId: String, where: String, page: NotebookPage): Int {

@@ -94,7 +94,7 @@ internal enum class Symbol(val icon: ImageVector) {
     Trash(FolioIcons.Trash), Copy(FolioIcons.Copy), Rename(FolioIcons.Rename), Share(FolioIcons.Share), Folder(FolioIcons.Folder),
     All(FolioIcons.Grid), Star(FolioIcons.Favorite), Clock(FolioIcons.Recent), Chat(FolioIcons.Chat), Hub(FolioIcons.Template), Tag(FolioIcons.Tag),
     Search(FolioIcons.Search), Menu(Lucide.Menu), Back(FolioIcons.Back), Plus(FolioIcons.Plus), Close(FolioIcons.Close), More(Lucide.Menu),
-    Download(Lucide.Download), ChevronDown(FolioIcons.Down), Today(FolioIcons.Timer), Cards(FolioIcons.Flashcards), Smartphone(Lucide.Smartphone), ChevronRight(FolioIcons.Right),
+    Download(Lucide.Download), ChevronDown(FolioIcons.Down), Today(FolioIcons.Timer), Cards(FolioIcons.Flashcards), Smartphone(Lucide.Smartphone), ChevronRight(FolioIcons.Right), ChevronLeft(FolioIcons.Left), Calendar(FolioIcons.Calendar),
     Check(FolioIcons.Check), Gear(FolioIcons.Settings), Info(FolioIcons.Info), Book(FolioIcons.Book), Notes(FolioIcons.Library),
     Dots(Lucide.EllipsisVertical), Moon(FolioIcons.Night), Sun(FolioIcons.Light), Select(Lucide.SquareCheck), Open(Lucide.ExternalLink),
     // Create menu: one distinct icon per action.
@@ -102,7 +102,7 @@ internal enum class Symbol(val icon: ImageVector) {
     ImportBook(FolioIcons.Book), ImportAsNotebook(FolioIcons.Import), ImportBackup(FolioIcons.Backup), FolioDrop(Lucide.MonitorSmartphone), Cover(Lucide.BookImage),
 }
 /** The screens that keep the tabs beside or under them. */
-private val mainScreens = setOf("home", "search", "today", "trash", "backups", "preferences", "about")
+private val mainScreens = setOf("home", "search", "today", "calendar", "trash", "backups", "preferences", "about")
 private val segments = listOf("all" to Res.string.home_segment_all, "notes" to Res.string.home_segment_notes, "canvas" to Res.string.home_segment_canvas, "books" to Res.string.home_segment_books)
 
 private sealed interface Entry { val key: String; val title get() = ""; val changed get() = 0L; val created get() = 0L; val opened get() = 0L; val type get() = "" }
@@ -190,6 +190,8 @@ fun NotebookHome(
     now: () -> Long = { 0L }, formatDate: (Long) -> String = { "" }, appVersion: String = "",
     /** The Today screen (the next study session, exams, cards due); hidden when null. */
     today: TodayHost? = null,
+    /** The calendar; hidden when null. */
+    calendar: CalendarHost? = null,
     /** A message of the host's (backups, saving), above the library's own content. */
     banner: (@Composable () -> Unit)? = null,
 ) {
@@ -392,11 +394,14 @@ fun NotebookHome(
                 }
         }
         val clothOf: (String, String?) -> Color = { id, folder -> folders.firstOrNull { it.id == folder }?.let { BookCloth.of(it.color) } ?: BookCloth.clothFor(id) }
+        // Asked for in the Create menu; the calendar opens its window for one.
+        var newEvent by rememberSaveable { mutableStateOf(false) }
         val createButton: @Composable () -> Unit = {
             CreateButton(fabMenu, { fabMenu = it }, onClick = { if (screen == "home" && segment == "boards" && onOpenBoard != null) newBoard = true else fabMenu = true }) { item ->
                 item.Entry(stringResource(Res.string.home_new_notebook), Symbol.NewNotebook, "home-new-notebook") { newNote(false) }
                 item.Entry(stringResource(Res.string.home_new_canvas), Symbol.NewCanvas, "home-new-canvas") { newNote(true) }
                 item.Entry(stringResource(Res.string.home_new_folder), Symbol.NewFolder, "home-new-folder") { editedFolderId = null; folderDialog = true }
+                if (calendar != null) item.Entry(stringResource(Res.string.calendar_new_event), Symbol.Calendar, "home-new-event") { newEvent = true; go("calendar") }
                 HorizontalDivider(Modifier.padding(vertical = 4.dp), color = HomeHairline)
                 if (onScan != null) item.Entry(stringResource(Res.string.home_scan), Symbol.Scan, "home-scan") { onScan(currentFolder?.id) }
                 item.Entry(stringResource(Res.string.home_import_pdf_notebook), Symbol.ImportAsNotebook, "home-import-pdf-notebook", stringResource(Res.string.home_import_notebook_formats)) { onImportPdfNotebook(currentFolder?.id) }
@@ -420,7 +425,9 @@ fun NotebookHome(
         LaunchedEffect(screen, viewName, folderId, tag, segment, preferences.viewMode, bottomBar) { barScroll.show() }
         // Read only while drawing: the slide composes and lays out nothing.
         val barSlide = animateFloatAsState(if (bottomBar && barScroll.hidden) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "bar-slide")
-        val tabs = HomeTab.shown(today != null, backups != null)
+        val tabs = HomeTab.shown(today != null, backups != null, calendar != null)
+        // A tapped reminder opens its day, wherever the library was.
+        LaunchedEffect(calendar?.asked) { if (calendar?.asked != null) go("calendar") }
         val onTab: (HomeTab) -> Unit = { tab -> go(tab.id) }
         val currentTab = HomeTab.of(screen, favorites)
         CompositionLocalProvider(LocalRail provides railShown) {
@@ -429,8 +436,9 @@ fun NotebookHome(
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 if (screen == "home" && !rail) banner?.invoke()
                 Box(Modifier.weight(1f).fillMaxWidth().nestedScroll(barScroll)) {
-                when (if (screen == "today" && today == null || screen == "backups" && backups == null) "home" else screen) {
+                when (if (screen == "today" && today == null || screen == "calendar" && calendar == null || screen == "backups" && backups == null) "home" else screen) {
                     "backups" -> backups?.invoke(bottomSpace)
+                    "calendar" -> if (calendar != null) CalendarScreen(calendar, folders, bottomSpace, newEvent, { newEvent = false }) { exams -> onSettingsChange(settings.copy(folders = settings.folders.map { folder -> exams[folder.id]?.let { folder.copy(exam = it) } ?: folder })) }
                     "today" -> if (today != null) TodayScreen(today, liveNotes, liveBooks, folders,
                         thing = { id, modifier ->
                             liveBooks.firstOrNull { it.id == id }?.let { book -> DeskObject(deskShape(book), clothOf(id, book.folderId), modifier) { bookCover(id, Modifier.fillMaxSize()) } }

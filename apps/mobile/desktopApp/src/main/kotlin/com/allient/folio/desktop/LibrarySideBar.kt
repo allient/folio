@@ -83,7 +83,7 @@ internal fun SideBar(library: OpenLibrary, place: Place, state: DesktopState, ch
         // In a low window the actions scroll with the rest, or the folders would have no room.
         val low = maxHeight < 620.dp
         Column {
-            Row(Modifier.padding(start = 24.dp, top = 14.dp, end = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) { FolioName(Modifier.weight(1f)); ThemeButton(state) }
+            Row(Modifier.padding(start = 24.dp, top = 14.dp, end = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) { FolioName(Modifier.weight(1f)); LanguageButton(state); ThemeButton(state) }
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
                 item {
                     SideRow(Lucide.Library, stringResource(Res.string.library), place == Place.Library, "folder-all") { go(Place.Library) }

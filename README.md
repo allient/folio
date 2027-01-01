@@ -53,6 +53,7 @@ Folio is made for people who think with a pen. It feels like paper, opens instan
 - About 200 stamps: ready-made drawings (anatomy, flowcharts, UI parts, floor-plan symbols, circuits, lab glassware, notation) placed in one tap as ink you can recolour, resize and erase.
 - Study with flashcards: hide part of a page under a cover, or lasso it and make a flashcard, then review what is due with spaced repetition.
 - **Study** puts what is next in one list (cards that are due, the book you are reading, your last canvas) and starts a timed session through it. Take things off it or add any book or note, and choose which notes' cards are asked. Give a folder an exam day to see how its cards are coming along.
+- A handwriting calendar: write on the days of the month, on the hours of a week and on a page for each day, see what you planned and what you did by hours, add events with reminders and to-dos, or put a page of any notebook on a day. It also shows the calendars of your device and of CalDAV accounts (Namecheap, iCloud, Fastmail, Nextcloud and others).
 - A daily reminder when cards are due, and a home screen widget with your cards, your last note and a new note.
 - Import Anki decks (`.apkg`, `.colpkg`) as notebooks of flashcards.
 - Numbered label lines, lines and arrows that stay attached to the boxes you move, shapes that snap into line, and a Crazy 8s or focus timer.

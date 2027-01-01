@@ -51,7 +51,7 @@ The web app of **FolioDrop** has its own texts and language names in `packages/v
 
 The emoji stickers are searched by keywords per language: add the language to `LANGS` in `scripts/emoji-keywords.py`, run it (its header says how), and add it to `EmojiKeywords.LANGUAGES`.
 
-The desktop app has its own `strings.xml` files in `apps/mobile/desktopApp/src/main/composeResources/values*/` and follows the computer's language; add the language there too.
+The desktop app has its own `strings.xml` files in `apps/mobile/desktopApp/src/main/composeResources/values*/` and follows the computer's language until one is picked with the language button beside the name in the sidebar or in **View → Language** (`LanguageMenu.kt`); add the language there too.
 
 ## Status
 

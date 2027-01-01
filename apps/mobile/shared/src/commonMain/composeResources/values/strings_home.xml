@@ -488,6 +488,7 @@
     <string name="template_class_schedule">Class schedule</string>
     <string name="template_yearly">Yearly planner</string>
     <string name="template_task_planner">Task planner</string>
+    <string name="template_day_plan">Day plan</string>
     <string name="template_time_matrix">Time matrix</string>
     <string name="template_legal_ruled">Legal ruled</string>
     <string name="template_essay">Essay paper</string>
